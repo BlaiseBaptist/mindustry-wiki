@@ -25,7 +25,9 @@ Also proved there, the parts of the invariant (written by explore/two/tail.py):
   (one item given, or a jam) and of the outlet belt does to that, for 1 to 3 items.
 - feed_c, feed_s: a tick's feed keeps the credit, the belt's travel times and the coal (sand) line, for any
   number and distance of items and any supply that is at least the use. No list of rates.
-Not proved yet: a smelter's visit, the loop over the updates, so neither runs nor keeps.
+- smelt_ok: a smelter's whole update, both timings. visit_ok, run_ok: the invariant Loop holds after any
+  update and after mrun, for every update order and fuel at least the visits left.
+Not proved yet: the step from one tick to the next, so neither runs nor keeps.
 
 About model/Behind.bend (session three): counted_by fits this print as it stands, with the whole print's
 stock and work in one count. My proof goes through it; nothing in it needs to change.

@@ -150,6 +150,8 @@ def lin_flat(goal, hyps, atoms=None):
     x = solve(rows, rhs) if hs else ([] if all(v <= 0 for v in rhs) else None)
     if x is None: raise ValueError('lin: does not follow: %s from %s' % (goal, [h for h, p in hyps]))
     x = whole(rows, rhs, x)
+    # when folded, every claim once does
+    if len(set(x)) > 1 and all(sum(row) >= g0 for row, g0 in zip(rows, rhs)): x = [Fraction(1)] * len(hs)
     if any(v.denominator != 1 for v in x):
         from math import lcm
         k = 1

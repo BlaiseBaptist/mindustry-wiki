@@ -5162,3 +5162,2481 @@ def feed_s(+m: Nat, +l: Nat, +num: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +
   feed_s.if(Nat.is_le(den, v1) && can(U32.is_le(M.gap(), lo), b), m, l, den, s, c, lo, k, v1, b, i, todo, g, e, w, hw, hl, {==},
     T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), Nat.add(num, v)), Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.V{1n}}, T.Claim{T.V{4n}, T.V{2n}}, T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{3n}}}], [Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v), Nat.mul(l, den), Nat.mul(g, den)], (use, (hc, (same_l(Nat.mul(Nat.add(g, l), den), Nat.add(Nat.mul(g, den), Nat.mul(l, den)), times_add(g, l, den)), Unit{}))), {==}) : T.Le(Nat.mul(Nat.add(g, l), den), Nat.add(Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v)))}, (same_r(Nat.mul(Nat.mul(20n, m), Nat.add(num, v)), Nat.add(Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v)), split_mul(Nat.mul(20n, m), num, v)), Unit{})), {==}), hb, he, hg, kk,
     was_ok(Nat.is_le(den, v1), can(U32.is_le(M.gap(), lo), b)), fresh_if(can(U32.is_le(M.gap(), lo), b), e, b, lo, {==}, hb, he))
+
+
+
+# ---- A smelter's clock ----
+
+# Progress with c more ticks before the one that ends the craft.
+def nom(c: Nat) -> U32:
+  match c:
+    case 0n:
+      39
+    case 1n:
+      38
+    case 2n:
+      37
+    case 3n:
+      36
+    case 4n:
+      35
+    case 5n:
+      34
+    case 6n:
+      33
+    case 7n:
+      32
+    case 8n:
+      31
+    case 9n:
+      30
+    case 10n:
+      29
+    case 11n:
+      28
+    case 12n:
+      27
+    case 13n:
+      26
+    case 14n:
+      25
+    case 15n:
+      24
+    case 16n:
+      23
+    case 17n:
+      22
+    case 18n:
+      21
+    case 19n:
+      20
+    case 20n:
+      19
+    case 21n:
+      18
+    case 22n:
+      17
+    case 23n:
+      16
+    case 24n:
+      15
+    case 25n:
+      14
+    case 26n:
+      13
+    case 27n:
+      12
+    case 28n:
+      11
+    case 29n:
+      10
+    case 30n:
+      9
+    case 31n:
+      8
+    case 32n:
+      7
+    case 33n:
+      6
+    case 34n:
+      5
+    case 35n:
+      4
+    case 36n:
+      3
+    case 37n:
+      2
+    case 38n:
+      1
+    case k:
+      0
+
+# c: at least so many full ticks are left before the one that ends the craft; exactly so many under Nominal timing.
+def Clock(t: M.Timing, +c: Nat, +p: U32) -> Data:
+  match t:
+    case M.Float{}:
+      T.Ahead(c, p)
+    case M.Nominal{}:
+      M.Both(T.Le(c, 39n), {p == nom(c) : U32})
+
+def clock_top(t: M.Timing, +c: Nat, +p: U32, h: Clock(t, c, p)) -> T.Le(c, 39n):
+  match t:
+    case M.Float{}:
+      (a, b) = h
+      a
+    case M.Nominal{}:
+      (a, b) = h
+      a
+
+def Nom(t: M.Timing, A: Data) -> Data:
+  match t:
+    case M.Float{}:
+      Unit
+    case M.Nominal{}:
+      A
+
+# A full tick: x is the progress before the check, b says that it is not yet full.
+def Turned(+t: M.Timing, +c: Nat, +p: U32, +x: U32, b: Bool) -> Data:
+  match b:
+    case True{}:
+      Sigma<&2, &2, Nat, +k => M.Both(Clock(t, k, M.within(x)), M.Both({M.within(x) == T.pace(t, p) : U32}, M.Both(T.Le(c, 1n+k), M.Both(T.Le(k, c), Nom(t, T.Le(1n+k, c))))))>
+    case False{}:
+      M.Both(Clock(t, 39n, M.within((x - full_of(t) : U32))), M.Both({M.within((x - full_of(t) : U32)) == T.pace(t, p) : U32}, T.Le(c, 0n)))
+
+def adv(+t: M.Timing, +p: U32) -> U32:
+  M.rounded((p + gain_of(t) : U32))
+
+def pred_up(c: Nat) -> T.Le(c, 1n+A.pred(c)):
+  match c:
+    case 0n:
+      {==}
+    case 1n+(+c):
+      A.le_refl(c)
+
+def pred_le(c: Nat) -> T.Le(A.pred(c), c):
+  match c:
+    case 0n:
+      {==}
+    case 1n+(+c):
+      A.le_succ(c)
+
+def turned_over(+c: Nat, +p: U32, +e: M.No(U32.is_lt(T.stepped(p), M.one())), h: M.Both({c == 0n : Nat}, T.Ahead(39n, M.within((T.stepped(p) - M.one() : U32))))) -> Turned(M.Float{}, c, p, T.stepped(p), False{}):
+  (+z, a) = h
+  (a, (Equal.sym(U32, T.pace(M.Float{}, p), M.within((T.stepped(p) - M.one() : U32)), T.pace_over(p, e)), A.le_of_eq(c, 0n, z)))
+
+def turned_f(b: Bool, +c: Nat, +p: U32, +h: T.Ahead(c, p), +e: {U32.is_lt(T.stepped(p), M.one()) == b : Bool}) -> Turned(M.Float{}, c, p, T.stepped(p), b):
+  match b:
+    case True{}:
+      (A.pred(c), (T.turn_on(c, p, h, e), (Equal.sym(U32, T.pace(M.Float{}, p), M.within(T.stepped(p)), T.pace_on(p, e)), (pred_up(c), (pred_le(c), Unit{})))))
+    case False{}:
+      turned_over(c, p, e, T.turn_over(c, p, h, e))
+
+def turned_n(b: Bool, c: Nat, +h: T.Le(c, 39n), +e: {U32.is_lt(M.rounded((nom(c) + 1 : U32)), 40) == b : Bool}) -> Turned(M.Nominal{}, c, nom(c), M.rounded((nom(c) + 1 : U32)), b):
+  match b c:
+    case True{} 0n:
+      is_clash(Turned(M.Nominal{}, 0n, 39, M.rounded((39 + 1 : U32)), True{}), e)
+    case False{} 0n:
+      (({==}, {==}), ({==}, {==}))
+    case True{} 1n:
+      (0n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 1n:
+      is_clash(Turned(M.Nominal{}, 1n, 38, M.rounded((38 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 2n:
+      (1n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 2n:
+      is_clash(Turned(M.Nominal{}, 2n, 37, M.rounded((37 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 3n:
+      (2n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 3n:
+      is_clash(Turned(M.Nominal{}, 3n, 36, M.rounded((36 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 4n:
+      (3n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 4n:
+      is_clash(Turned(M.Nominal{}, 4n, 35, M.rounded((35 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 5n:
+      (4n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 5n:
+      is_clash(Turned(M.Nominal{}, 5n, 34, M.rounded((34 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 6n:
+      (5n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 6n:
+      is_clash(Turned(M.Nominal{}, 6n, 33, M.rounded((33 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 7n:
+      (6n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 7n:
+      is_clash(Turned(M.Nominal{}, 7n, 32, M.rounded((32 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 8n:
+      (7n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 8n:
+      is_clash(Turned(M.Nominal{}, 8n, 31, M.rounded((31 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 9n:
+      (8n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 9n:
+      is_clash(Turned(M.Nominal{}, 9n, 30, M.rounded((30 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 10n:
+      (9n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 10n:
+      is_clash(Turned(M.Nominal{}, 10n, 29, M.rounded((29 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 11n:
+      (10n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 11n:
+      is_clash(Turned(M.Nominal{}, 11n, 28, M.rounded((28 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 12n:
+      (11n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 12n:
+      is_clash(Turned(M.Nominal{}, 12n, 27, M.rounded((27 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 13n:
+      (12n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 13n:
+      is_clash(Turned(M.Nominal{}, 13n, 26, M.rounded((26 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 14n:
+      (13n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 14n:
+      is_clash(Turned(M.Nominal{}, 14n, 25, M.rounded((25 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 15n:
+      (14n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 15n:
+      is_clash(Turned(M.Nominal{}, 15n, 24, M.rounded((24 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 16n:
+      (15n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 16n:
+      is_clash(Turned(M.Nominal{}, 16n, 23, M.rounded((23 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 17n:
+      (16n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 17n:
+      is_clash(Turned(M.Nominal{}, 17n, 22, M.rounded((22 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 18n:
+      (17n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 18n:
+      is_clash(Turned(M.Nominal{}, 18n, 21, M.rounded((21 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 19n:
+      (18n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 19n:
+      is_clash(Turned(M.Nominal{}, 19n, 20, M.rounded((20 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 20n:
+      (19n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 20n:
+      is_clash(Turned(M.Nominal{}, 20n, 19, M.rounded((19 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 21n:
+      (20n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 21n:
+      is_clash(Turned(M.Nominal{}, 21n, 18, M.rounded((18 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 22n:
+      (21n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 22n:
+      is_clash(Turned(M.Nominal{}, 22n, 17, M.rounded((17 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 23n:
+      (22n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 23n:
+      is_clash(Turned(M.Nominal{}, 23n, 16, M.rounded((16 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 24n:
+      (23n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 24n:
+      is_clash(Turned(M.Nominal{}, 24n, 15, M.rounded((15 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 25n:
+      (24n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 25n:
+      is_clash(Turned(M.Nominal{}, 25n, 14, M.rounded((14 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 26n:
+      (25n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 26n:
+      is_clash(Turned(M.Nominal{}, 26n, 13, M.rounded((13 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 27n:
+      (26n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 27n:
+      is_clash(Turned(M.Nominal{}, 27n, 12, M.rounded((12 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 28n:
+      (27n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 28n:
+      is_clash(Turned(M.Nominal{}, 28n, 11, M.rounded((11 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 29n:
+      (28n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 29n:
+      is_clash(Turned(M.Nominal{}, 29n, 10, M.rounded((10 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 30n:
+      (29n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 30n:
+      is_clash(Turned(M.Nominal{}, 30n, 9, M.rounded((9 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 31n:
+      (30n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 31n:
+      is_clash(Turned(M.Nominal{}, 31n, 8, M.rounded((8 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 32n:
+      (31n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 32n:
+      is_clash(Turned(M.Nominal{}, 32n, 7, M.rounded((7 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 33n:
+      (32n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 33n:
+      is_clash(Turned(M.Nominal{}, 33n, 6, M.rounded((6 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 34n:
+      (33n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 34n:
+      is_clash(Turned(M.Nominal{}, 34n, 5, M.rounded((5 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 35n:
+      (34n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 35n:
+      is_clash(Turned(M.Nominal{}, 35n, 4, M.rounded((4 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 36n:
+      (35n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 36n:
+      is_clash(Turned(M.Nominal{}, 36n, 3, M.rounded((3 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 37n:
+      (36n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 37n:
+      is_clash(Turned(M.Nominal{}, 37n, 2, M.rounded((2 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 38n:
+      (37n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 38n:
+      is_clash(Turned(M.Nominal{}, 38n, 1, M.rounded((1 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case True{} 39n:
+      (38n, (({==}, {==}), ({==}, ({==}, ({==}, {==})))))
+    case False{} 39n:
+      is_clash(Turned(M.Nominal{}, 39n, 0, M.rounded((0 + 1 : U32)), False{}), Equal.sym(Bool, True{}, False{}, e))
+    case b 40n+(+c):
+      is_clash(Turned(M.Nominal{}, 40n+c, 0, M.rounded((0 + 1 : U32)), b), h)
+
+def turned_at(+b: Bool, +c: Nat, +p: U32, +a: T.Le(c, 39n), +q: {p == nom(c) : U32}, +e: {U32.is_lt(adv(M.Nominal{}, p), 40) == b : Bool}) -> Turned(M.Nominal{}, c, p, adv(M.Nominal{}, p), b):
+  %Equal.sym(U32, p, nom(c), q) : Turned(M.Nominal{}, c, _, M.rounded((_ + 1 : U32)), b)
+  turned_n(b, c, a, (%q : {U32.is_lt(M.rounded((_ + 1 : U32)), 40) == b : Bool}
+    e))
+
+def turned_ok(t: M.Timing, b: Bool, +c: Nat, +p: U32, +h: Clock(t, c, p), +e: {U32.is_lt(adv(t, p), full_of(t)) == b : Bool}) -> Turned(t, c, p, adv(t, p), b):
+  match t:
+    case M.Float{}:
+      turned_f(b, c, p, h, e)
+    case M.Nominal{}:
+      (+a, +q) = h
+      turned_at(b, c, p, a, q, e)
+
+# Under Nominal timing a smelter that waits doesn't pass for one that works.
+def still_at(c: Nat, +h: T.Le(c, 39n)) -> M.No(U32.is_eq(nom(c), T.pace(M.Nominal{}, nom(c)))):
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n:
+      {==}
+    case 12n:
+      {==}
+    case 13n:
+      {==}
+    case 14n:
+      {==}
+    case 15n:
+      {==}
+    case 16n:
+      {==}
+    case 17n:
+      {==}
+    case 18n:
+      {==}
+    case 19n:
+      {==}
+    case 20n:
+      {==}
+    case 21n:
+      {==}
+    case 22n:
+      {==}
+    case 23n:
+      {==}
+    case 24n:
+      {==}
+    case 25n:
+      {==}
+    case 26n:
+      {==}
+    case 27n:
+      {==}
+    case 28n:
+      {==}
+    case 29n:
+      {==}
+    case 30n:
+      {==}
+    case 31n:
+      {==}
+    case 32n:
+      {==}
+    case 33n:
+      {==}
+    case 34n:
+      {==}
+    case 35n:
+      {==}
+    case 36n:
+      {==}
+    case 37n:
+      {==}
+    case 38n:
+      {==}
+    case 39n:
+      {==}
+    case 40n+(+c):
+      is_clash(M.No(U32.is_eq(0, T.pace(M.Nominal{}, 0))), h)
+
+def still_ok(+c: Nat, +p: U32, h: Clock(M.Nominal{}, c, p)) -> M.No(U32.is_eq(p, T.pace(M.Nominal{}, p))):
+  (a, +q) = h
+  %Equal.sym(U32, p, nom(c), q) : M.No(U32.is_eq(_, T.pace(M.Nominal{}, _)))
+  still_at(c, a)
+
+# ---- The outlet belt's entrance ----
+
+# If one entrance is open the one from behind is.
+def Implies(a: Bool, b: Bool) -> Data:
+  match a:
+    case True{}:
+      M.Yes(b)
+    case False{}:
+      Unit
+
+def implies_self(a: Bool) -> Implies(a, a):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      Unit{}
+
+def implies(a: Bool, +b: Bool, +lo: U32, b1: Pos, +e: {U32.is_lt(M.side_gap(), lo) == a : Bool}, +f: {U32.is_le(M.gap(), lo) == b : Bool}) -> Implies(can(a, b1), can(b, b1)):
+  match a:
+    case True{}:
+      +y = {Equal.trans(Bool, b, U32.is_le(M.gap(), lo), True{}, Equal.sym(Bool, U32.is_le(M.gap(), lo), b, f), T.below_trans(M.gap(), M.side_gap(), lo, {==}, T.lt_le(M.side_gap(), lo, e))) : M.Yes(b)}
+      %Equal.sym(Bool, b, True{}, y) : Implies(can(True{}, b1), can(_, b1))
+      implies_self(can(True{}, b1))
+    case False{}:
+      Unit{}
+
+def Chosen(back: Bool, x: Maybe<&2, Hit>) -> Data:
+  match x:
+    case None{}:
+      M.No(back)
+    case Some{Hit{k, +y}}:
+      M.Both(M.Yes(back), T.Below(y, M.one()))
+
+def picked(+one: Bool, l0: Bool, l1: Bool, back: Bool, side: Bool, +j: Nat, +k: Nat, +y: U32, +ty: T.Below(y, M.one()), +i: Implies(side, back)) ->
+    M.Both(Chosen(back, pick2(~Hit, l0, l1, back, side, Hit{j, 0}, Hit{k, y})), Chosen(back, pick2(~Hit, l0, l1, side, back, Hit{j, y}, Hit{k, 0}))):
+  match l0 l1 back side:
+    case True{} True{} True{} True{}:
+      (({==}, {==}), ({==}, ty))
+    case True{} True{} True{} False{}:
+      (({==}, {==}), ({==}, {==}))
+    case True{} True{} False{} True{}:
+      is_clash(M.Both(Chosen(False{}, pick2(~Hit, True{}, True{}, False{}, True{}, Hit{j, 0}, Hit{k, y})), Chosen(False{}, pick2(~Hit, True{}, True{}, True{}, False{}, Hit{j, y}, Hit{k, 0}))), i)
+    case True{} True{} False{} False{}:
+      ({==}, {==})
+    case True{} False{} True{} True{}:
+      (({==}, {==}), ({==}, ty))
+    case True{} False{} True{} False{}:
+      (({==}, {==}), ({==}, {==}))
+    case True{} False{} False{} True{}:
+      is_clash(M.Both(Chosen(False{}, pick2(~Hit, True{}, False{}, False{}, True{}, Hit{j, 0}, Hit{k, y})), Chosen(False{}, pick2(~Hit, True{}, False{}, True{}, False{}, Hit{j, y}, Hit{k, 0}))), i)
+    case True{} False{} False{} False{}:
+      ({==}, {==})
+    case False{} True{} True{} True{}:
+      (({==}, ty), ({==}, {==}))
+    case False{} True{} True{} False{}:
+      (({==}, {==}), ({==}, {==}))
+    case False{} True{} False{} True{}:
+      is_clash(M.Both(Chosen(False{}, pick2(~Hit, False{}, True{}, False{}, True{}, Hit{j, 0}, Hit{k, y})), Chosen(False{}, pick2(~Hit, False{}, True{}, True{}, False{}, Hit{j, y}, Hit{k, 0}))), i)
+    case False{} True{} False{} False{}:
+      ({==}, {==})
+    case False{} False{} True{} True{}:
+      (({==}, {==}), ({==}, ty))
+    case False{} False{} True{} False{}:
+      (({==}, {==}), ({==}, {==}))
+    case False{} False{} False{} True{}:
+      is_clash(M.Both(Chosen(False{}, pick2(~Hit, False{}, False{}, False{}, True{}, Hit{j, 0}, Hit{k, y})), Chosen(False{}, pick2(~Hit, False{}, False{}, True{}, False{}, Hit{j, y}, Hit{k, 0}))), i)
+    case False{} False{} False{} False{}:
+      ({==}, {==})
+
+def middle_ok() -> T.Below(M.middle(), M.one()):
+  {==}
+
+def zero_ok() -> T.Below(0, M.one()):
+  {==}
+
+def chosen_ok(two: Bool, e: Bool, +turn: Nat, +back: Bool, +side: Bool, +i: Implies(side, back)) -> Chosen(back, choose(two, e, turn, back, side)):
+  match two e:
+    case False{} False{}:
+      M.fst(Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, side, Hit{1n, 0}, Hit{2n, M.middle()})), Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), side, back, Hit{1n, M.middle()}, Hit{2n, 0})),
+        picked(True{}, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, side, 1n, 2n, M.middle(), middle_ok(), i))
+    case False{} True{}:
+      M.snd(Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, side, Hit{1n, 0}, Hit{2n, M.middle()})), Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), side, back, Hit{1n, M.middle()}, Hit{2n, 0})),
+        picked(True{}, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, side, 1n, 2n, M.middle(), middle_ok(), i))
+    case True{} False{}:
+      M.fst(Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, False{}, Hit{1n, 0}, Hit{2n, 0})), Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), False{}, back, Hit{1n, 0}, Hit{2n, 0})),
+        picked(True{}, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, False{}, 1n, 2n, 0, zero_ok(), Unit{}))
+    case True{} True{}:
+      M.snd(Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, False{}, Hit{1n, 0}, Hit{2n, 0})), Chosen(back, pick2(~Hit, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), False{}, back, Hit{1n, 0}, Hit{2n, 0})),
+        picked(True{}, Nat.is_le(turn, 0n), Nat.is_le(turn, 1n), back, False{}, 1n, 2n, 0, zero_ok(), Unit{}))
+
+# A silicon is put on the outlet belt: at most 29 from the end, or 12 more than the last.
+def Newer_o(+t: Nat, +n: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +e => M.Both(Belt_o(e, b, lo), M.Both(T.Le(29n, len_o(e, b)), M.Both(T.Le(t, len_o(e, b)), M.Both(Either<&2, &2, T.Le(len_o(e, b), 29n), T.Le(len_o(e, b), 12n+t)>, {size(b) == 1n+n : Nat}))))>
+
+def mx_side.if(c: Bool, +a: Nat, +b: Nat) -> Either<&2, &2, T.Le(pk_o(c, b, a), b), T.Le(pk_o(c, b, a), a)>:
+  match c:
+    case True{}:
+      Inl{A.le_refl(b)}
+    case False{}:
+      Inr{A.le_refl(a)}
+
+def mx_side(+a: Nat, +b: Nat) -> Either<&2, &2, T.Le(mx_o(a, b), b), T.Le(mx_o(a, b), a)>:
+  mx_side.if(Nat.is_le(a, b), a, b)
+
+def newer_o(open: Bool, b: Pos, +y: U32, +ty: T.Below(y, M.one()), +e: Nat, +lo: U32, +c: M.Yes(can(open, b)), +h: Belt_o(e, b, lo)) -> Newer_o(len_o(e, b), size(b), pushed(b, y), lo):
+  match open b:
+    case True{} P0{}:
+      (+h1, +hl) = h
+      (29n, ((at_any_o(29n, y, ty, {==}), at_up_o(0n, 29n, lo, {==}, hl)), ({==}, ({==}, (Inl{{==}}, {==})))))
+    case True{} P1{+p}:
+      (+hp, +hl) = h
+      +d = {mx_o(e, 17n) : Nat}
+      +le = {le_mx_l_o(e, 17n) : T.Le(e, d)}
+      +l8 = {A.add_le_add_l(12n, 17n, d, le_mx_r_o(e, 17n)) : T.Le(29n, 12n+d)}
+      +up = {A.le_trans(e, d, 12n+d, le, A.le_add_l(12n, d)) : T.Le(e, 12n+d)}
+      (d, (((at_up_o(e, d, p, le, hp), at_any_o(12n+d, y, ty, l8)), at_up_o(e, 12n+d, lo, up, hl)), (l8, (up, (mx_side(e, 17n), {==})))))
+    case True{} P2{+p, +q}:
+      (+h1, +hl) = h
+      (+hp, +hq) = h1
+      +d = {mx_o(e, 5n) : Nat}
+      +le = {le_mx_l_o(e, 5n) : T.Le(e, d)}
+      +l8 = {A.add_le_add_l(24n, 5n, d, le_mx_r_o(e, 5n)) : T.Le(29n, 24n+d)}
+      +up = {A.le_trans(e, d, 12n+d, le, A.le_add_l(12n, d)) : T.Le(e, 12n+d)}
+      (d, (((at_up_o(e, d, p, le, hp), (at_up_o(12n+e, 12n+d, q, le, hq), at_any_o(24n+d, y, ty, l8))), at_up_o(12n+e, 24n+d, lo, up, hl)), (l8, (up, (mx_side(e, 5n), {==})))))
+    case True{} P3{p, q, r}:
+      is_clash(Newer_o(len_o(e, P3{p, q, r}), 3n, P3{p, q, r}, lo), c)
+    case False{} b:
+      is_clash(Newer_o(len_o(e, b), size(b), pushed(b, y), lo), c)
+
+def shut_ok_o(open: Bool, b: Pos, +e: Nat, +lo: U32, +c: M.No(can(open, b)), +op: {U32.is_le(M.gap(), lo) == open : Bool}, +h: Belt_o(e, b, lo)) -> T.Le(18n, len_o(e, b)):
+  match open b:
+    case True{} P0{}:
+      is_clash(T.Le(18n, 0n), Equal.sym(Bool, True{}, False{}, c))
+    case True{} P1{p}:
+      is_clash(T.Le(18n, e), Equal.sym(Bool, True{}, False{}, c))
+    case True{} P2{p, q}:
+      is_clash(T.Le(18n, 12n+e), Equal.sym(Bool, True{}, False{}, c))
+    case True{} P3{p, q, r}:
+      {==}
+    case False{} +b:
+      (h1, +hl) = h
+      shut_o(lo, len_o(e, b), at_in_o(len_o(e, b), lo, hl), op, at_pos_o(len_o(e, b), lo, hl))
+
+# tt: the last item is at most so many visits from the end. It counts down by itself, also when the belt is empty.
+def Far_o(+tt: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +e => M.Both(Belt_o(e, b, lo), T.Le(len_o(e, b), tt))>
+
+def Newest_o(+t: Nat, +n: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +u => M.Both(Far_o(u, b, lo), M.Both(T.Le(29n, u), M.Both(T.Le(t, u), M.Both(Either<&2, &2, T.Le(u, 29n), T.Le(u, 12n+t)>, {size(b) == 1n+n : Nat}))))>
+
+def top_side.if(c: Bool, +t: Nat, +n: Nat, +n1: Nat, +e: Nat, +b: Pos, +lo: U32, +q: {Nat.is_le(29n, 12n+t) == c : Bool}, +le: T.Le(n1, t), +hb: Belt_o(e, b, lo), +up: Either<&2, &2, T.Le(len_o(e, b), 29n), T.Le(len_o(e, b), 12n+n1)>, +sz: {size(b) == 1n+n : Nat}) -> Newest_o(t, n, b, lo):
+  match c up:
+    case True{} Inl{+a}:
+      (12n+t, ((e, (hb, A.le_trans(len_o(e, b), 29n, 12n+t, a, q))), (q, (A.le_add_l(12n, t), (Inr{A.le_refl(t)}, sz)))))
+    case True{} Inr{+a}:
+      (12n+t, ((e, (hb, A.le_trans(len_o(e, b), 12n+n1, 12n+t, a, le))), (q, (A.le_add_l(12n, t), (Inr{A.le_refl(t)}, sz)))))
+    case False{} Inl{+a}:
+      (29n, ((e, (hb, a)), ({==}, (T.lin(T.Claim{T.V{0n}, T.K{29n}}, [T.Claim{T.Plus{T.K{1n}, T.Plus{T.K{12n}, T.V{0n}}}, T.K{29n}}], [t], (A.succ_le_of_lt(12n+t, 29n, A.lt_of_le_false(29n, 12n+t, q)), Unit{}), {==}), (Inl{{==}}, sz)))))
+    case False{} Inr{+a}:
+      (29n, ((e, (hb, T.lin(T.Claim{T.V{0n}, T.K{29n}}, [T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.V{1n}}}, T.Claim{T.V{1n}, T.V{2n}}, T.Claim{T.Plus{T.K{1n}, T.Plus{T.K{12n}, T.V{2n}}}, T.K{29n}}], [len_o(e, b), n1, t], (a, (le, (A.succ_le_of_lt(12n+t, 29n, A.lt_of_le_false(29n, 12n+t, q)), Unit{}))), {==}))),
+        ({==}, (T.lin(T.Claim{T.V{0n}, T.K{29n}}, [T.Claim{T.Plus{T.K{1n}, T.Plus{T.K{12n}, T.V{0n}}}, T.K{29n}}], [t], (A.succ_le_of_lt(12n+t, 29n, A.lt_of_le_false(29n, 12n+t, q)), Unit{}), {==}), (Inl{{==}}, sz)))))
+
+def newest_in(+t: Nat, +n: Nat, +n1: Nat, +b: Pos, +lo: U32, +le: T.Le(n1, t), +h: Newer_o(n1, n, b, lo)) -> Newest_o(t, n, b, lo):
+  (+e, +h1) = h
+  (+hb, +h2) = h1
+  (a, +h3) = h2
+  (b1, +h4) = h3
+  (+up, +sz) = h4
+  top_side.if(Nat.is_le(29n, 12n+t), t, n, n1, e, b, lo, {==}, le, hb, up, sz)
+
+def newest_o(+open: Bool, +b: Pos, +y: U32, +ty: T.Below(y, M.one()), +t: Nat, +lo: U32, +c: M.Yes(can(open, b)), +h: Far_o(t, b, lo)) -> Newest_o(t, size(b), pushed(b, y), lo):
+  (+e, +h1) = h
+  (+hb, +le) = h1
+  newest_in(t, size(b), len_o(e, b), pushed(b, y), lo, le, newer_o(open, b, y, ty, e, lo, c, hb))
+
+def shut_far_o(+open: Bool, +b: Pos, +t: Nat, +lo: U32, +c: M.No(can(open, b)), +op: {U32.is_le(M.gap(), lo) == open : Bool}, +h: Far_o(t, b, lo)) -> T.Le(18n, t):
+  (+e, +h1) = h
+  (+hb, +le) = h1
+  A.le_trans(18n, len_o(e, b), t, shut_ok_o(open, b, e, lo, c, op, hb), le)
+
+# ---- A smelter's update ----
+#
+# It has a coal, s sand, m silicon and c ticks to go; mm, cc: the other's silicon and
+# ticks; v: smelters updated before it in this tick; d: 1 once the outlet belt had its
+# visit; z: ticks since the last one in which the buffers were unloaded; tt: how far the
+# last item on the outlet belt is.
+
+# It worked, for w = 1, or stood still.
+def Did(+t: M.Timing, +p: U32, +q: U32, +w: Nat) -> Data:
+  Either<&2, &2, M.Both({q == T.pace(t, p) : U32}, {w == 1n : Nat}), M.Both({q == p : U32}, {w == 0n : Nat})>
+
+def Why(+warm: Bool, +a: Nat, +s: Nat, +w: Nat) -> Data:
+  Either<&2, &2, T.Le(1n, w), Either<&2, &2, M.No(warm), Either<&2, &2, T.Le(a, 0n), T.Le(s, 1n)>>>
+
+def Core(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +p: U32, +c: Nat, +a1: Nat, +s1: Nat, +p1: U32, +c1: Nat, +w: Nat) -> Data:
+  M.Both(Clock(t, c1, p1), M.Both(Did(t, p, p1, w), M.Both(M.Both(T.Le(a1, a), T.Le(s1, s)),
+    M.Both(M.Both(T.Le(Nat.add(Nat.mul(40n, a), c), Nat.add(Nat.mul(40n, a1), Nat.add(c1, w))), T.Le(Nat.add(Nat.mul(40n, a1), c1), Nat.add(Nat.mul(40n, a), c))),
+    M.Both(M.Both(T.Le(Nat.add(Nat.mul(20n, s), c), Nat.add(Nat.mul(20n, s1), Nat.add(c1, w))), T.Le(Nat.add(Nat.mul(20n, s1), c1), Nat.add(Nat.mul(20n, s), c))),
+      Why(warm, a1, s1, w))))))
+
+# What a push did to the update order: nothing, or a sleeping belt woke.
+def Woken(+b: Pos, +no: Nat, +todo: +List<Nat>, +b1: Pos, +no1: Nat, +todo1: +List<Nat>) -> Data:
+  Either<&2, &2, M.Both({b1 == b : Pos}, M.Both({no1 == no : Nat}, {todo1 == todo : +List<Nat>})), M.Both({no1 == 0n : Nat}, {todo1 == M.wake(Nat.is_eq(no, 60n), 3n, todo) : +List<Nat>})>
+
+def Wait(+m: Nat, +least: Nat, +tt: Nat, +d: Nat, +z: Nat) -> Data:
+  Either<&2, &2, T.Le(m, 0n), T.Le(least, Nat.add(tt, Nat.add(d, z)))>
+
+def Room(+mm: Nat, +m: Nat, +tt: Nat, +d: Nat, +c: Nat, +cc: Nat, +v: Nat) -> Data:
+  T.Le(Nat.add(Nat.mul(34n, Nat.add(mm, m)), Nat.add(Nat.mul(2n, tt), Nat.mul(2n, d))), Nat.add(58n, Nat.add(c, Nat.add(cc, v))))
+
+# least, z1: what a silicon in the buffer says of the outlet belt.
+def Smelted(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +least: Nat, +z1: Nat, +tt: Nat,
+  +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, o: Ov) -> Data:
+  match o:
+    case Ov{+a1, +s1, +m1, +p1, tn, +b1, +no1, +todo1}:
+      Sigma<&2, &2, Nat, +c1 => Sigma<&2, &2, Nat, +e1 => Sigma<&2, &2, Nat, +w => M.Both(Core(t, warm, a, s, p, c, a1, s1, p1, c1, w), M.Both(Far_o(e1, b1, lo), M.Both(Room(mm, m1, e1, d, c1, cc, 1n+v),
+        M.Both(Wait(m1, least, e1, d, z1), M.Both(T.Le(tt, e1), M.Both(Woken(b, no, todo, b1, no1, todo1),
+          Nom(t, T.Le(Nat.add(w, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), c1)), Nat.add(Nat.mul(40n, Nat.add(m1, size(b1))), c)))))))))>>>
+
+def nom_in(t: M.Timing, -A: Data, h: A) -> Nom(t, A):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      h
+
+def crafted_room(+m: Nat, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +tt: Nat, +t1: Nat, +c0: T.Le(c, 0n), +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +room: Room(mm, m, tt, d, c, cc, v),
+  wait: Wait(Nat.add(mm, m), 17n, tt, d, z), up: Either<&2, &2, T.Le(t1, 29n), T.Le(t1, 12n+tt)>) -> Room(mm, m, t1, d, 39n, cc, 1n+v):
+  match wait up:
+    case wait Inr{+u}:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.K{39n}, T.Plus{T.V{4n}, T.Plus{T.K{1n}, T.V{5n}}}}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.V{2n}}, T.Times{2n, T.V{3n}}}, T.V{6n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.K{70n}}}, T.Claim{T.V{2n}, T.Plus{T.K{12n}, T.V{6n}}}], [mm, m, t1, d, cc, v, tt], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.V{2n}}, T.Times{2n, T.V{3n}}}, T.V{4n}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.K{70n}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{4n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{7n}, T.Plus{T.V{5n}, T.V{6n}}}}}, T.Claim{T.V{7n}, T.K{0n}}, T.Claim{T.V{2n}, T.Plus{T.K{12n}, T.V{4n}}}], [mm, m, t1, d, tt, cc, v, c], (room, (c0, (u, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), t1), Nat.mul(2n, d)), tt), Nat.add(Nat.add(cc, v), 70n))}, (u, Unit{})), {==})
+    case Inl{+w} Inl{+u}:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.K{39n}, T.Plus{T.V{4n}, T.Plus{T.K{1n}, T.V{5n}}}}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.V{3n}}, T.K{59n}}, T.Claim{T.V{3n}, T.K{1n}}], [mm, m, t1, d, cc, v], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.V{3n}}, T.K{59n}}, [T.Claim{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.V{2n}}, T.K{29n}}, T.Claim{T.V{2n}, T.K{29n}}, T.Claim{T.V{3n}, T.K{1n}}], [mm, m, t1, d], ({T.lin(T.Claim{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.V{2n}}, T.K{29n}}, [T.Claim{T.Plus{T.Times{33n, T.V{0n}}, T.Times{33n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.V{2n}, T.K{29n}}], [mm, m, t1], ({T.lin(T.Claim{T.Plus{T.Times{33n, T.V{0n}}, T.Times{33n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{31n, T.V{0n}}, T.Times{31n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{31n, T.V{0n}}, T.Times{31n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{29n, T.V{0n}}, T.Times{29n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{29n, T.V{0n}}, T.Times{29n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{27n, T.V{0n}}, T.Times{27n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{27n, T.V{0n}}, T.Times{27n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{25n, T.V{0n}}, T.Times{25n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{25n, T.V{0n}}, T.Times{25n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{23n, T.V{0n}}, T.Times{23n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{23n, T.V{0n}}, T.Times{23n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{21n, T.V{0n}}, T.Times{21n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{21n, T.V{0n}}, T.Times{21n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], (w, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(3n, mm), Nat.mul(3n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(5n, mm), Nat.mul(5n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(7n, mm), Nat.mul(7n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(9n, mm), Nat.mul(9n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(11n, mm), Nat.mul(11n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(13n, mm), Nat.mul(13n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(15n, mm), Nat.mul(15n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(17n, mm), Nat.mul(17n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(19n, mm), Nat.mul(19n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(21n, mm), Nat.mul(21n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(23n, mm), Nat.mul(23n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(25n, mm), Nat.mul(25n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(27n, mm), Nat.mul(27n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(29n, mm), Nat.mul(29n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(31n, mm), Nat.mul(31n, m)), 0n)}, (w, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(33n, mm), Nat.mul(33n, m)), 0n)}, (w, (u, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), t1), 29n)}, (u, (hd, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), Nat.mul(2n, t1)), d), 59n)}, (hd, Unit{})), {==})
+    case Inr{+w} Inl{+u}:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.K{39n}, T.Plus{T.V{4n}, T.Plus{T.K{1n}, T.V{5n}}}}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{3n, T.V{3n}}}, T.V{6n}}, T.V{7n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.K{109n}}}, T.Claim{T.K{17n}, T.Plus{T.V{6n}, T.Plus{T.V{3n}, T.V{7n}}}}], [mm, m, t1, d, cc, v, tt, z], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{3n, T.V{3n}}}, T.V{4n}}, T.V{5n}}, T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.K{109n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{4n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.V{5n}}, T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.K{122n}}}, T.Claim{T.V{5n}, T.K{4n}}, T.Claim{T.K{17n}, T.Plus{T.V{4n}, T.Plus{T.V{3n}, T.V{5n}}}}], [mm, m, t1, d, tt, z, cc, v], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{4n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.V{5n}}, T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.K{122n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{3n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.K{117n}}}, T.Claim{T.V{3n}, T.K{1n}}, T.Claim{T.V{5n}, T.K{4n}}], [mm, m, t1, d, tt, z, cc, v], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{3n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.K{117n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.V{2n}}, T.Times{2n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.K{87n}}}, T.Claim{T.V{2n}, T.K{29n}}, T.Claim{T.V{3n}, T.K{1n}}], [mm, m, t1, d, tt, cc, v], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.V{2n}}, T.Times{2n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.K{87n}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{4n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{7n}, T.Plus{T.V{5n}, T.V{6n}}}}}, T.Claim{T.V{7n}, T.K{0n}}, T.Claim{T.V{2n}, T.K{29n}}], [mm, m, t1, d, tt, cc, v, c], (room, (c0, (u, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), t1), Nat.mul(2n, d)), Nat.mul(2n, tt)), Nat.add(Nat.add(cc, v), 87n))}, (u, (hd, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), Nat.mul(2n, t1)), Nat.mul(3n, d)), Nat.mul(2n, tt)), Nat.add(Nat.add(cc, v), 117n))}, (hd, (hz, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), Nat.mul(2n, t1)), Nat.mul(4n, d)), Nat.mul(2n, tt)), z), Nat.add(Nat.add(cc, v), 122n))}, (hz, (w, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, m)), Nat.mul(2n, t1)), Nat.mul(3n, d)), tt), z), Nat.add(Nat.add(cc, v), 109n))}, (w, Unit{})), {==})
+
+def crafted_in(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32,
+  +a1: Nat, +s1: Nat, +p1: U32, +k: Nat, +y: U32, +core: Core(t, warm, a, s, p, c, a1, s1, p1, 39n, 1n), +c0: T.Le(c, 0n), +hd: T.Le(d, 1n), +hz: T.Le(z, 4n),
+  +room: Room(mm, m, e, d, c, cc, v), +wait: Wait(Nat.add(mm, m), 17n, e, d, z), +nw: Newest_o(e, size(b), pushed(b, y), lo)) ->
+    Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 17n, z, e, b, no, todo, lo, Ov{a1, s1, m, p1, k, pushed(b, y), 0n, M.wake(Nat.is_eq(no, 60n), 3n, todo)}):
+  (+e1, +n1) = nw
+  (+hb, +n2) = n1
+  (+far, +n3) = n2
+  (+more, +n4) = n3
+  (+up, +sz) = n4
+  (39n, (e1, (1n, (core, (hb, (crafted_room(m, c, mm, cc, v, d, z, e, e1, c0, hd, hz, room, wait, up),
+    (Inr{T.lin(T.Claim{T.K{17n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{29n}, T.V{0n}}], [e1, d, z], (far, Unit{}), {==})}, (more, (Inr{({==}, {==})},
+      nom_in(t, T.Le(Nat.add(1n, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), 39n)), Nat.add(Nat.mul(40n, Nat.add(m, size(pushed(b, y)))), c)),
+(%Equal.sym(Nat, size(pushed(b, y)), 1n+size(b), sz) : T.Le(Nat.add(1n, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), 39n)), Nat.add(Nat.mul(40n, Nat.add(m, _)), c))
+          T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.K{39n}}}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.V{2n}}}, [], [m, size(b), c], Unit{}, {==}))))))))))))
+
+# The craft is done and its silicon goes out or into the buffer.
+def crafted_ok(x: Maybe<&2, Hit>, +t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32,
+  +a1: Nat, +s1: Nat, +p1: U32, +tn: Nat, +core: Core(t, warm, a, s, p, c, a1, s1, p1, 39n, 1n), +c0: T.Le(c, 0n), +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +hb: Far_o(e, b, lo),
+  +room: Room(mm, m, e, d, c, cc, v), +wait: Wait(Nat.add(mm, m), 17n, e, d, z), +ch: Chosen(can(U32.is_le(M.gap(), lo), b), x)) ->
+    Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 17n, z, e, b, no, todo, lo, mcrafted(x, a1, s1, m, p1, tn, b, no, todo)):
+  match x:
+    case None{}:
+      +far = {shut_far_o(U32.is_le(M.gap(), lo), b, e, lo, ch, {==}, hb) : T.Le(18n, e)}
+      (39n, (e, (1n, (core, (hb, (
+        T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.K{39n}, T.Plus{T.V{4n}, T.Plus{T.K{1n}, T.V{5n}}}}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{6n}, T.Plus{T.V{4n}, T.V{5n}}}}}, T.Claim{T.V{6n}, T.K{0n}}], [mm, m, e, d, cc, v, c], (room, (c0, Unit{})), {==}),
+        (Inr{T.lin(T.Claim{T.K{17n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{18n}, T.V{0n}}], [e, d, z], (far, Unit{}), {==})}, (A.le_refl(e), (Inl{({==}, ({==}, {==}))},
+          nom_in(t, T.Le(Nat.add(1n, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), 39n)), Nat.add(Nat.mul(40n, Nat.add(1n+m, size(b))), c)), T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.K{39n}}}, T.Plus{T.Times{40n, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}}, T.V{2n}}}, [], [m, size(b), c], Unit{}, {==})))))))))))
+    case Some{Hit{k, +y}}:
+      (+cn, +ty) = ch
+      crafted_in(t, warm, a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, a1, s1, p1, k, y, core, c0, hd, hz, room, wait, newest_o(U32.is_le(M.gap(), lo), b, y, ty, e, lo, cn, hb))
+
+def nom_same(t: M.Timing, +w: Nat, +c1: Nat, +c: Nat, +x: Nat, +h: Nom(t, T.Le(Nat.add(w, c1), c))) -> Nom(t, T.Le(Nat.add(w, Nat.add(x, c1)), Nat.add(x, c))):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{1n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}], [w, x, c1, c], (h, Unit{}), {==})
+
+# The craft goes on, or nothing happens.
+def same_belt(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32,
+  +a1: Nat, +s1: Nat, +p1: U32, +tn: Nat, +c1: Nat, +w: Nat, +core: Core(t, warm, a, s, p, c, a1, s1, p1, c1, w), +hb: Far_o(e, b, lo), +down: T.Le(c, 1n+c1), +exact: Nom(t, T.Le(Nat.add(w, c1), c)),
+  +room: Room(mm, m, e, d, c, cc, v), +wait: Wait(m, 17n, e, d, z)) ->
+    Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 17n, z, e, b, no, todo, lo, Ov{a1, s1, m, p1, tn, b, no, todo}):
+  (c1, (e, (w, (core, (hb, (
+    T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.K{1n}, T.V{6n}}}}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{7n}, T.Plus{T.V{5n}, T.V{6n}}}}}, T.Claim{T.V{7n}, T.Plus{T.K{1n}, T.V{4n}}}], [mm, m, e, d, c1, cc, v, c], (room, (down, Unit{})), {==}),
+    (wait, (A.le_refl(e), (Inl{({==}, ({==}, {==}))}, nom_same(t, w, c1, c, Nat.mul(40n, Nat.add(m, size(b))), exact))))))))))
+
+def Heated(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +tt: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, +o: Ov) -> Data:
+  Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 17n, z, tt, b, no, todo, lo, o)
+
+def heat_ok(u: Bool, +t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, +tn: Nat, +two: Bool, +e1: Bool,
+  +q: Turned(t, c, p, adv(t, p), u), +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +hb: Far_o(e, b, lo), +room: Room(mm, m, e, d, c, cc, v), +wait: Wait(Nat.add(mm, m), 17n, e, d, z), +mine: Wait(m, 17n, e, d, z)) ->
+    Heated(t, warm, 1n+a, 2n+s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, mheat(u, a, s, m, adv(t, p), full_of(t), tn, two, e1, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), b, no, todo)):
+  match u:
+    case True{}:
+      (+k, +q1) = q
+      (+cl, +q2) = q1
+      (+pc, +q3) = q2
+      (+dn, +q4) = q3
+      (+up, +ex) = q4
+      same_belt(t, warm, 1n+a, 2n+s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, 1n+a, 2n+s, M.within(adv(t, p)), tn, k, 1n,
+        (cl, (Inl{(pc, {==})}, ((A.le_refl(a), A.le_refl(s)), (
+          (T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}], [a, c, k], (dn, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{2n}}}, [T.Claim{T.V{1n}, T.V{2n}}], [a, k, c], (up, Unit{}), {==})),
+          ((T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}], [s, c, k], (dn, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{2n}}}, [T.Claim{T.V{1n}, T.V{2n}}], [s, k, c], (up, Unit{}), {==})),
+            Inl{{==}}))))), hb, dn, ex, room, mine)
+    case False{}:
+      (+cl, +q1) = q
+      (+pc, +c0) = q1
+      crafted_ok(offered(two, e1, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), tn, b), t, warm, 1n+a, 2n+s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, a, s, M.within((adv(t, p) - full_of(t) : U32)), tn,
+        (cl, (Inl{(pc, {==})}, ((A.le_succ(a), A.le_trans(s, 1n+s, 2n+s, A.le_succ(s), A.le_succ(s))), (
+          (T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [a, c], (c0, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}}, [], [a, c], Unit{}, {==})),
+          ((T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [s, c], (c0, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}}, [], [s, c], Unit{}, {==})),
+            Inl{{==}}))))), c0, hd, hz, hb, room, wait,
+        chosen_ok(two, e1, tn, can(U32.is_le(M.gap(), lo), b), can(U32.is_lt(M.side_gap(), lo), b), implies(U32.is_lt(M.side_gap(), lo), U32.is_le(M.gap(), lo), lo, b, {==}, {==})))
+
+def idle_ok(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, +tn: Nat,
+  +h: Clock(t, c, p), +hb: Far_o(e, b, lo), +room: Room(mm, m, e, d, c, cc, v), +mine: Wait(m, 17n, e, d, z), +why: Either<&2, &2, M.No(warm), Either<&2, &2, T.Le(a, 0n), T.Le(s, 1n)>>) ->
+    Heated(t, warm, a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, Ov{a, s, m, p, tn, b, no, todo}):
+  same_belt(t, warm, a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, a, s, p, tn, c, 0n,
+    (h, (Inr{({==}, {==})}, ((A.le_refl(a), A.le_refl(s)), (
+      (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}}, [], [a, c], Unit{}, {==}), A.le_refl(Nat.add(Nat.mul(40n, a), c))),
+      ((T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}}, [], [s, c], Unit{}, {==}), A.le_refl(Nat.add(Nat.mul(20n, s), c))), Inr{why}))))), hb, A.le_succ(c), nom_in(t, T.Le(Nat.add(0n, c), c), A.le_refl(c)), room, mine)
+
+def not_ready(warm: Bool, +m: Nat, +h: M.Yes(Nat.is_lt(m, 10n)), +e: M.No(warm && Nat.is_lt(m, 10n))) -> M.No(warm):
+  match warm:
+    case True{}:
+      is_clash(M.No(True{}), Equal.trans(Bool, False{}, Nat.is_lt(m, 10n), True{}, Equal.sym(Bool, Nat.is_lt(m, 10n), False{}, e), h))
+    case False{}:
+      {==}
+
+def cook_ok(r: Bool, a: Nat, s: Nat, +t: M.Timing, +warm: Bool, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, +tn: Nat, +two: Bool, +e1: Bool,
+  +h: Clock(t, c, p), +m10: M.Yes(Nat.is_lt(m, 10n)), +q: {(warm && Nat.is_lt(m, 10n)) == r : Bool}, +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +hb: Far_o(e, b, lo), +room: Room(mm, m, e, d, c, cc, v), +wait: Wait(Nat.add(mm, m), 17n, e, d, z), +mine: Wait(m, 17n, e, d, z)) ->
+    Heated(t, warm, a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, mcook(r, a, s, m, p, tn, gain_of(t), full_of(t), two, e1, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), b, no, todo)):
+  match r a s:
+    case True{} 1n+(+a) 2n+(+s):
+      heat_ok(U32.is_lt(adv(t, p), full_of(t)), t, warm, a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, tn, two, e1, turned_ok(t, U32.is_lt(adv(t, p), full_of(t)), c, p, h, {==}), hd, hz, hb, room, wait, mine)
+    case True{} 0n +s:
+      idle_ok(t, warm, 0n, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, tn, h, hb, room, mine, Inr{Inl{{==}}})
+    case True{} 1n+(+a) 0n:
+      idle_ok(t, warm, 1n+a, 0n, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, tn, h, hb, room, mine, Inr{Inr{{==}}})
+    case True{} 1n+(+a) 1n:
+      idle_ok(t, warm, 1n+a, 1n, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, tn, h, hb, room, mine, Inr{Inr{{==}}})
+    case False{} +a +s:
+      idle_ok(t, warm, a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, tn, h, hb, room, mine, Inl{not_ready(warm, m, m10, q)})
+
+
+
+# ---- The buffer is unloaded ----
+
+def least_of(fire: Bool) -> Nat:
+  match fire:
+    case True{}:
+      18n
+    case False{}:
+      17n
+
+def slack_of(fire: Bool, +z: Nat) -> Nat:
+  match fire:
+    case True{}:
+      0n
+    case False{}:
+      z
+
+def woken_on(+b: Pos, +no: Nat, +todo: +List<Nat>, +b1: Pos, +no1: Nat, +todo1: +List<Nat>, +b2: Pos, +h: Woken(b, no, todo, b1, no1, todo1)) -> Woken(b, no, todo, b2, 0n, M.wake(Nat.is_eq(no1, 60n), 3n, todo1)):
+  match h:
+    case Inl{(+e1, (+e2, +e3))}:
+      Inr{({==}, (%Equal.sym(Nat, no1, no, e2) : {M.wake(Nat.is_eq(_, 60n), 3n, todo1) == M.wake(Nat.is_eq(no, 60n), 3n, todo) : +List<Nat>}
+        Equal.cong(+List<Nat>, +List<Nat>, l => M.wake(Nat.is_eq(no, 60n), 3n, l), todo1, todo, e3)))}
+    case Inr{(+e1, +e2)}:
+      Inr{({==}, (%Equal.sym(Nat, no1, 0n, e1) : {M.wake(Nat.is_eq(_, 60n), 3n, todo1) == M.wake(Nat.is_eq(no, 60n), 3n, todo) : +List<Nat>}
+        e2))}
+
+def nom_out(t: M.Timing, +x: Nat, +c: Nat, +k: Nat, +n1: Nat, +n2: Nat, +sz: {n2 == 1n+n1 : Nat}, +h: Nom(t, T.Le(x, Nat.add(Nat.mul(40n, Nat.add(1n+k, n1)), c)))) -> Nom(t, T.Le(x, Nat.add(Nat.mul(40n, Nat.add(k, n2)), c))):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      %Equal.sym(Nat, n2, 1n+n1, sz) : T.Le(x, Nat.add(Nat.mul(40n, Nat.add(k, _)), c))
+      T.lin(T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}, T.V{3n}}}], [x, k, n1, c], (h, Unit{}), {==})
+
+def unload_room(+mm: Nat, +k: Nat, +tt: Nat, +t1: Nat, +d: Nat, +c: Nat, +cc: Nat, +v: Nat, +z: Nat, +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +room: Room(mm, 1n+k, tt, d, c, cc, v),
+  +wait: Wait(1n+k, 17n, tt, d, z), +up: Either<&2, &2, T.Le(t1, 29n), T.Le(t1, 12n+tt)>) -> Room(mm, k, t1, d, c, cc, v):
+  match wait up:
+    case wait Inr{+u}:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.Plus{T.Times{2n, T.V{7n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}}, T.Claim{T.V{2n}, T.Plus{T.K{12n}, T.V{7n}}}, T.Claim{T.V{2n}, T.Plus{T.K{12n}, T.V{7n}}}], [mm, k, t1, d, c, cc, v, tt], (room, (u, (u, Unit{}))), {==})
+    case Inl{+w} Inl{u}:
+      is_clash(Room(mm, k, t1, d, c, cc, v), w)
+    case Inr{+w} Inl{+u}:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{4n, T.V{3n}}}, T.Times{2n, T.V{7n}}}, T.Times{2n, T.V{8n}}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.V{6n}}, T.K{92n}}}, T.Claim{T.K{17n}, T.Plus{T.V{7n}, T.Plus{T.V{3n}, T.V{8n}}}}, T.Claim{T.K{17n}, T.Plus{T.V{7n}, T.Plus{T.V{3n}, T.V{8n}}}}], [mm, k, t1, d, c, cc, v, tt, z], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{4n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Times{2n, T.V{5n}}}, T.Plus{T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.V{8n}}, T.K{92n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{4n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.V{8n}}, T.K{84n}}}, T.Claim{T.V{5n}, T.K{4n}}, T.Claim{T.V{5n}, T.K{4n}}], [mm, k, t1, d, tt, z, c, cc, v], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{4n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.V{7n}}, T.K{84n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{2n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.V{7n}}, T.K{82n}}}, T.Claim{T.V{3n}, T.K{1n}}, T.Claim{T.V{3n}, T.K{1n}}], [mm, k, t1, d, tt, c, cc, v], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.Times{34n, T.V{0n}}, T.Times{34n, T.V{1n}}}, T.Times{2n, T.V{2n}}}, T.Times{2n, T.V{3n}}}, T.Times{2n, T.V{4n}}}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.V{7n}}, T.K{82n}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.Plus{T.Times{2n, T.V{4n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}, T.Claim{T.V{2n}, T.K{29n}}, T.Claim{T.V{2n}, T.K{29n}}], [mm, k, t1, d, tt, c, cc, v], (room, (u, (u, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, k)), Nat.mul(2n, t1)), Nat.mul(2n, d)), Nat.mul(2n, tt)), Nat.add(Nat.add(Nat.add(c, cc), v), 82n))}, (hd, (hd, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, k)), Nat.mul(2n, t1)), Nat.mul(4n, d)), Nat.mul(2n, tt)), Nat.add(Nat.add(Nat.add(c, cc), v), 84n))}, (hz, (hz, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(34n, mm), Nat.mul(34n, k)), Nat.mul(2n, t1)), Nat.mul(4n, d)), Nat.mul(2n, tt)), Nat.mul(2n, z)), Nat.add(Nat.add(Nat.add(c, cc), v), 92n))}, (w, (w, Unit{}))), {==})
+
+def unload_in(+t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +tt: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32,
+  +a1: Nat, +s1: Nat, +k: Nat, +p1: U32, +b1: Pos, +no1: Nat, +todo1: +List<Nat>, +c1: Nat, +e1: Nat, +w: Nat, +tn: Nat, +y: U32,
+  +core: Core(t, warm, a, s, p, c, a1, s1, p1, c1, w), +room: Room(mm, 1n+k, e1, d, c1, cc, 1n+v), +wait: Wait(1n+k, 17n, e1, d, z), +more: T.Le(tt, e1),
+  +wok: Woken(b, no, todo, b1, no1, todo1), +nm: Nom(t, T.Le(Nat.add(w, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), c1)), Nat.add(Nat.mul(40n, Nat.add(1n+k, size(b1))), c))),
+  +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +nw: Newest_o(e1, size(b1), pushed(b1, y), lo)) ->
+    Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 18n, 0n, tt, b, no, todo, lo, Ov{a1, s1, k, p1, tn, pushed(b1, y), 0n, M.wake(Nat.is_eq(no1, 60n), 3n, todo1)}):
+  (+e2, +n1) = nw
+  (+hb, +n2) = n1
+  (+far, +n3) = n2
+  (+up, +n4) = n3
+  (+top, +sz) = n4
+  (c1, (e2, (w, (core, (hb, (unload_room(mm, k, e1, e2, d, c1, cc, 1n+v, z, hd, hz, room, wait, top),
+    (Inr{T.lin(T.Claim{T.K{18n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}}, [T.Claim{T.K{29n}, T.V{0n}}], [e2, d], (far, Unit{}), {==})}, (A.le_trans(tt, e1, e2, more, up), (woken_on(b, no, todo, b1, no1, todo1, pushed(b1, y), wok),
+      nom_out(t, Nat.add(w, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), c1)), c, k, size(b1), size(pushed(b1, y)), sz, nm))))))))))
+
+def unload_at(x: Maybe<&2, Hit>, +t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +tt: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32,
+  +a1: Nat, +s1: Nat, +k: Nat, +p1: U32, +b1: Pos, +no1: Nat, +todo1: +List<Nat>, +tn: Nat, +c1: Nat, +e1: Nat, +w: Nat, +ch: Chosen(can(U32.is_le(M.gap(), lo), b1), x),
+  +core: Core(t, warm, a, s, p, c, a1, s1, p1, c1, w), +hb: Far_o(e1, b1, lo), +room: Room(mm, 1n+k, e1, d, c1, cc, 1n+v), +wait: Wait(1n+k, 17n, e1, d, z), +more: T.Le(tt, e1),
+  +wok: Woken(b, no, todo, b1, no1, todo1), +nm: Nom(t, T.Le(Nat.add(w, Nat.add(Nat.mul(40n, Nat.add(m, size(b))), c1)), Nat.add(Nat.mul(40n, Nat.add(1n+k, size(b1))), c))),
+  +hd: T.Le(d, 1n), +hz: T.Le(z, 4n)) ->
+    Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 18n, 0n, tt, b, no, todo, lo, mcrafted(x, a1, s1, k, p1, tn, b1, no1, todo1)):
+  match x:
+    case None{}:
+      +far = {shut_far_o(U32.is_le(M.gap(), lo), b1, e1, lo, ch, {==}, hb) : T.Le(18n, e1)}
+      (c1, (e1, (w, (core, (hb, (room, (Inr{T.lin(T.Claim{T.K{18n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}}, [T.Claim{T.K{18n}, T.V{0n}}], [e1, d], (far, Unit{}), {==})}, (more, (wok, nm)))))))))
+    case Some{Hit{j, +y}}:
+      (+cn, +ty) = ch
+      unload_in(t, warm, a, s, m, p, c, mm, cc, v, d, z, tt, b, no, todo, lo, a1, s1, k, p1, b1, no1, todo1, c1, e1, w, j, y, core, room, wait, more, wok, nm, hd, hz,
+        newest_o(U32.is_le(M.gap(), lo), b1, y, ty, e1, lo, cn, hb))
+
+def dump_ok(fire: Bool, o: Ov, +t: M.Timing, +warm: Bool, +a: Nat, +s: Nat, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +tt: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, +two: Bool, +e: Bool,
+  +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +h: Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, 17n, z, tt, b, no, todo, lo, o)) ->
+    Smelted(t, warm, a, s, m, p, c, mm, cc, v, d, least_of(fire), slack_of(fire, z), tt, b, no, todo, lo, mdump(fire, o, two, e, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo))):
+  match fire o:
+    case True{} Ov{+a1, +s1, 0n, +p1, +tn, +b1, +no1, +todo1}:
+      (+c1, +h1) = h
+      (+e1, +h2) = h1
+      (+w, +h3) = h2
+      (+core, +h4) = h3
+      (+hb, +h5) = h4
+      (+room, +h6) = h5
+      (wait, +h7) = h6
+      (c1, (e1, (w, (core, (hb, (room, (Inl{{==}}, h7)))))))
+    case True{} Ov{+a1, +s1, 1n+(+k), +p1, +tn, +b1, +no1, +todo1}:
+      (+c1, +h1) = h
+      (+e1, +h2) = h1
+      (+w, +h3) = h2
+      (+core, +h4) = h3
+      (+hb, +h5) = h4
+      (+room, +h6) = h5
+      (+wait, +h7) = h6
+      (+more, +h8) = h7
+      (+wok, +nm) = h8
+      unload_at(offered(two, e, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), tn, b1), t, warm, a, s, m, p, c, mm, cc, v, d, z, tt, b, no, todo, lo, a1, s1, k, p1, b1, no1, todo1, tn, c1, e1, w,
+        chosen_ok(two, e, tn, can(U32.is_le(M.gap(), lo), b1), can(U32.is_lt(M.side_gap(), lo), b1), implies(U32.is_lt(M.side_gap(), lo), U32.is_le(M.gap(), lo), lo, b1, {==}, {==})),
+        core, hb, room, wait, more, wok, nm, hd, hz)
+    case False{} o:
+      h
+
+def few.if(b: Bool, +m: Nat, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +tt: Nat, +q: {Nat.is_le(1n+m, 10n) == b : Bool}, +hc: T.Le(c, 39n), +hv: T.Le(v, 1n), +hcc: T.Le(cc, 39n), +room: Room(mm, m, tt, d, c, cc, v)) -> T.Le(1n+m, 10n):
+  match b:
+    case True{}:
+      q
+    case False{}:
+      Empty.absurd(T.Le(1n+m, 10n), T.false_le(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.K{61n}}, T.Times{14n, T.V{3n}}}, T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{4n}, T.V{3n}}}, T.Plus{T.Times{2n, T.V{5n}}, T.Times{2n, T.V{6n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{0n}, T.Plus{T.V{2n}, T.V{1n}}}}}], [c, v, cc, m, mm, tt, d], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.K{61n}}, T.Times{14n, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.K{101n}}, T.Times{14n, T.V{3n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{2n}, T.K{39n}}], [c, v, cc, m], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.K{101n}}, T.Times{14n, T.V{1n}}}, [T.Claim{T.K{130n}, T.Times{13n, T.V{1n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Claim{T.V{0n}, T.K{39n}}], [c, m], ({T.lin(T.Claim{T.K{130n}, T.Times{13n, T.V{0n}}}, [T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}], [m], ({T.lin(T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}], [m], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}], [m], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}], [m], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}], [m], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}, T.Claim{T.K{11n}, T.Plus{T.K{1n}, T.V{0n}}}], [m], (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), Unit{}))), {==}) : T.Le(30n, Nat.mul(3n, m))}, (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), Unit{}))), {==}) : T.Le(50n, Nat.mul(5n, m))}, (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), Unit{}))), {==}) : T.Le(70n, Nat.mul(7n, m))}, (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), Unit{}))), {==}) : T.Le(90n, Nat.mul(9n, m))}, (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), Unit{}))), {==}) : T.Le(110n, Nat.mul(11n, m))}, (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), Unit{}))), {==}) : T.Le(130n, Nat.mul(13n, m))}, (A.succ_le_of_lt(10n, 1n+m, A.lt_of_le_false(1n+m, 10n, q)), (hc, Unit{}))), {==}) : T.Le(Nat.add(c, 101n), Nat.mul(14n, m))}, (hv, (hcc, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(c, v), cc), 61n), Nat.mul(14n, m))}, (room, Unit{})), {==})))
+
+def few_silicon(+m: Nat, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +tt: Nat, +hc: T.Le(c, 39n), +hv: T.Le(v, 1n), +hcc: T.Le(cc, 39n), +room: Room(mm, m, tt, d, c, cc, v)) -> T.Le(1n+m, 10n):
+  few.if(Nat.is_le(1n+m, 10n), m, c, mm, cc, v, d, tt, {==}, hc, hv, hcc, room)
+
+# A smelter's whole update.
+def smelt_ok(+tk: B.Tick, +a: Nat, +s: Nat, +t: M.Timing, +m: Nat, +p: U32, +c: Nat, +mm: Nat, +cc: Nat, +v: Nat, +d: Nat, +z: Nat, +e: Nat, +b: Pos, +no: Nat, +todo: +List<Nat>, +lo: U32, +tn: Nat, +two: Bool, +e1: Bool,
+  +h: Clock(t, c, p), +hd: T.Le(d, 1n), +hz: T.Le(z, 4n), +hv: T.Le(v, 1n), +hc: T.Le(cc, 39n), +hb: Far_o(e, b, lo), +room: Room(mm, m, e, d, c, cc, v), +wait: Wait(Nat.add(mm, m), 17n, e, d, z), +mine: Wait(m, 17n, e, d, z)) ->
+    Smelted(t, B.warm_of(tk), a, s, m, p, c, mm, cc, v, d, least_of(B.fire_of(tk)), slack_of(B.fire_of(tk), z), e, b, no, todo, lo,
+      msmelt(tk, a, s, m, p, tn, gain_of(t), full_of(t), two, e1, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), b, no, todo)):
+  +m10 = {A.lt_of_succ_le(m, 10n, few_silicon(m, c, mm, cc, v, d, e, clock_top(t, c, p, h), hv, hc, room)) : M.Yes(Nat.is_lt(m, 10n))}
+  dump_ok(B.fire_of(tk), mcook(ready(tk, m), a, s, m, p, tn, gain_of(t), full_of(t), two, e1, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), b, no, todo), t, B.warm_of(tk), a, s, m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, two, e1, hd, hz,
+    cook_ok(ready(tk, m), a, s, t, B.warm_of(tk), m, p, c, mm, cc, v, d, z, e, b, no, todo, lo, tn, two, e1, h, m10, {==}, hd, hz, hb, room, wait, mine))
+
+
+
+# ---- The update order, counted ----
+
+# What an entry i counts: k below 11, that it is k; 11, that it is none of the print's; 12, one.
+def wt(k: Nat, +i: Nat) -> Nat:
+  match k:
+    case 11n:
+      M.ones(Nat.is_lt(10n, i))
+    case 12n:
+      1n
+    case +k:
+      M.ones(Nat.is_eq(i, k))
+
+def total(+k: Nat, xs: +List<Nat>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{+i, rest}:
+      Nat.add(wt(k, i), total(k, rest))
+
+def add_swap(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(b, Nat.add(a, c)) : Nat}:
+  Equal.trans(Nat, Nat.add(a, Nat.add(b, c)), Nat.add(Nat.add(a, b), c), Nat.add(b, Nat.add(a, c)), Equal.sym(Nat, Nat.add(Nat.add(a, b), c), Nat.add(a, Nat.add(b, c)), A.add_assoc(a, b, c)),
+    (%A.add_comm(b, a) : {Nat.add(_, c) == Nat.add(b, Nat.add(a, c)) : Nat}
+      A.add_assoc(b, a, c)))
+
+def total_rev(+k: Nat, xs: +List<Nat>, +ys: +List<Nat>) -> {total(k, List.reverse.go(&2, Nat, xs, ys)) == Nat.add(total(k, xs), total(k, ys)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+i, +r}:
+      Equal.trans(Nat, total(k, List.reverse.go(&2, Nat, r, i <> ys)), Nat.add(total(k, r), Nat.add(wt(k, i), total(k, ys))), Nat.add(Nat.add(wt(k, i), total(k, r)), total(k, ys)), total_rev(k, r, i <> ys),
+        Equal.trans(Nat, Nat.add(total(k, r), Nat.add(wt(k, i), total(k, ys))), Nat.add(wt(k, i), Nat.add(total(k, r), total(k, ys))), Nat.add(Nat.add(wt(k, i), total(k, r)), total(k, ys)),
+          add_swap(total(k, r), wt(k, i), total(k, ys)), Equal.sym(Nat, Nat.add(Nat.add(wt(k, i), total(k, r)), total(k, ys)), Nat.add(wt(k, i), Nat.add(total(k, r), total(k, ys))), A.add_assoc(wt(k, i), total(k, r), total(k, ys)))))
+
+def total_go(+k: Nat, t: +List<Nat>, +h: Nat, +acc: +List<Nat>) -> {total(k, M.swap.go(t, h, acc)) == Nat.add(wt(k, h), Nat.add(total(k, t), total(k, acc))) : Nat}:
+  match t:
+    case Nil{}:
+      Equal.cong(Nat, Nat, n => Nat.add(wt(k, h), n), total(k, List.reverse(&2, Nat, acc)), total(k, acc), Equal.trans(Nat, total(k, List.reverse(&2, Nat, acc)), Nat.add(total(k, acc), 0n), total(k, acc), total_rev(k, acc, Nil{}), A.add_zero(total(k, acc))))
+    case Con{+x, +r}:
+      Equal.trans(Nat, total(k, M.swap.go(r, x, h <> acc)), Nat.add(wt(k, x), Nat.add(total(k, r), Nat.add(wt(k, h), total(k, acc)))), Nat.add(wt(k, h), Nat.add(Nat.add(wt(k, x), total(k, r)), total(k, acc))), total_go(k, r, x, h <> acc),
+        Equal.trans(Nat, Nat.add(wt(k, x), Nat.add(total(k, r), Nat.add(wt(k, h), total(k, acc)))), Nat.add(Nat.add(wt(k, x), total(k, r)), Nat.add(wt(k, h), total(k, acc))), Nat.add(wt(k, h), Nat.add(Nat.add(wt(k, x), total(k, r)), total(k, acc))),
+          Equal.sym(Nat, Nat.add(Nat.add(wt(k, x), total(k, r)), Nat.add(wt(k, h), total(k, acc))), Nat.add(wt(k, x), Nat.add(total(k, r), Nat.add(wt(k, h), total(k, acc)))), A.add_assoc(wt(k, x), total(k, r), Nat.add(wt(k, h), total(k, acc)))),
+          add_swap(Nat.add(wt(k, x), total(k, r)), wt(k, h), total(k, acc))))
+
+def total_swap(+k: Nat, xs: +List<Nat>) -> {total(k, xs) == total(k, M.swap(xs)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.sym(Nat, total(k, M.swap.go(t, h, Nil{})), Nat.add(wt(k, h), total(k, t)), (%A.add_zero(total(k, t)) : {total(k, M.swap.go(t, h, Nil{})) == Nat.add(wt(k, h), _) : Nat}
+        total_go(k, t, h, Nil{})))
+
+def total_end(+k: Nat, xs: +List<Nat>, +i: Nat) -> {Nat.add(wt(k, i), total(k, xs)) == total(k, List.append(&2, Nat, xs, [i])) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %total_end(k, t, i) : {Nat.add(wt(k, i), Nat.add(wt(k, h), total(k, t))) == Nat.add(wt(k, h), _) : Nat}
+      add_swap(wt(k, i), wt(k, h), total(k, t))
+
+# A belt with a turn in this tick, or asleep and empty.
+def Slot(+b: Pos, +n: Nat, +x: Nat, +y: Nat) -> Data:
+  Either<&2, &2, M.Both(M.No(Nat.is_eq(n, 60n)), Same(Nat.add(x, y), 1n)), M.Both(M.Yes(Nat.is_eq(n, 60n)), M.Both({b == P0{} : Pos}, T.Le(Nat.add(x, y), 0n)))>
+
+# u: visits that the loop has left.
+def Ordn(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +x0: Nat, +x1: Nat, +x3: Nat, +x6: Nat, +x7: Nat, +x11: Nat, +x12: Nat, +y0: Nat, +y1: Nat, +y3: Nat, +y6: Nat, +y7: Nat, +y11: Nat, +y12: Nat) -> Data:
+  M.Both(Same(Nat.add(x0, y0), 1n), M.Both(Same(Nat.add(x1, y1), 1n), M.Both(Slot(bo, no, x3, y3), M.Both(Slot(bc, nc, x6, y6), M.Both(Slot(bs, ns, x7, y7), M.Both(T.Le(Nat.add(x11, y11), 0n),
+    M.Both(T.Le(Nat.add(x12, y12), Nat.add(5n, Nat.add(Nat.add(x3, y3), Nat.add(Nat.add(x6, y6), Nat.add(x7, y7))))), T.Le(Nat.add(x12, Nat.add(x0, x1)), u))))))))
+
+def Ord(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +todo: +List<Nat>) -> Data:
+  Ordn(u, bo, no, bc, nc, bs, ns, total(0n, todo), total(1n, todo), total(3n, todo), total(6n, todo), total(7n, todo), total(11n, todo), total(12n, todo), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+
+def ord_swap(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), total(1n, rest), total(3n, rest), total(6n, rest), total(7n, rest), total(11n, rest), total(12n, rest), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))) -> Ord(u, bo, no, bc, nc, bs, ns, done, M.swap(rest)):
+  %total_swap(0n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, _, total(1n, M.swap(rest)), total(3n, M.swap(rest)), total(6n, M.swap(rest)), total(7n, M.swap(rest)), total(11n, M.swap(rest)), total(12n, M.swap(rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_swap(1n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), _, total(3n, M.swap(rest)), total(6n, M.swap(rest)), total(7n, M.swap(rest)), total(11n, M.swap(rest)), total(12n, M.swap(rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_swap(3n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), total(1n, rest), _, total(6n, M.swap(rest)), total(7n, M.swap(rest)), total(11n, M.swap(rest)), total(12n, M.swap(rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_swap(6n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), total(1n, rest), total(3n, rest), _, total(7n, M.swap(rest)), total(11n, M.swap(rest)), total(12n, M.swap(rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_swap(7n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), total(1n, rest), total(3n, rest), total(6n, rest), _, total(11n, M.swap(rest)), total(12n, M.swap(rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_swap(11n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), total(1n, rest), total(3n, rest), total(6n, rest), total(7n, rest), _, total(12n, M.swap(rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_swap(12n, rest) : Ordn(u, bo, no, bc, nc, bs, ns, total(0n, rest), total(1n, rest), total(3n, rest), total(6n, rest), total(7n, rest), total(11n, rest), _, total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  h
+
+def ord_wake(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), Nat.add(wt(1n, 3n), total(1n, rest)), Nat.add(wt(3n, 3n), total(3n, rest)), Nat.add(wt(6n, 3n), total(6n, rest)), Nat.add(wt(7n, 3n), total(7n, rest)), Nat.add(wt(11n, 3n), total(11n, rest)), Nat.add(wt(12n, 3n), total(12n, rest)), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))) -> Ord(u, bo, no, bc, nc, bs, ns, done, List.append(&2, Nat, rest, [3n])):
+  %total_end(0n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, _, total(1n, List.append(&2, Nat, rest, [3n])), total(3n, List.append(&2, Nat, rest, [3n])), total(6n, List.append(&2, Nat, rest, [3n])), total(7n, List.append(&2, Nat, rest, [3n])), total(11n, List.append(&2, Nat, rest, [3n])), total(12n, List.append(&2, Nat, rest, [3n])), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_end(1n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), _, total(3n, List.append(&2, Nat, rest, [3n])), total(6n, List.append(&2, Nat, rest, [3n])), total(7n, List.append(&2, Nat, rest, [3n])), total(11n, List.append(&2, Nat, rest, [3n])), total(12n, List.append(&2, Nat, rest, [3n])), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_end(3n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), Nat.add(wt(1n, 3n), total(1n, rest)), _, total(6n, List.append(&2, Nat, rest, [3n])), total(7n, List.append(&2, Nat, rest, [3n])), total(11n, List.append(&2, Nat, rest, [3n])), total(12n, List.append(&2, Nat, rest, [3n])), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_end(6n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), Nat.add(wt(1n, 3n), total(1n, rest)), Nat.add(wt(3n, 3n), total(3n, rest)), _, total(7n, List.append(&2, Nat, rest, [3n])), total(11n, List.append(&2, Nat, rest, [3n])), total(12n, List.append(&2, Nat, rest, [3n])), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_end(7n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), Nat.add(wt(1n, 3n), total(1n, rest)), Nat.add(wt(3n, 3n), total(3n, rest)), Nat.add(wt(6n, 3n), total(6n, rest)), _, total(11n, List.append(&2, Nat, rest, [3n])), total(12n, List.append(&2, Nat, rest, [3n])), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_end(11n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), Nat.add(wt(1n, 3n), total(1n, rest)), Nat.add(wt(3n, 3n), total(3n, rest)), Nat.add(wt(6n, 3n), total(6n, rest)), Nat.add(wt(7n, 3n), total(7n, rest)), _, total(12n, List.append(&2, Nat, rest, [3n])), total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  %total_end(12n, rest, 3n) : Ordn(u, bo, no, bc, nc, bs, ns, Nat.add(wt(0n, 3n), total(0n, rest)), Nat.add(wt(1n, 3n), total(1n, rest)), Nat.add(wt(3n, 3n), total(3n, rest)), Nat.add(wt(6n, 3n), total(6n, rest)), Nat.add(wt(7n, 3n), total(7n, rest)), Nat.add(wt(11n, 3n), total(11n, rest)), _, total(0n, done), total(1n, done), total(3n, done), total(6n, done), total(7n, done), total(11n, done), total(12n, done))
+  h
+
+def turn_one(+x: Nat, +y: Nat, +h: Same(Nat.add(1n+x, y), 1n)) -> Same(Nat.add(x, 1n+y), 1n):
+  (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.K{1n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.K{1n}}], [x, y], (same_l(Nat.add(1n+x, y), 1n, h), Unit{}), {==}), T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, [], [x, y], Unit{}, {==}))
+
+# The belt whose turn it is had one; m is its new count of idle ticks.
+def slot_turn(+b: Pos, +n: Nat, +x: Nat, +y: Nat, +b1: Pos, +m: Nat, +ok: M.No(Nat.is_eq(m, 60n)), +h: Slot(b, n, 1n+x, y)) -> Slot(b1, m, x, 1n+y):
+  match h:
+    case Inl{(a, +s)}:
+      Inl{(ok, turn_one(x, y, s))}
+    case Inr{(a, (b, +s))}:
+      is_clash(Slot(b1, m, x, 1n+y), s)
+
+def slot_sleep(+b: Pos, +n: Nat, +x: Nat, +y: Nat, +m: Nat, +ok: M.Yes(Nat.is_eq(m, 60n)), +h: Slot(b, n, 1n+x, y)) -> Slot(P0{}, m, x, y):
+  match h:
+    case Inl{(a, +s)}:
+      Inr{(ok, ({==}, T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.K{1n}}], [x, y], (same_l(Nat.add(1n+x, y), 1n, s), Unit{}), {==})))}
+    case Inr{(a, (b, +s))}:
+      is_clash(Slot(P0{}, m, x, y), s)
+
+# Nobody has had its turn twice.
+def first_turn(+b: Pos, +n: Nat, +x: Nat, +y: Nat, +h: Slot(b, n, 1n+x, y)) -> T.Le(y, 0n):
+  match h:
+    case Inl{(a, +s)}:
+      T.lin(T.Claim{T.V{0n}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{0n}}, T.K{1n}}], [y, x], (same_l(Nat.add(1n+x, y), 1n, s), Unit{}), {==})
+    case Inr{(a, (b, +s))}:
+      is_clash(T.Le(y, 0n), s)
+
+def first_one(+x: Nat, +y: Nat, +s: Same(Nat.add(1n+x, y), 1n)) -> T.Le(y, 0n):
+  T.lin(T.Claim{T.V{0n}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{0n}}, T.K{1n}}], [y, x], (same_l(Nat.add(1n+x, y), 1n, s), Unit{}), {==})
+
+def ord_turn0(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 0n <> rest)) -> M.Both(Ord(u, bo, no, bc, nc, bs, ns, 0n <> done, rest), T.Le(1n+Nat.add(total(12n, rest), Nat.add(total(0n, rest), total(1n, rest))), u)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ((turn_one(total(0n, rest), total(0n, done), h0), (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))), T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))
+
+def ord_turn1(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 1n <> rest)) -> M.Both(Ord(u, bo, no, bc, nc, bs, ns, 1n <> done, rest), T.Le(1n+Nat.add(total(12n, rest), Nat.add(total(0n, rest), total(1n, rest))), u)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ((h0, (turn_one(total(1n, rest), total(1n, done), h1), (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))), T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))
+
+def ord_turn2(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 2n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, 2n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn3(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +b1: Pos, +n1: Nat, +ok: M.No(Nat.is_eq(n1, 60n)), +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 3n <> rest)) -> Ord(u, b1, n1, bc, nc, bs, ns, 3n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (slot_turn(bo, no, total(3n, rest), total(3n, done), b1, n1, ok, h3), (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn4(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 4n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, 4n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn5(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 5n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, 5n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn6(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +b1: Pos, +n1: Nat, +ok: M.No(Nat.is_eq(n1, 60n)), +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 6n <> rest)) -> Ord(u, bo, no, b1, n1, bs, ns, 6n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (slot_turn(bc, nc, total(6n, rest), total(6n, done), b1, n1, ok, h6), (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.Plus{T.K{1n}, T.V{5n}}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{4n}}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn7(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +b1: Pos, +n1: Nat, +ok: M.No(Nat.is_eq(n1, 60n)), +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 7n <> rest)) -> Ord(u, bo, no, bc, nc, b1, n1, 7n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (slot_turn(bs, ns, total(7n, rest), total(7n, done), b1, n1, ok, h7), (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.Plus{T.K{1n}, T.V{7n}}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.Plus{T.K{1n}, T.V{6n}}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn8(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 8n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, 8n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn9(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 9n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, 9n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_turn10(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 10n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, 10n <> done, rest):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==}))))))))
+
+def ord_sleep3(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +n1: Nat, +ok: M.Yes(Nat.is_eq(n1, 60n)), +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 3n <> rest)) -> Ord(u, P0{}, n1, bc, nc, bs, ns, done, M.swap(rest)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ord_swap(u, P0{}, n1, bc, nc, bs, ns, done, rest, (h0, (h1, (slot_sleep(bo, no, total(3n, rest), total(3n, done), n1, ok, h3), (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))))
+
+def ord_sleep6(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +n1: Nat, +ok: M.Yes(Nat.is_eq(n1, 60n)), +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 6n <> rest)) -> Ord(u, bo, no, P0{}, n1, bs, ns, done, M.swap(rest)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ord_swap(u, bo, no, P0{}, n1, bs, ns, done, rest, (h0, (h1, (h3, (slot_sleep(bc, nc, total(6n, rest), total(6n, done), n1, ok, h6), (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{4n}}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))))
+
+def ord_sleep7(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +n1: Nat, +ok: M.Yes(Nat.is_eq(n1, 60n)), +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 7n <> rest)) -> Ord(u, bo, no, bc, nc, P0{}, n1, done, M.swap(rest)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ord_swap(u, bo, no, bc, nc, P0{}, n1, done, rest, (h0, (h1, (h3, (h6, (slot_sleep(bs, ns, total(7n, rest), total(7n, done), n1, ok, h7), (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.Plus{T.K{1n}, T.V{6n}}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))))
+
+def ord_sleep8(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 8n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, done, M.swap(rest)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ord_swap(u, bo, no, bc, nc, bs, ns, done, rest, (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))))
+
+def ord_sleep9(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +h: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 9n <> rest)) -> Ord(u, bo, no, bc, nc, bs, ns, done, M.swap(rest)):
+  (+h0, +r1) = h
+  (+h1, +r2) = r1
+  (+h3, +r3) = r2
+  (+h6, +r4) = r3
+  (+h7, +r5) = r4
+  (+hb, +r6) = r5
+  (+hl, +hu) = r6
+  ord_swap(u, bo, no, bc, nc, bs, ns, done, rest, (h0, (h1, (h3, (h6, (h7, (hb, (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}], [total(12n, rest), total(0n, rest), total(1n, rest), u], (hu, Unit{}), {==})))))))))
+
+def slot_wake(b: Bool, +bo: Pos, +no: Nat, +x: Nat, +y: Nat, +b1: Pos, +e: {Nat.is_eq(no, 60n) == b : Bool}, +h: Slot(bo, no, x, y)) -> Slot(b1, 0n, Nat.add(M.ones(b), x), y):
+  match b h:
+    case True{} Inl{(+a, s)}:
+      is_clash(Slot(b1, 0n, 1n+x, y), Equal.trans(Bool, False{}, Nat.is_eq(no, 60n), True{}, Equal.sym(Bool, Nat.is_eq(no, 60n), False{}, a), e))
+    case True{} Inr{(a, (b, +s))}:
+      Inl{({==}, (T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.K{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [x, y], (s, Unit{}), {==}), T.lin(T.Claim{T.K{1n}, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}}, [], [x, y], Unit{}, {==})))}
+    case False{} Inl{(a, +s)}:
+      Inl{({==}, s)}
+    case False{} Inr{(+a, s)}:
+      is_clash(Slot(b1, 0n, x, y), Equal.trans(Bool, False{}, Nat.is_eq(no, 60n), True{}, Equal.sym(Bool, Nat.is_eq(no, 60n), False{}, e), a))
+
+def ord_push.if(b: Bool, +u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +b1: Pos, +e: {Nat.is_eq(no, 60n) == b : Bool}, +h: Ord(u, bo, no, bc, nc, bs, ns, done, rest), +hv: T.Le(1n+Nat.add(total(12n, rest), Nat.add(total(0n, rest), total(1n, rest))), u)) ->
+    Ord(u, b1, 0n, bc, nc, bs, ns, done, M.wake(b, 3n, rest)):
+  match b:
+    case True{}:
+      (+h0, +r1) = h
+      (+h1, +r2) = r1
+      (+h3, +r3) = r2
+      (+h6, +r4) = r3
+      (+h7, +r5) = r4
+      (+hb, +r6) = r5
+      (+hl, +hu) = r6
+      ord_wake(u, b1, 0n, bc, nc, bs, ns, done, rest, (h0, (h1, (slot_wake(True{}, bo, no, total(3n, rest), total(3n, done), b1, e, h3), (h6, (h7, (hb, (
+        T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.K{5n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}}}}], [total(12n, rest), total(12n, done), total(3n, rest), total(3n, done), total(6n, rest), total(6n, done), total(7n, rest), total(7n, done)], (hl, Unit{}), {==}), hv))))))))
+    case False{}:
+      (+h0, +r1) = h
+      (+h1, +r2) = r1
+      (+h3, +r3) = r2
+      (+h6, +r4) = r3
+      (+h7, +r5) = r4
+      (+hb, +r6) = r5
+      (+hl, +hu) = r6
+      (h0, (h1, (slot_wake(False{}, bo, no, total(3n, rest), total(3n, done), b1, e, h3), (h6, (h7, r5)))))
+
+def ord_woken(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rest: +List<Nat>, +b1: Pos, +no1: Nat, +todo1: +List<Nat>, +h: Ord(u, bo, no, bc, nc, bs, ns, done, rest), +hv: T.Le(1n+Nat.add(total(12n, rest), Nat.add(total(0n, rest), total(1n, rest))), u), +w: Woken(bo, no, rest, b1, no1, todo1)) ->
+    Ord(u, b1, no1, bc, nc, bs, ns, done, todo1):
+  match w:
+    case Inl{(+e1, (+e2, +e3))}:
+      %Equal.sym(Pos, b1, bo, e1) : Ord(u, _, no1, bc, nc, bs, ns, done, todo1)
+      %Equal.sym(Nat, no1, no, e2) : Ord(u, bo, _, bc, nc, bs, ns, done, todo1)
+      %Equal.sym(+List<Nat>, todo1, rest, e3) : Ord(u, bo, no, bc, nc, bs, ns, done, _)
+      h
+    case Inr{(+e1, +e2)}:
+      %Equal.sym(Nat, no1, 0n, e1) : Ord(u, b1, _, bc, nc, bs, ns, done, todo1)
+      %Equal.sym(+List<Nat>, todo1, M.wake(Nat.is_eq(no, 60n), 3n, rest), e2) : Ord(u, b1, 0n, bc, nc, bs, ns, done, _)
+      ord_push.if(Nat.is_eq(no, 60n), u, bo, no, bc, nc, bs, ns, done, rest, b1, {==}, h, hv)
+
+
+
+# ---- What holds after every update of a tick ----
+
+def Ended(+d: Nat, +b: Pos, +lo: U32) -> Data:
+  Either<&2, &2, T.Le(d, 0n), Ends(b, lo)>
+
+
+# All about one supply belt: k and b hold its items, of which none is lost.
+def Line_c(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat) -> Data:
+  M.Both(Fits(k), M.Both(Belt_f(e, b, lo), M.Both(Ended(d, b, lo), M.Both(K_c(m, l, held_c(Nat.add(stock(k), size(b)), cc), g, len_f(e, b), w, d), Kept_c(m, l, zz, held_c(Nat.add(stock(k), size(b)), cc), g, w)))))
+
+def line_bake_c(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +k1: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +cc1: Nat, +w: Nat, +w1: Nat, +d: Nat, +fit: Fits(k1),
+  +le: T.Le(Nat.add(held_c(Nat.add(stock(k), size(b)), cc), w), Nat.add(held_c(Nat.add(stock(k1), size(b)), cc1), w1)), +h: Line_c(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Line_c(m, l, zz, g, k1, b, lo, e, cc1, w1, d):
+  (f0, +h1) = h
+  (+hb, +h2) = h1
+  (+he, +h3) = h2
+  (+kk, +kp) = h3
+  (fit, (hb, (he, (K_more_c(m, l, held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(stock(k1), size(b)), cc1), g, len_f(e, b), w, w1, d, le, kk),
+    Kept_more_c(m, l, zz, held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(stock(k1), size(b)), cc1), g, w, w1, le, kp)))))
+
+def Lined_c(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +n: Nat, +cc: Nat, +w: Nat, +d: Nat, o: Out) -> Data:
+  match o:
+    case Out{+k, +b, +lo}:
+      Sigma<&2, &2, Nat, +e => M.Both(Same(Nat.add(stock(k), size(b)), n), Line_c(m, l, zz, g, k, b, lo, e, cc, w, 1n+d))>
+
+def held_up_c(+n: Nat, +n1: Nat, +cc: Nat, +le: T.Le(n, n1)) -> T.Le(held_c(n, cc), held_c(n1, cc)):
+  T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{2n}}, T.V{1n}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.Times{39n, T.V{2n}}}, T.Claim{T.V{0n}, T.V{2n}}], [n, cc, n1], ({T.lin(T.Claim{T.Times{39n, T.V{0n}}, T.Times{39n, T.V{1n}}}, [T.Claim{T.Times{37n, T.V{0n}}, T.Times{37n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{37n, T.V{0n}}, T.Times{37n, T.V{1n}}}, [T.Claim{T.Times{35n, T.V{0n}}, T.Times{35n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{35n, T.V{0n}}, T.Times{35n, T.V{1n}}}, [T.Claim{T.Times{33n, T.V{0n}}, T.Times{33n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{33n, T.V{0n}}, T.Times{33n, T.V{1n}}}, [T.Claim{T.Times{31n, T.V{0n}}, T.Times{31n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{31n, T.V{0n}}, T.Times{31n, T.V{1n}}}, [T.Claim{T.Times{29n, T.V{0n}}, T.Times{29n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{29n, T.V{0n}}, T.Times{29n, T.V{1n}}}, [T.Claim{T.Times{27n, T.V{0n}}, T.Times{27n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{27n, T.V{0n}}, T.Times{27n, T.V{1n}}}, [T.Claim{T.Times{25n, T.V{0n}}, T.Times{25n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{25n, T.V{0n}}, T.Times{25n, T.V{1n}}}, [T.Claim{T.Times{23n, T.V{0n}}, T.Times{23n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{23n, T.V{0n}}, T.Times{23n, T.V{1n}}}, [T.Claim{T.Times{21n, T.V{0n}}, T.Times{21n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{21n, T.V{0n}}, T.Times{21n, T.V{1n}}}, [T.Claim{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, [T.Claim{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, [T.Claim{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, [T.Claim{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, [T.Claim{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, [T.Claim{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, [T.Claim{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, [T.Claim{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, [T.Claim{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, [T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], (le, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(3n, n), Nat.mul(3n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(5n, n), Nat.mul(5n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(7n, n), Nat.mul(7n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(9n, n), Nat.mul(9n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(11n, n), Nat.mul(11n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(13n, n), Nat.mul(13n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(15n, n), Nat.mul(15n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(17n, n), Nat.mul(17n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(19n, n), Nat.mul(19n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(21n, n), Nat.mul(21n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(23n, n), Nat.mul(23n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(25n, n), Nat.mul(25n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(27n, n), Nat.mul(27n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(29n, n), Nat.mul(29n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(31n, n), Nat.mul(31n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(33n, n), Nat.mul(33n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(35n, n), Nat.mul(35n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(37n, n), Nat.mul(37n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(39n, n), Nat.mul(39n, n1))}, (le, Unit{})), {==})
+
+def line_went_c(o: Out, d: Nat, +m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +first: T.Le(d, 0n), +hl: T.Le(l, Nat.mul(2n, m)), +top: T.Le(g, Nat.mul(200n, m)),
+  +went: Went(Nat.add(stock(k), size(b)), len_f(e, b), o), +h: Line_c(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Lined_c(m, l, zz, g, Nat.add(stock(k), size(b)), cc, w, d, o):
+  match o d went:
+    case Out{+k1, +b1, +lo1} 1n+(+d) went:
+      is_clash(Lined_c(m, l, zz, g, Nat.add(stock(k), size(b)), cc, w, 1n+d, Out{k1, b1, lo1}), first)
+    case Out{+k1, +b1, +lo1} 0n Inl{(+fit, (+sm, (+e1, (+hb, (+en, +le)))))}:
+      (f0, +h1) = h
+      (hb0, +h2) = h1
+      (he0, +h3) = h2
+      (+kk, +kp) = h3
+      +up = {held_up_c(Nat.add(stock(k), size(b)), Nat.add(stock(k1), size(b1)), cc, same_r(Nat.add(stock(k1), size(b1)), Nat.add(stock(k), size(b)), sm)) : T.Le(held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(stock(k1), size(b1)), cc))}
+      (e1, (sm, (fit, (hb, (Inr{en}, (K_near_c(m, l, held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(stock(k1), size(b1)), cc), g, len_f(e, b), len_f(e1, b1), w, up, le, top, kk),
+        Kept_more_c(m, l, zz, held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(stock(k1), size(b1)), cc), g, w, w, A.add_le_add_r(held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(stock(k1), size(b1)), cc), w, up), kp)))))))
+    case Out{Sk{+x1, +y1, +f1}, +b1, +lo1} 0n Inr{((+jx, +jy), (+fit, (+sm, (+e1, (+hb, (+en, +le))))))}:
+      (f0, +h1) = h
+      (hb0, +h2) = h1
+      (he0, +h3) = h2
+      (kk, +kp) = h3
+      +up = {held_up_c(Nat.add(stock(k), size(b)), Nat.add(Nat.add(x1, y1), size(b1)), cc, same_r(Nat.add(Nat.add(x1, y1), size(b1)), Nat.add(stock(k), size(b)), sm)) : T.Le(held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(Nat.add(x1, y1), size(b1)), cc))}
+      (e1, (sm, (fit, (hb, (Inr{en}, (K_jam_c(m, l, held_c(Nat.add(Nat.add(x1, y1), size(b1)), cc), g, len_f(e1, b1), w, hl,
+          T.lin(T.Claim{T.K{800n}, T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.V{3n}}}, [T.Claim{T.K{790n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{39n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1, size(b1), cc], ({T.lin(T.Claim{T.K{790n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{39n, T.V{1n}}}}, [T.Claim{T.K{770n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{37n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{770n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{37n, T.V{1n}}}}, [T.Claim{T.K{750n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{35n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{750n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{35n, T.V{1n}}}}, [T.Claim{T.K{730n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{33n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{730n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{33n, T.V{1n}}}}, [T.Claim{T.K{710n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{31n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{710n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{31n, T.V{1n}}}}, [T.Claim{T.K{690n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{29n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{690n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{29n, T.V{1n}}}}, [T.Claim{T.K{670n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{27n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{670n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{27n, T.V{1n}}}}, [T.Claim{T.K{650n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{25n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{650n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{25n, T.V{1n}}}}, [T.Claim{T.K{630n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{23n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{630n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{23n, T.V{1n}}}}, [T.Claim{T.K{610n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{21n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{610n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{21n, T.V{1n}}}}, [T.Claim{T.K{590n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{19n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{590n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{19n, T.V{1n}}}}, [T.Claim{T.K{570n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{17n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{570n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{17n, T.V{1n}}}}, [T.Claim{T.K{550n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{15n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{550n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{15n, T.V{1n}}}}, [T.Claim{T.K{530n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{13n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{530n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{13n, T.V{1n}}}}, [T.Claim{T.K{510n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{11n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{510n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{11n, T.V{1n}}}}, [T.Claim{T.K{490n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{9n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{490n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{9n, T.V{1n}}}}, [T.Claim{T.K{470n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{7n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{470n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{7n, T.V{1n}}}}, [T.Claim{T.K{450n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{5n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{450n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{5n, T.V{1n}}}}, [T.Claim{T.K{430n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{3n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{430n}, T.Plus{T.Times{40n, T.V{0n}}, T.Times{3n, T.V{1n}}}}, [T.Claim{T.K{410n}, T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{410n}, T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}}, [T.Claim{T.K{390n}, T.Times{39n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{390n}, T.Times{39n, T.V{0n}}}, [T.Claim{T.K{370n}, T.Times{37n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{370n}, T.Times{37n, T.V{0n}}}, [T.Claim{T.K{350n}, T.Times{35n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{350n}, T.Times{35n, T.V{0n}}}, [T.Claim{T.K{330n}, T.Times{33n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{330n}, T.Times{33n, T.V{0n}}}, [T.Claim{T.K{310n}, T.Times{31n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{310n}, T.Times{31n, T.V{0n}}}, [T.Claim{T.K{290n}, T.Times{29n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{290n}, T.Times{29n, T.V{0n}}}, [T.Claim{T.K{270n}, T.Times{27n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{270n}, T.Times{27n, T.V{0n}}}, [T.Claim{T.K{250n}, T.Times{25n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{250n}, T.Times{25n, T.V{0n}}}, [T.Claim{T.K{230n}, T.Times{23n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{230n}, T.Times{23n, T.V{0n}}}, [T.Claim{T.K{210n}, T.Times{21n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{210n}, T.Times{21n, T.V{0n}}}, [T.Claim{T.K{190n}, T.Times{19n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{190n}, T.Times{19n, T.V{0n}}}, [T.Claim{T.K{170n}, T.Times{17n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{170n}, T.Times{17n, T.V{0n}}}, [T.Claim{T.K{150n}, T.Times{15n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{150n}, T.Times{15n, T.V{0n}}}, [T.Claim{T.K{130n}, T.Times{13n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{130n}, T.Times{13n, T.V{0n}}}, [T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], (jx, (jx, (jx, Unit{}))), {==}) : T.Le(30n, Nat.mul(3n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(50n, Nat.mul(5n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(70n, Nat.mul(7n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(90n, Nat.mul(9n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(110n, Nat.mul(11n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(130n, Nat.mul(13n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(150n, Nat.mul(15n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(170n, Nat.mul(17n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(190n, Nat.mul(19n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(210n, Nat.mul(21n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(230n, Nat.mul(23n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(250n, Nat.mul(25n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(270n, Nat.mul(27n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(290n, Nat.mul(29n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(310n, Nat.mul(31n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(330n, Nat.mul(33n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(350n, Nat.mul(35n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(370n, Nat.mul(37n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(390n, Nat.mul(39n, x1))}, (jx, (jy, Unit{}))), {==}) : T.Le(410n, Nat.add(Nat.mul(40n, x1), y1))}, (jy, (jy, Unit{}))), {==}) : T.Le(430n, Nat.add(Nat.mul(40n, x1), Nat.mul(3n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(450n, Nat.add(Nat.mul(40n, x1), Nat.mul(5n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(470n, Nat.add(Nat.mul(40n, x1), Nat.mul(7n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(490n, Nat.add(Nat.mul(40n, x1), Nat.mul(9n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(510n, Nat.add(Nat.mul(40n, x1), Nat.mul(11n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(530n, Nat.add(Nat.mul(40n, x1), Nat.mul(13n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(550n, Nat.add(Nat.mul(40n, x1), Nat.mul(15n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(570n, Nat.add(Nat.mul(40n, x1), Nat.mul(17n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(590n, Nat.add(Nat.mul(40n, x1), Nat.mul(19n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(610n, Nat.add(Nat.mul(40n, x1), Nat.mul(21n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(630n, Nat.add(Nat.mul(40n, x1), Nat.mul(23n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(650n, Nat.add(Nat.mul(40n, x1), Nat.mul(25n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(670n, Nat.add(Nat.mul(40n, x1), Nat.mul(27n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(690n, Nat.add(Nat.mul(40n, x1), Nat.mul(29n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(710n, Nat.add(Nat.mul(40n, x1), Nat.mul(31n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(730n, Nat.add(Nat.mul(40n, x1), Nat.mul(33n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(750n, Nat.add(Nat.mul(40n, x1), Nat.mul(35n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(770n, Nat.add(Nat.mul(40n, x1), Nat.mul(37n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(790n, Nat.add(Nat.mul(40n, x1), Nat.mul(39n, y1)))}, (jy, Unit{})), {==}), le),
+        Kept_more_c(m, l, zz, held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(Nat.add(x1, y1), size(b1)), cc), g, w, w, A.add_le_add_r(held_c(Nat.add(stock(k), size(b)), cc), held_c(Nat.add(Nat.add(x1, y1), size(b1)), cc), w, up), kp)))))))
+
+def line_empty_c(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat, +d1: Nat, +one_: T.Le(d1, 1n), +top: T.Le(g, Nat.mul(200n, m)), +h: Line_c(m, l, zz, g, k, P0{}, lo, e, cc, w, d)) ->
+    Line_c(m, l, zz, g, k, P0{}, M.one(), 0n, cc, w, d1):
+  (+fit, +h1) = h
+  (hb0, +h2) = h1
+  (he0, +h3) = h2
+  (kk, +kp) = h3
+  (fit, ((Unit{}, (low_one(), Unit{})), (Inr{Unit{}}, (Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.V{0n}, T.Times{200n, T.V{2n}}}, T.Claim{T.V{1n}, T.V{4n}}, T.Claim{T.V{4n}, T.Times{1n, T.V{3n}}}], [g, Nat.mul(l, Nat.add(0n, d1)), m, l, Nat.mul(l, 1n)], (top, (mul_up(l, Nat.add(0n, d1), 1n, one_), (same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n)), Unit{}))), {==})}, kp))))
+
+
+# All about one supply belt: k and b hold its items, of which none is lost.
+def Line_s(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat) -> Data:
+  M.Both(Fits(k), M.Both(Belt_f(e, b, lo), M.Both(Ended(d, b, lo), M.Both(K_s(m, l, held_s(Nat.add(stock(k), size(b)), cc), g, len_f(e, b), w, d), Kept_s(m, l, zz, held_s(Nat.add(stock(k), size(b)), cc), g, w)))))
+
+def line_bake_s(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +k1: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +cc1: Nat, +w: Nat, +w1: Nat, +d: Nat, +fit: Fits(k1),
+  +le: T.Le(Nat.add(held_s(Nat.add(stock(k), size(b)), cc), w), Nat.add(held_s(Nat.add(stock(k1), size(b)), cc1), w1)), +h: Line_s(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Line_s(m, l, zz, g, k1, b, lo, e, cc1, w1, d):
+  (f0, +h1) = h
+  (+hb, +h2) = h1
+  (+he, +h3) = h2
+  (+kk, +kp) = h3
+  (fit, (hb, (he, (K_more_s(m, l, held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(stock(k1), size(b)), cc1), g, len_f(e, b), w, w1, d, le, kk),
+    Kept_more_s(m, l, zz, held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(stock(k1), size(b)), cc1), g, w, w1, le, kp)))))
+
+def Lined_s(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +n: Nat, +cc: Nat, +w: Nat, +d: Nat, o: Out) -> Data:
+  match o:
+    case Out{+k, +b, +lo}:
+      Sigma<&2, &2, Nat, +e => M.Both(Same(Nat.add(stock(k), size(b)), n), Line_s(m, l, zz, g, k, b, lo, e, cc, w, 1n+d))>
+
+def held_up_s(+n: Nat, +n1: Nat, +cc: Nat, +le: T.Le(n, n1)) -> T.Le(held_s(n, cc), held_s(n1, cc)):
+  T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{2n}}, T.V{1n}}}, [T.Claim{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{2n}}}, T.Claim{T.V{0n}, T.V{2n}}], [n, cc, n1], ({T.lin(T.Claim{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, [T.Claim{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, [T.Claim{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, [T.Claim{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, [T.Claim{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, [T.Claim{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, [T.Claim{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, [T.Claim{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, [T.Claim{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], ({T.lin(T.Claim{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, [T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{1n}}], [n, n1], (le, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(3n, n), Nat.mul(3n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(5n, n), Nat.mul(5n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(7n, n), Nat.mul(7n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(9n, n), Nat.mul(9n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(11n, n), Nat.mul(11n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(13n, n), Nat.mul(13n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(15n, n), Nat.mul(15n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(17n, n), Nat.mul(17n, n1))}, (le, (le, Unit{}))), {==}) : T.Le(Nat.mul(19n, n), Nat.mul(19n, n1))}, (le, Unit{})), {==})
+
+def line_went_s(o: Out, d: Nat, +m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +first: T.Le(d, 0n), +hl: T.Le(l, Nat.mul(2n, m)), +top: T.Le(g, Nat.mul(100n, m)),
+  +went: Went(Nat.add(stock(k), size(b)), len_f(e, b), o), +h: Line_s(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Lined_s(m, l, zz, g, Nat.add(stock(k), size(b)), cc, w, d, o):
+  match o d went:
+    case Out{+k1, +b1, +lo1} 1n+(+d) went:
+      is_clash(Lined_s(m, l, zz, g, Nat.add(stock(k), size(b)), cc, w, 1n+d, Out{k1, b1, lo1}), first)
+    case Out{+k1, +b1, +lo1} 0n Inl{(+fit, (+sm, (+e1, (+hb, (+en, +le)))))}:
+      (f0, +h1) = h
+      (hb0, +h2) = h1
+      (he0, +h3) = h2
+      (+kk, +kp) = h3
+      +up = {held_up_s(Nat.add(stock(k), size(b)), Nat.add(stock(k1), size(b1)), cc, same_r(Nat.add(stock(k1), size(b1)), Nat.add(stock(k), size(b)), sm)) : T.Le(held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(stock(k1), size(b1)), cc))}
+      (e1, (sm, (fit, (hb, (Inr{en}, (K_near_s(m, l, held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(stock(k1), size(b1)), cc), g, len_f(e, b), len_f(e1, b1), w, up, le, top, kk),
+        Kept_more_s(m, l, zz, held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(stock(k1), size(b1)), cc), g, w, w, A.add_le_add_r(held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(stock(k1), size(b1)), cc), w, up), kp)))))))
+    case Out{Sk{+x1, +y1, +f1}, +b1, +lo1} 0n Inr{((+jx, +jy), (+fit, (+sm, (+e1, (+hb, (+en, +le))))))}:
+      (f0, +h1) = h
+      (hb0, +h2) = h1
+      (he0, +h3) = h2
+      (kk, +kp) = h3
+      +up = {held_up_s(Nat.add(stock(k), size(b)), Nat.add(Nat.add(x1, y1), size(b1)), cc, same_r(Nat.add(Nat.add(x1, y1), size(b1)), Nat.add(stock(k), size(b)), sm)) : T.Le(held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(Nat.add(x1, y1), size(b1)), cc))}
+      (e1, (sm, (fit, (hb, (Inr{en}, (K_jam_s(m, l, held_s(Nat.add(Nat.add(x1, y1), size(b1)), cc), g, len_f(e1, b1), w, hl,
+          T.lin(T.Claim{T.K{400n}, T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.V{3n}}}, [T.Claim{T.K{390n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{19n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1, size(b1), cc], ({T.lin(T.Claim{T.K{390n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{19n, T.V{1n}}}}, [T.Claim{T.K{370n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{17n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{370n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{17n, T.V{1n}}}}, [T.Claim{T.K{350n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{15n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{350n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{15n, T.V{1n}}}}, [T.Claim{T.K{330n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{13n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{330n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{13n, T.V{1n}}}}, [T.Claim{T.K{310n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{11n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{310n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{11n, T.V{1n}}}}, [T.Claim{T.K{290n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{9n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{290n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{9n, T.V{1n}}}}, [T.Claim{T.K{270n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{7n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{270n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{7n, T.V{1n}}}}, [T.Claim{T.K{250n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{5n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{250n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{5n, T.V{1n}}}}, [T.Claim{T.K{230n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{3n, T.V{1n}}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{230n}, T.Plus{T.Times{20n, T.V{0n}}, T.Times{3n, T.V{1n}}}}, [T.Claim{T.K{210n}, T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{210n}, T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}}, [T.Claim{T.K{190n}, T.Times{19n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{1n}}], [x1, y1], ({T.lin(T.Claim{T.K{190n}, T.Times{19n, T.V{0n}}}, [T.Claim{T.K{170n}, T.Times{17n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{170n}, T.Times{17n, T.V{0n}}}, [T.Claim{T.K{150n}, T.Times{15n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{150n}, T.Times{15n, T.V{0n}}}, [T.Claim{T.K{130n}, T.Times{13n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{130n}, T.Times{13n, T.V{0n}}}, [T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x1], (jx, (jx, (jx, Unit{}))), {==}) : T.Le(30n, Nat.mul(3n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(50n, Nat.mul(5n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(70n, Nat.mul(7n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(90n, Nat.mul(9n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(110n, Nat.mul(11n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(130n, Nat.mul(13n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(150n, Nat.mul(15n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(170n, Nat.mul(17n, x1))}, (jx, (jx, Unit{}))), {==}) : T.Le(190n, Nat.mul(19n, x1))}, (jx, (jy, Unit{}))), {==}) : T.Le(210n, Nat.add(Nat.mul(20n, x1), y1))}, (jy, (jy, Unit{}))), {==}) : T.Le(230n, Nat.add(Nat.mul(20n, x1), Nat.mul(3n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(250n, Nat.add(Nat.mul(20n, x1), Nat.mul(5n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(270n, Nat.add(Nat.mul(20n, x1), Nat.mul(7n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(290n, Nat.add(Nat.mul(20n, x1), Nat.mul(9n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(310n, Nat.add(Nat.mul(20n, x1), Nat.mul(11n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(330n, Nat.add(Nat.mul(20n, x1), Nat.mul(13n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(350n, Nat.add(Nat.mul(20n, x1), Nat.mul(15n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(370n, Nat.add(Nat.mul(20n, x1), Nat.mul(17n, y1)))}, (jy, (jy, Unit{}))), {==}) : T.Le(390n, Nat.add(Nat.mul(20n, x1), Nat.mul(19n, y1)))}, (jy, Unit{})), {==}), le),
+        Kept_more_s(m, l, zz, held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(Nat.add(x1, y1), size(b1)), cc), g, w, w, A.add_le_add_r(held_s(Nat.add(stock(k), size(b)), cc), held_s(Nat.add(Nat.add(x1, y1), size(b1)), cc), w, up), kp)))))))
+
+def line_empty_s(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat, +d1: Nat, +one_: T.Le(d1, 1n), +top: T.Le(g, Nat.mul(100n, m)), +h: Line_s(m, l, zz, g, k, P0{}, lo, e, cc, w, d)) ->
+    Line_s(m, l, zz, g, k, P0{}, M.one(), 0n, cc, w, d1):
+  (+fit, +h1) = h
+  (hb0, +h2) = h1
+  (he0, +h3) = h2
+  (kk, +kp) = h3
+  (fit, ((Unit{}, (low_one(), Unit{})), (Inr{Unit{}}, (Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.V{0n}, T.Times{100n, T.V{2n}}}, T.Claim{T.V{1n}, T.V{4n}}, T.Claim{T.V{4n}, T.Times{1n, T.V{3n}}}], [g, Nat.mul(l, Nat.add(0n, d1)), m, l, Nat.mul(l, 1n)], (top, (mul_up(l, Nat.add(0n, d1), 1n, one_), (same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n)), Unit{}))), {==})}, kp))))
+
+
+# v: smelters updated so far. w: how many of them worked. If one didn't, coal or
+# sand runs short, which it did before the power came on too.
+def Lack(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +ns: Nat, +cc: Nat) -> Data:
+  M.Both(Either<&2, &2, T.Le(v, w), Either<&2, &2, T.Le(held_c(nc, cc), 598n), T.Le(held_s(ns, cc), 358n)>>, Either<&2, &2, M.Yes(warm), T.Le(held_c(nc, cc), 598n)>)
+
+def lack_a(+v: Nat, +v1: Nat, +w: Nat, +w1: Nat, +nc: Nat, +nc1: Nat, +ns: Nat, +ns1: Nat, +cc: Nat, +cc1: Nat, +on: T.Le(Nat.add(v1, w), Nat.add(v, w1)),
+  +hc: T.Le(held_c(nc1, cc1), held_c(nc, cc)), +hs: T.Le(held_s(ns1, cc1), held_s(ns, cc)), a: Either<&2, &2, T.Le(v, w), Either<&2, &2, T.Le(held_c(nc, cc), 598n), T.Le(held_s(ns, cc), 358n)>>) ->
+    Either<&2, &2, T.Le(v1, w1), Either<&2, &2, T.Le(held_c(nc1, cc1), 598n), T.Le(held_s(ns1, cc1), 358n)>>:
+  match a:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{2n}, T.V{3n}}, T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.V{2n}, T.V{1n}}}], [v1, w1, v, w], (a, (on, Unit{})), {==})}
+    case Inr{Inl{+a}}:
+      Inr{Inl{A.le_trans(held_c(nc1, cc1), held_c(nc, cc), 598n, hc, a)}}
+    case Inr{Inr{+a}}:
+      Inr{Inr{A.le_trans(held_s(ns1, cc1), held_s(ns, cc), 358n, hs, a)}}
+
+def lack_b(+warm: Bool, +nc: Nat, +nc1: Nat, +cc: Nat, +cc1: Nat, +hc: T.Le(held_c(nc1, cc1), held_c(nc, cc)), b: Either<&2, &2, M.Yes(warm), T.Le(held_c(nc, cc), 598n)>) -> Either<&2, &2, M.Yes(warm), T.Le(held_c(nc1, cc1), 598n)>:
+  match b:
+    case Inl{a}:
+      Inl{a}
+    case Inr{+a}:
+      Inr{A.le_trans(held_c(nc1, cc1), held_c(nc, cc), 598n, hc, a)}
+
+def lack_go(+warm: Bool, +v: Nat, +v1: Nat, +w: Nat, +w1: Nat, +nc: Nat, +nc1: Nat, +ns: Nat, +ns1: Nat, +cc: Nat, +cc1: Nat, +on: T.Le(Nat.add(v1, w), Nat.add(v, w1)),
+  +hc: T.Le(held_c(nc1, cc1), held_c(nc, cc)), +hs: T.Le(held_s(ns1, cc1), held_s(ns, cc)), +h: Lack(warm, v, w, nc, ns, cc)) -> Lack(warm, v1, w1, nc1, ns1, cc1):
+  (+a, +b) = h
+  (lack_a(v, v1, w, w1, nc, nc1, ns, ns1, cc, cc1, on, hc, hs, a), lack_b(warm, nc, nc1, cc, cc1, hc, b))
+
+def lack_cold(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +nc1: Nat, +ns1: Nat, +cc: Nat, +cc1: Nat, +k: M.No(warm), +hc: T.Le(held_c(nc1, cc1), held_c(nc, cc)), b: Either<&2, &2, M.Yes(warm), T.Le(held_c(nc, cc), 598n)>) -> Lack(warm, v, w, nc1, ns1, cc1):
+  match b:
+    case Inl{+a}:
+      is_clash(Lack(warm, v, w, nc1, ns1, cc1), Equal.trans(Bool, False{}, warm, True{}, Equal.sym(Bool, warm, False{}, k), a))
+    case Inr{+a}:
+      +r = {A.le_trans(held_c(nc1, cc1), held_c(nc, cc), 598n, hc, a) : T.Le(held_c(nc1, cc1), 598n)}
+      (Inr{Inl{r}}, Inr{r})
+
+# A smelter's update. a, s: what it has now; x, y: what the other one has.
+def lack_bake(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +nc1: Nat, +ns: Nat, +ns1: Nat, +cc: Nat, +cc1: Nat, +wi: Nat, +a: Nat, +s: Nat, +x: Nat, +y: Nat,
+  +hx: T.Le(x, 10n), +hy: T.Le(y, 10n), +nc_is: T.Le(nc1, Nat.add(Nat.add(a, x), 3n)), +ns_is: T.Le(ns1, Nat.add(Nat.add(s, y), 3n)), +c78: T.Le(cc1, 78n),
+  +hc: T.Le(held_c(nc1, cc1), held_c(nc, cc)), +hs: T.Le(held_s(ns1, cc1), held_s(ns, cc)), why: Why(warm, a, s, wi), +h: Lack(warm, v, w, nc, ns, cc)) -> Lack(warm, 1n+v, Nat.add(wi, w), nc1, ns1, cc1):
+  match why:
+    case Inl{+k}:
+      lack_go(warm, v, 1n+v, w, Nat.add(wi, w), nc, nc1, ns, ns1, cc, cc1, T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.V{0n}, T.Plus{T.V{2n}, T.V{1n}}}}, [T.Claim{T.K{1n}, T.V{2n}}], [v, w, wi], (k, Unit{}), {==}), hc, hs, h)
+    case Inr{Inl{+k}}:
+      (a0, +b) = h
+      lack_cold(warm, 1n+v, Nat.add(wi, w), nc, nc1, ns1, cc, cc1, k, hc, b)
+    case Inr{Inr{Inl{+k}}}:
+      (a0, +b) = h
+      (Inr{Inl{T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.K{598n}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.V{2n}, T.K{510n}}}, T.Claim{T.V{2n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{78n}}], [nc1, cc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.V{1n}, T.K{510n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{3n, T.V{1n}}, T.K{490n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{3n, T.V{1n}}, T.K{490n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{5n, T.V{1n}}, T.K{470n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{5n, T.V{1n}}, T.K{470n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{7n, T.V{1n}}, T.K{450n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{7n, T.V{1n}}, T.K{450n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{9n, T.V{1n}}, T.K{430n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{9n, T.V{1n}}, T.K{430n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{11n, T.V{1n}}, T.K{410n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{11n, T.V{1n}}, T.K{410n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{13n, T.V{1n}}, T.K{390n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{13n, T.V{1n}}, T.K{390n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{15n, T.V{1n}}, T.K{370n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{15n, T.V{1n}}, T.K{370n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{17n, T.V{1n}}, T.K{350n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{17n, T.V{1n}}, T.K{350n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{19n, T.V{1n}}, T.K{330n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{19n, T.V{1n}}, T.K{330n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{21n, T.V{1n}}, T.K{310n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{21n, T.V{1n}}, T.K{310n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{23n, T.V{1n}}, T.K{290n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{23n, T.V{1n}}, T.K{290n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{25n, T.V{1n}}, T.K{270n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{25n, T.V{1n}}, T.K{270n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{27n, T.V{1n}}, T.K{250n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{27n, T.V{1n}}, T.K{250n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{29n, T.V{1n}}, T.K{230n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{29n, T.V{1n}}, T.K{230n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{31n, T.V{1n}}, T.K{210n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{31n, T.V{1n}}, T.K{210n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{33n, T.V{1n}}, T.K{190n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{33n, T.V{1n}}, T.K{190n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{35n, T.V{1n}}, T.K{170n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{35n, T.V{1n}}, T.K{170n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{37n, T.V{1n}}, T.K{150n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{37n, T.V{1n}}, T.K{150n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{39n, T.V{1n}}, T.K{130n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Times{39n, T.V{1n}}, T.K{130n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.V{2n}, T.Times{40n, T.V{1n}}}, T.K{120n}}}, T.Claim{T.V{2n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{10n}}], [nc1, x, a], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{21n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{21n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{23n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{23n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{25n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{25n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{27n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{27n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{29n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{29n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{31n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{31n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{33n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{33n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{35n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{35n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{37n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{37n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{39n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.Plus{T.Times{39n, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.K{120n}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.Plus{T.Plus{T.Times{39n, T.V{1n}}, T.Times{39n, T.V{2n}}}, T.K{117n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{1n}, T.K{0n}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{39n, T.V{0n}}, T.Plus{T.Plus{T.Times{39n, T.V{1n}}, T.Times{39n, T.V{2n}}}, T.K{117n}}}, [T.Claim{T.Times{37n, T.V{0n}}, T.Plus{T.Plus{T.Times{37n, T.V{1n}}, T.Times{37n, T.V{2n}}}, T.K{111n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{37n, T.V{0n}}, T.Plus{T.Plus{T.Times{37n, T.V{1n}}, T.Times{37n, T.V{2n}}}, T.K{111n}}}, [T.Claim{T.Times{35n, T.V{0n}}, T.Plus{T.Plus{T.Times{35n, T.V{1n}}, T.Times{35n, T.V{2n}}}, T.K{105n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{35n, T.V{0n}}, T.Plus{T.Plus{T.Times{35n, T.V{1n}}, T.Times{35n, T.V{2n}}}, T.K{105n}}}, [T.Claim{T.Times{33n, T.V{0n}}, T.Plus{T.Plus{T.Times{33n, T.V{1n}}, T.Times{33n, T.V{2n}}}, T.K{99n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{33n, T.V{0n}}, T.Plus{T.Plus{T.Times{33n, T.V{1n}}, T.Times{33n, T.V{2n}}}, T.K{99n}}}, [T.Claim{T.Times{31n, T.V{0n}}, T.Plus{T.Plus{T.Times{31n, T.V{1n}}, T.Times{31n, T.V{2n}}}, T.K{93n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{31n, T.V{0n}}, T.Plus{T.Plus{T.Times{31n, T.V{1n}}, T.Times{31n, T.V{2n}}}, T.K{93n}}}, [T.Claim{T.Times{29n, T.V{0n}}, T.Plus{T.Plus{T.Times{29n, T.V{1n}}, T.Times{29n, T.V{2n}}}, T.K{87n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{29n, T.V{0n}}, T.Plus{T.Plus{T.Times{29n, T.V{1n}}, T.Times{29n, T.V{2n}}}, T.K{87n}}}, [T.Claim{T.Times{27n, T.V{0n}}, T.Plus{T.Plus{T.Times{27n, T.V{1n}}, T.Times{27n, T.V{2n}}}, T.K{81n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{27n, T.V{0n}}, T.Plus{T.Plus{T.Times{27n, T.V{1n}}, T.Times{27n, T.V{2n}}}, T.K{81n}}}, [T.Claim{T.Times{25n, T.V{0n}}, T.Plus{T.Plus{T.Times{25n, T.V{1n}}, T.Times{25n, T.V{2n}}}, T.K{75n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{25n, T.V{0n}}, T.Plus{T.Plus{T.Times{25n, T.V{1n}}, T.Times{25n, T.V{2n}}}, T.K{75n}}}, [T.Claim{T.Times{23n, T.V{0n}}, T.Plus{T.Plus{T.Times{23n, T.V{1n}}, T.Times{23n, T.V{2n}}}, T.K{69n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{23n, T.V{0n}}, T.Plus{T.Plus{T.Times{23n, T.V{1n}}, T.Times{23n, T.V{2n}}}, T.K{69n}}}, [T.Claim{T.Times{21n, T.V{0n}}, T.Plus{T.Plus{T.Times{21n, T.V{1n}}, T.Times{21n, T.V{2n}}}, T.K{63n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{21n, T.V{0n}}, T.Plus{T.Plus{T.Times{21n, T.V{1n}}, T.Times{21n, T.V{2n}}}, T.K{63n}}}, [T.Claim{T.Times{19n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{19n, T.V{2n}}}, T.K{57n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{19n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{19n, T.V{2n}}}, T.K{57n}}}, [T.Claim{T.Times{17n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{17n, T.V{2n}}}, T.K{51n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{17n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{17n, T.V{2n}}}, T.K{51n}}}, [T.Claim{T.Times{15n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{15n, T.V{2n}}}, T.K{45n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{15n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{15n, T.V{2n}}}, T.K{45n}}}, [T.Claim{T.Times{13n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{13n, T.V{2n}}}, T.K{39n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{13n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{13n, T.V{2n}}}, T.K{39n}}}, [T.Claim{T.Times{11n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{11n, T.V{2n}}}, T.K{33n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{11n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{11n, T.V{2n}}}, T.K{33n}}}, [T.Claim{T.Times{9n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{9n, T.V{2n}}}, T.K{27n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{9n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{9n, T.V{2n}}}, T.K{27n}}}, [T.Claim{T.Times{7n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{7n, T.V{2n}}}, T.K{21n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{7n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{7n, T.V{2n}}}, T.K{21n}}}, [T.Claim{T.Times{5n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{5n, T.V{2n}}}, T.K{15n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{5n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{5n, T.V{2n}}}, T.K{15n}}}, [T.Claim{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{3n, T.V{2n}}}, T.K{9n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], ({T.lin(T.Claim{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{3n, T.V{2n}}}, T.K{9n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [nc1, a, x], (nc_is, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(3n, nc1), Nat.add(Nat.add(Nat.mul(3n, a), Nat.mul(3n, x)), 9n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(5n, nc1), Nat.add(Nat.add(Nat.mul(5n, a), Nat.mul(5n, x)), 15n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(7n, nc1), Nat.add(Nat.add(Nat.mul(7n, a), Nat.mul(7n, x)), 21n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(9n, nc1), Nat.add(Nat.add(Nat.mul(9n, a), Nat.mul(9n, x)), 27n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(11n, nc1), Nat.add(Nat.add(Nat.mul(11n, a), Nat.mul(11n, x)), 33n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(13n, nc1), Nat.add(Nat.add(Nat.mul(13n, a), Nat.mul(13n, x)), 39n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(15n, nc1), Nat.add(Nat.add(Nat.mul(15n, a), Nat.mul(15n, x)), 45n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(17n, nc1), Nat.add(Nat.add(Nat.mul(17n, a), Nat.mul(17n, x)), 51n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(19n, nc1), Nat.add(Nat.add(Nat.mul(19n, a), Nat.mul(19n, x)), 57n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(21n, nc1), Nat.add(Nat.add(Nat.mul(21n, a), Nat.mul(21n, x)), 63n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(23n, nc1), Nat.add(Nat.add(Nat.mul(23n, a), Nat.mul(23n, x)), 69n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(25n, nc1), Nat.add(Nat.add(Nat.mul(25n, a), Nat.mul(25n, x)), 75n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(27n, nc1), Nat.add(Nat.add(Nat.mul(27n, a), Nat.mul(27n, x)), 81n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(29n, nc1), Nat.add(Nat.add(Nat.mul(29n, a), Nat.mul(29n, x)), 87n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(31n, nc1), Nat.add(Nat.add(Nat.mul(31n, a), Nat.mul(31n, x)), 93n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(33n, nc1), Nat.add(Nat.add(Nat.mul(33n, a), Nat.mul(33n, x)), 99n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(35n, nc1), Nat.add(Nat.add(Nat.mul(35n, a), Nat.mul(35n, x)), 105n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(37n, nc1), Nat.add(Nat.add(Nat.mul(37n, a), Nat.mul(37n, x)), 111n))}, (nc_is, (nc_is, Unit{}))), {==}) : T.Le(Nat.mul(39n, nc1), Nat.add(Nat.add(Nat.mul(39n, a), Nat.mul(39n, x)), 117n))}, (nc_is, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(39n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(37n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(35n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(33n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(31n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(29n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(27n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(25n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(23n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(21n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(19n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(17n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(15n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(13n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(11n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(9n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(7n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(5n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(Nat.mul(3n, a), Nat.mul(40n, x)), 120n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.add(a, Nat.mul(40n, x)), 120n))}, (k, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(39n, x), 130n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(37n, x), 150n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(35n, x), 170n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(33n, x), 190n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(31n, x), 210n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(29n, x), 230n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(27n, x), 250n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(25n, x), 270n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(23n, x), 290n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(21n, x), 310n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(19n, x), 330n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(17n, x), 350n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(15n, x), 370n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(13n, x), 390n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(11n, x), 410n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(9n, x), 430n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(7n, x), 450n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(5n, x), 470n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(Nat.mul(3n, x), 490n))}, (hx, (hx, Unit{}))), {==}) : T.Le(Nat.mul(40n, nc1), Nat.add(x, 510n))}, (hx, (c78, Unit{}))), {==})}}, lack_b(warm, nc, nc1, cc, cc1, hc, b))
+    case Inr{Inr{Inr{+k}}}:
+      (a0, +b) = h
+      (Inr{Inr{T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.K{358n}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.V{2n}, T.K{270n}}}, T.Claim{T.V{2n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{78n}}], [ns1, cc1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.V{1n}, T.K{270n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{3n, T.V{1n}}, T.K{250n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{3n, T.V{1n}}, T.K{250n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{5n, T.V{1n}}, T.K{230n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{5n, T.V{1n}}, T.K{230n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{7n, T.V{1n}}, T.K{210n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{7n, T.V{1n}}, T.K{210n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{9n, T.V{1n}}, T.K{190n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{9n, T.V{1n}}, T.K{190n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{11n, T.V{1n}}, T.K{170n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{11n, T.V{1n}}, T.K{170n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{13n, T.V{1n}}, T.K{150n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{13n, T.V{1n}}, T.K{150n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{15n, T.V{1n}}, T.K{130n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{15n, T.V{1n}}, T.K{130n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{17n, T.V{1n}}, T.K{110n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{17n, T.V{1n}}, T.K{110n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{19n, T.V{1n}}, T.K{90n}}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Times{19n, T.V{1n}}, T.K{90n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.V{2n}, T.Times{20n, T.V{1n}}}, T.K{79n}}}, T.Claim{T.V{2n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{10n}}], [ns1, y, s], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.V{2n}}}, T.K{79n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{77n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{77n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{75n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{75n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{73n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{73n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{71n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{71n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{69n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{69n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{67n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{67n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{65n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{65n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{63n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{63n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{61n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{20n, T.V{2n}}}, T.K{61n}}}, [T.Claim{T.Times{19n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{19n, T.V{2n}}}, T.K{57n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{1n}, T.K{1n}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{19n, T.V{0n}}, T.Plus{T.Plus{T.Times{19n, T.V{1n}}, T.Times{19n, T.V{2n}}}, T.K{57n}}}, [T.Claim{T.Times{17n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{17n, T.V{2n}}}, T.K{51n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{17n, T.V{0n}}, T.Plus{T.Plus{T.Times{17n, T.V{1n}}, T.Times{17n, T.V{2n}}}, T.K{51n}}}, [T.Claim{T.Times{15n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{15n, T.V{2n}}}, T.K{45n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{15n, T.V{0n}}, T.Plus{T.Plus{T.Times{15n, T.V{1n}}, T.Times{15n, T.V{2n}}}, T.K{45n}}}, [T.Claim{T.Times{13n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{13n, T.V{2n}}}, T.K{39n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{13n, T.V{0n}}, T.Plus{T.Plus{T.Times{13n, T.V{1n}}, T.Times{13n, T.V{2n}}}, T.K{39n}}}, [T.Claim{T.Times{11n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{11n, T.V{2n}}}, T.K{33n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{11n, T.V{0n}}, T.Plus{T.Plus{T.Times{11n, T.V{1n}}, T.Times{11n, T.V{2n}}}, T.K{33n}}}, [T.Claim{T.Times{9n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{9n, T.V{2n}}}, T.K{27n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{9n, T.V{0n}}, T.Plus{T.Plus{T.Times{9n, T.V{1n}}, T.Times{9n, T.V{2n}}}, T.K{27n}}}, [T.Claim{T.Times{7n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{7n, T.V{2n}}}, T.K{21n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{7n, T.V{0n}}, T.Plus{T.Plus{T.Times{7n, T.V{1n}}, T.Times{7n, T.V{2n}}}, T.K{21n}}}, [T.Claim{T.Times{5n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{5n, T.V{2n}}}, T.K{15n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{5n, T.V{0n}}, T.Plus{T.Plus{T.Times{5n, T.V{1n}}, T.Times{5n, T.V{2n}}}, T.K{15n}}}, [T.Claim{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{3n, T.V{2n}}}, T.K{9n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], ({T.lin(T.Claim{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{3n, T.V{1n}}, T.Times{3n, T.V{2n}}}, T.K{9n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}, T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{3n}}}], [ns1, s, y], (ns_is, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(3n, ns1), Nat.add(Nat.add(Nat.mul(3n, s), Nat.mul(3n, y)), 9n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(5n, ns1), Nat.add(Nat.add(Nat.mul(5n, s), Nat.mul(5n, y)), 15n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(7n, ns1), Nat.add(Nat.add(Nat.mul(7n, s), Nat.mul(7n, y)), 21n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(9n, ns1), Nat.add(Nat.add(Nat.mul(9n, s), Nat.mul(9n, y)), 27n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(11n, ns1), Nat.add(Nat.add(Nat.mul(11n, s), Nat.mul(11n, y)), 33n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(13n, ns1), Nat.add(Nat.add(Nat.mul(13n, s), Nat.mul(13n, y)), 39n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(15n, ns1), Nat.add(Nat.add(Nat.mul(15n, s), Nat.mul(15n, y)), 45n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(17n, ns1), Nat.add(Nat.add(Nat.mul(17n, s), Nat.mul(17n, y)), 51n))}, (ns_is, (ns_is, Unit{}))), {==}) : T.Le(Nat.mul(19n, ns1), Nat.add(Nat.add(Nat.mul(19n, s), Nat.mul(19n, y)), 57n))}, (ns_is, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(19n, s), Nat.mul(20n, y)), 61n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(17n, s), Nat.mul(20n, y)), 63n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(15n, s), Nat.mul(20n, y)), 65n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(13n, s), Nat.mul(20n, y)), 67n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(11n, s), Nat.mul(20n, y)), 69n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(9n, s), Nat.mul(20n, y)), 71n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(7n, s), Nat.mul(20n, y)), 73n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(5n, s), Nat.mul(20n, y)), 75n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(Nat.mul(3n, s), Nat.mul(20n, y)), 77n))}, (k, (k, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.add(s, Nat.mul(20n, y)), 79n))}, (k, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(19n, y), 90n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(17n, y), 110n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(15n, y), 130n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(13n, y), 150n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(11n, y), 170n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(9n, y), 190n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(7n, y), 210n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(5n, y), 230n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(Nat.mul(3n, y), 250n))}, (hy, (hy, Unit{}))), {==}) : T.Le(Nat.mul(20n, ns1), Nat.add(y, 270n))}, (hy, (c78, Unit{}))), {==})}}, lack_b(warm, nc, nc1, cc, cc1, hc, b))
+
+# A smelter: p0 is its progress when the tick began, w counts 1 if it worked, v 1 if it had its turn.
+def Oven(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat) -> Data:
+  M.Both(Clock(t, c, p), M.Both(Did(t, p0, p, w), Either<&2, &2, T.Le(1n, v), M.Both({p == p0 : U32}, {w == 0n : Nat})>))
+
+def oven_clock(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p0, p, c, w, v)) -> Clock(t, c, p):
+  (a, b) = h
+  a
+
+def oven_fresh.of(+p0: U32, +p: U32, +w: Nat, +v: Nat, +first: T.Le(v, 0n), e: Either<&2, &2, T.Le(1n, v), M.Both({p == p0 : U32}, {w == 0n : Nat})>) -> M.Both({p == p0 : U32}, {w == 0n : Nat}):
+  match e:
+    case Inl{+a}:
+      is_clash(M.Both({p == p0 : U32}, {w == 0n : Nat}), A.le_trans(1n, v, 0n, a, first))
+    case Inr{b}:
+      b
+
+def oven_fresh(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +first: T.Le(v, 0n), +h: Oven(t, p0, p, c, w, v)) -> M.Both({p == p0 : U32}, {w == 0n : Nat}):
+  (a, +b) = h
+  (d, +e) = b
+  oven_fresh.of(p0, p, w, v, first, e)
+
+def oven_bake(+t: M.Timing, +p0: U32, +p: U32, +p1: U32, +c1: Nat, +w1: Nat, +v: Nat, +cl: Clock(t, c1, p1), +did: Did(t, p, p1, w1), +same_: {p == p0 : U32}) -> Oven(t, p0, p1, c1, w1, 1n+v):
+  (cl, ((%same_ : Did(t, _, p1, w1)
+    did), Inl{A.zero_le(v)}))
+
+# The outlet belt and the two buffers.
+def Waits(+fire: Bool, +z: Nat, +m: Nat, v: Nat, +tt: Nat, +d: Nat) -> Data:
+  match v:
+    case 0n:
+      Wait(m, 17n, tt, d, z)
+    case 1n+v:
+      Wait(m, least_of(fire), tt, d, slack_of(fire, z))
+
+def Outlet(+fire: Bool, +z: Nat, +m1: Nat, +m2: Nat, +b: Pos, +lo: U32, +tt: Nat, +c1: Nat, +c2: Nat, +v1: Nat, +v2: Nat, +d: Nat) -> Data:
+  M.Both(Far_o(tt, b, lo), M.Both(Room(m2, m1, tt, d, c1, c2, Nat.add(v1, v2)), M.Both(Waits(fire, z, m1, v1, tt, d), Waits(fire, z, m2, v2, tt, d))))
+
+def wait_more(+m: Nat, +least: Nat, +tt: Nat, +t1: Nat, +d: Nat, +z: Nat, +le: T.Le(tt, t1), h: Wait(m, least, tt, d, z)) -> Wait(m, least, t1, d, z):
+  match h:
+    case Inl{a}:
+      Inl{a}
+    case Inr{+a}:
+      Inr{A.le_trans(least, Nat.add(tt, Nat.add(d, z)), Nat.add(t1, Nat.add(d, z)), a, A.add_le_add_r(tt, t1, Nat.add(d, z), le))}
+
+def waits_more(v: Nat, +fire: Bool, +z: Nat, +m: Nat, +tt: Nat, +t1: Nat, +d: Nat, +le: T.Le(tt, t1), +h: Waits(fire, z, m, v, tt, d)) -> Waits(fire, z, m, v, t1, d):
+  match v:
+    case 0n:
+      wait_more(m, 17n, tt, t1, d, z, le, h)
+    case 1n+v:
+      wait_more(m, least_of(fire), tt, t1, d, slack_of(fire, z), le, h)
+
+def wait_fire(fire: Bool, +z: Nat, +m: Nat, +tt: Nat, +d: Nat, h: Wait(m, least_of(fire), tt, d, slack_of(fire, z))) -> Wait(m, 17n, tt, d, z):
+  match fire h:
+    case fire Inl{a}:
+      Inl{a}
+    case True{} Inr{+a}:
+      Inr{T.lin(T.Claim{T.K{17n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{18n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}}], [tt, d, z], (a, Unit{}), {==})}
+    case False{} Inr{a}:
+      Inr{a}
+
+def waits_any(v: Nat, +fire: Bool, +z: Nat, +m: Nat, +tt: Nat, +d: Nat, +h: Waits(fire, z, m, v, tt, d)) -> Wait(m, 17n, tt, d, z):
+  match v:
+    case 0n:
+      h
+    case 1n+v:
+      wait_fire(fire, z, m, tt, d, h)
+
+def wait_both(+m1: Nat, +m2: Nat, +tt: Nat, +d: Nat, +z: Nat, a: Wait(m1, 17n, tt, d, z), b: Wait(m2, 17n, tt, d, z)) -> Wait(Nat.add(m1, m2), 17n, tt, d, z):
+  match a b:
+    case Inl{+x} Inl{+y}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{0n}}], [m1, m2], (x, (y, Unit{})), {==})}
+    case Inr{x} b:
+      Inr{x}
+    case Inl{x} Inr{y}:
+      Inr{y}
+
+def room_swap(+m1: Nat, +m2: Nat, +tt: Nat, +d: Nat, +c1: Nat, +c2: Nat, +v: Nat, +v1: Nat, +le: T.Le(v, v1), +h: Room(m1, m2, tt, d, c2, c1, v)) -> Room(m2, m1, tt, d, c1, c2, v1):
+  T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.V{7n}, T.V{6n}}, T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{1n}, T.V{0n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{5n}, T.Plus{T.V{4n}, T.V{7n}}}}}], [m2, m1, tt, d, c1, c2, v1, v], (le, (h, Unit{})), {==})
+
+# The belt's own visit: tt comes down by one and d makes up for it.
+def room_down(tt: Nat, +mm: Nat, +m: Nat, +c: Nat, +cc: Nat, +v: Nat, +z: Nat, +hz: T.Le(z, 4n), +room: Room(mm, m, tt, 0n, c, cc, v), w: Wait(Nat.add(mm, m), 17n, tt, 0n, z)) -> Room(mm, m, A.pred(tt), 1n, c, cc, v):
+  match tt w:
+    case 0n Inl{+a}:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.K{0n}}, T.Times{2n, T.K{1n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}}, [T.Claim{T.Plus{T.Times{33n, T.V{0n}}, T.Times{33n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m, c, cc, v], ({T.lin(T.Claim{T.Plus{T.Times{33n, T.V{0n}}, T.Times{33n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{31n, T.V{0n}}, T.Times{31n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{31n, T.V{0n}}, T.Times{31n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{29n, T.V{0n}}, T.Times{29n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{29n, T.V{0n}}, T.Times{29n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{27n, T.V{0n}}, T.Times{27n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{27n, T.V{0n}}, T.Times{27n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{25n, T.V{0n}}, T.Times{25n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{25n, T.V{0n}}, T.Times{25n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{23n, T.V{0n}}, T.Times{23n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{23n, T.V{0n}}, T.Times{23n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{21n, T.V{0n}}, T.Times{21n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{21n, T.V{0n}}, T.Times{21n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{19n, T.V{0n}}, T.Times{19n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{17n, T.V{0n}}, T.Times{17n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{15n, T.V{0n}}, T.Times{15n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{13n, T.V{0n}}, T.Times{13n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{11n, T.V{0n}}, T.Times{11n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{9n, T.V{0n}}, T.Times{9n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{7n, T.V{0n}}, T.Times{7n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{5n, T.V{0n}}, T.Times{5n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], ({T.lin(T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{0n}}], [mm, m], (a, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(3n, mm), Nat.mul(3n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(5n, mm), Nat.mul(5n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(7n, mm), Nat.mul(7n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(9n, mm), Nat.mul(9n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(11n, mm), Nat.mul(11n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(13n, mm), Nat.mul(13n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(15n, mm), Nat.mul(15n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(17n, mm), Nat.mul(17n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(19n, mm), Nat.mul(19n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(21n, mm), Nat.mul(21n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(23n, mm), Nat.mul(23n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(25n, mm), Nat.mul(25n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(27n, mm), Nat.mul(27n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(29n, mm), Nat.mul(29n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(31n, mm), Nat.mul(31n, m)), 0n)}, (a, (a, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(33n, mm), Nat.mul(33n, m)), 0n)}, (a, Unit{})), {==})
+    case 0n Inr{+a}:
+      is_clash(Room(mm, m, 0n, 1n, c, cc, v), A.le_trans(17n, Nat.add(0n, Nat.add(0n, z)), 4n, a, hz))
+    case 1n+(+k) w:
+      T.lin(T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.V{2n}}, T.Times{2n, T.K{1n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}, [T.Claim{T.Plus{T.Times{34n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.Times{2n, T.Plus{T.K{1n}, T.V{2n}}}, T.Times{2n, T.K{0n}}}}, T.Plus{T.K{58n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}], [mm, m, k, c, cc, v], (room, Unit{}), {==})
+
+def wait_down(tt: Nat, +m: Nat, +least: Nat, +z: Nat, h: Wait(m, least, tt, 0n, z)) -> Wait(m, least, A.pred(tt), 1n, z):
+  match tt h:
+    case tt Inl{a}:
+      Inl{a}
+    case 0n Inr{+a}:
+      Inr{A.le_trans(least, z, 1n+z, a, A.le_succ(z))}
+    case 1n+(+k) Inr{+a}:
+      Inr{A.le_trans(least, 1n+Nat.add(k, z), Nat.add(k, 1n+z), a, A.le_of_eq(1n+Nat.add(k, z), Nat.add(k, 1n+z), Equal.sym(Nat, Nat.add(k, 1n+z), 1n+Nat.add(k, z), A.add_succ(k, z))))}
+
+def waits_down(v: Nat, +fire: Bool, +z: Nat, +m: Nat, +tt: Nat, +h: Waits(fire, z, m, v, tt, 0n)) -> Waits(fire, z, m, v, A.pred(tt), 1n):
+  match v:
+    case 0n:
+      wait_down(tt, m, 17n, z, h)
+    case 1n+v:
+      wait_down(tt, m, least_of(fire), slack_of(fire, z), h)
+
+def outlet_down(d: Nat, +fire: Bool, +z: Nat, +m1: Nat, +m2: Nat, +b: Pos, +lo: U32, +tt: Nat, +c1: Nat, +c2: Nat, +v1: Nat, +v2: Nat, +b1: Pos, +lo1: U32, +first: T.Le(d, 0n), +hz: T.Le(z, 4n),
+  +far: Far_o(A.pred(tt), b1, lo1), +h: Outlet(fire, z, m1, m2, b, lo, tt, c1, c2, v1, v2, d)) -> Outlet(fire, z, m1, m2, b1, lo1, A.pred(tt), c1, c2, v1, v2, 1n+d):
+  match d:
+    case 0n:
+      (hb, +h1) = h
+      (+room, +h2) = h1
+      (+wa, +wb) = h2
+      (far, (room_down(tt, m2, m1, c1, c2, Nat.add(v1, v2), z, hz, room, wait_both(m2, m1, tt, 0n, z, waits_any(v2, fire, z, m2, tt, 0n, wb), waits_any(v1, fire, z, m1, tt, 0n, wa))),
+        (waits_down(v1, fire, z, m1, tt, wa), waits_down(v2, fire, z, m2, tt, wb))))
+    case 1n+(+d):
+      is_clash(Outlet(fire, z, m1, m2, b1, lo1, A.pred(tt), c1, c2, v1, v2, 2n+d), first)
+
+def far_empty(+tt: Nat) -> Far_o(tt, P0{}, M.one()):
+  (0n, ((Unit{}, low_one_o()), A.zero_le(tt)))
+
+def pred_mono(a: Nat, b: Nat, +h: T.Le(a, b)) -> T.Le(A.pred(a), A.pred(b)):
+  match a b:
+    case 0n b:
+      A.zero_le(A.pred(b))
+    case 1n+a 0n:
+      is_clash(T.Le(a, 0n), h)
+    case 1n+a 1n+b:
+      h
+
+def far_moved(+tt: Nat, +b: Pos, +lo: U32, +u: Nat, +up: T.Le(u, tt), +h: Some_o(A.pred(u), b, lo)) -> Far_o(A.pred(tt), b, lo):
+  (+e, +h1) = h
+  (+hb, +le) = h1
+  (e, (hb, A.le_trans(len_o(e, b), A.pred(u), A.pred(tt), le, pred_mono(u, tt, up))))
+
+def Sent_far(+s: Nat, +tt: Nat, o: Sold) -> Data:
+  match o:
+    case Sold{+x, +b, +lo}:
+      M.Both(Same(Nat.add(x, size(b)), s), Far_o(A.pred(tt), b, lo))
+
+def Sent_of(b: Pos, +x: Nat, +tt: Nat) -> Data:
+  match b:
+    case P0{}:
+      Unit
+    case P1{+p}:
+      Sent_far(Nat.add(x, 1n), tt, ov1(x, M.lead(p, slow(), M.one())))
+    case P2{+p, +q}:
+      Sent_far(Nat.add(x, 2n), tt, ov2(x, M.lead(p, slow(), M.one()), q))
+    case P3{+p, +q, +r}:
+      Sent_far(Nat.add(x, 3n), tt, ov3(x, M.lead(p, slow(), M.one()), q, r))
+
+def sent_far(o: Sold, +s: Nat, +u: Nat, +tt: Nat, +up: T.Le(u, tt), +h: Sent(s, A.pred(u), o)) -> Sent_far(s, tt, o):
+  match o:
+    case Sold{+x, +b, +lo}:
+      (+sm, +so) = h
+      (sm, far_moved(tt, b, lo, u, up, so))
+
+# The outlet belt's move, for any number of items.
+def sent_ok(b: Pos, +x: Nat, +tt: Nat, +lo: U32, +h: Far_o(tt, b, lo)) -> Sent_of(b, x, tt):
+  match b:
+    case P0{}:
+      Unit{}
+    case P1{+p}:
+      (+e, +h1) = h
+      (+hb, +le) = h1
+      (+hp, hl) = hb
+      sent_far(ov1(x, M.lead(p, slow(), M.one())), Nat.add(x, 1n), e, tt, le, ogo1(e, x, p, Nat.add(x, 1n), (A.le_refl(Nat.add(x, 1n)), A.le_refl(Nat.add(x, 1n))), hp))
+    case P2{+p, +q}:
+      (+e, +h1) = h
+      (+hb, +le) = h1
+      (+hi, hl) = hb
+      (+hp, +hq) = hi
+      sent_far(ov2(x, M.lead(p, slow(), M.one()), q), Nat.add(x, 2n), 12n+e, tt, le, ogo2(e, x, p, q, Nat.add(x, 2n), (A.le_refl(Nat.add(x, 2n)), A.le_refl(Nat.add(x, 2n))), hp, hq))
+    case P3{+p, +q, +r}:
+      (+e, +h1) = h
+      (+hb, +le) = h1
+      (+hi, hl) = hb
+      (+hp, +hi2) = hi
+      (+hq, +hr) = hi2
+      sent_far(ov3(x, M.lead(p, slow(), M.one()), q, r), Nat.add(x, 3n), 24n+e, tt, le, ogo3(e, x, p, q, r, Nat.add(x, 3n), (A.le_refl(Nat.add(x, 3n)), A.le_refl(Nat.add(x, 3n))), hp, hq, hr))
+
+# Nominal timing only: the work done is in the silicon sold, or still held.
+# hh, c0: silicon held (40 each) and ticks to go when the tick began.
+def Keep(+t: M.Timing, +hh: Nat, +c0: Nat, +w: Nat, +cc: Nat, +q: Nat, +n: Nat, +sold: Nat) -> Data:
+  Nom(t, T.Le(Nat.add(Nat.add(w, hh), cc), Nat.add(Nat.mul(40n, Nat.add(sold, Nat.add(q, n))), c0)))
+
+def keep_go(t: M.Timing, +hh: Nat, +c0: Nat, +w: Nat, +cc: Nat, +q: Nat, +n: Nat, +sold: Nat, +n1: Nat, +x: Nat, +sm: Same(Nat.add(x, n1), Nat.add(sold, n)), +h: Keep(t, hh, c0, w, cc, q, n, sold)) -> Keep(t, hh, c0, w, cc, q, n1, x):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      +s = {T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}], [sold, q, n, x, n1], (same_r(Nat.add(x, n1), Nat.add(sold, n), sm), Unit{}), {==}) : T.Le(Nat.add(sold, Nat.add(q, n)), Nat.add(x, Nat.add(q, n1)))}
+      A.le_trans(Nat.add(Nat.add(w, hh), cc), Nat.add(Nat.mul(40n, Nat.add(sold, Nat.add(q, n))), c0), Nat.add(Nat.mul(40n, Nat.add(x, Nat.add(q, n1))), c0), h,
+        A.add_le_add_r(Nat.mul(40n, Nat.add(sold, Nat.add(q, n))), Nat.mul(40n, Nat.add(x, Nat.add(q, n1))), c0, mul_up(40n, Nat.add(sold, Nat.add(q, n)), Nat.add(x, Nat.add(q, n1)), s)))
+
+def forty(+s: Nat, +m: Nat, +mm: Nat, +n: Nat) -> T.Le(Nat.mul(40n, Nat.add(s, Nat.add(Nat.add(m, mm), n))), Nat.add(Nat.mul(40n, Nat.add(m, n)), Nat.mul(40n, Nat.add(s, mm)))):
+  T.lin(T.Claim{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{1n}, T.V{3n}}}, T.Times{40n, T.Plus{T.V{0n}, T.V{2n}}}}}, [], [s, m, mm, n], Unit{}, {==})
+
+def forty_up(+s: Nat, +m: Nat, +mm: Nat, +n: Nat) -> T.Le(Nat.add(Nat.mul(40n, Nat.add(m, n)), Nat.mul(40n, Nat.add(s, mm))), Nat.mul(40n, Nat.add(s, Nat.add(Nat.add(m, mm), n)))):
+  T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.Times{40n, T.Plus{T.V{2n}, T.V{3n}}}}, T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.Plus{T.V{0n}, T.V{3n}}, T.V{1n}}}}}, [], [m, n, s, mm], Unit{}, {==})
+
+# A smelter's update: m, c are its silicon and ticks to go, mm, cc the other's.
+def keep_bake(t: M.Timing, +hh: Nat, +c0: Nat, +w: Nat, +wi: Nat, +c: Nat, +c1: Nat, +cc: Nat, +m: Nat, +m1: Nat, +mm: Nat, +n: Nat, +n1: Nat, +sold: Nat,
+  +now: Nom(t, T.Le(Nat.add(wi, Nat.add(Nat.mul(40n, Nat.add(m, n)), c1)), Nat.add(Nat.mul(40n, Nat.add(m1, n1)), c))), +h: Keep(t, hh, c0, w, Nat.add(c, cc), Nat.add(m, mm), n, sold)) ->
+    Keep(t, hh, c0, Nat.add(wi, w), Nat.add(c1, cc), Nat.add(m1, mm), n1, sold):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      +x0 = {Nat.add(m, n) : Nat}
+      +x1 = {Nat.add(m1, n1) : Nat}
+      +y = {Nat.add(sold, mm) : Nat}
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.V{5n}, T.V{6n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.V{3n}}, T.V{4n}}, T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.V{8n}}}, T.Claim{T.Plus{T.V{7n}, T.V{8n}}, T.V{5n}}], [wi, w, hh, c1, cc, Nat.mul(40n, Nat.add(sold, Nat.add(Nat.add(m1, mm), n1))), c0, Nat.mul(40n, Nat.add(m1, n1)), Nat.mul(40n, Nat.add(sold, mm))], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.V{3n}}, T.V{4n}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.V{7n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{8n}, T.V{3n}}}, T.Plus{T.V{6n}, T.V{9n}}}, T.Claim{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.Plus{T.V{9n}, T.V{4n}}}, T.Plus{T.V{10n}, T.V{5n}}}, T.Claim{T.V{10n}, T.Plus{T.V{8n}, T.V{7n}}}], [wi, w, hh, c1, cc, c0, Nat.mul(40n, Nat.add(m1, n1)), Nat.mul(40n, Nat.add(sold, mm)), Nat.mul(40n, Nat.add(m, n)), c, Nat.mul(40n, Nat.add(sold, Nat.add(Nat.add(m, mm), n)))], (now, (h, (forty(sold, m, mm, n), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.add(Nat.add(wi, w), hh), c1), cc), Nat.add(Nat.add(c0, Nat.mul(40n, Nat.add(m1, n1))), Nat.mul(40n, Nat.add(sold, mm))))}, (forty_up(sold, m1, mm, n1), Unit{})), {==})
+
+
+
+# ---- The whole print ----
+#
+# tk: the tick. m, l: the smelters owe l / m of a tick each tick. ps: ticks since the buffers were unloaded.
+# p10, p20: the smelters' progress when the tick began. zc, zs: what was held as coal and as sand then.
+# gc, gs: the feeds' credit. hh, c0: silicon held and ticks to go then. u: visits that the loop has left.
+# Of the state after some updates it holds that there are c1, c2, ... with:
+def Loop(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +u: Nat, x: St) -> Data:
+  match x:
+    case St{Z{Sk{+a1, +a2, +f}, Sk{+s1, +s2, +h}, +m1, +p1, +t1, +m2, +p2, +t2, +bo, +lo, +no, +bc, +lc, +nc, +bs, +ls, +ns, +n8, +n9}, +done, +todo, +sold, +lost}:
+      Sigma<&2, &2, Nat, +c1 => Sigma<&2, &2, Nat, +c2 => Sigma<&2, &2, Nat, +w1 => Sigma<&2, &2, Nat, +w2 => Sigma<&2, &2, Nat, +tt => Sigma<&2, &2, Nat, +ec => Sigma<&2, &2, Nat, +es => M.Both(Oven(t, p10, p1, c1, w1, total(0n, done)), M.Both(Oven(t, p20, p2, c2, w2, total(1n, done)), M.Both(Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), M.Both(Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), M.Both(Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), M.Both(Outlet(B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done)), M.Both(Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), M.Both({lost == False{} : Bool}, Ord(u, bo, no, bc, nc, bs, ns, done, todo)))))))))>>>>>>>
+
+
+def slot_low(+b: Pos, +n: Nat, +x: Nat, +y: Nat, +h: Slot(b, n, x, y)) -> T.Le(y, 1n):
+  match h:
+    case Inl{(a, +s)}:
+      T.lin(T.Claim{T.V{0n}, T.K{1n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.K{1n}}], [y, x], (same_l(Nat.add(x, y), 1n, s), Unit{}), {==})
+    case Inr{(a, (b, +s))}:
+      T.lin(T.Claim{T.V{0n}, T.K{1n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.K{0n}}], [y, x], (s, Unit{}), {==})
+
+def size_most(b: Pos) -> T.Le(size(b), 3n):
+  match b:
+    case P0{}:
+      {==}
+    case P1{p}:
+      {==}
+    case P2{p, q}:
+      {==}
+    case P3{p, q, r}:
+      {==}
+
+def woken_from(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +b1: Pos, +no1: Nat, +todo1: +List<Nat>, +w: Woken(bo, no, rs, b1, no1, todo1),
+  +h: M.Both(Ord(u, bo, no, bc, nc, bs, ns, done, rs), T.Le(1n+Nat.add(total(12n, rs), Nat.add(total(0n, rs), total(1n, rs))), u))) -> Ord(u, b1, no1, bc, nc, bs, ns, done, todo1):
+  (+a, +b) = h
+  ord_woken(u, bo, no, bc, nc, bs, ns, done, rs, b1, no1, todo1, a, b, w)
+
+def keep_re(t: M.Timing, +hh: Nat, +c0: Nat, +w: Nat, +w1: Nat, +cc: Nat, +cc1: Nat, +q: Nat, +q1: Nat, +n: Nat, +sold: Nat, +a: T.Le(w1, w), +b: T.Le(cc1, cc), +c: T.Le(q, q1), +h: Keep(t, hh, c0, w, cc, q, n, sold)) -> Keep(t, hh, c0, w1, cc1, q1, n, sold):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{4n}, T.V{5n}}}, T.Claim{T.V{5n}, T.V{3n}}], [w1, hh, cc1, Nat.mul(40n, Nat.add(sold, Nat.add(q1, n))), c0, Nat.mul(40n, Nat.add(sold, Nat.add(q, n)))], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}, [T.Claim{T.Plus{T.Plus{T.V{5n}, T.V{1n}}, T.V{6n}}, T.Plus{T.V{4n}, T.V{3n}}}, T.Claim{T.V{0n}, T.V{5n}}, T.Claim{T.V{2n}, T.V{6n}}], [w1, hh, cc1, c0, Nat.mul(40n, Nat.add(sold, Nat.add(q, n))), w, cc], (h, (a, (b, Unit{}))), {==}) : T.Le(Nat.add(Nat.add(w1, hh), cc1), Nat.add(c0, Nat.mul(40n, Nat.add(sold, Nat.add(q, n)))))}, (mul_up(40n, Nat.add(sold, Nat.add(q, n)), Nat.add(sold, Nat.add(q1, n)), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}}, [T.Claim{T.V{1n}, T.V{3n}}], [sold, q, n, q1], (c, Unit{}), {==})), Unit{})), {==})
+
+
+def line_fits_c(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat, +h: Line_c(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Fits(k):
+  (+a, b1) = h
+  a
+
+def line_belt_c(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat, +h: Line_c(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Belt_f(e, b, lo):
+  (a, +b1) = h
+  (+b2, b3) = b1
+  b2
+
+
+def line_fits_s(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat, +h: Line_s(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Fits(k):
+  (+a, b1) = h
+  a
+
+def line_belt_s(+m: Nat, +l: Nat, +zz: Nat, +g: Nat, +k: Sk, +b: Pos, +lo: U32, +e: Nat, +cc: Nat, +w: Nat, +d: Nat, +h: Line_s(m, l, zz, g, k, b, lo, e, cc, w, d)) -> Belt_f(e, b, lo):
+  (a, +b1) = h
+  (+b2, b3) = b1
+  b2
+
+
+def far_of(+fire: Bool, +z: Nat, +m1: Nat, +m2: Nat, +b: Pos, +lo: U32, +tt: Nat, +c1: Nat, +c2: Nat, +v1: Nat, +v2: Nat, +d: Nat, +h: Outlet(fire, z, m1, m2, b, lo, tt, c1, c2, v1, v2, d)) -> Far_o(tt, b, lo):
+  (+a, b1) = h
+  a
+
+
+def ord_first0(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, 0n <> rs)) -> T.Le(total(0n, done), 0n):
+  (+h0, +r0) = od
+  first_one(total(0n, rs), total(0n, done), h0)
+
+
+def ord_low0(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, rs)) -> T.Le(total(0n, done), 1n):
+  (+h0, +r0) = od
+  T.lin(T.Claim{T.V{0n}, T.K{1n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.K{1n}}], [total(0n, done), total(0n, rs)], (same_l(Nat.add(total(0n, rs), total(0n, done)), 1n, h0), Unit{}), {==})
+
+
+def ord_first1(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, 1n <> rs)) -> T.Le(total(1n, done), 0n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  first_one(total(1n, rs), total(1n, done), h1)
+
+
+def ord_low1(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, rs)) -> T.Le(total(1n, done), 1n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  T.lin(T.Claim{T.V{0n}, T.K{1n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.K{1n}}], [total(1n, done), total(1n, rs)], (same_l(Nat.add(total(1n, rs), total(1n, done)), 1n, h1), Unit{}), {==})
+
+
+def ord_first3(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, 3n <> rs)) -> T.Le(total(3n, done), 0n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  first_turn(bo, no, total(3n, rs), total(3n, done), h3)
+
+
+def ord_low3(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, rs)) -> T.Le(total(3n, done), 1n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  slot_low(bo, no, total(3n, rs), total(3n, done), h3)
+
+
+def ord_first6(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, 6n <> rs)) -> T.Le(total(6n, done), 0n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  (+h6, +r3) = r2
+  first_turn(bc, nc, total(6n, rs), total(6n, done), h6)
+
+
+def ord_low6(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, rs)) -> T.Le(total(6n, done), 1n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  (+h6, +r3) = r2
+  slot_low(bc, nc, total(6n, rs), total(6n, done), h6)
+
+
+def ord_first7(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, 7n <> rs)) -> T.Le(total(7n, done), 0n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  (+h6, +r3) = r2
+  (+h7, +r4) = r3
+  first_turn(bs, ns, total(7n, rs), total(7n, done), h7)
+
+
+def ord_low7(+u: Nat, +bo: Pos, +no: Nat, +bc: Pos, +nc: Nat, +bs: Pos, +ns: Nat, +done: +List<Nat>, +rs: +List<Nat>, +od: Ord(u, bo, no, bc, nc, bs, ns, done, rs)) -> T.Le(total(7n, done), 1n):
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  (+h6, +r3) = r2
+  (+h7, +r4) = r3
+  slot_low(bs, ns, total(7n, rs), total(7n, done), h7)
+
+
+def loop2(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 2n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, 2n <> done, rs, sold, lost}):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn2(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+
+
+def loop4(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 4n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, 4n <> done, rs, sold, lost}):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn4(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+
+
+def loop5(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 5n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, 5n <> done, rs, sold, lost}):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn5(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+
+
+def loop10(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 10n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, 10n <> done, rs, sold, lost}):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn10(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+
+
+def rs8(gone: Bool, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 8n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, rest(gone, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, nap(n8), n9}, 8n, done, rs, sold, lost)):
+  match gone:
+    case True{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_sleep8(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+    case False{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn8(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+
+
+def rs9(gone: Bool, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 9n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, rest(gone, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, nap(n9)}, 9n, done, rs, sold, lost)):
+  match gone:
+    case True{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_sleep9(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+    case False{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn9(u, bo, no, bc, nc, bs, ns, done, rs, od))))))))))))))))
+
+
+def put6(o: Out, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +ln: Lined_c(m, l, zc, gc, Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), o), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_ls: Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_ot: Outlet(B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 6n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, putc(o, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bs, ls, ns, n8, n9, done, rs, sold, lost)):
+  match o:
+    case Out{Sk{+x1, +x2, +fx}, +bx, +lx}:
+      (+ex, +l1) = ln
+      (+sm, +l2) = l1
+      (c1, (c2, (w1, (w2, (tt, (ex, (es, (k_ov1, (k_ov2, (l2, (k_ls, (lack_go(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(x1, x2), size(bx)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2), Nat.add(c1, c2), A.le_refl(Nat.add(Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2))), held_up_c(Nat.add(Nat.add(x1, x2), size(bx)), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(c1, c2), same_l(Nat.add(Nat.add(x1, x2), size(bx)), Nat.add(Nat.add(a1, a2), size(bc)), sm)), A.le_refl(held_s(Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2))), k_lk), (k_ot, (k_kp, (k_nl, ord_turn6(u, bo, no, bc, nc, bs, ns, done, rs, bx, 0n, {==}, od))))))))))))))))
+
+
+def rs6(gone: Bool, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +is_: {Nat.is_eq(nap(nc), 60n) == gone : Bool}, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, P0{}, lc, nc, bs, ls, ns, n8, n9}, done, 6n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, rest(gone, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, P0{}, M.one(), nap(nc), bs, ls, ns, n8, n9}, 6n, done, rs, sold, lost)):
+  match gone:
+    case True{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      +fi = {ord_first6(1n+u, bo, no, P0{}, nc, bs, ns, done, rs, od) : T.Le(total(6n, done), 0n)}
+      (c1, (c2, (w1, (w2, (tt, (0n, (es, (k_ov1, (k_ov2, (line_empty_c(m, l, zc, gc, Sk{a1, a2, f}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), total(6n, done), A.le_trans(total(6n, done), 0n, 1n, fi, {==}), tc, k_lc), (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_sleep6(u, bo, no, P0{}, nc, bs, ns, done, rs, nap(nc), is_, od))))))))))))))))
+    case False{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      +fi = {ord_first6(1n+u, bo, no, P0{}, nc, bs, ns, done, rs, od) : T.Le(total(6n, done), 0n)}
+      (c1, (c2, (w1, (w2, (tt, (0n, (es, (k_ov1, (k_ov2, (line_empty_c(m, l, zc, gc, Sk{a1, a2, f}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), 1n+total(6n, done), fi, tc, k_lc), (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, ord_turn6(u, bo, no, P0{}, nc, bs, ns, done, rs, P0{}, nap(nc), is_, od))))))))))))))))
+
+
+def went1(+e: Nat, +k: Sk, +p: U32, +lo: U32, +fit: Fits(k), +h: Belt_f(e, P1{p}, lo)) -> Went(Nat.add(stock(k), 1n), e, mv1(k, M.lead(p, fast(), M.one()))):
+  (+hp, r) = h
+  go1_ok(e, k, p, Nat.add(stock(k), 1n), fit, (A.le_refl(Nat.add(stock(k), 1n)), A.le_refl(Nat.add(stock(k), 1n))), hp)
+
+def went2(+e: Nat, +k: Sk, +p: U32, +q: U32, +lo: U32, +fit: Fits(k), +h: Belt_f(e, P2{p, q}, lo)) -> Went(Nat.add(stock(k), 2n), 5n+e, mv2(k, M.lead(p, fast(), M.one()), q)):
+  (+hi, +r) = h
+  (+hp, +hq) = hi
+  (hl, +sp) = r
+  go2_ok(e, k, p, q, Nat.add(stock(k), 2n), fit, (A.le_refl(Nat.add(stock(k), 2n)), A.le_refl(Nat.add(stock(k), 2n))), hp, hq, sp)
+
+def went3(+e: Nat, +k: Sk, +p: U32, +q: U32, +r: U32, +lo: U32, +fit: Fits(k), +h: Belt_f(e, P3{p, q, r}, lo)) -> Went(Nat.add(stock(k), 3n), 10n+e, mv3(k, M.lead(p, fast(), M.one()), q, r)):
+  (+hi, +r1) = h
+  (+hp, +hi2) = hi
+  (+hq, +hr) = hi2
+  (hl, +ss) = r1
+  (+sp, +sq) = ss
+  go3_ok(e, k, p, q, r, Nat.add(stock(k), 3n), fit, (A.le_refl(Nat.add(stock(k), 3n)), A.le_refl(Nat.add(stock(k), 3n))), hp, hq, hr, sp, sq)
+
+
+def loop6(bc: Pos, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 6n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis6(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, rs, sold, lost)):
+  match bc:
+    case P0{}:
+      rs6(Nat.is_eq(nap(nc), 60n), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, {==}, hy)
+    case P1{+p}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put6(mv1(Sk{a1, a2, f}, M.lead(p, fast(), M.one())), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, P1{p}, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es,
+        line_went_c(mv1(Sk{a1, a2, f}, M.lead(p, fast(), M.one())), total(6n, done), m, l, zc, gc, Sk{a1, a2, f}, P1{p}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), ord_first6(1n+u, bo, no, P1{p}, nc, bs, ns, done, rs, od), hl, tc,
+          went1(ec, Sk{a1, a2, f}, p, lc, line_fits_c(m, l, zc, gc, Sk{a1, a2, f}, P1{p}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc), line_belt_c(m, l, zc, gc, Sk{a1, a2, f}, P1{p}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc)), k_lc),
+        k_ov1, k_ov2, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+    case P2{+p, +q}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put6(mv2(Sk{a1, a2, f}, M.lead(p, fast(), M.one()), q), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, P2{p, q}, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es,
+        line_went_c(mv2(Sk{a1, a2, f}, M.lead(p, fast(), M.one()), q), total(6n, done), m, l, zc, gc, Sk{a1, a2, f}, P2{p, q}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), ord_first6(1n+u, bo, no, P2{p, q}, nc, bs, ns, done, rs, od), hl, tc,
+          went2(ec, Sk{a1, a2, f}, p, q, lc, line_fits_c(m, l, zc, gc, Sk{a1, a2, f}, P2{p, q}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc), line_belt_c(m, l, zc, gc, Sk{a1, a2, f}, P2{p, q}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc)), k_lc),
+        k_ov1, k_ov2, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+    case P3{+p, +q, +r}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put6(mv3(Sk{a1, a2, f}, M.lead(p, fast(), M.one()), q, r), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, P3{p, q, r}, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es,
+        line_went_c(mv3(Sk{a1, a2, f}, M.lead(p, fast(), M.one()), q, r), total(6n, done), m, l, zc, gc, Sk{a1, a2, f}, P3{p, q, r}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), ord_first6(1n+u, bo, no, P3{p, q, r}, nc, bs, ns, done, rs, od), hl, tc,
+          went3(ec, Sk{a1, a2, f}, p, q, r, lc, line_fits_c(m, l, zc, gc, Sk{a1, a2, f}, P3{p, q, r}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc), line_belt_c(m, l, zc, gc, Sk{a1, a2, f}, P3{p, q, r}, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc)), k_lc),
+        k_ov1, k_ov2, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+
+
+def put7(o: Out, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +ln: Lined_s(m, l, zs, gs, Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), o), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_lc: Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_ot: Outlet(B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 7n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, puts(o, a1, a2, f, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, n8, n9, done, rs, sold, lost)):
+  match o:
+    case Out{Sk{+x1, +x2, +fx}, +bx, +lx}:
+      (+ex, +l1) = ln
+      (+sm, +l2) = l1
+      (c1, (c2, (w1, (w2, (tt, (ec, (ex, (k_ov1, (k_ov2, (k_lc, (l2, (lack_go(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(Nat.add(x1, x2), size(bx)), Nat.add(c1, c2), Nat.add(c1, c2), A.le_refl(Nat.add(Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2))), A.le_refl(held_c(Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(c1, c2))), held_up_s(Nat.add(Nat.add(x1, x2), size(bx)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2), same_l(Nat.add(Nat.add(x1, x2), size(bx)), Nat.add(Nat.add(s1, s2), size(bs)), sm)), k_lk), (k_ot, (k_kp, (k_nl, ord_turn7(u, bo, no, bc, nc, bs, ns, done, rs, bx, 0n, {==}, od))))))))))))))))
+
+
+def rs7(gone: Bool, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +is_: {Nat.is_eq(nap(ns), 60n) == gone : Bool}, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, P0{}, ls, ns, n8, n9}, done, 7n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, rest(gone, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, P0{}, M.one(), nap(ns), n8, n9}, 7n, done, rs, sold, lost)):
+  match gone:
+    case True{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      +fi = {ord_first7(1n+u, bo, no, bc, nc, P0{}, ns, done, rs, od) : T.Le(total(7n, done), 0n)}
+      (c1, (c2, (w1, (w2, (tt, (ec, (0n, (k_ov1, (k_ov2, (k_lc, (line_empty_s(m, l, zs, gs, Sk{s1, s2, h}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), total(7n, done), A.le_trans(total(7n, done), 0n, 1n, fi, {==}), ts, k_ls), (k_lk, (k_ot, (k_kp, (k_nl, ord_sleep7(u, bo, no, bc, nc, P0{}, ns, done, rs, nap(ns), is_, od))))))))))))))))
+    case False{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      +fi = {ord_first7(1n+u, bo, no, bc, nc, P0{}, ns, done, rs, od) : T.Le(total(7n, done), 0n)}
+      (c1, (c2, (w1, (w2, (tt, (ec, (0n, (k_ov1, (k_ov2, (k_lc, (line_empty_s(m, l, zs, gs, Sk{s1, s2, h}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), 1n+total(7n, done), fi, ts, k_ls), (k_lk, (k_ot, (k_kp, (k_nl, ord_turn7(u, bo, no, bc, nc, P0{}, ns, done, rs, P0{}, nap(ns), is_, od))))))))))))))))
+
+
+def loop7(bs: Pos, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 7n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis7(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, rs, sold, lost)):
+  match bs:
+    case P0{}:
+      rs7(Nat.is_eq(nap(ns), 60n), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, ls, ns, n8, n9, done, rs, sold, lost, {==}, hy)
+    case P1{+p}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put7(mv1(Sk{s1, s2, h}, M.lead(p, fast(), M.one())), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, P1{p}, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es,
+        line_went_s(mv1(Sk{s1, s2, h}, M.lead(p, fast(), M.one())), total(7n, done), m, l, zs, gs, Sk{s1, s2, h}, P1{p}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), ord_first7(1n+u, bo, no, bc, nc, P1{p}, ns, done, rs, od), hl, ts,
+          went1(es, Sk{s1, s2, h}, p, ls, line_fits_s(m, l, zs, gs, Sk{s1, s2, h}, P1{p}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls), line_belt_s(m, l, zs, gs, Sk{s1, s2, h}, P1{p}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls)), k_ls),
+        k_ov1, k_ov2, k_lc, k_lk, k_ot, k_kp, k_nl, od)
+    case P2{+p, +q}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put7(mv2(Sk{s1, s2, h}, M.lead(p, fast(), M.one()), q), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, P2{p, q}, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es,
+        line_went_s(mv2(Sk{s1, s2, h}, M.lead(p, fast(), M.one()), q), total(7n, done), m, l, zs, gs, Sk{s1, s2, h}, P2{p, q}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), ord_first7(1n+u, bo, no, bc, nc, P2{p, q}, ns, done, rs, od), hl, ts,
+          went2(es, Sk{s1, s2, h}, p, q, ls, line_fits_s(m, l, zs, gs, Sk{s1, s2, h}, P2{p, q}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls), line_belt_s(m, l, zs, gs, Sk{s1, s2, h}, P2{p, q}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls)), k_ls),
+        k_ov1, k_ov2, k_lc, k_lk, k_ot, k_kp, k_nl, od)
+    case P3{+p, +q, +r}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put7(mv3(Sk{s1, s2, h}, M.lead(p, fast(), M.one()), q, r), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, P3{p, q, r}, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es,
+        line_went_s(mv3(Sk{s1, s2, h}, M.lead(p, fast(), M.one()), q, r), total(7n, done), m, l, zs, gs, Sk{s1, s2, h}, P3{p, q, r}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), ord_first7(1n+u, bo, no, bc, nc, P3{p, q, r}, ns, done, rs, od), hl, ts,
+          went3(es, Sk{s1, s2, h}, p, q, r, ls, line_fits_s(m, l, zs, gs, Sk{s1, s2, h}, P3{p, q, r}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls), line_belt_s(m, l, zs, gs, Sk{s1, s2, h}, P3{p, q, r}, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls)), k_ls),
+        k_ov1, k_ov2, k_lc, k_lk, k_ot, k_kp, k_nl, od)
+
+
+def put3(o: Sold, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +sn: Sent_far(Nat.add(sold, size(bo)), tt, o), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_lc: Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), +k_ls: Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_ot: Outlet(B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 3n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, puto(o, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, lost)):
+  match o:
+    case Sold{+x, +bx, +lx}:
+      (+sm, +fr) = sn
+      (c1, (c2, (w1, (w2, (A.pred(tt), (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (outlet_down(total(3n, done), B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), bx, lx, ord_first3(1n+u, bo, no, bc, nc, bs, ns, done, rs, od), hz, fr, k_ot), (keep_go(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold, size(bx), x, sm, k_kp), (k_nl, ord_turn3(u, bo, no, bc, nc, bs, ns, done, rs, bx, 0n, {==}, od))))))))))))))))
+
+
+def outlet_still(+fire: Bool, +z: Nat, +m1: Nat, +m2: Nat, +b: Pos, +lo: U32, +tt: Nat, +c1: Nat, +c2: Nat, +v1: Nat, +v2: Nat, +d: Nat, +h: Outlet(fire, z, m1, m2, b, lo, tt, c1, c2, v1, v2, d)) -> Outlet(fire, z, m1, m2, P0{}, M.one(), tt, c1, c2, v1, v2, d):
+  (a, +b1) = h
+  (far_empty(tt), b1)
+
+def rest3(gone: Bool, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +is_: {Nat.is_eq(nap(no), 60n) == gone : Bool}, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, P0{}, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 3n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, rest(gone, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, P0{}, M.one(), nap(no), bc, lc, nc, bs, ls, ns, n8, n9}, 3n, done, rs, sold, lost)):
+  match gone:
+    case True{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (outlet_still(B.fire_of(tk), ps, m1, m2, P0{}, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done), k_ot), (k_kp, (k_nl, ord_sleep3(u, P0{}, no, bc, nc, bs, ns, done, rs, nap(no), is_, od))))))))))))))))
+    case False{}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (c1, (c2, (w1, (w2, (A.pred(tt), (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (outlet_down(total(3n, done), B.fire_of(tk), ps, m1, m2, P0{}, lo, tt, c1, c2, total(0n, done), total(1n, done), P0{}, M.one(), ord_first3(1n+u, P0{}, no, bc, nc, bs, ns, done, rs, od), hz, far_empty(A.pred(tt)), k_ot), (k_kp, (k_nl, ord_turn3(u, P0{}, no, bc, nc, bs, ns, done, rs, P0{}, nap(no), is_, od))))))))))))))))
+
+
+def loop3(bo: Pos, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 3n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis3(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, rs, sold, lost)):
+  match bo:
+    case P0{}:
+      rest3(Nat.is_eq(nap(no), 60n), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, {==}, hy)
+    case P1{+p}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put3(ov1(sold, M.lead(p, slow(), M.one())), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, P1{p}, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es, sent_ok(P1{p}, sold, tt, lo, far_of(B.fire_of(tk), ps, m1, m2, P1{p}, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done), k_ot)), k_ov1, k_ov2, k_lc, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+    case P2{+p, +q}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put3(ov2(sold, M.lead(p, slow(), M.one()), q), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, P2{p, q}, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es, sent_ok(P2{p, q}, sold, tt, lo, far_of(B.fire_of(tk), ps, m1, m2, P2{p, q}, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done), k_ot)), k_ov1, k_ov2, k_lc, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+    case P3{+p, +q, +r}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      put3(ov3(sold, M.lead(p, slow(), M.one()), q, r), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, P3{p, q, r}, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es, sent_ok(P3{p, q, r}, sold, tt, lo, far_of(B.fire_of(tk), ps, m1, m2, P3{p, q, r}, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done), k_ot)), k_ov1, k_ov2, k_lc, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+
+
+def bake0(o: Ov, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +pe: {p1 == p10 : U32}, +w0: T.Le(w1, 0n), +oct: T.Le(c2, 39n), +of_c: Fits(Sk{a1, a2, f}), +of_s: Fits(Sk{s1, s2, h}),
+  +w_o: Waits(B.fire_of(tk), ps, m2, total(1n, done), tt, total(3n, done)), +sm: Smelted(t, B.warm_of(tk), a1, s1, m1, p1, c1, m2, c2, Nat.add(total(0n, done), total(1n, done)), total(3n, done), least_of(B.fire_of(tk)), slack_of(B.fire_of(tk), ps), tt, bo, no, rs, lo, o), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_lc: Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), +k_ls: Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 0n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, puth1(o, a2, f, s2, h, m2, p2, t2, lo, bc, lc, nc, bs, ls, ns, n8, n9, done, sold, lost)):
+  match o:
+    case Ov{+ax, +sx, +mx, +px, +tx, +bx, +nx, +rx}:
+      (+ofc0, +ofc) = of_c
+      (+ofs0, +ofs) = of_s
+      (+cx, +j1) = sm
+      (+tx1, +j2) = j1
+      (+wx, +j3) = j2
+      (+core, +j4) = j3
+      (+cl, +g1) = core
+      (+did, +g2) = g1
+      (+ls_, +g3) = g2
+      (+la, +lsx) = ls_
+      (+hc_, +g4) = g3
+      (+hc1, +hc2) = hc_
+      (+hs_, +why) = g4
+      (+hs1, +hs2) = hs_
+      (+far, +j5) = j4
+      (+room, +j6) = j5
+      (+wt, +j7) = j6
+      (+more, +j8) = j7
+      (+wok, +nm) = j8
+      +fit_c = {(A.le_trans(ax, a1, 10n, la, ofc0), ofc) : Fits(Sk{ax, a2, f})}
+      +fit_s = {(A.le_trans(sx, s1, 10n, lsx, ofs0), ofs) : Fits(Sk{sx, s2, h})}
+      (cx, (c2, (wx, (w2, (tx1, (ec, (es, (oven_bake(t, p10, p1, px, cx, wx, total(0n, done), cl, did, pe), (k_ov2, (line_bake_c(m, l, zc, gc, Sk{a1, a2, f}, Sk{ax, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(cx, c2), Nat.add(w1, w2), Nat.add(wx, w2), total(6n, done), fit_c, T.lin(T.Claim{T.Plus{T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.V{5n}, T.V{6n}}}, T.Plus{T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{7n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{8n}, T.V{4n}}}, T.Plus{T.V{9n}, T.V{6n}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{3n}}, T.Plus{T.Times{40n, T.V{7n}}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Claim{T.V{5n}, T.K{0n}}], [a1, a2, size(bc), c1, c2, w1, w2, ax, cx, wx], (hc1, (w0, Unit{})), {==}), k_lc), (line_bake_s(m, l, zs, gs, Sk{s1, s2, h}, Sk{sx, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(cx, c2), Nat.add(w1, w2), Nat.add(wx, w2), total(7n, done), fit_s, T.lin(T.Claim{T.Plus{T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.V{5n}, T.V{6n}}}, T.Plus{T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{7n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{8n}, T.V{4n}}}, T.Plus{T.V{9n}, T.V{6n}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{3n}}, T.Plus{T.Times{20n, T.V{7n}}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Claim{T.V{5n}, T.K{0n}}], [s1, s2, size(bs), c1, c2, w1, w2, sx, cx, wx], (hs1, (w0, Unit{})), {==}), k_ls), (lack_go(B.warm_of(tk), 1n+Nat.add(total(0n, done), total(1n, done)), Nat.add(1n+total(0n, done), total(1n, done)), Nat.add(wx, Nat.add(w1, w2)), Nat.add(wx, w2), Nat.add(Nat.add(ax, a2), size(bc)), Nat.add(Nat.add(ax, a2), size(bc)), Nat.add(Nat.add(sx, s2), size(bs)), Nat.add(Nat.add(sx, s2), size(bs)), Nat.add(cx, c2), Nat.add(cx, c2), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}, T.Plus{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{4n}}}}, [T.Claim{T.V{3n}, T.K{0n}}], [total(0n, done), total(1n, done), wx, w1, w2], (w0, Unit{}), {==}), A.le_refl(held_c(Nat.add(Nat.add(ax, a2), size(bc)), Nat.add(cx, c2))), A.le_refl(held_s(Nat.add(Nat.add(sx, s2), size(bs)), Nat.add(cx, c2))), lack_bake(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(ax, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(Nat.add(sx, s2), size(bs)), Nat.add(c1, c2), Nat.add(cx, c2), wx, ax, sx, a2, s2, ofc, ofs, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.K{3n}}}, [T.Claim{T.V{2n}, T.K{3n}}], [ax, a2, size(bc)], (size_most(bc), Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.K{3n}}}, [T.Claim{T.V{2n}, T.K{3n}}], [sx, s2, size(bs)], (size_most(bs), Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{78n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}], [cx, c2], (clock_top(t, cx, px, cl), (oct, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{5n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{6n}, T.V{4n}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{3n}}, T.Plus{T.Times{40n, T.V{5n}}, T.V{6n}}}], [ax, a2, size(bc), cx, c2, a1, c1], (hc2, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{5n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{6n}, T.V{4n}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{3n}}, T.Plus{T.Times{20n, T.V{5n}}, T.V{6n}}}], [sx, s2, size(bs), cx, c2, s1, c1], (hs2, Unit{}), {==}), why, k_lk)), ((far, (room, (wt, waits_more(total(1n, done), B.fire_of(tk), ps, m2, tt, tx1, total(3n, done), more, w_o)))), (keep_re(t, hh, c0, Nat.add(wx, Nat.add(w1, w2)), Nat.add(wx, w2), Nat.add(cx, c2), Nat.add(cx, c2), Nat.add(mx, m2), Nat.add(mx, m2), size(bx), sold, T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{0n}, T.Plus{T.V{2n}, T.V{1n}}}}, [], [wx, w2, w1], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{0n}, T.V{1n}}}, [], [cx, c2], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{0n}, T.V{1n}}}, [], [mx, m2], Unit{}, {==}), keep_bake(t, hh, c0, Nat.add(w1, w2), wx, c1, cx, c2, m1, mx, m2, size(bo), size(bx), sold, nm, k_kp)), (k_nl, woken_from(u, bo, no, bc, nc, bs, ns, 0n <> done, rs, bx, nx, rx, wok, ord_turn0(u, bo, no, bc, nc, bs, ns, done, rs, od)))))))))))))))))
+
+
+def enter0(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +e1: Bool, +e2: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +fresh: M.Both({p1 == p10 : U32}, {w1 == 0n : Nat}), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_lc: Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), +k_ls: Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_ot: Outlet(B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 0n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis0(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost)):
+  (+pe, +we) = fresh
+  (+far, +i1) = k_ot
+  (+room, +i2) = i1
+  (+wa, +wb) = i2
+  +d1 = {ord_low3(1n+u, bo, no, bc, nc, bs, ns, done, 0n <> rs, od) : T.Le(total(3n, done), 1n)}
+  +fi = {ord_first0(1n+u, bo, no, bc, nc, bs, ns, done, rs, od) : T.Le(total(0n, done), 0n)}
+  +lv = {ord_low1(1n+u, bo, no, bc, nc, bs, ns, done, 0n <> rs, od) : T.Le(total(1n, done), 1n)}
+  +oct = {clock_top(t, c2, p2, oven_clock(t, p20, p2, c2, w2, total(1n, done), k_ov2)) : T.Le(c2, 39n)}
+  bake0(msmelt(tk, a1, s1, m1, p1, t1, gain_of(t), full_of(t), False{}, e1, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), bo, no, rs), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es, pe, A.le_of_eq(w1, 0n, we), oct,
+    line_fits_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc), line_fits_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls), wb,
+    smelt_ok(tk, a1, s1, t, m1, p1, c1, m2, c2, Nat.add(total(0n, done), total(1n, done)), total(3n, done), ps, tt, bo, no, rs, lo, t1, False{}, e1, oven_clock(t, p10, p1, c1, w1, total(0n, done), k_ov1), d1, hz,
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{1n}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{1n}}], [total(0n, done), total(1n, done)], (fi, (lv, Unit{})), {==}), oct, far, room,
+      wait_both(m2, m1, tt, total(3n, done), ps, waits_any(total(1n, done), B.fire_of(tk), ps, m2, tt, total(3n, done), wb), waits_any(total(0n, done), B.fire_of(tk), ps, m1, tt, total(3n, done), wa)),
+      waits_any(total(0n, done), B.fire_of(tk), ps, m1, tt, total(3n, done), wa)),
+    k_ov1, k_ov2, k_lc, k_ls, k_lk, k_kp, k_nl, od)
+
+
+def loop0(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +e1: Bool, +e2: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 0n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis0(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost)):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  enter0(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, e1, e2, c1, c2, w1, w2, tt, ec, es, oven_fresh(t, p10, p1, c1, w1, total(0n, done), ord_first0(1n+u, bo, no, bc, nc, bs, ns, done, rs, od), k_ov1), k_ov1, k_ov2, k_lc, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+
+
+def bake1(o: Ov, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +pe: {p2 == p20 : U32}, +w0: T.Le(w2, 0n), +oct: T.Le(c1, 39n), +of_c: Fits(Sk{a1, a2, f}), +of_s: Fits(Sk{s1, s2, h}),
+  +w_o: Waits(B.fire_of(tk), ps, m1, total(0n, done), tt, total(3n, done)), +sm: Smelted(t, B.warm_of(tk), a2, s2, m2, p2, c2, m1, c1, Nat.add(total(0n, done), total(1n, done)), total(3n, done), least_of(B.fire_of(tk)), slack_of(B.fire_of(tk), ps), tt, bo, no, rs, lo, o), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_lc: Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), +k_ls: Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 1n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, puth2(o, a1, f, s1, h, m1, p1, t1, lo, bc, lc, nc, bs, ls, ns, n8, n9, done, sold, lost)):
+  match o:
+    case Ov{+ax, +sx, +mx, +px, +tx, +bx, +nx, +rx}:
+      (+ofc, +ofc0) = of_c
+      (+ofs, +ofs0) = of_s
+      (+cx, +j1) = sm
+      (+tx1, +j2) = j1
+      (+wx, +j3) = j2
+      (+core, +j4) = j3
+      (+cl, +g1) = core
+      (+did, +g2) = g1
+      (+ls_, +g3) = g2
+      (+la, +lsx) = ls_
+      (+hc_, +g4) = g3
+      (+hc1, +hc2) = hc_
+      (+hs_, +why) = g4
+      (+hs1, +hs2) = hs_
+      (+far, +j5) = j4
+      (+room, +j6) = j5
+      (+wt, +j7) = j6
+      (+more, +j8) = j7
+      (+wok, +nm) = j8
+      +fit_c = {(ofc, A.le_trans(ax, a2, 10n, la, ofc0)) : Fits(Sk{a1, ax, f})}
+      +fit_s = {(ofs, A.le_trans(sx, s2, 10n, lsx, ofs0)) : Fits(Sk{s1, sx, h})}
+      (c1, (cx, (w1, (wx, (tx1, (ec, (es, (k_ov1, (oven_bake(t, p20, p2, px, cx, wx, total(1n, done), cl, did, pe), (line_bake_c(m, l, zc, gc, Sk{a1, a2, f}, Sk{a1, ax, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(c1, cx), Nat.add(w1, w2), Nat.add(w1, wx), total(6n, done), fit_c, T.lin(T.Claim{T.Plus{T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.V{5n}, T.V{6n}}}, T.Plus{T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{7n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{8n}}}, T.Plus{T.V{5n}, T.V{9n}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{1n}}, T.V{4n}}, T.Plus{T.Times{40n, T.V{7n}}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Claim{T.V{6n}, T.K{0n}}], [a1, a2, size(bc), c1, c2, w1, w2, ax, cx, wx], (hc1, (w0, Unit{})), {==}), k_lc), (line_bake_s(m, l, zs, gs, Sk{s1, s2, h}, Sk{s1, sx, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(c1, cx), Nat.add(w1, w2), Nat.add(w1, wx), total(7n, done), fit_s, T.lin(T.Claim{T.Plus{T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.V{5n}, T.V{6n}}}, T.Plus{T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{7n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{8n}}}, T.Plus{T.V{5n}, T.V{9n}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{1n}}, T.V{4n}}, T.Plus{T.Times{20n, T.V{7n}}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Claim{T.V{6n}, T.K{0n}}], [s1, s2, size(bs), c1, c2, w1, w2, sx, cx, wx], (hs1, (w0, Unit{})), {==}), k_ls), (lack_go(B.warm_of(tk), 1n+Nat.add(total(0n, done), total(1n, done)), Nat.add(total(0n, done), 1n+total(1n, done)), Nat.add(wx, Nat.add(w1, w2)), Nat.add(w1, wx), Nat.add(Nat.add(a1, ax), size(bc)), Nat.add(Nat.add(a1, ax), size(bc)), Nat.add(Nat.add(s1, sx), size(bs)), Nat.add(Nat.add(s1, sx), size(bs)), Nat.add(c1, cx), Nat.add(c1, cx), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}, T.Plus{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{3n}, T.V{2n}}}}, [T.Claim{T.V{4n}, T.K{0n}}], [total(0n, done), total(1n, done), wx, w1, w2], (w0, Unit{}), {==}), A.le_refl(held_c(Nat.add(Nat.add(a1, ax), size(bc)), Nat.add(c1, cx))), A.le_refl(held_s(Nat.add(Nat.add(s1, sx), size(bs)), Nat.add(c1, cx))), lack_bake(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(a1, ax), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(Nat.add(s1, sx), size(bs)), Nat.add(c1, c2), Nat.add(c1, cx), wx, ax, sx, a1, s1, ofc, ofs, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{1n}, T.V{0n}}, T.K{3n}}}, [T.Claim{T.V{2n}, T.K{3n}}], [a1, ax, size(bc)], (size_most(bc), Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{1n}, T.V{0n}}, T.K{3n}}}, [T.Claim{T.V{2n}, T.K{3n}}], [s1, sx, size(bs)], (size_most(bs), Unit{}), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{78n}}, [T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{0n}, T.K{39n}}], [c1, cx], (clock_top(t, cx, px, cl), (oct, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.Times{40n, T.Plus{T.Plus{T.V{0n}, T.V{5n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{6n}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{1n}}, T.V{4n}}, T.Plus{T.Times{40n, T.V{5n}}, T.V{6n}}}], [a1, ax, size(bc), c1, cx, a2, c2], (hc2, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}, T.Plus{T.Times{20n, T.Plus{T.Plus{T.V{0n}, T.V{5n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{6n}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{1n}}, T.V{4n}}, T.Plus{T.Times{20n, T.V{5n}}, T.V{6n}}}], [s1, sx, size(bs), c1, cx, s2, c2], (hs2, Unit{}), {==}), why, k_lk)), ((far, (room_swap(m1, mx, tx1, total(3n, done), c1, cx, 1n+Nat.add(total(0n, done), total(1n, done)), Nat.add(total(0n, done), 1n+total(1n, done)), T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, [], [total(0n, done), total(1n, done)], Unit{}, {==}), room), (waits_more(total(0n, done), B.fire_of(tk), ps, m1, tt, tx1, total(3n, done), more, w_o), wt))), (keep_re(t, hh, c0, Nat.add(wx, Nat.add(w1, w2)), Nat.add(w1, wx), Nat.add(cx, c1), Nat.add(c1, cx), Nat.add(mx, m1), Nat.add(m1, mx), size(bx), sold, T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{1n}, T.Plus{T.V{0n}, T.V{2n}}}}, [], [w1, wx, w2], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{1n}, T.V{0n}}}, [], [c1, cx], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{1n}, T.V{0n}}}, [], [mx, m1], Unit{}, {==}), keep_bake(t, hh, c0, Nat.add(w1, w2), wx, c2, cx, c1, m2, mx, m1, size(bo), size(bx), sold, nm, keep_re(t, hh, c0, Nat.add(w1, w2), Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(c2, c1), Nat.add(m1, m2), Nat.add(m2, m1), size(bo), sold, A.le_refl(Nat.add(w1, w2)), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{1n}, T.V{0n}}}, [], [c2, c1], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{1n}, T.V{0n}}}, [], [m1, m2], Unit{}, {==}), k_kp))), (k_nl, woken_from(u, bo, no, bc, nc, bs, ns, 1n <> done, rs, bx, nx, rx, wok, ord_turn1(u, bo, no, bc, nc, bs, ns, done, rs, od)))))))))))))))))
+
+
+def enter1(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +e1: Bool, +e2: Bool, +c1: Nat, +c2: Nat, +w1: Nat, +w2: Nat, +tt: Nat, +ec: Nat, +es: Nat, +fresh: M.Both({p2 == p20 : U32}, {w2 == 0n : Nat}), +k_ov1: Oven(t, p10, p1, c1, w1, total(0n, done)), +k_ov2: Oven(t, p20, p2, c2, w2, total(1n, done)), +k_lc: Line_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done)), +k_ls: Line_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done)), +k_lk: Lack(B.warm_of(tk), Nat.add(total(0n, done), total(1n, done)), Nat.add(w1, w2), Nat.add(Nat.add(a1, a2), size(bc)), Nat.add(Nat.add(s1, s2), size(bs)), Nat.add(c1, c2)), +k_ot: Outlet(B.fire_of(tk), ps, m1, m2, bo, lo, tt, c1, c2, total(0n, done), total(1n, done), total(3n, done)), +k_kp: Keep(t, hh, c0, Nat.add(w1, w2), Nat.add(c1, c2), Nat.add(m1, m2), size(bo), sold), +k_nl: {lost == False{} : Bool}, +od: Ord(1n+u, bo, no, bc, nc, bs, ns, done, 1n <> rs)) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis1(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost)):
+  (+pe, +we) = fresh
+  (+far, +i1) = k_ot
+  (+room, +i2) = i1
+  (+wa, +wb) = i2
+  +d1 = {ord_low3(1n+u, bo, no, bc, nc, bs, ns, done, 1n <> rs, od) : T.Le(total(3n, done), 1n)}
+  +fi = {ord_first1(1n+u, bo, no, bc, nc, bs, ns, done, rs, od) : T.Le(total(1n, done), 0n)}
+  +lv = {ord_low0(1n+u, bo, no, bc, nc, bs, ns, done, 1n <> rs, od) : T.Le(total(0n, done), 1n)}
+  +oct = {clock_top(t, c1, p1, oven_clock(t, p10, p1, c1, w1, total(0n, done), k_ov1)) : T.Le(c1, 39n)}
+  bake1(msmelt(tk, a2, s2, m2, p2, t2, gain_of(t), full_of(t), True{}, e2, U32.is_le(M.gap(), lo), U32.is_lt(M.side_gap(), lo), bo, no, rs), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, c1, c2, w1, w2, tt, ec, es, pe, A.le_of_eq(w2, 0n, we), oct,
+    line_fits_c(m, l, zc, gc, Sk{a1, a2, f}, bc, lc, ec, Nat.add(c1, c2), Nat.add(w1, w2), total(6n, done), k_lc), line_fits_s(m, l, zs, gs, Sk{s1, s2, h}, bs, ls, es, Nat.add(c1, c2), Nat.add(w1, w2), total(7n, done), k_ls), wa,
+    smelt_ok(tk, a2, s2, t, m2, p2, c2, m1, c1, Nat.add(total(0n, done), total(1n, done)), total(3n, done), ps, tt, bo, no, rs, lo, t2, True{}, e2, oven_clock(t, p20, p2, c2, w2, total(1n, done), k_ov2), d1, hz,
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{1n}}, [T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{0n}, T.K{1n}}], [total(0n, done), total(1n, done)], (fi, (lv, Unit{})), {==}), oct, far, room_swap(m2, m1, tt, total(3n, done), c2, c1, Nat.add(total(0n, done), total(1n, done)), Nat.add(total(0n, done), total(1n, done)), A.le_refl(Nat.add(total(0n, done), total(1n, done))), room),
+      wait_both(m1, m2, tt, total(3n, done), ps, waits_any(total(0n, done), B.fire_of(tk), ps, m1, tt, total(3n, done), wa), waits_any(total(1n, done), B.fire_of(tk), ps, m2, tt, total(3n, done), wb)),
+      waits_any(total(1n, done), B.fire_of(tk), ps, m2, tt, total(3n, done), wb)),
+    k_ov1, k_ov2, k_lc, k_ls, k_lk, k_kp, k_nl, od)
+
+
+def loop1(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +e1: Bool, +e2: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, 1n <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, vis1(Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost)):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  enter1(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, e1, e2, c1, c2, w1, w2, tt, ec, es, oven_fresh(t, p20, p2, c2, w2, total(1n, done), ord_first1(1n+u, bo, no, bc, nc, bs, ns, done, rs, od), k_ov2), k_ov1, k_ov2, k_lc, k_ls, k_lk, k_ot, k_kp, k_nl, od)
+
+
+# Any block's update.
+def visit_ok(i: Nat, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +rs: +List<Nat>, +sold: Nat, +lost: Bool, +e1: Bool, +e2: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, i <> rs, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, mvis(i, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost)):
+  match i:
+    case 0n:
+      loop0(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, e1, e2, hy)
+    case 1n:
+      loop1(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, e1, e2, hy)
+    case 2n:
+      loop2(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 3n:
+      loop3(bo, tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 4n:
+      loop4(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 5n:
+      loop5(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 6n:
+      loop6(bc, tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 7n:
+      loop7(bs, tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 8n:
+      rs8(Nat.is_eq(nap(n8), 60n), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 9n:
+      rs9(Nat.is_eq(nap(n9), 60n), tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 10n:
+      loop10(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, u, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, hy)
+    case 11n+(+j):
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (h0, +r0) = od
+      (h1, +r1) = r0
+      (h3, +r2) = r1
+      (h6, +r3) = r2
+      (h7, +r4) = r3
+      (+hb, r5) = r4
+      is_clash(Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, mvis(11n+j, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost)), hb)
+
+# When the loop is through: nobody is left.
+def Through(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, x: St) -> Data:
+  match x:
+    case St{+z, +done, Nil{}, +sold, +lost}:
+      Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 0n, St{z, done, Nil{}, sold, lost})
+    case St{z, done, Con{i, r}, sold, lost}:
+      {False{} == True{} : Bool}
+
+def through_ok(+tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +u: Nat, +a1: Nat, +a2: Nat, +f: Bool, +s1: Nat, +s2: Nat, +h: Bool, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, +p2: U32, +t2: Nat, +bo: Pos, +lo: U32, +no: Nat, +bc: Pos, +lc: U32, +nc: Nat, +bs: Pos, +ls: U32, +ns: Nat, +n8: Nat, +n9: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, u, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, Nil{}, sold, lost})) -> Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 0n, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, Nil{}, sold, lost}):
+  (+c1, +q1) = hy
+  (+c2, +q2) = q1
+  (+w1, +q3) = q2
+  (+w2, +q4) = q3
+  (+tt, +q5) = q4
+  (+ec, +q6) = q5
+  (+es, +q7) = q6
+  (+k_ov1, +q8) = q7
+  (+k_ov2, +q9) = q8
+  (+k_lc, +q10) = q9
+  (+k_ls, +q11) = q10
+  (+k_lk, +q12) = q11
+  (+k_ot, +q13) = q12
+  (+k_kp, +q14) = q13
+  (+k_nl, +od) = q14
+  (+h0, +r0) = od
+  (+h1, +r1) = r0
+  (+h3, +r2) = r1
+  (+h6, +r3) = r2
+  (+h7, +r4) = r3
+  (+hb, +r5) = r4
+  (+hn, hu) = r5
+  (c1, (c2, (w1, (w2, (tt, (ec, (es, (k_ov1, (k_ov2, (k_lc, (k_ls, (k_lk, (k_ot, (k_kp, (k_nl, (h0, (h1, (h3, (h6, (h7, (hb, (hn, {==}))))))))))))))))))))))
+
+def run_ok(fuel: Nat, +tk: B.Tick, +t: M.Timing, +m: Nat, +l: Nat, +ps: Nat, +p10: U32, +p20: U32, +zc: Nat, +zs: Nat, +gc: Nat, +gs: Nat, +hh: Nat, +c0: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hz: T.Le(ps, 4n), +tc: T.Le(gc, Nat.mul(200n, m)), +ts: T.Le(gs, Nat.mul(100n, m)), +e1: Bool, +e2: Bool, x: St, +hy: Loop(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, fuel, x)) -> Through(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, mrun(fuel, gain_of(t), full_of(t), e1, e2, tk, x)):
+  match fuel x:
+    case 0n St{Z{Sk{+a1, +a2, +f}, Sk{+s1, +s2, +h}, +m1, +p1, +t1, +m2, +p2, +t2, +bo, +lo, +no, +bc, +lc, +nc, +bs, +ls, +ns, +n8, +n9}, +done, Nil{}, +sold, +lost}:
+      hy
+    case 0n St{Z{Sk{+a1, +a2, +f}, Sk{+s1, +s2, +h}, +m1, +p1, +t1, +m2, +p2, +t2, +bo, +lo, +no, +bc, +lc, +nc, +bs, +ls, +ns, +n8, +n9}, +done, Con{+i, +rs}, +sold, +lost}:
+      (+c1, +q1) = hy
+      (+c2, +q2) = q1
+      (+w1, +q3) = q2
+      (+w2, +q4) = q3
+      (+tt, +q5) = q4
+      (+ec, +q6) = q5
+      (+es, +q7) = q6
+      (+k_ov1, +q8) = q7
+      (+k_ov2, +q9) = q8
+      (+k_lc, +q10) = q9
+      (+k_ls, +q11) = q10
+      (+k_lk, +q12) = q11
+      (+k_ot, +q13) = q12
+      (+k_kp, +q14) = q13
+      (+k_nl, +od) = q14
+      (h0, +r0) = od
+      (h1, +r1) = r0
+      (h3, +r2) = r1
+      (h6, +r3) = r2
+      (h7, +r4) = r3
+      (hb, +r5) = r4
+      (hn, +hu) = r5
+      is_clash(Through(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, St{Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, done, i <> rs, sold, True{}}), hu)
+    case 1n+(+k) St{Z{Sk{+a1, +a2, +f}, Sk{+s1, +s2, +h}, +m1, +p1, +t1, +m2, +p2, +t2, +bo, +lo, +no, +bc, +lc, +nc, +bs, +ls, +ns, +n8, +n9}, +done, Nil{}, +sold, +lost}:
+      through_ok(tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, 1n+k, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, sold, lost, hy)
+    case 1n+(+k) St{Z{Sk{+a1, +a2, +f}, Sk{+s1, +s2, +h}, +m1, +p1, +t1, +m2, +p2, +t2, +bo, +lo, +no, +bc, +lc, +nc, +bs, +ls, +ns, +n8, +n9}, +done, Con{+i, +rs}, +sold, +lost}:
+      run_ok(k, tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, e1, e2, mvis(i, Z{Sk{a1, a2, f}, Sk{s1, s2, h}, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9}, gain_of(t), full_of(t), e1, e2, tk, done, rs, sold, lost), visit_ok(i, tk, t, m, l, ps, p10, p20, zc, zs, gc, gs, hh, c0, hl, hz, tc, ts, k, a1, a2, f, s1, s2, h, m1, p1, t1, m2, p2, t2, bo, lo, no, bc, lc, nc, bs, ls, ns, n8, n9, done, rs, sold, lost, e1, e2, hy))
