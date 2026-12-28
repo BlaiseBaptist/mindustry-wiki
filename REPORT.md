@@ -7,6 +7,7 @@ The report of the first task (P8, quick conditions) is in this file at 3be396a.
 Checked so far (`$BEND model/AnySupply.bend --verdict`: ALL PROOFS CHECK)
 - `keeps_any(o, q, d, n)`: the statement.
 - `any_keeps(o, q, d, n, ok: M.Yes(B.legal(d, share)), h: keeps_any(o, q, d, n)) -> L.keeps(o, q, d, n)`.
+- `any_runs`, same hypotheses, `-> L.runs(o, q, d, n)`. The budgets for coal and sand come from legality.
 - `settled_enough`, `enough_settled`: "at least floor(r t) in every stretch in which the inlet isn't
   full" is the same as a running count that never owes a whole item.
 
@@ -20,4 +21,4 @@ What the statement says
   `Law.offers`. They differ in one case only: a phase conveyor with a link gets a phase conveyor outside
   above 11/s, titanium below. With the phase conveyor at least 11/s are guaranteed.
 
-Missing: `runs`, the decision, k2-cost126.
+Missing: the decision (part 3), k2-cost126 (part 4).

@@ -1728,3 +1728,591 @@ def any_keeps(o, q, d, n, ok, h):
   +rs => +on => +l => holds_keeps(o, q, n, L.supplied(d, rs), l,
     supplied_modest(d, rs, M.split(q, Nat.sub(n, 1n)), legal_modest(d, M.split(q, Nat.sub(n, 1n)), ok), on),
     h(rs, rs, on, on, suits_self(L.inlets(L.supplied(d, rs))), l))
+
+# ---- What the feeds bring at most ----
+
+# The rates of the feeds of an item together, per tick.
+def sum_of(fs: +List<B.Feed>, +i: M.Item) -> Rate.Rate:
+  match fs:
+    case Nil{}:
+      E.none()
+    case Con{+f, rest}:
+      P.counted(E.is_for(f, i), E.rate_of_feed(f), sum_of(rest, i))
+
+def part_in(same: Bool, +r: Rate.Rate, +g: Nat, +t: Rate.Rate, +more: Nat) -> Nat:
+  match same:
+    case True{}:
+      Nat.add(Nat.mul(g, Rate.den(t)), Nat.mul(more, Rate.den(r)))
+    case False{}:
+      more
+
+# The parts of items on their way, in units of the sum's denominator.
+def parts_in(fs: +List<B.Feed>, ks: +List<Mark>, +i: M.Item) -> Nat:
+  match fs ks:
+    case Con{+f, +rest} Con{k, more}:
+      part_in(E.is_for(f, i), E.rate_of_feed(f), part_of(k), sum_of(rest, i), parts_in(rest, more, i))
+    case _ _:
+      0n
+
+def owed_most(full: Bool, +n: Nat, +p: Nat, +g: Nat, c: Bool, +e: {Nat.is_le(1n+p, Nat.add(n, g)) == c : Bool}) ->
+    M.Yes(Nat.is_le(Nat.add(owed(full, Rate.Rate{n, p}, c, g), Nat.mul(M.ones(c), 1n+p)), Nat.add(g, n))):
+  match full c:
+    case True{} True{}:
+      %A.add_comm(n, g) : M.Yes(Nat.is_le(1n+Nat.add(p, 0n), _))
+      %Equal.sym(Nat, Nat.add(p, 0n), p, A.add_zero(p)) : M.Yes(Nat.is_le(1n+_, Nat.add(n, g)))
+      e
+    case True{} False{}:
+      A.zero_le(Nat.add(g, n))
+    case False{} True{}:
+      %A.add_comm(n, g) : M.Yes(Nat.is_le(Nat.add(Nat.sub(Nat.add(n, g), 1n+p), 1n+Nat.add(p, 0n)), _))
+      %Equal.sym(Nat, Nat.add(p, 0n), p, A.add_zero(p)) : M.Yes(Nat.is_le(Nat.add(Nat.sub(Nat.add(n, g), 1n+p), 1n+_), Nat.add(n, g)))
+      %A.add_comm(1n+p, Nat.sub(Nat.add(n, g), 1n+p)) : M.Yes(Nat.is_le(_, Nat.add(n, g)))
+      A.le_of_eq(Nat.add(1n+p, Nat.sub(Nat.add(n, g), 1n+p)), Nat.add(n, g), A.add_sub_of_le(1n+p, Nat.add(n, g), e))
+    case False{} False{}:
+      %A.add_comm(n, g) : M.Yes(Nat.is_le(Nat.add(Nat.add(n, g), 0n), _))
+      A.le_of_eq(Nat.add(Nat.add(n, g), 0n), Nat.add(n, g), A.add_zero(Nat.add(n, g)))
+
+# What an inlet brings in a tick and what is left on its way is no more than was on its way and its rate.
+def turned_most(r: Rate.Rate, k: Mark, +w: Nat) ->
+    M.Yes(Nat.is_le(Nat.add(turned(r, k, w), Nat.mul(M.ones(carry(r, k)), Rate.den(r))), Nat.add(part_of(k), Rate.num(r)))):
+  match r k:
+    case Rate.Rate{+n, +p} Mark{v, +g}:
+      owed_most(is_five(w), n, p, g, Nat.is_le(1n+p, Nat.add(n, g)), {==})
+
+# d, w: the denominators of a feed and of the rest. a, b: the parts after and before.
+def weigh_two(+d: Nat, +w: Nat, +a: Nat, +c: Nat, +b: Nat, +n: Nat, +x: Nat, +j: Nat, +y: Nat, +m: Nat,
+  +one: M.Yes(Nat.is_le(Nat.add(a, Nat.mul(c, d)), Nat.add(b, n))), +rest: M.Yes(Nat.is_le(Nat.add(x, Nat.mul(w, j)), Nat.add(y, m)))) ->
+    I.covers(Nat.add(Nat.add(Nat.mul(a, w), Nat.mul(x, d)), Nat.mul(Nat.mul(d, w), Nat.add(c, j))),
+      Nat.add(Nat.add(Nat.mul(b, w), Nat.mul(y, d)), Nat.add(Nat.mul(n, w), Nat.mul(m, d)))):
+  +dw = Nat.mul(d, w)
+  +h1 = {A.covers_of_le(Nat.mul(Nat.add(a, Nat.mul(c, d)), w), Nat.mul(Nat.add(b, n), w), A.mul_le_mul_r(Nat.add(a, Nat.mul(c, d)), Nat.add(b, n), w, one)) :
+    I.covers(Nat.mul(Nat.add(a, Nat.mul(c, d)), w), Nat.mul(Nat.add(b, n), w))}
+  +h2 = {A.covers_of_le(Nat.mul(Nat.add(x, Nat.mul(w, j)), d), Nat.mul(Nat.add(y, m), d), A.mul_le_mul_r(Nat.add(x, Nat.mul(w, j)), Nat.add(y, m), d, rest)) :
+    I.covers(Nat.mul(Nat.add(x, Nat.mul(w, j)), d), Nat.mul(Nat.add(y, m), d))}
+  +e1 = {(%A.mul_comm(c, dw) : {Nat.mul(Nat.mul(c, d), w) == _ : Nat}; A.mul_assoc(c, d, w)) : {Nat.mul(Nat.mul(c, d), w) == Nat.mul(dw, c) : Nat}}
+  +e2 = {(%A.mul_comm(d, Nat.mul(w, j)) : {_ == Nat.mul(dw, j) : Nat}; Equal.sym(Nat, Nat.mul(dw, j), Nat.mul(d, Nat.mul(w, j)), A.mul_assoc(d, w, j))) :
+    {Nat.mul(Nat.mul(w, j), d) == Nat.mul(dw, j) : Nat}}
+  +k1 = {(%e1 : I.covers(Nat.add(Nat.mul(a, w), _), Nat.add(Nat.mul(b, w), Nat.mul(n, w)));
+    %A.add_mul(a, Nat.mul(c, d), w) : I.covers(_, Nat.add(Nat.mul(b, w), Nat.mul(n, w)));
+    %A.add_mul(b, n, w) : I.covers(Nat.mul(Nat.add(a, Nat.mul(c, d)), w), _); h1) :
+      I.covers(Nat.add(Nat.mul(a, w), Nat.mul(dw, c)), Nat.add(Nat.mul(b, w), Nat.mul(n, w)))}
+  +k2 = {(%e2 : I.covers(Nat.add(Nat.mul(x, d), _), Nat.add(Nat.mul(y, d), Nat.mul(m, d)));
+    %A.add_mul(x, Nat.mul(w, j), d) : I.covers(_, Nat.add(Nat.mul(y, d), Nat.mul(m, d)));
+    %A.add_mul(y, m, d) : I.covers(Nat.mul(Nat.add(x, Nat.mul(w, j)), d), _); h2) :
+      I.covers(Nat.add(Nat.mul(x, d), Nat.mul(dw, j)), Nat.add(Nat.mul(y, d), Nat.mul(m, d)))}
+  %Equal.sym(Nat, Nat.mul(dw, Nat.add(c, j)), Nat.add(Nat.mul(dw, c), Nat.mul(dw, j)), A.mul_add(dw, c, j)) :
+    I.covers(Nat.add(Nat.add(Nat.mul(a, w), Nat.mul(x, d)), _), Nat.add(Nat.add(Nat.mul(b, w), Nat.mul(y, d)), Nat.add(Nat.mul(n, w), Nat.mul(m, d))))
+  Calm.lin1([Nat.mul(a, w), Nat.mul(dw, c), Nat.mul(b, w), Nat.mul(n, w), Nat.mul(x, d), Nat.mul(dw, j), Nat.mul(y, d), Nat.mul(m, d)],
+    Calm.P{Calm.P{Calm.V{0n}, Calm.V{1n}}, Calm.P{Calm.V{4n}, Calm.V{5n}}}, Calm.P{Calm.P{Calm.V{2n}, Calm.V{3n}}, Calm.P{Calm.V{6n}, Calm.V{7n}}},
+    Calm.P{Calm.P{Calm.V{0n}, Calm.V{4n}}, Calm.P{Calm.V{1n}, Calm.V{5n}}}, Calm.P{Calm.P{Calm.V{2n}, Calm.V{6n}}, Calm.P{Calm.V{3n}, Calm.V{7n}}}, {==},
+    I.combine(Nat.add(Nat.mul(a, w), Nat.mul(dw, c)), Nat.add(Nat.mul(b, w), Nat.mul(n, w)), Nat.add(Nat.mul(x, d), Nat.mul(dw, j)), Nat.add(Nat.mul(y, d), Nat.mul(m, d)), k1, k2))
+
+def turn_step(same: Bool, r: Rate.Rate, t: Rate.Rate, +a: Nat, +c: Nat, +b: Nat, +x: Nat, +j: Nat, +y: Nat,
+  +one: M.Yes(Nat.is_le(Nat.add(a, Nat.mul(c, Rate.den(r))), Nat.add(b, Rate.num(r)))),
+  +rest: M.Yes(Nat.is_le(Nat.add(x, Nat.mul(Rate.den(t), j)), Nat.add(y, Rate.num(t))))) ->
+    M.Yes(Nat.is_le(Nat.add(part_in(same, r, a, t, x), Nat.mul(Rate.den(P.counted(same, r, t)), Nat.add(E.when(same, c), j))),
+      Nat.add(part_in(same, r, b, t, y), Rate.num(P.counted(same, r, t))))):
+  match same r t:
+    case False{} r t:
+      rest
+    case True{} Rate.Rate{+n, +p} Rate.Rate{+m, +q}:
+      A.le_of_covers(Nat.add(Nat.add(Nat.mul(a, 1n+q), Nat.mul(x, 1n+p)), Nat.mul(Nat.mul(1n+p, 1n+q), Nat.add(c, j))),
+        Nat.add(Nat.add(Nat.mul(b, 1n+q), Nat.mul(y, 1n+p)), Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p))),
+        weigh_two(1n+p, 1n+q, a, c, b, n, x, j, y, m, one, rest))
+
+def turn_all(fs: +List<B.Feed>, ks: +List<Mark>, js: +List<Mark>, +i: M.Item, +ok: Turned(fs, ks, js)) ->
+    M.Yes(Nat.is_le(Nat.add(parts_in(fs, js, i), Nat.mul(Rate.den(sum_of(fs, i)), E.income(loaded(fs, carries(fs, ks)), i))),
+      Nat.add(parts_in(fs, ks, i), Rate.num(sum_of(fs, i))))):
+  match fs ks js:
+    case Nil{} Nil{} Nil{}:
+      {==}
+    case Con{B.Feed{+entry, +dir, +back, +item, +rate}, +rest} Con{+k, +more} Con{+j, +others}:
+      (+e, +next) = ok
+      +c = M.ones(carry(rate, k))
+      turn_step(M.same_item(item, i), rate, sum_of(rest, i), part_of(j), c, part_of(k), parts_in(rest, others, i),
+        E.income(loaded(rest, carries(rest, more)), i), parts_in(rest, more, i),
+        (%Equal.sym(Nat, part_of(j), turned(rate, k, whole_of(j)), e) : M.Yes(Nat.is_le(Nat.add(_, Nat.mul(c, Rate.den(rate))), Nat.add(part_of(k), Rate.num(rate))));
+         turned_most(rate, k, whole_of(j))),
+        turn_all(rest, more, others, i, next))
+    case Nil{} Nil{} Con{j, others}:
+      Empty.absurd(M.Yes(Nat.is_le(Nat.add(0n, 0n), 0n)), ok)
+    case Nil{} Con{k, more} js2:
+      Empty.absurd(M.Yes(Nat.is_le(Nat.add(parts_in(Nil{}, js2, i), 0n), 0n)), ok)
+    case Con{+f, +rest} Nil{} js2:
+      Empty.absurd(M.Yes(Nat.is_le(Nat.add(parts_in(f <> rest, js2, i), Nat.mul(Rate.den(sum_of(f <> rest, i)), E.income(loaded(f <> rest, Nil{}), i))),
+        Nat.add(0n, Rate.num(sum_of(f <> rest, i))))), ok)
+    case Con{+f, +rest} Con{+k, +more} Nil{}:
+      Empty.absurd(M.Yes(Nat.is_le(Nat.add(0n, Nat.mul(Rate.den(sum_of(f <> rest, i)), E.income(loaded(f <> rest, carries(f <> rest, k <> more)), i))),
+        Nat.add(parts_in(f <> rest, k <> more, i), Rate.num(sum_of(f <> rest, i))))), ok)
+
+def loaded_units(fs: +List<B.Feed>, bs: +List<Bool>, +i: M.Item) -> M.Yes(E.in_units(loaded(fs, bs), i, 1n)):
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{B.Feed{entry, dir, back, +item, rate}, +rest}:
+      +b = tail_bool(bs)
+      M.joined(Bool.not(M.same_item(item, i)) || True{}, E.in_units(loaded(rest, b), i, 1n), E.or_right(Bool.not(M.same_item(item, i)), True{}, {==}),
+        loaded_units(rest, b, i))
+
+def loaded_saves(fs: +List<B.Feed>, +bs: +List<Bool>, +ls: +List<Nat>, +i: M.Item) -> {E.savings(loaded(fs, bs), ls, i) == E.savings(fs, ls, i) : Nat}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{B.Feed{entry, dir, back, +item, rate}, +rest}:
+      Equal.cong(Nat, Nat, z => Nat.add(E.when(M.same_item(item, i), P.head0(ls)), z), E.savings(loaded(rest, tail_bool(bs)), P.tail0(ls), i),
+        E.savings(rest, P.tail0(ls), i), loaded_saves(rest, tail_bool(bs), P.tail0(ls), i))
+
+def levels_alike(s: B.State) -> {E.levels_of(s) == levels_of(s) : +List<Nat>}:
+  match s:
+    case B.State{cells, order, levels, clock, warm, fault}:
+      {==}
+
+def levels_ticked(m: B.Plant, r: B.After) -> {E.levels_after(r) == levels_of(B.live_state(B.after(m, r))) : +List<Nat>}:
+  match r:
+    case B.After{B.State{cells, order, levels, clock, warm, fault}, report}:
+      {==}
+
+def intake_same(~item: M.Item, +x: B.Live, +y: B.Live, h: Alike(x, y)) -> {E.intake(x, item) == E.intake(y, item) : Nat}:
+  (a, b) = h
+  (r, c) = b
+  Equal.cong(M.Report, Nat, z => E.takes_of(z, item), B.report(x), B.report(y), r)
+
+# One tick of arrivals: what is taken and what then waits.
+def haul_draws(+parts: +List<B.Part>, +fs: +List<B.Feed>, +bs: +List<Bool>, +s: B.State, +item: M.Item, +real: M.Yes(E.is_coal_or_sand(item)),
+  +ls: +List<Nat>, +l: {levels_of(after(B.Plant{parts, fs}, Haul{bs}, s)) == ls : +List<Nat>}, +us: +List<Nat>, +e: {levels_of(s) == us : +List<Nat>}) ->
+    M.Yes(Nat.is_le(Nat.add(E.intake(fed(B.Plant{parts, fs}, Haul{bs}, s), item), E.savings(fs, ls, item)),
+      Nat.add(E.income(loaded(fs, bs), item), E.savings(fs, us, item)))):
+  +gs = loaded(fs, bs)
+  +m = {B.Plant{parts, gs} : B.Plant}
+  +r = B.tick(m, s)
+  +x = E.takes_of(B.report_of(r), item)
+  %e : M.Yes(Nat.is_le(Nat.add(x, E.savings(fs, ls, item)), Nat.add(E.income(gs, item), E.savings(fs, _, item))))
+  %levels_alike(s) : M.Yes(Nat.is_le(Nat.add(x, E.savings(fs, ls, item)), Nat.add(E.income(gs, item), E.savings(fs, _, item))))
+  %loaded_saves(fs, bs, E.levels_of(s), item) : M.Yes(Nat.is_le(Nat.add(x, E.savings(fs, ls, item)), Nat.add(E.income(gs, item), _)))
+  %l : M.Yes(Nat.is_le(Nat.add(x, E.savings(fs, _, item)), Nat.add(E.income(gs, item), E.savings(gs, E.levels_of(s), item))))
+  %levels_ticked(m, r) : M.Yes(Nat.is_le(Nat.add(x, E.savings(fs, _, item)), Nat.add(E.income(gs, item), E.savings(gs, E.levels_of(s), item))))
+  %loaded_saves(fs, bs, E.levels_after(r), item) : M.Yes(Nat.is_le(Nat.add(x, _), Nat.add(E.income(gs, item), E.savings(gs, E.levels_of(s), item))))
+  %A.add_zero(x) : M.Yes(Nat.is_le(Nat.add(_, E.savings(gs, E.levels_after(r), item)), Nat.add(E.income(gs, item), E.savings(gs, E.levels_of(s), item))))
+  E.ticked(parts, gs, s, item, 1n, real, loaded_units(fs, bs, item))
+
+# What waits and what is on its way, in the units of the sum.
+def stock(+fs: +List<B.Feed>, +ks: +List<Mark>, +i: M.Item) -> Nat:
+  Nat.add(parts_in(fs, ks, i), Nat.mul(Rate.den(sum_of(fs, i)), E.savings(fs, low(ks), i)))
+
+def Draws(~out: B.Live -> Nat, +r: Rate.Rate, +x: B.Live, +t: Nat, +c: Nat) -> Data:
+  I.covers(Nat.mul(Rate.den(r), C.made(~B.Live, ~B.step, ~out, t, x)), Nat.add(Nat.mul(Rate.num(r), t), c))
+
+# d: units, x: taken now, y: later, a: arrived, u, v: waiting before and after, p, q: on the way before and after.
+def draw_sum(+d: Nat, +x: Nat, +y: Nat, +a: Nat, +u: Nat, +v: Nat, +p: Nat, +q: Nat, +n: Nat, +t: Nat,
+  +now: M.Yes(Nat.is_le(Nat.add(x, v), Nat.add(a, u))), +way: M.Yes(Nat.is_le(Nat.add(q, Nat.mul(d, a)), Nat.add(p, n))),
+  +more: I.covers(Nat.mul(d, y), Nat.add(Nat.mul(n, t), Nat.add(q, Nat.mul(d, v))))) ->
+    I.covers(Nat.mul(d, Nat.add(x, y)), Nat.add(Nat.mul(n, 1n+t), Nat.add(p, Nat.mul(d, u)))):
+  +h = {(%A.mul_add(d, x, v) : I.covers(_, Nat.add(Nat.mul(d, a), Nat.mul(d, u)));
+    %A.mul_add(d, a, u) : I.covers(Nat.mul(d, Nat.add(x, v)), _);
+    A.covers_of_le(Nat.mul(d, Nat.add(x, v)), Nat.mul(d, Nat.add(a, u)), A.mul_le_mul_l(d, Nat.add(x, v), Nat.add(a, u), now))) :
+      I.covers(Nat.add(Nat.mul(d, x), Nat.mul(d, v)), Nat.add(Nat.mul(d, a), Nat.mul(d, u)))}
+  +g = {A.covers_of_le(Nat.add(q, Nat.mul(d, a)), Nat.add(p, n), way) : I.covers(Nat.add(q, Nat.mul(d, a)), Nat.add(p, n))}
+  +hg = {I.combine(Nat.add(Nat.mul(d, x), Nat.mul(d, v)), Nat.add(Nat.mul(d, a), Nat.mul(d, u)), Nat.add(q, Nat.mul(d, a)), Nat.add(p, n), h, g) :
+    I.covers(Nat.add(Nat.add(Nat.mul(d, x), Nat.mul(d, v)), Nat.add(q, Nat.mul(d, a))), Nat.add(Nat.add(Nat.mul(d, a), Nat.mul(d, u)), Nat.add(p, n)))}
+  +all = I.combine(Nat.add(Nat.add(Nat.mul(d, x), Nat.mul(d, v)), Nat.add(q, Nat.mul(d, a))), Nat.add(Nat.add(Nat.mul(d, a), Nat.mul(d, u)), Nat.add(p, n)),
+    Nat.mul(d, y), Nat.add(Nat.mul(n, t), Nat.add(q, Nat.mul(d, v))), hg, more)
+  %Equal.sym(Nat, Nat.mul(d, Nat.add(x, y)), Nat.add(Nat.mul(d, x), Nat.mul(d, y)), A.mul_add(d, x, y)) :
+    I.covers(_, Nat.add(Nat.mul(n, 1n+t), Nat.add(p, Nat.mul(d, u))))
+  %Equal.sym(Nat, Nat.mul(n, 1n+t), Nat.add(n, Nat.mul(n, t)), A.mul_succ(n, t)) :
+    I.covers(Nat.add(Nat.mul(d, x), Nat.mul(d, y)), Nat.add(_, Nat.add(p, Nat.mul(d, u))))
+  Calm.lin1([Nat.mul(d, x), Nat.mul(d, v), q, Nat.mul(d, a), Nat.mul(d, u), p, n, Nat.mul(d, y), Nat.mul(n, t)],
+    Calm.P{Calm.P{Calm.P{Calm.V{0n}, Calm.V{1n}}, Calm.P{Calm.V{2n}, Calm.V{3n}}}, Calm.V{7n}},
+    Calm.P{Calm.P{Calm.P{Calm.V{3n}, Calm.V{4n}}, Calm.P{Calm.V{5n}, Calm.V{6n}}}, Calm.P{Calm.V{8n}, Calm.P{Calm.V{2n}, Calm.V{1n}}}},
+    Calm.P{Calm.V{0n}, Calm.V{7n}}, Calm.P{Calm.P{Calm.V{6n}, Calm.V{8n}}, Calm.P{Calm.V{5n}, Calm.V{4n}}}, {==}, all)
+
+def Later(~item: M.Item, +parts: +List<B.Part>, +fs: +List<B.Feed>, +t: Nat) -> Type:
+  @+js:+List<Mark> -> @+s2:B.State -> {levels_of(s2) == low(js) : +List<Nat>} -> Marked(fs, js) ->
+    Draws(~(x => E.intake(x, item)), sum_of(fs, item), B.Live{B.Plant{parts, fs}, leveled(s2, up(fs, js))}, t, stock(fs, js, item))
+
+def draws_at(~item: M.Item, +parts: +List<B.Part>, +fs: +List<B.Feed>, +ks: +List<Mark>, +s: B.State, +t: Nat, +real: M.Yes(E.is_coal_or_sand(item)),
+  +e: {levels_of(s) == low(ks) : +List<Nat>}, +js: +List<Mark>, +by: NextBy(parts, fs, ks, s, js), more: Later(~item, parts, fs, t)) ->
+    Draws(~(x => E.intake(x, item)), sum_of(fs, item), B.Live{B.Plant{parts, fs}, leveled(s, up(fs, ks))}, 1n+t, stock(fs, ks, item)):
+  (+mk, n1) = by
+  (+tn, n2) = n1
+  (+st, n3) = n2
+  (+l, +al) = n3
+  +m = {B.Plant{parts, fs} : B.Plant}
+  +x = {B.Live{m, leveled(s, up(fs, ks))} : B.Live}
+  +h = {Haul{carries(fs, ks)} : Haul}
+  +r = sum_of(fs, item)
+  +n = after(m, h, s)
+  +y = C.made(~B.Live, ~B.step, ~(x => E.intake(x, item)), t, B.Live{m, leveled(n, up(fs, js))})
+  %Equal.sym(B.Live, B.step(x), B.Live{m, leveled(n, up(fs, js))}, st) :
+    I.covers(Nat.mul(Rate.den(r), Nat.add(E.intake(x, item), C.made(~B.Live, ~B.step, ~(x => E.intake(x, item)), t, _))), Nat.add(Nat.mul(Rate.num(r), 1n+t), stock(fs, ks, item)))
+  %Equal.sym(Nat, E.intake(x, item), E.intake(fed(m, h, s), item), intake_same(~item, x, fed(m, h, s), al)) :
+    I.covers(Nat.mul(Rate.den(r), Nat.add(_, y)), Nat.add(Nat.mul(Rate.num(r), 1n+t), stock(fs, ks, item)))
+  draw_sum(Rate.den(r), E.intake(fed(m, h, s), item), y, E.income(loaded(fs, carries(fs, ks)), item), E.savings(fs, low(ks), item), E.savings(fs, low(js), item),
+    parts_in(fs, ks, item), parts_in(fs, js, item), Rate.num(r), t,
+    haul_draws(parts, fs, carries(fs, ks), s, item, real, low(js), l, low(ks), e), turn_all(fs, ks, js, item, tn), more(js, n, l, mk))
+
+def draws_go(~item: M.Item, +parts: +List<B.Part>, +fs: +List<B.Feed>, +ks: +List<Mark>, +s: B.State, +t: Nat, +real: M.Yes(E.is_coal_or_sand(item)),
+  +e: {levels_of(s) == low(ks) : +List<Nat>}, n: Next(parts, fs, ks, s), more: Later(~item, parts, fs, t)) ->
+    Draws(~(x => E.intake(x, item)), sum_of(fs, item), B.Live{B.Plant{parts, fs}, leveled(s, up(fs, ks))}, 1n+t, stock(fs, ks, item)):
+  (+js, by) = n
+  draws_at(~item, parts, fs, ks, s, t, real, e, js, by, more)
+
+def draws_all(~item: M.Item, t: Nat, +parts: +List<B.Part>, +fs: +List<B.Feed>, +ks: +List<Mark>, +s: B.State, +real: M.Yes(E.is_coal_or_sand(item)),
+  +e: {levels_of(s) == low(ks) : +List<Nat>}, +ok: Marked(fs, ks)) ->
+    Draws(~(x => E.intake(x, item)), sum_of(fs, item), B.Live{B.Plant{parts, fs}, leveled(s, up(fs, ks))}, t, stock(fs, ks, item)):
+  match t:
+    case 0n:
+      %Equal.sym(Nat, Nat.mul(Rate.den(sum_of(fs, item)), 0n), 0n, A.mul_zero(Rate.den(sum_of(fs, item)))) :
+        I.covers(_, Nat.add(Nat.mul(Rate.num(sum_of(fs, item)), 0n), stock(fs, ks, item)))
+      Unit{}
+    case 1n++p:
+      draws_go(~item, parts, fs, ks, s, p, real, e, next_same(parts, fs, ks, s, e, tick_same(parts, fs, ks, ok, s)), +js => +s2 => +e2 => +ok2 => draws_all(~item, p, parts, fs, js, s2, real, e2, ok2))
+
+# ---- The sum is the inlets' total ----
+
+def add_swap(r: Rate.Rate, t: Rate.Rate) -> {Rate.add(r, t) == Rate.add(t, r) : Rate.Rate}:
+  match r t:
+    case Rate.Rate{+n, +p} Rate.Rate{+m, +q}:
+      %A.add_comm(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)) : {Rate.Rate{Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)), Nat.add(q, Nat.mul(p, 1n+q))} ==
+        Rate.Rate{_, Nat.add(p, Nat.mul(q, 1n+p))} : Rate.Rate}
+      %A.succ_inj(Nat.add(q, Nat.mul(p, 1n+q)), Nat.add(p, Nat.mul(q, 1n+p)), A.mul_comm(1n+p, 1n+q)) :
+        {Rate.Rate{Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)), Nat.add(q, Nat.mul(p, 1n+q))} == Rate.Rate{Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)), _} : Rate.Rate}
+      {==}
+
+def mul_swap(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.mul(a, b), c) == Nat.mul(Nat.mul(a, c), b) : Nat}:
+  %Equal.sym(Nat, Nat.mul(Nat.mul(a, b), c), Nat.mul(a, Nat.mul(b, c)), A.mul_assoc(a, b, c)) : {_ == Nat.mul(Nat.mul(a, c), b) : Nat}
+  %A.mul_comm(c, b) : {Nat.mul(a, _) == Nat.mul(Nat.mul(a, c), b) : Nat}
+  Equal.sym(Nat, Nat.mul(Nat.mul(a, c), b), Nat.mul(a, Nat.mul(c, b)), A.mul_assoc(a, c, b))
+
+# x / d + y / e + z / f, added from either side.
+def three_tops(+x: Nat, +y: Nat, +z: Nat, +d: Nat, +e: Nat, +f: Nat) ->
+    {Nat.add(Nat.mul(Nat.add(Nat.mul(x, e), Nat.mul(y, d)), f), Nat.mul(z, Nat.mul(d, e))) ==
+      Nat.add(Nat.mul(x, Nat.mul(e, f)), Nat.mul(Nat.add(Nat.mul(y, f), Nat.mul(z, e)), d)) : Nat}:
+  +a = Nat.mul(x, Nat.mul(e, f))
+  +b = Nat.mul(Nat.mul(y, f), d)
+  +c = Nat.mul(Nat.mul(z, e), d)
+  %Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(y, f), Nat.mul(z, e)), d), Nat.add(b, c), A.add_mul(Nat.mul(y, f), Nat.mul(z, e), d)) :
+    {Nat.add(Nat.mul(Nat.add(Nat.mul(x, e), Nat.mul(y, d)), f), Nat.mul(z, Nat.mul(d, e))) == Nat.add(a, _) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(x, e), Nat.mul(y, d)), f), Nat.add(Nat.mul(Nat.mul(x, e), f), Nat.mul(Nat.mul(y, d), f)), A.add_mul(Nat.mul(x, e), Nat.mul(y, d), f)) :
+    {Nat.add(_, Nat.mul(z, Nat.mul(d, e))) == Nat.add(a, Nat.add(b, c)) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(x, e), f), a, A.mul_assoc(x, e, f)) : {Nat.add(Nat.add(_, Nat.mul(Nat.mul(y, d), f)), Nat.mul(z, Nat.mul(d, e))) == Nat.add(a, Nat.add(b, c)) : Nat}
+  %mul_swap(y, f, d) : {Nat.add(Nat.add(a, _), Nat.mul(z, Nat.mul(d, e))) == Nat.add(a, Nat.add(b, c)) : Nat}
+  %A.mul_comm(e, d) : {Nat.add(Nat.add(a, b), Nat.mul(z, _)) == Nat.add(a, Nat.add(b, c)) : Nat}
+  %A.mul_assoc(z, e, d) : {Nat.add(Nat.add(a, b), _) == Nat.add(a, Nat.add(b, c)) : Nat}
+  A.add_assoc(a, b, c)
+
+def add_group(r: Rate.Rate, s: Rate.Rate, t: Rate.Rate) -> {Rate.add(Rate.add(r, s), t) == Rate.add(r, Rate.add(s, t)) : Rate.Rate}:
+  match r s t:
+    case Rate.Rate{+n, +p} Rate.Rate{+m, +q} Rate.Rate{+k, +o}:
+      +top = Nat.add(Nat.mul(n, 1n+Nat.add(o, Nat.mul(q, 1n+o))), Nat.mul(Nat.add(Nat.mul(m, 1n+o), Nat.mul(k, 1n+q)), 1n+p))
+      +pq = Nat.add(q, Nat.mul(p, 1n+q))
+      +qo = Nat.add(o, Nat.mul(q, 1n+o))
+      %Equal.sym(Nat, Nat.add(Nat.mul(Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)), 1n+o), Nat.mul(k, 1n+pq)), top, three_tops(n, m, k, 1n+p, 1n+q, 1n+o)) :
+        {Rate.Rate{_, Nat.add(o, Nat.mul(pq, 1n+o))} == Rate.Rate{top, Nat.add(qo, Nat.mul(p, 1n+qo))} : Rate.Rate}
+      %A.succ_inj(Nat.add(o, Nat.mul(pq, 1n+o)), Nat.add(qo, Nat.mul(p, 1n+qo)), A.mul_assoc(1n+p, 1n+q, 1n+o)) :
+        {Rate.Rate{top, Nat.add(o, Nat.mul(pq, 1n+o))} == Rate.Rate{top, _} : Rate.Rate}
+      {==}
+
+def lead_sum(ls: +List<B.Lead>, +i: M.Item) -> Rate.Rate:
+  match ls:
+    case Nil{}:
+      E.none()
+    case Con{+l, rest}:
+      P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(rest, i))
+
+def feeds_sum(ls: +List<B.Lead>, +k: Nat, +i: M.Item) -> {sum_of(B.feeds_of(ls, k), i) == lead_sum(ls, i) : Rate.Rate}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{B.Lead{+item, entry, at, dir, +rate}, +rest}:
+      Equal.cong(Rate.Rate, Rate.Rate, z => P.counted(M.same_item(item, i), Rate.per_tick(rate), z), sum_of(B.feeds_of(rest, 1n+k), i), lead_sum(rest, i), feeds_sum(rest, 1n+k, i))
+
+def counted_group(same: Bool, +r: Rate.Rate, +s: Rate.Rate, +t: Rate.Rate) -> {P.counted(same, r, Rate.add(s, t)) == Rate.add(P.counted(same, r, s), t) : Rate.Rate}:
+  match same:
+    case True{}:
+      Equal.sym(Rate.Rate, Rate.add(Rate.add(r, s), t), Rate.add(r, Rate.add(s, t)), add_group(r, s, t))
+    case False{}:
+      {==}
+
+def counted_later(same: Bool, +r: Rate.Rate, +s: Rate.Rate, +t: Rate.Rate) -> {P.counted(same, r, Rate.add(s, t)) == Rate.add(s, P.counted(same, r, t)) : Rate.Rate}:
+  match same:
+    case True{}:
+      %add_group(s, r, t) : {Rate.add(r, Rate.add(s, t)) == _ : Rate.Rate}
+      %add_swap(r, s) : {Rate.add(r, Rate.add(s, t)) == Rate.add(_, t) : Rate.Rate}
+      Equal.sym(Rate.Rate, Rate.add(Rate.add(r, s), t), Rate.add(r, Rate.add(s, t)), add_group(r, s, t))
+    case False{}:
+      {==}
+
+def sum_append(xs: +List<B.Lead>, +ys: +List<B.Lead>, +i: M.Item) -> {lead_sum(List.append(&2, B.Lead, xs, ys), i) == Rate.add(lead_sum(xs, i), lead_sum(ys, i)) : Rate.Rate}:
+  match xs:
+    case Nil{}:
+      Equal.sym(Rate.Rate, Rate.add(E.none(), lead_sum(ys, i)), lead_sum(ys, i), E.none_add(lead_sum(ys, i)))
+    case Con{+l, +rest}:
+      +b = M.same_item(B.lead_item(l), i)
+      +r = Rate.per_tick(E.lead_rate(l))
+      %counted_group(b, r, lead_sum(rest, i), lead_sum(ys, i)) : {P.counted(b, r, lead_sum(List.append(&2, B.Lead, rest, ys), i)) == _ : Rate.Rate}
+      Equal.cong(Rate.Rate, Rate.Rate, z => P.counted(b, r, z), lead_sum(List.append(&2, B.Lead, rest, ys), i), Rate.add(lead_sum(rest, i), lead_sum(ys, i)), sum_append(rest, ys, i))
+
+def sum_split(same: Bool, +a: +List<B.Lead>, +b: +List<B.Lead>, +l: B.Lead, +i: M.Item, +n: Rate.Rate, +e: {Rate.add(lead_sum(a, i), lead_sum(b, i)) == n : Rate.Rate}) ->
+    {Rate.add(lead_sum(B.keep(Bool.not(Bool.xor(same, True{})), l, a), i), lead_sum(B.keep(Bool.not(Bool.xor(same, False{})), l, b), i)) ==
+      P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), n) : Rate.Rate}:
+  match same:
+    case True{}:
+      %e : {Rate.add(P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(a, i)), lead_sum(b, i)) == P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), _) : Rate.Rate}
+      Equal.sym(Rate.Rate, P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), Rate.add(lead_sum(a, i), lead_sum(b, i))),
+        Rate.add(P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(a, i)), lead_sum(b, i)),
+        counted_group(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(a, i), lead_sum(b, i)))
+    case False{}:
+      %e : {Rate.add(lead_sum(a, i), P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(b, i))) == P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), _) : Rate.Rate}
+      Equal.sym(Rate.Rate, P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), Rate.add(lead_sum(a, i), lead_sum(b, i))),
+        Rate.add(lead_sum(a, i), P.counted(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(b, i))),
+        counted_later(M.same_item(B.lead_item(l), i), Rate.per_tick(E.lead_rate(l)), lead_sum(a, i), lead_sum(b, i)))
+
+def groups_sum(ls: +List<B.Lead>, +j: M.Item, +i: M.Item) -> {Rate.add(lead_sum(B.group(ls, j, True{}), i), lead_sum(B.group(ls, j, False{}), i)) == lead_sum(ls, i) : Rate.Rate}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{+l, +rest}:
+      sum_split(M.same_item(B.lead_item(l), j), B.group(rest, j, True{}), B.group(rest, j, False{}), l, i, lead_sum(rest, i), groups_sum(rest, j, i))
+
+def grouped_sum(+ls: +List<B.Lead>, +i: M.Item) -> {lead_sum(B.grouped(ls), i) == lead_sum(ls, i) : Rate.Rate}:
+  +j = B.first_item(ls)
+  Equal.trans(Rate.Rate, lead_sum(B.grouped(ls), i), Rate.add(lead_sum(B.group(ls, j, True{}), i), lead_sum(B.group(ls, j, False{}), i)), lead_sum(ls, i),
+    sum_append(B.group(ls, j, True{}), B.group(ls, j, False{}), i), groups_sum(ls, j, i))
+
+def tick_total(ins: +List<P.Inlet>, +i: M.Item) -> Rate.Rate:
+  match ins:
+    case Nil{}:
+      E.none()
+    case Con{P.Inlet{x, y, from, item, rate}, rest}:
+      P.counted(M.same_item(item, i), Rate.per_tick(rate), tick_total(rest, i))
+
+def inlets_sum(ins: +List<P.Inlet>, +ts: +List<B.Tile>, +k: Nat, +i: M.Item) -> {lead_sum(B.leads_of(B.leads(ins, ts, k)), i) == tick_total(ins, i) : Rate.Rate}:
+  match ins:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest}:
+      +s = B.find(ts, 0n, 4n+x, 4n+y)
+      +en = B.entry_kind(s, from, r)
+      +l = B.led(en, s, k, 4n+x, 4n+y, from, item, r)
+      +more = B.leads(rest, ts, B.next(l, k))
+      +g = {E.led_brings(en, s, k, 4n+x, 4n+y, from, item, r) : E.Brings(E.lead_in(l), item, r)}
+      %Equal.sym(+List<B.Lead>, B.leads_of(B.join(l, k, more)), E.lead_in(l) <> B.leads_of(more), E.join_leads(l, k, more)) :
+        {lead_sum(_, i) == P.counted(M.same_item(item, i), Rate.per_tick(r), tick_total(rest, i)) : Rate.Rate}
+      %M.fst({item == B.lead_item(E.lead_in(l)) : M.Item}, {r == E.lead_rate(E.lead_in(l)) : Rate.Rate}, g) :
+        {P.counted(M.same_item(_, i), Rate.per_tick(E.lead_rate(E.lead_in(l))), lead_sum(B.leads_of(more), i)) == P.counted(M.same_item(item, i), Rate.per_tick(r), tick_total(rest, i)) : Rate.Rate}
+      %M.snd({item == B.lead_item(E.lead_in(l)) : M.Item}, {r == E.lead_rate(E.lead_in(l)) : Rate.Rate}, g) :
+        {P.counted(M.same_item(item, i), Rate.per_tick(_), lead_sum(B.leads_of(more), i)) == P.counted(M.same_item(item, i), Rate.per_tick(r), tick_total(rest, i)) : Rate.Rate}
+      Equal.cong(Rate.Rate, Rate.Rate, z => P.counted(M.same_item(item, i), Rate.per_tick(r), z), lead_sum(B.leads_of(more), i), tick_total(rest, i), inlets_sum(rest, ts, B.next(l, k), i))
+
+# The site's feeds bring what the inlets are written with.
+def site_sum(d: B.Design, +i: M.Item) -> {sum_of(site_feeds(B.site(d)), i) == tick_total(L.inlets(d), i) : Rate.Rate}:
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid}:
+      +ts = B.shift(tiles)
+      +ld = B.leads(ins, ts, B.tlen(ts))
+      +j = Nat.add(B.tlen(ts), Nat.add(B.tlen(B.extra_of(ld)), B.tlen(B.drain_extra(B.drains(outs, ts)))))
+      Equal.trans(Rate.Rate, sum_of(B.feeds_of(B.grouped(B.leads_of(ld)), j), i), lead_sum(B.grouped(B.leads_of(ld)), i), tick_total(ins, i),
+        feeds_sum(B.grouped(B.leads_of(ld)), j, i),
+        Equal.trans(Rate.Rate, lead_sum(B.grouped(B.leads_of(ld)), i), lead_sum(B.leads_of(ld), i), tick_total(ins, i),
+          grouped_sum(B.leads_of(ld), i), inlets_sum(ins, ts, B.tlen(ts), i)))
+
+# ---- Within the budget ----
+
+def scale_add(+k: Nat, r: Rate.Rate, t: Rate.Rate) -> {Rate.scale(k, Rate.add(r, t)) == Rate.add(Rate.scale(k, r), Rate.scale(k, t)) : Rate.Rate}:
+  match r t:
+    case Rate.Rate{+n, +p} Rate.Rate{+m, +q}:
+      +o = Nat.add(q, Nat.mul(p, 1n+q))
+      %Equal.sym(Nat, Nat.mul(Nat.mul(k, n), 1n+q), Nat.mul(k, Nat.mul(n, 1n+q)), A.mul_assoc(k, n, 1n+q)) :
+        {Rate.Rate{Nat.mul(k, Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p))), o} == Rate.Rate{Nat.add(_, Nat.mul(Nat.mul(k, m), 1n+p)), o} : Rate.Rate}
+      %Equal.sym(Nat, Nat.mul(Nat.mul(k, m), 1n+p), Nat.mul(k, Nat.mul(m, 1n+p)), A.mul_assoc(k, m, 1n+p)) :
+        {Rate.Rate{Nat.mul(k, Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p))), o} == Rate.Rate{Nat.add(Nat.mul(k, Nat.mul(n, 1n+q)), _), o} : Rate.Rate}
+      Equal.cong(Nat, Rate.Rate, z => Rate.Rate{z, o}, Nat.mul(k, Nat.add(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p))), Nat.add(Nat.mul(k, Nat.mul(n, 1n+q)), Nat.mul(k, Nat.mul(m, 1n+p))),
+        A.mul_add(k, Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)))
+
+def sixty_step(same: Bool, +r: Rate.Rate, +s: Rate.Rate, +t: Rate.Rate, +h: Rate.Le(Rate.scale(60n, s), t)) ->
+    Rate.Le(Rate.scale(60n, P.counted(same, Rate.per_tick(r), s)), P.counted(same, r, t)):
+  match same:
+    case True{}:
+      %Equal.sym(Rate.Rate, Rate.scale(60n, Rate.add(Rate.per_tick(r), s)), Rate.add(Rate.scale(60n, Rate.per_tick(r)), Rate.scale(60n, s)), scale_add(60n, Rate.per_tick(r), s)) :
+        Rate.Le(_, Rate.add(r, t))
+      Rate.add_mono(Rate.scale(60n, Rate.per_tick(r)), r, Rate.scale(60n, s), t, Rate.eq_le(Rate.scale(60n, Rate.per_tick(r)), r, Rate.per_tick_sixty(r)), h)
+    case False{}:
+      h
+
+def sixty_total(ins: +List<P.Inlet>, +i: M.Item) -> Rate.Le(Rate.scale(60n, tick_total(ins, i)), P.total(ins, i)):
+  match ins:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{x, y, from, +item, +rate}, +rest}:
+      sixty_step(M.same_item(item, i), rate, tick_total(rest, i), P.total(rest, i), sixty_total(rest, i))
+
+def sixty_back(r: Rate.Rate, t: Rate.Rate, +h: Rate.Le(Rate.scale(60n, r), t)) -> Rate.Le(r, Rate.per_tick(t)):
+  match r t:
+    case Rate.Rate{+n, +p} Rate.Rate{+m, +q}:
+      Rate.le_cast(Nat.mul(Nat.mul(60n, n), 1n+q), Nat.mul(n, Nat.mul(60n, 1n+q)), Nat.mul(m, 1n+p), Nat.mul(m, 1n+p),
+        Equal.trans(Nat, Nat.mul(Nat.mul(60n, n), 1n+q), Nat.mul(60n, Nat.mul(n, 1n+q)), Nat.mul(n, Nat.mul(60n, 1n+q)), A.mul_assoc(60n, n, 1n+q), Rate.mul_left(60n, n, 1n+q)), {==}, h)
+
+def scale_tick(+n: Nat, r: Rate.Rate) -> {Rate.scale(n, Rate.per_tick(r)) == Rate.per_tick(Rate.scale(n, r)) : Rate.Rate}:
+  match r:
+    case Rate.Rate{a, b}:
+      {==}
+
+def none_below(r: Rate.Rate, b: Rate.Rate) -> Rate.Le(Rate.scale(0n, r), b):
+  match r b:
+    case Rate.Rate{n, p} Rate.Rate{+m, +q}:
+      A.zero_le(Nat.mul(m, 1n+p))
+
+def shares(n: Nat, +k: Rate.Rate, +b: Rate.Rate, +le: Rate.Le(k, M.share(b, Nat.sub(n, 1n)))) -> Rate.Le(Rate.scale(n, k), b):
+  match n:
+    case 0n:
+      none_below(k, b)
+    case 1n++m:
+      E.all_copies(1n+m, {==}, k, b, le)
+
+def copies_total(+ins: +List<P.Inlet>, +i: M.Item, +n: Nat, +b: Rate.Rate, +le: Rate.Le(P.total(ins, i), M.share(b, Nat.sub(n, 1n)))) ->
+    Rate.Le(Rate.scale(n, tick_total(ins, i)), Rate.per_tick(b)):
+  +t = P.total(ins, i)
+  Rate.trans(Rate.scale(n, tick_total(ins, i)), Rate.scale(n, Rate.per_tick(t)), Rate.per_tick(b),
+    Rate.scale_mono(n, tick_total(ins, i), Rate.per_tick(t), sixty_back(tick_total(ins, i), t, sixty_total(ins, i))),
+    (%Equal.sym(Rate.Rate, Rate.scale(n, Rate.per_tick(t)), Rate.per_tick(Rate.scale(n, t)), scale_tick(n, t)) : Rate.Le(_, Rate.per_tick(b));
+     Service.per_tick_mono(Rate.scale(n, t), b, shares(n, t, b, le))))
+
+# ---- keeps_any gives runs ----
+
+def coal_of(q: Rate.Request) -> Rate.Rate:
+  match q:
+    case Rate.Request{w, c, s}:
+      c
+
+def sand_of(q: Rate.Request) -> Rate.Rate:
+  match q:
+    case Rate.Request{w, c, s}:
+      s
+
+def offer_nothing(ins: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request) -> M.Yes(L.offer(ins, Nil{}, Nil{}, tiles, q)):
+  match ins:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{x, y, from, item, rate}, rest}:
+      {==}
+
+def few_draws(~out: B.Live -> Nat, r: Rate.Rate, +b: Rate.Rate, +x: B.Live, +n: Nat, +c: Nat, +le: Rate.Le(Rate.scale(n, r), b), all: @+t:Nat -> Draws(~out, r, x, t, c)) ->
+    Service.draws(~B.Live, ~B.step, ~out, b, x, n):
+  match r:
+    case Rate.Rate{+a, +p}:
+      Service.draws_more(~B.Live, ~B.step, ~out, Rate.Rate{Nat.mul(n, a), p}, b, x, n, le,
+        (Nat.mul(n, c), +t =>
+          (%Equal.sym(Nat, Service.fleet_made(~B.Live, ~B.step, ~out, t, Service.copies(B.Live, n, x)),
+              Nat.mul(n, C.made(~B.Live, ~B.step, ~out, t, x)), Service.copies_made(~B.Live, ~B.step, ~out, t, n, x)) :
+              I.covers(Nat.mul(1n+p, _), Nat.add(Nat.mul(Nat.mul(n, a), t), Nat.mul(n, c)));
+           A.covers_of_le(Nat.mul(1n+p, Nat.mul(n, C.made(~B.Live, ~B.step, ~out, t, x))), Nat.add(Nat.mul(Nat.mul(n, a), t), Nat.mul(n, c)),
+             E.fleet_sum(n, 1n+p, C.made(~B.Live, ~B.step, ~out, t, x), a, t, c,
+               A.le_of_covers(Nat.mul(1n+p, C.made(~B.Live, ~B.step, ~out, t, x)), Nat.add(Nat.mul(a, t), c), all(t)))))))
+
+def intake_draws(~item: M.Item, +parts: +List<B.Part>, +fs: +List<B.Feed>, +s: B.State, +t: Nat, +real: M.Yes(E.is_coal_or_sand(item)),
+  +e: {levels_of(s) == B.zeros(fs) : +List<Nat>}, +ok: M.Yes(singly(fs))) ->
+    Draws(~(x => E.intake(x, item)), sum_of(fs, item), B.Live{B.Plant{parts, fs}, s}, t, stock(fs, nones(fs), item)):
+  %leveled_self(s, up(fs, nones(fs)), Equal.trans(+List<Nat>, levels_of(s), B.zeros(fs), up(fs, nones(fs)), e, Equal.sym(+List<Nat>, up(fs, nones(fs)), B.zeros(fs), nones_up(fs)))) :
+    Draws(~(x => E.intake(x, item)), sum_of(fs, item), B.Live{B.Plant{parts, fs}, _}, t, stock(fs, nones(fs), item))
+  draws_all(~item, t, parts, fs, nones(fs), s, real,
+    Equal.trans(+List<Nat>, levels_of(s), B.zeros(fs), low(nones(fs)), e, Equal.sym(+List<Nat>, low(nones(fs)), B.zeros(fs), nones_low(fs))), nones_marked(fs, ok))
+
+def Draws_two(+x: B.Live, +n: Nat, +q: Rate.Request) -> Type:
+  Service.draws(~B.Live, ~B.step, ~B.coal, Rate.per_tick(coal_of(q)), x, n) & Service.draws(~B.Live, ~B.step, ~B.sand, Rate.per_tick(sand_of(q)), x, n)
+
+def Within(+fs: +List<B.Feed>, +n: Nat, +q: Rate.Request) -> Data:
+  M.Both(Rate.Le(Rate.scale(n, sum_of(fs, M.Coal{})), Rate.per_tick(coal_of(q))), Rate.Le(Rate.scale(n, sum_of(fs, M.Sand{})), Rate.per_tick(sand_of(q))))
+
+def two_draws(+parts: +List<B.Part>, +fs: +List<B.Feed>, +s: B.State, +n: Nat, +q: Rate.Request,
+  +e: {levels_of(s) == B.zeros(fs) : +List<Nat>}, +ok: M.Yes(singly(fs)), +both: Within(fs, n, q)) -> Draws_two(B.Live{B.Plant{parts, fs}, s}, n, q):
+  (+a, +b) = both
+  +x = {B.Live{B.Plant{parts, fs}, s} : B.Live}
+  (few_draws(~B.coal, sum_of(fs, M.Coal{}), Rate.per_tick(coal_of(q)), x, n, stock(fs, nones(fs), M.Coal{}), a,
+     +t => (%E.coal_made(t, x) : I.covers(Nat.mul(Rate.den(sum_of(fs, M.Coal{})), _), Nat.add(Nat.mul(Rate.num(sum_of(fs, M.Coal{})), t), stock(fs, nones(fs), M.Coal{})));
+       intake_draws(~M.Coal{}, parts, fs, s, t, {==}, e, ok))),
+   few_draws(~B.sand, sum_of(fs, M.Sand{}), Rate.per_tick(sand_of(q)), x, n, stock(fs, nones(fs), M.Sand{}), b,
+     +t => (%E.sand_made(t, x) : I.covers(Nat.mul(Rate.den(sum_of(fs, M.Sand{})), _), Nat.add(Nat.mul(Rate.num(sum_of(fs, M.Sand{})), t), stock(fs, nones(fs), M.Sand{})));
+       intake_draws(~M.Sand{}, parts, fs, s, t, {==}, e, ok))))
+
+def begun_draws(o: L.Order, s: B.Site, +t: M.Timing, l: B.Luck, +fault: Bool, +n: Nat, +q: Rate.Request, +ok: M.Yes(singly(site_feeds(s))), +both: Within(site_feeds(s), n, q)) ->
+    Draws_two(begin(o, B.Live{B.plant_of(s, t, l), B.start(s, l, fault)}), n, q):
+  match o s l:
+    case L.Filed{} B.Site{+places, +feeds, +nodes, +own} B.Luck{+orders, +used}:
+      two_draws(B.trays(B.has_tray(places), B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), places, orders), feeds,
+        B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), B.zeros(feeds), 0n, False{}, fault}, n, q, {==}, ok, both)
+    case L.Built{+ks} B.Site{+places, +feeds, +nodes, +own} B.Luck{+orders, +used}:
+      two_draws(B.trays(B.has_tray(places), B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), places, orders), feeds,
+        B.State{B.cells(places, 0n, places, orders, used), ks, B.zeros(feeds), 0n, False{}, fault}, n, q, {==}, ok, both)
+
+def started_draws(+o: L.Order, +d: B.Design, +t: M.Timing, +l: B.Luck, +n: Nat, +q: Rate.Request, +ok: M.Yes(singly(site_feeds(B.site(d)))),
+  +both: Within(site_feeds(B.site(d)), n, q)) -> Draws_two(L.start(o, B.Job{d, t, l}), n, q):
+  %begin_start(o, B.Job{d, t, l}) : Draws_two(_, n, q)
+  begun_draws(o, B.site(d), t, l, Bool.not(B.placed(d)) || B.dock_short(B.site(d), l), n, q, ok, both)
+
+def Totals(+ins: +List<P.Inlet>, +n: Nat, +q: Rate.Request) -> Data:
+  M.Both(Rate.Le(P.total(ins, M.Coal{}), M.share(coal_of(q), Nat.sub(n, 1n))), Rate.Le(P.total(ins, M.Sand{}), M.share(sand_of(q), Nat.sub(n, 1n))))
+
+def legal_totals(d: B.Design, q: Rate.Request, +n: Nat, +ok: M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n))))) -> Totals(L.inlets(d), n, q):
+  match d q:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid} Rate.Request{+wanted, +c, +s}:
+      +b = B.bounds(tiles)
+      +coal = M.share(c, Nat.sub(n, 1n))
+      +sand = M.share(s, Nat.sub(n, 1n))
+      +a5 = Rate.is_le(P.total(ins, M.Coal{}), coal)
+      +a6 = Rate.is_le(P.total(ins, M.Sand{}), sand)
+      +o6 = B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) &&
+        (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))
+      +o5 = a6 && o6
+      +o4 = a5 && o5
+      +o3 = B.outlets_ok(outs, tiles, b) && o4
+      +o2 = B.inlets_ok(ins, tiles, b) && o3
+      +o1 = B.some_outlet(outs) && o2
+      +o0 = Nat.is_lt(0n, B.smelters(tiles)) && o1
+      +h4 = {M.right(B.outlets_ok(outs, tiles, b), o4, M.right(B.inlets_ok(ins, tiles, b), o3, M.right(B.some_outlet(outs), o2, M.right(Nat.is_lt(0n, B.smelters(tiles)), o1,
+        M.right(B.box_ok(b), o0, M.right(B.placed(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), B.box_ok(b) && o0, ok)))))) : M.Yes(o4)}
+      (M.left(a5, o5, h4), M.left(a6, o6, M.right(a5, o5, h4)))
+
+def site_within(+d: B.Design, +n: Nat, +q: Rate.Request, +both: Totals(L.inlets(d), n, q)) -> Within(site_feeds(B.site(d)), n, q):
+  (+a, +b) = both
+  ((%Equal.sym(Rate.Rate, sum_of(site_feeds(B.site(d)), M.Coal{}), tick_total(L.inlets(d), M.Coal{}), site_sum(d, M.Coal{})) : Rate.Le(Rate.scale(n, _), Rate.per_tick(coal_of(q)));
+     copies_total(L.inlets(d), M.Coal{}, n, coal_of(q), a)),
+   (%Equal.sym(Rate.Rate, sum_of(site_feeds(B.site(d)), M.Sand{}), tick_total(L.inlets(d), M.Sand{}), site_sum(d, M.Sand{})) : Rate.Le(Rate.scale(n, _), Rate.per_tick(sand_of(q)));
+     copies_total(L.inlets(d), M.Sand{}, n, sand_of(q), b)))
+
+def serves_both(+x: B.Live, q: Rate.Request, +n: Nat, d: L.delivers(x, q, n), two: Draws_two(x, n, q)) -> L.serves(x, q, n):
+  match q:
+    case Rate.Request{w, c, s}:
+      (d, two)
+
+def none_supplied(d: B.Design) -> {L.supplied(d, Nil{}) == d : B.Design}:
+  match d:
+    case B.Design{+layout, +ins, +outs, +grid}:
+      Equal.cong(+List<P.Inlet>, B.Design, z => B.Design{layout, z, outs, grid}, L.refit(ins, Nil{}), ins, E.refit_none(ins))
+
+def none_offered(d: B.Design, +q: Rate.Request) -> M.Yes(L.offers(d, Nil{}, q)):
+  match d:
+    case B.Design{+layout, +ins, +outs, +grid}:
+      offer_nothing(ins, B.tiles_of(B.Design{layout, ins, outs, grid}), q)
+
+def goes_runs(+o: L.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, +ok: M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))),
+  h: L.delivers(L.start(o, B.Job{d, M.Nominal{}, l}), q, n) & L.busy(L.start(o, B.Job{d, M.Float{}, l}), q, n)) ->
+    L.serves(L.start(o, B.Job{d, M.Nominal{}, l}), q, n) & L.busy(L.start(o, B.Job{d, M.Float{}, l}), q, n):
+  (a, b) = h
+  (serves_both(L.start(o, B.Job{d, M.Nominal{}, l}), q, n, a,
+     started_draws(o, d, M.Nominal{}, l, n, q, modest_site(d, legal_modest(d, M.split(q, Nat.sub(n, 1n)), ok)), site_within(d, n, q, legal_totals(d, q, n, ok)))), b)
+
+# The design's own rates are among the guarantees; the budgets hold because
+# the inlets bring no more than their rates.
+law any_runs:
+  for +o: L.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for +ok: M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n))))
+  for h: keeps_any(o, q, d, n)
+  L.runs(o, q, d, n)
+
+def any_runs(o, q, d, n, ok, h):
+  +l => goes_runs(o, q, d, n, l, ok,
+    (%none_supplied(d) : L.delivers(L.start(o, B.Job{_, M.Nominal{}, l}), q, n) & L.busy(L.start(o, B.Job{_, M.Float{}, l}), q, n);
+      any_keeps(o, q, d, n, ok, h, Nil{}, none_offered(d, M.split(q, Nat.sub(n, 1n))), l)))
