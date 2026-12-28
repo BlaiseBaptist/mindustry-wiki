@@ -26,3 +26,24 @@ Why: credit is lost only if g passes its cap; then the belt (or 11) was shut and
 the line is full. A smelter that lacks coal leaves x1 m + g1 <= 1676 m, one that lacks sand x2 m + g2 <= 1276 m.
 A belt's `low` is that of its last visit, so three items may enter an empty belt in one tick and A may enter behind C at once
 (R = 41).
+
+## Going on with the proof
+
+Done: model/SixByFourState.bend has the state in the middle of a tick (Z), what stays the same (Env, Gear), all facts (Facts) and
+`turned` (flip bits of the gates). SixByFourOrder.bend: visit_k, sleep_k, wake_k, due_k for the update list. SixByFourCalm.bend:
+visit_12 to visit_15 in the form every visit should have: Facts(e, 1n+n, z, k <> rest) -> Holds(e, n, next(k <> rest)).
+Facts is a plan: only those four visits show that it survives. The others may still ask for a change of it.
+
+Still to write, in this order:
+1. The silicon belts 6 and 9 (explore/more/gen/roads.py writes model/SixByFourRoads.bend). Its `low_near` overflows the checker's
+   stack, and what comes after it was never checked. Then belt_moves of SixByFourHalf with Drift.roll_is.
+2. Coal belt 1: Drift.roll_is, a landing in each of the four smelters, line_jams when all refuse.
+3. Smelters 0, 3, 7, 8: Oven.cook_is, dump_is with the side_ and back_ laws. Sand, coal belt and end 2 refuse silicon.
+4. End 2 (a law for its hand_out: only sand, to 3 or gate 5) and end 11 (phase_go, phase_sent, with sand_sent, sand_refused).
+5. A tick: the feeds (Arrive), the run (Order), closing it; the list of the next tick; the first tick from init_is.
+6. Behind.Steady for every rate up to the row's most, in model/SixByFour.bend; then good_run or row_run of claude/bend-keep.
+
+explore/more/gen: run from the top of the repository, state.py, order.py, calm.py, roads.py. They write the files in model/.
+where.py FILE [--verdict] finds the first def that fails, for overflows without a place (needs BEND in the environment).
+Keep big numbers out of Facts and Gear: name them by a variable and an equation, as e_o, e_g, e_sg and e_mg. Rewrite a visit's
+result with an equation proved in its own def before Holds is compared, as next_12 does.

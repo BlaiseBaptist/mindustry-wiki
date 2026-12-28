@@ -1,19 +1,28 @@
-INTERIM: Runs for a 6x4 for four smelters without an unloader (cost 277, model/SixByFour.bend).
-- Proved in Bend: its row checks, `good() -> X.Good(4n, four())`. Runs is not proved yet. --verdict of each file: ALL PROOFS CHECK.
-- Proved, parts of Runs: SixByFourPlant (the start state for every timing, luck and supply), SixByFourCoal and SixByFourSand (the
-  two supply lines, any request to the full rate), SixByFourHalf (a smelter beside and one behind a silicon belt: neither is
-  stopped by its silicon), SixByFourBelts (the belts' speeds and when they are open).
-- Missing: what each block's visit does to these, one tick, and then Behind.Steady (for claude/bend-keep's row_run).
-- Tested, not proved: it keeps up in 13,986 runs (any request, close rates above the use, both timings, all orders), at most
-  1,225 smelter-ticks behind; the machine equals the compiled B.step on it for 72,000 ticks. Invariant: explore/more/SIXBYFOUR.md.
+INTERIM: the 6x4 for four smelters without an unloader (cost 277, model/SixByFour.bend). Branch claude/bend-more.
+The goal is NOT reached: neither Behind.Steady nor Runs(4, q) is proved for this print. Stopped on request; k = 5 not begun.
 
-# Report of the task before
+## Proved in Bend for the 6x4, no assumption left open unless named here
+- SixByFour.bend `good() -> X.Good(4n, four())`: the row checks.
+- SixByFourPlant.bend `init_is(+t, l, +coal, +sand)`: the start state, for every timing, luck and supply.
+- SixByFourBelts.bend: the belts' speeds and when they are open.
+- SixByFourOrder.bend `visit_k, sleep_k, wake_k, due_k`: the update list. Open: h, the list's facts (Ord) before the step.
+- SixByFourState.bend `turned(.., fl)`: only the gates' flip bits change. Open: fl, Moves.Flipped.
+- SixByFourCalm.bend `visit_12 .. visit_15(e, n, z, rest, g, h)`: 4 of 13 visits keep all facts. Open: g (Gear), h (Facts).
+- SixByFourCoal, SixByFourSand (line_*, sand_*: the supply lines) and SixByFourHalf (side_*, back_*: silicon stops no smelter):
+  laws on numbers only. Open: that the print's counts obey their arguments (Going, Rest, Half); no visit of a smelter shows it yet.
+Nothing above says that the print keeps up; the facts in SixByFourState are a plan that 9 visits still have to confirm.
 
-Runs(k, q) is NOT proved for k = 4 (6x4) nor k = 5 (7x4). Proved: what an unloader does, for every plant.
-No failing luck, supply or request was found for either print.
+## Unfinished: go on in model/SixByFourRoads.bend (not on the branch, its draft does not check: explore/more/gen/roads.py)
+Missing: the visits of belts 1, 6, 9, smelters 0, 3, 7, 8 and bridge ends 2, 11; a whole tick; the first tick; Steady; Runs by
+claude/bend-keep's row_run. Steps and traps: explore/more/SIXBYFOUR.md. Not begun: tests/model/sixbyfour.bend, 28 tiles for k = 5.
 
-Branch claude/bend-more: t3/bend-laws-snapshot 79cf0ec with claude/bend-swap and claude/bend-three (fe25914).
+## Only tested (Rust), not proved
+It keeps up in 13,986 runs (any request, close rates above the use, both timings, all orders), at most 1,225 smelter-ticks behind;
+the machine equals the compiled B.step on it for 72,000 ticks.
 
+The verdict of every .bend file is still being taken.
+
+# The task before: the prints with unloaders, 6x4 and 7x4. Runs is NOT proved for them.
 ## Proved in Bend: model/FourUp.bend (--verdict prints ALL PROOFS CHECK, 15 s)
 For every plant, luck, neighbour order and state whose gates hold flip bits (Moves.Valves). No other assumption.
 - turn_comes(+last, +i, +ps, +parts, +cells, +me, +e: M.Yes(can(ps, parts, cells, me, i))) ->
@@ -30,23 +39,7 @@ For every plant, luck, neighbour order and state whose gates hold flip bits (Mov
 tests/model/fourup.bend (ALL PROOFS CHECK): steps on a small plant, the laws used on it, and two false laws refuted ("an item
 goes at once", "any order"). Two spoilt copies of the file fail.
 
-## Tested, not proved (explore/more/sim, Rust; details in explore/more/INVARIANT.md)
-- The machine equals the compiled B.step in the whole state: 88,000 ticks for each of the three prints, random cases.
-- Runs, any request, supply at or above the use, both timings, all orders: 6x4 452 and 7x4 365 of 600,000 ticks, 7,296 and 6,006
-  of 40,000. Most behind: 1,212 and 1,602 smelter-ticks; none grew in the second half of the long runs.
-- Close rates, up to 6 % above the use, with 1,000 to 10,000 steps: 26,854 runs of 30,000 ticks, no jam.
-- Counting coal and sand in the whole print (Behind.counted) looks enough for both: marks 1400 and 1080, 1870 and 1120.
-- Broken variants fail: with unloaders at 4 a second both prints fall behind for ever, and the 6x4's counting breaks.
-
-## Missing for k = 4 and 5
-1. An invariant that one tick keeps. Two lines on the coal of the 6x4 hold in all reached states, but one tick breaks them from
-   some made-up states. It has to follow the unloader's timer, last item and counters.
-2. No law here on the counters: which of two equally full takers goes first after a step.
-3. Then Steady and Frugal for the print, and runs_behind, keeps_behind.
-
-## Notes
-- Supply: the counting needs only that at least what is asked arrives. "Coal is refused only when the print is nearly full" also
-  needs an upper bound (tested: 11 coal, 30 sand a second), or belts could fill faster than the unloader works.
-- quick_runs_runs (claude/bend-timing) takes one request at a time, so it can't cover every request of a row. Not tried.
-- k = 7 (8x5) went to session calm. It keeps up in every run, but plain totals are not enough: explore/more/INVARIANT.md. Its four
-  unloaders are covered by the laws above.
+## Only tested, and missing (explore/more/INVARIANT.md)
+- Machine = compiled B.step for 88,000 ticks per print. 6x4 and 7x4 keep up in every run (7,748 and 6,371, and 26,854 at close
+  rates), most behind 1,212 and 1,602 smelter-ticks. With unloaders at 4 a second they fall behind for ever.
+- Missing: an invariant that one tick keeps, with the unloader's timer, last item and counters; then Steady. No file begun.
