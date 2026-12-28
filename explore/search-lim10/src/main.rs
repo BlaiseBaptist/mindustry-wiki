@@ -102,6 +102,79 @@ fn simulated(smelters: &[(i32, i32)], movers: &[(i32, i32)], words: &[&str], por
     p
 }
 
+/// Prints for sim2 that do what a relaxed solution asks for: every sorter setting that agrees with its flows, or a gate.
+/// Tries up to `most` of them, in random choices, and says how the best did.
+fn realize(g: &Geo, m: &Model, x: &[f64], most: usize, seed: u64) -> (f64, String, sim2::print::Print) {
+    use sim2::{Block as B, print::*, Place};
+    let k = g.smelters.len() as f64;
+    let some = |v: &Vec<usize>| v.iter().any(|&c| x[c] > 1.0);
+    let ty: Vec<Ty> = m.ty.iter().map(|v| v.iter().fold((Ty::Node, -1.0), |b, &(t, z)| if x[z] > b.1 { (t, x[z]) } else { b }).0).collect();
+    let mut rng = seed;
+    let mut next = |n: usize| { rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((rng >> 33) as usize) % n };
+    // item numbers of sim2 for coal, sand, silicon
+    let id = [sim2::COAL, sim2::SAND, sim2::SILICON];
+    let mut best: Option<(f64, String, Print)> = None;
+    for _ in 0..most {
+        let mut p = Print { want: 1.5 * k, name: format!("k{k} {}x{}", g.w, g.h), ..Print::default() };
+        for &(x, y) in &g.smelters { p.tiles.push(Place::new(B::Smelter, x, y, 0)); }
+        for (c, &(a, b)) in g.free.iter().enumerate() {
+            let mut t = Place::new(B::Node, a, b, 0);
+            match ty[c] {
+                Ty::Node => {
+                    let mut l: Vec<(i32, i32)> = vec![];
+                    for (d, &(u, v)) in m.ty.iter().zip(&g.free).filter(|(d, _)| d.iter().any(|z| matches!(z.0, Ty::Phase(_)) && x[z.1] > 0.5)).chain([]) { let _ = d; if g.laser(c, (u, v), 1) { l.push((u, v)); } }
+                    for (i, &s) in g.smelters.iter().enumerate() { if g.laser(c, s, 2) && !g.side[c].contains(&Side::Smelter(i)) { l.push(s); } }
+                    l.retain(|&(u, v)| (u - a).abs() + (v - b).abs() > 1);
+                    l.truncate(9);
+                    t.links = Some(l);
+                    p.nodes.push((a, b));
+                }
+                Ty::Belt(r) => { t.block = [B::Titanium, B::Armored, B::Titanium][next(3)]; t.rot = r as usize; }
+                Ty::Load(r) | Ty::Stack(r) => { t.block = B::Plastanium; t.rot = r as usize; }
+                Ty::Junction => t.block = B::Junction,
+                Ty::Router => t.block = B::Router,
+                Ty::Dist(q) => { if g.squares[q][0] != c { continue; } t.block = B::Distributor; }
+                Ty::PhaseEnd => t.block = B::Phase,
+                Ty::BridgeEnd => t.block = B::Bridge,
+                Ty::Phase(b) => { t.block = B::Phase; t.to = Some(g.free[b]); }
+                Ty::Bridge(b) => { t.block = B::Bridge; t.to = Some(g.free[b]); }
+                Ty::Unloader => {
+                    let v: Vec<usize> = (0..3).filter(|&i| some(&m.pull[i][c])).collect();
+                    t.block = B::Unloader;
+                    if v.len() == 1 { t.item = Some(id[v[0]]); }
+                }
+                Ty::Gate => {
+                    // straight, sideways per item
+                    let need: Vec<[bool; 2]> = (0..3).map(|i| [some(&m.gate[i][c][0]), some(&m.gate[i][c][1])]).collect();
+                    let mut v = vec![];
+                    for i in 0..4 { for inv in [false, true] {
+                        // item j goes straight if it is the sorter's item (inverted: if it isn't)
+                        let fits = (0..3).all(|j| { let straight = (i == j) != inv; !need[j][straight as usize] });
+                        if fits { v.push((if inv { B::InvertedSorter } else { B::Sorter }, (i < 3).then(|| id[i]))); }
+                    } }
+                    if v.is_empty() || next(6) == 0 { v = vec![(B::Overflow, None), (B::Underflow, None)]; }
+                    (t.block, t.item) = v[next(v.len())];
+                }
+            }
+            p.tiles.push(t);
+        }
+        for i in 0..2 {
+            let c = (0..g.free.len()).find(|&c| m.port[i][c].is_some_and(|z| x[z] > 0.5)).unwrap();
+            let sides: Vec<usize> = (0..4).filter(|&d| g.side[c][d] == Side::Out).collect();
+            p.inlets.push(Inlet { item: id[i], x: g.free[c].0, y: g.free[c].1, from: sides[next(sides.len())], rate: [1.5, 3.0][i] * k });
+        }
+        for c in 0..g.free.len() { for d in 0..4 { if some(&m.outs[c][d]) { p.outlets.push(Outlet { x: g.free[c].0, y: g.free[c].1, side: d }); } } }
+        for i in (1..p.tiles.len()).rev() { p.tiles.swap(i, next(i + 1)); }
+        let r = match p.measure(&sim2::Options::default(), 200) {
+            Ok(r) => r,
+            Err(e) => { if best.is_none() { best = Some((-9.0, format!("no print ({e})"), p)); } continue; }
+        };
+        let score = r.rate / (1.5 * k) - if r.status == "wrong item" || r.status == "leak" { 0.5 } else { 0.0 };
+        if best.as_ref().is_none_or(|b| score > b.0) { best = Some((score, format!("{} {:.3}", r.status, r.rate), p)); }
+    }
+    best.unwrap()
+}
+
 fn show(g: &Geo, m: &Model, x: &[f64]) -> String {
     let mut s = String::new();
     for (i, l) in g.draw().iter().enumerate() {
@@ -176,6 +249,7 @@ fn main() {
                 let r = s.run();
                 let mut q = work.lock().unwrap();
                 q.busy -= 1;
+                if std::env::var("STEPS").is_ok() { eprintln!("{} steps in {} solves, {} cut", s.s.steps, s.s.solves, s.s.cut); }
                 let left = std::mem::take(&mut s.open);
                 let job = q.jobs.get_mut(&i).unwrap();
                 job.nodes += s.nodes;
@@ -189,7 +263,12 @@ fn main() {
                 let mut line = None;
                 if nodes / 5000 > (nodes - s.nodes) / 5000 { eprintln!("  {i}: {nodes} nodes, {} parts open, {:.4} closed, {} stuck, {time:.0} s", job.open, job.closed, job.stuck); }
                 match &r {
-                    tree::End::Found(x) => { job.dead = true; q.sum[1] += 1; line = Some(format!("{i} found {nodes} nodes {time:.1} s\n{}", show(&g, &m, x))); }
+                    tree::End::Found(x) => { job.dead = true; q.sum[1] += 1; q.busy += 1; drop(q);
+                        let (_, how, p) = realize(&g, &m, x, 200, i as u64);
+                        if let Ok(d) = std::env::var("SAVE") { std::fs::write(format!("{d}/k{k}-{w}x{h}-{i}.json"), p.json()).unwrap(); }
+                        q = work.lock().unwrap();
+                        q.busy -= 1;
+                        line = Some(format!("{i} found {nodes} nodes {time:.1} s, in sim2 at best {how}\n{}", show(&g, &m, x))); }
                     tree::End::GaveUp => { job.dead = true; q.sum[2] += 1; line = Some(format!("{i} solver failed {nodes} nodes {time:.1} s")); }
                     _ if job.open == 0 => { q.sum[0] += 1; line = Some(format!("{i} refuted {nodes} nodes {time:.1} s")); }
                     _ if nodes > most => { job.dead = true; q.sum[2] += 1; line = Some(format!("{i} gave up {nodes} nodes {time:.1} s")); }
@@ -200,6 +279,41 @@ fn main() {
             }); });
             let s = work.into_inner().unwrap().sum;
             println!("k={k} of {all}, {w}x{h}: refuted {}, found {}, gave up {}, {:.0} s", s[0], s[1], s[2], start.elapsed().as_secs_f64());
+        }
+        // lim10 certify K W H [threads] [from] [to]: the tilings, their rows and the search trees, for check.py
+        Some("certify") => {
+            let (k, w, h) = (num(1, 0) as usize, num(2, 0) as i32, num(3, 0) as i32);
+            let t = tilings(w, h, k);
+            let (from, to) = (num(5, 0) as usize, (num(6, u64::MAX) as usize).min(t.len()));
+            let next = Mutex::new(from);
+            fn put(n: &tree::Node, out: &mut String) {
+                let list = |v: &Vec<usize>| v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",");
+                match n {
+                    tree::Node::Leaf(y) => *out += &format!("leaf {}\n", y.iter().map(|(r, m)| format!("{r}:{m}")).collect::<Vec<_>>().join(" ")),
+                    tree::Node::Split { all, off, kids } => {
+                        let rest = all.iter().copied().filter(|c| !off.contains(c)).collect();
+                        *out += &format!("split {} | {}\n", list(off), list(&rest));
+                        put(&kids[0], out);
+                        put(&kids[1], out);
+                    }
+                    tree::Node::Open => unreachable!(),
+                }
+            }
+            std::thread::scope(|sc| for _ in 0..num(4, 4) { sc.spawn(|| loop {
+                let i = { let mut n = next.lock().unwrap(); *n += 1; *n - 1 };
+                if i >= to { break; }
+                let g = Geo::new(w, h, &t[i]);
+                let m = build(&g, k, pure());
+                let mut s = tree::Search::new(&m, u64::MAX);
+                let tree::End::Refuted(tree) = s.run() else { eprintln!("tiling {i} isn't refuted"); continue };
+                let mut out = format!("tiling {}\ncolumns {}\n", g.smelters.iter().map(|p| format!("{},{}", p.0, p.1)).collect::<Vec<_>>().join(" "),
+                    m.lp.ub.iter().map(|u| u.to_string()).collect::<Vec<_>>().join(" "));
+                for r in &m.lp.rows { out += &format!("{} {} {}\n", if r.eq { "eq" } else { "le" }, r.rhs, r.terms.iter().map(|(c, a)| format!("{c}:{a}")).collect::<Vec<_>>().join(" ")); }
+                put(&tree, &mut out);
+                out += "end\n";
+                let mut o = std::io::stdout().lock();
+                o.write_all(out.as_bytes()).unwrap();
+            }); });
         }
         // lim10 static W H < list: the prints that explore/sat/small lists with LIST=1 (reachability alone, a program of
         // another author). Prints those that the rows here refuse.

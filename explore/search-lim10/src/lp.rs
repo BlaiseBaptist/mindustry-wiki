@@ -41,38 +41,47 @@ pub fn bound(lp: &Lp, ub: &[i64], y: &[(u32, i64)]) -> i128 {
     total + d.iter().zip(ub).filter(|(d, _)| **d > 0).map(|(d, u)| d * *u as i128).sum::<i128>()
 }
 
-pub struct Solver { h: *mut c_void, pub x: Vec<f64>, dual: Vec<f64>, pub solves: u64, pub stuck: u64 }
+pub struct Solver { h: *mut c_void, /// HiGHS works in whole items a second: factor for each column and row
+    col: Vec<f64>, row: Vec<f64>, pub x: Vec<f64>, dual: Vec<f64>, pub solves: u64, pub stuck: u64, pub steps: u64, pub cut: u64 }
 unsafe impl Send for Solver {}
 
 impl Solver {
     pub fn new(lp: &Lp) -> Solver {
         unsafe {
             let h = Highs_create();
-            Highs_setBoolOptionValue(h, c"output_flag".as_ptr(), 0);
+            Highs_setBoolOptionValue(h, c"output_flag".as_ptr(), std::env::var("LOG").is_ok_and(|l| l == "2") as HighsInt);
             Highs_setIntOptionValue(h, c"threads".as_ptr(), 1);
-            Highs_setStringOptionValue(h, c"presolve".as_ptr(), c"off".as_ptr());
+            Highs_setStringOptionValue(h, c"presolve".as_ptr(), if std::env::var("PRE").is_ok() { c"on" } else { c"off" }.as_ptr());
             Highs_setStringOptionValue(h, c"solver".as_ptr(), c"simplex".as_ptr());
+            if let Ok(o) = std::env::var("OPTS") { for kv in o.split(',') {
+                let (k, v) = kv.split_once('=').unwrap();
+                let (k, v) = (std::ffi::CString::new(k).unwrap(), v.parse::<f64>().unwrap());
+                if Highs_setIntOptionValue(h, k.as_ptr(), v as HighsInt) == -1 { assert!(Highs_setDoubleOptionValue(h, k.as_ptr(), v) != -1); }
+            } }
             let (n, m) = (lp.ub.len(), lp.rows.len());
             let mut cost = vec![0.0; n];
             cost[0] = -1.0;
-            let up: Vec<f64> = lp.ub.iter().map(|&u| u as f64).collect();
+            let on = std::env::var("SCALE").map_or(true, |s| s != "0");
+            let col: Vec<f64> = lp.ub.iter().map(|&u| if u > 100 && on { 1000.0 } else { 1.0 }).collect();
+            let row: Vec<f64> = lp.rows.iter().map(|r| if on && r.terms.iter().any(|t| lp.ub[t.0] > 100) { 1e-3 } else { 1.0 }).collect();
+            let up: Vec<f64> = lp.ub.iter().zip(&col).map(|(&u, c)| u as f64 / c).collect();
             let inf = Highs_getInfinity(h);
-            let lo: Vec<f64> = lp.rows.iter().map(|r| if r.eq { r.rhs as f64 } else { -inf }).collect();
-            let hi: Vec<f64> = lp.rows.iter().map(|r| r.rhs as f64).collect();
+            let lo: Vec<f64> = lp.rows.iter().zip(&row).map(|(r, f)| if r.eq { r.rhs as f64 * f } else { -inf }).collect();
+            let hi: Vec<f64> = lp.rows.iter().zip(&row).map(|(r, f)| r.rhs as f64 * f).collect();
             let (mut start, mut index, mut value) = (vec![], vec![], vec![]);
-            for r in &lp.rows {
+            for (r, f) in lp.rows.iter().zip(&row) {
                 start.push(index.len() as HighsInt);
-                for &(c, a) in &r.terms { index.push(c as HighsInt); value.push(a as f64); }
+                for &(c, a) in &r.terms { index.push(c as HighsInt); value.push(a as f64 * f * col[c]); }
             }
             let s = Highs_passLp(h, n as HighsInt, m as HighsInt, index.len() as HighsInt, 2, 1, 0.0, cost.as_ptr(), vec![0.0; n].as_ptr(), up.as_ptr(),
                 lo.as_ptr(), hi.as_ptr(), start.as_ptr(), index.as_ptr(), value.as_ptr());
             assert!(s != -1, "passLp");
-            Solver { h, x: vec![0.0; n], dual: vec![0.0; m], solves: 0, stuck: 0 }
+            Solver { h, col, row, x: vec![0.0; n], dual: vec![0.0; m], solves: 0, stuck: 0, steps: 0, cut: 0 }
         }
     }
     pub fn set(&mut self, cols: &[usize], ub: &[i64]) {
         let set: Vec<HighsInt> = cols.iter().map(|&c| c as HighsInt).collect();
-        let up: Vec<f64> = cols.iter().map(|&c| ub[c] as f64).collect();
+        let up: Vec<f64> = cols.iter().map(|&c| ub[c] as f64 / self.col[c]).collect();
         if !set.is_empty() { unsafe { Highs_changeColsBoundsBySet(self.h, set.len() as HighsInt, set.as_ptr(), vec![0.0; up.len()].as_ptr(), up.as_ptr()); } }
     }
     /// Solves with a cap on iterations and tells theta, or None. For choosing a split.
@@ -104,12 +113,21 @@ impl Solver {
                 Highs_setIntOptionValue(self.h, c"simplex_strategy".as_ptr(), strategy);
                 Highs_setIntOptionValue(self.h, c"simplex_scale_strategy".as_ptr(), scale);
                 Highs_run(self.h);
-                good = Highs_getModelStatus(self.h) == 7;
+                let mut it = 0;
+                Highs_getIntInfoValue(self.h, c"simplex_iteration_count".as_ptr(), &mut it);
+                self.steps += it as u64;
+                if std::env::var("LOG").is_ok() { eprintln!("steps {it} status {} objective {}", Highs_getModelStatus(self.h), Highs_getObjectiveValue(self.h)); }
+                let status = Highs_getModelStatus(self.h);
+                good = status == 7;
+                // stopped as soon as theta was known to stay below 1: the multipliers are good enough
+                if status == 11 { good = true; self.cut += 1; }
                 if good { break; }
                 self.stuck += 1;
                 Highs_clearSolver(self.h);
             }
             Highs_getSolution(self.h, self.x.as_mut_ptr(), std::ptr::null_mut(), std::ptr::null_mut(), self.dual.as_mut_ptr());
+            for (x, c) in self.x.iter_mut().zip(&self.col) { *x *= c; }
+            for (y, r) in self.dual.iter_mut().zip(&self.row) { *y *= r; }
             for (o, v) in [(c"simplex_iteration_limit", 3000), (c"simplex_strategy", 1), (c"simplex_scale_strategy", 2)] { Highs_setIntOptionValue(self.h, o.as_ptr(), v); }
         }
         let y = self.dual.iter().enumerate().filter(|v| v.1.is_finite() && v.1.abs() < 1e3).map(|(r, v)| (r as u32, (-v * ONE as f64).round() as i64)).filter(|v| v.1 != 0).collect();

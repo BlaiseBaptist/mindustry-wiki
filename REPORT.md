@@ -1,15 +1,19 @@
 INTERIM - branch claude/bend-search-lim10 (work in explore/search-lim10/): limits for k = 10
 
 # Result so far
-**No print for k = 10 fits in 42, 44, 46 or 48 tiles** (21x2, 7x6, 22x2, 11x4, 23x2, 24x2, 12x4, 8x6), under the rules as of R1 to R4.
-Boxes of 43, 45, 47, 49 and 51 tiles can't hold ten smelters. In 50 tiles (10x5, 25x2) 2 of 1582 tilings are still open;
-in 13x4 = 52 about 1 in 100 of those tried. No relaxed solution was found in any box so far. Best print: 10x6 = 60.
+| area | boxes | any print | with "one item per store" (an assumption, below) |
+| --- | --- | --- | --- |
+| 42 to 48 | 21x2, 7x6, 22x2, 11x4, 23x2, 24x2, 12x4, 8x6 | EXCLUDED | excluded |
+| 50 | 25x2, 10x5 | EXCLUDED | excluded |
+| 52 | 26x2, 13x4 | relaxed solutions exist in a few tilings of 13x4 | EXCLUDED, all tilings |
+| 54, 55 | 27x2, 9x6, 11x5 | - | running |
+Boxes of 43, 45, 47, 49, 51 and 53 tiles can't hold ten smelters. So k = 10 needs at least 52 tiles, 54 with the assumption. Best print: 60.
 
 # Method
-A relaxation over average item flows with real capacities, refuted tiling by tiling by branch and bound; each leaf is
-bounded again in exact integers. explore/search-lim10/README.md has every row with its reason in the v160.9 source.
+A relaxation over average item flows with real capacities (every row with its reason in explore/search-lim10/README.md), refuted tiling by
+tiling; `lim10 certify ... | check.py` writes and checks certificates for up to 50 tiles, and for 26x2 with the assumption.
 
-# Kinds of claim
-- Proved (Bend): nothing.
-- Exhaustively computed: the exclusions above, given the rows in the README.
-- Tested: 44 prints from this and other branches satisfy the relaxation.
+# The three false assumptions F1 to F3 of port_search.py
+None is made here: unloaders empty plastanium that isn't loading (F1); an inlet up to 11/s may be any block that takes
+items, also a bridge end (F2); above 11/s it may be a phase conveyor with or without a link (F3). Nothing had to be redone.
+R2 and R3 (ports may coincide) came after the first runs; everything was redone with them.

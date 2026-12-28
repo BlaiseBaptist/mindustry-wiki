@@ -40,6 +40,12 @@ pub struct Model {
     pub port: [Vec<Option<usize>>; 2],
     /// exactly one node, more than one
     pub count: [usize; 2],
+    /// what an item does at a gate: [item][cell][straight, sideways] flows
+    pub gate: Vec<Vec<[Vec<usize>; 2]>>,
+    /// what an unloader takes: [item][cell]
+    pub pull: Vec<Vec<Vec<usize>>>,
+    /// silicon out of the box: [cell][side]
+    pub outs: Vec<[Vec<usize>; 4]>,
     /// other sets of columns of which at most one is 1
     pub extra: Vec<Vec<usize>>,
 }
@@ -446,6 +452,14 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
             lp.le(vec![(at(c, d), 1), (at(b, back(d)), 1), (theta, 1)], 2);
         } }
     }
-    Model { lp, ty, port, count, extra }
+    let gate = (0..3).map(|i| (0..n).map(|c| {
+        let of = |t: &[usize]| (0..4).flat_map(|d| (0..2).flat_map(move |m| t.iter().map(move |&t| (d, m, t)))).filter_map(|(d, m, t)| ga[i][c][d][m][t]).collect();
+        [of(&[0]), of(&[1, 2])]
+    }).collect()).collect();
+    let pull = (0..3).map(|i| (0..n).map(|c| pu[i][c].iter().flatten().copied().collect()).collect()).collect();
+    let outs = (0..n).map(|c| std::array::from_fn(|d| if g.side[c][d] != Out { vec![] } else {
+        [so[SIL][c][d], ju[SIL][c][d]].into_iter().flatten().chain(gout(SIL, c, d, 0).into_iter().chain(gout(SIL, c, d, 1)).map(|x| x.0)).collect()
+    })).collect();
+    Model { lp, ty, port, count, extra, gate, pull, outs }
 }
 

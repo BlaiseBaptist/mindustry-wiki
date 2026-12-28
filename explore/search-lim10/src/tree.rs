@@ -124,7 +124,9 @@ impl<'a> Search<'a> {
             if !good { return End::GaveUp; }
             return End::Found(self.s.x.clone()) };
         let mut kids = vec![];
+        let basis = self.s.basis();
         for b in 0..2 {
+            if b == 1 { self.s.restore(&basis); }
             let zero: Vec<usize> = if b == 0 { off.clone() } else { all.iter().copied().filter(|c| !off.contains(c)).collect() };
             for &c in &zero { self.ub[c] = 0; }
             self.s.set(&zero, &self.ub);
