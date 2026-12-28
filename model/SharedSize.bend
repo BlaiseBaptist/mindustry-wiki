@@ -204,10 +204,10 @@ def boxes(bs: +List<Cell>, +areas: +List<Nat>, +k: Nat, +flow: Bool, +spare: +Li
       (Bool.not(B.has_nat(areas, Nat.mul(w, h))) || scan(cells(A.pred(w), A.pred(h)), k, flow, w, h, spare, Nil{})) &&
         boxes(r, areas, k, flow, spare)
 
-# In the boxes of these areas (up to 13 x 13) k smelters, a node and two ports
+# In the boxes of these areas (up to top x top) k smelters, a node and two ports
 # only fit as in the spare drawings.
-def Clean(+k: Nat, +flow: Bool, +areas: +List<Nat>, +spare: +List<Drawing>) -> Data:
-  Yes(boxes(cells(13n, 13n), areas, k, flow, spare))
+def Clean(+top: Nat, +k: Nat, +flow: Bool, +areas: +List<Nat>, +spare: +List<Drawing>) -> Data:
+  Yes(boxes(cells(top, top), areas, k, flow, spare))
 
 # ---- From the tiles to a drawing ----
 
@@ -1822,3 +1822,707 @@ def rims_two(+tiles: +List<B.Tile>, +v: Cell, +x: Nat, +y: Nat, +u: Nat, +z: Nat
     Pl.not_i(same(Cell{1n+d, 1n+e}, Cell{1n+f, 1n+c}), +s => Pl.not_yes(at_place(x, y, u, z), n, Pl.and_i(Nat.is_eq(x, u), Nat.is_eq(y, z),
       same_place(PF.lo(Pl.X{}, B.bounds(tiles)), x, u, d, f, p, i, PF.same_nat(d, f, Pl.and_l(Nat.is_eq(d, f), Nat.is_eq(e, c), s))),
       same_place(PF.lo(Pl.Y{}, B.bounds(tiles)), y, z, e, c, q, j, PF.same_nat(e, c, Pl.and_r(Nat.is_eq(d, f), Nat.is_eq(e, c), s)))))), g, k)
+
+# ---- The smelters of a design fit its cells ----
+
+def seat_has(cs: +List<Cell>, +t: B.Tile, +p: Nat, +q: Nat, +c: Cell, y: Yes(has(cs, c)), +k: Yes(corner(t, p, q, c))) -> Yes(seated(cs, t, p, q)):
+  match cs:
+    case Nil{}:
+      y
+    case Con{+b, +r}:
+      either(same(b, c), has(r, c), Yes(seated(b <> r, t, p, q)), y,
+        e => PF.or_l(corner(t, p, q, b), seated(r, t, p, q), (%Equal.sym(Cell, b, c, same_eq(b, c, e)) : {corner(t, p, q, _) == True{} : Bool} k)),
+        e => PF.or_r(corner(t, p, q, b), seated(r, t, p, q), seat_has(r, t, p, q, c, e, k)))
+
+def low_le(+d: Nat, w: Nat, y: Yes(Nat.is_le(2n+d, w))) -> Yes(Nat.is_le(1n+d, A.pred(w))):
+  match w:
+    case 0n:
+      y
+    case 1n+n:
+      y
+
+def smelt_seat(+b: B.Bounds, +x: Nat, +y: Nat, +r: Game.Rot, +i: Maybe<&2, M.Item>, +o: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +c: B.Block, +s: Yes(PF.smelts(c)),
+    +lx: Yes(Nat.is_le(PF.lo(Pl.X{}, b), PF.hi(Pl.X{}, b))), +ly: Yes(Nat.is_le(PF.lo(Pl.Y{}, b), PF.hi(Pl.Y{}, b))),
+    +rx: Yes(Nat.is_lt(1n+x, PF.hi(Pl.X{}, b))), +ry: Yes(Nat.is_lt(1n+y, PF.hi(Pl.Y{}, b))), +d: Nat, +e: Nat,
+    +p: {Nat.add(PF.lo(Pl.X{}, b), 1n+d) == 1n+x : Nat}, +q: {Nat.add(PF.lo(Pl.Y{}, b), 1n+e) == 1n+y : Nat}) ->
+    Yes(seated(cells(A.pred(PF.wide_side(Pl.X{}, b)), A.pred(PF.wide_side(Pl.Y{}, b))), B.Tile{c, 4n+x, 4n+y, r, i, o, ls}, 3n+PF.lo(Pl.X{}, b), 3n+PF.lo(Pl.Y{}, b))):
+  +l = {PF.lo(Pl.X{}, b) : Nat}
+  +m = {PF.lo(Pl.Y{}, b) : Nat}
+  +w = {A.pred(PF.wide_side(Pl.X{}, b)) : Nat}
+  +h = {A.pred(PF.wide_side(Pl.Y{}, b)) : Nat}
+  seat_has(cells(w, h), B.Tile{c, 4n+x, 4n+y, r, i, o, ls}, 3n+l, 3n+m, Cell{1n+d, 1n+e},
+    in_cells(w, h, 1n+d, 1n+e, {==}, low_le(d, PF.wide_side(Pl.X{}, b), col_low(l, PF.hi(Pl.X{}, b), x, d, p, lx, rx)),
+      {==}, low_le(e, PF.wide_side(Pl.Y{}, b), col_low(m, PF.hi(Pl.Y{}, b), y, e, q, ly, ry))),
+    Pl.and_i(PF.smelts(c), Nat.is_eq(1n+x, Nat.add(l, 1n+d)) && Nat.is_eq(1n+y, Nat.add(m, 1n+e)), s,
+      Pl.and_i(Nat.is_eq(1n+x, Nat.add(l, 1n+d)), Nat.is_eq(1n+y, Nat.add(m, 1n+e)),
+        A.is_eq_of_eq(1n+x, Nat.add(l, 1n+d), Equal.sym(Nat, Nat.add(l, 1n+d), 1n+x, p)), A.is_eq_of_eq(1n+y, Nat.add(m, 1n+e), Equal.sym(Nat, Nat.add(m, 1n+e), 1n+y, q)))))
+
+def smelt_cols(+b: B.Bounds, +x: Nat, +y: Nat, +r: Game.Rot, +i: Maybe<&2, M.Item>, +o: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +c: B.Block, +s: Yes(PF.smelts(c)),
+    +lx: Yes(Nat.is_le(PF.lo(Pl.X{}, b), PF.hi(Pl.X{}, b))), +ly: Yes(Nat.is_le(PF.lo(Pl.Y{}, b), PF.hi(Pl.Y{}, b))),
+    +rx: Yes(Nat.is_lt(1n+x, PF.hi(Pl.X{}, b))), +ry: Yes(Nat.is_lt(1n+y, PF.hi(Pl.Y{}, b))), c1: At(PF.lo(Pl.X{}, b), x), c2: At(PF.lo(Pl.Y{}, b), y)) ->
+    Yes(seated(cells(A.pred(PF.wide_side(Pl.X{}, b)), A.pred(PF.wide_side(Pl.Y{}, b))), B.Tile{c, 4n+x, 4n+y, r, i, o, ls}, 3n+PF.lo(Pl.X{}, b), 3n+PF.lo(Pl.Y{}, b))):
+  (+d, p) = c1
+  (+e, q) = c2
+  smelt_seat(b, x, y, r, i, o, ls, c, s, lx, ly, rx, ry, d, e, p, q)
+
+def Inside(-b: B.Bounds, -x: Nat, -y: Nat) -> Type:
+  (Yes(Nat.is_le(PF.lo(Pl.X{}, b), x)) & Yes(Nat.is_lt(x, PF.hi(Pl.X{}, b)))) & (Yes(Nat.is_le(PF.lo(Pl.Y{}, b), y)) & Yes(Nat.is_lt(y, PF.hi(Pl.Y{}, b))))
+
+def smelt_in(+b: B.Bounds, +x: Nat, +y: Nat, +r: Game.Rot, +i: Maybe<&2, M.Item>, +o: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +c: B.Block, +s: Yes(PF.smelts(c)),
+    m: Inside(b, x, y), n: Inside(b, 1n+x, 1n+y)) ->
+    Yes(seated(cells(A.pred(PF.wide_side(Pl.X{}, b)), A.pred(PF.wide_side(Pl.Y{}, b))), B.Tile{c, 4n+x, 4n+y, r, i, o, ls}, 3n+PF.lo(Pl.X{}, b), 3n+PF.lo(Pl.Y{}, b))):
+  (m1, m2) = m
+  (+x1, x2) = m1
+  (+y1, y2) = m2
+  (n1, n2) = n
+  (x3, x4) = n1
+  (y3, y4) = n2
+  smelt_cols(b, x, y, r, i, o, ls, c, s, lt_ends(PF.lo(Pl.X{}, b), x, PF.hi(Pl.X{}, b), x1, x2), lt_ends(PF.lo(Pl.Y{}, b), y, PF.hi(Pl.Y{}, b), y1, y2), x4, y4,
+    at_col(PF.lo(Pl.X{}, b), x, x1), at_col(PF.lo(Pl.Y{}, b), y, y1))
+
+def at_corner(+b: B.Bounds, +x: Nat, +y: Nat, +e: Nat) -> Bool:
+  in_bounds(b, Nat.add(x, e), Nat.add(y, e))
+
+def when(a: Bool, -b: Bool, f: Yes(a) -> Yes(b)) -> Yes(Bool.not(a) || b):
+  match a:
+    case True{}:
+      f({==})
+    case False{}:
+      {==}
+
+def smelt_top(+b: B.Bounds, +c: B.Block, +x: Nat, +y: Nat, s: Yes(PF.smelts(c)), h: Yes(in_bounds(b, Nat.add(x, A.pred(B.size(c))), Nat.add(y, A.pred(B.size(c)))))) -> Yes(in_bounds(b, 1n+x, 1n+y)):
+  %PF.add_one(x) : {in_bounds(b, _, 1n+y) == True{} : Bool}
+  %PF.add_one(y) : {in_bounds(b, Nat.add(x, 1n), _) == True{} : Bool}
+  PF.to(in_bounds(b, Nat.add(x, A.pred(B.size(c))), Nat.add(y, A.pred(B.size(c)))), in_bounds(b, Nat.add(x, 1n), Nat.add(y, 1n)),
+    Equal.cong(Nat, Bool, z => at_corner(b, x, y, A.pred(z)), B.size(c), 2n, smelt_size(c, s)), h)
+
+def fits_all(ts: +List<B.Tile>, +b: B.Bounds, +m: Yes(boxed(ts, b))) ->
+    Yes(fits(B.shift(ts), cells(A.pred(PF.wide_side(Pl.X{}, b)), A.pred(PF.wide_side(Pl.Y{}, b))), 3n+PF.lo(Pl.X{}, b), 3n+PF.lo(Pl.Y{}, b))):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+c, +x, +y, +r, +i, +o, +ls}, +rest}:
+      +cs = {cells(A.pred(PF.wide_side(Pl.X{}, b)), A.pred(PF.wide_side(Pl.Y{}, b))) : +List<Cell>}
+      +p = {3n+PF.lo(Pl.X{}, b) : Nat}
+      +q = {3n+PF.lo(Pl.Y{}, b) : Nat}
+      +e = {A.pred(B.size(c)) : Nat}
+      +k1 = {in_bounds(b, x, y) : Bool}
+      +k2 = {in_bounds(b, Nat.add(x, e), Nat.add(y, e)) : Bool}
+      +g = {Pl.and_l(k1 && k2, boxed(rest, b), m) : Yes(k1 && k2)}
+      +st = {B.Tile{c, 4n+x, 4n+y, r, i, B.shift_to(o), B.shift_links(ls)} : B.Tile}
+      Pl.and_i(Bool.not(PF.smelts(c)) || seated(cs, st, p, q), fits(B.shift(rest), cs, p, q),
+        when(PF.smelts(c), seated(cs, st, p, q), +s => smelt_in(b, x, y, r, i, B.shift_to(o), B.shift_links(ls), c, s, in_parts(b, x, y, Pl.and_l(k1, k2, g)),
+          in_parts(b, 1n+x, 1n+y, smelt_top(b, c, x, y, s, Pl.and_r(k1, k2, g))))),
+        fits_all(rest, b, Pl.and_r(k1 && k2, boxed(rest, b), m)))
+
+def count_shift(ts: +List<B.Tile>) -> {PF.smelter_count(B.shift(ts)) == PF.smelter_count(ts) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+b, x, y, r, i, o, ls}, +rest}:
+      Equal.cong(Nat, Nat, z => Nat.add(PF.bit(PF.smelts(b)), z), PF.smelter_count(B.shift(rest)), PF.smelter_count(rest), count_shift(rest))
+
+# ---- Power ----
+
+def ovens_count(ts: +List<B.Tile>) -> {PF.ovens4(ts) == Nat.mul(4n, PF.smelter_count(ts)) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %Equal.sym(Nat, Nat.mul(4n, Nat.add(PF.bit(PF.sm(t)), PF.smelter_count(r))), Nat.add(Nat.mul(4n, PF.bit(PF.sm(t))), Nat.mul(4n, PF.smelter_count(r))),
+        A.mul_add(4n, PF.bit(PF.sm(t)), PF.smelter_count(r))) : {Nat.add(Nat.mul(4n, PF.bit(PF.sm(t))), PF.ovens4(r)) == _ : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(4n, PF.bit(PF.sm(t))), z), PF.ovens4(r), Nat.mul(4n, PF.smelter_count(r)), ovens_count(r))
+
+def more4(+s: Nat, +p: Nat, y: Yes(Nat.is_le(1n+s, p))) -> Yes(Nat.is_le(1n+Nat.mul(4n, s), Nat.mul(4n, p))):
+  A.le_trans(1n+Nat.mul(4n, s), Nat.mul(4n, 1n+s), Nat.mul(4n, p),
+    (%Equal.sym(Nat, Nat.mul(4n, 1n+s), Nat.add(4n, Nat.mul(4n, s)), A.mul_succ(4n, s)) : {Nat.is_le(1n+Nat.mul(4n, s), _) == True{} : Bool} A.le_add_l(3n, Nat.mul(4n, s))),
+    A.mul_le_mul_l(4n, 1n+s, p, y))
+
+def quarter(+p: Nat, +s: Nat, +y: Yes(Nat.is_le(Nat.mul(4n, p), Nat.mul(4n, s))), d: Yes(Nat.is_le(p, s)) | Yes(Nat.is_lt(s, p))) -> Yes(Nat.is_le(p, s)):
+  match d:
+    case Inl{z}:
+      z
+    case Inr{+z}:
+      Empty.absurd(Yes(Nat.is_le(p, s)), A.false_true(Equal.trans(Bool, False{}, Nat.is_le(1n+Nat.mul(4n, s), Nat.mul(4n, s)), True{},
+        Equal.sym(Bool, Nat.is_le(1n+Nat.mul(4n, s), Nat.mul(4n, s)), False{}, PF.no_self(Nat.mul(4n, s))),
+        A.le_trans(1n+Nat.mul(4n, s), Nat.mul(4n, p), Nat.mul(4n, s), more4(s, p, A.succ_le_of_lt(s, p, z)), y))))
+
+# Every powered smelter is one of the print's.
+def powered_count(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>) ->
+    Yes(Nat.is_le(PF.powered(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), PF.smelter_count(tiles))):
+  +p = {PF.powered(B.Design{B.Layout{w, h, tiles}, ins, os, grid}) : Nat}
+  +l = {PF.lit_up(tiles, ins, os, grid) : Nat}
+  +ts = {B.shift(tiles) : +List<B.Tile>}
+  +us = {PF.outer(ins, os, ts) : +List<B.Tile>}
+  +s = {PF.smelter_count(tiles) : Nat}
+  +on = {PF.current(PF.plus(ts, us), B.grid_nodes(grid, ts), B.grid_of(B.leads(ins, ts, B.tlen(ts)))) : +List<Bool>}
+  quarter(p, s,
+    (%ovens_count(tiles) : {Nat.is_le(Nat.mul(4n, p), _) == True{} : Bool}
+     %PF.ovens_shift(tiles) : {Nat.is_le(Nat.mul(4n, p), _) == True{} : Bool}
+     A.le_trans(Nat.mul(4n, p), Nat.mul(4n, l), PF.ovens4(ts), A.mul_le_mul_l(4n, p, l, PF.powered_lit(w, h, tiles, ins, os, grid)),
+       PF.lights4(ts, us, 0n, on, PF.outer_light(ins, os, ts)))), A.le_or_gt(p, s))
+
+# Where a smelter has power the print has a node.
+def node_some(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +a: Yes(B.apart(PF.ground(tiles, ins, os))),
+    +m: Yes(Nat.is_lt(0n, PF.powered(B.Design{B.Layout{w, h, tiles}, ins, os, grid})))) -> Yes(Nat.is_le(1n, PF.nodes(tiles))):
+  +ts = {B.shift(tiles) : +List<B.Tile>}
+  +us = {PF.outer(ins, os, ts) : +List<B.Tile>}
+  +ns = {B.grid_nodes(grid, ts) : +List<Nat>}
+  +own = {B.grid_of(B.leads(ins, ts, B.tlen(ts))) : +List<Nat>}
+  +p = {PF.powered(B.Design{B.Layout{w, h, tiles}, ins, os, grid}) : Nat}
+  +l = {PF.lit_up(tiles, ins, os, grid) : Nat}
+  +dark = {PF.outer_light(ins, os, ts) : Yes(PF.light(us))}
+  %PF.nodes_shift(tiles) : {Nat.is_le(1n, _) == True{} : Bool}
+  %PF.nodes_plus(ts, us, dark) : {Nat.is_le(1n, _) == True{} : Bool}
+  PF.poles_up(0n, l, PF.nodes(PF.plus(ts, us)), A.zero_le(l), PF.reach_most(PF.plus(ts, us), ns, own, a, PF.grid_nodes_ok(grid, ts, us),
+    PF.own_light(ins, ts, B.tlen(ts), us, dark, A.le_refl(B.tlen(ts))), PF.one_le(l, A.lt_le_trans(0n, p, l, m, PF.powered_lit(w, h, tiles, ins, os, grid)))))
+
+def Node(-ts: +List<B.Tile>) -> Type:
+  &x: Nat -> (&y: Nat -> Yes(on_k(ts, True{}, x, y)))
+
+def node_more(+t: B.Tile, +r: +List<B.Tile>, s: Node(r)) -> Node(t <> r):
+  (+x, s1) = s
+  (+y, k) = s1
+  (x, (y, PF.or_r(PF.nd(t) && B.covers(t, x, y), on_k(r, True{}, x, y), k)))
+
+def node_go(b: Bool, +c: B.Block, +x: Nat, +y: Nat, +r: Game.Rot, +i: Maybe<&2, M.Item>, +o: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +rest: +List<B.Tile>, e: {B.is_node(c) == b : Bool},
+    n: Yes(Nat.is_le(1n, Nat.add(PF.bit(b), PF.nodes(rest)))), f: Yes(Nat.is_le(1n, PF.nodes(rest))) -> Node(rest)) -> Node(B.Tile{c, x, y, r, i, o, ls} <> rest):
+  match b:
+    case True{}:
+      (x, (y, PF.or_l(B.is_node(c) && (M.inside(x, x, B.size(c)) && M.inside(y, y, B.size(c))), on_k(rest, True{}, x, y),
+        Pl.and_i(B.is_node(c), M.inside(x, x, B.size(c)) && M.inside(y, y, B.size(c)), e, Pl.and_i(M.inside(x, x, B.size(c)), M.inside(y, y, B.size(c)),
+          Pl.and_l(M.inside(x, x, B.size(c)), M.inside(Nat.add(x, A.pred(B.size(c))), x, B.size(c)), last_in(c, x)),
+          Pl.and_l(M.inside(y, y, B.size(c)), M.inside(Nat.add(y, A.pred(B.size(c))), y, B.size(c)), last_in(c, y)))))))
+    case False{}:
+      node_more(B.Tile{c, x, y, r, i, o, ls}, rest, f(n))
+
+def node_find(ts: +List<B.Tile>, n: Yes(Nat.is_le(1n, PF.nodes(ts)))) -> Node(ts):
+  match ts:
+    case Nil{}:
+      Empty.absurd(Node(Nil{}), A.false_true(n))
+    case Con{B.Tile{+c, +x, +y, +r, +i, +o, +ls}, +rest}:
+      node_go(B.is_node(c), c, x, y, r, i, o, ls, rest, {==}, n, z => node_find(rest, z))
+
+# ---- What B.legal gives ----
+
+def Facts(-tiles: +List<B.Tile>, -ins: +List<P.Inlet>, -os: +List<P.Outlet>) -> Type:
+  Yes(Nat.is_lt(0n, B.smelters(tiles))) & (Yes(B.some_outlet(os)) & (Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))) & (Yes(B.outlets_ok(os, tiles, B.bounds(tiles))) &
+    (Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Coal{}))) & Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Sand{})))))))
+
+def parts(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +e: Bool, +f: Bool, +g: Bool, +h: Bool, +i: Bool, +j: Bool,
+    +y: Yes(a && (b && (c && (d && (e && (f && (g && (h && (i && j)))))))))) -> Yes(b) & (Yes(c) & (Yes(d) & (Yes(e) & (Yes(h) & Yes(i))))):
+  +y1 = {Pl.and_r(a, b && (c && (d && (e && (f && (g && (h && (i && j))))))), y) : Yes(b && (c && (d && (e && (f && (g && (h && (i && j))))))))}
+  +y2 = {Pl.and_r(b, c && (d && (e && (f && (g && (h && (i && j)))))), y1) : Yes(c && (d && (e && (f && (g && (h && (i && j)))))))}
+  +y3 = {Pl.and_r(c, d && (e && (f && (g && (h && (i && j))))), y2) : Yes(d && (e && (f && (g && (h && (i && j))))))}
+  +y4 = {Pl.and_r(d, e && (f && (g && (h && (i && j)))), y3) : Yes(e && (f && (g && (h && (i && j)))))}
+  +y5 = {Pl.and_r(e, f && (g && (h && (i && j))), y4) : Yes(f && (g && (h && (i && j))))}
+  +y6 = {Pl.and_r(f, g && (h && (i && j)), y5) : Yes(g && (h && (i && j)))}
+  +y7 = {Pl.and_r(g, h && (i && j), y6) : Yes(h && (i && j))}
+  (Pl.and_l(b, c && (d && (e && (f && (g && (h && (i && j)))))), y1), (Pl.and_l(c, d && (e && (f && (g && (h && (i && j))))), y2),
+    (Pl.and_l(d, e && (f && (g && (h && (i && j)))), y3), (Pl.and_l(e, f && (g && (h && (i && j))), y4), (Pl.and_l(h, i && j, y7), Pl.and_l(i, j, Pl.and_r(h, i && j, y7)))))))
+
+def some_ports(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, -coal: Rate.Rate, -sand: Rate.Rate,
+    f: Yes(Nat.is_lt(0n, B.smelters(tiles))) & (Yes(B.some_outlet(os)) & (Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))) & (Yes(B.outlets_ok(os, tiles, B.bounds(tiles))) &
+      (Yes(B.minimal(B.inlets_of(ins, M.Coal{}), coal)) & Yes(B.minimal(B.inlets_of(ins, M.Sand{}), sand))))))) -> Facts(tiles, ins, os):
+  (a, f1) = f
+  (b, f2) = f1
+  (c, f3) = f2
+  (d, f4) = f3
+  (e, g) = f4
+  (a, (b, (c, (d, (PF.minimal_some(B.inlets_of(ins, M.Coal{}), coal, e), PF.minimal_some(B.inlets_of(ins, M.Sand{}), sand, g))))))
+
+def facts(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, q: Rate.Request,
+    +y: Yes(B.ports_ok(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q))) -> Facts(tiles, ins, os):
+  match q:
+    case Rate.Request{wanted, +coal, +sand}:
+      some_ports(tiles, ins, os, coal, sand, parts(B.box_ok(B.bounds(tiles)), Nat.is_lt(0n, B.smelters(tiles)), B.some_outlet(os), B.inlets_ok(ins, tiles, B.bounds(tiles)), B.outlets_ok(os, tiles, B.bounds(tiles)),
+        Rate.is_le(P.total(ins, M.Coal{}), coal), Rate.is_le(P.total(ins, M.Sand{}), sand), B.minimal(B.inlets_of(ins, M.Coal{}), coal), B.minimal(B.inlets_of(ins, M.Sand{}), sand),
+        B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)), y))
+
+# ---- Two ports on two tiles ----
+
+def eq_self(+x: Nat, +y: Nat) -> Yes(at_place(x, y, x, y)):
+  Pl.and_i(Nat.is_eq(x, x), Nat.is_eq(y, y), A.is_eq_refl(x), A.is_eq_refl(y))
+
+def hits(p: P.Inlet, +item: M.Item, +x: Nat, +y: Nat) -> Bool:
+  match p:
+    case P.Inlet{u, v, d, i, q}:
+      M.same_item(i, item) && at_place(u, v, x, y)
+
+def item_has(ins: +List<P.Inlet>, +item: M.Item, +x: Nat, +y: Nat, +p: P.Inlet, m: PF.HasIn(p, ins), +h: Yes(hits(p, item, x, y))) -> Yes(Nat.is_le(1n, item_at(ins, item, x, y))):
+  match ins:
+    case Nil{}:
+      Empty.absurd(Yes(False{}), m)
+    case Con{P.Inlet{+u, +v, +d, +i, +q}, +r}:
+      match m:
+        case Inl{e}:
+          +b = {M.same_item(i, item) && at_place(u, v, x, y) : Bool}
+          PF.le_sum(PF.bit(b), item_at(r, item, x, y), 1n, Inl{PF.bit_i(b,
+            PF.to(hits(p, item, x, y), b, Equal.cong(P.Inlet, Bool, z => hits(z, item, x, y), p, P.Inlet{u, v, d, i, q}, e), h))})
+        case Inr{n}:
+          +b = {M.same_item(i, item) && at_place(u, v, x, y) : Bool}
+          PF.le_sum(PF.bit(b), item_at(r, item, x, y), 1n, Inr{item_has(r, item, x, y, p, n, h)})
+
+def move_place(+x: Nat, +y: Nat, +u: Nat, +v: Nat, +e: Yes(at_place(x, y, u, v))) -> Yes(at_place(u, v, x, y)):
+  Pl.and_i(Nat.is_eq(u, x), Nat.is_eq(v, y), A.is_eq_of_eq(u, x, Equal.sym(Nat, x, u, PF.same_nat(x, u, Pl.and_l(Nat.is_eq(x, u), Nat.is_eq(y, v), e)))),
+    A.is_eq_of_eq(v, y, Equal.sym(Nat, y, v, PF.same_nat(y, v, Pl.and_r(Nat.is_eq(x, u), Nat.is_eq(y, v), e)))))
+
+# Coal in, sand in and silicon out are not all on one tile, so two tiles hold ports.
+def rims_pick(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +more: +List<P.Outlet>, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +x3: Nat, +y3: Nat, +d3: Game.Rot, +v: Cell,
+    r1: Rim(tiles, v, x1, y1), r2: Rim(tiles, v, x2, y2), r3: Rim(tiles, v, x3, y3), no: Yes(triple(ins, P.Outlet{x3, y3, d3} <> more, x1, y1)) -> Empty,
+    c: Yes(Nat.is_le(1n, item_at(ins, M.Coal{}, x1, y1))), s: Yes(at_place(x2, y2, x1, y1)) -> Yes(Nat.is_le(1n, item_at(ins, M.Sand{}, x1, y1))),
+    a: Yes(at_place(x1, y1, x2, y2)) | Yes(Bool.not(at_place(x1, y1, x2, y2))), b: Yes(at_place(x1, y1, x3, y3)) | Yes(Bool.not(at_place(x1, y1, x3, y3)))) ->
+    Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))):
+  match a b:
+    case Inr{n} _:
+      rims_two(tiles, v, x1, y1, x2, y2, n, r1, r2)
+    case Inl{e} Inr{n}:
+      rims_two(tiles, v, x1, y1, x3, y3, n, r1, r3)
+    case Inl{+e} Inl{+f}:
+      +os = {P.Outlet{x3, y3, d3} <> more : +List<P.Outlet>}
+      Empty.absurd(Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))),
+        no(Pl.and_i(Nat.is_le(1n, item_at(ins, M.Coal{}, x1, y1)), Nat.is_le(1n, item_at(ins, M.Sand{}, x1, y1)) && Nat.is_le(1n, outs_at(os, x1, y1)), c,
+          Pl.and_i(Nat.is_le(1n, item_at(ins, M.Sand{}, x1, y1)), Nat.is_le(1n, outs_at(os, x1, y1)), s(move_place(x1, y1, x2, y2, e)),
+            PF.le_sum(PF.bit(at_place(x3, y3, x1, y1)), outs_at(more, x1, y1), 1n, Inl{PF.bit_i(at_place(x3, y3, x1, y1), move_place(x1, y1, x3, y3, f))})))))
+
+def rims_mid(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +more: +List<P.Outlet>, p1: P.Inlet, p2: P.Inlet, +x3: Nat, +y3: Nat, +d3: Game.Rot, +v: Cell,
+    +a: Yes(B.apart(PF.ground(tiles, ins, P.Outlet{x3, y3, d3} <> more))), +n: Yes(node_in(tiles, v)),
+    +w: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +h: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +ov: Yes(B.outlets_ok(P.Outlet{x3, y3, d3} <> more, tiles, B.bounds(tiles))),
+    +c1: Yes(M.same_item(PF.item_in(p1), M.Coal{})), +c2: Yes(M.same_item(PF.item_in(p2), M.Sand{})), m1: PF.HasIn(p1, ins) & PF.HasIn(p1, ins), m2: PF.HasIn(p2, ins) & PF.HasIn(p2, ins)) ->
+    Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))):
+  match p1 p2:
+    case P.Inlet{+x1, +y1, +e1, +i1, +q1} P.Inlet{+x2, +y2, +e2, +i2, +q2}:
+      (g1, h1) = m1
+      (g2, h2) = m2
+      +b = {B.bounds(tiles) : B.Bounds}
+      +os = {P.Outlet{x3, y3, d3} <> more : +List<P.Outlet>}
+      +f = {P.Inlet{x1, y1, e1, i1, q1} : P.Inlet}
+      +g = {P.Inlet{x2, y2, e2, i2, q2} : P.Inlet}
+      +o1 = {PF.in_ok(ins, tiles, b, f, g1, ok) : Yes(B.inlet_at(B.find(tiles, 0n, x1, y1), b, x1, y1, e1, i1, q1))}
+      +o2 = {PF.in_ok(ins, tiles, b, g, g2, ok) : Yes(B.inlet_at(B.find(tiles, 0n, x2, y2), b, x2, y2, e2, i2, q2))}
+      +o3 = {Pl.and_l(B.outlet_at(B.find(tiles, 0n, x3, y3), b, x3, y3, d3), B.outlets_ok(more, tiles, b), ov) : Yes(B.outlet_at(B.find(tiles, 0n, x3, y3), b, x3, y3, d3))}
+      +u = {PF.apart_pre(B.shift(tiles), PF.outer(ins, os, B.shift(tiles)), a) : Yes(B.apart(B.shift(tiles)))}
+      rims_pick(tiles, ins, more, x1, y1, x2, y2, x3, y3, d3, v,
+        port_rim(tiles, u, v, n, x1, y1, e1, in_spot(B.find(tiles, 0n, x1, y1), b, x1, y1, e1, i1, q1, o1), in_looks(B.find(tiles, 0n, x1, y1), b, x1, y1, e1, i1, q1, o1)),
+        port_rim(tiles, u, v, n, x2, y2, e2, in_spot(B.find(tiles, 0n, x2, y2), b, x2, y2, e2, i2, q2, o2), in_looks(B.find(tiles, 0n, x2, y2), b, x2, y2, e2, i2, q2, o2)),
+        port_rim(tiles, u, v, n, x3, y3, d3, out_spot(B.find(tiles, 0n, x3, y3), b, x3, y3, d3, o3), out_looks(B.find(tiles, 0n, x3, y3), b, x3, y3, d3, o3)),
+        +t => no_triple(tiles, ins, os, a, b, ok, ov, w, h, x1, y1, t),
+        item_has(ins, M.Coal{}, x1, y1, f, h1, Pl.and_i(M.same_item(i1, M.Coal{}), at_place(x1, y1, x1, y1), c1, eq_self(x1, y1))),
+        e => item_has(ins, M.Sand{}, x1, y1, g, h2, Pl.and_i(M.same_item(i2, M.Sand{}), at_place(x2, y2, x1, y1), c2, e)),
+        Pl.decide(at_place(x1, y1, x2, y2)), Pl.decide(at_place(x1, y1, x3, y3)))
+
+def rims_from(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +more: +List<P.Outlet>, +x3: Nat, +y3: Nat, +d3: Game.Rot, +v: Cell,
+    +a: Yes(B.apart(PF.ground(tiles, ins, P.Outlet{x3, y3, d3} <> more))), +n: Yes(node_in(tiles, v)),
+    +w: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +h: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +ov: Yes(B.outlets_ok(P.Outlet{x3, y3, d3} <> more, tiles, B.bounds(tiles))),
+    c: PF.Picked(ins, M.Coal{}), s: PF.Picked(ins, M.Sand{})) ->
+    Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))):
+  (+p1, r1) = c
+  (m1, c1) = r1
+  (+p2, r2) = s
+  (m2, c2) = r2
+  rims_mid(tiles, ins, more, p1, p2, x3, y3, d3, v, a, n, w, h, ok, ov, c1, c2, PF.has_dup(p1, ins, m1), PF.has_dup(p2, ins, m2))
+
+def rims_all(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, os: +List<P.Outlet>, +v: Cell,
+    +a: Yes(B.apart(PF.ground(tiles, ins, os))), +n: Yes(node_in(tiles, v)),
+    +w: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +h: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +so: Yes(B.some_outlet(os)), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))),
+    +c: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Coal{}))), +s: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Sand{})))) ->
+    Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))):
+  match os:
+    case Nil{}:
+      Empty.absurd(Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))), A.false_true(so))
+    case Con{P.Outlet{+x, +y, +d}, +more}:
+      rims_from(tiles, ins, more, x, y, d, v, a, n, w, h, ok, ov, PF.pick(ins, M.Coal{}, c), PF.pick(ins, M.Sand{}, s))
+
+# ---- A design whose drawing the scan has met ----
+
+def NodeCell(-tiles: +List<B.Tile>) -> Type:
+  &v: Cell -> (Yes(node_in(tiles, v)) & Yes(has(cells(box_w(tiles), box_h(tiles)), v)))
+
+def node_made(+tiles: +List<B.Tile>, +x: Nat, +y: Nat, +k: Yes(on_k(tiles, True{}, x, y)),
+    +x1: Yes(Nat.is_le(PF.lo(Pl.X{}, B.bounds(tiles)), x)), +x2: Yes(Nat.is_lt(x, PF.hi(Pl.X{}, B.bounds(tiles)))),
+    +y1: Yes(Nat.is_le(PF.lo(Pl.Y{}, B.bounds(tiles)), y)), +y2: Yes(Nat.is_lt(y, PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +d: Nat, +e: Nat, +p: {Nat.add(PF.lo(Pl.X{}, B.bounds(tiles)), 1n+d) == 1n+x : Nat}, +q: {Nat.add(PF.lo(Pl.Y{}, B.bounds(tiles)), 1n+e) == 1n+y : Nat}) -> NodeCell(tiles):
+  +b = {B.bounds(tiles) : B.Bounds}
+  +l = {PF.lo(Pl.X{}, b) : Nat}
+  +o = {PF.lo(Pl.Y{}, b) : Nat}
+  +r = {PF.hi(Pl.X{}, b) : Nat}
+  +t = {PF.hi(Pl.Y{}, b) : Nat}
+  (Cell{1n+d, 1n+e}, (on_site(tiles, l, o, True{}, x, y, 1n+d, 1n+e, p, q, k),
+    in_cells(box_w(tiles), box_h(tiles), 1n+d, 1n+e, {==}, col_le(l, r, x, d, p, lt_ends(l, x, r, x1, x2), x2), {==}, col_le(o, t, y, e, q, lt_ends(o, y, t, y1, y2), y2))))
+
+def node_cols(+tiles: +List<B.Tile>, +x: Nat, +y: Nat, +k: Yes(on_k(tiles, True{}, x, y)),
+    +x1: Yes(Nat.is_le(PF.lo(Pl.X{}, B.bounds(tiles)), x)), +x2: Yes(Nat.is_lt(x, PF.hi(Pl.X{}, B.bounds(tiles)))),
+    +y1: Yes(Nat.is_le(PF.lo(Pl.Y{}, B.bounds(tiles)), y)), +y2: Yes(Nat.is_lt(y, PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    c1: At(PF.lo(Pl.X{}, B.bounds(tiles)), x), c2: At(PF.lo(Pl.Y{}, B.bounds(tiles)), y)) -> NodeCell(tiles):
+  (+d, p) = c1
+  (+e, q) = c2
+  node_made(tiles, x, y, k, x1, x2, y1, y2, d, e, p, q)
+
+def node_place(+tiles: +List<B.Tile>, +x: Nat, +y: Nat, +k: Yes(on_k(tiles, True{}, x, y)), m: Inside(B.bounds(tiles), x, y)) -> NodeCell(tiles):
+  (m1, m2) = m
+  (+x1, x2) = m1
+  (+y1, y2) = m2
+  node_cols(tiles, x, y, k, x1, x2, y1, y2, at_col(PF.lo(Pl.X{}, B.bounds(tiles)), x, x1), at_col(PF.lo(Pl.Y{}, B.bounds(tiles)), y, y1))
+
+def node_there(+tiles: +List<B.Tile>, +x: Nat, +y: Nat, +k: Yes(on_k(tiles, True{}, x, y))) -> NodeCell(tiles):
+  node_place(tiles, x, y, k, in_parts(B.bounds(tiles), x, y, und_in(tiles, B.bounds(tiles), x, y, boxed_all(tiles), on_und(tiles, True{}, x, y, k))))
+
+def node_cell(+tiles: +List<B.Tile>, n: Node(tiles)) -> NodeCell(tiles):
+  (+x, s) = n
+  (+y, k) = s
+  node_there(tiles, x, y, k)
+
+def node_free(+tiles: +List<B.Tile>, v: Cell, +a: Yes(B.apart(B.shift(tiles))), +n: Yes(node_in(tiles, v)), y: Yes(taken(drawing(tiles), v))) -> Empty:
+  match v:
+    case Cell{+i, +j}:
+      +us = {B.shift(tiles) : +List<B.Tile>}
+      one_kind(us, False{}, Nat.add(base_x(tiles), i), Nat.add(base_y(tiles), j), a, taken_on(drawing(tiles), us, base_x(tiles), base_y(tiles), i, j, drawn(tiles), y),
+        node_off(us, Nat.add(base_x(tiles), i), Nat.add(base_y(tiles), j), n))
+
+def flow_or(flow: Bool, -t: Bool, -s: Bool, y: Yes(Bool.not(flow) || t), f: Yes(t) -> Yes(s)) -> Yes(Bool.not(flow) || s):
+  match flow:
+    case True{}:
+      f(y)
+    case False{}:
+      {==}
+
+def met(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +flow: Bool, +spare: +List<Drawing>, +v: Cell, +n: Yes(node_in(tiles, v)), +i: Yes(has(cells(box_w(tiles), box_h(tiles)), v)),
+    +a: Yes(B.apart(B.shift(tiles))), +two: Yes(Nat.is_le(2n, len(rims(cells(box_w(tiles), box_h(tiles)), box_w(tiles), box_h(tiles), drawing(tiles), v)))),
+    +full: {triples(cells(box_w(tiles), box_h(tiles)), tiles, ins, os) == Nil{} : +List<Cell>},
+    +t: Yes(Bool.not(flow) || touch_each(cells(box_w(tiles), box_h(tiles)), tiles, triples(cells(box_w(tiles), box_h(tiles)), tiles, ins, os))),
+    y: Yes(leaf(box_w(tiles), box_h(tiles), flow, spare, drawing(tiles)))) -> Yes(listed(spare, drawing(tiles))):
+  +w = {box_w(tiles) : Nat}
+  +h = {box_h(tiles) : Nat}
+  +ss = {drawing(tiles) : +List<Cell>}
+  +cs = {cells(w, h) : +List<Cell>}
+  +tr = {triples(cs, tiles, ins, os) : +List<Cell>}
+  PF.or_no(none_good(cs, flow, w, h, ss), listed(spare, ss), Pl.not_i(none_good(cs, flow, w, h, ss), +z =>
+    either(taken(ss, v), Bool.not(good(flow, w, h, ss, v)), Empty, none_at(cs, flow, w, h, ss, v, i, z), m => node_free(tiles, v, a, n, m),
+      m => Pl.not_yes(good(flow, w, h, ss, v), m, Pl.and_i(Nat.is_le(2n, len(rims(cs, w, h, ss, v))), Bool.not(flow) || all_settled(ss, w, h, ss, v, Nil{}), two,
+        flow_or(flow, touch_each(cs, tiles, tr), all_settled(ss, w, h, ss, v, Nil{}), t,
+          +k => (%full : {all_settled(ss, w, h, ss, v, _) == True{} : Bool} touch_at(cs, tiles, tr, v, n, i, k))))))), y)
+
+def two_side(+b: B.Bounds, +a: Pl.Axis, +w: Yes(Nat.is_le(2n+PF.lo(a, b), PF.hi(a, b)))) -> Yes(Nat.is_le(2n, PF.wide_side(a, b))):
+  +l = {PF.lo(a, b) : Nat}
+  +r = {PF.hi(a, b) : Nat}
+  le_drop(l, 2n, Nat.sub(r, l),
+    (%Equal.sym(Nat, Nat.add(l, Nat.sub(r, l)), r, A.add_sub_of_le(l, r, A.le_trans(l, 2n+l, r, A.le_add_l(2n, l), w))) : {Nat.is_le(Nat.add(l, 2n), _) == True{} : Bool}
+     %A.add_comm(2n, l) : {Nat.is_le(_, r) == True{} : Bool} w))
+
+def side_small(+w: Nat, +h: Nat, +y: Yes(Nat.is_le(Nat.mul(w, h), 27n)), +k: Yes(Nat.is_le(2n, h)), d: Yes(Nat.is_le(w, 13n)) | Yes(Nat.is_lt(13n, w))) -> Yes(Nat.is_le(w, 13n)):
+  match d:
+    case Inl{z}:
+      z
+    case Inr{z}:
+      Empty.absurd(Yes(Nat.is_le(w, 13n)), A.false_true(A.le_trans(28n, Nat.mul(w, h), 27n, A.mul_le_mul(14n, w, 2n, h, A.succ_le_of_lt(13n, w, z), k), y)))
+
+def box_met(+tiles: +List<B.Tile>, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +k: Nat, +flow: Bool, +spare: +List<Drawing>, c: Clean(top, k, flow, areas, spare),
+    +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +a: Yes(B.apart(B.shift(tiles))), +n: Yes(Nat.is_le(k, PF.smelter_count(tiles))),
+    +m: Yes(B.has_nat(areas, PF.area_of(B.bounds(tiles)))), +z: Yes(Nat.is_le(PF.area_of(B.bounds(tiles)), 27n))) -> Yes(leaf(box_w(tiles), box_h(tiles), flow, spare, drawing(tiles))):
+  +w = {box_w(tiles) : Nat}
+  +h = {box_h(tiles) : Nat}
+  +b = {B.bounds(tiles) : B.Bounds}
+  +us = {B.shift(tiles) : +List<B.Tile>}
+  +cs = {cells(A.pred(w), A.pred(h)) : +List<Cell>}
+  +w2 = {two_side(b, Pl.X{}, wx) : Yes(Nat.is_le(2n, w))}
+  +h2 = {two_side(b, Pl.Y{}, wy) : Yes(Nat.is_le(2n, h))}
+  +ar = {(%Equal.sym(Nat, Nat.mul(w, h), PF.area_of(b), PF.area_sides(b)) : {Nat.is_le(_, 27n) == True{} : Bool} z) : Yes(Nat.is_le(Nat.mul(w, h), 27n))}
+  scan_sound(cs, k, flow, w, h, spare, us, base_x(tiles), base_y(tiles), Nil{}, a, {==},
+    boxes_at(cells(top, top), areas, k, flow, spare, w, h,
+      in_cells(top, top, w, h, A.lt_le_trans(0n, 2n, w, {==}, w2), A.le_trans(w, 13n, top, side_small(w, h, ar, h2, A.le_or_gt(w, 13n)), tt), A.lt_le_trans(0n, 2n, h, {==}, h2),
+        A.le_trans(h, 13n, top, side_small(h, w, (%A.mul_comm(w, h) : {Nat.is_le(_, 27n) == True{} : Bool} ar), w2, A.le_or_gt(h, 13n)), tt)),
+      (%Equal.sym(Nat, Nat.mul(w, h), PF.area_of(b), PF.area_sides(b)) : {B.has_nat(areas, _) == True{} : Bool} m), c),
+    (%Equal.sym(Nat, Nat.add(cnt(cs, us, base_x(tiles), base_y(tiles)), 0n), cnt(cs, us, base_x(tiles), base_y(tiles)), A.add_zero(cnt(cs, us, base_x(tiles), base_y(tiles)))) :
+       {Nat.is_le(k, _) == True{} : Bool}
+     A.le_trans(k, PF.smelter_count(us), cnt(cs, us, base_x(tiles), base_y(tiles)), (%Equal.sym(Nat, PF.smelter_count(us), PF.smelter_count(tiles), count_shift(tiles)) : {Nat.is_le(k, _) == True{} : Bool} n),
+       cnt_all(us, cs, base_x(tiles), base_y(tiles), a, fits_all(tiles, b, boxed_all(tiles))))))
+
+def met_node(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +flow: Bool, +spare: +List<Drawing>, +a: Yes(B.apart(PF.ground(tiles, ins, os))),
+    +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +so: Yes(B.some_outlet(os)), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))),
+    +c: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Coal{}))), +s: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Sand{}))),
+    +t: Yes(Bool.not(flow) || touch_each(cells(box_w(tiles), box_h(tiles)), tiles, triples(cells(box_w(tiles), box_h(tiles)), tiles, ins, os))),
+    y: Yes(leaf(box_w(tiles), box_h(tiles), flow, spare, drawing(tiles))), v: NodeCell(tiles)) -> Yes(listed(spare, drawing(tiles))):
+  (+u, r) = v
+  (+n, i) = r
+  met(tiles, ins, os, flow, spare, u, n, i, PF.apart_pre(B.shift(tiles), PF.outer(ins, os, B.shift(tiles)), a), rims_all(tiles, ins, os, u, a, n, wx, wy, so, ok, ov, c, s),
+    triples_nil(cells(box_w(tiles), box_h(tiles)), tiles, ins, os, a, ok, ov, wx, wy), t, y)
+
+def met_box(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +k: Nat, +flow: Bool, +spare: +List<Drawing>, c: Clean(top, k, flow, areas, spare),
+    +a: Yes(B.apart(PF.ground(tiles, ins, os))),
+    +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +n: Yes(Nat.is_le(k, PF.smelter_count(tiles))), +m: Yes(B.has_nat(areas, PF.area_of(B.bounds(tiles)))), +z: Yes(Nat.is_le(PF.area_of(B.bounds(tiles)), 27n)),
+    +t: Yes(Bool.not(flow) || touch_each(cells(box_w(tiles), box_h(tiles)), tiles, triples(cells(box_w(tiles), box_h(tiles)), tiles, ins, os))), v: NodeCell(tiles),
+    so: Yes(B.some_outlet(os)), ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))),
+    cc: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Coal{}))), cs: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Sand{})))) -> Yes(listed(spare, drawing(tiles))):
+  met_node(tiles, ins, os, flow, spare, a, wx, wy, so, ok, ov, cc, cs, t,
+    box_met(tiles, top, tt, areas, k, flow, spare, c, wx, wy, PF.apart_pre(B.shift(tiles), PF.outer(ins, os, B.shift(tiles)), a), n, m, z), v)
+
+def wide_two(+tiles: +List<B.Tile>, +a: Pl.Axis, n: Yes(Nat.is_lt(0n, B.smelters(tiles)))) -> Yes(Nat.is_le(2n+PF.lo(a, B.bounds(tiles)), PF.hi(a, B.bounds(tiles)))):
+  PF.roomy(tiles, a, PF.lo(a, B.bounds(tiles)), PF.hi(a, B.bounds(tiles)), PF.box_floor(tiles, a), PF.box_roof(tiles, a),
+    PF.to(Nat.is_lt(0n, B.smelters(tiles)), Nat.is_lt(0n, PF.smelter_count(tiles)), Equal.cong(Nat, Bool, z => Nat.is_lt(0n, z), B.smelters(tiles), PF.smelter_count(tiles), PF.smelters_are(tiles)), n))
+
+def met_facts(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +k: Nat, +flow: Bool, +spare: +List<Drawing>, c: Clean(top, k, flow, areas, spare),
+    +a: Yes(B.apart(PF.ground(tiles, ins, os))),
+    +n: Yes(Nat.is_le(k, PF.smelter_count(tiles))), +m: Yes(B.has_nat(areas, PF.area_of(B.bounds(tiles)))), +z: Yes(Nat.is_le(PF.area_of(B.bounds(tiles)), 27n)),
+    +t: Yes(Bool.not(flow) || touch_each(cells(box_w(tiles), box_h(tiles)), tiles, triples(cells(box_w(tiles), box_h(tiles)), tiles, ins, os))), v: NodeCell(tiles),
+    f: Facts(tiles, ins, os)) -> Yes(listed(spare, drawing(tiles))):
+  (+sm, f1) = f
+  (so, f2) = f1
+  (ok, f3) = f2
+  (ov, f4) = f3
+  (cc, cs) = f4
+  met_box(tiles, ins, os, top, tt, areas, k, flow, spare, c, a, wide_two(tiles, Pl.X{}, sm), wide_two(tiles, Pl.Y{}, sm), n, m, z, t, v, so, ok, ov, cc, cs)
+
+def drawing_of(d: B.Design) -> +List<Cell>:
+  match d:
+    case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
+      drawing(tiles)
+
+def smelters_of(d: B.Design) -> Nat:
+  match d:
+    case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
+      B.smelters(tiles)
+
+# From B.legal alone: with k smelters, some of them powered, and one of these
+# areas, a design is one of the spare drawings.
+def legal_met(+d: B.Design, +q: Rate.Request, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +k: Nat, +flow: Bool, +spare: +List<Drawing>, c: Clean(top, k, flow, areas, spare),
+    +y: Yes(B.legal(d, q)), +p: Yes(Nat.is_lt(0n, PF.powered(d))), +n: Yes(Nat.is_le(k, smelters_of(d))), +m: Yes(B.has_nat(areas, PF.area(d))),
+    +z: Yes(Nat.is_le(PF.area(d), 27n)), +t: Yes(Bool.not(flow) || touches(d))) -> Yes(listed(spare, drawing_of(d))):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
+      +e = {B.Design{B.Layout{w, h, tiles}, ins, os, grid} : B.Design}
+      +a = {Pl.and_r(B.all_modelled(tiles), B.apart(PF.ground(tiles, ins, os)), Pl.and_l(B.placed(e), B.ports_ok(e, q), y)) : Yes(B.apart(PF.ground(tiles, ins, os)))}
+      met_facts(tiles, ins, os, top, tt, areas, k, flow, spare, c, a, (%PF.smelters_are(tiles) : {Nat.is_le(k, _) == True{} : Bool} n), m, z, t,
+        node_cell(tiles, node_find(tiles, node_some(w, h, tiles, ins, os, grid, a, p))), facts(w, h, tiles, ins, os, grid, q, Pl.and_r(B.placed(e), B.ports_ok(e, q), y)))
+
+# ==== Law 1: ports share a tile only by its open sides ====
+
+def ports_on(d: B.Design, +x: Nat, +y: Nat) -> Nat:
+  match d:
+    case B.Design{l, ins, os, grid}:
+      Nat.add(ins_at(ins, x, y), outs_at(os, x, y))
+
+def box_of(d: B.Design) -> B.Bounds:
+  match d:
+    case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
+      B.bounds(tiles)
+
+def tile_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +x: Nat, +y: Nat, f: Facts(tiles, ins, os)) ->
+    Yes(Nat.is_le(Nat.add(ins_at(ins, x, y), outs_at(os, x, y)), open_sides(B.bounds(tiles), x, y))) & Yes(Nat.is_le(open_sides(B.bounds(tiles), x, y), 2n)):
+  (+sm, f1) = f
+  (so, f2) = f1
+  (ok, f3) = f2
+  (ov, f4) = f3
+  (ports_sides(tiles, ins, os, a, B.bounds(tiles), ok, ov, x, y), sides_two(B.bounds(tiles), x, y, wide_two(tiles, Pl.X{}, sm), wide_two(tiles, Pl.Y{}, sm)))
+
+# The tile x, y holds at most as many ports as it has sides that look out of
+# the box, and at most two: every legal box is two tiles wide and high.
+def tile_ports(+d: B.Design, +q: Rate.Request, +y: Yes(B.legal(d, q)), +u: Nat, +v: Nat) ->
+    Yes(Nat.is_le(ports_on(d, u, v), open_sides(box_of(d), u, v))) & Yes(Nat.is_le(open_sides(box_of(d), u, v), 2n)):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
+      +e = {B.Design{B.Layout{w, h, tiles}, ins, os, grid} : B.Design}
+      tile_go(tiles, ins, os, Pl.and_r(B.all_modelled(tiles), B.apart(PF.ground(tiles, ins, os)), Pl.and_l(B.placed(e), B.ports_ok(e, q), y)), u, v,
+        facts(w, h, tiles, ins, os, grid, q, Pl.and_r(B.placed(e), B.ports_ok(e, q), y)))
+
+# ==== Law 2: the least areas ====
+
+def powered_some(+d: B.Design) -> Yes(Nat.is_le(PF.powered(d), smelters_of(d))):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
+      %Equal.sym(Nat, B.smelters(tiles), PF.smelter_count(tiles), PF.smelters_are(tiles)) : {Nat.is_le(PF.powered(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), _) == True{} : Bool}
+      powered_count(w, h, tiles, ins, os, grid)
+
+def poles_one(+n: Nat, y: Yes(Nat.is_le(1n, Nat.mul(n, 14n)))) -> Yes(Nat.is_le(3n, Nat.add(2n, n))):
+  match n:
+    case 0n:
+      y
+    case 1n+m:
+      A.zero_le(m)
+
+# PortFacts' floor for at least k powered smelters. y: the design is legal.
+def at_least(+c: Rate.Request, +d: B.Design, +k: Nat, +s: Yes(Nat.is_le(1n, k)), +p: Yes(Nat.is_le(k, PF.powered(d))), +y: Yes(B.legal(d, c))) ->
+    Yes(Nat.is_le(Nat.add(Nat.mul(4n, k), 3n), PF.area(d))):
+  +m = {PF.powered(d) : Nat}
+  A.le_trans(Nat.add(Nat.mul(4n, k), 3n), PF.floor(m, 2n), PF.area(d),
+    A.add_le_add(Nat.mul(4n, k), Nat.mul(4n, m), 3n, Nat.add(2n, F.poles(m)), A.mul_le_mul_l(4n, k, m, p), poles_one(F.poles(m), A.le_trans(1n, 1n+m, Nat.mul(F.poles(m), 14n), A.zero_le(m), PF.poles_enough(m)))),
+    PF.second_law(d, PF.laws(d, c, A.lt_le_trans(0n, 1n, m, {==}, A.le_trans(1n, k, m, s, p)), y)))
+
+# The len numbers from n on.
+def upto(len: Nat, +n: Nat) -> +List<Nat>:
+  match len:
+    case 0n:
+      Nil{}
+    case 1n+l:
+      n <> upto(l, 1n+n)
+
+def upto_go(+n: Nat, +a: Nat, +l: Nat, +x: Yes(Nat.is_le(n, a)), d: Yes(Nat.is_le(1n+n, a)) | Yes(Nat.is_lt(a, 1n+n)), f: Yes(Nat.is_le(1n+n, a)) -> Yes(B.has_nat(upto(l, 1n+n), a))) ->
+    Yes(B.has_nat(upto(1n+l, n), a)):
+  match d:
+    case Inl{z}:
+      PF.or_r(Nat.is_eq(n, a), B.has_nat(upto(l, 1n+n), a), f(z))
+    case Inr{z}:
+      PF.or_l(Nat.is_eq(n, a), B.has_nat(upto(l, 1n+n), a), A.is_eq_of_eq(n, a, A.le_antisym(n, a, x, PF.lt_succ_e(a, n, z))))
+
+def upto_has(len: Nat, +n: Nat, +a: Nat, +x: Yes(Nat.is_le(n, a)), +y: Yes(Nat.is_lt(a, Nat.add(n, len)))) -> Yes(B.has_nat(upto(len, n), a)):
+  match len:
+    case 0n:
+      Empty.absurd(Yes(False{}), A.false_true(Equal.trans(Bool, False{}, Nat.is_lt(n, n), True{}, Equal.sym(Bool, Nat.is_lt(n, n), False{}, A.lt_irrefl(n)),
+        A.le_lt_trans(n, a, n, x, (%A.add_zero(n) : {Nat.is_lt(a, _) == True{} : Bool} y)))))
+    case 1n++l:
+      upto_go(n, a, l, x, A.le_or_gt(1n+n, a), z => upto_has(l, 1n+n, a, z, (%A.add_succ(n, l) : {Nat.is_lt(a, _) == True{} : Bool} y)))
+
+def gap_go(+c: Rate.Request, +d: B.Design, +k: Nat, +flow: Bool, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +spare: +List<Drawing>,
+    c1: Clean(top, k, flow, areas, spare), c2: Clean(top, 1n+k, False{}, areas, Nil{}), +y: Yes(B.legal(d, c)), +p: Yes(Nat.is_lt(0n, PF.powered(d))),
+    +s: Yes(Nat.is_le(k, smelters_of(d))), +m: Yes(B.has_nat(areas, PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n)),
+    t: Yes(Nat.is_eq(smelters_of(d), k)) -> Yes(Bool.not(flow) || touches(d)), e: Yes(Nat.is_le(1n+k, smelters_of(d))) | Yes(Nat.is_lt(smelters_of(d), 1n+k))) ->
+    Yes(listed(spare, drawing_of(d))):
+  match e:
+    case Inl{g}:
+      Empty.absurd(Yes(listed(spare, drawing_of(d))), A.false_true(legal_met(d, c, top, tt, areas, 1n+k, False{}, Nil{}, c2, y, p, g, m, z, {==})))
+    case Inr{g}:
+      legal_met(d, c, top, tt, areas, k, flow, spare, c1, y, p, s, m, z,
+        t(A.is_eq_of_eq(smelters_of(d), k, A.le_antisym(smelters_of(d), k, PF.lt_succ_e(smelters_of(d), k, g), s))))
+
+# With at least k powered smelters and one of these areas, the design is one of the
+# spare drawings. t is asked only of a design with exactly k smelters.
+def met_area(+c: Rate.Request, +d: B.Design, +k: Nat, +flow: Bool, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +spare: +List<Drawing>,
+    c1: Clean(top, k, flow, areas, spare), c2: Clean(top, 1n+k, False{}, areas, Nil{}), +o: Yes(Nat.is_le(1n, k)), +p: Yes(Nat.is_le(k, PF.powered(d))), +y: Yes(B.legal(d, c)),
+    +m: Yes(B.has_nat(areas, PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n)), t: Yes(Nat.is_eq(smelters_of(d), k)) -> Yes(Bool.not(flow) || touches(d))) ->
+    Yes(listed(spare, drawing_of(d))):
+  gap_go(c, d, k, flow, top, tt, areas, spare, c1, c2, y, A.lt_le_trans(0n, 1n, PF.powered(d), {==}, A.le_trans(1n, k, PF.powered(d), o, p)),
+    A.le_trans(k, PF.powered(d), smelters_of(d), p, powered_some(d)), m, z, t, A.le_or_gt(1n+k, smelters_of(d)))
+
+def Asked(-d: B.Design, -k: Nat, -flow: Bool) -> Type:
+  Yes(Nat.is_eq(smelters_of(d), k)) -> Yes(Bool.not(flow) || touches(d))
+
+def least_go(+c: Rate.Request, +d: B.Design, +k: Nat, +flow: Bool, +len: Nat, +spare: +List<Drawing>, +top: Nat, +tt: Yes(Nat.is_le(13n, top)),
+    c1: Clean(top, k, flow, upto(len, Nat.add(Nat.mul(4n, k), 3n)), spare), c2: Clean(top, 1n+k, False{}, upto(len, Nat.add(Nat.mul(4n, k), 3n)), Nil{}),
+    +o: Yes(Nat.is_le(1n, k)), +z: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), 28n)), +p: Yes(Nat.is_le(k, PF.powered(d))), +y: Yes(B.legal(d, c)),
+    +lo: Yes(Nat.is_le(Nat.add(Nat.mul(4n, k), 3n), PF.area(d))),
+    t: Asked(d, k, flow), last: Yes(listed(spare, drawing_of(d))) -> Empty,
+    e: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), PF.area(d))) | Yes(Nat.is_lt(PF.area(d), Nat.add(Nat.add(Nat.mul(4n, k), 3n), len)))) ->
+    Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), PF.area(d))):
+  match e:
+    case Inl{r}:
+      r
+    case Inr{+r}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), PF.area(d))),
+        last(met_area(c, d, k, flow, top, tt, upto(len, Nat.add(Nat.mul(4n, k), 3n)), spare, c1, c2, o, p, y,
+          upto_has(len, Nat.add(Nat.mul(4n, k), 3n), PF.area(d), lo, r),
+          PF.lt_succ_e(PF.area(d), 27n, A.lt_le_trans(PF.area(d), Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), 28n, r, z)), t)))
+
+# At least 4 k + 3 + len tiles, once the scan has met the len areas from 4 k + 3 on.
+def least(+c: Rate.Request, +d: B.Design, +k: Nat, +flow: Bool, +len: Nat, +spare: +List<Drawing>, +top: Nat, +tt: Yes(Nat.is_le(13n, top)),
+    c1: Clean(top, k, flow, upto(len, Nat.add(Nat.mul(4n, k), 3n)), spare), c2: Clean(top, 1n+k, False{}, upto(len, Nat.add(Nat.mul(4n, k), 3n)), Nil{}),
+    +o: Yes(Nat.is_le(1n, k)), +z: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), 28n)), +p: Yes(Nat.is_le(k, PF.powered(d))), +y: Yes(B.legal(d, c)),
+    t: Asked(d, k, flow), last: Yes(listed(spare, drawing_of(d))) -> Empty) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), PF.area(d))):
+  least_go(c, d, k, flow, len, spare, top, tt, c1, c2, o, z, p, y, at_least(c, d, k, o, p, y), t, last,
+    A.le_or_gt(Nat.add(Nat.add(Nat.mul(4n, k), 3n), len), PF.area(d)))
+
+# ---- The kernel goes through the boxes ----
+
+# The ways of four smelters in 22 tiles, 11 x 2 or 2 x 11, that the scan lets through.
+def left_22() -> +List<Drawing>:
+  [Drawing{[Cell{1n, 1n}, Cell{1n, 4n}, Cell{1n, 6n}, Cell{1n, 9n}]},
+    Drawing{[Cell{1n, 1n}, Cell{1n, 4n}, Cell{1n, 6n}, Cell{1n, 10n}]},
+    Drawing{[Cell{1n, 1n}, Cell{1n, 4n}, Cell{1n, 7n}, Cell{1n, 10n}]},
+    Drawing{[Cell{1n, 1n}, Cell{1n, 5n}, Cell{1n, 7n}, Cell{1n, 10n}]},
+    Drawing{[Cell{1n, 2n}, Cell{1n, 5n}, Cell{1n, 7n}, Cell{1n, 10n}]},
+    Drawing{[Cell{1n, 1n}, Cell{4n, 1n}, Cell{6n, 1n}, Cell{9n, 1n}]},
+    Drawing{[Cell{1n, 1n}, Cell{4n, 1n}, Cell{6n, 1n}, Cell{10n, 1n}]},
+    Drawing{[Cell{1n, 1n}, Cell{4n, 1n}, Cell{7n, 1n}, Cell{10n, 1n}]},
+    Drawing{[Cell{1n, 1n}, Cell{5n, 1n}, Cell{7n, 1n}, Cell{10n, 1n}]},
+    Drawing{[Cell{2n, 1n}, Cell{5n, 1n}, Cell{7n, 1n}, Cell{10n, 1n}]}]
+
+def seen_1() -> Clean(13n, 1n, False{}, upto(1n, 7n), Nil{}):
+  {==}
+
+def seen_1_more() -> Clean(13n, 2n, False{}, upto(1n, 7n), Nil{}):
+  {==}
+
+def seen_2() -> Clean(13n, 2n, False{}, upto(1n, 11n), Nil{}):
+  {==}
+
+def seen_2_more() -> Clean(13n, 3n, False{}, upto(1n, 11n), Nil{}):
+  {==}
+
+def seen_3() -> Clean(13n, 3n, True{}, upto(3n, 15n), Nil{}):
+  {==}
+
+def seen_3_more() -> Clean(13n, 4n, False{}, upto(3n, 15n), Nil{}):
+  {==}
+
+def seen_4() -> Clean(13n, 4n, True{}, upto(5n, 19n), left_22()):
+  {==}
+
+def seen_4_more() -> Clean(13n, 5n, False{}, upto(5n, 19n), Nil{}):
+  {==}
+
+def seen_5() -> Clean(13n, 5n, True{}, upto(5n, 23n), Nil{}):
+  {==}
+
+def seen_5_more() -> Clean(13n, 6n, False{}, upto(5n, 23n), Nil{}):
+  {==}
+
+def seen_3_odd_more() -> Clean(13n, 4n, False{}, [15n, 17n], Nil{}):
+  {==}
+
+def seen_3_odd() -> Clean(13n, 3n, False{}, [15n, 17n], Nil{}):
+  {==}
+
+def seen_4_odd_more() -> Clean(13n, 5n, False{}, [19n, 21n, 23n], Nil{}):
+  {==}
+
+def seen_4_odd() -> Clean(13n, 4n, False{}, [19n, 21n, 23n], Nil{}):
+  {==}
+
+def seen_5_odd_more() -> Clean(13n, 6n, False{}, [23n, 25n, 27n], Nil{}):
+  {==}
+
+def seen_5_odd() -> Clean(13n, 5n, False{}, [23n, 25n, 27n], Nil{}):
+  {==}
+
+# ---- For every design that works, whatever its ports and routes ----
+
+def none_left(-d: B.Design, y: Yes(listed(Nil{}, drawing_of(d)))) -> Empty:
+  A.false_true(y)
+
+# A powered smelter needs 8 tiles, two need 12. The 4x2 and the 4x3 have them.
+def shared_one(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(1n, PF.powered(d))), w: L.works(q, d, n)) -> Yes(Nat.is_le(8n, PF.area(d))):
+  least(M.split(q, Nat.sub(n, 1n)), d, 1n, False{}, 1n, Nil{}, 13n, {==}, seen_1(), seen_1_more(), {==}, {==}, p, PF.works_legal(q, d, n, w), e => {==}, y => none_left(d, y))
+
+def shared_two(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(2n, PF.powered(d))), w: L.works(q, d, n)) -> Yes(Nat.is_le(12n, PF.area(d))):
+  least(M.split(q, Nat.sub(n, 1n)), d, 2n, False{}, 1n, Nil{}, 13n, {==}, seen_2(), seen_2_more(), {==}, {==}, p, PF.works_legal(q, d, n, w), e => {==}, y => none_left(d, y))
+
+# Areas that no working design with so many powered smelters has.
+def odd_three(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(3n, PF.powered(d))), w: L.works(q, d, n), +m: Yes(B.has_nat([15n, 17n], PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n))) -> Empty:
+  A.false_true(met_area(M.split(q, Nat.sub(n, 1n)), d, 3n, False{}, 13n, {==}, [15n, 17n], Nil{}, seen_3_odd(), seen_3_odd_more(), {==}, p, PF.works_legal(q, d, n, w), m, z, e => {==}))
+
+def odd_four(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(4n, PF.powered(d))), w: L.works(q, d, n), +m: Yes(B.has_nat([19n, 21n, 23n], PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n))) -> Empty:
+  A.false_true(met_area(M.split(q, Nat.sub(n, 1n)), d, 4n, False{}, 13n, {==}, [19n, 21n, 23n], Nil{}, seen_4_odd(), seen_4_odd_more(), {==}, p, PF.works_legal(q, d, n, w), m, z, e => {==}))
+
+def odd_five(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(5n, PF.powered(d))), w: L.works(q, d, n), +m: Yes(B.has_nat([23n, 25n, 27n], PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n))) -> Empty:
+  A.false_true(met_area(M.split(q, Nat.sub(n, 1n)), d, 5n, False{}, 13n, {==}, [23n, 25n, 27n], Nil{}, seen_5_odd(), seen_5_odd_more(), {==}, p, PF.works_legal(q, d, n, w), m, z, e => {==}))
+
+# ---- With the flow fact as an argument ----
+# flow: if the print has exactly k smelters, it touches (see touches). It holds
+# where the request needs all k; a print with idle smelters need not touch.
+
+def shared_three(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(3n, PF.powered(d))), w: L.works(q, d, n),
+    flow: Yes(Nat.is_eq(smelters_of(d), 3n)) -> Yes(touches(d))) -> Yes(Nat.is_le(18n, PF.area(d))):
+  least(M.split(q, Nat.sub(n, 1n)), d, 3n, True{}, 3n, Nil{}, 13n, {==}, seen_3(), seen_3_more(), {==}, {==}, p, PF.works_legal(q, d, n, w), flow, y => none_left(d, y))
+
+# last: none of the ten drawings of left_22 is a print that works.
+def shared_four(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(4n, PF.powered(d))), w: L.works(q, d, n),
+    flow: Yes(Nat.is_eq(smelters_of(d), 4n)) -> Yes(touches(d)), last: Yes(listed(left_22(), drawing_of(d))) -> Empty) -> Yes(Nat.is_le(24n, PF.area(d))):
+  least(M.split(q, Nat.sub(n, 1n)), d, 4n, True{}, 5n, left_22(), 13n, {==}, seen_4(), seen_4_more(), {==}, {==}, p, PF.works_legal(q, d, n, w), flow, last)
+
+def shared_five(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(5n, PF.powered(d))), w: L.works(q, d, n),
+    flow: Yes(Nat.is_eq(smelters_of(d), 5n)) -> Yes(touches(d))) -> Yes(Nat.is_le(28n, PF.area(d))):
+  least(M.split(q, Nat.sub(n, 1n)), d, 5n, True{}, 5n, Nil{}, 13n, {==}, seen_5(), seen_5_more(), {==}, {==}, p, PF.works_legal(q, d, n, w), flow, y => none_left(d, y))
