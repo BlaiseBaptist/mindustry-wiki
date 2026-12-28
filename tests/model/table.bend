@@ -94,7 +94,7 @@ def for_loose(+q: R.Request, runs: @k:Nat -> X.Yes(X.listed(k)) -> X.Runs(k, q))
 
 # The 8x4 at place 11, for its largest rate in one copy and in two.
 def low() -> R.Request:
-  R.Request{R.Rate{159n, 19n}, R.Rate{8n, 0n}, R.Rate{16n, 0n}}
+  R.Request{R.Rate{8n, 0n}, R.Rate{8n, 0n}, R.Rate{16n, 0n}}
 
 def low_law() -> X.Yes(L.legal(X.design(11n, low(), 1n), M.split(low(), 0n))):
   X.legal(11n, low(), 1n, {==}, {==}, ({==}, {==}), {==})
@@ -103,11 +103,11 @@ def low_copies() -> {X.copies(11n, low()) == 1n : Nat}:
   {==}
 
 def twice_low() -> R.Request:
-  R.Request{R.Rate{159n, 9n}, R.Rate{16n, 0n}, R.Rate{32n, 0n}}
+  R.Request{R.Rate{16n, 0n}, R.Rate{16n, 0n}, R.Rate{32n, 0n}}
 
 def twice_copies() -> {X.copies(11n, twice_low()) == 2n : Nat}:
   {==}
 
-# Its coal inlet and an outlet are one block.
-def low_shares() -> {X.ports_apart(X.base_of(X.chosen(11n))) == False{} : Bool}:
+# Its ports are on different blocks.
+def low_shares() -> {X.ports_apart(X.base_of(X.chosen(11n))) == True{} : Bool}:
   {==}

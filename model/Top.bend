@@ -180,7 +180,7 @@ def room_of(+q: R.Request, +n: Nat, +a: Nat, +e: Yes(F.wins(plan(q), F.Plan{a, n
     F.Room(F.loose, q, plan(q), n):
   F.room_of(F.loose, q, plan(q), n, a, e, big)
 
-# A law for many requests at once: what makes a share of u units or more (0.15
+# A law for many requests at once: what makes a share of u units or more (0.05
 # silicon a second each) covers at least a tiles.
 def From(+u: Nat, +a: Nat) -> Type:
   @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> Yes(Nat.is_le(u, F.units(M.split(q, Nat.sub(n, 1n))))) ->

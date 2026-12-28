@@ -395,18 +395,14 @@ def needed(q: R.Request) -> Nat:
     case R.Request{w, c, s}:
       count_of(w)
 
-# 3 (1 + p) - 1
-def thrice(+p: Nat) -> Nat:
-  Nat.add(p, Nat.mul(2n, 1n+p))
-
 def units_of(w: R.Rate) -> Nat:
   match w:
     case R.Rate{0n, p}:
       1n
     case R.Rate{1n+a, +p}:
-      ceil(Nat.mul(1n+a, 20n), thrice(p))
+      ceil(Nat.mul(1n+a, 20n), p)
 
-# The rate q wants in units of 0.15 silicon a second, a tenth of a smelter,
+# The rate q wants in units of 0.05 silicon a second, a thirtieth of a smelter,
 # rounded up. A print whose largest rate is u units serves q in n copies if
 # units(q) <= n u, and the share of one of n copies is units(q) / n, rounded up
 # (share_units). So the rate matters between full steps too.
@@ -817,6 +813,11 @@ def Size(-Works: Rule(), limit: Nat -> Nat) -> Type:
   @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) ->
     Works(q, d, n) -> Yes(Nat.is_le(limit(share_needs(q, n)), area(d)))
 
+# What makes the share of k smelters covers a tiles.
+def Need(-Works: Rule(), +k: Nat, +a: Nat) -> Type:
+  @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> {share_needs(q, n) == k : Nat} ->
+    Works(q, d, n) -> Yes(Nat.is_le(a, area(d)))
+
 # A design with m powered smelters covers at least limit(m) tiles: what counting
 # tiles gives. by_share turns it into Size if limit rises.
 def Power(-Works: Rule(), limit: Nat -> Nat) -> Type:
@@ -851,9 +852,6 @@ def share_mul(+t: Nat, +k: Nat, +b: Nat) -> {Nat.mul(t, Nat.mul(1n+k, b)) == Nat
 
 def share_den(+p: Nat, +k: Nat) -> {1n+tick(Nat.add(p, Nat.mul(k, 1n+p))) == Nat.mul(1n+k, 1n+tick(p)) : Nat}:
   share_mul(60n, k, 1n+p)
-
-def share_den_3(+p: Nat, +k: Nat) -> {1n+thrice(Nat.add(p, Nat.mul(k, 1n+p))) == Nat.mul(1n+k, 1n+thrice(p)) : Nat}:
-  share_mul(3n, k, 1n+p)
 
 # Rounding up twice is rounding up once.
 def ceil_twice(+x: Nat, +t: Nat, +k: Nat, +u: Nat, +e: {1n+u == Nat.mul(1n+k, 1n+t) : Nat}) -> {ceil(x, u) == ceil(ceil(x, t), k) : Nat}:
@@ -900,9 +898,9 @@ law share_units:
 
 def share_units(a, p, cb, sb, k):
   %Equal.sym(Nat, Nat.sub(1n+k, 1n), k, less_one(k)) : {units(M.split(ask(a, p, cb, sb), _)) == ceil(units(ask(a, p, cb, sb)), k) : Nat}
-  ceil_twice(Nat.mul(1n+a, 20n), thrice(p), k, thrice(Nat.add(p, Nat.mul(k, 1n+p))), share_den_3(p, k))
+  ceil_twice(Nat.mul(1n+a, 20n), p, k, Nat.add(p, Nat.mul(k, 1n+p)), {==})
 
-# Ten units are a smelter.
+# Thirty units are a smelter.
 def ceil_double(+x: Nat, +t: Nat, +u: Nat, +e: {1n+u == Nat.mul(2n, 1n+t) : Nat}) -> {ceil(Nat.mul(x, 2n), u) == ceil(x, t) : Nat}:
   A.le_antisym(ceil(Nat.mul(x, 2n), u), ceil(x, t),
     ceil_least(Nat.mul(x, 2n), u, ceil(x, t),
@@ -923,15 +921,15 @@ law needed_units:
   for +p: Nat
   for +cb: R.Rate
   for +sb: R.Rate
-  {needed(ask(a, p, cb, sb)) == ceil(units(ask(a, p, cb, sb)), 9n) : Nat}
+  {needed(ask(a, p, cb, sb)) == ceil(units(ask(a, p, cb, sb)), 29n) : Nat}
 
 def needed_units(a, p, cb, sb):
   +x = {Nat.mul(1n+a, 20n) : Nat}
   +b = {1n+p : Nat}
-  %A.mul_assoc(1n+a, 20n, 2n) : {ceil(_, tick(p)) == ceil(ceil(x, thrice(p)), 9n) : Nat}
-  Equal.trans(Nat, ceil(Nat.mul(x, 2n), tick(p)), ceil(x, A.pred(Nat.mul(30n, b))), ceil(ceil(x, thrice(p)), 9n),
+  %A.mul_assoc(1n+a, 20n, 2n) : {ceil(_, tick(p)) == ceil(ceil(x, p), 29n) : Nat}
+  Equal.trans(Nat, ceil(Nat.mul(x, 2n), tick(p)), ceil(x, A.pred(Nat.mul(30n, b))), ceil(ceil(x, p), 29n),
     ceil_double(x, A.pred(Nat.mul(30n, b)), tick(p), A.mul_assoc(2n, 30n, b)),
-    ceil_twice(x, thrice(p), 9n, A.pred(Nat.mul(30n, b)), A.mul_assoc(10n, 3n, b)))
+    ceil_twice(x, p, 29n, A.pred(Nat.mul(30n, b)), {==}))
 
 def rival(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, size: Size(Works, limit),
@@ -1013,9 +1011,9 @@ type Row is Data:
 
 # A print of k smelters that all work: 1.5 a second for each.
 def row(k: Nat, a: Nat) -> Row:
-  Row{A.pred(Nat.mul(k, 10n)), a}
+  Row{A.pred(Nat.mul(k, 30n)), a}
 
-# A print of any largest rate, u units of 0.15 a second. Round it down.
+# A print of any largest rate, u units of 0.05 a second. Round it down.
 def part(u: Nat, a: Nat) -> Row:
   Row{A.pred(u), a}
 
@@ -1325,7 +1323,7 @@ def units_pos(q: R.Request, want: Y.Wants(q)) -> Yes(Nat.is_lt(0n, units(q))):
     case R.Request{R.Rate{0n, p}, c, s}:
       {==}
     case R.Request{R.Rate{1n++a, +p}, c, s}:
-      ceil_pos(Nat.mul(1n+a, 20n), thrice(p), {==})
+      ceil_pos(Nat.mul(1n+a, 20n), p, {==})
 
 def floor_for(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), q: R.Request, want: Y.Wants(q), size: Size(Works, limit)) -> Floor(Works, q, lowest(~limit, needed(q))):
@@ -1957,7 +1955,7 @@ def grade_with(rows: +List<Row>, +U: Nat, +low: Plan) -> Grade:
       grade_row(choose(t, U, r), U, low)
 
 def grade(~limit: Nat -> Nat, rows: +List<Row>, +U: Nat) -> Grade:
-  grade_with(rows, U, lowest(~limit, ceil(U, 9n)))
+  grade_with(rows, U, lowest(~limit, ceil(U, 29n)))
 
 # Certain from one full print
 # ---------------------------
@@ -1974,9 +1972,9 @@ law full_used:
 
 def full_used(a, p, c, s, j, t):
   +U = {units(ask(a, p, c, s)) : Nat}
-  %Equal.sym(Nat, needed(ask(a, p, c, s)), ceil(U, 9n), needed_units(a, p, c, s)) : {Plan{t, ceil(U, A.pred(Nat.mul(1n+j, 10n)))} == Plan{t, ceil(_, j)} : Plan}
-  %Equal.sym(Nat, ceil(U, A.pred(Nat.mul(1n+j, 10n))), ceil(ceil(U, 9n), j), ceil_twice(U, 9n, j, A.pred(Nat.mul(1n+j, 10n)), {==})) :
-    {Plan{t, _} == Plan{t, ceil(ceil(U, 9n), j)} : Plan}
+  %Equal.sym(Nat, needed(ask(a, p, c, s)), ceil(U, 29n), needed_units(a, p, c, s)) : {Plan{t, ceil(U, A.pred(Nat.mul(1n+j, 30n)))} == Plan{t, ceil(_, j)} : Plan}
+  %Equal.sym(Nat, ceil(U, A.pred(Nat.mul(1n+j, 30n))), ceil(ceil(U, 29n), j), ceil_twice(U, 29n, j, A.pred(Nat.mul(1n+j, 30n)), {==})) :
+    {Plan{t, _} == Plan{t, ceil(ceil(U, 29n), j)} : Plan}
   {==}
 
 # If q needs K smelters and a full print of the table reaches the limit at K,
