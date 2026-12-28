@@ -585,6 +585,22 @@ def said(+q: R.Request, +d: B.Design, +n: Nat, a: (B.runs(q, d, n) | (B.runs(q, 
 def answer(k: Nat, +q: R.Request, +d: B.Design, +n: Nat) -> Nat:
   said(q, d, n, B.decide(k, q, d, n))
 
+# The total decision. 1: runs. 0: does not. 2: the state outgrows its room.
+def said_all(+q: R.Request, +d: B.Design, +n: Nat, a: (B.runs(q, d, n) | (B.runs(q, d, n) -> Empty)) | B.Wild(d)) ->
+    Nat:
+  match a:
+    case Inl{x}:
+      M.ones(V.verdict(B.runs(q, d, n), x))
+    case Inr{w}:
+      2n
+
+def answer_all(+q: R.Request, +d: B.Design, +n: Nat) -> Nat:
+  said_all(q, d, n, B.decide_all(q, d, n))
+
+# 1 if every state of the first n ticks fits its room.
+def calm(n: Nat, d: B.Design) -> Nat:
+  M.ones(B.calm(n, B.init(B.job(d))))
+
 def period.go(r: Maybe<(Nat & Nat)>) -> Nat:
   match r:
     case None{}:
@@ -624,4 +640,7 @@ def main() -> IO(Unit):
     expect("4x3 runs 3/s", 1n, answer(11n, ask(6n, 6n, 12n), k2_4x3(), 1n))
     expect("4x3 runs 3.5/s", 0n, answer(11n, ask(7n, 6n, 12n), k2_4x3(), 1n))
     expect("4x3, two copies run 6/s", 1n, answer(11n, ask(12n, 12n, 24n), k2_4x3(), 2n))
+    expect("4x3 runs 3/s, total decision", 1n, answer_all(ask(6n, 6n, 12n), k2_4x3(), 1n))
+    expect("4x3 runs 3.5/s, total decision", 0n, answer_all(ask(7n, 6n, 12n), k2_4x3(), 1n))
+    expect("8x6 for eight smelters fits its room for 1200 ticks", 1n, calm(1200n, k8_8x6()))
     expect("4x3, no repeat within 256 ticks", 2n, answer(8n, ask(6n, 6n, 12n), k2_4x3(), 1n))
