@@ -1,6 +1,6 @@
 """Settles the 136 candidates of explore/sat/results/new/k4-2x11.txt with sim2, in every neighbor order.
    python3 k4_2x11.py [more options for sim2 drift]
-   TICKS: ticks a run (default 2e8). SAVE=directory: only write the prints there."""
+   TICKS: ticks a run (default 2e8). ONLY=6,7: only these candidates. SAVE=directory: only write the prints there."""
 import itertools, json, re, subprocess, sys, tempfile, collections, os
 from concurrent.futures import ThreadPoolExecutor
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')
@@ -46,6 +46,9 @@ if os.environ.get('SAVE'):  # only write the prints, for `sim2 cases`
         json.dump(p[4], open(f"{os.environ['SAVE']}/{i:03}.json", 'w'))
     sys.exit()
 
+if os.environ.get('ONLY'):  # numbers of candidates
+    prints = [p for p in prints if str(p[0]) in os.environ['ONLY'].split(',')]
+
 def run(p):
     """Exact supply; if no order comes back to a state exactly with less than full speed, the next supply too."""
     out = []
@@ -70,4 +73,4 @@ with ThreadPoolExecutor(4) as pool:
         print(f'{n:3} ports {ports} outlets {list(some)} {types}')
         for head, verdicts in out:
             print('      ' + head + ''.join('\n        ' + v for v in verdicts))
-print(f'{n + 1} candidates, {len(prints)} with a choice of outlets:', dict(total))
+print(f'{len({p[0] for p in prints})} candidates, {len(prints)} with a choice of outlets:', dict(total))
