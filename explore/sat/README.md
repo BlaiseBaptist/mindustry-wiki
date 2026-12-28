@@ -135,11 +135,13 @@ can't get coal, can't get sand, or has no way for its silicon to an outlet. Bloc
 - `GenericCrafter`: accepts coal and sand, never silicon; `offload` and `dump` give silicon to any neighbour.
 - An outlet that coal or sand surely gets to is not an outlet (`leaks`, `pumps`, `supplied`). The belt outside always
   takes. `leaks` asks for each outlet alone: which movers never stay full because everything that can get into
-  them finds a way on to it (`free`)? "Item i surely comes to j" starts at the inlet and goes on from j to a neighbour
-  when j serves its neighbours in turn and can't be stuck with another item: only i can get into j, or j is free, or j
-  holds nothing (sorter, gate). It also starts at an unset unloader beside a smelter, or one set to coal or sand:
-  `Unloader.comparator` serves blocks that can't be unloaded before smelters. Check: 6x2 with k = 2 has the same 98 working
-  prints with and without this rule.
+  them finds a way on to it (`free`)? "One of S surely comes to j" starts with S = coal at the coal inlet and sand at the sand
+  inlet (a print whose inlet stops taking starves) and goes on from j to a neighbour when j serves its neighbours in turn,
+  hands it all of S, and can't be stuck with another item: only one item can get into j, or j is free, or j holds nothing
+  (sorter, gate). At the next block other givers may take the turns, so there S is all the coal and sand that can
+  come. It also starts at an unset unloader beside a smelter, or one set to coal or sand: `Unloader.comparator` serves
+  blocks that can't be unloaded before smelters. ASSUMED: silicon alone never keeps such a block full for ever. Check: k = 2 in
+  6x2 has the same 118 working prints with this rule and without it (`NOLEAK=1`).
 - Equal prints are counted once: a mover no item can enter is inert; a sorter set to an item that can't get to it is
   a sorter set to nothing; an armored conveyor with nothing at its sides that it would refuse is a titanium one.
 
@@ -150,16 +152,19 @@ plastanium, which an unloader beside it empties), so it could lose prints. Fixed
 `MONO=1` tests it: every 97th static solution with every set of its movers opened again.
 
 **Assumptions of an impossibility result.**
-1. The ports are blocks of the print (corrected P9), one item type is pushed into each inlet block, so coal and
-   sand inlets are different blocks, and at least one other block moves silicon out. One inlet per item (P10, k <= 10).
-2. Above 11/s the inlet block is a phase conveyor (P10): the sand inlet from k = 4 on.
+1. The ports are blocks of the print (corrected P9). Each inlet brings one item type, one inlet per item (P10, k <= 10). One
+   block may be coal inlet, sand inlet and outlet at once (from different sides), so a print needs 4k + 2 tiles at
+   least: one block and a node. Silicon may pass over an inlet block. Until 28 December the search wanted three different blocks;
+   that was wrong under model/Law.bend, and all boxes are redone (`SHARED=1` runs only what was left out).
+2. What an inlet may bring is `Blocks.carries`: 4/s a conveyor, 30/s a phase conveyor with or without a link, 11/s any other
+   block, bridge ends included. The outside is built as in Blocks.bend (`Print::site` of explore/sim2).
 3. Distributors (4 tiles, up to two) are in the search. Mass drivers (9 tiles) are left out by size: no box searched
    has 9 tiles besides the smelters. A mover that no item can enter counts as inert: it changes nothing.
 4. Exactly k smelters. k + 1 or more working smelters don't fit either: at every area excluded here that has room for
    them and 4 more tiles, no tiling lets all of them touch a mover (rows with k + 1 in floor-boxes.txt). NOT covered:
    a print with an extra smelter that never works and serves as a store for an unloader.
 5. Power is granted to every consumer, so no result rests on node placement.
-6. Only where the static list isn't empty: explore/sim2 decides (Float; supply 11/s, on a phase conveyor 30/s; warm-up up
+6. Only where the static list isn't empty: explore/sim2 decides (Float; supply as much as the inlet block may bring; warm-up up
    to 40000 ticks). P12 asks for every neighbour order, so one failing order is enough. Placement orders are sampled.
    Unloader counters start at 0 in placement order; other start values are not tried, neither for failures nor for winners.
 
