@@ -1,0 +1,1 @@
+# k=8 5x11 rules=rear,unmixed complete, 0 solutions up to symmetry (0 models)

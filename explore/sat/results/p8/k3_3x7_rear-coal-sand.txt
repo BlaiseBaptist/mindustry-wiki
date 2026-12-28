@@ -1,0 +1,1 @@
+# k=3 3x7 rules=rear,coal,sand complete, 0 solutions up to symmetry (0 models)

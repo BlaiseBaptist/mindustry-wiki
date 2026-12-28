@@ -1,0 +1,1 @@
+# k=10 2x34 rules=rear,coal complete, 0 solutions up to symmetry (0 models)

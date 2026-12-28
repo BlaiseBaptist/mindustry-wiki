@@ -1,0 +1,1 @@
+# k=8 6x9 rules=rear,coal complete, 0 solutions up to symmetry (0 models)
