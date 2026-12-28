@@ -1,7 +1,6 @@
 INTERIM (model/FloorSmall.bend: k = 3 and k = 4 are proved and pushed; k = 5 is running) (branch claude/bend-fable-floor; files: model/Floor.bend, model/FloorSmall.bend, explore/fable-floor/, REPORT.md)
 Model: line omitted on purpose (this session may not put model identifiers in pushed files).
 # Floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
-
 1. OLD BLOCK LIST ONLY (P1-P8): `floor`. 2. First port rule: `floor_shared`. Both as reported before.
 3. NEW BLOCK LIST, PORTS INSIDE THE PRINT (corrected P9, P10-P12). USE THIS ONE. Law `floor_ports`:
    area >= 4k + p + ceil((k+1)/14), p = port tiles = ceil(k/20) + ceil(k/10) + 1
@@ -18,10 +17,8 @@ Model: line omitted on purpose (this session may not put model identifiers in pu
 | 6 | 28                 | 29 (four helpers needed)  | 7x5 = 35       | 29 to 35   |
 
 ## Public signatures
-model/Floor.bend (unchanged, full signatures in the file): floor, floor_tap, floor_shared,
-    floor_ported, two_need_twelve, three_need_sixteen, four_need_twenty, and
-    floor_ports(+ps, +runs, +ports, +apart, +distinct, +apart_ports, +placed, +ported, +lit, +limited,
-        +grid) -> Yes(Nat.is_le(ports_with(number(runs), number(ports)), area(ps)))
+model/Floor.bend (unchanged; signatures in the file): floor, floor_tap, floor_shared, floor_ports,
+    floor_ported, two_need_twelve, three_need_sixteen, four_need_twenty.
 model/FloorSmall.bend:
     def three_need_eighteen(+ps: +List<Game.Tile>, +a, +b, +d, +c, +s, +o: Game.Tile,
         +rs: +List<+List<At>>, the eight arguments of F.three_need_sixteen (apart ... grid),
@@ -39,9 +36,8 @@ model/FloorSmall.bend:
 reaches each running smelter from c, sand from s, and its silicon reaches o, each time handed from
 tile to touching tile (`served`: for each run a `path` in rs to c, to s and to o; every tile on a
 path is a tile of ps that moves items and touches the one before, the last touches the smelter).
-`edged` is rule P9: each port stands in the first or last column or row of the box. Without it the
-claim for k = 4 is false in this model (a 4x5 with the ports in its middle row). `belts`, `clear`
-are geometry: ports are 1x1, the listed tiles do not overlap.
+`edged` is P9: each port is in the first or last column or row of the box (without it k = 4 fails
+here: a 4x5 with the ports in its middle row). `belts`, `clear`: ports are 1x1, the tiles don't overlap.
 Proof: an area of 4k + 4 or less leaves three tiles that move items (counting), so every tile of a
 route stands on a port (else it would be a fourth port for floor_ports). Then the kernel runs every
 placement of the smelters and ports in every box of 4k + 4 tiles, and of the smelters alone in a
@@ -51,8 +47,7 @@ box of 4k + 5 (and 23). explore/fable-floor/small/ holds the scripts that write 
     $BEND model/Floor.bend --verdict                 -> ALL PROOFS CHECK
     $BEND model/FloorSmall.bend --verdict            -> ALL PROOFS CHECK (71 s)
     $BEND explore/fable-floor/Prints.bend --verdict  -> ALL PROOFS CHECK (72 s)
-Prints.bend applies three_need_eighteen to the 9x2 and four_need_twenty_two to the 6x4, every
-argument by `{==}` (both have more than three tiles that move items, so `routed` asks nothing).
+Prints.bend applies the two `need` theorems to the 9x2 and the 6x4 (there `routed` asks nothing).
 
 ## Proved, computed, found; assumptions and gaps
 - Proved in Bend: the laws and the three theorems above. Computed in Bend by `{==}`: the footprints
@@ -60,6 +55,5 @@ argument by `{==}` (both have more than three tiles that move items, so `routed`
 - `routed` is assumed, not derived from per-block rules: Game.Tile has no bridge or unloader kinds
   and there is no model/Blocks.bend yet. Why it holds (FLOOR.md 8): with three such tiles each is a
   port; an unloader or an unlinked bridge end takes nothing from a belt outside, so it could only
-  be the outlet, and coal or sand in it would leave the print. So no link and no unloader carries
-  an ingredient, and items pass only between tiles that touch.
+  be the outlet, and coal or sand in it would leave the print. So items pass only between tiles that touch.
 - Not in Bend: k = 4 at 22 (11x2, needs links), k = 5. Port tiles are taken to be different tiles.
