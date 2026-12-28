@@ -5359,3 +5359,540 @@ def tick_ok(s: B.State, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +ms: +List
       +p0 = {B.Pour{Nil{}, 0n, 0n, w0} : B.Pour}
       close_ok(B.ran(parts, t, B.pour(feeds, parts, t, levels, p0)), parts, ms, cells, order, now, fault,
         ran_ok(B.pour(feeds, parts, t, levels, p0), parts, ms, t, w0, all, pour_ok(feeds, parts, ms, t, levels, p0, w0, fd, pass_none(parts, ms, w0, h))))
+
+def parts_of(m: B.Plant) -> +List<B.Part>:
+  match m:
+    case B.Plant{parts, feeds}:
+      parts
+
+# 40 for each silicon delivered in t ticks, against what the cells weighed and u a tick.
+def Paid(+m: B.Plant, +ms: +List<Mark>, +u: Nat, +t: Nat, +s: B.State) -> Data:
+  T.Le(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, t, B.Live{m, s})), Nat.add(weight(parts_of(m), ms, cells_in(s), None{}), Nat.mul(t, u)))
+
+def next_paid(r: B.After, +m: B.Plant, +ms: +List<Mark>, +u: Nat, +p: Nat, +have: Nat, +makers: Nat, +le: T.Le(makers, u),
+  a: Ticked(parts_of(m), ms, have, makers, r),
+  ih: @s:B.State -> M.Yes(holds(parts_of(m), ms, cells_in(s), 0n, parts_of(m), ms)) -> T.Le(tally(order_in(s), parts_of(m), ms), u) -> Paid(m, ms, u, p, s)) ->
+    T.Le(Nat.mul(40n, Nat.add(M.silicon_in(B.report_of(r)), C.made(~B.Live, ~B.step, ~B.silicon, p, B.after(m, r)))), Nat.add(have, Nat.add(u, Nat.mul(p, u)))):
+  match r:
+    case B.After{B.State{+cells, +order, +levels, +clock, +warm, +fault}, M.Report{+silicon, coal, sand}}:
+      (h, a2) = a
+      (+e, o) = a2
+      +s = {B.State{cells, order, levels, clock, warm, fault} : B.State}
+      +rest = {ih(s, h, A.le_trans(tally(order, parts_of(m), ms), makers, u, o, le)) : Paid(m, ms, u, p, s)}
+      T.lin(T.Claim{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}},
+        [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{5n}}, T.Plus{T.V{2n}, T.V{6n}}}, T.Claim{T.Times{40n, T.V{1n}}, T.Plus{T.V{5n}, T.V{4n}}}, T.Claim{T.V{6n}, T.V{3n}}],
+        [silicon, C.made(~B.Live, ~B.step, ~B.silicon, p, B.Live{m, s}), have, u, Nat.mul(p, u), weight(parts_of(m), ms, cells, None{}), makers],
+        (e, (rest, (le, Unit{}))), {==})
+
+def paid(t: Nat, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +ms: +List<Mark>, +u: Nat, +all: M.Yes(all_send(parts, ms, 0n, parts, ms)), +fd: M.Yes(feeds_in(feeds, parts, ms))) ->
+    @s:B.State -> M.Yes(holds(parts, ms, cells_in(s), 0n, parts, ms)) -> T.Le(tally(order_in(s), parts, ms), u) -> Paid(B.Plant{parts, feeds}, ms, u, t, s):
+  match t:
+    case 0n:
+      s => h => o => A.zero_le(Nat.add(weight(parts, ms, cells_in(s), None{}), 0n))
+    case 1n++p:
+      +s => +h => +o => next_paid(B.tick(B.Plant{parts, feeds}, s), B.Plant{parts, feeds}, ms, u, p, weight(parts, ms, cells_in(s), None{}), tally(order_in(s), parts, ms), o,
+        tick_ok(s, parts, feeds, ms, all, fd, h), paid(p, parts, feeds, ms, u, all, fd))
+
+# ---- Certificates of a job ----
+
+def closed(m: B.Plant, +ms: +List<Mark>) -> Bool:
+  match m:
+    case B.Plant{+parts, feeds}:
+      all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms)
+
+# Every item that stands in a cell of x has its mark.
+def Marked(+x: B.Live, +ms: +List<Mark>) -> Data:
+  M.Yes(holds(parts_of(B.live_plant(x)), ms, cells_in(B.live_state(x)), 0n, parts_of(B.live_plant(x)), ms))
+
+def certifies(+x: B.Live, +ms: +List<Mark>) -> Bool:
+  closed(B.live_plant(x), ms) && holds(parts_of(B.live_plant(x)), ms, cells_in(B.live_state(x)), 0n, parts_of(B.live_plant(x)), ms)
+
+def next_marked(r: B.After, +m: B.Plant, +ms: +List<Mark>, +p: Nat, -have: Nat, -makers: Nat, a: Ticked(parts_of(m), ms, have, makers, r),
+  ih: @s:B.State -> M.Yes(holds(parts_of(m), ms, cells_in(s), 0n, parts_of(m), ms)) -> Marked(C.run(~B.Live, ~B.step, p, B.Live{m, s}), ms)) ->
+    Marked(C.run(~B.Live, ~B.step, p, B.after(m, r)), ms):
+  match r:
+    case B.After{B.State{+cells, +order, +levels, +clock, +warm, +fault}, M.Report{silicon, coal, sand}}:
+      (h, more) = a
+      ih(B.State{cells, order, levels, clock, warm, fault}, h)
+
+def stay(t: Nat, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +ms: +List<Mark>, +all: M.Yes(all_send(parts, ms, 0n, parts, ms)), +fd: M.Yes(feeds_in(feeds, parts, ms))) ->
+    @s:B.State -> M.Yes(holds(parts, ms, cells_in(s), 0n, parts, ms)) -> Marked(C.run(~B.Live, ~B.step, t, B.Live{B.Plant{parts, feeds}, s}), ms):
+  match t:
+    case 0n:
+      s => h => h
+    case 1n++p:
+      +s => +h => next_marked(B.tick(B.Plant{parts, feeds}, s), B.Plant{parts, feeds}, ms, p, weight(parts, ms, cells_in(s), None{}), tally(order_in(s), parts, ms),
+        tick_ok(s, parts, feeds, ms, all, fd, h), stay(p, parts, feeds, ms, all, fd))
+
+# In any plant and from any state: what a certificate marks is all that ever stands in a cell.
+def marked_for_ever(x: B.Live, +ms: +List<Mark>, +n: Nat, +ok: M.Yes(certifies(x, ms))) -> Marked(C.run(~B.Live, ~B.step, n, x), ms):
+  match x:
+    case B.Live{B.Plant{+parts, +feeds}, +s}:
+      +c = {M.left(all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms), holds(parts, ms, cells_in(s), 0n, parts, ms), ok) : M.Yes(all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms))}
+      stay(n, parts, feeds, ms, M.left(all_send(parts, ms, 0n, parts, ms), feeds_in(feeds, parts, ms), c), M.right(all_send(parts, ms, 0n, parts, ms), feeds_in(feeds, parts, ms), c),
+        s, M.right(all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms), holds(parts, ms, cells_in(s), 0n, parts, ms), ok))
+
+# Smelters that can craft for ever and whose silicon can leave (40 for one not on nominal time).
+def makers_in(x: B.Live, +ms: +List<Mark>) -> Nat:
+  match x:
+    case B.Live{+m, s}:
+      tally(order_in(s), parts_of(m), ms)
+
+def burden(x: B.Live, +ms: +List<Mark>) -> Nat:
+  match x:
+    case B.Live{+m, s}:
+      weight(parts_of(m), ms, cells_in(s), None{})
+
+def yield_ok(x: B.Live, +ms: +List<Mark>, +n: Nat, +ok: M.Yes(certifies(x, ms))) ->
+    T.Le(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, n, x)), Nat.add(burden(x, ms), Nat.mul(n, makers_in(x, ms)))):
+  match x:
+    case B.Live{B.Plant{+parts, +feeds}, +s}:
+      +c = {M.left(all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms), holds(parts, ms, cells_in(s), 0n, parts, ms), ok) : M.Yes(all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms))}
+      paid(n, parts, feeds, ms, tally(order_in(s), parts, ms), M.left(all_send(parts, ms, 0n, parts, ms), feeds_in(feeds, parts, ms), c), M.right(all_send(parts, ms, 0n, parts, ms), feeds_in(feeds, parts, ms), c),
+        s, M.right(all_send(parts, ms, 0n, parts, ms) && feeds_in(feeds, parts, ms), holds(parts, ms, cells_in(s), 0n, parts, ms), ok), A.le_refl(tally(order_in(s), parts, ms)))
+
+# ---- Rates ----
+
+def slope(b: Bool, +a: Nat, +c: Nat, +k: Nat, +e: {Nat.is_le(a, c) == b : Bool}, all: @t:Nat -> T.Le(Nat.mul(a, t), Nat.add(Nat.mul(c, t), k))) -> M.Yes(b):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      +t = {1n+k : Nat}
+      +more = {A.mul_le_mul(1n+c, a, t, t, A.le_of_covers(1n+c, a, Service.above(a, c, e)), A.le_refl(t)) : T.Le(Nat.add(t, Nat.mul(c, t)), Nat.mul(a, t))}
+      no_yes(M.Yes(False{}), (%A.lt_irrefl(k) : M.Yes(_)
+        A.lt_of_succ_le(k, k, T.lin(T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.V{0n}}}],
+          [k, Nat.mul(c, t), Nat.mul(a, t)], (more, (all(t), Unit{})), {==}))))
+
+# From num t <= dn made + c and 40 made <= w + t u.
+def rate_at(+num: Nat, +dn: Nat, +t: Nat, +made: Nat, +c: Nat, +w: Nat, +u: Nat, +a: T.Le(Nat.mul(num, t), Nat.add(Nat.mul(dn, made), c)),
+  +b: T.Le(Nat.mul(40n, made), Nat.add(w, Nat.mul(t, u)))) -> T.Le(Nat.mul(Nat.mul(num, 40n), t), Nat.add(Nat.mul(Nat.mul(dn, u), t), Nat.add(Nat.mul(dn, w), Nat.mul(40n, c)))):
+  %Equal.sym(Nat, Nat.mul(Nat.mul(num, 40n), t), Nat.mul(40n, Nat.mul(num, t)), Equal.trans(Nat, Nat.mul(Nat.mul(num, 40n), t), Nat.mul(num, Nat.mul(40n, t)), Nat.mul(40n, Nat.mul(num, t)),
+    A.mul_assoc(num, 40n, t), Rate.mul_left(num, 40n, t))) : T.Le(_, Nat.add(Nat.mul(Nat.mul(dn, u), t), Nat.add(Nat.mul(dn, w), Nat.mul(40n, c))))
+  +e = {(%A.mul_comm(u, t) : {Nat.mul(Nat.mul(dn, u), t) == Nat.mul(dn, _) : Nat}
+    A.mul_assoc(dn, u, t)) : {Nat.mul(Nat.mul(dn, u), t) == Nat.mul(dn, Nat.mul(t, u)) : Nat}}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(dn, u), t), Nat.mul(dn, Nat.mul(t, u)), e) : T.Le(Nat.mul(40n, Nat.mul(num, t)), Nat.add(_, Nat.add(Nat.mul(dn, w), Nat.mul(40n, c))))
+  +g = {(%Rate.mul_left(dn, 40n, made) : T.Le(_, Nat.mul(dn, Nat.add(w, Nat.mul(t, u))))
+    A.mul_le_mul_l(dn, Nat.mul(40n, made), Nat.add(w, Nat.mul(t, u)), b)) : T.Le(Nat.mul(40n, Nat.mul(dn, made)), Nat.mul(dn, Nat.add(w, Nat.mul(t, u))))}
+  +h = {(%A.mul_add(dn, w, Nat.mul(t, u)) : T.Le(Nat.mul(40n, Nat.mul(dn, made)), _)
+    g) : T.Le(Nat.mul(40n, Nat.mul(dn, made)), Nat.add(Nat.mul(dn, w), Nat.mul(dn, Nat.mul(t, u))))}
+  +xs = {[Nat.mul(num, t), Nat.mul(dn, made), c, Nat.mul(dn, w), Nat.mul(dn, Nat.mul(t, u))] : +List<Nat>}
+  T.lin(T.Claim{T.Times{40n, T.V{0n}}, T.Plus{T.V{4n}, T.Plus{T.V{3n}, T.Times{40n, T.V{2n}}}}},
+    T.Claim{T.Times{40n, T.V{1n}}, T.Plus{T.V{3n}, T.V{4n}}} <> forty(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}), xs,
+    (h, forty_facts(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, xs, a)), {==})
+
+# What n copies with u such smelters each can deliver, against the request: num / den a tick.
+def ample(+r: Rate.Rate, +n: Nat, +u: Nat) -> Bool:
+  Nat.is_le(Nat.mul(Rate.num(r), 40n), Nat.mul(Nat.mul(Rate.den(r), n), u))
+
+def delivers_ample(+x: B.Live, +ms: +List<Mark>, +r: Rate.Rate, +n: Nat, +ok: M.Yes(certifies(x, ms)), claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), x)) ->
+    M.Yes(ample(r, n, makers_in(x, ms))):
+  (+c, all) = claim
+  +dn = Nat.mul(Rate.den(r), n)
+  slope(ample(r, n, makers_in(x, ms)), Nat.mul(Rate.num(r), 40n), Nat.mul(dn, makers_in(x, ms)), Nat.add(Nat.mul(dn, burden(x, ms)), Nat.mul(40n, c)), {==},
+    +t => rate_at(Rate.num(r), dn, t, C.made(~B.Live, ~B.step, ~B.silicon, t, x), c, burden(x, ms), makers_in(x, ms),
+      T.as_le(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(dn, C.made(~B.Live, ~B.step, ~B.silicon, t, x)), c), all(t)), yield_ok(x, ms, t, ok)))
+
+# ---- Computing the marks ----
+# Nothing is proved of this search: its result is checked by `certifies`.
+
+def set_kind(k: Kinds, item: M.Item) -> Kinds:
+  match k:
+    case Kinds{coal, sand, silicon, stuck}:
+      match item:
+        case M.Coal{}:
+          Kinds{True{}, sand, silicon, stuck}
+        case M.Sand{}:
+          Kinds{coal, True{}, silicon, stuck}
+        case M.Silicon{}:
+          Kinds{coal, sand, True{}, stuck}
+
+def unstick(k: Kinds) -> Kinds:
+  match k:
+    case Kinds{coal, sand, silicon, stuck}:
+      Kinds{coal, sand, silicon, False{}}
+
+def set_slot(m: Mark, d: Game.Rot, x: Kinds) -> Mark:
+  match m:
+    case Mark{e, n, w, s}:
+      match d:
+        case Game.East{}:
+          Mark{x, n, w, s}
+        case Game.North{}:
+          Mark{e, x, w, s}
+        case Game.West{}:
+          Mark{e, n, x, s}
+        case Game.South{}:
+          Mark{e, n, w, x}
+
+def put_mark(m: Maybe<&2, Mark>, +ms: +List<Mark>, +k: Nat, +lane: Game.Rot, item: M.Item) -> +List<Mark>:
+  match m:
+    case None{}:
+      ms
+    case Some{+m}:
+      List.set(&2, Mark, ms, k, set_slot(m, lane, set_kind(slot(m, lane), item)))
+
+def add_mark(to: Maybe<&2, Nat>, +ms: +List<Mark>, +lane: Game.Rot, item: M.Item) -> +List<Mark>:
+  match to:
+    case None{}:
+      ms
+    case Some{+k}:
+      put_mark(List.get(&2, Mark, ms, k), ms, k, lane, item)
+
+def add_if(b: Bool, to: Maybe<&2, Nat>, +ms: +List<Mark>, +lane: Game.Rot, item: M.Item) -> +List<Mark>:
+  match b:
+    case True{}:
+      add_mark(to, ms, lane, item)
+    case False{}:
+      ms
+
+def soak_gate(kind: B.Valve, straight: Bool, +ms: +List<Mark>, a: @m:+List<Mark> -> +List<Mark>, b: @m:+List<Mark> -> +List<Mark>, c: @m:+List<Mark> -> +List<Mark>) -> +List<Mark>:
+  match kind:
+    case B.Over{}:
+      c(b(a(ms)))
+    case B.Under{}:
+      c(b(a(ms)))
+    case o:
+      match straight:
+        case True{}:
+          a(ms)
+        case False{}:
+          c(b(ms))
+
+# Marks every place where `spill` asks for a mark.
+def soak(fuel: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +to: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, +dir: Game.Rot, +f: B.From, +item: M.Item) -> +List<Mark>:
+  match fuel:
+    case 0n:
+      ms
+    case 1n++p:
+      match part:
+        case Some{B.Gate{+kind, set, +near}}:
+          +on = B.onward(to, kind, f)
+          +a = B.pick4(near, dir)
+          +b = B.pick4(near, B.right(dir))
+          +c = B.pick4(near, B.left(dir))
+          soak_gate(kind, B.straight(kind, set, item), ms,
+            +m1 => soak(p, parts, m1, a, B.part_at(parts, a), dir, on, item),
+            +m2 => soak(p, parts, m2, b, B.part_at(parts, b), B.right(dir), on, item),
+            +m3 => soak(p, parts, m3, c, B.part_at(parts, c), B.left(dir), on, item))
+        case Some{B.Sink{}}:
+          add_mark(to, ms, Game.East{}, item)
+        case +o:
+          add_if(admits(o, dir, f, item), to, ms, lane_of(o, dir), item)
+
+def soak_if(b: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, item: M.Item) -> +List<Mark>:
+  match b:
+    case True{}:
+      soak(3n, parts, ms, to, B.part_at(parts, to), dir, f, item)
+    case False{}:
+      ms
+
+def soak_all(+k: Kinds, +parts: +List<B.Part>, +ms: +List<Mark>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From) -> +List<Mark>:
+  soak_if(allow(k, M.Silicon{}), parts, soak_if(allow(k, M.Sand{}), parts, soak_if(allow(k, M.Coal{}), parts, ms, to, dir, f, M.Coal{}), to, dir, f, M.Sand{}), to, dir, f, M.Silicon{})
+
+def soak_open(b: Bool, +k: Kinds, +parts: +List<B.Part>, +ms: +List<Mark>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From) -> +List<Mark>:
+  match b:
+    case True{}:
+      soak_all(k, parts, ms, to, dir, f)
+    case False{}:
+      ms
+
+def soak_around(ways: +List<B.Way>, +open: B.Sides, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds, +f: B.From) -> +List<Mark>:
+  match ways:
+    case Nil{}:
+      ms
+    case Con{B.Way{to, +dir}, rest}:
+      soak_around(rest, open, parts, soak_open(B.bit(open, dir), k, parts, ms, Some{to}, dir, f), k, f)
+
+def kinds_at(m: Maybe<&2, Mark>, d: Game.Rot) -> Kinds:
+  match m:
+    case None{}:
+      Kinds{False{}, False{}, False{}, True{}}
+    case Some{m}:
+      slot(m, d)
+
+def pass_on(+k: Kinds, +to: Maybe<&2, Nat>, +ms: +List<Mark>) -> +List<Mark>:
+  +a = add_if(allow(k, M.Coal{}), to, ms, Game.East{}, M.Coal{})
+  +b = add_if(allow(k, M.Sand{}), to, a, Game.East{}, M.Sand{})
+  add_if(allow(k, M.Silicon{}), to, b, Game.East{}, M.Silicon{})
+
+def soak_dock(pours: Bool, +i: Nat, +front: Maybe<&2, Nat>, near: +List<B.Way>, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds) -> +List<Mark>:
+  match pours:
+    case True{}:
+      soak_around(near, B.all_sides(), parts, ms, k, B.plain(i))
+    case False{}:
+      pass_on(k, front, ms)
+
+def draw_in(ps: +List<B.Partner>, +i: Nat, +set: Maybe<&2, M.Item>, +parts: +List<B.Part>, +ms: +List<Mark>) -> +List<Mark>:
+  match ps:
+    case Nil{}:
+      ms
+    case Con{B.Partner{+to, dir, used}, rest}:
+      +from = source(List.get(&2, B.Part, parts, to))
+      +k = kinds_at(List.get(&2, Mark, ms, to), Game.East{})
+      +a = add_if(from && (lets(set, M.Coal{}) && allow(k, M.Coal{})), Some{i}, ms, Game.East{}, M.Coal{})
+      +b = add_if(from && (lets(set, M.Sand{}) && allow(k, M.Sand{})), Some{i}, a, Game.East{}, M.Sand{})
+      draw_in(rest, i, set, parts, add_if(from && (lets(set, M.Silicon{}) && allow(k, M.Silicon{})), Some{i}, b, Game.East{}, M.Silicon{}))
+
+def give_out(ps: +List<B.Partner>, +i: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds) -> +List<Mark>:
+  match ps:
+    case Nil{}:
+      ms
+    case Con{B.Partner{to, +dir, used}, rest}:
+      give_out(rest, i, parts, soak_all(k, parts, ms, Some{to}, dir, B.plain(i)), k)
+
+def partners_in(c: Maybe<&2, B.Cell>) -> +List<B.Partner>:
+  match c:
+    case Some{B.Lift{timer, last, partners}}:
+      partners
+    case o:
+      Nil{}
+
+def lane_out(+i: Nat, +near: B.Four, +parts: +List<B.Part>, +ms: +List<Mark>, +d: Game.Rot) -> +List<Mark>:
+  soak_all(kinds_at(List.get(&2, Mark, ms, i), d), parts, ms, B.pick4(near, d), d, B.plain(i))
+
+# Marks all that the block at i can hand on.
+def spread(p: B.Part, +i: Nat, +c: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +ms: +List<Mark>) -> +List<Mark>:
+  match p:
+    case B.Track{speed, armored, +rot, +front, aligned}:
+      soak_all(kinds_at(List.get(&2, Mark, ms, i), Game.East{}), parts, ms, front, rot, B.From{i, True{}, False{}, False{}, False{}, False{}})
+    case B.Oven{powered, gain, full, +near}:
+      +more = add_if(fed(powered, kinds_at(List.get(&2, Mark, ms, i), Game.East{})), Some{i}, ms, Game.East{}, M.Silicon{})
+      soak_around(near, B.all_sides(), parts, more, output(kinds_at(List.get(&2, Mark, more, i), Game.East{})), B.plain(i))
+    case B.Hub{near}:
+      soak_around(near, B.all_sides(), parts, ms, kinds_at(List.get(&2, Mark, ms, i), Game.East{}), B.plain(i))
+    case B.Cross{+near}:
+      lane_out(i, near, parts, lane_out(i, near, parts, lane_out(i, near, parts, lane_out(i, near, parts, ms, Game.East{}), Game.North{}), Game.West{}), Game.South{})
+    case B.Span{phase, powered, to, +open, +near}:
+      match to:
+        case Some{B.Way{k, +d}}:
+          soak_all(kinds_at(List.get(&2, Mark, ms, i), Game.East{}), parts, ms, Some{k}, d, B.linked(i))
+        case None{}:
+          soak_around(near, open, parts, ms, kinds_at(List.get(&2, Mark, ms, i), Game.East{}), B.plain(i))
+    case B.Stack{dock, +front, +near}:
+      soak_dock(B.unloads(dock), i, front, near, parts, ms, kinds_at(List.get(&2, Mark, ms, i), Game.East{}))
+    case B.Lifter{+item, unit, full}:
+      +got = draw_in(partners_in(c), i, item, parts, ms)
+      give_out(partners_in(c), i, parts, got, kinds_at(List.get(&2, Mark, got, i), Game.East{}))
+    case o:
+      ms
+
+def spread_all(ps: +List<B.Part>, +i: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +ms: +List<Mark>) -> +List<Mark>:
+  match ps:
+    case Nil{}:
+      ms
+    case Con{p, rest}:
+      spread_all(rest, 1n+i, parts, cells, spread(p, i, List.get(&2, B.Cell, cells, i), parts, ms))
+
+def pour_in(fs: +List<B.Feed>, +parts: +List<B.Part>, +ms: +List<Mark>) -> +List<Mark>:
+  match fs:
+    case Nil{}:
+      ms
+    case Con{B.Feed{+entry, +dir, back, +item, rate}, rest}:
+      pour_in(rest, parts, soak(3n, parts, ms, entry, B.part_at(parts, entry), dir, B.supply(back), item))
+
+def same_bit(a: Bool, b: Bool) -> Bool:
+  match a:
+    case True{}:
+      b
+    case False{}:
+      Bool.not(b)
+
+def same_kinds(a: Kinds, b: Kinds) -> Bool:
+  match a b:
+    case Kinds{c, s, i, t} Kinds{d, r, j, u}:
+      same_bit(c, d) && (same_bit(s, r) && (same_bit(i, j) && same_bit(t, u)))
+
+def same_marks(a: +List<Mark>, b: +List<Mark>) -> Bool:
+  match a b:
+    case Con{Mark{e, n, w, s}, r} Con{Mark{f, o, x, t}, q}:
+      same_kinds(e, f) && (same_kinds(n, o) && (same_kinds(w, x) && (same_kinds(s, t) && same_marks(r, q))))
+    case _ _:
+      True{}
+
+# Rounds of spread_all until nothing changes.
+def spread_rounds(fuel: Nat, done: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +ms: +List<Mark>) -> +List<Mark>:
+  match fuel done:
+    case 0n d:
+      ms
+    case 1n+p True{}:
+      ms
+    case 1n+p False{}:
+      +new = spread_all(parts, 0n, parts, cells, ms)
+      spread_rounds(p, same_marks(ms, new), parts, cells, new)
+
+# Silicon that is stuck, and nothing else.
+def lone() -> Kinds:
+  Kinds{False{}, False{}, True{}, True{}}
+
+# Whether silicon at the block, or in the lane d of a junction, has no way on to a place
+# where it is not stuck.
+def ends_beside(ps: +List<B.Partner>, +i: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{B.Partner{to, dir, used}, rest}:
+      flow(parts, ms, k, Some{to}, dir, B.plain(i)) && ends_beside(rest, i, parts, ms, k)
+
+def ends(p: B.Part, +i: Nat, c: Maybe<&2, B.Cell>, +d: Game.Rot, +parts: +List<B.Part>, +ms: +List<Mark>) -> Bool:
+  match p:
+    case B.Cross{near}:
+      flow(parts, ms, lone(), B.pick4(near, d), d, B.plain(i))
+    case B.Lifter{item, unit, full}:
+      ends_beside(partners_in(c), i, parts, ms, lone())
+    case +o:
+      sends(parts, ms, i, o, Mark{lone(), lone(), lone(), lone()})
+
+def free_slot(b: Bool, +m: Mark, +d: Game.Rot) -> Mark:
+  match b:
+    case True{}:
+      m
+    case False{}:
+      set_slot(m, d, unstick(slot(m, d)))
+
+def free_at(+m: Maybe<&2, Mark>, +i: Nat, +d: Game.Rot, b: Bool, +ms: +List<Mark>) -> +List<Mark>:
+  match m:
+    case None{}:
+      ms
+    case Some{+m}:
+      List.set(&2, Mark, ms, i, free_slot(b, m, d))
+
+# What an unloader may draw from is not stuck if the unloader isn't.
+def free_sources(ps: +List<B.Partner>, +k: Kinds, +set: Maybe<&2, M.Item>, +parts: +List<B.Part>, +ms: +List<Mark>) -> +List<Mark>:
+  match ps:
+    case Nil{}:
+      ms
+    case Con{B.Partner{+to, dir, used}, rest}:
+      free_sources(rest, k, set, parts, free_at(List.get(&2, Mark, ms, to), to, Game.East{},
+        Bool.not(Bool.not(stuck_of(k)) && (allow(k, M.Silicon{}) && (lets(set, M.Silicon{}) && source(List.get(&2, B.Part, parts, to))))), ms))
+
+def free_one(+p: B.Part, +i: Nat, +c: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +ms: +List<Mark>, +d: Game.Rot) -> +List<Mark>:
+  free_at(List.get(&2, Mark, ms, i), i, d, ends(p, i, c, d, parts, ms), ms)
+
+def free_part(p: B.Part, +i: Nat, +c: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +ms: +List<Mark>) -> +List<Mark>:
+  match p:
+    case B.Cross{+near}:
+      +x = {B.Cross{near} : B.Part}
+      free_one(x, i, c, parts, free_one(x, i, c, parts, free_one(x, i, c, parts, free_one(x, i, c, parts, ms, Game.East{}), Game.North{}), Game.West{}), Game.South{})
+    case B.Lifter{+item, +unit, +full}:
+      +new = free_one(B.Lifter{item, unit, full}, i, c, parts, ms, Game.East{})
+      free_sources(partners_in(c), kinds_at(List.get(&2, Mark, new, i), Game.East{}), item, parts, new)
+    case +o:
+      free_one(o, i, c, parts, ms, Game.East{})
+
+def free_all(ps: +List<B.Part>, +i: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +ms: +List<Mark>) -> +List<Mark>:
+  match ps:
+    case Nil{}:
+      ms
+    case Con{+p, rest}:
+      free_all(rest, 1n+i, parts, cells, free_part(p, i, List.get(&2, B.Cell, cells, i), parts, ms))
+
+def free_rounds(fuel: Nat, done: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +ms: +List<Mark>) -> +List<Mark>:
+  match fuel done:
+    case 0n d:
+      ms
+    case 1n+p True{}:
+      ms
+    case 1n+p False{}:
+      +new = free_all(parts, 0n, parts, cells, ms)
+      free_rounds(p, same_marks(ms, new), parts, cells, new)
+
+def blank(ps: +List<B.Part>) -> +List<Mark>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, rest}:
+      +k = {Kinds{False{}, False{}, False{}, True{}} : Kinds}
+      Mark{k, k, k, k} <> blank(rest)
+
+# Fuel for every bit of every mark.
+def marks_of(+parts: +List<B.Part>, feeds: +List<B.Feed>, +cells: +List<B.Cell>) -> +List<Mark>:
+  +n = {1n+Nat.mul(16n, List.length(&2, B.Part, parts)) : Nat}
+  free_rounds(n, False{}, parts, cells, spread_rounds(n, False{}, parts, cells, pour_in(feeds, parts, blank(parts))))
+
+def marks(x: B.Live) -> +List<Mark>:
+  match x:
+    case B.Live{B.Plant{+parts, feeds}, s}:
+      marks_of(parts, feeds, cells_in(s))
+
+# ---- The check ----
+
+# How many smelters have power, a way for coal and for sand from an inlet, and a way for
+# their silicon to an outlet.
+def makers(+d: B.Design) -> Nat:
+  +x = B.init(B.job(d))
+  makers_in(x, marks(x))
+
+def certified(+d: B.Design) -> Bool:
+  +x = B.init(B.job(d))
+  certifies(x, marks(x))
+
+# False only for a design in which no such smelter exists.
+def reachable(+d: B.Design) -> Bool:
+  Bool.not(certified(d)) || Nat.is_lt(0n, makers(d))
+
+# False only if n copies have too few such smelters for q.
+def fed_enough(+q: Rate.Request, +d: B.Design, +n: Nat) -> Bool:
+  Bool.not(certified(d)) || ample(Rate.per_tick(T.wanted_of(q)), n, makers(d))
+
+def serves_delivers(+x: B.Live, +q: Rate.Request, +n: Nat, s: Service.serves(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, q, x, n)) ->
+    Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), x, n):
+  match q:
+    case Rate.Request{wanted, coal, sand}:
+      (a, b) = s
+      a
+
+def nominal(+q: Rate.Request, +d: B.Design, +n: Nat, b: B.serves(B.Job{d, M.Nominal{}, B.no_luck()}, q, n) &
+  T.busy_on(~B.Live, ~B.step, ~L.dial, B.init(B.Job{d, M.Float{}, B.no_luck()}), q, n)) ->
+    Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), B.init(B.job(d)), n):
+  (s, busy) = b
+  serves_delivers(B.init(B.job(d)), q, n, s)
+
+def works_delivers(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works1(q, d, n)) ->
+    Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), B.init(B.job(d)), n):
+  (ok, all) = w
+  nominal(q, d, n, all(B.no_luck()))
+
+def unless(c: Bool, -b: Bool, h: M.Yes(c) -> M.Yes(b)) -> M.Yes(Bool.not(c) || b):
+  match c:
+    case True{}:
+      h({==})
+    case False{}:
+      {==}
+
+# Any marks that pass the check bound what a working design can do.
+def works_ample(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n), +ms: +List<Mark>, +ok: M.Yes(certifies(B.init(B.job(d)), ms))) ->
+    M.Yes(ample(Rate.per_tick(T.wanted_of(q)), n, makers_in(B.init(B.job(d)), ms))):
+  +x = B.init(B.job(d))
+  +r = Rate.per_tick(T.wanted_of(q))
+  delivers_ample(x, ms, r, n, ok, Service.one_delivers(~B.Live, ~B.step, ~B.silicon, r, x, n, works_delivers(q, d, n, L.works_works1(q, d, n, w))))
+
+def works_fed_enough(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n)) -> M.Yes(fed_enough(q, d, n)):
+  unless(certified(d), ample(Rate.per_tick(T.wanted_of(q)), n, makers(d)), ok => works_ample(q, d, n, w, marks(B.init(B.job(d))), ok))
+
+def Wanted(+q: Rate.Request) -> Data:
+  M.Yes(Nat.is_lt(0n, Rate.num(T.wanted_of(q))))
+
+def wanted_tick(r: Rate.Rate, h: M.Yes(Nat.is_lt(0n, Rate.num(r)))) -> M.Yes(Nat.is_lt(0n, Rate.num(Rate.per_tick(r)))):
+  match r:
+    case Rate.Rate{n, p}:
+      h
+
+def some_maker(num: Nat, +dn: Nat, u: Nat, +h: M.Yes(Nat.is_lt(0n, num)), +e: M.Yes(Nat.is_le(Nat.mul(num, 40n), Nat.mul(dn, u)))) -> M.Yes(Nat.is_lt(0n, u)):
+  match num u:
+    case 0n u:
+      no_yes(M.Yes(Nat.is_lt(0n, u)), h)
+    case 1n+m 0n:
+      no_yes(M.Yes(Nat.is_lt(0n, 0n)), (%A.mul_zero(dn) : M.Yes(Nat.is_le(Nat.mul(1n+m, 40n), _))
+        e))
+    case 1n+m 1n+v:
+      {==}
+
+def works_reachable(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n), +want: Wanted(q)) -> M.Yes(reachable(d)):
+  +r = Rate.per_tick(T.wanted_of(q))
+  unless(certified(d), Nat.is_lt(0n, makers(d)), ok => some_maker(Rate.num(r), Nat.mul(Rate.den(r), n), makers(d), wanted_tick(T.wanted_of(q), want),
+    works_ample(q, d, n, w, marks(B.init(B.job(d))), ok)))
+
+# For either timing and every luck: what stands in a cell after any number of ticks has its mark.
+def job_marked(+j: B.Job, +ms: +List<Mark>, +n: Nat, +ok: M.Yes(certifies(B.init(j), ms))) -> Marked(C.run(~B.Live, ~B.step, n, B.init(j)), ms):
+  marked_for_ever(B.init(j), ms, n, ok)
