@@ -3063,3 +3063,719 @@ def dump_ok(fire: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i:
           k
         case B.Moved{B.Still{}, +v}:
           k
+
+def ones_when(b: Bool) -> {Nat.mul(40n, M.ones(b)) == when(b, 40n) : Nat}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# An unfinished craft: the clock moved by at most 1.
+def warm_le(u: Bool, td: Bool, +a: Nat, +b: Nat, h: M.Yes(imp(td, Nat.is_le(b, 1n+a)))) ->
+    T.Le(when(u && td, b), Nat.add(when(u && td, a), when(u, forty_unless(td)))):
+  match u td:
+    case True{} True{}:
+      T.lin(T.Claim{T.V{1n}, T.Plus{T.V{0n}, T.K{1n}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{0n}}}], [a, b], (h, Unit{}), {==})
+    case True{} False{}:
+      {==}
+    case False{} td:
+      {==}
+
+# A finished one: 40 for its silicon, and the clock starts again.
+def done_le(fd: Bool, st: Bool, td: Bool, +a: Nat, +b: Nat, f: M.Yes(fd), h: M.Yes(imp(td, Nat.is_le(Nat.add(40n, b), 1n+a)))) ->
+    T.Le(Nat.add(Nat.mul(40n, M.ones(Bool.not(st))), when((fd && Bool.not(st)) && td, b)),
+      Nat.add(when((fd && Bool.not(st)) && td, a), when(fd && Bool.not(st), forty_unless(td)))):
+  match fd st td:
+    case True{} True{} td:
+      {==}
+    case True{} False{} True{}:
+      T.lin(T.Claim{T.Plus{T.K{40n}, T.V{1n}}, T.Plus{T.V{0n}, T.K{1n}}}, [T.Claim{T.Plus{T.K{40n}, T.V{1n}}, T.Plus{T.K{1n}, T.V{0n}}}], [a, b], (h, Unit{}), {==})
+    case True{} False{} False{}:
+      {==}
+    case False{} st td:
+      no_yes(T.Le(Nat.add(Nat.mul(40n, M.ones(Bool.not(st))), when(False{} && td, b)), Nat.add(when(False{} && td, a), 0n)), f)
+
+def imp_left(a: Bool, +b: Bool, -c: Bool, h: M.Yes(imp(a, b && c))) -> M.Yes(imp(a, b)):
+  match a:
+    case True{}:
+      M.left(b, c, h)
+    case False{}:
+      {==}
+
+def imp_right(a: Bool, +b: Bool, -c: Bool, h: M.Yes(imp(a, b && c))) -> M.Yes(imp(a, c)):
+  match a:
+    case True{}:
+      M.right(b, c, h)
+    case False{}:
+      {==}
+
+def heat_ok(unfinished: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +powered: Bool, +gain: U32, +full: U32, +near: +List<B.Way>, +m: Mark, +w: B.Work,
+  +coal: Nat, +sand: Nat, +made: Nat, +old: U32, +r: U32, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)),
+  +pw: M.Yes(powered), +ac: M.Yes(allow(main_of(m), M.Coal{})), +as: M.Yes(allow(main_of(m), M.Sand{})), +ai: M.Yes(allow(main_of(m), M.Silicon{})),
+  +bt: M.Yes(imp(timed(B.Oven{powered, gain, full, near}), beats(unfinished, old, r, full))),
+  +ar: M.Yes(around(near, B.all_sides(), parts, ms, output(main_of(m)), B.plain(i)))) ->
+    Kept(parts, ms, i, B.Oven{powered, gain, full, near}, m, w,
+      Nat.add(smelt_mass(B.Oven{powered, gain, full, near}, m, made, old), pay(B.Oven{powered, gain, full, near}, m)),
+      B.heat(unfinished, coal, sand, made, r, full, turn, parts, t, i, near, w)):
+  match unfinished:
+    case True{}:
+      +k = main_of(m)
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      +n = M.within(r)
+      +le = Nat.is_le(U32.to_nat(n), 1n+U32.to_nat(old))
+      kept_same(parts, ms, i, p, m, w, Nat.add(smelt_mass(p, m, made, old), pay(p, m)), B.Smelt{1n+coal, 2n+sand, made, n, turn}, hw,
+        M.joined(store_ok(k, 1n+coal, 2n+sand, made), imp(timed(p), seated(40n, n)),
+          and3(allow(k, M.Coal{}), allow(k, M.Sand{}), imp(some(made), allow(k, M.Silicon{})), ac, as, imp_mk(some(made), allow(k, M.Silicon{}), ai)),
+          imp_right(timed(p), le, seated(40n, n), bt)),
+        T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}}, [T.Claim{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}],
+          [Nat.mul(40n, Nat.mul(made, worth(k, M.Silicon{}))), when(useful(p, m) && timed(p), U32.to_nat(n)), when(useful(p, m) && timed(p), U32.to_nat(old)), pay(p, m)],
+          (warm_le(useful(p, m), timed(p), U32.to_nat(old), U32.to_nat(n), imp_left(timed(p), le, seated(40n, n), bt)), Unit{}), {==}))
+    case False{}:
+      +k = main_of(m)
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      +n = M.within((r - full : U32))
+      +le = Nat.is_le(Nat.add(40n, U32.to_nat(n)), 1n+U32.to_nat(old))
+      +mo = Nat.mul(made, worth(k, M.Silicon{}))
+      +hc = {M.joined(store_ok(k, coal, sand, 1n+made), imp(timed(p), seated(40n, n)),
+          and3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), allow(k, M.Silicon{}),
+            imp_mk(some(coal), allow(k, M.Coal{}), ac), imp_mk(some(sand), allow(k, M.Sand{}), as), ai),
+          imp_right(timed(p), le, seated(40n, n), bt)) : M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, 1n+made, n, turn}))}
+      +out = B.unload(parts, t, i, near, turn, B.silicon_only(), w)
+      kept_more(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, n), Nat.add(smelt_mass(p, m, made, old), pay(p, m)), B.crafted(out, coal, sand, made, n, turn, w),
+        T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.V{2n}}, T.Plus{T.Plus{T.Times{40n, T.V{1n}}, T.V{3n}}, T.V{4n}}},
+          [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}],
+          [worth(k, M.Silicon{}), mo, when(useful(p, m) && timed(p), U32.to_nat(n)), when(useful(p, m) && timed(p), U32.to_nat(old)), pay(p, m)],
+          (done_le(fed(powered, k), stuck_of(k), timed(p), U32.to_nat(old), U32.to_nat(n),
+            and3(powered, allow(k, M.Coal{}), allow(k, M.Sand{}), pw, ac, as), imp_left(timed(p), le, seated(40n, n), bt)), Unit{}), {==}),
+        crafted_ok(out, parts, ms, i, p, m, w, coal, sand, made, n, turn, hw, hc, oven_unload(parts, ms, t, i, m, near, turn, w, hw, ai, ar)))
+
+def cook_ok(ready: Bool, coal: Nat, sand: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +powered: Bool, +gain: U32, +full: U32, +near: +List<B.Way>, +m: Mark, +w: B.Work,
+  +made: Nat, +progress: U32, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)), +rd: M.Yes(imp(ready, powered)),
+  +hc: M.Yes(hold(parts, ms, i, B.Oven{powered, gain, full, near}, m, B.Smelt{coal, sand, made, progress, turn})),
+  +sd: M.Yes(sends(parts, ms, i, B.Oven{powered, gain, full, near}, m))) ->
+    Kept(parts, ms, i, B.Oven{powered, gain, full, near}, m, w,
+      Nat.add(smelt_mass(B.Oven{powered, gain, full, near}, m, made, progress), pay(B.Oven{powered, gain, full, near}, m)),
+      B.cook(ready, coal, sand, made, progress, turn, gain, full, parts, t, i, near, w)):
+  match ready coal sand:
+    case True{} 1n++c 2n++s:
+      +k = main_of(m)
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      +so = store_ok(k, 1n+c, 2n+s, made)
+      +cl = imp(timed(p), seated(40n, progress))
+      +st = {M.left(so, cl, hc) : M.Yes(so)}
+      +ac = {one3(allow(k, M.Coal{}), allow(k, M.Sand{}), imp(some(made), allow(k, M.Silicon{})), st) : M.Yes(allow(k, M.Coal{}))}
+      +as = {two3(allow(k, M.Coal{}), allow(k, M.Sand{}), imp(some(made), allow(k, M.Silicon{})), st) : M.Yes(allow(k, M.Sand{}))}
+      +r = M.rounded((progress + gain : U32))
+      +f1 = imp(fed(powered, k), allow(k, M.Silicon{}))
+      +ar = around(near, B.all_sides(), parts, ms, output(k), B.plain(i))
+      heat_ok(U32.is_lt(r, full), parts, ms, t, i, powered, gain, full, near, m, w, c, s, made, progress, r, turn, hw, rd, ac, as,
+        imp_get(fed(powered, k), allow(k, M.Silicon{}), M.left(f1, ar, sd), and3(powered, allow(k, M.Coal{}), allow(k, M.Sand{}), rd, ac, as)),
+        timed_beat(gain, full, progress, M.right(so, cl, hc)), M.right(f1, ar, sd))
+    case False{} +c +s:
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      kept_same(parts, ms, i, p, m, w, Nat.add(smelt_mass(p, m, made, progress), pay(p, m)), B.Smelt{c, s, made, progress, turn}, hw, hc,
+        A.le_add_r(smelt_mass(p, m, made, progress), pay(p, m)))
+    case True{} 0n +s:
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      kept_same(parts, ms, i, p, m, w, Nat.add(smelt_mass(p, m, made, progress), pay(p, m)), B.Smelt{0n, s, made, progress, turn}, hw, hc,
+        A.le_add_r(smelt_mass(p, m, made, progress), pay(p, m)))
+    case True{} 1n++c 0n:
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      kept_same(parts, ms, i, p, m, w, Nat.add(smelt_mass(p, m, made, progress), pay(p, m)), B.Smelt{1n+c, 0n, made, progress, turn}, hw, hc,
+        A.le_add_r(smelt_mass(p, m, made, progress), pay(p, m)))
+    case True{} 1n++c 1n:
+      +p = {B.Oven{powered, gain, full, near} : B.Part}
+      kept_same(parts, ms, i, p, m, w, Nat.add(smelt_mass(p, m, made, progress), pay(p, m)), B.Smelt{1n+c, 1n, made, progress, turn}, hw, hc,
+        A.le_add_r(smelt_mass(p, m, made, progress), pay(p, m)))
+
+def ready_power(p: Bool, b: Bool) -> M.Yes(imp(p && b, p)):
+  match p:
+    case True{}:
+      imp_mk(b, True{}, {==})
+    case False{}:
+      {==}
+
+def oven_update(+parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +powered: Bool, +gain: U32, +full: U32, +near: +List<B.Way>, +m: Mark, +w: B.Work,
+  +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)),
+  +hc: M.Yes(hold(parts, ms, i, B.Oven{powered, gain, full, near}, m, B.Smelt{coal, sand, made, progress, turn})),
+  +sd: M.Yes(sends(parts, ms, i, B.Oven{powered, gain, full, near}, m))) ->
+    Kept(parts, ms, i, B.Oven{powered, gain, full, near}, m, w,
+      Nat.add(smelt_mass(B.Oven{powered, gain, full, near}, m, made, progress), pay(B.Oven{powered, gain, full, near}, m)),
+      B.update(Some{B.Oven{powered, gain, full, near}}, B.Smelt{coal, sand, made, progress, turn}, parts, t, i, w)):
+  +p = {B.Oven{powered, gain, full, near} : B.Part}
+  +rd = powered && (B.warm_of(t) && Nat.is_lt(made, 10n))
+  dump_ok(B.fire_of(t), parts, ms, t, i, p, m, near, w, Nat.add(smelt_mass(p, m, made, progress), pay(p, m)),
+    B.cook(rd, coal, sand, made, progress, turn, gain, full, parts, t, i, near, w),
+    M.right(imp(fed(powered, main_of(m)), allow(main_of(m), M.Silicon{})), around(near, B.all_sides(), parts, ms, output(main_of(m)), B.plain(i)), sd),
+    cook_ok(rd, coal, sand, parts, ms, t, i, powered, gain, full, near, m, w, made, progress, turn, hw, ready_power(powered, B.warm_of(t) && Nat.is_lt(made, 10n)), hc, sd))
+
+# ---- Plastanium conveyors ----
+
+def tray_silicon(+m: Mark, last: Maybe<&2, M.Item>, +count: Nat) -> Nat:
+  Nat.mul(count, held_worth(main_of(m), last))
+
+def tray_hold(+m: Mark, +last: Maybe<&2, M.Item>, h: M.Yes(held_ok(main_of(m), last))) -> M.Yes(held_ok(main_of(m), last) && True{}):
+  M.joined(held_ok(main_of(m), last), True{}, h, {==})
+
+# A full tray that stays.
+def tray_stays(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +last: Maybe<&2, M.Item>, +count: Nat, +cool: Nat, +warm: Nat, +turn: Nat,
+  +hw: M.Yes(sane(parts, ms, w)), +hl: M.Yes(held_ok(main_of(m), last))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, count)), B.Moved{B.Tray{last, count, True{}, cool, warm, turn}, w}):
+  kept_still(parts, ms, i, p, m, w, tray_silicon(m, last, count), B.Tray{last, count, True{}, cool, warm, turn}, hw, tray_hold(m, last, hl), {==},
+    A.le_refl(tray_silicon(m, last, count)))
+
+def no_offer(item: M.Item, o: M.Yes(offered(B.tray_offer(None{}), item))) -> {None{} == Some{item} : Maybe<&2, M.Item>}:
+  match item:
+    case M.Coal{}:
+      Empty.absurd({None{} == Some{M.Coal{}} : Maybe<&2, M.Item>}, M.clash(o))
+    case M.Sand{}:
+      Empty.absurd({None{} == Some{M.Sand{}} : Maybe<&2, M.Item>}, M.clash(o))
+    case M.Silicon{}:
+      Empty.absurd({None{} == Some{M.Silicon{}} : Maybe<&2, M.Item>}, M.clash(o))
+
+def none_offers(k: Kinds) -> M.Yes(offers(B.tray_offer(None{}), k)):
+  match k:
+    case Kinds{c, s, si, st}:
+      {==}
+
+def one_less(z: Nat) -> {Nat.sub(1n+z, 1n) == z : Nat}:
+  match z:
+    case 0n:
+      {==}
+    case 1n+y:
+      {==}
+
+def tray_item(last: Maybe<&2, M.Item>, +item: M.Item, o: M.Yes(offered(B.tray_offer(last), item))) -> {last == Some{item} : Maybe<&2, M.Item>}:
+  match last:
+    case None{}:
+      no_offer(item, o)
+    case Some{+a}:
+      Equal.cong(M.Item, Maybe<&2, M.Item>, x => Some{x}, a, item, is_only(a, item, None{}, o))
+
+def tray_offers(last: Maybe<&2, M.Item>, +k: Kinds, h: M.Yes(held_ok(k, last))) -> M.Yes(offers(B.tray_offer(last), k)):
+  match last:
+    case None{}:
+      none_offers(k)
+    case Some{+a}:
+      only_offers(a, None{}, k, h)
+
+def tray_open(last: Maybe<&2, M.Item>) -> {B.all_sides() == open_of(B.tray_offer(last)) : B.Sides}:
+  match last:
+    case None{}:
+      {==}
+    case Some{+a}:
+      only_open(a, None{})
+
+def tray_done_ok(done: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +v: B.Work, +j: Nat, +b: Nat, -more: Nat -> B.Work -> B.Moved,
+  +hv: M.Yes(sane(parts, ms, v)), g: Kept(parts, ms, i, p, m, v, Nat.mul(40n, b), more(j)(v))) ->
+    Kept(parts, ms, i, p, m, v, Nat.mul(40n, b), B.tray_done(done, j, v, more)):
+  match done:
+    case True{}:
+      kept_still(parts, ms, i, p, m, v, b, B.Tray{None{}, 0n, False{}, 0n, 0n, j}, hv, {==}, {==}, A.zero_le(b))
+    case False{}:
+      g
+
+def poured_ok(out: Maybe<&2, B.Sent>, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +last: Maybe<&2, M.Item>, +less: Nat, +turn: Nat,
+  +t: B.Tick, +near: +List<B.Way>, +hw: M.Yes(sane(parts, ms, w)), +hl: M.Yes(held_ok(main_of(m), last)),
+  next: @j:Nat -> @v:B.Work -> M.Yes(sane(parts, ms, v)) -> Kept(parts, ms, i, p, m, v, Nat.mul(40n, tray_silicon(m, last, less)), B.pour_out(less, last, Nat.sub(1n+less, 1n), j, parts, t, i, near, v)),
+  g: Went(out, parts, ms, Some{i}, main_of(m), B.tray_offer(last), w)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, 1n+less)), B.poured(out, last, 1n+less, turn, w, k => u => B.pour_out(less, last, Nat.sub(1n+less, 1n), k, parts, t, i, near, u))):
+  match out:
+    case None{}:
+      tray_stays(parts, ms, i, p, m, w, last, 1n+less, 0n, 0n, turn, hw, hl)
+    case Some{B.Sent{+j, +item, +v}}:
+      (o, +a) = g
+      +hv = sane_after(parts, ms, Some{i}, w, worth(main_of(m), item), v, a)
+      +r = B.tray_done(Nat.is_eq(1n+less, 1n), j, v, k => u => B.pour_out(less, last, Nat.sub(1n+less, 1n), k, parts, t, i, near, u))
+      kept_join(parts, ms, i, p, m, w, held_worth(main_of(m), last), tray_silicon(m, last, less), r,
+        kept_after(parts, ms, i, p, m, w, v, held_worth(main_of(m), last), Nat.mul(40n, tray_silicon(m, last, less)), r,
+          (%Equal.sym(Maybe<&2, M.Item>, last, Some{item}, tray_item(last, item, o)) : Step(parts, ms, Some{i}, w, held_worth(main_of(m), _), v)
+          a),
+          tray_done_ok(Nat.is_eq(1n+less, 1n), parts, ms, i, p, m, v, j, tray_silicon(m, last, less), k => u => B.pour_out(less, last, Nat.sub(1n+less, 1n), k, parts, t, i, near, u), hv, next(j)(v)(hv))))
+
+def pour_out_ok(n: Nat, +c: Nat, +last: Maybe<&2, M.Item>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: +List<B.Way>, +turn: Nat, +w: B.Work,
+  +e: {n == c : Nat}, +hw: M.Yes(sane(parts, ms, w)), +hl: M.Yes(held_ok(main_of(m), last)),
+  +ar: M.Yes(around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i)))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, c)), B.pour_out(n, last, c, turn, parts, t, i, near, w)):
+  match n:
+    case 0n:
+      tray_stays(parts, ms, i, p, m, w, last, c, 0n, 0n, turn, hw, hl)
+    case 1n++z:
+      %e : Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, _)), B.pour_out(1n+z, last, _, turn, parts, t, i, near, w))
+      poured_ok(B.unload(parts, t, i, near, turn, B.tray_offer(last), w), parts, ms, i, p, m, w, last, z, turn, t, near, hw, hl,
+        j => +v => hv =>
+          (%Equal.sym(Nat, Nat.sub(1n+z, 1n), z, one_less(z)) :
+            Kept(parts, ms, i, p, m, v, Nat.mul(40n, tray_silicon(m, last, z)), B.pour_out(z, last, _, j, parts, t, i, near, v))
+          pour_out_ok(z, z, last, parts, ms, t, i, p, m, near, j, v, {==}, hv, hl, ar)),
+        unload_ok(parts, ms, Some{i}, t, i, near, turn, main_of(m), B.tray_offer(last), w, hw, tray_offers(last, main_of(m), hl),
+          (%tray_open(last) : M.Yes(around(near, _, parts, ms, main_of(m), B.plain(i)))
+          ar)))
+
+# The next tray may hold what this one holds, and for silicon only if it is worth no more there.
+def shunt_get(+k: Kinds, +m: Mark, last: Maybe<&2, M.Item>, +h: M.Yes(shunt(k, Some{m})), +hl: M.Yes(held_ok(k, last))) ->
+    M.Both(M.Yes(held_ok(main_of(m), last)), T.Le(held_worth(main_of(m), last), held_worth(k, last))):
+  match last:
+    case None{}:
+      ({==}, {==})
+    case Some{M.Coal{}}:
+      +g = {per_get(k, M.Coal{}, land(main_of(m), M.Coal{}, worth(k, M.Coal{})), land(main_of(m), M.Sand{}, worth(k, M.Sand{})), land(main_of(m), M.Silicon{}, worth(k, M.Silicon{})), h, hl) : M.Yes(land(main_of(m), M.Coal{}, worth(k, M.Coal{})))}
+      (allowed(main_of(m), M.Coal{}, worth(k, M.Coal{}), g), worth_le(main_of(m), M.Coal{}, worth(k, M.Coal{}), g))
+    case Some{M.Sand{}}:
+      +g = {per_get(k, M.Sand{}, land(main_of(m), M.Coal{}, worth(k, M.Coal{})), land(main_of(m), M.Sand{}, worth(k, M.Sand{})), land(main_of(m), M.Silicon{}, worth(k, M.Silicon{})), h, hl) : M.Yes(land(main_of(m), M.Sand{}, worth(k, M.Sand{})))}
+      (allowed(main_of(m), M.Sand{}, worth(k, M.Sand{}), g), worth_le(main_of(m), M.Sand{}, worth(k, M.Sand{}), g))
+    case Some{M.Silicon{}}:
+      +g = {per_get(k, M.Silicon{}, land(main_of(m), M.Coal{}, worth(k, M.Coal{})), land(main_of(m), M.Sand{}, worth(k, M.Sand{})), land(main_of(m), M.Silicon{}, worth(k, M.Silicon{})), h, hl) : M.Yes(land(main_of(m), M.Silicon{}, worth(k, M.Silicon{})))}
+      (allowed(main_of(m), M.Silicon{}, worth(k, M.Silicon{}), g), worth_le(main_of(m), M.Silicon{}, worth(k, M.Silicon{}), g))
+
+def front_fill(+parts: +List<B.Part>, +ms: +List<Mark>, +j: Nat, +p: B.Part, +m: Mark, +k: Kinds, +last: Maybe<&2, M.Item>, +count: Nat,
+  +l2: Maybe<&2, M.Item>, +c2: Nat, +cool: Nat, +warm: Nat, +t2: Nat, +cl: Nat, +wm: Nat, +f: M.Yes(hold(parts, ms, j, p, m, B.Tray{l2, c2, False{}, cl, wm, t2})),
+  g: M.Both(M.Yes(held_ok(main_of(m), last)), T.Le(held_worth(main_of(m), last), held_worth(k, last)))) ->
+    M.Both(M.Yes(hold(parts, ms, j, p, m, B.Tray{last, Nat.add(c2, count), True{}, cool, warm, t2})),
+      T.Le(mass(p, m, B.Tray{last, Nat.add(c2, count), True{}, cool, warm, t2}), Nat.mul(40n, Nat.mul(count, held_worth(k, last))))):
+  (a, +b) = g
+  +v = held_worth(main_of(m), last)
+  +c = {B.Tray{last, Nat.add(c2, count), True{}, cool, warm, t2} : B.Cell}
+  (tray_hold(m, last, a),
+    (%Equal.sym(Nat, mass(p, m, c), Nat.mul(40n, Nat.mul(Nat.add(c2, count), v)), flat_mass(p, m, c, {==})) :
+      T.Le(_, Nat.mul(40n, Nat.mul(count, held_worth(k, last))))
+    %Equal.sym(Nat, c2, 0n, M.nat_sound(c2, 0n, M.right(held_ok(main_of(m), l2), Nat.is_eq(c2, 0n), f))) :
+      T.Le(Nat.mul(40n, Nat.mul(Nat.add(_, count), v)), Nat.mul(40n, Nat.mul(count, held_worth(k, last))))
+    A.mul_le_mul_l(40n, Nat.mul(count, v), Nat.mul(count, held_worth(k, last)), A.mul_le_mul_l(count, v, held_worth(k, last), b))))
+
+# The front one was not full, so it was empty.
+def front_takes(cell: Maybe<&2, B.Cell>, mp: Maybe<&2, B.Part>, mk: Maybe<&2, Mark>, +j: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds, +last: Maybe<&2, M.Item>, +count: Nat,
+  +l2: Maybe<&2, M.Item>, +c2: Nat, +cool: Nat, +warm: Nat, +t2: Nat, +cl: Nat, +wm: Nat,
+  +ec: {cell == Some{B.Tray{l2, c2, False{}, cl, wm, t2}} : Maybe<&2, B.Cell>},
+  +f: M.Yes(fits(mp, mk, cell, j, parts, ms)), +h: M.Yes(shunt(k, mk)), +hl: M.Yes(held_ok(k, last))) ->
+    M.Both(M.Yes(suits(mp, mk, j, parts, ms, B.Tray{last, Nat.add(c2, count), True{}, cool, warm, t2})),
+      T.Le(new_mass(mp, mk, B.Tray{last, Nat.add(c2, count), True{}, cool, warm, t2}), Nat.mul(40n, Nat.mul(count, held_worth(k, last))))):
+  match mp mk:
+    case None{} mk:
+      ({==}, A.zero_le(Nat.mul(40n, Nat.mul(count, held_worth(k, last)))))
+    case Some{+p} None{}:
+      ({==}, A.zero_le(Nat.mul(40n, Nat.mul(count, held_worth(k, last)))))
+    case Some{+p} Some{+m}:
+      front_fill(parts, ms, j, p, m, k, last, count, l2, c2, cool, warm, t2, cl, wm,
+        (%ec : M.Yes(fits(Some{p}, Some{m}, _, j, parts, ms))
+        f), shunt_get(k, m, last, h, hl))
+
+def passed_ok(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +j: Nat, +last: Maybe<&2, M.Item>, +count: Nat, +warm: Nat, +turn: Nat,
+  +l2: Maybe<&2, M.Item>, +c2: Nat, +t2: Nat, +hw: M.Yes(sane(parts, ms, w)), +hl: M.Yes(held_ok(main_of(m), last)),
+  g: M.Both(M.Yes(suits(List.get(&2, B.Part, parts, j), List.get(&2, Mark, ms, j), j, parts, ms, B.Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2})),
+    T.Le(new_mass(List.get(&2, B.Part, parts, j), List.get(&2, Mark, ms, j), B.Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2}),
+      Nat.mul(40n, tray_silicon(m, last, count))))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, count)),
+      B.Moved{B.Tray{last, 0n, False{}, 30n, 15n, turn}, B.put(j, B.Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2}, False{}, w)}):
+  (a, b) = g
+  +d = {B.Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2} : B.Cell}
+  kept_gone(parts, ms, i, p, m, w, B.put(j, d, False{}, w), tray_silicon(m, last, count), B.Tray{last, 0n, False{}, 30n, 15n, turn},
+    put_ok(parts, ms, Some{i}, j, d, False{}, w, tray_silicon(m, last, count), hw, a,
+      A.le_trans(new_mass(List.get(&2, B.Part, parts, j), List.get(&2, Mark, ms, j), d), Nat.mul(40n, tray_silicon(m, last, count)),
+        Nat.add(mass_at(parts, ms, B.cells_of(w), j), Nat.mul(40n, tray_silicon(m, last, count))), b,
+        T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{0n}}}, [], [Nat.mul(40n, tray_silicon(m, last, count)), mass_at(parts, ms, B.cells_of(w), j)], Unit{}, {==})),
+      no => Empty.absurd({due_of(List.get(&2, B.Part, parts, j), List.get(&2, Mark, ms, j)) == 0n : Nat}, M.clash(no))),
+    tray_hold(m, last, hl), {==}, {==})
+
+def pass_to_ok(front: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work,
+  +last: Maybe<&2, M.Item>, +count: Nat, +warm: Nat, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)), +hl: M.Yes(held_ok(main_of(m), last)),
+  +ec: {cell == B.cell_at(B.cells_of(w), front) : Maybe<&2, B.Cell>}, +h: M.Yes(shunt(main_of(m), mark_at(ms, front)))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, count)), B.pass_to(front, part, cell, last, count, warm, turn, w)):
+  match front:
+    case None{}:
+      tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+    case Some{+j}:
+      match part:
+        case Some{B.Stack{d2, f2, n2}}:
+          match cell:
+            case Some{B.Tray{+l2, +c2, full2, +cool2, +warm2, +t2}}:
+              match full2:
+                case True{}:
+                  tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+                case False{}:
+                  passed_ok(parts, ms, i, p, m, w, j, last, count, warm, turn, l2, c2, t2, hw, hl,
+                    front_takes(List.get(&2, B.Cell, B.cells_of(w), j), List.get(&2, B.Part, parts, j), List.get(&2, Mark, ms, j), j, parts, ms, main_of(m), last, count,
+                      l2, c2, 16n, 0n, t2, cool2, warm2,
+                      Equal.sym(Maybe<&2, B.Cell>, Some{B.Tray{l2, c2, False{}, cool2, warm2, t2}}, List.get(&2, B.Cell, B.cells_of(w), j), ec),
+                      fine_in(parts, ms, w, j, hw), h, hl))
+            case None{}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Belt{+z0, +z1, +z2}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Lift{+z0, +z1, +z2}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+            case Some{B.Still{}}:
+              tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case None{}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Track{+z0, +z1, +z2, +z3, +z4}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Oven{+z0, +z1, +z2, +z3}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Hub{+z0}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Cross{+z0}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Span{+z0, +z1, +z2, +z3, +z4}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Gate{+z0, +z1, +z2}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Lifter{+z0, +z1, +z2}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Sink{}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+        case Some{B.Fixed{}}:
+          tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+
+def pass_on_ok(go: Bool, +front: Maybe<&2, Nat>, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work,
+  +last: Maybe<&2, M.Item>, +count: Nat, +warm: Nat, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)), +hl: M.Yes(held_ok(main_of(m), last)),
+  +h: M.Yes(shunt(main_of(m), mark_at(ms, front)))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, count)), B.pass_on(go, front, last, count, warm, turn, parts, w)):
+  match go:
+    case False{}:
+      tray_stays(parts, ms, i, p, m, w, last, count, 0n, warm, turn, hw, hl)
+    case True{}:
+      pass_to_ok(front, B.part_at(parts, front), B.cell_at(B.cells_of(w), front), parts, ms, i, p, m, w, last, count, warm, turn, hw, hl, {==}, h)
+
+def stack_update(go: Bool, dock: B.Dock, +front: Maybe<&2, Nat>, +near: +List<B.Way>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work,
+  +last: Maybe<&2, M.Item>, +count: Nat, +full: Bool, +cool: Nat, +warm: Nat, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)),
+  +hc: M.Yes(held_ok(main_of(m), last) && (full || Nat.is_eq(count, 0n))), +sd: M.Yes(sends(parts, ms, i, B.Stack{dock, front, near}, m))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, tray_silicon(m, last, count)), B.hauling(go, dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w)):
+  match go:
+    case False{}:
+      kept_still(parts, ms, i, p, m, w, tray_silicon(m, last, count), B.Tray{last, count, full, cool, warm, turn}, hw, hc, {==}, A.le_refl(tray_silicon(m, last, count)))
+    case True{}:
+      match dock:
+        case B.Unloads{}:
+          pour_out_ok(count, count, last, parts, ms, t, i, p, m, near, turn, w, {==}, hw, M.left(held_ok(main_of(m), last), full || Nat.is_eq(count, 0n), hc),
+            M.left(around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i)), True{}, sd))
+        case B.Loads{}:
+          pass_on_ok(Nat.is_lt(9n, count), front, parts, ms, i, p, m, w, last, count, warm, turn, hw, M.left(held_ok(main_of(m), last), full || Nat.is_eq(count, 0n), hc), sd)
+        case B.Hauls{}:
+          pass_on_ok(True{}, front, parts, ms, i, p, m, w, last, count, warm, turn, hw, M.left(held_ok(main_of(m), last), full || Nat.is_eq(count, 0n), hc), sd)
+
+# ---- A block that can give an item still can after a handover ----
+
+def Rich(got: Maybe<&2, B.Cell>, +p: Maybe<&2, B.Part>, +item: M.Item) -> Data:
+  match got:
+    case None{}:
+      Unit
+    case Some{+d}:
+      M.Yes(B.gives_at(p, Some{d}, item))
+
+def guard_rich(ok: Bool, +d: B.Cell, +p: Maybe<&2, B.Part>, +item: M.Item, h: M.Yes(B.gives_at(p, Some{d}, item))) -> Rich(B.guard(ok, d), p, item):
+  match ok:
+    case True{}:
+      h
+    case False{}:
+      Unit{}
+
+def oven_rich(it: M.Item, item: M.Item, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +powered: Bool, +gain: U32, +full: U32, +near: +List<B.Way>,
+  +h: M.Yes(Bool.not(Nat.is_eq(B.pick3(item, sand, coal, made), 0n)))) ->
+    Rich(B.oven_take(coal, sand, made, progress, turn, it), Some{B.Oven{powered, gain, full, near}}, item):
+  match it item:
+    case M.Coal{} M.Coal{}:
+      guard_rich(Nat.is_lt(coal, 10n), B.Smelt{1n+coal, sand, made, progress, turn}, Some{B.Oven{powered, gain, full, near}}, M.Coal{}, {==})
+    case M.Coal{} M.Sand{}:
+      guard_rich(Nat.is_lt(coal, 10n), B.Smelt{1n+coal, sand, made, progress, turn}, Some{B.Oven{powered, gain, full, near}}, M.Sand{}, h)
+    case M.Coal{} M.Silicon{}:
+      guard_rich(Nat.is_lt(coal, 10n), B.Smelt{1n+coal, sand, made, progress, turn}, Some{B.Oven{powered, gain, full, near}}, M.Silicon{}, h)
+    case M.Sand{} M.Coal{}:
+      guard_rich(Nat.is_lt(sand, 10n), B.Smelt{coal, 1n+sand, made, progress, turn}, Some{B.Oven{powered, gain, full, near}}, M.Coal{}, h)
+    case M.Sand{} M.Sand{}:
+      guard_rich(Nat.is_lt(sand, 10n), B.Smelt{coal, 1n+sand, made, progress, turn}, Some{B.Oven{powered, gain, full, near}}, M.Sand{}, {==})
+    case M.Sand{} M.Silicon{}:
+      guard_rich(Nat.is_lt(sand, 10n), B.Smelt{coal, 1n+sand, made, progress, turn}, Some{B.Oven{powered, gain, full, near}}, M.Silicon{}, h)
+    case M.Silicon{} M.Coal{}:
+      Unit{}
+    case M.Silicon{} M.Sand{}:
+      Unit{}
+    case M.Silicon{} M.Silicon{}:
+      Unit{}
+
+def take_rich(p: Maybe<&2, B.Part>, c: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +item: M.Item, +h: M.Yes(B.gives_at(p, c, item))) ->
+    Rich(B.take(p, c, dir, f, it, tock), p, item):
+  match p:
+    case None{}:
+      Unit{}
+    case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+      match c:
+        case None{}:
+          Unit{}
+        case Some{B.Belt{+z0, +z1, +z2}}:
+          no_yes(Rich(B.take(Some{B.Track{q0, q1, q2, q3, q4}}, Some{B.Belt{z0, z1, z2}}, dir, f, it, tock), Some{B.Track{q0, q1, q2, q3, q4}}, item), h)
+        case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+          Unit{}
+        case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+          Unit{}
+        case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+          Unit{}
+        case Some{B.Lift{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+          Unit{}
+        case Some{B.Still{}}:
+          Unit{}
+    case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+      match c:
+        case None{}:
+          Unit{}
+        case Some{B.Belt{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+          oven_rich(it, item, z0, z1, z2, z3, z4, q0, q1, q2, q3, h)
+        case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+          Unit{}
+        case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+          Unit{}
+        case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+          Unit{}
+        case Some{B.Lift{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+          Unit{}
+        case Some{B.Still{}}:
+          Unit{}
+    case Some{B.Hub{+q0}}:
+      match c:
+        case None{}:
+          Unit{}
+        case Some{B.Belt{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+          no_yes(Rich(B.take(Some{B.Hub{q0}}, Some{B.Held{z0, z1, z2, z3, z4, z5, z6}}, dir, f, it, tock), Some{B.Hub{q0}}, item), h)
+        case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+          Unit{}
+        case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+          Unit{}
+        case Some{B.Lift{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+          Unit{}
+        case Some{B.Still{}}:
+          Unit{}
+    case Some{B.Cross{+q0}}:
+      match c:
+        case None{}:
+          Unit{}
+        case Some{B.Belt{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+          Unit{}
+        case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+          no_yes(Rich(B.take(Some{B.Cross{q0}}, Some{B.Lanes{z0, z1, z2, z3, z4}}, dir, f, it, tock), Some{B.Cross{q0}}, item), h)
+        case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+          Unit{}
+        case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+          Unit{}
+        case Some{B.Lift{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+          Unit{}
+        case Some{B.Still{}}:
+          Unit{}
+    case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+      match c:
+        case None{}:
+          Unit{}
+        case Some{B.Belt{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+          Unit{}
+        case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+          Unit{}
+        case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+          no_yes(Rich(B.take(Some{B.Span{q0, q1, q2, q3, q4}}, Some{B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}}, dir, f, it, tock), Some{B.Span{q0, q1, q2, q3, q4}}, item), h)
+        case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+          Unit{}
+        case Some{B.Lift{+z0, +z1, +z2}}:
+          Unit{}
+        case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+          Unit{}
+        case Some{B.Still{}}:
+          Unit{}
+    case Some{B.Gate{+q0, +q1, +q2}}:
+      Unit{}
+    case Some{B.Lifter{+q0, +q1, +q2}}:
+      Unit{}
+    case Some{B.Stack{+q0, +q1, +q2}}:
+      match q0:
+        case B.Loads{}:
+          match c:
+            case None{}:
+              Unit{}
+            case Some{B.Belt{+z0, +z1, +z2}}:
+              Unit{}
+            case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+              Unit{}
+            case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+              Unit{}
+            case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+              Unit{}
+            case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+              Unit{}
+            case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+              Unit{}
+            case Some{B.Lift{+z0, +z1, +z2}}:
+              Unit{}
+            case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+              no_yes(Rich(B.take(Some{B.Stack{B.Loads{}, q1, q2}}, Some{B.Tray{z0, z1, z2, z3, z4, z5}}, dir, f, it, tock), Some{B.Stack{B.Loads{}, q1, q2}}, item), h)
+            case Some{B.Still{}}:
+              Unit{}
+        case B.Unloads{}:
+          match c:
+            case None{}:
+              Unit{}
+            case Some{B.Belt{+z0, +z1, +z2}}:
+              Unit{}
+            case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+              Unit{}
+            case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+              Unit{}
+            case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+              Unit{}
+            case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+              Unit{}
+            case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+              Unit{}
+            case Some{B.Lift{+z0, +z1, +z2}}:
+              Unit{}
+            case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+              Unit{}
+            case Some{B.Still{}}:
+              Unit{}
+        case B.Hauls{}:
+          match c:
+            case None{}:
+              Unit{}
+            case Some{B.Belt{+z0, +z1, +z2}}:
+              Unit{}
+            case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+              Unit{}
+            case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+              Unit{}
+            case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+              Unit{}
+            case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+              Unit{}
+            case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+              Unit{}
+            case Some{B.Lift{+z0, +z1, +z2}}:
+              Unit{}
+            case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+              Unit{}
+            case Some{B.Still{}}:
+              Unit{}
+    case Some{B.Sink{}}:
+      Unit{}
+    case Some{B.Fixed{}}:
+      Unit{}
+
+# Setting a cell keeps what the block at j can give if the new cell does.
+def set_rich(cs: +List<B.Cell>, i: Nat, +d: B.Cell, j: Nat, +p: Maybe<&2, B.Part>, +item: M.Item, +h: M.Yes(B.gives_at(p, List.get(&2, B.Cell, cs, j), item)),
+  +n: M.Yes(imp(Nat.is_eq(i, j), B.gives_at(p, Some{d}, item)))) -> M.Yes(B.gives_at(p, List.get(&2, B.Cell, List.set(&2, B.Cell, cs, i, d), j), item)):
+  match cs i j:
+    case Nil{} i j:
+      h
+    case Con{+c, +r} 0n 0n:
+      n
+    case Con{+c, +r} 0n 1n++j:
+      h
+    case Con{+c, +r} 1n++i 0n:
+      h
+    case Con{+c, +r} 1n++i 1n++j:
+      set_rich(r, i, d, j, p, item, h, n)
+
+# The block at j of w can give the item.
+def able(+parts: +List<B.Part>, +w: B.Work, +j: Nat, +item: M.Item) -> Bool:
+  B.gives_at(List.get(&2, B.Part, parts, j), List.get(&2, B.Cell, B.cells_of(w), j), item)
+
+def put_able(+parts: +List<B.Part>, w: B.Work, +i: Nat, +d: B.Cell, +woke: Bool, +j: Nat, +item: M.Item, +h: M.Yes(able(parts, w, j, item)),
+  +n: M.Yes(imp(Nat.is_eq(i, j), B.gives_at(List.get(&2, B.Part, parts, j), Some{d}, item)))) -> M.Yes(able(parts, B.put(i, d, woke, w), j, item)):
+  match w:
+    case B.Work{+cells, done, todo, sold, wrong, lost}:
+      set_rich(cells, i, d, j, List.get(&2, B.Part, parts, j), item, h, n)
+
+def lose_able(+parts: +List<B.Part>, w: B.Work, +j: Nat, +item: M.Item, h: M.Yes(able(parts, w, j, item))) -> M.Yes(able(parts, B.lose(w), j, item)):
+  match w:
+    case B.Work{cells, done, todo, sold, wrong, lost}:
+      h
+
+def ship_able(it: M.Item, +parts: +List<B.Part>, w: B.Work, +j: Nat, +item: M.Item, h: M.Yes(able(parts, w, j, item))) -> M.Yes(able(parts, B.ship(it, w), j, item)):
+  match it w:
+    case M.Coal{} B.Work{cells, done, todo, sold, wrong, lost}:
+      h
+    case M.Sand{} B.Work{cells, done, todo, sold, wrong, lost}:
+      h
+    case M.Silicon{} B.Work{cells, done, todo, sold, wrong, lost}:
+      h
+
+def got_able(got: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +w: B.Work, +i: Nat, +woke: Bool, +j: Nat, +item: M.Item, +h: M.Yes(able(parts, w, j, item)),
+  g: Rich(got, List.get(&2, B.Part, parts, i), item)) -> M.Yes(able(parts, B.stored(got, woke, Some{i}, w), j, item)):
+  match got:
+    case None{}:
+      lose_able(parts, w, j, item, h)
+    case Some{+d}:
+      put_able(parts, w, i, d, woke, j, item, h, imp_fn(Nat.is_eq(i, j), B.gives_at(List.get(&2, B.Part, parts, j), Some{d}, item), e =>
+        (%M.nat_sound(i, j, e) : M.Yes(B.gives_at(List.get(&2, B.Part, parts, _), Some{d}, item))
+        g)))
+
+# Where i is not j, the cell at i need not be able.
+def got_other(got: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +w: B.Work, +i: Nat, +woke: Bool, +j: Nat, +item: M.Item, +h: M.Yes(able(parts, w, j, item)),
+  +ne: {Nat.is_eq(i, j) == False{} : Bool}) -> M.Yes(able(parts, B.stored(got, woke, Some{i}, w), j, item)):
+  match got:
+    case None{}:
+      lose_able(parts, w, j, item, h)
+    case Some{+d}:
+      put_able(parts, w, i, d, woke, j, item, h,
+        (%Equal.sym(Bool, Nat.is_eq(i, j), False{}, ne) : M.Yes(imp(_, B.gives_at(List.get(&2, B.Part, parts, j), Some{d}, item)))
+        {==}))
+
+def take_able(same: Bool, +parts: +List<B.Part>, +w: B.Work, +i: Nat, +part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +j: Nat, +item: M.Item,
+  +h: M.Yes(able(parts, w, j, item)), +ep: {part == List.get(&2, B.Part, parts, i) : Maybe<&2, B.Part>}, +ec: {cell == List.get(&2, B.Cell, B.cells_of(w), i) : Maybe<&2, B.Cell>},
+  +e: {Nat.is_eq(i, j) == same : Bool}) -> M.Yes(able(parts, B.stored(B.take(part, cell, dir, f, it, tock), B.asleep(cell), Some{i}, w), j, item)):
+  match same:
+    case False{}:
+      got_other(B.take(part, cell, dir, f, it, tock), parts, w, i, B.asleep(cell), j, item, h, e)
+    case True{}:
+      got_able(B.take(part, cell, dir, f, it, tock), parts, w, i, B.asleep(cell), j, item, h,
+        (%ep : Rich(B.take(part, cell, dir, f, it, tock), _, item)
+        take_rich(part, cell, dir, f, it, tock, item,
+          (%Equal.sym(Maybe<&2, B.Part>, part, List.get(&2, B.Part, parts, i), ep) : M.Yes(B.gives_at(_, cell, item))
+          %Equal.sym(Maybe<&2, B.Cell>, cell, List.get(&2, B.Cell, B.cells_of(w), i), ec) : M.Yes(B.gives_at(List.get(&2, B.Part, parts, i), _, item))
+          %Equal.sym(Nat, i, j, M.nat_sound(i, j, e)) : M.Yes(B.gives_at(List.get(&2, B.Part, parts, _), List.get(&2, B.Cell, B.cells_of(w), _), item))
+          h))))
+
+def final_able(me: Maybe<&2, Nat>, +parts: +List<B.Part>, +w: B.Work, +part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +j: Nat, +item: M.Item,
+  +h: M.Yes(able(parts, w, j, item)), +ep: {part == B.part_at(parts, me) : Maybe<&2, B.Part>}, +ec: {cell == B.cell_at(B.cells_of(w), me) : Maybe<&2, B.Cell>}) ->
+    M.Yes(able(parts, B.stored(B.take(part, cell, dir, f, it, tock), B.asleep(cell), me, w), j, item)):
+  match me:
+    case None{}:
+      %Equal.sym(Maybe<&2, B.Part>, part, None{}, ep) : M.Yes(able(parts, B.stored(B.take(_, cell, dir, f, it, tock), B.asleep(cell), None{}, w), j, item))
+      lose_able(parts, w, j, item, h)
+    case Some{+i}:
+      take_able(Nat.is_eq(i, j), parts, w, i, part, cell, dir, f, it, tock, j, item, h, ep, ec, {==})
