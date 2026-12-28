@@ -21,7 +21,7 @@ known area that serves w, read from a table of (tiles, rates served, cost). `./r
   | no print has fewer than | 50 | 56 | 60 | 66 | 70 | 74 | 78 | 82 | 88 | 92 |
 
 - **Unconfirmed prints of bend-search-plane** (6 tiles a smelter: 240 for 60/s, 480 for 120/s, 2880 for 720/s): one print then wins for w = 45-60 (240 for
-  311 to 415) and 118.5-120, 2 x 240 for 90-118.5. The first served every rate I tried from 57.05 to 60 (3 orders); below 57.05 only a short test.
+  311 to 415) and 118.5-120, 2 x 240 for 90-118.5. The first served all 8 rates I tried from 45.05 to 60, at every supply, but in 3 random orders only.
 - **w above 4443 (K >= 2963): if a single print can serve w, it wins.** Above 5334/s no print can; copies are forced.
 - **For every w** (paper proof, COPIES.md): one print of at most 5.419 K + 0.17 or 4.8 K + 0.486 w - 0.89 tiles beats any number of copies, also of different
   sizes. No rounding term is needed: the shares, each rounded up to smelters, add up to at least K.
@@ -37,8 +37,8 @@ known area that serves w, read from a table of (tiles, rates served, cost). `./r
 - **Exhaustively computed, exact integers:** winners and certainty for every real w up to 5334, given table.txt and that a print serves all rates between those tested.
 - **Tested:** `cargo test --release`: a separate brute force agrees on 3,000 random tables (all copies, all values of open areas, 58,000 requests) and on the real table.
 - **Rates, sim2, Nominal, 32 supplies each** (new tool `rates`, results/rates.txt): just above the step, in the middle, at the top. Every order: K = 1 to 5 and the 8x4 at
-  7.55, 7.75, 7.95 and 8: all served exactly. Sampled orders: K = 6 and 7 served; K = 8, 9 and 10 running.
-- **Drift (Float, full request, 30 supplies), every order:** K = 1 to 5, also the new cheap prints for K = 2, 3, 4 (K = 5: cost 442; the 440 one is half done). K = 6 to 10 sampled. The 8x4 has no drift run or game run.
+  7.55, 7.75, 7.95 and 8: all served exactly. Sampled orders: K = 6 to 10 all served, 6 or more orders a supply; most runs below full speed don't repeat exactly and were counted over 1 to 3 hours.
+- **Drift (Float, full request, 30 supplies), every order:** K = 1 to 5, also the new cheap prints for K = 2, 3, 4. K = 6 to 10 sampled. The 8x4 has no drift run or game run.
 - **Failed:** 12x8 for K = 16 (19.9 of 22.55/s) and 20x6 for K = 19 of bend-search-mid16. Joining two halves behind shared inlets: no construction.
 ## Differences between the rules and the files
 1. Objective and LAWS state this score. Best, Scores, Search and Silicon's comment (model/) keep the old order (total area, no 1.2) as I read them at 3ae7401.

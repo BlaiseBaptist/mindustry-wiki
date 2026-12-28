@@ -3,7 +3,7 @@ print | 8 | 0 | 1.5 | 66 | 4x2 accepted e9508518d8e2 4x2.json
 print | 12 | 1.5 | 3 | 127 | 6x2 accepted 8712666c1ae1 k2-6x2-cost127-1.json
 print | 18 | 3 | 4.5 | 185 | 6x3 accepted a01558462a70 k3-6x3-cost185-1.json
 print | 24 | 4.5 | 6 | 277 | 6x4 accepted 224461554bff k4-6x4-cost277-1.json
-print | 28 | 6 | 7.5 | 440 | 7x4 sampled ed70495007dc k5-7x4.json
+print | 28 | 6 | 7.5 | 440 | 7x4 accepted ed70495007dc k5-7x4.json
 print | 32 | 7.5 | 7.95 | 497 | 8x4 unconfirmed 27ea0186a56e k6-8x4-partial.json
 print | 35 | 7.5 | 9 | 502 | 7x5 sampled a671b52aa9f0 k6-7x5.json
 print | 40 | 9 | 10.5 | 667 | 8x5 accepted d6da6624a3c7 k7-8x5.json

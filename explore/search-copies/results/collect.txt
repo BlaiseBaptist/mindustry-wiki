@@ -1,3 +1,1 @@
 table.txt: 14 known prints, 3557 limits
-not in evidence.txt, better than the table: 96 tiles, cost 1969, up to 24/s, 12x8 ac066b14022d claude/bend-search-mid16:explore/search-mid16/prints/k16-12x8.json
-not in evidence.txt, better than the table: 120 tiles, cost 2072, up to 28.5/s, 20x6 61c97088e6d7 claude/bend-search-mid16:explore/search-mid16/prints/k19-20x6.json
