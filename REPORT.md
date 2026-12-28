@@ -21,4 +21,4 @@ What the statement says
   `Law.offers`. They differ in one case only: a phase conveyor with a link gets a phase conveyor outside
   above 11/s, titanium below. With the phase conveyor at least 11/s are guaranteed.
 
-Missing: the decision (part 3), k2-cost126 (part 4).
+Part 3 checks too: any_decided and any_or_fails decide keeps_any for every design. Missing: k2-cost126 (part 4).

@@ -4059,3 +4059,1073 @@ def lucks_done(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>,
 # One connection and one guarantee, every luck.
 def all_lucks(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>) -> (@+l:B.Luck -> holds(L.Filed{}, q, n, d, gs, l)) | SlowBy(q, n, d, gs):
   lucks_done(q, n, d, gs, lucks(q, n, d, gs, TB.combos(site_reps(B.site(d)))))
+
+# ---- Rates ----
+
+def sub_mul(x: Nat, y: Nat, +r: Nat, +z: Nat, +h: I.covers(Nat.mul(x, r), Nat.add(z, Nat.mul(y, r)))) -> I.covers(Nat.mul(Nat.sub(x, y), r), z):
+  match x y:
+    case 0n +y:
+      %Equal.sym(Nat, Nat.sub(0n, y), 0n, sub_zero(y)) : I.covers(Nat.mul(_, r), z)
+      Unit{}
+    case 1n++a 0n:
+      Calm.lin1([Nat.mul(1n+a, r), z], Calm.V{0n}, Calm.P{Calm.V{1n}, Calm.K{0n}}, Calm.V{0n}, Calm.V{1n}, {==}, h)
+    case 1n++a 1n++b:
+      sub_mul(a, b, r, z, Calm.lin1([Nat.mul(a, r), r, z, Nat.mul(b, r)], Calm.P{Calm.V{1n}, Calm.V{0n}}, Calm.P{Calm.V{2n}, Calm.P{Calm.V{1n}, Calm.V{3n}}},
+        Calm.V{0n}, Calm.P{Calm.V{2n}, Calm.V{3n}}, {==}, h))
+
+# u - t, or 0.
+def minus(u: Rate.Rate, t: Rate.Rate) -> Rate.Rate:
+  match u t:
+    case Rate.Rate{+a, +p} Rate.Rate{+b, +q}:
+      Rate.Rate{Nat.sub(Nat.mul(a, 1n+q), Nat.mul(b, 1n+p)), Nat.add(q, Nat.mul(p, 1n+q))}
+
+def low_left(+a: Nat, +q: Nat, +r: Nat) -> {Nat.mul(a, Nat.mul(r, q)) == Nat.mul(Nat.mul(a, q), r) : Nat}:
+  %Equal.sym(Nat, Nat.mul(Nat.mul(a, q), r), Nat.mul(a, Nat.mul(q, r)), A.mul_assoc(a, q, r)) : {Nat.mul(a, Nat.mul(r, q)) == _ : Nat}
+  %A.mul_comm(r, q) : {Nat.mul(a, Nat.mul(r, q)) == Nat.mul(a, _) : Nat}
+  {==}
+
+def low_right(+n: Nat, +b: Nat, +p: Nat, +q: Nat, +r: Nat) ->
+    {Nat.mul(Nat.add(Nat.mul(n, q), Nat.mul(b, r)), p) == Nat.add(Nat.mul(n, Nat.mul(p, q)), Nat.mul(Nat.mul(b, p), r)) : Nat}:
+  %Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(n, q), Nat.mul(b, r)), p), Nat.add(Nat.mul(Nat.mul(n, q), p), Nat.mul(Nat.mul(b, r), p)), A.add_mul(Nat.mul(n, q), Nat.mul(b, r), p)) :
+    {_ == Nat.add(Nat.mul(n, Nat.mul(p, q)), Nat.mul(Nat.mul(b, p), r)) : Nat}
+  %Rate.mul_right(b, r, p) : {Nat.add(Nat.mul(Nat.mul(n, q), p), Nat.mul(Nat.mul(b, r), p)) == Nat.add(Nat.mul(n, Nat.mul(p, q)), _) : Nat}
+  %Equal.sym(Nat, Nat.mul(n, Nat.mul(p, q)), Nat.mul(Nat.mul(n, q), p), low_left(n, q, p)) :
+    {Nat.add(Nat.mul(Nat.mul(n, q), p), Nat.mul(Nat.mul(b, r), p)) == Nat.add(_, Nat.mul(Nat.mul(b, r), p)) : Nat}
+  {==}
+
+# (a / P) - (b / Q) <= n / R if a / P <= n / R + b / Q.
+def minus_low(u: Rate.Rate, t: Rate.Rate, r: Rate.Rate, +h: Rate.Le(u, Rate.add(r, t))) -> Rate.Le(minus(u, t), r):
+  match u t r:
+    case Rate.Rate{+a, +p} Rate.Rate{+b, +q} Rate.Rate{+n, +s}:
+      +pp = {1n+p : Nat}
+      +qq = {1n+q : Nat}
+      +rr = {1n+s : Nat}
+      +z = Nat.mul(n, Nat.mul(pp, qq))
+      A.le_of_covers(Nat.mul(Nat.sub(Nat.mul(a, qq), Nat.mul(b, pp)), rr), z,
+        sub_mul(Nat.mul(a, qq), Nat.mul(b, pp), rr, z,
+          (%low_left(a, qq, rr) : I.covers(_, Nat.add(z, Nat.mul(Nat.mul(b, pp), rr)));
+           %low_right(n, b, pp, qq, rr) : I.covers(Nat.mul(a, Nat.mul(rr, qq)), _);
+           A.covers_of_le(Nat.mul(a, Nat.mul(rr, qq)), Nat.mul(Nat.add(Nat.mul(n, qq), Nat.mul(b, rr)), pp), h))))
+
+def times_r(+a: Nat, +b: Nat, +c: Nat, h: I.covers(a, b)) -> I.covers(Nat.mul(a, c), Nat.mul(b, c)):
+  A.covers_of_le(Nat.mul(a, c), Nat.mul(b, c), A.mul_le_mul_r(a, b, c, A.le_of_covers(a, b, h)))
+
+def back_left(+a: Nat, +d: Nat, +q: Nat) -> {Nat.mul(Nat.mul(a, q), d) == Nat.mul(a, Nat.mul(d, q)) : Nat}:
+  Equal.sym(Nat, Nat.mul(a, Nat.mul(d, q)), Nat.mul(Nat.mul(a, q), d), low_left(a, q, d))
+
+def back_right(+m: Nat, +b: Nat, +p: Nat, +q: Nat) ->
+    {Nat.mul(Nat.add(Nat.mul(b, p), m), Nat.mul(p, q)) == Nat.mul(Nat.add(Nat.mul(m, q), Nat.mul(b, Nat.mul(p, q))), p) : Nat}:
+  +d = Nat.mul(p, q)
+  %Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(b, p), m), d), Nat.add(Nat.mul(Nat.mul(b, p), d), Nat.mul(m, d)), A.add_mul(Nat.mul(b, p), m, d)) :
+    {_ == Nat.mul(Nat.add(Nat.mul(m, q), Nat.mul(b, d)), p) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(m, q), Nat.mul(b, d)), p), Nat.add(Nat.mul(Nat.mul(m, q), p), Nat.mul(Nat.mul(b, d), p)), A.add_mul(Nat.mul(m, q), Nat.mul(b, d), p)) :
+    {Nat.add(Nat.mul(Nat.mul(b, p), d), Nat.mul(m, d)) == _ : Nat}
+  %Rate.mul_right(b, p, d) : {Nat.add(Nat.mul(Nat.mul(b, p), d), Nat.mul(m, d)) == Nat.add(Nat.mul(Nat.mul(m, q), p), _) : Nat}
+  %low_left(m, q, p) : {Nat.add(Nat.mul(Nat.mul(b, p), d), Nat.mul(m, d)) == Nat.add(_, Nat.mul(Nat.mul(b, p), d)) : Nat}
+  A.add_comm(Nat.mul(Nat.mul(b, p), d), Nat.mul(m, d))
+
+# u <= (u - t) + t.
+def minus_back(u: Rate.Rate, t: Rate.Rate) -> Rate.Le(u, Rate.add(minus(u, t), t)):
+  match u t:
+    case Rate.Rate{+a, +p} Rate.Rate{+b, +q}:
+      +pp = {1n+p : Nat}
+      +qq = {1n+q : Nat}
+      +d = Nat.mul(pp, qq)
+      +x = Nat.mul(a, qq)
+      +y = Nat.mul(b, pp)
+      A.le_of_covers(Nat.mul(a, Nat.mul(d, qq)), Nat.mul(Nat.add(Nat.mul(Nat.sub(x, y), qq), Nat.mul(b, d)), pp),
+        (%back_left(a, d, qq) : I.covers(_, Nat.mul(Nat.add(Nat.mul(Nat.sub(x, y), qq), Nat.mul(b, d)), pp));
+         %back_right(Nat.sub(x, y), b, pp, qq) : I.covers(Nat.mul(x, d), _);
+         times_r(x, Nat.add(y, Nat.sub(x, y)), d, sub_covers(x, y))))
+
+# ---- A smaller guarantee asks for more ----
+
+def floor_a(+k: Nat, +p: Nat, +q: Nat) -> {Nat.mul(1n+Nat.add(Nat.mul(k, 1n+q), q), 1n+p) == Nat.add(1n+p, Nat.add(Nat.mul(Nat.mul(k, 1n+q), 1n+p), Nat.add(q, Nat.mul(q, p)))) : Nat}:
+  %A.mul_succ(q, p) : {Nat.mul(1n+Nat.add(Nat.mul(k, 1n+q), q), 1n+p) == Nat.add(1n+p, Nat.add(Nat.mul(Nat.mul(k, 1n+q), 1n+p), _)) : Nat}
+  Equal.cong(Nat, Nat, z => Nat.add(1n+p, z), Nat.mul(Nat.add(Nat.mul(k, 1n+q), q), 1n+p), Nat.add(Nat.mul(Nat.mul(k, 1n+q), 1n+p), Nat.mul(q, 1n+p)), A.add_mul(Nat.mul(k, 1n+q), q, 1n+p))
+
+def floor_b(+k: Nat, +p: Nat, +q: Nat) -> {Nat.mul(Nat.add(Nat.mul(k, 1n+p), p), 1n+q) == Nat.add(Nat.mul(Nat.mul(k, 1n+q), 1n+p), Nat.add(p, Nat.mul(q, p))) : Nat}:
+  %A.mul_comm(p, q) : {Nat.mul(Nat.add(Nat.mul(k, 1n+p), p), 1n+q) == Nat.add(Nat.mul(Nat.mul(k, 1n+q), 1n+p), Nat.add(p, _)) : Nat}
+  %A.mul_succ(p, q) : {Nat.mul(Nat.add(Nat.mul(k, 1n+p), p), 1n+q) == Nat.add(Nat.mul(Nat.mul(k, 1n+q), 1n+p), _) : Nat}
+  %Rate.mul_right(k, 1n+p, 1n+q) : {Nat.mul(Nat.add(Nat.mul(k, 1n+p), p), 1n+q) == Nat.add(_, Nat.mul(p, 1n+q)) : Nat}
+  A.add_mul(Nat.mul(k, 1n+p), p, 1n+q)
+
+def floor_gap(+a: Nat, +p: Nat, +q: Nat, +w: Nat, h: I.covers(Nat.add(1n+p, Nat.add(a, Nat.add(q, w))), Nat.add(a, Nat.add(p, w)))) -> Empty:
+  Calm.lin1([a, p, q, w], Calm.P{Calm.P{Calm.K{1n}, Calm.V{1n}}, Calm.P{Calm.V{0n}, Calm.P{Calm.V{2n}, Calm.V{3n}}}}, Calm.P{Calm.V{0n}, Calm.P{Calm.V{1n}, Calm.V{3n}}},
+    Calm.K{1n}, Calm.K{0n}, {==}, h)
+
+# (k + 1)(q + 1)(p + 1) <= x <= y <= (k (p + 1) + p)(q + 1) cannot be.
+def floor_clash(+k: Nat, +p: Nat, +q: Nat, +x: Nat, +y: Nat, a: I.covers(Nat.mul(1n+Nat.add(Nat.mul(k, 1n+q), q), 1n+p), x), b: I.covers(x, y), c: I.covers(y, Nat.mul(Nat.add(Nat.mul(k, 1n+p), p), 1n+q))) -> Empty:
+  +pp = {1n+p : Nat}
+  +qq = {1n+q : Nat}
+  +l = Nat.mul(1n+Nat.add(Nat.mul(k, qq), q), pp)
+  +r = Nat.mul(Nat.add(Nat.mul(k, pp), p), qq)
+  +s = {Rep.le_trans(l, y, r, Rep.le_trans(l, x, y, a, b), c) : I.covers(l, r)}
+  floor_gap(Nat.mul(Nat.mul(k, qq), pp), p, q, Nat.mul(q, p),
+    (%floor_a(k, p, q) : I.covers(_, Nat.add(Nat.mul(Nat.mul(k, qq), pp), Nat.add(p, Nat.mul(q, p)))); %floor_b(k, p, q) : I.covers(l, _); s))
+
+def floor_less(+n: Nat, +p: Nat, +m: Nat, +q: Nat, +t: Nat, +k: Nat, +le: I.covers(Nat.mul(m, 1n+p), Nat.mul(n, 1n+q)), h: I.covers(Nat.mul(n, t), Nat.add(Nat.mul(k, 1n+p), p)),
+  b: Bool, +e: {Nat.is_le(Nat.mul(m, t), Nat.add(Nat.mul(k, 1n+q), q)) == b : Bool}) -> I.covers(Nat.mul(m, t), Nat.add(Nat.mul(k, 1n+q), q)):
+  match b:
+    case True{}:
+      A.covers_of_le(Nat.mul(m, t), Nat.add(Nat.mul(k, 1n+q), q), e)
+    case False{}:
+      +pp = {1n+p : Nat}
+      +qq = {1n+q : Nat}
+      +low = {A.covers_of_le(1n+Nat.add(Nat.mul(k, qq), q), Nat.mul(m, t), A.succ_le_of_lt(Nat.add(Nat.mul(k, qq), q), Nat.mul(m, t), A.lt_of_le_false(Nat.mul(m, t), Nat.add(Nat.mul(k, qq), q), e))) :
+        I.covers(1n+Nat.add(Nat.mul(k, qq), q), Nat.mul(m, t))}
+      +x = {times_r(1n+Nat.add(Nat.mul(k, qq), q), Nat.mul(m, t), pp, low) : I.covers(Nat.mul(1n+Nat.add(Nat.mul(k, qq), q), pp), Nat.mul(Nat.mul(m, t), pp))}
+      +y = {times_r(Nat.mul(m, pp), Nat.mul(n, qq), t, le) : I.covers(Nat.mul(Nat.mul(m, pp), t), Nat.mul(Nat.mul(n, qq), t))}
+      +z = {times_r(Nat.mul(n, t), Nat.add(Nat.mul(k, pp), p), qq, h) : I.covers(Nat.mul(Nat.mul(n, t), qq), Nat.mul(Nat.add(Nat.mul(k, pp), p), qq))}
+      Empty.absurd(I.covers(Nat.mul(m, t), Nat.add(Nat.mul(k, qq), q)), floor_clash(k, p, q, Nat.mul(Nat.mul(m, t), pp), Nat.mul(Nat.mul(n, t), qq), x,
+        (%Rate.mul_right(m, pp, t) : I.covers(_, Nat.mul(Nat.mul(n, t), qq)); %Rate.mul_right(n, qq, t) : I.covers(Nat.mul(Nat.mul(m, pp), t), _); y), z))
+
+def enough_less(+r: Rate.Rate, +g: Rate.Rate, +le: Rate.Le(g, r), +log: +List<Seen>, h: Enough(r, log)) -> Enough(g, log):
+  match r g:
+    case Rate.Rate{+n, +p} Rate.Rate{+m, +q}:
+      +a => +v => +b => +e => +f => floor_less(n, p, m, q, long(v), brought(v), A.covers_of_le(Nat.mul(m, 1n+p), Nat.mul(n, 1n+q), le), h(a, v, b, e, f),
+        Nat.is_le(Nat.mul(m, long(v)), Nat.add(Nat.mul(brought(v), 1n+q), q)), {==})
+
+# as: rate by rate at most bs.
+def Under(as: +List<Rate.Rate>, bs: +List<Rate.Rate>) -> Data:
+  match as bs:
+    case Nil{} Nil{}:
+      Unit
+    case Con{a, r} Con{b, s}:
+      M.Both(Rate.Le(a, b), Under(r, s))
+    case _ _:
+      Empty
+
+def under_at(as: +List<Rate.Rate>, bs: +List<Rate.Rate>, i: Nat, h: Under(as, bs)) -> Rate.Le(nth_rate(as, i), nth_rate(bs, i)):
+  match as bs i:
+    case Nil{} Nil{} i:
+      {==}
+    case Con{a, r} Con{b, s} 0n:
+      (x, y) = h
+      x
+    case Con{a, r} Con{b, s} 1n+k:
+      (x, y) = h
+      under_at(r, s, k, y)
+    case Nil{} Con{b, s} +i:
+      Empty.absurd(Rate.Le(Rate.Rate{0n, 0n}, nth_rate(b <> s, i)), h)
+    case Con{+a, +r} Nil{} +i:
+      Empty.absurd(Rate.Le(nth_rate(a <> r, i), Rate.Rate{0n, 0n}), h)
+
+def sure_more(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +as: +List<Rate.Rate>, +bs: +List<Rate.Rate>, +u: Under(as, bs), +m: B.Plant, +s: B.State, h: sure(~out, r, n, as, m, s)) -> sure(~out, r, n, bs, m, s):
+  (+c, f) = h
+  (c, +w => g => f(w, +i => enough_less(nth_rate(bs, i), nth_rate(as, i), under_at(as, bs, i, u), seen(w, i, m, s), g(i))))
+
+def from_more(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +as: +List<Rate.Rate>, +bs: +List<Rate.Rate>, +u: Under(as, bs), x: B.Live, h: sure_from(~out, r, n, as, x)) -> sure_from(~out, r, n, bs, x):
+  match x:
+    case B.Live{+m, +s}:
+      sure_more(~out, r, n, as, bs, u, m, s, h)
+
+def holds_more(+q: Rate.Request, +n: Nat, +d: B.Design, +as: +List<Rate.Rate>, +bs: +List<Rate.Rate>, +u: Under(as, bs), +l: B.Luck, h: holds(L.Filed{}, q, n, d, as, l)) -> holds(L.Filed{}, q, n, d, bs, l):
+  (x, y) = h
+  (from_more(~B.silicon, Rate.per_tick(T.wanted_of(q)), n, as, bs, u, B.init(B.Job{d, M.Nominal{}, l}), x),
+    from_more(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), Rate.per_tick(T.labour(T.wanted_of(q))), n, as, bs, u, B.init(B.Job{d, M.Float{}, l}), y))
+
+# ---- The rates of the feeds don't matter beside the arrivals ----
+
+def bare_plant(m: B.Plant) -> B.Plant:
+  match m:
+    case B.Plant{parts, fs}:
+      B.Plant{parts, loaded(fs, Nil{})}
+
+def loaded_twice(fs: +List<B.Feed>, +as: +List<Bool>, +bs: +List<Bool>) -> {loaded(loaded(fs, as), bs) == loaded(fs, bs) : +List<B.Feed>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{B.Feed{+entry, +dir, +back, +item, rate}, +rest}:
+      Equal.cong(+List<B.Feed>, +List<B.Feed>, z => B.Feed{entry, dir, back, item, Rate.Rate{M.ones(head_bool(bs)), 0n}} <> z,
+        loaded(loaded(rest, tail_bool(as)), tail_bool(bs)), loaded(rest, tail_bool(bs)), loaded_twice(rest, tail_bool(as), tail_bool(bs)))
+
+def fed_plain(m: B.Plant, +h: Haul, +s: B.State) -> {fed(bare_plant(m), h, s) == fed(m, h, s) : B.Live}:
+  match m:
+    case B.Plant{+parts, +fs}:
+      Equal.cong(+List<B.Feed>, B.Live, z => B.Live{B.Plant{parts, z}, s}, loaded(loaded(fs, Nil{}), brings_of(h)), loaded(fs, brings_of(h)), loaded_twice(fs, Nil{}, brings_of(h)))
+
+def fed_alike(+m: B.Plant, +k: B.Plant, +e: {bare_plant(m) == bare_plant(k) : B.Plant}, +h: Haul, +s: B.State) -> {fed(m, h, s) == fed(k, h, s) : B.Live}:
+  %fed_plain(m, h, s) : {_ == fed(k, h, s) : B.Live}
+  %fed_plain(k, h, s) : {fed(bare_plant(m), h, s) == _ : B.Live}
+  %e : {fed(bare_plant(m), h, s) == fed(_, h, s) : B.Live}
+  {==}
+
+def seen_alike(w: +List<Haul>, +i: Nat, +m: B.Plant, +k: B.Plant, +e: {bare_plant(m) == bare_plant(k) : B.Plant}, +s: B.State) -> {seen(w, i, m, s) == seen(w, i, k, s) : +List<Seen>}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      +n = after(m, h, s)
+      %fed_alike(m, k, e, h, s) : {seen(h <> r, i, m, s) == look(i, h, B.live_state(B.step(_))) <> seen(r, i, k, B.live_state(B.step(_))) : +List<Seen>}
+      Equal.cong(+List<Seen>, +List<Seen>, z => look(i, h, n) <> z, seen(r, i, m, n), seen(r, i, k, n), seen_alike(r, i, m, k, e, n))
+
+def gained_alike(~out: B.Live -> Nat, w: +List<Haul>, +m: B.Plant, +k: B.Plant, +e: {bare_plant(m) == bare_plant(k) : B.Plant}, +s: B.State) -> {gained(~out, w, m, s) == gained(~out, w, k, s) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      +n = after(m, h, s)
+      %fed_alike(m, k, e, h, s) : {gained(~out, h <> r, m, s) == Nat.add(out(_), gained(~out, r, k, B.live_state(B.step(_)))) : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(out(fed(m, h, s)), z), gained(~out, r, m, n), gained(~out, r, k, n), gained_alike(~out, r, m, k, e, n))
+
+def fair_same(+gs: +List<Rate.Rate>, +w: +List<Haul>, +m: B.Plant, +k: B.Plant, +e: {bare_plant(m) == bare_plant(k) : B.Plant}, +s: B.State, h: Fair(gs, w, k, s)) -> Fair(gs, w, m, s):
+  +i => (%Equal.sym(+List<Seen>, seen(w, i, m, s), seen(w, i, k, s), seen_alike(w, i, m, k, e, s)) : Enough(nth_rate(gs, i), _); h(i))
+
+def sure_same(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +m: B.Plant, +k: B.Plant, +e: {bare_plant(m) == bare_plant(k) : B.Plant}, +s: B.State, h: sure(~out, r, n, gs, m, s)) -> sure(~out, r, n, gs, k, s):
+  (+c, f) = h
+  (c, +w => g => (%gained_alike(~out, w, m, k, e, s) : I.covers(Nat.mul(Rate.num(r), ticks(w)), Nat.add(Nat.mul(Rate.den(r), Nat.mul(n, _)), c)); f(w, fair_same(gs, w, m, k, e, s, g))))
+
+def bare_live(x: B.Live) -> B.Live:
+  match x:
+    case B.Live{m, s}:
+      B.Live{bare_plant(m), s}
+
+def from_same(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, x: B.Live, y: B.Live, +e: {bare_live(x) == bare_live(y) : B.Live}, h: sure_from(~out, r, n, gs, x)) -> sure_from(~out, r, n, gs, y):
+  match x y:
+    case B.Live{+m, +s} B.Live{+k, +t}:
+      %Equal.cong(B.Live, B.State, z => B.live_state(z), B.Live{bare_plant(m), s}, B.Live{bare_plant(k), t}, e) : sure(~out, r, n, gs, k, _)
+      sure_same(~out, r, n, gs, m, k, Equal.cong(B.Live, B.Plant, z => B.live_plant(z), B.Live{bare_plant(m), s}, B.Live{bare_plant(k), t}, e), s, h)
+
+def bare_site(s: B.Site) -> B.Site:
+  match s:
+    case B.Site{places, feeds, nodes, own}:
+      B.Site{places, loaded(feeds, Nil{}), nodes, own}
+
+def set_up(+s: B.Site, +known: Bool, +tm: M.Timing, +l: B.Luck) -> B.Live:
+  B.Live{B.plant_of(s, tm, l), B.start(s, l, Bool.not(known && B.apart(B.places_of(s))) || B.dock_short(s, l))}
+
+def set_up_bare(s: B.Site, +known: Bool, +tm: M.Timing, l: B.Luck) -> {set_up(bare_site(s), known, tm, l) == bare_live(set_up(s, known, tm, l)) : B.Live}:
+  match s l:
+    case B.Site{+places, +feeds, +nodes, +own} B.Luck{+orders, +used}:
+      +fs = {loaded(feeds, Nil{}) : +List<B.Feed>}
+      +ps = B.trays(B.has_tray(places), B.parts(places, 0n, places, tm, B.power(places, nodes, own), orders), places, orders)
+      +bad = Bool.not(known && B.apart(places)) || B.short_of(B.docks(places, orders))
+      Equal.cong(+List<Nat>, B.Live, z => B.Live{B.Plant{ps, fs}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), z, 0n, False{}, bad}},
+        B.zeros(fs), B.zeros(feeds), zeros_loaded(feeds, Nil{}))
+
+def set_up_same(+a: B.Site, +b: B.Site, +e: {bare_site(a) == bare_site(b) : B.Site}, +known: Bool, +tm: M.Timing, +l: B.Luck) -> {bare_live(set_up(a, known, tm, l)) == bare_live(set_up(b, known, tm, l)) : B.Live}:
+  %set_up_bare(a, known, tm, l) : {_ == bare_live(set_up(b, known, tm, l)) : B.Live}
+  %set_up_bare(b, known, tm, l) : {set_up(bare_site(a), known, tm, l) == _ : B.Live}
+  %e : {set_up(bare_site(a), known, tm, l) == set_up(_, known, tm, l) : B.Live}
+  {==}
+
+# ---- Two supplies with the same blocks outside ----
+
+# The same inlets at rates that get the same block outside.
+def Paced(xs: +List<P.Inlet>, ys: +List<P.Inlet>) -> Data:
+  match xs ys:
+    case Nil{} Nil{}:
+      Unit
+    case Con{P.Inlet{x, y, from, item, r}, rest} Con{P.Inlet{x2, y2, from2, item2, t}, more}:
+      M.Both({P.Inlet{x, y, from, item, Rate.Rate{0n, 0n}} == P.Inlet{x2, y2, from2, item2, Rate.Rate{0n, 0n}} : P.Inlet}, M.Both({B.fast(r) == B.fast(t) : Bool}, Paced(rest, more)))
+    case _ _:
+      Empty
+
+def at_x(i: P.Inlet) -> Nat:
+  match i:
+    case P.Inlet{x, y, from, item, r}:
+      x
+
+def at_y(i: P.Inlet) -> Nat:
+  match i:
+    case P.Inlet{x, y, from, item, r}:
+      y
+
+def at_from(i: P.Inlet) -> Game.Rot:
+  match i:
+    case P.Inlet{x, y, from, item, r}:
+      from
+
+def at_item(i: P.Inlet) -> M.Item:
+  match i:
+    case P.Inlet{x, y, from, item, r}:
+      item
+
+def leads_paced(xs: +List<P.Inlet>, ys: +List<P.Inlet>, +ts: +List<B.Tile>, +k: Nat, h: Paced(xs, ys)) -> {E.bare_joined(B.leads(xs, ts, k)) == E.bare_joined(B.leads(ys, ts, k)) : B.Leads}:
+  match xs ys:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+i, +more}:
+      Empty.absurd({E.bare_joined(B.leads(Nil{}, ts, k)) == E.bare_joined(B.leads(i <> more, ts, k)) : B.Leads}, h)
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Nil{}:
+      Empty.absurd({E.bare_joined(B.leads(P.Inlet{x, y, from, item, r} <> rest, ts, k)) == E.bare_joined(B.leads(Nil{}, ts, k)) : B.Leads}, h)
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Con{P.Inlet{+x2, +y2, +from2, +item2, +t}, +more}:
+      (+e, g) = h
+      (+f, w) = g
+      +z = {Rate.Rate{0n, 0n} : Rate.Rate}
+      +i = {P.Inlet{x, y, from, item, z} : P.Inlet}
+      +j = {P.Inlet{x2, y2, from2, item2, z} : P.Inlet}
+      +s = B.find(ts, 0n, 4n+x, 4n+y)
+      +a = B.led(B.entry_kind(s, from, r), s, k, 4n+x, 4n+y, from, item, r)
+      +b = B.led(B.entry_kind(s, from, t), s, k, 4n+x, 4n+y, from, item, t)
+      %Equal.cong(P.Inlet, Nat, v => at_x(v), i, j, e) :
+        {E.bare_joined(B.join(a, k, B.leads(rest, ts, B.next(a, k)))) == E.bare_joined(B.leads(P.Inlet{_, y2, from2, item2, t} <> more, ts, k)) : B.Leads}
+      %Equal.cong(P.Inlet, Nat, v => at_y(v), i, j, e) :
+        {E.bare_joined(B.join(a, k, B.leads(rest, ts, B.next(a, k)))) == E.bare_joined(B.leads(P.Inlet{x, _, from2, item2, t} <> more, ts, k)) : B.Leads}
+      %Equal.cong(P.Inlet, Game.Rot, v => at_from(v), i, j, e) :
+        {E.bare_joined(B.join(a, k, B.leads(rest, ts, B.next(a, k)))) == E.bare_joined(B.leads(P.Inlet{x, y, _, item2, t} <> more, ts, k)) : B.Leads}
+      %Equal.cong(P.Inlet, M.Item, v => at_item(v), i, j, e) :
+        {E.bare_joined(B.join(a, k, B.leads(rest, ts, B.next(a, k)))) == E.bare_joined(B.leads(P.Inlet{x, y, from, _, t} <> more, ts, k)) : B.Leads}
+      E.leads_step(a, b, k, rest, more, ts, E.led_same(s, k, 4n+x, 4n+y, from, item, r, t, f), leads_paced(rest, more, ts, B.next(a, k), w))
+
+def feeds_bare(ls: +List<B.Lead>, +k: Nat) -> {loaded(B.feeds_of(E.bare_leads(ls), k), Nil{}) == loaded(B.feeds_of(ls, k), Nil{}) : +List<B.Feed>}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{B.Lead{+item, +entry, at, +dir, rate}, +rest}:
+      Equal.cong(+List<B.Feed>, +List<B.Feed>, z => B.Feed{entry, dir, k, item, Rate.Rate{0n, 0n}} <> z, loaded(B.feeds_of(E.bare_leads(rest), 1n+k), Nil{}), loaded(B.feeds_of(rest, 1n+k), Nil{}), feeds_bare(rest, 1n+k))
+
+# What of a site depends on its leads, up to their rates.
+def site_plain(+ts: +List<B.Tile>, ld: B.Leads, +dr: B.Drains, +grid: +List<Game.Link>) ->
+    {bare_site(B.site_of(ts, E.bare_joined(ld), dr, grid)) == bare_site(B.site_of(ts, ld, dr, grid)) : B.Site}:
+  match ld:
+    case B.Leads{+es, +ls, +gs}:
+      +g = B.grouped(ls)
+      +k = Nat.add(B.tlen(ts), Nat.add(B.tlen(es), B.tlen(B.drain_extra(dr))))
+      +nodes = B.grid_nodes(grid, ts)
+      %E.grouped_bare(ls) : {B.Site{List.append(&2, B.Tile, ts, List.append(&2, B.Tile, es, List.append(&2, B.Tile, B.drain_extra(dr), List.append(&2, B.Tile, B.backs(_), B.voids_of(dr))))),
+        loaded(B.feeds_of(_, k), Nil{}), nodes, gs} == bare_site(B.site_of(ts, B.Leads{es, ls, gs}, dr, grid)) : B.Site}
+      %Equal.sym(+List<B.Tile>, B.backs(E.bare_leads(g)), B.backs(g), E.backs_bare(g)) :
+        {B.Site{List.append(&2, B.Tile, ts, List.append(&2, B.Tile, es, List.append(&2, B.Tile, B.drain_extra(dr), List.append(&2, B.Tile, _, B.voids_of(dr))))),
+          loaded(B.feeds_of(E.bare_leads(g), k), Nil{}), nodes, gs} == bare_site(B.site_of(ts, B.Leads{es, ls, gs}, dr, grid)) : B.Site}
+      Equal.cong(+List<B.Feed>, B.Site, z => B.Site{List.append(&2, B.Tile, ts, List.append(&2, B.Tile, es, List.append(&2, B.Tile, B.drain_extra(dr), List.append(&2, B.Tile, B.backs(g), B.voids_of(dr))))), z, nodes, gs},
+        loaded(B.feeds_of(E.bare_leads(g), k), Nil{}), loaded(B.feeds_of(g, k), Nil{}), feeds_bare(g, k))
+
+def site_alike(+ts: +List<B.Tile>, +a: B.Leads, +b: B.Leads, +e: {E.bare_joined(a) == E.bare_joined(b) : B.Leads}, +dr: B.Drains, +grid: +List<Game.Link>) ->
+    {bare_site(B.site_of(ts, a, dr, grid)) == bare_site(B.site_of(ts, b, dr, grid)) : B.Site}:
+  %site_plain(ts, a, dr, grid) : {_ == bare_site(B.site_of(ts, b, dr, grid)) : B.Site}
+  %site_plain(ts, b, dr, grid) : {bare_site(B.site_of(ts, E.bare_joined(a), dr, grid)) == _ : B.Site}
+  %e : {bare_site(B.site_of(ts, E.bare_joined(a), dr, grid)) == bare_site(B.site_of(ts, _, dr, grid)) : B.Site}
+  {==}
+
+def init_paced(d: B.Design, +rs: +List<Rate.Rate>, +ss: +List<Rate.Rate>, +tm: M.Timing, +l: B.Luck, h: Paced(L.inlets(L.supplied(d, rs)), L.inlets(L.supplied(d, ss)))) ->
+    {bare_live(B.init(B.Job{L.supplied(d, rs), tm, l})) == bare_live(B.init(B.Job{L.supplied(d, ss), tm, l})) : B.Live}:
+  match d:
+    case B.Design{B.Layout{+w, +hh, +tiles}, +ins, +outs, +grid}:
+      +ts = B.shift(tiles)
+      +a = B.leads(L.refit(ins, rs), ts, B.tlen(ts))
+      +b = B.leads(L.refit(ins, ss), ts, B.tlen(ts))
+      +dr = B.drains(outs, ts)
+      set_up_same(B.site_of(ts, a, dr, grid), B.site_of(ts, b, dr, grid), site_alike(ts, a, b, leads_paced(L.refit(ins, rs), L.refit(ins, ss), ts, B.tlen(ts), h), dr, grid),
+        B.all_modelled(B.tiles_of(B.Design{B.Layout{w, hh, tiles}, ins, outs, grid})), tm, l)
+
+def holds_paced(+q: Rate.Request, +n: Nat, +d: B.Design, +rs: +List<Rate.Rate>, +ss: +List<Rate.Rate>, +gs: +List<Rate.Rate>, +l: B.Luck, +p: Paced(L.inlets(L.supplied(d, rs)), L.inlets(L.supplied(d, ss))),
+  h: holds(L.Filed{}, q, n, L.supplied(d, rs), gs, l)) -> holds(L.Filed{}, q, n, L.supplied(d, ss), gs, l):
+  (x, y) = h
+  (from_same(~B.silicon, Rate.per_tick(T.wanted_of(q)), n, gs, B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}), B.init(B.Job{L.supplied(d, ss), M.Nominal{}, l}), init_paced(d, rs, ss, M.Nominal{}, l, p), x),
+    from_same(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), Rate.per_tick(T.labour(T.wanted_of(q))), n, gs, B.init(B.Job{L.supplied(d, rs), M.Float{}, l}), B.init(B.Job{L.supplied(d, ss), M.Float{}, l}),
+      init_paced(d, rs, ss, M.Float{}, l, p), y))
+
+# ---- Lower rates inlet by inlet are lower rates feed by feed ----
+
+def Lower(xs: +List<P.Inlet>, ys: +List<P.Inlet>) -> Data:
+  match xs ys:
+    case Nil{} Nil{}:
+      Unit
+    case Con{P.Inlet{x, y, from, item, r}, rest} Con{P.Inlet{x2, y2, from2, item2, t}, more}:
+      M.Both({item == item2 : M.Item}, M.Both(Rate.Le(r, t), Lower(rest, more)))
+    case _ _:
+      Empty
+
+def LeadsLow(xs: +List<B.Lead>, ys: +List<B.Lead>) -> Data:
+  match xs ys:
+    case Nil{} Nil{}:
+      Unit
+    case Con{a, rest} Con{b, more}:
+      M.Both({B.lead_item(a) == B.lead_item(b) : M.Item}, M.Both(Rate.Le(E.lead_rate(a), E.lead_rate(b)), LeadsLow(rest, more)))
+    case _ _:
+      Empty
+
+def lead_low(+a: B.Lead, +b: B.Lead, +i: M.Item, +j: M.Item, +r: Rate.Rate, +t: Rate.Rate, h: E.Brings(a, i, r), g: E.Brings(b, j, t), +e: {i == j : M.Item}, +le: Rate.Le(r, t), +xs: +List<B.Lead>, +ys: +List<B.Lead>, w: LeadsLow(xs, ys)) -> LeadsLow(a <> xs, b <> ys):
+  (ia, ra) = h
+  (ib, rb) = g
+  (Equal.trans(M.Item, B.lead_item(a), i, B.lead_item(b), Equal.sym(M.Item, i, B.lead_item(a), ia), Equal.trans(M.Item, i, j, B.lead_item(b), e, ib)),
+    ((%ra : Rate.Le(_, E.lead_rate(b)); %rb : Rate.Le(r, _); le), w))
+
+def leads_low(xs: +List<P.Inlet>, ys: +List<P.Inlet>, +ts: +List<B.Tile>, +k: Nat, +j: Nat, h: Lower(xs, ys)) -> LeadsLow(B.leads_of(B.leads(xs, ts, k)), B.leads_of(B.leads(ys, ts, j))):
+  match xs ys:
+    case Nil{} Nil{}:
+      Unit{}
+    case Nil{} Con{+i, +more}:
+      Empty.absurd(LeadsLow(B.leads_of(B.leads(Nil{}, ts, k)), B.leads_of(B.leads(i <> more, ts, j))), h)
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Nil{}:
+      Empty.absurd(LeadsLow(B.leads_of(B.leads(P.Inlet{x, y, from, item, r} <> rest, ts, k)), B.leads_of(B.leads(Nil{}, ts, j))), h)
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Con{P.Inlet{+x2, +y2, +from2, +item2, +t}, +more}:
+      (+e, g) = h
+      (+le, w) = g
+      +s = B.find(ts, 0n, 4n+x, 4n+y)
+      +s2 = B.find(ts, 0n, 4n+x2, 4n+y2)
+      +a = B.led(B.entry_kind(s, from, r), s, k, 4n+x, 4n+y, from, item, r)
+      +b = B.led(B.entry_kind(s2, from2, t), s2, j, 4n+x2, 4n+y2, from2, item2, t)
+      +la = B.leads(rest, ts, B.next(a, k))
+      +lb = B.leads(more, ts, B.next(b, j))
+      %Equal.sym(+List<B.Lead>, B.leads_of(B.join(a, k, la)), E.lead_in(a) <> B.leads_of(la), E.join_leads(a, k, la)) : LeadsLow(_, B.leads_of(B.join(b, j, lb)))
+      %Equal.sym(+List<B.Lead>, B.leads_of(B.join(b, j, lb)), E.lead_in(b) <> B.leads_of(lb), E.join_leads(b, j, lb)) : LeadsLow(E.lead_in(a) <> B.leads_of(la), _)
+      lead_low(E.lead_in(a), E.lead_in(b), item, item2, r, t, E.led_brings(B.entry_kind(s, from, r), s, k, 4n+x, 4n+y, from, item, r), E.led_brings(B.entry_kind(s2, from2, t), s2, j, 4n+x2, 4n+y2, from2, item2, t),
+        e, le, B.leads_of(la), B.leads_of(lb), leads_low(rest, more, ts, B.next(a, k), B.next(b, j), w))
+
+def keep_low(yes: Bool, +a: B.Lead, +b: B.Lead, +e: {B.lead_item(a) == B.lead_item(b) : M.Item}, +le: Rate.Le(E.lead_rate(a), E.lead_rate(b)), +xs: +List<B.Lead>, +ys: +List<B.Lead>, h: LeadsLow(xs, ys)) -> LeadsLow(B.keep(yes, a, xs), B.keep(yes, b, ys)):
+  match yes:
+    case True{}:
+      (e, (le, h))
+    case False{}:
+      h
+
+def group_low(xs: +List<B.Lead>, ys: +List<B.Lead>, +i: M.Item, +want: Bool, h: LeadsLow(xs, ys)) -> LeadsLow(B.group(xs, i, want), B.group(ys, i, want)):
+  match xs ys:
+    case Nil{} Nil{}:
+      Unit{}
+    case Nil{} Con{+b, +more}:
+      Empty.absurd(LeadsLow(Nil{}, B.group(b <> more, i, want)), h)
+    case Con{+a, +rest} Nil{}:
+      Empty.absurd(LeadsLow(B.group(a <> rest, i, want), Nil{}), h)
+    case Con{+a, +rest} Con{+b, +more}:
+      (+e, g) = h
+      (+le, w) = g
+      %e : LeadsLow(B.group(a <> rest, i, want), B.keep(Bool.not(Bool.xor(M.same_item(_, i), want)), b, B.group(more, i, want)))
+      keep_low(Bool.not(Bool.xor(M.same_item(B.lead_item(a), i), want)), a, b, e, le, B.group(rest, i, want), B.group(more, i, want), group_low(rest, more, i, want, w))
+
+def append_low(xs: +List<B.Lead>, ys: +List<B.Lead>, +us: +List<B.Lead>, +vs: +List<B.Lead>, h: LeadsLow(xs, ys), g: LeadsLow(us, vs)) -> LeadsLow(List.append(&2, B.Lead, xs, us), List.append(&2, B.Lead, ys, vs)):
+  match xs ys:
+    case Nil{} Nil{}:
+      g
+    case Nil{} Con{+b, +more}:
+      Empty.absurd(LeadsLow(us, List.append(&2, B.Lead, b <> more, vs)), h)
+    case Con{+a, +rest} Nil{}:
+      Empty.absurd(LeadsLow(List.append(&2, B.Lead, a <> rest, us), vs), h)
+    case Con{+a, +rest} Con{+b, +more}:
+      (e, f) = h
+      (le, w) = f
+      (e, (le, append_low(rest, more, us, vs, w, g)))
+
+def first_low(xs: +List<B.Lead>, ys: +List<B.Lead>, h: LeadsLow(xs, ys)) -> {B.first_item(xs) == B.first_item(ys) : M.Item}:
+  match xs ys:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+b, +more}:
+      Empty.absurd({B.first_item(Nil{}) == B.first_item(b <> more) : M.Item}, h)
+    case Con{+a, +rest} Nil{}:
+      Empty.absurd({B.first_item(a <> rest) == B.first_item(Nil{}) : M.Item}, h)
+    case Con{+a, +rest} Con{+b, +more}:
+      (e, f) = h
+      e
+
+def grouped_low(+xs: +List<B.Lead>, +ys: +List<B.Lead>, +h: LeadsLow(xs, ys)) -> LeadsLow(B.grouped(xs), B.grouped(ys)):
+  +i = B.first_item(xs)
+  %first_low(xs, ys, h) : LeadsLow(B.grouped(xs), List.append(&2, B.Lead, B.group(ys, _, True{}), B.group(ys, _, False{})))
+  append_low(B.group(xs, i, True{}), B.group(ys, i, True{}), B.group(xs, i, False{}), B.group(ys, i, False{}), group_low(xs, ys, i, True{}, h), group_low(xs, ys, i, False{}, h))
+
+def feeds_low(xs: +List<B.Lead>, ys: +List<B.Lead>, +k: Nat, +j: Nat, h: LeadsLow(xs, ys)) -> Under(feed_rates(B.feeds_of(xs, k)), feed_rates(B.feeds_of(ys, j))):
+  match xs ys:
+    case Nil{} Nil{}:
+      Unit{}
+    case Nil{} Con{+b, +more}:
+      Empty.absurd(Under(Nil{}, feed_rates(B.feeds_of(b <> more, j))), h)
+    case Con{+a, +rest} Nil{}:
+      Empty.absurd(Under(feed_rates(B.feeds_of(a <> rest, k)), Nil{}), h)
+    case Con{B.Lead{ia, ea, aa, da, +ra}, +rest} Con{B.Lead{ib, eb, ab, db, +rb}, +more}:
+      (e, f) = h
+      (le, w) = f
+      (Service.per_tick_mono(ra, rb, le), feeds_low(rest, more, 1n+k, 1n+j, w))
+
+def asked_low(d: B.Design, +as: +List<Rate.Rate>, +bs: +List<Rate.Rate>, h: Lower(L.inlets(L.supplied(d, as)), L.inlets(L.supplied(d, bs)))) -> Under(asked(L.supplied(d, as)), asked(L.supplied(d, bs))):
+  match d:
+    case B.Design{B.Layout{+w, +hh, +tiles}, +ins, +outs, +grid}:
+      +ts = B.shift(tiles)
+      +dr = B.drains(outs, ts)
+      +a = B.leads(L.refit(ins, as), ts, B.tlen(ts))
+      +b = B.leads(L.refit(ins, bs), ts, B.tlen(ts))
+      feeds_low(B.grouped(B.leads_of(a)), B.grouped(B.leads_of(b)), Nat.add(B.tlen(ts), Nat.add(B.tlen(B.extra_of(a)), B.tlen(B.drain_extra(dr)))),
+        Nat.add(B.tlen(ts), Nat.add(B.tlen(B.extra_of(b)), B.tlen(B.drain_extra(dr)))),
+        grouped_low(B.leads_of(a), B.leads_of(b), leads_low(L.refit(ins, as), L.refit(ins, bs), ts, B.tlen(ts), B.tlen(ts), h)))
+
+# ---- Finitely many supplies ----
+# A print's inlets see an offered rate in two ways only: whether it is above 11
+# a second, which decides the block outside, and as a guarantee, where a lower
+# rate asks for more. So a few rates for each inlet stand for all.
+
+# An inlet may bring r: old is its own rate, u what is used, t what the others bring.
+def wants(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +r: Rate.Rate) -> Bool:
+  Rate.is_le(old, r) || Rate.is_le(u, Rate.add(r, t))
+
+# The lowest such rate below r. own: the inlet's own rate is one.
+def lowest(own: Bool, old: Rate.Rate, u: Rate.Rate, t: Rate.Rate) -> Rate.Rate:
+  match own:
+    case True{}:
+      old
+    case False{}:
+      minus(u, t)
+
+def lowest_ok(b: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +r: Rate.Rate, +e: {Rate.is_le(old, r) == b : Bool}, +h: M.Yes(b || Rate.is_le(u, Rate.add(r, t)))) ->
+    M.Both(M.Yes(wants(old, u, t, lowest(b, old, u, t))), Rate.Le(lowest(b, old, u, t), r)):
+  match b:
+    case True{}:
+      (or_left(Rate.is_le(old, old), Rate.is_le(u, Rate.add(old, t)), Rate.refl(old)), e)
+    case False{}:
+      (or_right(Rate.is_le(old, minus(u, t)), Rate.is_le(u, Rate.add(minus(u, t), t)), minus_back(u, t)), minus_low(u, t, r, h))
+
+def wants_go(b: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +r: Rate.Rate, +s: Rate.Rate, +le: Rate.Le(r, s), +e: {Rate.is_le(old, r) == b : Bool}, +h: M.Yes(b || Rate.is_le(u, Rate.add(r, t)))) -> M.Yes(wants(old, u, t, s)):
+  match b:
+    case True{}:
+      or_left(Rate.is_le(old, s), Rate.is_le(u, Rate.add(s, t)), Rate.trans(old, r, s, e, le))
+    case False{}:
+      or_right(Rate.is_le(old, s), Rate.is_le(u, Rate.add(s, t)), Rate.trans(u, Rate.add(r, t), Rate.add(s, t), h, Rate.add_mono(r, s, t, t, le, Rate.refl(t))))
+
+def wants_up(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +r: Rate.Rate, +s: Rate.Rate, +le: Rate.Le(r, s), +h: M.Yes(wants(old, u, t, r))) -> M.Yes(wants(old, u, t, s)):
+  wants_go(Rate.is_le(old, r), old, u, t, r, s, le, {==}, h)
+
+def takes_down(s: Maybe<&2, B.Spot>, +x: Rate.Rate, +r: Rate.Rate, +le: Rate.Le(x, r), +h: M.Yes(L.takes(s, r))) -> M.Yes(L.takes(s, x)):
+  match s:
+    case None{}:
+      h
+    case Some{B.Spot{k, B.Tile{+b, x0, y0, rot, item, to, links}}}:
+      Rate.trans(x, r, B.carries(b), le, h)
+
+def top(s: Maybe<&2, B.Spot>) -> Rate.Rate:
+  match s:
+    case None{}:
+      Rate.Rate{0n, 0n}
+    case Some{B.Spot{k, B.Tile{b, x0, y0, rot, item, to, links}}}:
+      B.carries(b)
+
+def top_ok(s: Maybe<&2, B.Spot>, +r: Rate.Rate, +h: M.Yes(L.takes(s, r))) -> M.Both(M.Yes(L.takes(s, top(s))), Rate.Le(r, top(s))):
+  match s:
+    case None{}:
+      Empty.absurd(M.Both(M.Yes(False{}), Rate.Le(r, Rate.Rate{0n, 0n})), M.clash(h))
+    case Some{B.Spot{k, B.Tile{+b, x0, y0, rot, item, to, links}}}:
+      (Rate.refl(B.carries(b)), h)
+
+def fast_clash(+p: Nat, +q: Nat, +n: Nat, +m: Nat, a: I.covers(1n+Nat.mul(11n, 1n+p), n), b: I.covers(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p)), c: I.covers(m, Nat.mul(11n, 1n+q))) -> Empty:
+  +pp = {1n+p : Nat}
+  +qq = {1n+q : Nat}
+  +w = Nat.mul(Nat.mul(11n, pp), qq)
+  +x = {times_r(1n+Nat.mul(11n, pp), n, qq, a) : I.covers(Nat.add(qq, w), Nat.mul(n, qq))}
+  +y = {(%Rate.mul_right(11n, qq, pp) : I.covers(Nat.mul(m, pp), _); times_r(m, Nat.mul(11n, qq), pp, c)) : I.covers(Nat.mul(m, pp), w)}
+  Calm.lin1([q, w], Calm.P{Calm.P{Calm.K{1n}, Calm.V{0n}}, Calm.V{1n}}, Calm.V{1n}, Calm.K{1n}, Calm.K{0n}, {==},
+    Rep.le_trans(Nat.add(qq, w), Nat.mul(m, pp), w, Rep.le_trans(Nat.add(qq, w), Nat.mul(n, qq), Nat.mul(m, pp), x, b), y))
+
+def fast_go(b: Bool, +n: Nat, +p: Nat, +m: Nat, +q: Nat, +f: M.Yes(Nat.is_lt(Nat.mul(11n, 1n+p), n)), +le: M.Yes(Nat.is_le(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p))),
+  +e: {Nat.is_lt(Nat.mul(11n, 1n+q), m) == b : Bool}) -> M.Yes(b):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd(M.Yes(False{}), fast_clash(p, q, n, m, A.covers_of_le(1n+Nat.mul(11n, 1n+p), n, A.succ_le_of_lt(Nat.mul(11n, 1n+p), n, f)),
+        A.covers_of_le(Nat.mul(n, 1n+q), Nat.mul(m, 1n+p), le), A.covers_of_le(m, Nat.mul(11n, 1n+q), A.le_of_lt_false(Nat.mul(11n, 1n+q), m, e))))
+
+def fast_up(r: Rate.Rate, t: Rate.Rate, +le: Rate.Le(r, t), +f: M.Yes(B.fast(r))) -> M.Yes(B.fast(t)):
+  match r t:
+    case Rate.Rate{+n, +p} Rate.Rate{+m, +q}:
+      fast_go(Nat.is_lt(Nat.mul(11n, 1n+q), m), n, p, m, q, f, le, {==})
+
+def slow_down(b: Bool, +r: Rate.Rate, +t: Rate.Rate, +le: Rate.Le(r, t), +e: {B.fast(r) == b : Bool}, +f: {B.fast(t) == False{} : Bool}) -> {b == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, A.true_false(Equal.trans(Bool, True{}, B.fast(t), False{}, Equal.sym(Bool, B.fast(t), True{}, fast_up(r, t, le, e)), f)))
+
+# ---- The rates that stand for the offered ones ----
+
+def total_more(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +r: Rate.Rate, +rest: +List<P.Inlet>) ->
+    {P.total(P.Inlet{x, y, from, item, r} <> rest, item) == Rate.add(r, P.total(rest, item)) : Rate.Rate}:
+  %Equal.sym(Bool, M.same_item(item, item), True{}, M.item_same(item)) : {P.counted(_, r, P.total(rest, item)) == Rate.add(r, P.total(rest, item)) : Rate.Rate}
+  {==}
+
+# With the same block outside: the most the inlet's block carries, or the lowest.
+def paced_rate(f: Bool, own: Bool, old: Rate.Rate, u: Rate.Rate, t: Rate.Rate, s: Maybe<&2, B.Spot>) -> Rate.Rate:
+  match f:
+    case True{}:
+      top(s)
+    case False{}:
+      lowest(own, old, u, t)
+
+def RateFine(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>, +r: Rate.Rate, +p: Rate.Rate) -> Data:
+  M.Both(M.Yes(L.takes(s, p)), M.Both(M.Yes(wants(old, u, t, p)), {B.fast(p) == B.fast(r) : Bool}))
+
+def top_fine(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>, +r: Rate.Rate, +e: {B.fast(r) == True{} : Bool}, +h: M.Yes(wants(old, u, t, r)), k: M.Both(M.Yes(L.takes(s, top(s))), Rate.Le(r, top(s)))) -> RateFine(old, u, t, s, r, top(s)):
+  (a, +b) = k
+  (a, (wants_up(old, u, t, r, top(s), b, h), Equal.trans(Bool, B.fast(top(s)), True{}, B.fast(r), fast_up(r, top(s), b, e), Equal.sym(Bool, B.fast(r), True{}, e))))
+
+def low_fine(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>, +r: Rate.Rate, +p: Rate.Rate, +e: {B.fast(r) == False{} : Bool}, +g: M.Yes(L.takes(s, r)), k: M.Both(M.Yes(wants(old, u, t, p)), Rate.Le(p, r))) -> RateFine(old, u, t, s, r, p):
+  (a, +b) = k
+  (takes_down(s, p, r, b, g), (a, Equal.trans(Bool, B.fast(p), False{}, B.fast(r), slow_down(B.fast(p), p, r, b, {==}, e), Equal.sym(Bool, B.fast(r), False{}, e))))
+
+def paced_fine(f: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>, +r: Rate.Rate, +e: {B.fast(r) == f : Bool}, +g: M.Yes(L.takes(s, r)), +h: M.Yes(wants(old, u, t, r))) ->
+    RateFine(old, u, t, s, r, paced_rate(f, Rate.is_le(old, r), old, u, t, s)):
+  match f:
+    case True{}:
+      top_fine(old, u, t, s, r, e, h, top_ok(s, r, g))
+    case False{}:
+      low_fine(old, u, t, s, r, lowest(Rate.is_le(old, r), old, u, t), e, g, lowest_ok(Rate.is_le(old, r), old, u, t, r, {==}, h))
+
+def stand_rates(ins: +List<P.Inlet>, rs: +List<Rate.Rate>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request) -> +List<Rate.Rate>:
+  match ins rs:
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+r, more}:
+      paced_rate(B.fast(r), Rate.is_le(old, r), old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y)) <>
+        stand_rates(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q)
+    case _ _:
+      Nil{}
+
+def paced_self(xs: +List<P.Inlet>) -> Paced(xs, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{P.Inlet{x, y, from, item, r}, rest}:
+      ({==}, ({==}, paced_self(rest)))
+
+def offer_step(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +p: Rate.Rate, +more: +List<Rate.Rate>,
+  +a: M.Yes(L.takes(B.find(tiles, 0n, x, y), p)), +b: M.Yes(wants(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), p)), +c: M.Yes(L.offer(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q))) ->
+    M.Yes(L.offer(P.Inlet{x, y, from, item, old} <> rest, p <> more, before, tiles, q)):
+  +others = List.append(&2, P.Inlet, before, rest)
+  +w = Rate.is_le(old, p) || Rate.is_le(L.use(q, item), P.total(P.Inlet{x, y, from, item, p} <> others, item))
+  +z = L.offer(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q)
+  M.joined(L.takes(B.find(tiles, 0n, x, y), p), w && z, a, M.joined(w, z,
+    (%Equal.sym(Rate.Rate, P.total(P.Inlet{x, y, from, item, p} <> others, item), Rate.add(p, P.total(others, item)), total_more(x, y, from, item, p, others)) :
+      M.Yes(Rate.is_le(old, p) || Rate.is_le(L.use(q, item), _)); b), c))
+
+# What an offer says of its first inlet, and the rest of it.
+def Offered(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +p: Rate.Rate, +more: +List<Rate.Rate>) -> Data:
+  M.Both(M.Yes(L.takes(B.find(tiles, 0n, x, y), p)), M.Both(M.Yes(wants(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), p)), M.Yes(L.offer(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q))))
+
+def offer_back(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +p: Rate.Rate, +more: +List<Rate.Rate>,
+  +h: M.Yes(L.offer(P.Inlet{x, y, from, item, old} <> rest, p <> more, before, tiles, q))) -> Offered(x, y, from, item, old, rest, before, tiles, q, p, more):
+  +others = List.append(&2, P.Inlet, before, rest)
+  +w = Rate.is_le(old, p) || Rate.is_le(L.use(q, item), P.total(P.Inlet{x, y, from, item, p} <> others, item))
+  +z = L.offer(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q)
+  +k = L.takes(B.find(tiles, 0n, x, y), p)
+  (M.left(k, w && z, h), ((%total_more(x, y, from, item, p, others) : M.Yes(Rate.is_le(old, p) || Rate.is_le(L.use(q, item), _)); M.left(w, z, M.right(k, w && z, h))), M.right(w, z, M.right(k, w && z, h))))
+
+def StandRs(+ins: +List<P.Inlet>, +rs: +List<Rate.Rate>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +ps: +List<Rate.Rate>) -> Data:
+  M.Both(M.Yes(L.offer(ins, ps, before, tiles, q)), Paced(L.refit(ins, ps), L.refit(ins, rs)))
+
+def stand_rs_step(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +r: Rate.Rate, +more: +List<Rate.Rate>, +p: Rate.Rate, +ps: +List<Rate.Rate>,
+  h: RateFine(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y), r, p), g: StandRs(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q, ps)) ->
+    StandRs(P.Inlet{x, y, from, item, old} <> rest, r <> more, before, tiles, q, p <> ps):
+  (a, k) = h
+  (b, c) = k
+  (u, v) = g
+  (offer_step(x, y, from, item, old, rest, before, tiles, q, p, ps, a, b, u), ({==}, (c, v)))
+
+def stand_rs_go(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +r: Rate.Rate, +more: +List<Rate.Rate>, +ps: +List<Rate.Rate>,
+  h: Offered(x, y, from, item, old, rest, before, tiles, q, r, more), next: @o:M.Yes(L.offer(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q)) -> StandRs(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q, ps)) ->
+    StandRs(P.Inlet{x, y, from, item, old} <> rest, r <> more, before, tiles, q,
+      paced_rate(B.fast(r), Rate.is_le(old, r), old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y)) <> ps):
+  (+a, k) = h
+  (+b, c) = k
+  +u = L.use(q, item)
+  +t = P.total(List.append(&2, P.Inlet, before, rest), item)
+  +s = B.find(tiles, 0n, x, y)
+  stand_rs_step(x, y, from, item, old, rest, before, tiles, q, r, more, paced_rate(B.fast(r), Rate.is_le(old, r), old, u, t, s), ps, paced_fine(B.fast(r), old, u, t, s, r, {==}, a, b), next(c))
+
+def stand_rs(ins: +List<P.Inlet>, rs: +List<Rate.Rate>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +h: M.Yes(L.offer(ins, rs, before, tiles, q))) -> StandRs(ins, rs, before, tiles, q, stand_rates(ins, rs, before, tiles, q)):
+  match ins rs:
+    case Nil{} Nil{}:
+      ({==}, Unit{})
+    case Nil{} Con{+r, +more}:
+      ({==}, Unit{})
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Nil{}:
+      ({==}, paced_self(P.Inlet{x, y, from, item, old} <> rest))
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+r, +more}:
+      +b2 = {P.Inlet{x, y, from, item, old} <> before : +List<P.Inlet>}
+      stand_rs_go(x, y, from, item, old, rest, before, tiles, q, r, more, stand_rates(rest, more, b2, tiles, q), offer_back(x, y, from, item, old, rest, before, tiles, q, r, more, h),
+        o => stand_rs(rest, more, b2, tiles, q, o))
+
+# ---- The guarantees that stand for the offered ones ----
+
+# With a fast connection at least 11 a second.
+def low_rate(f: Bool, high: Bool, p: Rate.Rate) -> Rate.Rate:
+  match f high:
+    case False{} high:
+      p
+    case True{} True{}:
+      p
+    case True{} False{}:
+      eleven()
+
+def LowFine(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>, +f: Bool, +g: Rate.Rate, +p: Rate.Rate) -> Data:
+  M.Both(M.Yes(L.takes(s, p)), M.Both(M.Yes(wants(old, u, t, p)), M.Both(Rate.Le(p, g), M.Yes(Bool.not(f) || Rate.is_le(eleven(), p)))))
+
+def le_flip(+a: Rate.Rate, +b: Rate.Rate, +e: {Rate.is_le(a, b) == False{} : Bool}) -> Rate.Le(b, a):
+  +x = Nat.mul(Rate.num(a), Rate.den(b))
+  +y = Nat.mul(Rate.num(b), Rate.den(a))
+  A.le_of_covers(y, x, Rep.le_trans(y, 1n+y, x, Calm.lin([y], Calm.V{0n}, Calm.P{Calm.K{1n}, Calm.V{0n}}, {==}), A.covers_of_le(1n+y, x, A.succ_le_of_lt(y, x, A.lt_of_le_false(x, y, e)))))
+
+def low_rate_fine(f: Bool, high: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>, +g: Rate.Rate, +p: Rate.Rate, +e: {Rate.is_le(eleven(), p) == high : Bool}, +k: M.Yes(L.takes(s, g)),
+  +suit: M.Yes(Bool.not(f) || Rate.is_le(eleven(), g)), h: M.Both(M.Yes(wants(old, u, t, p)), Rate.Le(p, g))) -> LowFine(old, u, t, s, f, g, low_rate(f, high, p)):
+  match f high:
+    case False{} high:
+      (a, +b) = h
+      (takes_down(s, p, g, b, k), (a, (b, {==})))
+    case True{} True{}:
+      (a, +b) = h
+      (takes_down(s, p, g, b, k), (a, (b, e)))
+    case True{} False{}:
+      (+a, b) = h
+      (takes_down(s, eleven(), g, suit, k), (wants_up(old, u, t, p, eleven(), le_flip(eleven(), p, e), a), (suit, {==})))
+
+def first_fast(xs: +List<P.Inlet>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{P.Inlet{x, y, from, item, r}, rest}:
+      B.fast(r)
+
+def later(xs: +List<P.Inlet>) -> +List<P.Inlet>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{i, rest}:
+      rest
+
+def stand_low(ins: +List<P.Inlet>, gs: +List<Rate.Rate>, +xs: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request) -> +List<Rate.Rate>:
+  match ins gs:
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+g, more}:
+      +p = lowest(Rate.is_le(old, g), old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item))
+      low_rate(first_fast(xs), Rate.is_le(eleven(), p), p) <> stand_low(rest, more, later(xs), P.Inlet{x, y, from, item, old} <> before, tiles, q)
+    case _ _:
+      Nil{}
+
+def lower_self(xs: +List<P.Inlet>) -> Lower(xs, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{P.Inlet{x, y, from, item, +r}, rest}:
+      ({==}, (Rate.refl(r), lower_self(rest)))
+
+def StandGs(+ins: +List<P.Inlet>, +gs: +List<Rate.Rate>, +xs: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +ps: +List<Rate.Rate>) -> Data:
+  M.Both(M.Yes(L.offer(ins, ps, before, tiles, q)), M.Both(Lower(L.refit(ins, ps), L.refit(ins, gs)), M.Yes(suits(xs, L.refit(ins, ps)))))
+
+def suits_step(xs: +List<P.Inlet>, +x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +p: Rate.Rate, +ys: +List<P.Inlet>, +a: M.Yes(Bool.not(first_fast(xs)) || Rate.is_le(eleven(), p)), +b: M.Yes(suits(later(xs), ys))) ->
+    M.Yes(suits(xs, P.Inlet{x, y, from, item, p} <> ys)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{x2, y2, from2, item2, +r}, +rest}:
+      M.joined(Bool.not(B.fast(r)) || Rate.is_le(eleven(), p), suits(rest, ys), a, b)
+
+def suits_first(xs: +List<P.Inlet>, +x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +p: Rate.Rate, +ys: +List<P.Inlet>, +h: M.Yes(suits(xs, P.Inlet{x, y, from, item, p} <> ys))) ->
+    M.Yes(Bool.not(first_fast(xs)) || Rate.is_le(eleven(), p)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{x2, y2, from2, item2, +r}, +rest}:
+      M.left(Bool.not(B.fast(r)) || Rate.is_le(eleven(), p), suits(rest, ys), h)
+
+def suits_later(xs: +List<P.Inlet>, +x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +p: Rate.Rate, +ys: +List<P.Inlet>, +h: M.Yes(suits(xs, P.Inlet{x, y, from, item, p} <> ys))) -> M.Yes(suits(later(xs), ys)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{x2, y2, from2, item2, +r}, +rest}:
+      M.right(Bool.not(B.fast(r)) || Rate.is_le(eleven(), p), suits(rest, ys), h)
+
+def stand_gs_step(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +xs: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +r: Rate.Rate, +more: +List<Rate.Rate>, +p: Rate.Rate, +ps: +List<Rate.Rate>,
+  h: LowFine(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y), first_fast(xs), r, p), g: StandGs(rest, more, later(xs), P.Inlet{x, y, from, item, old} <> before, tiles, q, ps)) ->
+    StandGs(P.Inlet{x, y, from, item, old} <> rest, r <> more, xs, before, tiles, q, p <> ps):
+  (a, k) = h
+  (b, k2) = k
+  (c, d) = k2
+  (u, v) = g
+  (v1, v2) = v
+  (offer_step(x, y, from, item, old, rest, before, tiles, q, p, ps, a, b, u), (({==}, (c, v1)), suits_step(xs, x, y, from, item, p, L.refit(rest, ps), d, v2)))
+
+def stand_gs_go(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +xs: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +g: Rate.Rate, +more: +List<Rate.Rate>, +p: Rate.Rate, +ps: +List<Rate.Rate>,
+  +e: {p == lowest(Rate.is_le(old, g), old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item)) : Rate.Rate},
+  h: Offered(x, y, from, item, old, rest, before, tiles, q, g, more), +suit: M.Yes(suits(xs, P.Inlet{x, y, from, item, g} <> L.refit(rest, more))),
+  next: @o:M.Yes(L.offer(rest, more, P.Inlet{x, y, from, item, old} <> before, tiles, q)) -> StandGs(rest, more, later(xs), P.Inlet{x, y, from, item, old} <> before, tiles, q, ps)) ->
+    StandGs(P.Inlet{x, y, from, item, old} <> rest, g <> more, xs, before, tiles, q, low_rate(first_fast(xs), Rate.is_le(eleven(), p), p) <> ps):
+  (+a, k) = h
+  (+b, c) = k
+  +u = L.use(q, item)
+  +t = P.total(List.append(&2, P.Inlet, before, rest), item)
+  +s = B.find(tiles, 0n, x, y)
+  stand_gs_step(x, y, from, item, old, rest, xs, before, tiles, q, g, more, low_rate(first_fast(xs), Rate.is_le(eleven(), p), p), ps,
+    low_rate_fine(first_fast(xs), Rate.is_le(eleven(), p), old, u, t, s, g, p, {==}, a, suits_first(xs, x, y, from, item, g, L.refit(rest, more), suit),
+      (%Equal.sym(Rate.Rate, p, lowest(Rate.is_le(old, g), old, u, t), e) : M.Both(M.Yes(wants(old, u, t, _)), Rate.Le(_, g)); lowest_ok(Rate.is_le(old, g), old, u, t, g, {==}, b))), next(c))
+
+def stand_gs(ins: +List<P.Inlet>, gs: +List<Rate.Rate>, +xs: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +h: M.Yes(L.offer(ins, gs, before, tiles, q)), +suit: M.Yes(suits(xs, L.refit(ins, gs)))) ->
+    StandGs(ins, gs, xs, before, tiles, q, stand_low(ins, gs, xs, before, tiles, q)):
+  match ins gs:
+    case Nil{} Nil{}:
+      ({==}, (Unit{}, suit))
+    case Nil{} Con{+r, +more}:
+      ({==}, (Unit{}, suit))
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Nil{}:
+      ({==}, (lower_self(P.Inlet{x, y, from, item, old} <> rest), suit))
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+g, +more}:
+      +b2 = {P.Inlet{x, y, from, item, old} <> before : +List<P.Inlet>}
+      stand_gs_go(x, y, from, item, old, rest, xs, before, tiles, q, g, more, lowest(Rate.is_le(old, g), old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item)), stand_low(rest, more, later(xs), b2, tiles, q), {==},
+        offer_back(x, y, from, item, old, rest, before, tiles, q, g, more, h), suit,
+        o => stand_gs(rest, more, later(xs), b2, tiles, q, o, suits_later(xs, x, y, from, item, g, L.refit(rest, more), suit)))
+
+# ---- The list of cases ----
+
+def standing(+old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>) -> +List<Rate.Rate>:
+  [top(s), old, minus(u, t), eleven()]
+
+def supplies(ins: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request) -> +List<+List<Rate.Rate>>:
+  match ins:
+    case Nil{}:
+      [Nil{}]
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest}:
+      Nil{} <> Fin.map(~Unit, ~(Fin.Both(Rate.Rate, +List<Rate.Rate>)), ~(+List<Rate.Rate>), ~(Fin.cons(~Rate.Rate)), Unit{},
+        Fin.pairs(Rate.Rate, +List<Rate.Rate>, standing(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y)),
+          supplies(rest, P.Inlet{x, y, from, item, old} <> before, tiles, q)))
+
+def lowest_in(b: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>) -> Fin.In(Rate.Rate, lowest(b, old, u, t), standing(old, u, t, s)):
+  match b:
+    case True{}:
+      Inr{Inl{{==}}}
+    case False{}:
+      Inr{Inr{Inl{{==}}}}
+
+def paced_in(f: Bool, +b: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>) -> Fin.In(Rate.Rate, paced_rate(f, b, old, u, t, s), standing(old, u, t, s)):
+  match f:
+    case True{}:
+      Inl{{==}}
+    case False{}:
+      lowest_in(b, old, u, t, s)
+
+def low_in(f: Bool, high: Bool, +b: Bool, +old: Rate.Rate, +u: Rate.Rate, +t: Rate.Rate, +s: Maybe<&2, B.Spot>) -> Fin.In(Rate.Rate, low_rate(f, high, lowest(b, old, u, t)), standing(old, u, t, s)):
+  match f high:
+    case False{} high:
+      lowest_in(b, old, u, t, s)
+    case True{} True{}:
+      lowest_in(b, old, u, t, s)
+    case True{} False{}:
+      Inr{Inr{Inr{Inl{{==}}}}}
+
+def supply_in(+x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +old: Rate.Rate, +rest: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +p: Rate.Rate, +ps: +List<Rate.Rate>,
+  a: Fin.In(Rate.Rate, p, standing(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y))),
+  b: Fin.In(+List<Rate.Rate>, ps, supplies(rest, P.Inlet{x, y, from, item, old} <> before, tiles, q))) -> Fin.In(+List<Rate.Rate>, p <> ps, supplies(P.Inlet{x, y, from, item, old} <> rest, before, tiles, q)):
+  +us = standing(old, L.use(q, item), P.total(List.append(&2, P.Inlet, before, rest), item), B.find(tiles, 0n, x, y))
+  +more = supplies(rest, P.Inlet{x, y, from, item, old} <> before, tiles, q)
+  Inr{Fin.in_map(~Unit, ~(Fin.Both(Rate.Rate, +List<Rate.Rate>)), ~(+List<Rate.Rate>), ~(Fin.cons(~Rate.Rate)), Unit{}, (p, ps), Fin.pairs(Rate.Rate, +List<Rate.Rate>, us, more),
+    Fin.in_pairs(Rate.Rate, +List<Rate.Rate>, p, ps, us, more, a, b))}
+
+def stand_rs_in(ins: +List<P.Inlet>, rs: +List<Rate.Rate>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request) -> Fin.In(+List<Rate.Rate>, stand_rates(ins, rs, before, tiles, q), supplies(ins, before, tiles, q)):
+  match ins rs:
+    case Nil{} Nil{}:
+      Inl{{==}}
+    case Nil{} Con{+r, +more}:
+      Inl{{==}}
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Nil{}:
+      Inl{{==}}
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+r, +more}:
+      +b2 = {P.Inlet{x, y, from, item, old} <> before : +List<P.Inlet>}
+      +u = L.use(q, item)
+      +t = P.total(List.append(&2, P.Inlet, before, rest), item)
+      +s = B.find(tiles, 0n, x, y)
+      supply_in(x, y, from, item, old, rest, before, tiles, q, paced_rate(B.fast(r), Rate.is_le(old, r), old, u, t, s), stand_rates(rest, more, b2, tiles, q),
+        paced_in(B.fast(r), Rate.is_le(old, r), old, u, t, s), stand_rs_in(rest, more, b2, tiles, q))
+
+def stand_gs_in(ins: +List<P.Inlet>, gs: +List<Rate.Rate>, +xs: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request) -> Fin.In(+List<Rate.Rate>, stand_low(ins, gs, xs, before, tiles, q), supplies(ins, before, tiles, q)):
+  match ins gs:
+    case Nil{} Nil{}:
+      Inl{{==}}
+    case Nil{} Con{+r, +more}:
+      Inl{{==}}
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Nil{}:
+      Inl{{==}}
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+g, +more}:
+      +b2 = {P.Inlet{x, y, from, item, old} <> before : +List<P.Inlet>}
+      +u = L.use(q, item)
+      +t = P.total(List.append(&2, P.Inlet, before, rest), item)
+      +p = lowest(Rate.is_le(old, g), old, u, t)
+      supply_in(x, y, from, item, old, rest, before, tiles, q, low_rate(first_fast(xs), Rate.is_le(eleven(), p), p), stand_low(rest, more, later(xs), b2, tiles, q),
+        low_in(first_fast(xs), Rate.is_le(eleven(), p), Rate.is_le(old, g), old, u, t, B.find(tiles, 0n, x, y)), stand_gs_in(rest, more, later(xs), b2, tiles, q))
+
+# ---- The decision ----
+
+def share_of(+q: Rate.Request, +n: Nat) -> Rate.Request:
+  M.split(q, Nat.sub(n, 1n))
+
+# rs and gs as keeps_any has them.
+def allowed(+d: B.Design, +q: Rate.Request, +n: Nat, +rs: +List<Rate.Rate>, +gs: +List<Rate.Rate>) -> Bool:
+  L.offers(d, rs, share_of(q, n)) && (L.offers(d, gs, share_of(q, n)) && suits(L.inlets(L.supplied(d, rs)), L.inlets(L.supplied(d, gs))))
+
+# The print fails: at rates the outside may offer and at one luck, a loop the
+# plant can reach under arrivals that keep the guarantee makes too little.
+def Fails(+q: Rate.Request, +d: B.Design, +n: Nat) -> Type:
+  &rs:+List<Rate.Rate> -> &gs:+List<Rate.Rate> -> &ok:M.Yes(allowed(d, q, n, rs, gs)) -> SlowBy(q, n, L.supplied(d, rs), asked(L.supplied(d, gs)))
+
+def slowby_not(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, w: SlowBy(q, n, d, gs), h: @l:B.Luck -> holds(L.Filed{}, q, n, d, gs, l)) -> Empty:
+  (+l, x) = w
+  slow_not_holds(q, n, d, gs, l, x, h(l))
+
+law fails_not:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for w: Fails(q, d, n)
+  for h: keeps_any(L.Filed{}, q, d, n)
+  Empty
+
+def fails_not(q, d, n, w, h):
+  (+rs, +gs, +ok, x) = w
+  +a = L.offers(d, rs, share_of(q, n))
+  +b = L.offers(d, gs, share_of(q, n))
+  +c = suits(L.inlets(L.supplied(d, rs)), L.inlets(L.supplied(d, gs)))
+  +r = {M.right(a, b && c, ok) : M.Yes(b && c)}
+  slowby_not(q, n, L.supplied(d, rs), asked(L.supplied(d, gs)), x, h(rs, gs, M.left(a, b && c, ok), M.left(b, c, r), M.right(b, c, r)))
+
+# What a pair of rate lists of the list below gives.
+def Good(+q: Rate.Request, +d: B.Design, +n: Nat, p: Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>)) -> Type:
+  (+rs, +gs) = p
+  M.Yes(allowed(d, q, n, rs, gs)) -> @+l:B.Luck -> holds(L.Filed{}, q, n, L.supplied(d, rs), asked(L.supplied(d, gs)), l)
+
+def good_lucks(+q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>, +gs: +List<Rate.Rate>, +ok: M.Yes(allowed(d, q, n, rs, gs)),
+  h: (@+l:B.Luck -> holds(L.Filed{}, q, n, L.supplied(d, rs), asked(L.supplied(d, gs)), l)) | SlowBy(q, n, L.supplied(d, rs), asked(L.supplied(d, gs)))) -> Good(q, d, n, (rs, gs)) | Fails(q, d, n):
+  match h:
+    case Inl{f}:
+      Inl{o => f}
+    case Inr{x}:
+      Inr{(rs, gs, ok, x)}
+
+def good_if(b: Bool, +q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>, +gs: +List<Rate.Rate>, +e: {allowed(d, q, n, rs, gs) == b : Bool}) -> Good(q, d, n, (rs, gs)) | Fails(q, d, n):
+  match b:
+    case True{}:
+      good_lucks(q, d, n, rs, gs, e, all_lucks(q, n, L.supplied(d, rs), asked(L.supplied(d, gs))))
+    case False{}:
+      Inl{o => +l => Empty.absurd(holds(L.Filed{}, q, n, L.supplied(d, rs), asked(L.supplied(d, gs)), l),
+        A.true_false(Equal.trans(Bool, True{}, allowed(d, q, n, rs, gs), False{}, Equal.sym(Bool, allowed(d, q, n, rs, gs), True{}, o), e)))}
+
+def good_or(+q: Rate.Request, +d: B.Design, +n: Nat, p: Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>)) -> Good(q, d, n, p) | Fails(q, d, n):
+  (+rs, +gs) = p
+  good_if(allowed(d, q, n, rs, gs), q, d, n, rs, gs, {==})
+
+def good_pick(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), +r: +List<Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>)>, +z: Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>),
+  i: Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, p <> r), h: Good(q, d, n, p), f: @+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) -> Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, r) -> Good(q, d, n, z)) -> Good(q, d, n, z):
+  match i:
+    case Inl{e}:
+      %e : Good(q, d, n, _)
+      h
+    case Inr{m}:
+      f(z, m)
+
+def good_step(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), +r: +List<Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>)>, a: Good(q, d, n, p) | Fails(q, d, n),
+  b: (@+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) -> Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, r) -> Good(q, d, n, z)) | Fails(q, d, n)) ->
+    (@+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) -> Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, p <> r) -> Good(q, d, n, z)) | Fails(q, d, n):
+  match a:
+    case Inr{x}:
+      Inr{x}
+    case Inl{h}:
+      match b:
+        case Inr{x}:
+          Inr{x}
+        case Inl{f}:
+          Inl{+z => i => good_pick(q, d, n, p, r, z, i, h, f)}
+
+def all_good(+q: Rate.Request, +d: B.Design, +n: Nat, ps: +List<Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>)>) ->
+    (@+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) -> Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, ps) -> Good(q, d, n, z)) | Fails(q, d, n):
+  match ps:
+    case Nil{}:
+      Inl{+z => i => Empty.absurd(Good(q, d, n, z), i)}
+    case Con{+p, +r}:
+      good_step(q, d, n, p, r, good_or(q, d, n, p), all_good(q, d, n, r))
+
+def design_supplies(+d: B.Design, +q: Rate.Request, +n: Nat) -> +List<+List<Rate.Rate>>:
+  supplies(L.inlets(d), Nil{}, B.tiles_of(d), share_of(q, n))
+
+def inlets_refit(d: B.Design, +rs: +List<Rate.Rate>) -> {L.inlets(L.supplied(d, rs)) == L.refit(L.inlets(d), rs) : +List<P.Inlet>}:
+  match d:
+    case B.Design{layout, ins, outs, grid}:
+      {==}
+
+def from_stand(+q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>, +gs: +List<Rate.Rate>, +ps: +List<Rate.Rate>, +hs: +List<Rate.Rate>, +l: B.Luck,
+  a: StandRs(L.inlets(d), rs, Nil{}, B.tiles_of(d), share_of(q, n), ps), b: StandGs(L.inlets(d), gs, L.refit(L.inlets(d), ps), Nil{}, B.tiles_of(d), share_of(q, n), hs),
+  h: Good(q, d, n, (ps, hs))) -> holds(L.Filed{}, q, n, L.supplied(d, rs), asked(L.supplied(d, gs)), l):
+  (+oa, +pa) = a
+  (+ob, k) = b
+  (+low, su) = k
+  +ins = L.inlets(d)
+  +z = {(%Equal.sym(+List<P.Inlet>, L.inlets(L.supplied(d, ps)), L.refit(ins, ps), inlets_refit(d, ps)) : M.Yes(suits(_, L.inlets(L.supplied(d, hs))));
+     %Equal.sym(+List<P.Inlet>, L.inlets(L.supplied(d, hs)), L.refit(ins, hs), inlets_refit(d, hs)) : M.Yes(suits(L.refit(ins, ps), _)); su) :
+       M.Yes(suits(L.inlets(L.supplied(d, ps)), L.inlets(L.supplied(d, hs))))}
+  +c = suits(L.inlets(L.supplied(d, ps)), L.inlets(L.supplied(d, hs)))
+  +u = {asked_low(d, hs, gs, (%Equal.sym(+List<P.Inlet>, L.inlets(L.supplied(d, hs)), L.refit(ins, hs), inlets_refit(d, hs)) : Lower(_, L.inlets(L.supplied(d, gs)));
+     %Equal.sym(+List<P.Inlet>, L.inlets(L.supplied(d, gs)), L.refit(ins, gs), inlets_refit(d, gs)) : Lower(L.refit(ins, hs), _); low)) :
+       Under(asked(L.supplied(d, hs)), asked(L.supplied(d, gs)))}
+  +w = {(%Equal.sym(+List<P.Inlet>, L.inlets(L.supplied(d, ps)), L.refit(ins, ps), inlets_refit(d, ps)) : Paced(_, L.inlets(L.supplied(d, rs)));
+     %Equal.sym(+List<P.Inlet>, L.inlets(L.supplied(d, rs)), L.refit(ins, rs), inlets_refit(d, rs)) : Paced(L.refit(ins, ps), _); pa) :
+       Paced(L.inlets(L.supplied(d, ps)), L.inlets(L.supplied(d, rs)))}
+  holds_paced(q, n, d, ps, rs, asked(L.supplied(d, gs)), l, w,
+    holds_more(q, n, L.supplied(d, ps), asked(L.supplied(d, hs)), asked(L.supplied(d, gs)), u, l,
+      h(M.joined(L.offers(d, ps, share_of(q, n)), L.offers(d, hs, share_of(q, n)) && c, oa, M.joined(L.offers(d, hs, share_of(q, n)), c, ob, z)), l)))
+
+def suits_paced(xs: +List<P.Inlet>, zs: +List<P.Inlet>, ys: +List<P.Inlet>, p: Paced(xs, zs), +h: M.Yes(suits(zs, ys))) -> M.Yes(suits(xs, ys)):
+  match xs zs ys:
+    case Nil{} zs ys:
+      {==}
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Nil{} +ys:
+      Empty.absurd(M.Yes(suits(P.Inlet{x, y, from, item, r} <> rest, ys)), p)
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Con{P.Inlet{+x2, +y2, +from2, +item2, +t}, +more} Nil{}:
+      {==}
+    case Con{P.Inlet{+x, +y, +from, +item, +r}, +rest} Con{P.Inlet{+x2, +y2, +from2, +item2, +t}, +more} Con{P.Inlet{+x3, +y3, +from3, +item3, +g}, +others}:
+      (e, k) = p
+      (+f, w) = k
+      M.joined(Bool.not(B.fast(r)) || Rate.is_le(eleven(), g), suits(rest, others),
+        (%Equal.sym(Bool, B.fast(r), B.fast(t), f) : M.Yes(Bool.not(_) || Rate.is_le(eleven(), g)); M.left(Bool.not(B.fast(t)) || Rate.is_le(eleven(), g), suits(more, others), h)),
+        suits_paced(rest, more, others, w, M.right(Bool.not(B.fast(t)) || Rate.is_le(eleven(), g), suits(more, others), h)))
+
+def stand_paced(+ins: +List<P.Inlet>, +rs: +List<Rate.Rate>, +tiles: +List<B.Tile>, +q: Rate.Request, +ps: +List<Rate.Rate>, a: StandRs(ins, rs, Nil{}, tiles, q, ps)) -> Paced(L.refit(ins, ps), L.refit(ins, rs)):
+  (o, p) = a
+  p
+
+def good_at(+q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>, +gs: +List<Rate.Rate>, +oa: M.Yes(L.offers(d, rs, share_of(q, n))), +ob: M.Yes(L.offers(d, gs, share_of(q, n))),
+  +su: M.Yes(suits(L.inlets(L.supplied(d, rs)), L.inlets(L.supplied(d, gs)))), +l: B.Luck, f: @+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) ->
+  Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, Fin.pairs(+List<Rate.Rate>, +List<Rate.Rate>, design_supplies(d, q, n), design_supplies(d, q, n))) -> Good(q, d, n, z)) ->
+    holds(L.Filed{}, q, n, L.supplied(d, rs), asked(L.supplied(d, gs)), l):
+  +ins = L.inlets(d)
+  +ts = B.tiles_of(d)
+  +qq = share_of(q, n)
+  +ps = stand_rates(ins, rs, Nil{}, ts, qq)
+  +xs = L.refit(ins, ps)
+  +hs = stand_low(ins, gs, xs, Nil{}, ts, qq)
+  +s1 = {(%inlets_refit(d, rs) : M.Yes(suits(_, L.inlets(L.supplied(d, gs)))); su) : M.Yes(suits(L.refit(ins, rs), L.inlets(L.supplied(d, gs))))}
+  +s2 = {(%inlets_refit(d, gs) : M.Yes(suits(L.refit(ins, rs), _)); s1) : M.Yes(suits(L.refit(ins, rs), L.refit(ins, gs)))}
+  +all = design_supplies(d, q, n)
+  from_stand(q, d, n, rs, gs, ps, hs, l, stand_rs(ins, rs, Nil{}, ts, qq, oa),
+    stand_gs(ins, gs, xs, Nil{}, ts, qq, ob, suits_paced(xs, L.refit(ins, rs), L.refit(ins, gs), stand_paced(ins, rs, ts, qq, ps, stand_rs(ins, rs, Nil{}, ts, qq, oa)), s2)),
+    f((ps, hs), Fin.in_pairs(+List<Rate.Rate>, +List<Rate.Rate>, ps, hs, all, all, stand_rs_in(ins, rs, Nil{}, ts, qq), stand_gs_in(ins, gs, xs, Nil{}, ts, qq))))
+
+def good_keeps(+q: Rate.Request, +d: B.Design, +n: Nat, f: @+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) ->
+  Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, Fin.pairs(+List<Rate.Rate>, +List<Rate.Rate>, design_supplies(d, q, n), design_supplies(d, q, n))) -> Good(q, d, n, z)) -> keeps_any(L.Filed{}, q, d, n):
+  +rs => +gs => +oa => +ob => +su => +l =>
+    good_at(q, d, n, rs, gs, oa, ob, su, l, f)
+
+def keeps_from(+q: Rate.Request, +d: B.Design, +n: Nat, h: (@+z:Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>) ->
+  Fin.In(Fin.Both(+List<Rate.Rate>, +List<Rate.Rate>), z, Fin.pairs(+List<Rate.Rate>, +List<Rate.Rate>, design_supplies(d, q, n), design_supplies(d, q, n))) -> Good(q, d, n, z)) | Fails(q, d, n)) ->
+    keeps_any(L.Filed{}, q, d, n) | Fails(q, d, n):
+  match h:
+    case Inl{f}:
+      Inl{good_keeps(q, d, n, f)}
+    case Inr{x}:
+      Inr{x}
+
+# Every print keeps its request whatever the arrivals, or a loop shows that it doesn't.
+law any_or_fails:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  keeps_any(L.Filed{}, q, d, n) | Fails(q, d, n)
+
+def any_or_fails(q, d, n):
+  keeps_from(q, d, n, all_good(q, d, n, Fin.pairs(+List<Rate.Rate>, +List<Rate.Rate>, design_supplies(d, q, n), design_supplies(d, q, n))))
+
+def fails_empty(+q: Rate.Request, +d: B.Design, +n: Nat, h: keeps_any(L.Filed{}, q, d, n) | Fails(q, d, n)) -> keeps_any(L.Filed{}, q, d, n) | (keeps_any(L.Filed{}, q, d, n) -> Empty):
+  match h:
+    case Inl{a}:
+      Inl{a}
+    case Inr{x}:
+      Inr{k => fails_not(q, d, n, x, k)}
+
+law any_decided:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  keeps_any(L.Filed{}, q, d, n) | (keeps_any(L.Filed{}, q, d, n) -> Empty)
+
+def any_decided(q, d, n):
+  fails_empty(q, d, n, any_or_fails(q, d, n))
