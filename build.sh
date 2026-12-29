@@ -2,7 +2,7 @@
 # Rebuild the wiki: fetch the latest (or $MINDUSTRY_VERSION) release, dump game data, generate the static site.
 set -euo pipefail
 cd "$(dirname "$0")"
-export PATH="/opt/homebrew/opt/openjdk@25/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
+export PATH="$HOME/.local/opt/jdk-25/bin:/opt/homebrew/opt/openjdk@25/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
 # One build at a time: concurrent runs share build/next and would clobber each other.
 mkdir -p build
 if ! mkdir build/.lock 2>/dev/null; then

@@ -1,0 +1,10 @@
+[Unit]
+Description=Rebuild the Mindustry wiki
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/mindustry-wiki
+Environment=PATH=%h/.local/opt/jdk-25/bin:%h/.local/share/t3-node/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/mindustry-wiki/build.sh
+Nice=10
