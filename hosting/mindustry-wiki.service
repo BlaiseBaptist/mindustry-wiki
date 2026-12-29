@@ -1,0 +1,13 @@
+[Unit]
+Description=Mindustry wiki server
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/mindustry-wiki
+Environment=PATH=%h/.local/opt/jdk-25/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/mindustry-wiki/packages/mindustry-serve/target/release/mindustry-serve 8747 %h/mindustry-wiki/build/site
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

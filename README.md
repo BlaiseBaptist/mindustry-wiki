@@ -75,10 +75,11 @@ The server takes `[port] [root] [host]`, defaulting to `8747 build/site 127.0.0.
 `BLUEPRINT_LIB` and `MAP_LIB` move the libraries, and `JAVA` or
 `MAP_IMPORTER` choose the map importer. `--print-config` shows what it would use.
 
-On the host, launchd runs `com.blaise.mindustry-wiki.serve` (kept alive, from
-`hosting/`) and `com.blaise.mindustry-wiki.build` (daily at 05:17). `deploy.sh`
-installs the serve job when `hosting/` changes it and otherwise restarts it
-with `launchctl kickstart`.
+The host is `war` (Linux, checkout in `~/mindustry-wiki`). systemd user units
+from `hosting/` run it: `mindustry-wiki.service` (the server) and
+`mindustry-wiki-build.timer` (daily at 05:17). `deploy.sh` installs them and
+restarts the server. The build needs JDK 25 in `~/.local/opt/jdk-25`. Logs:
+`journalctl --user -u mindustry-wiki`.
 
 ## Hosting
 
@@ -89,6 +90,9 @@ with `launchctl kickstart`.
   the two libraries below. It serves `build/site` on 127.0.0.1:8747.
 - This wiki is its own Tailscale node, `mindustry`, whose Funnel points
   straight at the server. Every sister wiki works the same way on its own port.
+  The nodes are userspace `tailscaled`s on war: `wiki-tailscaled@NAME.service`,
+  state in `~/.local/state/ts-NAME`. That state can't be copied between macOS
+  and Linux (Tailscale rejects it); register a new node instead.
 
 ### Blueprint and map libraries
 

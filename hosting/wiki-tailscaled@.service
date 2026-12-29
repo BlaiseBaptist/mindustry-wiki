@@ -1,0 +1,11 @@
+[Unit]
+Description=Tailscale node for the %i wiki
+After=network-online.target
+
+[Service]
+ExecStart=/usr/sbin/tailscaled --tun=userspace-networking --statedir=%h/.local/state/ts-%i --socket=%h/.local/state/ts-%i/tailscaled.sock --port=0 --encrypt-state=false
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
