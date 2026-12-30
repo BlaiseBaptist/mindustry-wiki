@@ -1,0 +1,55 @@
+changes to explore/sim2/src/world.rs of origin/claude/bend-blocks (7906655) that trace.rs needs
+--- a/explore/sim2/src/world.rs
++++ b/explore/sim2/src/world.rs
+@@ -935,6 +935,10 @@
+     }
+ 
+     pub fn tick(&mut self) {
++        self.tick_with(&mut |_, _| {})
++    }
++    /// `tick`, and calls `f` after the feeds (with `NO`) and after each block's update.
++    pub fn tick_with(&mut self, f: &mut dyn FnMut(&World, usize)) {
+         self.now += 1;
+         self.clock = self.base + self.now;
+         if self.clock >= 1 << 24 && self.timing == Timing::Float && !self.exact_clock {
+@@ -986,6 +990,7 @@
+                 }
+             }
+         }
++        f(self, NO);
+         self.cursor = 0;
+         while (self.cursor as usize) < self.order.len() {
+             let me = self.order[self.cursor as usize];
+@@ -1003,6 +1008,7 @@
+                 Block::MassDriver => self.driver(me, slot),
+                 _ => {}
+             }
++            f(self, me);
+             self.cursor += 1;
+         }
+         if !self.bolts.is_empty() {
+@@ -1570,6 +1576,24 @@
+     pub(crate) fn brought(&self) -> Vec<u64> {
+         self.sources.iter().map(|s| s.brought).collect()
+     }
++    /// Of a smelter: items and steps since the craft began. Of an unloader: timer and last item. Of a phase conveyor: items,
++    /// its count and `cdump`. Of a belt: items.
++    pub fn bare(&self, b: usize) -> [u32; 5] {
++        let i = &self.info[b];
++        match i.block {
++            Block::Smelter => { let o = &self.ovens[i.slot]; [o.items[0], o.items[1], o.adds, o.items[2], 0] }
++            Block::Unloader => { let l = &self.lifters[i.slot]; [l.timer, l.last as u32, 0, 0, 0] }
++            Block::Phase => { let s = &self.spans[i.slot]; [s.items[0], s.items[1], s.counter, s.cdump as u32, 0] }
++            Block::Conveyor | Block::Titanium => { let b = &self.belts[i.slot]; [b.len as u32, 0, 0, 0, 0] }
++            _ => [0; 5],
++        }
++    }
++    pub fn progress_of(&self) -> Vec<f64> {
++        self.ovens.iter().map(|o| o.progress as f64).collect()
++    }
++    pub fn stock_of(&self, k: usize) -> u32 {
++        self.sources[k].stock
++    }
+     pub(crate) fn stock(&self, k: usize) -> u32 {
+         self.sources[k].stock
+     }

@@ -33,7 +33,7 @@ fn main() {
         let m = w.neighbors()[pe].len() as u32; let c = p1[3]; let d = |x: u32| (x + m - c) % m; v.push((d(e_at(w)) < d(g_at(w))) as i16);
         v.push(t[ks].0 as i16); v.push((t[ks].1 * 20 / t[ks].3) as i16);
         for u in [six, eight] { let l = w.bare(u); v.push(if float { (l[0] as u64 * 11 / 2097152) as i16 } else { l[0] as i16 }); v.push(l[1] as i16); }
-        v.push(-9);
+        v.extend([-9i16; 6]);
         for x in v { buf.extend(x.to_le_bytes()); }
     };
     let t0 = std::time::Instant::now(); let mut so = std::io::stdout().lock(); let mut buf = vec![];
