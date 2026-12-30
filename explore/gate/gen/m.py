@@ -163,15 +163,21 @@ def {q}_sent_no({VQ}, +o: Cr.Ended({TT}, l, g, q), +em: {{m == 1n+k : Nat}}, i: 
   %Equal.sym(Nat, m, 1n+k, em) : {GO('1n+x','2n+y','x','y','_','q')}
   (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inr{{Inr{{dry}}}}))))))
 
+def {q}_sent_l({VQ}, +o: Cr.Ended({TT}, l, g, q), z: {{m == k : Nat}} & {N}Went(h, 1n, w)) -> {GO('1n+x','2n+y','x','y','m','q')}:
+  (em, i) = z
+  {q}_sent_on({AQ}, o, em, i)
+
+def {q}_sent_r({VQ}, +o: Cr.Ended({TT}, l, g, q), z: {{m == 1n+k : Nat}} & ({N}Went(h, 0n, w) & Ov.Stuck({q}_oven(h), w))) -> {GO('1n+x','2n+y','x','y','m','q')}:
+  (em, z1) = z
+  (i, dry) = z1
+  {q}_sent_no({AQ}, o, em, i, dry)
+
 def {q}_sent({VQ}, +o: Cr.Ended({TT}, l, g, q), r: Ov.Kept({OW}, h, k, 0n, m, w)) -> {GO('1n+x','2n+y','x','y','m','q')}:
   match r:
     case Inl{{z}}:
-      (em, i) = z
-      {q}_sent_on({AQ}, o, em, i)
+      {q}_sent_l({AQ}, o, z)
     case Inr{{z}}:
-      (em, z1) = z
-      (i, dry) = z1
-      {q}_sent_no({AQ}, o, em, i, dry)
+      {q}_sent_r({AQ}, o, z)
 
 def {q}_ended({VQ}, x0: {{U32.is_lt({STP}, {F}) == False{{}} : Bool}} & ({{a == x : Nat}} & ({{s == y : Nat}} & ({{q == {OVQ} : U32}} & Ov.Kept({OW}, h, k, 0n, m, w))))) -> {GO('1n+x','2n+y','a','s','m','q')}:
   (lt, x1) = x0

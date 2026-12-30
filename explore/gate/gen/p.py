@@ -258,7 +258,7 @@ def {ln}_gives({PG}, +gr: {GR}, +some: T.Le(1n, n)) -> T.Le(9n, s_room(s)):
     case 0n:
       Empty.absurd(T.Le(9n, s_room(s)), A.false_true(some))
     case 1n++m:
-      A.le_trans(9n, {1+j2}n, s_room(s), {{==}}, {low}_far({AR}))
+      A.le_trans(9n, 10n, s_room(s), {{==}}, {low}_far({AR}))
 
 """
     ma,mb,mo=('m','mb','mb') if ln=='a' else ('ma','m','ma')
@@ -299,8 +299,8 @@ def {ln}_pot({P1}, wa: {WT('ma','r')}, wb: {WT('mb','r')}, rear: St.OneOf(T.Le(r
       %Equal.sym(Strip, s, s0, {ES}) : {OUT('_',H2,'sp2','ah2')}
       ({oo('fit')}, ({oo('low')}, ({L(f'3*(r)+(({HELD2})+3*(ov)) <= sp2+24',[(f'{w8}*(m+0) <= {w8}*(m{ln}+fin)','flow'),gw,(old[0],oo('pot'))],dict(r='s_room(s0)',ov='M.ones(v)'))}, ({oo('past')}, once_on(v, woke, ah, ah2, s_room(s0), at, {EW}, {oo('once')})))))
     case 1n++w:
-      ({low}_fit({AR2}), (Inl{{A.le_trans(9n, {1+j2}n, s_room(s), {{==}}, {low}_far({AR2}))}}, ({ln}_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, {oo('pot')}, T.bit_le(v), l5, wa, wb, {low}_rear({AR2})),
-        ({oo('past')}, Inr{{Inr{{A.le_trans(10n, {1+j2}n, s_room(s), {{==}}, {low}_far({AR2}))}}}}))))
+      ({low}_fit({AR2}), (Inl{{A.le_trans(9n, 10n, s_room(s), {{==}}, {low}_far({AR2}))}}, ({ln}_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, {oo('pot')}, T.bit_le(v), l5, wa, wb, {low}_rear({AR2})),
+        ({oo('past')}, Inr{{Inr{{{low}_far({AR2})}}}}))))
 
 """
 if __name__=='__main__': open('p.bend','w').write(out)

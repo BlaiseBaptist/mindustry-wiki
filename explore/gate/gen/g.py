@@ -1,4 +1,5 @@
 from lib import *
+from stock import L
 ZZ='h_z(h)'; EE='h_e(h)'
 from board import bd,VAL
 # a: smelter 0 brings its silicon in from the side, 15 more visits to go; b: smelter 1 from behind.
@@ -53,6 +54,9 @@ def rise_fit(+c: Nat, +j2: Nat, +r: Nat, +e: Nat, +f: Nat, +le: T.Le(e, r), g: E
     case Inr{h}:
       A.le_trans(f, Nat.add(e, c), rise(c, j2, r), h, A.le_trans(Nat.add(e, c), Nat.add(r, c), rise(c, j2, r), A.add_le_add_r(e, r, c, le), En.over_b(1n+j2, Nat.add(r, c), rise_of(c, j2, r))))
 
+def from_start(+o: U32, +y: U32, +w: Nat, h: T.Le(T.val(o), w)) -> Dr.Near(o, y, w):
+  '''+L('o <= y+w',[('o <= w','h')],dict(o='T.val(o)',y='T.val(y)'))+'''
+
 # A side that is shut takes nothing.
 def sealed_no(b: Bool, +load: M.Load, +y: U32, +low: U32, +no: {b == False{} : Bool}, +tk: {B.taken(B.belt_in(Bool.and(b, True{}), load, M.Silicon{}, y, low)) == True{} : Bool}) -> Empty:
   match b:
@@ -69,7 +73,7 @@ def lane(ln):
     P='+o: U32, +v: Nat, +n: Nat, +s0: Strip, +s: Strip, +woke: Bool'; A_='o, v, n, s0, s, woke'
     o+=bundle(f'{N}New',P,A_,[('lane',f'Lane(o, v, {c}n, {j}n, M.Silicon{{}}, s)'),('many','{Dr.many(s_due(s)) == Nat.add(Dr.many(s_due(s0)), n) : Nat}'),
       ('rear',f'St.OneOf(T.Le(s_room(s), Nat.add({base}n, Nat.mul({c}n, n))), T.Le(s_room(s), Nat.add(s_room(s0), Nat.mul({c}n, n))))'),
-      ('far',f'T.Le({1+j2}n, s_room(s))'),('more','T.Le(s_room(s0), s_room(s))'),('fit','T.Le(Dr.rear(s_due(s)), s_room(s))'),('nap','{s_nap(s) == 0n : Nat}'),('woke','{woke == Nat.is_eq(s_nap(s0), 60n) : Bool}')])
+      ('far','T.Le(10n, s_room(s))'),('more','T.Le(s_room(s0), s_room(s))'),('fit','T.Le(Dr.rear(s_due(s)), s_room(s))'),('nap','{s_nap(s) == 0n : Nat}'),('woke','{woke == Nat.is_eq(s_nap(s0), 60n) : Bool}')])
     o+=f'''def {N}Grew(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool) -> Data:
   match n:
     case 0n:
@@ -110,7 +114,7 @@ def {ln}_put_a(+o: U32, +v: Nat, +s: Strip, +rest: +List<Nat>, +next: M.Load, +f
   +tall = got_tall(o, v, {c}n, {j}n, {j2}n, M.Silicon{{}}, s_due(s), next, x)
   +gr = got_grown(o, v, {c}n, {j}n, {j2}n, M.Silicon{{}}, s_due(s), next, x)
   (Nat.is_eq(s_nap(s), 60n), ({{==}}, ((row, (tall, Inr{{{{==}}}})), (Equal.trans(Nat, Dr.many(En.added(s_due(s), {c}n, {j2}n)), 1n+Dr.many(s_due(s)), Nat.add(Dr.many(s_due(s)), 1n), many, plus_one(Dr.many(s_due(s)))),
-    ({ln}_rear_a({RA}, s_room(s), rise_grown({c}n, {j2}n, s_room(s))), (rise_least({c}n, {j2}n, s_room(s)), (rise_more({c}n, {j2}n, s_room(s)), (rise_fit({c}n, {j2}n, s_room(s), Dr.rear(s_due(s)), Dr.rear(En.added(s_due(s), {c}n, {j2}n)), fit, gr), ({{==}}, {{==}})))))))))
+    ({ln}_rear_a({RA}, s_room(s), rise_grown({c}n, {j2}n, s_room(s))), (A.le_trans(10n, {1+j2}n, {RA}, {{==}}, rise_least({c}n, {j2}n, s_room(s))), (rise_more({c}n, {j2}n, s_room(s)), (rise_fit({c}n, {j2}n, s_room(s), Dr.rear(s_due(s)), Dr.rear(En.added(s_due(s), {c}n, {j2}n)), fit, gr), ({{==}}, {{==}})))))))))
 
 def {ln}_put_b(+o: U32, +v: Nat, +m: Nat, +s0: Strip, +s: Strip, +woke: Bool, +rest: +List<Nat>, +next: M.Load, +x: {EN}, +was: {N}New(o, v, 1n+m, s0, s, woke)) -> {N}Step(o, v, 1n+m, s0, s, woke, rest, next):
   +row = got_row(o, v, {c}n, {j}n, {j2}n, M.Silicon{{}}, s_due(s), next, x)
@@ -120,7 +124,7 @@ def {ln}_put_b(+o: U32, +v: Nat, +m: Nat, +s0: Strip, +s: Strip, +woke: Bool, +r
   +nap = {{{N.lower()}new_nap(o, v, 1n+m, s0, s, woke, was) : {{s_nap(s) == 0n : Nat}}}}
   (woke, ((%Equal.sym(Nat, s_nap(s), 0n, nap) : {{M.wake(Nat.is_eq(_, 60n), {i}n, M.wake(woke, {i}n, rest)) == M.wake(woke, {i}n, rest) : +List<Nat>}}
       {{==}}), ((row, (tall, Inr{{{{==}}}})), (more_many(Dr.many(En.added(s_due(s), {c}n, {j2}n)), Dr.many(s_due(s)), Dr.many(s_due(s0)), 1n+m, many, {N.lower()}new_many(o, v, 1n+m, s0, s, woke, was)),
-    ({ln}_rear_b(m, {RA}, s_room(s), s_room(s0), rise_grown({c}n, {j2}n, s_room(s)), {N.lower()}new_rear(o, v, 1n+m, s0, s, woke, was)), (rise_least({c}n, {j2}n, s_room(s)), (A.le_trans(s_room(s0), s_room(s), {RA}, {N.lower()}new_more(o, v, 1n+m, s0, s, woke, was), rise_more({c}n, {j2}n, s_room(s))), (rise_fit({c}n, {j2}n, s_room(s), Dr.rear(s_due(s)), Dr.rear(En.added(s_due(s), {c}n, {j2}n)), {N.lower()}new_fit(o, v, 1n+m, s0, s, woke, was), gr), ({{==}}, {N.lower()}new_woke(o, v, 1n+m, s0, s, woke, was))))))))))
+    ({ln}_rear_b(m, {RA}, s_room(s), s_room(s0), rise_grown({c}n, {j2}n, s_room(s)), {N.lower()}new_rear(o, v, 1n+m, s0, s, woke, was)), (A.le_trans(10n, {1+j2}n, {RA}, {{==}}, rise_least({c}n, {j2}n, s_room(s))), (A.le_trans(s_room(s0), s_room(s), {RA}, {N.lower()}new_more(o, v, 1n+m, s0, s, woke, was), rise_more({c}n, {j2}n, s_room(s))), (rise_fit({c}n, {j2}n, s_room(s), Dr.rear(s_due(s)), Dr.rear(En.added(s_due(s), {c}n, {j2}n)), {N.lower()}new_fit(o, v, 1n+m, s0, s, woke, was), gr), ({{==}}, {N.lower()}new_woke(o, v, 1n+m, s0, s, woke, was))))))))))
 
 def {ln}_put(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +rest: +List<Nat>, +next: M.Load, +y: U32, +wide: Dr.Near(o, y, Nat.mul({1+j2}n, v)), +ty: T.Below(y, M.one()),
   +la: Lane(o, v, {c}n, {j}n, M.Silicon{{}}, s0), +fit: T.Le(Dr.rear(s_due(s0)), s_room(s0)), +gr: {N}Grew(o, v, n, s0, s, woke), +in: {{M.push(s_load(s), M.Silicon{{}}, y) == Some{{next}} : Maybe<&2, M.Load>}}) -> {N}Step(o, v, n, s0, s, woke, rest, next):
@@ -160,7 +164,8 @@ def oven(q,idx,ways):
     o=''
     # the literal of M.entry(True{}) stays named
     YY=f'e_md({EE})' if q=='a' else 'M.entry(False{})'; MID=f'{{M.entry(True{{}}) == e_md({EE}) : U32}}' if q=='a' else 'Unit'
-    WID=f'(%Equal.sym(U32, M.entry(True{{}}), e_md({EE}), mid) : Dr.Near(e_o({EE}), _, Nat.mul(16n, e_u({EE})))\n    wide)' if q=='a' else 'wide'
+    WIDE=f'Dr.Near(e_o({EE}), {YY}, Nat.mul({1+j2}n, e_u({EE})))' if q=='a' else f'T.Le(T.val(e_o({EE})), Nat.mul({1+j2}n, e_u({EE})))'
+    WID=f'(%Equal.sym(U32, M.entry(True{{}}), e_md({EE}), mid) : Dr.Near(e_o({EE}), _, Nat.mul(16n, e_u({EE})))\n    wide)' if q=='a' else f'from_start(e_o({EE}), M.entry(False{{}}), Nat.mul({1+j2}n, e_u({EE})), wide)'
     SEAL=f'{{M.open(s_low(z_sand({ZZ})), True{{}}) == False{{}} : Bool}}' if q=='a' else 'Unit'
     if 1:
         o+=f'''def {ln}_board(+h: Here, +s: Strip, +g: B.Sides) -> +List<B.Cell>:
@@ -173,13 +178,13 @@ def {ln}_work(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides) -> B.Work:
 '''
         vs=[('s','Strip'),('woke','Bool'),('g','B.Sides')]
         o+=bundle(f'{N}At','+h: Here, +n: Nat, +w: B.Work, +s: Strip, +woke: Bool, +g: B.Sides','h, n, w, s, woke, g',[('is','{w == %s_work(h, s, woke, g) : B.Work}'%ln),
-          ('wide',f'Dr.Near(e_o({EE}), {YY}, Nat.mul({1+j2}n, e_u({EE})))'),('lane','Lane(%s, %dn, %dn, M.Silicon{}, %s)'%(OV,c,j,S0)),('fit',f'T.Le(Dr.rear(s_due({S0})), s_room({S0}))'),('seal',SEAL),('mid',MID),('grew','%sGrew(%s, n, %s, s, woke)'%(N,OV,S0))])
+          ('wide',WIDE),('lane','Lane(%s, %dn, %dn, M.Silicon{}, %s)'%(OV,c,j,S0)),('fit',f'T.Le(Dr.rear(s_due({S0})), s_room({S0}))'),('seal',SEAL),('mid',MID),('grew','%sGrew(%s, n, %s, s, woke)'%(N,OV,S0))])
         o+=f"""def {N}Went(+h: Here, +n: Nat, +w: B.Work) -> Data:
   {sigma(vs,'%sAt(h, n, w, s, woke, g)'%N)}
 
 """
     W=f'{ln}_work(h, s, woke, g)'
-    PA=f'+h: Here, +n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +wide: Dr.Near(e_o({EE}), {YY}, Nat.mul({1+j2}n, e_u({EE}))), +la: Lane({OV}, {c}n, {j}n, M.Silicon{{}}, {S0}), +fit: T.Le(Dr.rear(s_due({S0})), s_room({S0})), +seal: {SEAL}, +mid: {MID}, +gr: {N}Grew({OV}, n, {S0}, s, woke)'
+    PA=f'+h: Here, +n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +wide: {WIDE}, +la: Lane({OV}, {c}n, {j}n, M.Silicon{{}}, {S0}), +fit: T.Le(Dr.rear(s_due({S0})), s_room({S0})), +seal: {SEAL}, +mid: {MID}, +gr: {N}Grew({OV}, n, {S0}, s, woke)'
     AA='h, n, s, woke, g, wide, la, fit, seal, mid, gr'
     if 1:
         for sd,nm in ((SD,SN),):
@@ -263,7 +268,7 @@ def {q}_oven(h: Here) -> Ov.Oven:
   (+g, r2) = r1
   +f = r2
 '''
-    for x_,g_ in (('eq','is'),('wide','wide'),('la','lane'),('fit','fit'),('seal','seal'),('mid','mid'),('gr','grew')): un+=f"  +{x_} = {{{N.lower()}at_{g_}(h, n, w, s, woke, g, f) : "+{'eq':'{w == %s : B.Work}'%W,'wide':f'Dr.Near(e_o({EE}), {YY}, Nat.mul({1+j2}n, e_u({EE})))','fit':f'T.Le(Dr.rear(s_due({S0})), s_room({S0}))','seal':SEAL,'mid':MID,'la':f'Lane({OV}, {c}n, {j}n, M.Silicon{{}}, {S0})','gr':f'{N}Grew({OV}, n, {S0}, s, woke)'}[x_]+"}\n"
+    for x_,g_ in (('eq','is'),('wide','wide'),('la','lane'),('fit','fit'),('seal','seal'),('mid','mid'),('gr','grew')): un+=f"  +{x_} = {{{N.lower()}at_{g_}(h, n, w, s, woke, g, f) : "+{'eq':'{w == %s : B.Work}'%W,'wide':WIDE,'fit':f'T.Le(Dr.rear(s_due({S0})), s_room({S0}))','seal':SEAL,'mid':MID,'la':f'Lane({OV}, {c}n, {j}n, M.Silicon{{}}, {S0})','gr':f'{N}Grew({OV}, n, {S0}, s, woke)'}[x_]+"}\n"
     if 1:
         o+=f'''def {ln}_sound(+h: Here, +n: Nat, +w: B.Work, +i: {N}Went(h, n, w)) -> Mo.Valves({PL}, B.cells_of(w)):
 {un}  %Equal.sym(B.Work, w, {W}, eq) : Mo.Valves({PL}, B.cells_of(_))
