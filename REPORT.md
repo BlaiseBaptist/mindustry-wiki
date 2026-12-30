@@ -1,22 +1,38 @@
-NOT FINISHED: the law for any recipe is there for items and power, with one or several kinds of maker in a print. Prints that drink a liquid from outside, or make one, are there too. The generator's search is missing. This is an interim report.
+NOT FINISHED: the law for any recipe is there and in use, but the generator has one open argument for recipes other than silicon (`rows`, below).
 
-Proved (ALL PROOFS CHECK seen on the final text of each file):
-- GenSame.to_general and from_general: for silicon the general law and Rule.works say the same, both ways. No open argument. It covers designs that Blocks can express, so none with a large node.
-- GenCopies.copies_work: a print that keeps up at every rate up to top meets the official law in enough copies. Open argument: the claim Up.AnyUp about the print. One inlet for each item from outside.
-- GenBest.floor, floor_rooms, best_print, best_for, best_cost: the best print from that claim and a size limit. Open arguments: Up.AnyUp, Size, and Rooms or Cheapest where used.
-- GenGenerate.works_fits, nothing_unfit, nothing_idle: a request beyond its budgets, or for nothing, is served by no design (the last for recipes with an input from outside). No open argument. verdict: every request has its best print or is served by nothing. Open argument: solve, the best print of the requests that fit. always_served, served_or_never: with one print that keeps up at some rate, every request is served by enough copies of it or by no design. Open argument: Up.AnyUp of that print.
-- GenEvery.best_of_all: from any one print that works, the best one, for every recipe of items. Open argument: rows, for each number of copies up to the score of that print the smallest that works, or that none does. covers: a legal print covers a tile.
-- GenWet.dry_floor, floor, copies_work, best_print, best_cost: the same for prints that drink a liquid from outside (law in GenLiquids, recipes in GenWetRecipes). Open arguments: Up.AnyUp for the item part, and Size or a floor, and Cheapest for the cost. The law takes a maker that the pipes reach to have enough at all times; GEN.md lists what that leaves out.
-- GenPour.copies_work, floor, best_print, best_cost: the same for slag, oil and cryofluid as the goal. Open arguments: AnyPour, Size or a floor, Cheapest. For slag and oil crafts are counted, not liquid. No pipe may take both the goal and a drink, which is stricter than the game (GEN.md).
-- tests/model/gen-pour.bend, gen-wet.bend, gen.bend, gen-copies.bend, gen-best.bend and gen-chain.bend check too.
+Session recipe: the model of the game and the official law for any Serpulo recipe, as data. How to prove a new recipe with it: model/GEN.md.
+No existing file was changed. Files to check, in import order: explore/recipe/verify.txt.
 
-Tested, not proved:
-- tests/gen-traces.mjs: 324 prints of 22 recipes, 132 of them with pipes and full sources or a void, 900 ticks or more each, are the same in the real game and in GenBlocks. Mass drivers aren't in it.
-- tests/gen-clock.mjs: which makers have crafts longer than craftTime, and that a press, a kiln and a kiln with a pulverizer keep up.
-- GEN.md says why the toils of the late makers are enough in a print with several kinds of maker. That is an argument, not a proof.
+## Proved (`--verdict` printed ALL PROOFS CHECK on the final text of every file in verify.txt)
+The law is GenLaw.works(q, d, n): n copies of design d serve request q of any recipe. The recipe is data: size, cost, items in and out, capacities, craft time, power.
+- GenSame.to_general, from_general: for silicon this law and Rule.works say the same, both ways. No open argument. It covers the designs Blocks can express, so none with a large node.
+- GenCopies.copies_work: a print that keeps up at every rate up to top meets the law in enough copies. Open: Up.AnyUp, the claim about the print. One inlet for each item from outside.
+- GenBest.floor, floor_rooms, best_print, best_for, best_cost: the best print. Open: Up.AnyUp, Size (a size limit), and Rooms or Cheapest where used. Session metaglass has filled them in for one kiln.
+- GenGenerate.nothing_unfit, nothing_idle: a request beyond its budgets, or for nothing, is served by no design (the last for recipes that take an item from outside). No open argument.
+- GenGenerate.always_served, served_or_never: with one print that keeps up at some rate, every request is served by enough copies of it or by no design. Open: Up.AnyUp of that print.
+- GenGenerate.verdict: every request has its best print or is served by nothing. Open: solve, the best print of the requests that fit.
+- GenEvery.best_of_all: from any one print that works, the best one. Open: rows, for each number of copies up to that print's score the smallest that works, or that none does. covers: a legal print covers a tile, no open argument.
+- GenWet.dry_floor, floor, copies_work, best_print, best_cost: prints that drink a liquid from outside (law: GenLiquids.works). Open: Up.AnyUp for the items, Size or a floor, Cheapest.
+- GenPour.copies_work, floor, best_print, best_cost: slag, oil and cryofluid as the goal. Open: AnyPour, Size or a floor, Cheapest.
 
-Missing: the rows of GenEvery.best_of_all. For silicon RuleHome.best_of_all gets them by a search that rests on Home, Every and AnySupply, about 17,000 lines about silicon designs. Also missing: several inlets for one item in GenCopies, liquids from one maker to another inside a print, separators. Next step: several inlets for one item in GenCopies (GenUp.Enough and total_one are what assumes one).
+## What the laws for liquids take for granted (GEN.md has the list)
+- A maker that the pipes reach always has enough, and what is made runs off at once. The flow in the pipes isn't modelled.
+- For slag and oil crafts are counted, not liquid: a craft is a tick short once in 838861 (melter) or 419430 (press), and gives that much less.
+- No pipe may take both the goal and a drink. That is stricter than the game, so "best" there means best among prints that keep to it.
 
-Mistakes in the text of explore/facts/FACTS.md (facts.json is right): a junction costs copper 3, not 2; the crucible has boostScale and outputScale 0.15; the disassembler's weights are 2, 1, 1, 1.
+## Tested, not proved
+- tests/gen-traces.mjs: 324 prints of 22 recipes, 132 of them with pipes, 900 ticks or more each. What every block of the item print holds after every tick is the same in the real game (v160.9) and in GenBlocks. Mass drivers aren't in it, and pipes run only in the game.
+- tests/gen-clock.mjs: which makers have crafts longer than craftTime; a press, a kiln and a kiln with a pulverizer keep up.
+- In a print with several kinds of maker only the late ones have their work counted. GEN.md argues why that is enough; it isn't proved.
 
-Helper scripts: explore/recipe/gensame.py wrote most of GenSame.bend (its paths are those of my machine), check.sh and traces.sh run a quick check and the comparison with the game.
+## Missing, and where to pick it up
+- `rows` of GenEvery.best_of_all. For silicon RuleHome gets it by a search that rests on Home, Every and AnySupply, about 17,000 lines about silicon designs. The part to generalise is AnySupply.any_decided: whether a design works, decided over its finitely many states.
+- That a best print can't fail to exist, without `rows`, can't be proved the usual way: that uses one hypothesis twice, and Bend lets a function be used once.
+- GenEvery for prints with liquids. Several inlets for one item in GenCopies (GenUp.Enough and total_one assume one); no print so far needs it.
+- A liquid made and drunk inside one print, and separators, which draw at random (session random).
+- The law of files (RuleLaw, RuleFiles) for other recipes: nothing here is about blueprint files.
+
+## Mistakes in explore/facts/FACTS.md (facts.json is right)
+A junction costs copper 3, not 2; the crucible has boostScale and outputScale 0.15; the disassembler's weights are 2, 1, 1, 1.
+
+Scripts in explore/recipe: recipes.py writes GenRecipes and GenWetRecipes, pour.py writes GenPour, gensame.py wrote most of GenSame (its paths are those of my machine), check.sh is a quick check, traces.sh the comparison with the game.

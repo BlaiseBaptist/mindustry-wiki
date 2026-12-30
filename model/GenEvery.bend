@@ -14,8 +14,8 @@ import ./Ports.bend as P
 # RuleHome.best_of_all finds for silicon by a search is an argument here: the
 # smallest print for each number of copies (Row), up to the bound of the answer.
 #
-# (That a best print can't fail to exist, without this argument, isn't provable
-# in Bend: it needs the excluded middle, and so one hypothesis twice.)
+# (That a best print can't fail to exist, without this argument: the usual proof
+# needs one hypothesis twice, and Bend lets a function be used only once.)
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
