@@ -138,3 +138,14 @@ fn search_counts_only_what_is_asked() {
         assert_eq!(search(|_| w.clone(), e, 1).failure.is_some(), bad);
     }
 }
+
+/// A phase end without a link takes items from a linked end only, so it needs one outside at any rate, as in the law's site.
+#[test]
+fn slow_supply_gets_in() {
+    let p = load("tests/fixtures/banks/tricks/k4-6x4-cost277.json");
+    let mut w = p.world(&options(Timing::Nominal, 0.5)).unwrap();
+    for _ in 0..60 * 600 {
+        w.tick();
+    }
+    assert!(w.delivered(SILICON) > 1700, "{}", w.delivered(SILICON));
+}
