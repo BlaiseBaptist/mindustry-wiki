@@ -2,7 +2,6 @@ import Base
 import ./Blocks.bend as B
 import ./Game.bend as Game
 import ./Machine.bend as M
-import ./PasteAny.bend as An
 import ./PasteCrowd.bend as Cr
 import ./PasteFour.bend as Four
 import ./PasteGame.bend as G
@@ -17,10 +16,18 @@ import ./PasteTwo.bend as Two
 # print stands as in the file, its links included. So Rule.works says of what
 # stands what it says of the file.
 
+# ts with the links xs on its node; xs are places in ws.
+def linked(ts: +List<B.Tile>, +ws: +List<B.Tile>, +xs: +List<Nat>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{t, r}:
+      G.with_links(t, G.places_of(xs, ws)) <> linked(r, ws, xs)
+
 # ---- 4x2 ----
 
 def one_file(+more: +List<B.Tile>, +rs: +List<B.Row>, +e: {B.row_at(rs, 4n) == Cr.ends([0n], Nil{}) : +List<Nat>}) -> {G.rewired(One.one_tiles(), 0n, List.append(&2, B.Tile, One.one_tiles(), more), rs) == One.one_tiles() : +List<B.Tile>}:
-  %Equal.sym(+List<Nat>, B.row_at(rs, 4n), Cr.ends([0n], Nil{}), e) : {An.relit(One.one_tiles(), _) == One.one_tiles() : +List<B.Tile>}
+  %Equal.sym(+List<Nat>, B.row_at(rs, 4n), Cr.ends([0n], Nil{}), e) : {linked(One.one_tiles(), List.append(&2, B.Tile, One.one_tiles(), more), _) == One.one_tiles() : +List<B.Tile>}
   {==}
 
 law one_near:
@@ -37,7 +44,7 @@ def one_near(more, order, ties, od, na):
 # ---- 2x6 ----
 
 def two_file(+more: +List<B.Tile>, +rs: +List<B.Row>, +e: {B.row_at(rs, 5n) == Cr.ends([0n], Nil{}) : +List<Nat>}) -> {G.rewired(Two.two_tiles(), 0n, List.append(&2, B.Tile, Two.two_tiles(), more), rs) == Two.two_tiles() : +List<B.Tile>}:
-  %Equal.sym(+List<Nat>, B.row_at(rs, 5n), Cr.ends([0n], Nil{}), e) : {An.relit(Two.two_tiles(), _) == Two.two_tiles() : +List<B.Tile>}
+  %Equal.sym(+List<Nat>, B.row_at(rs, 5n), Cr.ends([0n], Nil{}), e) : {linked(Two.two_tiles(), List.append(&2, B.Tile, Two.two_tiles(), more), _) == Two.two_tiles() : +List<B.Tile>}
   {==}
 
 law two_near:
@@ -54,7 +61,7 @@ def two_near(more, order, ties, od, na):
 # ---- 6x3 ----
 
 def three_file(+more: +List<B.Tile>, +rs: +List<B.Row>, +e: {B.row_at(rs, 5n) == Cr.ends([3n, 4n], Nil{}) : +List<Nat>}) -> {G.rewired(Three.three_tiles(), 0n, List.append(&2, B.Tile, Three.three_tiles(), more), rs) == Three.three_tiles() : +List<B.Tile>}:
-  %Equal.sym(+List<Nat>, B.row_at(rs, 5n), Cr.ends([3n, 4n], Nil{}), e) : {An.relit(Three.three_tiles(), _) == Three.three_tiles() : +List<B.Tile>}
+  %Equal.sym(+List<Nat>, B.row_at(rs, 5n), Cr.ends([3n, 4n], Nil{}), e) : {linked(Three.three_tiles(), List.append(&2, B.Tile, Three.three_tiles(), more), _) == Three.three_tiles() : +List<B.Tile>}
   {==}
 
 law three_near:
@@ -71,7 +78,7 @@ def three_near(more, order, ties, od, na):
 # ---- 6x4 ----
 
 def four_file(+more: +List<B.Tile>, +rs: +List<B.Row>, +e: {B.row_at(rs, 10n) == Cr.ends([0n, 2n, 3n], Nil{}) : +List<Nat>}) -> {G.rewired(Four.four_tiles(), 0n, List.append(&2, B.Tile, Four.four_tiles(), more), rs) == Four.four_tiles() : +List<B.Tile>}:
-  %Equal.sym(+List<Nat>, B.row_at(rs, 10n), Cr.ends([0n, 2n, 3n], Nil{}), e) : {An.relit(Four.four_tiles(), _) == Four.four_tiles() : +List<B.Tile>}
+  %Equal.sym(+List<Nat>, B.row_at(rs, 10n), Cr.ends([0n, 2n, 3n], Nil{}), e) : {linked(Four.four_tiles(), List.append(&2, B.Tile, Four.four_tiles(), more), _) == Four.four_tiles() : +List<B.Tile>}
   {==}
 
 law four_near:
