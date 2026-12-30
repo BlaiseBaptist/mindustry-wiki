@@ -16,7 +16,8 @@ Not proved: `AnyUp.AnyUp(five(), Tb.rate(150n))`. No file here states it as a la
 - Search for easy 28-tile prints (explore/five/easy, results/). With no unset unloader: 7x4 and 14x2 searched in full, none works.
   With at most one smelter out of sand's reach for each unset unloader (EASY=5): 7x4 in full, 37 work; 14x2 in full, none.
   "Work" here is the quick test at the full rate. The search without such a limit (EASY=2) was not run.
-- The table's 7x4 and candidate 159, the print here before, have an unloader that only just breaks even in tools/fine.rs, so I left them.
+- Candidate 159, the print here before, has an unloader that only just breaks even in tools/fine.rs, so I dropped it. The table's 7x4 has the
+  same shape; it was not run through that tool.
 - `sim2 adversary` on candidates 16 and 18, both timings, 24 beams, 24 random orders of 1327104 (16) and 110592 (18): no failure, at most
   997 smelter-ticks lost (results/adversary-16-18.txt). Not all orders were tried.
 - tools/lines.rs, hostile runs in both timings: the smelters were never further behind than the coal, or the sand, in the print is worth.
