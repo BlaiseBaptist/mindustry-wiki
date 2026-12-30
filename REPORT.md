@@ -4,6 +4,7 @@ Everything here is computed or tested. Nothing is proved, and no Bend file was a
 
 ## What there is
 - `explore/finder`: one Rust program for any recipe with items (`recipes.txt`). For a box it finds the cheapest print or shows that there is none. README.md says how, what a row means and what is left out.
+- `explore/finder/results/SUMMARY.md`: one row a box, for the recipe sessions.
 - `explore/finder/results/RECIPE-kK.tsv`: the tables, with whether each box was searched completely and the seconds; `results/prints`: the winners as JSON.
 
 ## Checks so far

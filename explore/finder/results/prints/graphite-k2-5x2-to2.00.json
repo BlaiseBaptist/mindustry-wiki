@@ -1,0 +1,13 @@
+{
+  "name": "graphite-k2-5x2-to2.00",
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":3,"y":0,"rot":0},
+    {"block":"sorter","x":2,"y":0,"rot":0},
+    {"block":"conveyor","x":2,"y":1,"rot":1}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":0,"from":"south","rate":2.666667}],
+  "outlets": [{"x":2,"y":1,"side":"north"}],
+  "nodes": [],
+  "want": 1.3333333333333333
+}

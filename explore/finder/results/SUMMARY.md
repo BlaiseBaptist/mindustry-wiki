@@ -1,0 +1,76 @@
+# Boxes searched
+
+Made by tools/summary.py from the tables; README.md says what a row leaves out. Computed, not proved.
+**none**: searched completely, no print at any load above K - 1. A cost: the cheapest print that passed everything tried; **≤** where the
+search was cut or parts stayed open, so that a cheaper one may exist. A load: what it is for, in machines' worth. "to" is for every load up to it.
+Seconds are for all searches of the box, on 4 cores.
+
+## graphite, 1 machine
+
+| box | tiles | searched | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x2 | 6 | completely | 107 | 107 | 107 | 107 | 107 | 107 | 107 | 107 | 0.4 |
+
+## graphite, 2 machines
+
+| box | tiles | searched | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x3 | 9 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 5x2 | 10 | completely | 215 | 215 | 215 | 215 | 215 | 215 | 215 | 215 | 0.8 |
+
+## graphite, 3 machines
+
+| box | tiles | searched | to 3.00 | at 3.00 | to 2.75 | at 2.75 | to 2.50 | at 2.50 | to 2.25 | at 2.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7x2 | 14 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 5x3 | 15 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 8x2 | 16 | completely | 379 | 379 | 379 | 379 | 379 | 379 | 379 | 379 | 2.4 |
+| 4x4 | 16 | completely | 381 | 381 | 381 | 381 | 381 | 381 | 381 | 381 | 1.6 |
+
+## metaglass, 1 machine
+
+| box | tiles | searched | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x2 | 6 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 4x2 | 8 | completely | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 0.6 |
+
+## metaglass, 2 machines
+
+| box | tiles | searched | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x3 | 9 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 5x2 | 10 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 6x2 | 12 | completely | 257 | 257 | 257 | 257 | 257 | 257 | 257 | 257 | 1.9 |
+| 4x3 | 12 | completely | 258 | 256 | 258 | 256 | 258 | 258 | 258 | 258 | 5.2 |
+
+## phase, 1 machine
+
+| box | tiles | searched | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x2 | 6 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 4x2 | 8 | completely | 338 | 338 | 336 | 336 | 336 | 336 | 336 | 336 | 2.8 |
+
+## phase, 2 machines
+
+| box | tiles | searched | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x3 | 9 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 5x2 | 10 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 6x2 | 12 | completely | 667 | 667 | 667 | 667 | 667 | 667 | 667 | 667 | 1.4 |
+| 4x3 | 12 | completely | 668 | 666 |  |  |  |  |  |  | 2.9 |
+
+## pyratite, 1 machine
+
+| box | tiles | searched | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x2 | 6 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 4x2 | 8 | completely | 89 | 89 | 89 | 89 | 89 | 89 | 89 | 89 | 2.7 |
+
+## pyratite, 2 machines
+
+| box | tiles | searched | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x3 | 9 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 5x2 | 10 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 6x2 | 12 | completely | none | none | none | none | none | none | none | none | 4.4 |
+| 4x3 | 12 | completely | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 6.8 |
