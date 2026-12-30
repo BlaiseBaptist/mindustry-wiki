@@ -1,7 +1,6 @@
-NOT FINISHED. `family_fails` is proved, my part (b). `Last` still has one open argument, `Covered`: that every listed design left has a trail or fails otherwise.
+NOT FINISHED. `family_fails`, my part (b), is proved. Flow.Last itself looks false: a larger print breaks it in every run tried. Its form for 23 tiles, `Small`, has one open argument, `Covered_small`.
 
-Session last (branch claude/bend2-last). New: model/LastFrame.bend, model/Last.bend, tests/model/last.bend, tests/model/last_run.bend,
-explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
+Session last (branch claude/bend2-last). New: model/Last*.bend, tests/model/last*.bend, explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
 
 ## Proved: part (b), a law for every tile order in place of the run (model/LastFamily.bend)
     family_fails(q, d, n, fam: LastSplit.Family(d), four: Last.Needs_four(q, n), w: L.works(q, d, n)) -> Empty      no open argument
@@ -9,9 +8,13 @@ Family(d): an inlet and a trail of blocks to an outlet, each handing its first i
 Any design, tile order and inlet rates. Files: LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (39 ticks),
 LastStart (the start of any print), LastFamily. Verdict seen for each: ALL PROOFS CHECK. Generators: explore/last/gen/trail/.
 Computed only: 208 of the 328 run-only candidates have such a trail.
-LastJoin.bend: last_joined(c: Covered()) -> Last(). OPEN ARGUMENT Covered: a legal listed design, all smelters needed, that passes `refuted`
-is in Family or something else shows that it never works. What it still needs: `covered` from search, the way from print to view from rest,
-and a law for the underflow gate beside a phase end with the outlet at the gate only (472 cases by rest's count, all later than 39 ticks).
+LastJoin.bend: small_joined(c: Covered_small()) -> Small(), the last case for at most 23 tiles, which is all the size limit needs.
+OPEN ARGUMENT Covered_small: a legal listed design of at most 23 tiles, all smelters needed, that passes `refuted`, is in Family or never works.
+last_joined(c: Covered()) -> Last() is the same for boxes of any size.
+## Computed: a counterexample to Last() (= Flow.Last), so `last_holds` can't be expected to hold
+It says nothing of the size of the box. explore/last/wide_print.py runs an 11 x 5 print with a listed drawing and belts above the smelters. It is
+legal at 4.55 silicon a second, needs all four smelters, and makes 4.55 at the least supply and 6 at full supply. No fault: 4 supplies
+with 4 neighbour orders each over 30,000 ticks, more over 6,000. Not proved: that it runs for ever. Not run: uneven supply. Prove Small instead.
 
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
@@ -19,8 +22,7 @@ and a law for the underflow gate beside a phase end with the outlet at the gate 
     Rest() = Last() with one more premise: {refuted(d) == False}
     last_from(rest: Rest()) -> Last()                                                             OPEN ARGUMENT: rest
     last_refuted(q, d, n, want, pos, all, w: L.works(q, d, n), listed, ok: Yes(refuted(d))) -> Empty      no open argument
-Rule.works implies L.works (works_steady), so both carry over to the official law. That step isn't written out here; works_steady asks
-for the Rule.works fact twice.
+Rule.works implies L.works (works_steady), so both carry over to the official law. That step isn't written out here.
 
 `refuted(d)` looks at nothing but the design, and holds for any blocks, tile order, inlet rates, mirror image and turn. It is one of:
 - `starved(d)`: Handover's certificate leaves at most three smelters that get coal and sand and are rid of their silicon.
@@ -34,8 +36,7 @@ Also proved:
     four_stand(d, listed) -> Yes(4 <= S.smelters_of(d));   needs_four: a listed design with all smelters needed needs four a copy
     share_four, three_do: a share of 91 units or more needs four smelters (strips had this in the old units)
     end_off, cut_off, run_off, begun, onward: the same refutations from a compiled design written out in stages, for the kernel
-tests/model: six designs in shuffled tile orders, mirrored and turned, each refuted for every request, copy count and inlet rate:
-three by an end, two starved, one by a run of 33 ticks. Each costs the kernel a few seconds; strips needed 25 s or more.
+tests/model/last.bend, last_run.bend: six shuffled, mirrored or turned designs, each refuted for every request, copy count and inlet rate.
 
 ## Computed, not proved (Last.refuted compiled by Bend and run; explore/last/README.md)
 - All 1,528 candidates of claude/bend-strips are refuted: 1,168 starved (624 of them also by an end), 32 by an end only, 328 by a run only.
@@ -43,15 +44,15 @@ three by an end, two starved, one by a run of 33 ticks. Each costs the kernel a 
 - 1,000 candidates with one to three random changes: 947 may be built, all 947 are refuted.
 - 2,100 random designs with smelters at x = 0, 3, 5, 8, where the search has no candidate: 1,695 may be built, all are starved.
 - The table's prints with four and five smelters are let through, as they must be.
-So no listed design is known that the test lets through. I looked for one and found none. That is no proof.
+So no listed design of at most 23 tiles is known that the test lets through. That is no proof.
 
 ## Missing, and where to pick it up
-1. `Covered` in LastJoin.bend, the one open argument of `last_joined`. SEAM.md says how other laws plug in. Its parts:
+1. `Covered_small` in LastJoin.bend, the one open argument of `small_joined`. SEAM.md says how other laws plug in. Its parts:
    a. Every other listed design is starved or leaks: search (`covered`), then rest (from the print to the view on the strip).
    b. For the designs with a trail: give the trail for each view and prove `rushed`.
-   c. The underflow gate named above. Nobody has a law. It lets a raw item out once both smelters beside it are full of that item, so it needs
-      a count of what comes in against what two smelters use, over more than 39 ticks.
-2. SharedSize.least_go asks for `last` only where the flow fact holds too; that is the task of other sessions.
+   c. No law yet: an underflow gate beside a phase end, the outlet at the gate only (rest counts 472 cases, all later than 39 ticks). It lets
+      a raw item out once both smelters beside it are full of it: count what comes in against what two smelters use.
+2. From Small to the official law: RuleRooms4.rooms_four on claude/bend2-rest.
 
 ## Verdicts seen on the final text (`bend FILE --verdict`: ALL PROOFS CHECK)
 LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily, LastJoin (all under model/, 30 to 105 s each).

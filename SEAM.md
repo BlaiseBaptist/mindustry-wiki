@@ -19,10 +19,18 @@ trail's places. `Needs_four` follows from `Last.needs_four` for a listed design 
 
 Not covered: the underflow gate with the outlet at the gate only (472 cases by rest's count), and any leak later than 39 ticks.
 
-## The join (model/LastJoin.bend)
+## The join (model/LastJoin.bend, `--verdict`: ALL PROOFS CHECK)
 
-    last_joined(c: Covered()) -> Last.Last()
-    Covered(): for a legal listed design d that passes Last.refuted, all of whose smelters are needed:  Family(d) | (L.works(q, d, n) -> Empty)
+    small_joined(c: Covered_small()) -> Small()          the one to use: LastSmall.Small, area at most 23
+    Covered_small(): for a legal listed design d of at most 23 tiles that passes Last.refuted, all of whose smelters are needed:
+        Family(d) | (L.works(q, d, n) -> Empty)
 
-So each design may go either way. Tap.no_tap, the underflow gate or any other law fits the right side.
-`Last.Last()` is `Flow.Last()` with `Last.All_needed` written out. Covered is the one open argument.
+So each design may go either way. Tap.no_tap, a law for the underflow gate or any other law fits the right side.
+`Small()` is LastSmall.Small with Flow.All_needed written out as Last.All_needed. Covered_small is the one open argument.
+`last_joined(c: Covered()) -> Last.Last()` is the same without the area. It leads nowhere, see next.
+
+## A counterexample to Flow.Last (computed, not proved)
+
+explore/last/wide_print.py runs a print of 11 x 5 on the machine of model/Blocks.bend. Its smelters stand as in the third horizontal drawing of
+left_22, belts run above them. It is placed and legal for one copy at 4.55 a second, listed, and needs all four smelters (91 units). It makes
+4.55 a second at the least supply allowed and 6 at full supply, in every order of the neighbours tried, with no fault. So don't join to Flow.Last.

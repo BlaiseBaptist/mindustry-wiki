@@ -9,3 +9,11 @@
 
 `gen/` holds the scripts that wrote model/LastFrame.bend and model/Last.bend. They expect their files in /opt/w and the
 Strips.bend of claude/bend-strips in /opt/old/strips/model. The Bend files are the source now; edit those.
+
+Later additions:
+
+    BEND=.../bend python3 trails.py leak.txt 0 60 trails.txt SEED     # the trail of each candidate in a shuffled order, or none
+    BEND=.../bend python3 family_tests.py leak.txt trails.txt SEED 0 1   # writes tests/model/last_family1 and 2
+    BEND=.../bend python3 wide_print.py [SEED]                        # a print in a larger box with a listed drawing that runs, against Flow.Last
+
+gen/trail holds the sources of model/LastWay, LastTick, LastStart and LastFamily and the scripts that put them together.
