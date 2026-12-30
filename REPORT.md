@@ -9,7 +9,7 @@ Proved (ALL PROOFS CHECK seen on the final text of each file):
 - tests/model/gen-wet.bend, gen.bend, gen-copies.bend, gen-best.bend and gen-chain.bend check too.
 
 Tested, not proved:
-- tests/gen-traces.mjs: 243 prints of 19 recipes, 96 of them with pipes and a full source,, 900 ticks each, are the same in the real game and in GenBlocks. Phase and plastanium conveyors aren't in it.
+- tests/gen-traces.mjs: 288 prints of 19 recipes, 96 of them with pipes and a full source,, 900 ticks or more each, are the same in the real game and in GenBlocks. Mass drivers aren't in it.
 - tests/gen-clock.mjs: which makers have crafts longer than craftTime, and that a press, a kiln and a kiln with a pulverizer keep up.
 - GEN.md says why the toils of the late makers are enough in a print with several kinds of maker. That is an argument, not a proof.
 

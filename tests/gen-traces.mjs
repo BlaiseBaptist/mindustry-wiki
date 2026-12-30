@@ -34,7 +34,7 @@ const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe] || WETS[recipe][0]
 const SIDE = ['east', 'north', 'west', 'south'];
 const BLOCKS = {
   conveyor: 'Conveyor', 'titanium-conveyor': 'Titanium', 'power-node': 'Node', 'power-node-large': 'Large', unloader: 'Unloader', router: 'Router',
-  sorter: 'Sorter', 'inverted-sorter': 'Inverted', 'bridge-conveyor': 'Bridge', 'overflow-gate': 'Overflow', distributor: 'Distributor'
+  sorter: 'Sorter', 'inverted-sorter': 'Inverted', 'bridge-conveyor': 'Bridge', 'phase-conveyor': 'Phase', 'plastanium-conveyor': 'Plastanium', 'armored-conveyor': 'Armored', junction: 'Junction', 'underflow-gate': 'Underflow', 'overflow-gate': 'Overflow', distributor: 'Distributor'
 };
 
 function itemsOf(recipe) {
@@ -50,7 +50,8 @@ function cases() {
     // Items a second at full speed, and somewhat more or less than that.
     const rate = (item, k) => Math.round(1000 * k * 60 * c.inputItems.find(i => i.item === item).amount / c.craftTimeTicks) / 1000;
     const add = (name, tiles, inlets, outlets, prox = 'placed') => list.push({
-      name: `${recipe}: ${name}`, recipe, ticks: TICKS, prox,
+      // A plastanium conveyor waits for ten items.
+      name: `${recipe}: ${name}`, recipe, ticks: name.includes('plastanium') ? Math.max(TICKS, 25 * c.craftTimeTicks) : TICKS, prox,
       design: { tiles, inlets, outlets, nodes: tiles.filter(t => t.block.startsWith('power-node')).map(t => [t.x, t.y]).slice(0, 1) }
     });
     const node = (x, y, ...links) => powered ? [b('power-node', x, y, 0, { links })] : [];
@@ -84,6 +85,13 @@ function cases() {
     }
     add('a bridge from a mixed belt', [...mix, b('bridge-conveyor', 4, 1, 0, { to: [7, 1] }), b('bridge-conveyor', 7, 1), b(maker, 8, 1), b('conveyor', 8 + s, 1), ...node(8, 1 + s, own(8, 1))],
       mixed(0.8), [out(8 + s, 1)]);
+    const power = (x, y, ...links) => [b('power-node-large', x, y, 0, { links })];
+    for (const prox of ['placed', 'reversed']) add(`a phase conveyor from a mixed belt, neighbors ${prox}`, [...mix, b('phase-conveyor', 4, 1, 0, { to: [9, 1] }), b('phase-conveyor', 9, 1), b(maker, 10, 1), b('conveyor', 10 + s, 1),
+      ...power(5, 6, [4, 1], ...(powered ? [own(10, 1)] : []))], mixed(0.8), [out(10 + s, 1)], prox);
+    for (const k of [0.7, 1.2]) add(`a plastanium conveyor out, ${k} of the full rate`, [...belts(1, 1), b(maker, 1, 1), b(fast, 1 + s, 1), ...[2, 3, 4].map(i => b('plastanium-conveyor', i + s, 1)), b(fast, 5 + s, 1),
+      ...node(1 + s, 2, own(1, 1))], ins(1, 1, k), [out(5 + s, 1)]);
+    add('a junction and armored belts from a mixed belt, underflow gate out', [...mix, b('junction', 4, 1), b('armored-conveyor', 5, 1), b(maker, 6, 1), b('underflow-gate', 6 + s, 1), b('conveyor', 7 + s, 1),
+      ...node(6 + s, 2, own(6, 1))], mixed(0.8), [out(7 + s, 1)]);
   }
   // One maker of the needed item (lower left tile 1, 1) beside the maker of the goal, or a belt between them.
   for (const [recipe, [last, first]] of Object.entries(CHAINS)) {
