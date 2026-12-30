@@ -1,6 +1,6 @@
 """classify.py DIR: groups the prints of DIR by drawing, gates written as one letter, and shows the least cost of each group."""
 import json,sys,glob,collections
-C={'unloader':55,'inverted-sorter':4,'sorter':4,'phase-conveyor':32,'bridge-conveyor':12,'overflow-gate':6,'underflow-gate':6,'power-node':8,'conveyor':1,'titanium-conveyor':3,'armored-conveyor':3,'silicon-smelter':55}
+C={'unloader':55,'inverted-sorter':4,'sorter':4,'phase-conveyor':32,'bridge-conveyor':12,'overflow-gate':6,'underflow-gate':6,'power-node':8,'router':3,'junction':3,'plastanium-conveyor':3,'conveyor':1,'titanium-conveyor':3,'armored-conveyor':3,'silicon-smelter':55}
 def key(d):
     n=0;m={}
     for x in d['tiles']:
@@ -11,7 +11,7 @@ def key(d):
                 for c in (0,1): m[x['x']+a,x['y']+c]='SS'
             continue
         r='>^<v'[x.get('rot',0)]
-        m[x['x'],x['y']]={'unloader':'U'+it,'inverted-sorter':'g'+('I'+it if it=='silicon' else 'I'+it),'sorter':'gS'+it,'phase-conveyor':'P'+(''.join(map(str,x['to'])) if x.get('to') else ''),'bridge-conveyor':'B'+(''.join(map(str,x['to'])) if x.get('to') else ''),'overflow-gate':'ov','underflow-gate':'un','power-node':'N','conveyor':'c'+r,'titanium-conveyor':'c'+r,'armored-conveyor':'c'+r}[b]
+        m[x['x'],x['y']]={'unloader':'U'+it,'inverted-sorter':'g'+('I'+it if it=='silicon' else 'I'+it),'sorter':'gS'+it,'phase-conveyor':'P'+(''.join(map(str,x['to'])) if x.get('to') else ''),'bridge-conveyor':'B'+(''.join(map(str,x['to'])) if x.get('to') else ''),'overflow-gate':'ov','underflow-gate':'un','power-node':'N','router':'R','junction':'J','plastanium-conveyor':'L'+r,'conveyor':'c'+r,'titanium-conveyor':'c'+r,'armored-conveyor':'c'+r}[b]
     return m
 def cost(d): return sum(C[x['block']] for x in d['tiles'] if not x.get('outside'))
 if __name__=='__main__':
