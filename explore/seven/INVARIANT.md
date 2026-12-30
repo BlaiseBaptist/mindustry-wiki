@@ -11,17 +11,23 @@ F - 400 + 273 < F, with 127 to spare.
 Second fact, for sand, for each phase end P with its group g of smelters:
 
     U(g) = 20 * (free sand places in g) - (sum of r in g)
-    T >= F - s   implies   U(g) <= b,   for a small b (0 <= b < 24)
+    U(g) <= 8   or   U(g) + (T - F) <= 39 * (smelters outside g) - 200 + a few
 
-Why it stays true, for groups of 4 and 3:
-- P is empty: 10 places are free in P, so U(all) <= s - 200, and U(g) <= s - 200 + 39 * (smelters outside g),
-  that is s - 83 for the group of 4 and s - 44 for the group of 3.
-- P isn't empty and g has room: P hands over one item a tick, so U falls by 20 and rises by at most 4.
-- g has no room: U(g) <= 0.
-Why it is enough: a smelter with at most 1 sand gives U(g) >= 180 - 39 * |g|, that is 24 or 63.
+(A first version, "T >= F - s implies U(g) <= b", is false: tree.py finds runs where T has risen past
+F - s while U is still coming down. The sum in the second half allows for that.)
 
-If P also feeds a link L to the next end, L counts as a member of g with 20 * (free places in L);
-it passes on one item every second tick, so U still falls: -20 + 10 + 4 a tick.
+Why it should stay true, for groups of 4 and 3:
+- P is empty: its 10 free places give the second half, by arithmetic.
+- P isn't empty and g has room: P hands over one item a tick. U falls by 20 and rises by at most 4,
+  and T rises by at most 20 every second tick (leave the outside link out of T: it can take several at once).
+- g has no room: U(g) <= 0, and one tick of work adds at most 4 before and after P's turn.
+Why it is enough: a smelter with at most 1 sand gives U(g) >= 180 - 39 * |g|, 24 or 63, so the first
+half fails and T <= F - 200 + 39 * (smelters outside g) - U(g), well below any refusal.
 
-To check first: the slack s (links' beat, items under way) and b, with random runs as in
-explore/four/invariant.py of claude/bend2-four. Unloaders and belts don't fit this argument.
+If P also feeds a link L to the next end, L counts in g with a smaller weight, 8 a free place, so
+that U(g) still stays below 24: L sends one item every second tick.
+
+Tested (tree.py, 4+3 and 3+4 smelters, 3.5 million random ticks with uneven supply at the full rate):
+guaranteed items were lost only at T >= F - 24; a stall for sand came only at T <= F - 176, for
+coal at T <= F - 568. The corrected second fact itself isn't tested yet.
+Unloaders don't fit this argument.
