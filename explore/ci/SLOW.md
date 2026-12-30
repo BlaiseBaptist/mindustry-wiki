@@ -6,6 +6,13 @@ Four causes, the first of them a surprise.
 
 The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. All passed `--verdict` (RuleBest as an import of RuleCertain3).
 
+What the remedies below gain for a whole `--verdict` (one run each):
+
+| file | as it is | faster copy | copy and 4 threads |
+| --- | --- | --- | --- |
+| RuleNamed | 133 s, 8.4 GB | 105 s, 5.8 GB | |
+| RuleCertain3 | 235 s, 8.8 GB | 171 s, 5.6 GB | 127 s, 5.4 GB |
+
 ## 1. Arguments that are functions, at a large value
 
 Slow: RuleCertain, RuleNamed, RuleCertain3 and everything above them.

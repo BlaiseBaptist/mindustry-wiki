@@ -5,5 +5,6 @@ Not finished. Only a file listed here with ALL PROOFS CHECK was seen to pass `be
 - model/Rate.bend, model/Arith.bend, model/Law.bend: ALL PROOFS CHECK
 - explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend, RuleCertain3.bend: ALL PROOFS CHECK (each covers all it imports, so RuleCertain3 covers RuleBest.bend)
 - model/RuleNamed.bend (the best print up to 3 a second): ALL PROOFS CHECK
+- model/RuleCertain3.bend as on this branch (the 6x3 for 3 to 4.5 a second, with the open arguments it has here): ALL PROOFS CHECK
 
 Still to come: model/RuleClosed.bend (the main result), and all branches together. The first run of all files together was killed partway and gives no result.

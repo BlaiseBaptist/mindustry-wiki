@@ -42,3 +42,5 @@ verdict.explore_ci_faster_RuleCertain	st=0	wall=102.6	cpu=114.8	peakMB=6734
 verdict.explore_ci_faster_RuleNamed	st=0	wall=105.0	cpu=118.6	peakMB=5809
 verdict.model_RuleNamed	st=0	wall=133.1	cpu=148.6	peakMB=8383
 verdict.explore_ci_faster_RuleCertain3	st=0	wall=170.7	cpu=187.0	peakMB=5626
+verdict.model_RuleCertain3	st=0	wall=235.0	cpu=254.6	peakMB=8757
+verdictpar.RuleCertain3	st=0	wall=126.5	cpu=205.0	peakMB=5400
