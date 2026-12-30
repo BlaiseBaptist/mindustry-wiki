@@ -1,0 +1,17 @@
+P k4-6x4 7 4 -1
+T kiln 0 0 0 - - - -
+T kiln 4 0 0 - - - -
+T kiln 1 2 0 - - - -
+T kiln 3 2 0 - - - -
+T titanium-conveyor 2 0 1 - - - -
+T phase-conveyor 3 0 0 - - - -
+T underflow-gate 2 1 0 - - - -
+T underflow-gate 3 1 0 - - - -
+T conveyor 0 2 2 - - - -
+T conveyor 5 2 0 - - - -
+T power-node 0 3 0 - - - 0:0;4:0;3:2
+T titanium-conveyor 6 2 0 - - - -
+I lead 0 2 0 south 8.0
+I sand 0 3 0 south 8.0
+O metaglass 0 0 2 west 4.0
+O metaglass 0 6 2 east 4.0

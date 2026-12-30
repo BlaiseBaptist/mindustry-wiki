@@ -1,0 +1,131 @@
+gen:combustion-generator:7:coal 4x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:2:coal 6x2: 1 of 1 seeds, best 2.000
+gen:steam-generator:2:coal 6x2 = 12 cost 280 power 660
+  SG SG ~~ SG SG ..
+  SG SG Un SG SG No
+  in: coal 2,0 south 1.333; water 2,1 north 12.000
+  out: 
+
+gen:steam-generator:2:coal 4x3: 1 of 1 seeds, best 2.000
+gen:steam-generator:2:coal 4x3 = 12 cost 298 power 660
+  Be Be SG SG
+  SG SG SG SG
+  SG SG ~~ No
+  in: coal 1,2 north 1.333; water 2,0 south 12.000
+  out: 
+
+gen:steam-generator:3:coal 5x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:2:coal 7x2: 1 of 1 seeds, best 2.000
+gen:steam-generator:2:coal 7x2 = 14 cost 376 power 660
+  Pe SG SG Be SG SG tv
+  No SG SG ~~ SG SG uc
+  in: coal 3,1 north 1.333; water 3,0 south 12.000
+  out: 
+
+gen:combustion-generator:8:coal 7x2: 0 of 1 seeds, best -9.000
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -9.000
+gen:combustion-generator:8:coal 5x3: 1 of 1 seeds, best 2.000
+gen:combustion-generator:8:coal 5x3 = 15 cost 423 power 480
+  CG CG Be CG CG
+  Un Un CG uc ic
+  CG No Be CG CG
+  in: coal 0,1 west 4.000
+  out: 
+
+gen:combustion-generator:10:coal 4x4: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 6x3: 1 of 1 seeds, best 2.000
+gen:steam-generator:3:coal 6x3 = 18 cost 474 power 990
+  SG SG ~~ ~~ SG SG
+  SG SG SG SG SG SG
+  t^ uc SG SG Ov No
+  in: coal 4,0 south 2.000; water 3,2 north 18.000
+  out: 
+
+gen:combustion-generator:10:coal 6x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 8x2: 0 of 1 seeds, best -0.100
+gen:combustion-generator:10:coal 5x4: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 7x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 4x4: 0 of 1 seeds, best -0.200
+gen:differential-generator:2:pyratite 7x3: 1 of 1 seeds, best 2.000
+gen:differential-generator:2:pyratite 7x3 = 21 cost 687 power 2160
+  DG DG DG ~~ DG DG DG
+  DG DG DG No DG DG DG
+  DG DG DG Ro DG DG DG
+  in: pyratite 3,0 south 0.545; cryofluid 3,2 north 12.000
+  out: 
+
+gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -0.250
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:differential-generator:3:pyratite 6x5: 0 of 1 seeds, best -9.000
+gen:differential-generator:3:pyratite 7x5: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.083
+gen:steam-generator:4:coal 5x5: 0 of 1 seeds, best -0.083
+gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.200
+gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -0.100
+gen:steam-generator:3:coal 5x3: 0 of 1 seeds, best -9.000
+gen:combustion-generator:7:coal 4x3: 1 of 1 seeds, best 2.000
+gen:combustion-generator:7:coal 4x3 = 12 cost 407 power 420
+  CG Ov CG CG
+  CG uc CG uc
+  No CG Ju CG
+  in: coal 2,0 south 3.500
+  out: 
+
+gen:steam-generator:3:coal 8x2: 0 of 1 seeds, best -9.000
+gen:combustion-generator:8:coal 7x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:8:coal 7x2 = 14 cost 453 power 480
+  No CG CG Ov CG CG t<
+  CG uc CG Ov CG uc CG
+  in: coal 3,0 south 4.000
+  out: 
+
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:combustion-generator:10:coal 6x3: 1 of 1 seeds, best 2.000
+gen:combustion-generator:10:coal 6x3 = 18 cost 589 power 600
+  uc CG Ro Ro CG No
+  CG CG uc CG ic CG
+  uc CG CG CG Un CG
+  in: coal 4,0 south 5.000
+  out: 
+
+gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 7x3: 0 of 1 seeds, best -9.000
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -0.083
+gen:steam-generator:4:coal 5x5: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 4x4: 0 of 1 seeds, best -0.200
+gen:differential-generator:3:pyratite 6x5: 0 of 1 seeds, best -9.000
+gen:differential-generator:3:pyratite 7x5: 0 of 1 seeds, best -9.000
+gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -9.000
+gen:combustion-generator:10:coal 4x4: 1 of 1 seeds, best 2.000
+gen:combustion-generator:10:coal 4x4 = 16 cost 556 power 600
+  No CG CG uc
+  CG Ro CG CG
+  CG Ro CG uc
+  CG Pe CG CG
+  in: coal 1,0 south 5.000
+  out: 
+
+gen:steam-generator:3:coal 5x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.083
+gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.200
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -0.083
+gen:steam-generator:4:coal 7x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 8x2: 0 of 1 seeds, best -0.100
+gen:steam-generator:3:coal 4x4: 0 of 1 seeds, best -0.200
+gen:steam-generator:4:coal 5x5: 1 of 1 seeds, best 2.000
+gen:steam-generator:4:coal 5x5 = 25 cost 659 power 1320
+  SG SG ic SG SG
+  SG SG ~~ SG SG
+  uc No ~^ uc t^
+  SG SG ~^ SG SG
+  SG SG ~~ SG SG
+  in: coal 2,4 north 2.667; water 2,0 south 24.000
+  out: 
+
+gen:differential-generator:3:pyratite 6x5: 0 of 1 seeds, best -9.000
+gen:differential-generator:3:pyratite 7x5: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -0.250
+gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.083
+gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.200
+gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -0.100

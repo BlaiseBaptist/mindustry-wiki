@@ -1,0 +1,11 @@
+silicon:3+p 40 -,work/starts/k3-6x3-cost185.txt,work/starts/k3-6x3.txt,work/starts/k3-9x2.txt 5x4 7x3 11x2
+silicon:4+p 45 work/starts/k4-6x4.txt,work/starts/k4-6x4-cost277.txt,- 9x3 7x4 10x3 6x5 8x4
+silicon:5+p 45 work/starts/k5-7x4.txt,work/starts/k5-7x4.txt 8x4 11x3 9x4 7x5
+silicon:6+p 45 work/starts/k6-7x5.txt,work/starts/k6-8x4-eight.txt 9x4 8x5 10x4 7x6 9x5
+silicon:1+pp 30 -,- 6x2 4x3 5x3
+silicon:2+pp 45 work/starts/k2-2x6-cost127.txt,work/starts/k2-6x2.txt,- 8x2 4x4 6x3 9x2 5x4
+silicon:3+pp 45 work/starts/k3-6x3-cost185.txt,work/starts/k3-6x3.txt,- 6x4 8x3 5x5 9x3 7x4
+silicon:4+pp 45 work/starts/k4-6x4.txt,work/starts/k4-6x4-cost277.txt 7x4 10x3 8x4 7x5 9x4
+silicon:2+d 40 -,-,work/starts/k2-2x6-cost127.txt 7x3 6x4 8x3 5x5 9x3
+silicon:3+d 40 work/starts/k3-6x3-cost185.txt,-,work/starts/k3-6x3.txt 7x4 6x5 10x3 8x4 7x5
+silicon:4+d 40 work/starts/k4-6x4.txt,-,work/starts/k4-6x4-cost277.txt 8x4 7x5 9x4 8x5

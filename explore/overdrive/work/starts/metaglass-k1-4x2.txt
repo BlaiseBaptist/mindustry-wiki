@@ -1,0 +1,9 @@
+P k1-4x2 4 2 -1
+T kiln 1 0 0 - - - -
+T conveyor 0 0 0 - - - -
+T conveyor 0 1 0 - - - -
+T conveyor 3 0 0 - - - -
+T power-node 3 1 0 - - - 1:0
+I lead 0 0 0 west 2.0
+I sand 0 0 1 west 2.0
+O metaglass 0 3 0 east 2.0

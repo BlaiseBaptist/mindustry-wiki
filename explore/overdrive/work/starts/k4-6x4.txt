@@ -1,0 +1,17 @@
+P k4-6x4 6 4 -1
+T silicon-smelter 0 0 0 - - - -
+T inverted-sorter 2 0 0 silicon - - -
+T unloader 3 0 0 - - - -
+T silicon-smelter 4 0 0 - - - -
+T silicon-smelter 2 1 0 - - - -
+T silicon-smelter 0 2 0 - - - -
+T power-node 4 2 0 - - - 0:0;0:2
+T titanium-conveyor 5 2 3 - - - -
+T inverted-sorter 2 3 0 silicon - - -
+T overflow-gate 3 3 0 - - - -
+T titanium-conveyor 4 3 2 - - - -
+T phase-conveyor 5 3 0 - - - -
+I coal 0 3 3 north 6.0
+I sand 0 5 3 east 12
+O silicon 0 2 0 south 3.0
+O silicon 0 2 3 north 3.0
