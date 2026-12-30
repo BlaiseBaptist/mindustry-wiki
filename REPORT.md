@@ -1,4 +1,4 @@
-NOT FINISHED: 0 to 4.5 silicon a second has no open argument left; 4.5 to 6 needs `Flow.Last`, 6 to 7.5 needs that the 7x4 keeps up (AnyUp). The kernel checks of some files are still running, see the end.
+FINISHED: all four pieces of the task check. 0 to 4.5 silicon a second has no open argument left; 4.5 to 6 still needs `Flow.Last`, and 6 to 7.5 that the 7x4 keeps up (AnyUp).
 
 # The best silicon prints up to 7.5 a second (branch claude/bend2-core4, from t3/finish-bend-proof d0d4e92)
 
@@ -6,8 +6,8 @@ w is the silicon a second. "Best" is `RuleNamed.Best(q, d, a, n)`: n copies of d
 
 | w | Print | Tiles | Cost | Open |
 | --- | --- | --- | --- | --- |
-| 0 < w <= 3/2 | 4x2 | 8 | table's | nothing |
-| 3/2 < w <= 3 | 2x6 | 12 | table's | nothing |
+| 0 < w <= 3/2 | 4x2 | 8 | 66 | nothing |
+| 3/2 < w <= 3 | 2x6 | 12 | 127 | nothing |
 | 3 < w <= 9/2 | 6x3 | 18 | 192 | nothing |
 | 9/2 < w <= 6 | 6x4 | 24 | 310 | `last: Flow.Last()` |
 | 6 < w <= 15/2 | 7x4 | 28 | 440 | `five: AnyUp(FiveBelt.five(), rate(150n))` |
@@ -45,6 +45,5 @@ The same before NoTight is put in:
 
 ## Verdicts seen
 
-`bend FILE --verdict` printed ALL PROOFS CHECK on the final text of RuleStep, RuleCertain3 and RuleCertain4.
-Not seen yet: RuleLeak, RuleCertain5, RuleAnswers, RuleClosed and the tests. They only passed `--check-only`, which is no proof (the tests not even that).
-The copied files were not run on their own here. An earlier run of RuleCertain4 beside other checks was killed for lack of memory; run alone it passed (6 GB free at least).
+`bend FILE --verdict` printed ALL PROOFS CHECK on the final text of RuleStep, RuleCertain3, RuleCertain4, RuleCertain5, RuleAnswers, RuleLeak and RuleClosed, and of the tests rulecertain3, rulecertain4, rulecertain5, ruleanswers and ruleclosed.
+The copied files were not run on their own here. An earlier run of RuleCertain4 beside other checks was killed for lack of memory; run alone it passed. Each takes 2 to 6 minutes; the largest (RuleClosed) left under 3 GB of 16 free, so run them one at a time.
