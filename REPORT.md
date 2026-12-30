@@ -1,4 +1,4 @@
-NOT FINISHED: only the kernel verdict of the test is still running (it passes --check-only).
+FINISHED: the five laws for designs with large power nodes are proved, with the open arguments the old laws have. For six and more smelters there is only computation, and some boxes stay open.
 
 Branch claude/bend2-largenode, from t3/finish-bend-proof 9490eb4. No file that was there is changed.
 The game's rules with file and line, and all answers in words: `model/NODES.md`.
@@ -46,13 +46,7 @@ Not in the law: cost as a tie-break, batteries and diodes. NODES.md argues, with
   A search there needs only these places. The old law has no proved floor from six on, so there is none here.
 - The swap of a large node for four small ones isn't in Bend. It would give all boxes up to 8x4, 7x5, 7x6 at once.
 
-## Where this stands
-
-All files are in their final text and pass --check-only. Being done: the kernel verdicts, one file at a time (explore/largenode/verdicts.sh).
-Next: run it for LargeBest45 and the test if they aren't listed below, fill in the list, change the first line, make the final call.
-If LargeBest45 runs out of memory, split it and RuleCertain45 into one file for 6x4 and one for 7x4.
-
 ## Verdicts seen (`bend FILE --verdict`, each on the final text)
 
-ALL PROOFS CHECK: LargeNode, LargeScan, LargeRoom, LargeFloor, LargeBest, LargeBest45, RuleCertain45. Still running: tests/model/largenode.
-Two checks at once run out of 16 GB (LargeBest alone needs over 11): one at a time.
+ALL PROOFS CHECK: model/LargeNode, LargeScan, LargeRoom, LargeFloor, LargeBest, LargeBest45, RuleCertain45, tests/model/largenode.
+Two checks at once run out of 16 GB (LargeBest alone needs over 11): one at a time, with explore/largenode/verdicts.sh.
