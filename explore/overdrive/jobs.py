@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Searches many boxes, four at a time, smallest first. python3 jobs.py JOBFILE LOG
-A line of the job file: SPEC SECONDS START|- WxH WxH ...   A box larger in area than one that worked is skipped."""
-import sys, subprocess, concurrent.futures as cf, threading
+A line of the job file: SPEC SECONDS START|=SPEC|- WxH WxH ...   A box larger in area than one that worked is skipped."""
+import glob, re, sys, subprocess, concurrent.futures as cf, threading
 best, lock = {}, threading.Lock()
 log = open(sys.argv[2], 'a')
+def found(spec):
+    """The smallest print found so far for a spec, as plain lines."""
+    fs = [(int(re.search(r'-(\d+)x(\d+)\.json$', f)[1]) * int(re.search(r'-(\d+)x(\d+)\.json$', f)[2]), f) for f in glob.glob('found/' + spec.replace(':', '-').replace('+', '-') + '-*.json') if re.fullmatch(re.escape('found/' + spec.replace(':', '-').replace('+', '-')) + r'-\d+x\d+\.json', f)]
+    if not fs: return '-'
+    out = 'target/' + spec.replace(':', '-') + '.txt'
+    open(out, 'w').write(subprocess.run(['python3', 'plain.py', min(fs)[1]], capture_output=True, text=True).stdout)
+    return out
 def go(job):
     spec, sec, start, box, seed = job
+    if start[0] == '=': start = found(start[1:])
     w, h = map(int, box.split('x'))
     with lock:
         if best.get(spec, 10**9) < w * h or (spec, box) in best: return

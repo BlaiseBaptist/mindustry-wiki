@@ -1,0 +1,7 @@
+{"name": "impact-1-5x4", "width": 5, "height": 4, "cost": 0, 
+"tiles": [
+ {"block": "impact-reactor", "x": 0, "y": 0, "rot": 0},
+ {"block": "conduit", "x": 4, "y": 0, "rot": 2},
+ {"block": "titanium-conveyor", "x": 4, "y": 1, "rot": 2},
+ {"block": "power-node", "x": 4, "y": 2, "rot": 0}],
+"inlets": [{"item": "blast-compound", "x": 4, "y": 1, "from": "east", "rate": 0.5}, {"liquid": "cryofluid", "x": 4, "y": 0, "from": "east", "rate": 15}], "outlets": [], "nodes": [[4, 2]], "want": 0, "power": -1500}

@@ -137,7 +137,7 @@ impl Search {
             let start = p.tiles.iter().position(|t| t.covers(i.x, i.y)).filter(|&t| {
                 let d = def(p.tiles[t].def);
                 d.carries() && !clash && (!d.rotates() || p.tiles[t].rot != i.side) && ((d.kind == Conduit || d.kind == LiquidRouter) == i.liquid) && d.kind != Unloader
-                    && (i.rate <= 11.0 || d.kind == Phase)
+                    && (i.liquid || i.rate <= 11.0 || d.kind == Phase)
             });
             test(start.is_some(), 2.0);
             let hit = start.map_or(vec![false; p.tiles.len()], |s| flow(p, &near, vec![(s, i.side)], i.what, i.liquid, true));
@@ -243,19 +243,24 @@ impl Search {
     }
 }
 
+/// The k-th hard test.
+pub fn hard(k: u64, ticks: u64, seed: u64) -> Test {
+    Test { ticks, supply: [1.0, 1.0, 1.0, 1.03, 1.3, 3.0][k as usize % 6], uneven: (k % 6 != 0).then_some((seed * 1000 + k, [0, 1, 4, 12][k as usize % 4])),
+            order: seed * 1000 + k, built: k % 2 == 1, charge: (k * 13 % 60) as f32, belts: 1 + k as i32 % 3 }
+}
+
 /// The share of `n` hard tests that a print passes: uneven and too much supply, other neighbor and build
 /// orders, boosters that start at another time. The second half may be short by a dozen items at most.
 pub fn tough(p: &Print, ticks: u64, n: u64, seed: u64, verbose: bool) -> f64 {
     let want: f64 = p.outlets.iter().map(|o| o.rate).sum();
     let mut ok = 0;
     for k in 0..n {
-        let t = Test { ticks, supply: [1.0, 1.0, 1.0, 1.03, 1.3, 3.0][k as usize % 6], uneven: (k % 6 != 0).then_some((seed * 1000 + k, [0, 1, 4, 12][k as usize % 4])),
-            order: seed * 1000 + k, built: k % 2 == 1, charge: (k * 13 % 60) as f32, belts: 1 + k as i32 % 3 };
+        let t = hard(k, ticks, seed);
         match p.run(&t) {
             // At full load: at most a dozen items' worth of energy behind, and with 3% more fuel nothing missing in the end.
             Ok(a) if p.power >= 0.0 && !a.burst && a.foreign == 0 && (want - a.out) * ticks as f64 / 120.0 <= 12.0 && (p.power == 0.0 || (1.0 - a.cover) * p.power * ticks as f64 / 120.0 <= 12.0 * fire(p)) => ok += 1,
             Ok(a) if p.power < 0.0 && !a.burst && a.foreign == 0 && a.first >= 0 && a.short == 0 && (want - a.out) * ticks as f64 / 120.0 <= 12.0 => ok += 1,
-            Ok(a) => { if verbose { println!("test {k}: out {:.3} of {want:.3}, foreign {}, first {}, short {}, burst {}, supply {}, uneven {:?}", a.out, a.foreign, a.first, a.short, a.burst, t.supply, t.uneven) } else { return ok as f64 / n as f64 } }
+            Ok(a) => { if verbose { println!("test {k}: least {:.3} cover {:.4} out {:.3} of {want:.3}, foreign {}, first {}, short {}, burst {}, supply {}, uneven {:?}", a.least, a.cover, a.out, a.foreign, a.first, a.short, a.burst, t.supply, t.uneven) } else { return ok as f64 / n as f64 } }
             Err(e) => { if verbose { println!("{e}") } return 0.0 }
         }
     }
@@ -264,7 +269,9 @@ pub fn tough(p: &Print, ticks: u64, n: u64, seed: u64, verbose: bool) -> f64 {
 
 /// The energy of one item in the print's generators.
 fn fire(p: &Print) -> f64 {
-    p.tiles.iter().map(|t| def(t.def)).filter(|d| d.kind == Burner).map(|d| d.make as f64 * d.burns(p.inlets[0].what) as f64).fold(0.0, f64::max)
+    p.tiles.iter().map(|t| def(t.def)).filter(|d| d.kind == Burner).map(|d| d.make as f64 * d.burns(p.inlets.first().map_or(5, |i| i.what)) as f64).fold(1.0, f64::max)
+        // A reactor gives a thirtieth less while one of its thirty items is missing.
+        + p.tiles.iter().filter(|t| def(t.def).kind == Reactor).count() as f64 * 15.0 * 60.0
 }
 
 /// Links the node to everything powered that isn't joined to it yet. Generators and what touches them are joined already.

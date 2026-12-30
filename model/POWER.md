@@ -165,7 +165,16 @@ time scale, boost, heat, charge, status, progress, items, liquids, belts, bridge
 | What | Prints | Ticks | Differences |
 | --- | ---: | ---: | --- |
 | random prints 10000 to 12799, 600 ticks each | 2,800 | 1,674,914 | none |
+| random prints 20000 to 20499, with large nodes, 600 ticks each | 500 | 298,096 | none |
+| 16 overdriven silicon prints, 4 hard tests each, 6,000 ticks | 64 | 384,000 | none |
 
-They hold, among others, 1,758 projectors, 781 domes, 1,566 combustion, 182 steam, 66 differential and 192 RTG generators,
-942 solar panels, 54 thorium and 21 impact reactors, 760 batteries, 7,003 power nodes. Earlier rounds found six wrong rules.
-Large nodes, blast compound in a generator, solar panels in the dark and a node cut off by plastanium walls were only read.
+The first line's prints hold, among others, 1,758 projectors, 781 domes, 1,566 combustion, 182 steam, 66 differential and 192 RTG generators,
+942 solar panels, 54 thorium and 21 impact reactors, 760 batteries, 7,003 power nodes. Earlier rounds found mistakes, all fixed since.
+
+Blast compound in a generator, solar panels in the dark and a node cut off by plastanium walls were only read.
+
+The rules of Lasting.bend were run beside every generator and power graph of the prints with generators (`overdrive lasting`),
+in 8 hard tests of 12,000 ticks each: 4,992,000 generator ticks, 185,884 of them dark, no difference. A fire goes out when the
+rules say so, and all users have full power exactly in the ticks when they say so. The burn time there is the
+float's (121, 221, 90, 840). One thing is not in Lasting.bend: an unloader can take fuel out of a generator again.
+Boosted generators aren't in it either.

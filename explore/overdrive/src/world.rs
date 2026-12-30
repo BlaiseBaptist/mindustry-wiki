@@ -66,7 +66,7 @@ pub struct B {
     sides: [usize; 4],
     set: Option<usize>,
     pub items: [u32; ITEMS],
-    total: u32,
+    pub total: u32,
     pub liquids: [f32; LIQUIDS],
     current: usize,
     pub scale: f32,
@@ -87,6 +87,8 @@ pub struct B {
     /// Last time of the block's timer.
     last: f32,
     pub crafts: u64,
+    /// What a burner held when its update began, and when it ended.
+    pub seen: (u32, u32),
     // belts
     ids: [u8; 3],
     ys: [f32; 3],
@@ -233,7 +235,7 @@ impl World {
             let mut b = B {
                 def: p.def, kind: 0, x: p.x, y: p.y, rot: p.rot, near: near[i].clone(), side, sides, set: p.item, items: [0; ITEMS], total: 0, liquids: [0.0; LIQUIDS],
                 current: 0, scale: 1.0, left: 0.0, status: 0.0, eff: 0.0, opt: 0.0, wants: false, cdump: 0, a: 0.0, b: 0.0, c: 1.0, d: 1.0,
-                last: 0.0, crafts: 0, ids: [0; 3], ys: [0.0; 3], len: 0, mid: 0, minitem: 1.0, aligned: NO, nap: 0, sleeping: false, held: NO,
+                last: 0.0, crafts: 0, seen: (0, 0), ids: [0; 3], ys: [0.0; 3], len: 0, mid: 0, minitem: 1.0, aligned: NO, nap: 0, sleeping: false, held: NO,
                 from: NO, age: 0.0, cycles: [0; ITEMS], flips: p.rot, partners: vec![], to: NO, to_side: 4, incoming: [false; 4], take: 0,
                 had_link: false, buffer: VecDeque::new(), lanes: Default::default(), load: p.load, in_reach: vec![],
             };
@@ -658,6 +660,7 @@ impl World {
     fn burner(&mut self, me: usize, d: &Def) {
         let b = &mut self.bs[me];
         let valid = b.eff > 0.0;
+        b.seen.0 = b.total as u32;
         b.b = b.eff * b.d;
         if valid && d.has_longer {
             if let Some(i) = (0..ITEMS).find(|&i| d.fuel.unwrap()[i] > 0.0 && b.items[i] > 0) { b.c = d.longer[i] }
@@ -669,6 +672,7 @@ impl World {
         }
         let b = &mut self.bs[me];
         b.a -= b.scale / (d.burn * b.c);
+        b.seen.1 = b.total as u32;
     }
 
     /// `NuclearReactorBuild.updateTile`

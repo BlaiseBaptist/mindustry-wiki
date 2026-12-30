@@ -110,6 +110,8 @@ pub fn random(seed: u64) -> (Site, Start) {
     let movers = ["conveyor", "titanium-conveyor", "router", "sorter", "inverted-sorter", "overflow-gate", "underflow-gate", "unloader", "bridge-conveyor", "phase-conveyor", "junction"];
     let pipes = ["conduit", "liquid-router", "pulse-conduit"];
     let mut kinds: Vec<&str> = vec!["power-node"];
+    // From here on prints have large nodes too; the ones before stay as they were.
+    if seed >= 20000 { kinds.push("power-node-large") }
     for _ in 0..2 { let k = d.pick(&crafters); kinds.extend([k; 2]) }
     if d.chance(75) { for _ in 0..1 + d.below(2) { let k = d.pick(&makers); kinds.extend([k; 2]) } }
     for _ in 0..3 { let k = d.pick(&movers); kinds.extend([k; 3]) }

@@ -168,7 +168,7 @@ impl Print {
         for &v in &voids { for i in 0..ITEMS { if i == want { r.out += w.sunk[v][i] as f64 } else { r.foreign += w.sunk[v][i] } } }
         r.out = (r.out - at.0 as f64) / secs;
         r.crafts = w.bs.iter().zip(&at.1).filter(|(b, _)| matches!(def(b.def).kind, Crafter | Burner)).map(|(b, a)| (b.def, (b.crafts - a) as f64 / secs)).collect();
-        r.made = w.graphs.iter().map(|g| g.made as f64).filter(|m| *m < 16000.0).sum::<f64>() * 60.0;
+        r.made = w.graphs.iter().map(|g| g.made as f64).map(|m| if m > 16000.0 { m - 1000000.0 / 60.0 } else { m }).sum::<f64>() * 60.0;
         r.needed = w.graphs.iter().map(|g| g.needed as f64).sum::<f64>() * 60.0;
         Ok(r)
     }
