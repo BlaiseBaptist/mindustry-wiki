@@ -30,16 +30,18 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoEnd (stand_end, fuel_end): an update ends, the block leaves the list or sleeps.
 - AutoFull (full_is): a line that is stuck has every smelter full of its item.
 - AutoFlow (flow_set), AutoRun (head_close): the end of the head's update.
-
-## Only a quick check so far (`--check-only`), verdict still to be seen
 - AutoRoll (head_rolls): the whole update of a line's head that holds items: the
   credit stays, or it is cut and every smelter is full.
+
+## Only a quick check so far (`--check-only`), verdict still to be seen
+- AutoSell (sell_rolls): the whole update of an outlet that holds silicon: all
+  that reaches its end is sold, and it is never stuck.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
 
 ## Missing, in this order
-1. An outlet's update (all is sold), an empty belt's (it dozes), a smelter's
+1. An empty belt's update (it dozes) and a smelter's
    (Oven.cook_is, dump_is, AutoDrop.drop_is, AutoOutlet.outlets_end).
 2. The feed (Arrive.fill_is, AutoBoard.head_is, AutoLine.line_turn).
 3. The whole tick (Order.run_is), the change from one tick to the next, all ticks (as in ThreeRide).
