@@ -10,6 +10,7 @@ import ./SizesDraw.bend as D
 import ./SizesLimit.bend as Sl
 import ./SizesLists.bend as Li
 import ./SizesRooms.bend as Ro
+import ./SizesRooms7.bend as Rs
 import ./SizesSeen7.bend as Se
 import ./SizesSeen7b.bend as Sb
 import ./SizesSeen7c.bend as Sc
@@ -61,4 +62,4 @@ law rooms_seven:
   RT.Rooms(F.ask(a, p, c, s))
 
 def rooms_seven(no, a, p, c, s, need):
-  Ro.seven_from(from_seven_40(RR.official, Ro.to_loose(), no), a, p, c, s, need)
+  Rs.seven_from(from_seven_40(RR.official, Ro.to_loose(), no), a, p, c, s, need)

@@ -10,6 +10,7 @@ import ./SizesDraw.bend as D
 import ./SizesLimit.bend as Sl
 import ./SizesLists.bend as Li
 import ./SizesRooms.bend as Ro
+import ./SizesRooms6.bend as Rs
 import ./SizesSeen6.bend as Se
 import ./SizesSeen6b.bend as Sb
 
@@ -89,7 +90,7 @@ law rooms_six:
   RT.Rooms(F.ask(a, p, c, s))
 
 def rooms_six(a, p, c, s, need, hi):
-  Ro.six_32(from_six(RR.official, Ro.to_loose()), a, p, c, s, need, hi)
+  Rs.six_32(from_six(RR.official, Ro.to_loose()), a, p, c, s, need, hi)
 
 # More than 8 and up to 9: no print beats the 35 tiles, given the three open arguments for the official law.
 law rooms_six_35:
@@ -106,4 +107,4 @@ law rooms_six_35:
   RT.Rooms(F.ask(a, p, c, s))
 
 def rooms_six_35(no_32, no_34, no_34_more, a, p, c, s, need, lo, hi):
-  Ro.six_from(161n, from_six_35(RR.official, Ro.to_loose(), 161n, {==}, no_32, no_34, no_34_more), a, p, c, s, need, lo, hi)
+  Rs.six_from(161n, from_six_35(RR.official, Ro.to_loose(), 161n, {==}, no_32, no_34, no_34_more), a, p, c, s, need, lo, hi)
