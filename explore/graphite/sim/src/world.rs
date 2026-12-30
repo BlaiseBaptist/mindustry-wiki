@@ -928,9 +928,20 @@ impl World {
                     let mut rng = Rng(seed ^ (self.now as u64) << 20 ^ (k as u64) << 8);
                     // Stretches of 256 ticks with nothing extra, a little, a lot or all.
                     let mood = Rng(seed ^ (self.now as u64 >> 8) << 32 ^ 77 ^ k as u64).below(5);
-                    let extra = match mood { 0 | 1 => false, 2 => rng.below(20) == 0, 3 => rng.below(3) == 0, _ => true };
+                    let mut extra = match mood { 0 | 1 => false, 2 => rng.below(20) == 0, 3 => rng.below(3) == 0, _ => true };
+                    let mut dry = false;
+                    if seed >= LUMPS {
+                        // A stretch starts with a pause, then items come fast. After LUMPS_END only the guarantee.
+                        let long = 64u64 << (seed % 4);
+                        let (stretch, at) = (self.now as u64 / long, self.now as u64 % long);
+                        let mut r = Rng(seed ^ stretch << 32 ^ 99 ^ (k as u64) << 8);
+                        let pause = at < r.below(long as usize) as u64;
+                        let on = (self.now as u64) < LUMPS_END;
+                        extra = on && !pause && Rng(seed ^ stretch << 32 ^ 55).below(3) + Rng(seed ^ (self.now as u64) << 20 ^ (k as u64) << 8).below(4) < 4;
+                        dry = on && pause && seed < FAIR_LUMPS;
+                    }
                     let s = &mut self.sources[k];
-                    let owed = s.exact + s.micro;
+                    let owed = if dry { 0 } else { s.exact + s.micro };
                     let came = extra || owed >= WHOLE;
                     s.exact = if came { owed.saturating_sub(WHOLE) } else { owed };
                     s.level += came as u32;

@@ -157,8 +157,14 @@ pub enum FeedCount {
     Exact,
     /// Any arrivals the law allows (AnySupply.Fair in model/AnySupply.bend): one item or none a tick, never
     /// owing a whole item, and now and then more than was promised. The number is a seed.
+    /// From LUMPS on: pauses, then a full burst, and only the guarantee after LUMPS_END ticks. Below
+    /// FAIR_LUMPS nothing at all comes in a pause (more than the law asks a print to stand); from there
+    /// on the guarantee goes on in it.
     Uneven(u64),
 }
+pub const LUMPS: u64 = 1 << 40;
+pub const FAIR_LUMPS: u64 = 1 << 41;
+pub const LUMPS_END: u64 = 12_000;
 
 /// The order of each building's neighbors. The game orders those placed before it by identity
 /// hash, so a print should work with every order.

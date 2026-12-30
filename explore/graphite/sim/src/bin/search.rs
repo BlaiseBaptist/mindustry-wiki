@@ -294,7 +294,50 @@ fn robust(p: &Print, ticks: u64, orders: u64) -> Option<String> {
     bad.into_inner().unwrap()
 }
 
+/// Lumpy supply (LUMPS or FAIR_LUMPS in lib.rs), then steady supply for two minutes: the runs after which
+/// the print doesn't make all it can in the last 60 seconds, that is, jams for good.
+fn jams(p: &Print, base: u64, runs: u64) -> Vec<String> {
+    let k = p.smelters() as u64;
+    let (next, bad) = (AtomicUsize::new(0), Mutex::new(vec![]));
+    std::thread::scope(|t| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            t.spawn(|| loop {
+                let n = next.fetch_add(1, Relaxed) as u64;
+                if n >= runs { break }
+                let o = Options {
+                    supply: 1.0, feed: FeedCount::Uneven(base + n), via: if n / 4 % 2 == 0 { Via::Direct } else { Via::Belt },
+                    timing: if n / 8 % 4 == 3 { Timing::Nominal } else { Timing::Float }, neighbors: Neighbors::Shuffled(n), ..Options::default()
+                };
+                let mut w = World::new(&p.site(&o).unwrap().0, &o).unwrap();
+                let end = LUMPS_END + 7200;
+                let mut at = 0;
+                for t in 1..=end { w.tick(); if t == end - 3600 { at = w.delivered(GRAPHITE); } }
+                let made = w.delivered(GRAPHITE) - at;
+                if made + 3 < k * 40 || w.delivered(COAL) > 0 {
+                    bad.lock().unwrap().push((n, format!("seed {} via {:?} {:?} neighbors {n}: {made} of {} graphite in the last minute, {} coal got out", base + n, o.via, o.timing, k * 40, w.delivered(COAL))));
+                }
+            });
+        }
+    });
+    let mut b = bad.into_inner().unwrap();
+    b.sort();
+    b.into_iter().map(|x| x.1).collect()
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("jams") {
+        // press-search jams RUNS design.json...
+        let a: Vec<String> = std::env::args().skip(2).collect();
+        let runs = a[0].parse().unwrap();
+        for f in &a[1..] {
+            let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
+            for (name, base) in [("lumps with dry pauses", LUMPS), ("lumps inside the law", FAIR_LUMPS)] {
+                let b = jams(&p, base, runs);
+                println!("{f}: {name}: {} of {runs} runs jam{}", b.len(), b.iter().take(3).map(|s| format!("\n    {s}")).collect::<String>());
+            }
+        }
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("robust") {
         // press-search robust TICKS ORDERS design.json...
         let a: Vec<String> = std::env::args().skip(2).collect();

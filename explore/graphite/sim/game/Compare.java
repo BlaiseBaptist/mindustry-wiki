@@ -189,7 +189,15 @@ public class Compare implements ApplicationListener {
                     long at = seed ^ (long)t << 20 ^ (long)i << 8;
                     int mood = below(seed ^ (long)(t >> 8) << 32 ^ 77 ^ i, 5);
                     boolean extra = mood == 2 ? below(at, 20) == 0 : mood == 3 ? below(at, 3) == 0 : mood == 4;
-                    long owed = exact[i] + micro[i];
+                    boolean dry = false;
+                    if (seed >= 1L << 40) {
+                        // Pauses, then bursts: LUMPS in src/lib.rs.
+                        long len = 64L << (seed % 4), stretch = t / len;
+                        boolean pause = t % len < below(seed ^ stretch << 32 ^ 99 ^ (long)i << 8, (int)len), on = t < 12_000;
+                        extra = on && !pause && below(seed ^ stretch << 32 ^ 55, 3) + below(at, 4) < 4;
+                        dry = on && pause && seed < 1L << 41;
+                    }
+                    long owed = dry ? 0 : exact[i] + micro[i];
                     boolean came = extra || owed >= whole;
                     exact[i] = came ? Math.max(0, owed - whole) : owed;
                     if (came) level[i]++;
