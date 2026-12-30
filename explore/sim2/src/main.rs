@@ -5,6 +5,11 @@
 //! sim2 drift [options] design.json...   Float timing for --ticks N (default 1e9), skipping what repeats:
 //!                                        do pauses keep coming back? All orders,
 //!                                        in parts that behave the same, at most --limit runs
+//! sim2 adversary [options] design.json...  irregular supply that tries to make it fall behind: --count beams, each
+//!                                        with other neighbor orders, then --stages one after the other from
+//!                                        the worst state. With --ticks N a failure is written as a case
+//! sim2 split [options] design.json...    whether it never can, exactly, one item at a time, for every update order,
+//!                                        neighbor order and both timings, if each supply line serves one item
 //! sim2 cases [options] design.json...    write cases for game/Compare.java
 //! sim2 fuzz [options]                    the same for random prints (--seed, --count)
 //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
@@ -31,7 +36,7 @@ fn main() {
     let command = args.remove(0);
     let mut o = Options::default();
     let (mut seconds, mut ticks, mut json, mut seed, mut count, mut wide) = (1200, None, false, 1, 100, false);
-    let (mut limit, mut tiles, mut mix) = (20_000, Neighbors::Placed, false);
+    let (mut limit, mut tiles, mut mix, mut stages) = (20_000, Neighbors::Placed, false, 8);
     let (mut one, mut fast, mut past) = (None, false, false);
     let mut files = vec![];
     let mut it = args.into_iter();
@@ -59,6 +64,7 @@ fn main() {
             "--clock" => o.clock = number(&value()) as i64,
             "--power" => o.power_first = value() == "first",
             "--limit" => limit = number(&value()),
+            "--stages" => stages = number(&value()) as usize,
             "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
             "--fast" => fast = true,
             "--past-leaks" => past = true,
@@ -87,6 +93,33 @@ fn main() {
                     _ => forever(f, &p, &o, ticks.unwrap_or(4_000_000)),
                 });
                 match result {
+                    Ok(ok) => bad |= !ok,
+                    Err(e) => {
+                        println!("{f}: error: {e}");
+                        bad = true;
+                    }
+                }
+            }
+            std::process::exit(bad as i32);
+        }
+        "split" => {
+            let mut bad = false;
+            for f in &files {
+                match load(f).and_then(|p| splits(f, &p.reordered(tiles), &o)) {
+                    Ok(ok) => bad |= !ok,
+                    Err(e) => {
+                        println!("{f}: not decided: {e}");
+                        bad = true;
+                    }
+                }
+            }
+            std::process::exit(bad as i32);
+        }
+        "adversary" => {
+            let mut bad = false;
+            for f in &files {
+                let e = adversary::Effort { beams: count, ..Default::default() };
+                match load(f).and_then(|p| adversaries(f, &p.reordered(tiles), &o, e, stages, seed, ticks)) {
                     Ok(ok) => bad |= !ok,
                     Err(e) => {
                         println!("{f}: error: {e}");
@@ -279,4 +312,69 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize, past: bool) 
             d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} on every {} ticks the same: smelters stand still {:?}, {} coal and sand and {} silicon leave", r.start, r.ticks, r.idle, r.leaked, r.silicon)));
     }
     Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v.starts_with("LEAK")))
+}
+
+/// Coal, sand and silicon one at a time, for all orders and both timings: whether supply can make it fall behind for good.
+fn splits(f: &str, p: &Print, o: &Options) -> Result<bool, String> {
+    let o = Options { feed: FeedCount::Pattern, ..o.clone() };
+    let (site, _) = p.site(&o)?;
+    let w = World::new(&site, &o)?;
+    let flows = w.apart()?;
+    let pull = w.pull(&flows)?;
+    let mut good = true;
+    for (item, name) in [(COAL, "coal"), (SAND, "sand")] {
+        let mut s = site.clone();
+        s.feeds.retain(|x| x.item == item);
+        let line = split::Line::new(&World::new(&s, &o)?, item, 200_000)?;
+        let v = split::decide(&line, pull);
+        good &= v.rounds.is_some();
+        println!("{f}: {name}: {}: line {} states in {} belt orders, with smelters {}, after a full backlog {}, {} of them starved", match v.rounds {
+            Some(n) => format!("never behind for good, at most {n} rounds"),
+            None => "not shown".into(),
+        }, v.line, line.orders, v.states, v.after_full, v.losing);
+    }
+    for v in split::vent(&w, &flows, 30_000_000)? {
+        good &= v.most < 10;
+        println!("{f}: silicon of smelters {:?}: at most {} wait: {} states in {} orders", v.smelters, v.most, v.states, v.orders);
+    }
+    println!("{f}: {}", if good { "PASS, exact" } else { "not shown" });
+    Ok(good)
+}
+
+/// A search with other neighbor orders in each beam (the first has the file's), then `stages` one after the other.
+/// With `ticks` a failure is written as a case for the game.
+fn adversaries(f: &str, p: &Print, o: &Options, e: adversary::Effort, stages: usize, seed: u64, ticks: Option<u64>) -> Result<bool, String> {
+    let o = Options { feed: FeedCount::Pattern, exact_clock: true, ..o.clone() };
+    let (site, _) = p.site(&o)?;
+    let all = orders::Orders::new(&site, &o)?;
+    let first = World::new(&site, &o)?;
+    // All orders if there are beams enough, else random ones.
+    let whole = all.count() < e.beams as u128;
+    let start = |n: u64| match n {
+        0 => first.clone(),
+        n if whole => all.world((n - 1) as u128 % all.count()),
+        n => all.sample(n),
+    };
+    let r = adversary::search(start, e, seed);
+    let mut found = r.failure.map(|(n, x)| (start(n), x));
+    let mut gains = vec![];
+    if found.is_none() && stages > 0 {
+        let few = adversary::Effort { beams: e.beams.div_ceil(20), ..e };
+        for n in 0..3 {
+            let (gain, x, _) = adversary::chase(&start(n), few, stages, seed);
+            gains.push(gain);
+            found = found.or(x.map(|x| (start(n), x)));
+        }
+    }
+    let Some((w, x)) = found else {
+        println!("{f}: {:?}: no failure found: {} beams, {} ticks, {} of {} orders; lost at most {}, after tick 6000 {}; one after the other {gains:?}",
+            o.timing, r.beams, r.ticks, if whole { "all".into() } else { format!("{} random ones", r.beams) }, all.count(), r.worst, r.late);
+        return Ok(true);
+    };
+    let x = adversary::shorten(&w, &x);
+    match ticks {
+        Some(t) => print!("{}", cases::write_fed(f, &site, w.clone(), &o, t, &adversary::arrivals(&w, &x, t))),
+        None => println!("{f}: {:?}: FAILS: {x}", o.timing),
+    }
+    Ok(false)
 }
