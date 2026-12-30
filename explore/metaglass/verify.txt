@@ -3,3 +3,4 @@ model/KilnRuns.bend
 model/KilnLine.bend
 model/KilnTick.bend
 model/KilnAny.bend
+tests/model/kiln.bend
