@@ -46,6 +46,21 @@ from the state that lost most, up to 12 times ("one after the other"): losses th
 stretch that doesn't repeat, more than 400 smelter-ticks of it. This is needed for the 8x4 (7.95), and it tests requests below
 a print's largest. The exact check knows only the full rate.
 
+## The outside end of a slow phase inlet
+
+Before 1c01056 sim2 put a linked phase conveyor outside a phase inlet only above 11 items a second. The law (`Blocks.entry_of`,
+`bare || fast`) does so for every phase inlet without a link, and with a bridge for every bridge inlet without one. An end without
+a link takes nothing from a belt, so such a print made nothing at all. Now sim2 does as the law (test `slow_supply_gets_in`).
+It changes a print only where an inlet without a link asks for 11 a second or less:
+
+- 4x2, 2x6, 6x3: no such inlet. Never changed.
+- 6x4, 7x4, 7x5, 8x5, 8x4, both 7x6: the sand inlet. Changed up to 5.5 silicon a second.
+- 9x5, 10x5, 10x6: both inlets. Changed up to 11 silicon a second.
+
+So all results at full rate stand, the exact ones too, and those of the fixtures that bring their own outside blocks. Of the
+searches below full rate 20 were wrong, and all 20 said FAILS: 6x4 at 3 and 4.8, 7x4 at 3.75, 8x4 at 3.975, 7x5 at 4.5, 8x5 at 5.25,
+9x5 at 6 and 9.6, 10x5 at 6.75 and 10.8, each in both timings. None had passed. `explore/check/results/search-low.txt` has them again.
+
 ## Files
 
 - `run.sh`: makes `exact.txt` and `search.txt`.
