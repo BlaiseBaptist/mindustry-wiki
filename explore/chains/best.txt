@@ -1,0 +1,122 @@
+design silicon-1-3x3-7-39-c181
+inverted-sorter 0 0 0 silicon
+pulverizer 2 0 0 -
+silicon-smelter 0 1 0 -
+sorter 2 1 0 silicon
+pulverizer 2 2 0 -
+power-node 1 0 0 1:0,-1:1,1:2
+in scrap 2 1 2 3
+in coal 0 0 1 1.5
+out silicon 0 0 2 1.5
+grid 1 0
+design metaglass-1-4x2-1-11-c190
+inverted-sorter 0 0 0 lead
+kiln 1 0 0 -
+armored-conveyor 3 0 2 -
+pulverizer 0 1 0 -
+power-node 3 1 0 -2:-1,-3:0
+in scrap 0 0 1 1.5
+in lead 3 0 1 1.5
+out metaglass 0 0 2 1.5
+grid 3 1
+design metaglass-1-4x2-7-1025-c187
+kiln 1 0 0 -
+pulverizer 3 0 0 -
+conveyor 0 1 2 -
+junction 3 1 0 -
+power-node 0 0 0 1:0,3:0
+in scrap 3 1 3 1.5
+in lead 3 1 2 1.5
+out metaglass 0 1 2 1.5
+grid 0 0
+design metaglass-1-3x3-7-39-c246
+inverted-sorter 0 0 0 metaglass
+pulverizer 2 0 0 -
+kiln 0 1 0 -
+sorter 2 1 0 metaglass
+pulverizer 2 2 0 -
+power-node 1 0 0 1:0,-1:1,1:2
+in scrap 2 1 2 2
+in lead 0 0 1 2
+out metaglass 0 0 2 2
+grid 1 0
+design pyratite-1-4x2-1-19-c146
+sorter 0 0 0 pyratite
+pyratite-mixer 1 0 0 -
+sorter 3 0 0 lead
+pulverizer 0 1 0 -
+power-node 3 1 0 -2:-1,-3:0
+in scrap 0 0 0 1.5
+in coal 0 0 1 0.75
+in lead 3 0 2 1.5
+out pyratite 3 0 3 0.75
+grid 3 1
+design pyratite-1-4x2-7-111-c145
+pulverizer 0 0 0 -
+pyratite-mixer 1 0 0 -
+junction 0 1 0 -
+sorter 3 1 0 lead
+power-node 3 0 0 -3:0,-2:0
+in scrap 0 1 3 1.5
+in coal 0 1 0 0.75
+in lead 3 1 2 1.5
+out pyratite 3 1 1 0.75
+grid 3 0
+design silicon-2-6x3-8-1041-c358
+pulverizer 1 0 0 -
+overflow-gate 2 0 0 -
+underflow-gate 3 0 0 -
+pulverizer 4 0 0 -
+silicon-smelter 0 1 0 -
+pulverizer 2 1 0 -
+pulverizer 3 1 0 -
+silicon-smelter 4 1 0 -
+sorter 2 2 0 coal
+inverted-sorter 3 2 0 coal
+power-node 0 0 0 1:0,4:0,0:1,2:1,3:1,4:1
+in scrap 3 0 1 6
+in coal 3 2 3 3
+out silicon 2 2 1 3
+grid 0 0
+design metaglass-2-5x3-1-9-c372
+kiln 0 0 0 -
+sorter 2 0 0 lead
+overflow-gate 3 0 0 -
+kiln 3 1 0 -
+pulverizer 0 2 0 -
+sorter 1 2 0 sand
+pulverizer 2 2 0 -
+power-node 2 1 0 -2:-1,1:0,-2:1,0:1
+in scrap 1 2 3 3
+in lead 3 0 1 3
+out metaglass 2 0 3 3
+grid 2 1
+design metaglass-2-4x4-1-28-c432
+pulverizer 1 0 0 -
+overflow-gate 2 0 0 -
+pulverizer 3 0 0 -
+kiln 0 1 0 -
+pulverizer 2 1 0 -
+armored-conveyor 3 1 1 -
+kiln 2 2 0 -
+sorter 0 3 0 lead
+underflow-gate 1 3 0 -
+power-node 0 0 0 1:0,3:0,0:1,2:1,2:2
+in scrap 2 0 1 4
+in lead 0 3 0 4
+out metaglass 0 3 1 4
+grid 0 0
+design pyratite-2-5x3-8-1002-c282
+pyratite-mixer 0 0 0 -
+pulverizer 2 0 0 -
+sorter 3 0 0 lead
+pulverizer 4 0 0 -
+pyratite-mixer 2 1 0 -
+overflow-gate 0 2 0 -
+inverted-sorter 1 2 0 pyratite
+power-node 4 1 0 -4:-1,-2:-1,0:-1,-2:0
+in scrap 3 0 1 3
+in coal 0 2 0 1.5
+in lead 0 2 3 3
+out pyratite 1 2 1 1.5
+grid 4 1
