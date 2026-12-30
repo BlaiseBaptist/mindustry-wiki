@@ -34,9 +34,10 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
   credit stays, or it is cut and every smelter is full.
 - AutoSell (sell_rolls): the whole update of an outlet that holds silicon: all
   that reaches its end is sold, and it is never stuck.
+- AutoDoze (head_dozes, drain_dozes, idle_dozes): the update of an empty belt.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
-- AutoDoze (head_dozes, drain_dozes, idle_dozes): the update of an empty belt.
+- AutoStow (stow_door): silicon that leaves a smelter lands on its outlet.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
