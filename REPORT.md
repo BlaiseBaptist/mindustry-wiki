@@ -19,9 +19,14 @@ Proved (verdict ALL PROOFS CHECK seen on the committed text):
 Computed or tested, not proved:
 - Prints for 1 to 5 kilns in tests/fixtures/banks/metaglass/ (8, 12, 18, 24, 28 tiles), tested by
   explore/metaglass/test.sh: uneven supply, neighbour orders, both timings, and the real game.
+- Dropped: the 3x4 for two kilns (cost 256). It stops for good when the lead comes 4 items early and then pauses
+  about a second: a kiln puts metaglass on the empty lead belt, and nothing takes it off (found by bend2-overdrive).
+  Seen in both simulators and the real game. No law-allowed pattern did it (3000 tried): AnySupply gives no pause for
+  a lump. The other five prints survive all lumps tried, in the game too (explore/metaglass/lumps.sh). bend2-overdrive's
+  tool also stops the 6x4, but only since its plain.py makes the armored conveyor a titanium one.
 - Searches found nothing smaller for 1 to 5. Six kilns: 16x2 and 8x4 gone through, none; 7x5 and 17x2 not finished after 20 minutes each, 6x6 and 9x4 running.
-- Costs 131 and 257 (2x6) are the least in their boxes. 256 (3x4), 380 and 537 are only the best found: the cost
-  searches for 4x3, 6x3 and 6x4 ran out of time. Raw output: explore/metaglass/results/.
+- Costs 131 and 257 (2x6) are the least in their boxes. 380 and 537 are only the best found: the cost
+  searches for 6x3 and 6x4 ran out of time. Raw output: explore/metaglass/results/.
 
 Next steps:
 1. Number of kilns: metaglass delivered is at most what the kilns craft, so a share above 2/s needs two kilns, and then
