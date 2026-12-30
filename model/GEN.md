@@ -61,9 +61,16 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 `node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
 
+## Silicon
+
+`GenSame.to_general` and `GenSame.from_general`: a design of `Blocks` meets
+`GenLaw.works` with the recipe of silicon if and only if it meets `Rule.works`.
+`GenSame.request` and `GenSameBlocks.e_Design` rewrite a request and a design.
+`GenSameBlocks.same_init` and `same_step` say the two machines agree tick for
+tick. Designs with a large power node are not covered: `Blocks` can't say them.
+
 ## Still to come
 
-- A proof that for silicon this law is `Rule.works`.
 - The generator: the best answer for any request (`RuleGenerate` for any recipe).
 - Prints with several inlets for one item, in `GenCopies`.
 - Liquids; more than one kind of maker in a print.
