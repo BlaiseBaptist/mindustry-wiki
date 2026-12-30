@@ -19,6 +19,7 @@ import ./LeakQuiet.bend as U
 import ./LeakGroup.bend as G
 import ./LeakPick.bend as K
 import ./LeakTurn.bend as N
+import ./LeakSpot.bend as F
 import ./LeakStill.bend as R
 import ./LeakTurns.bend as Z
 
@@ -28,11 +29,14 @@ def Yes(b: Bool) -> Data:
 def No(b: Bool) -> Data:
   {b == False{} : Bool}
 
+def not_across(+m: Nat, +e: {m == 28n : Nat}, +f: No(U32.is_le(M.one(), N.spot(1n+m)))) -> Empty:
+  A.true_false(Equal.trans(Bool, True{}, U32.is_le(M.one(), N.spot(1n+m)), False{}, Equal.sym(Bool, U32.is_le(M.one(), N.spot(1n+m)), True{},
+    Equal.trans(Bool, U32.is_le(M.one(), N.spot(1n+m)), U32.is_le(M.one(), N.spot(29n)), True{}, Equal.cong(Nat, Bool, x => U32.is_le(M.one(), N.spot(1n+x)), m, 28n, e), F.across())), f))
+
 def one_go(q: Bool, +m: Nat, +e: {Nat.is_eq(m, 28n) == q : Bool}, +h: T.Le(m, 28n), +f: No(U32.is_le(M.one(), N.spot(1n+m)))) -> T.Le(1n+m, 28n):
   match q:
     case True{}:
-      Empty.absurd(T.Le(1n+m, 28n), A.true_false((%M.nat_sound(m, 28n, e) : No(U32.is_le(M.one(), N.spot(1n+_)))
-        f)))
+      Empty.absurd(T.Le(1n+m, 28n), not_across(m, M.nat_sound(m, 28n, e), f))
     case False{}:
       %A.lt_succ_le(m, 28n) : {_ == True{} : Bool}
       W.below(m, 28n, (%Equal.sym(Bool, Nat.is_lt(m, 29n), Nat.is_le(1n+m, 29n), A.lt_succ_le(m, 29n)) : {_ == True{} : Bool}
