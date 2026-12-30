@@ -30,10 +30,6 @@ exactly 6 a second with 6 coal and 12 sand, and below it with uneven supply.
 - FourBooks, FourPour, FourTick (law `day`): one tick with any arrivals, and its books.
 - FourRide, FourSmelters: all ticks, then the law.
 
-Idea: if a smelter cannot work, the coal (or sand) in the print is low, and then the
-supply is behind; if the print is full, every smelter has enough. The counts of
-Behind.bend turn that into one constant for all patterns.
-
 # Copied unchanged
 
 - Moves, Order, Luck, Craft, Oven, Arrive, Enter, Drift, Stock: claude/bend2-three 189ca39.
