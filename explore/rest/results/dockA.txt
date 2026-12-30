@@ -1,0 +1,7 @@
+cells [(2, 0), (2, 1), (7, 0), (7, 1), (10, 0), (10, 1)]
+A: 4637641 nodes, 13120 left, 0 without a leaking walk
+LAW IN  6368  [Sort(0), End(true), Inert, Unl(7), Hub, Link(true, 1)] [(0, 3, 4), (1, 1, 4), (3, 1, 4), (4, 0, 1), (4, 3, 2)]
+LAW IN oven  5472  [Sort(0), End(true), Inert, Unl(7), Hub, Link(true, 1)] [(0, 3, 4), (3, 1, 4), (4, 0, 1), (4, 3, 2)]
+LAW LATE bridge  160  [Sort(0), End(true), Inert, Unl(7), End(false), Link(true, 1)] [(0, 3, 4), (1, 1, 4), (3, 1, 4), (4, 0, 1), (4, 3, 2)]
+LAW LATE oven  256  [Sort(0), End(true), Inert, Unl(7), Belt(2), Link(true, 1)] [(0, 3, 4), (3, 1, 4), (4, 0, 1), (4, 3, 2), (5, 0, 1), (5, 1, 2)]
+LAW LATE oven bridge  864  [Sort(0), End(true), Inert, Unl(7), End(false), Link(true, 1)] [(0, 3, 4), (3, 1, 4), (4, 0, 1), (4, 3, 2)]

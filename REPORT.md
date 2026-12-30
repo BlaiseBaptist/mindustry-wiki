@@ -1,3 +1,15 @@
+NOT FINISHED (session rest, branch claude/bend2-rest). Flow.Last is still open. The report of the task before follows below the line.
+
+- Proved, verdicts seen: `Tap.no_tap`, `Tap.no_tapped` (model/Tap*.bend, tests/model/tap.bend): no print that works and needs all its smelters has an
+  unset unloader on an outlet beside a smelter. Exact statement and conditions: explore/rest/SEAM.md. No open argument.
+- Computed only: with a node in reach of every smelter, and plastanium conveyors that take only when they load, the tap law leaves nothing of drawing A,
+  1,384 cases of B and 432 of C, all of one shape. 472 of them have an underflow gate and no law yet. Programs and results: explore/rest/README.md.
+- I was running `refuted` on these leftovers to see whether one of them works (none so far, run not complete).
+- Next: 1. the law that each powered smelter has a node in reach; 2. that a plastanium conveyor which loads is faced by no earlier one; 3. from a
+  listed print that works to a view of LastCheck and back; 4. the underflow gate.
+
+---
+
 FINISHED: the size limits for three and five smelters are proved with no open argument, for `Rule.works` and `Law.works`. Four smelters still need `Flow.Last` (session last).
 
 # Size limits for three, four and five smelters (branch claude/bend2-cross)

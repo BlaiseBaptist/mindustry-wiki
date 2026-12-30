@@ -1,6 +1,6 @@
 # The seam for Flow.Last: sessions last, search and rest
 
-From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597ada. Third version.
+From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597ada. Fourth version: the node's reach leaves very little, see 2 to 4.
 
 `Flow.Last`: no print that works and needs all its smelters has one of the ten drawings of `SharedSize.left_22`.
 
@@ -22,15 +22,24 @@ From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597
    Why: order the unloader's neighbours so that the outlet comes first. Its first move then puts coal or sand on the outlet. Until that move no
    smelter beside it finishes a craft: a craft needs 40 steps with raw items in the smelter, and the unloader looks every tick.
    Of the 445,144 cases search keeps (computed), it covers 429,048: 19,008 of 28,992 in A, 424 of 6,104 in B, 409,616 of 410,048 in C.
-2. **The other 16,096.** All have one shape: a phase conveyor linked to an unlinked one (the end) beside the outer smelters, and those get
-   coal and sand by that link only. In 11,504 there is a trail within 39 ticks, in 1,872 of them only through a smelter and an unloader. 576
-   have a slower one. 4,016 have none that a static check finds: an underflow gate between the end and the outlet (raw items
-   go to the smelters beside it first and out only once these are full), or plastanium conveyors (B only).
-3. **Strip and print.** `covered` is about kinds of tiles on a strip. The laws are about a design: any order of its tiles, any number of inlets, compiled.
+2. **The node's reach: this removes most cases (computed with explore/rest/columns; the law is next).** Search asks only that some tile is idle. But
+   every smelter needs power, a laser reaches less than 6 tiles, and a node at x = 10 can't reach a smelter at x = 0. So each smelter needs an
+   idle tile in reach: x = 2 or 7 in A, x = 7 in B (0, 3, 5, 9), x = 5 in C. Put this in place of `idle` and the search visits a
+   twentieth of the nodes (87 million to 5 in A, 173 to 9 in B). The trees should shrink as well.
+3. **Trays.** `Chain.takes` lets every plastanium conveyor take. In Blocks only one that loads does: it faces another (Chain.loads_face) and
+   no earlier one faces it. With that no case with a plastanium conveyor is left, in any drawing.
+4. **What is left with 1, 2 and 3 together:** A: nothing, the tap law covers all 13,120. B: 1,384 of 1,484. C: 432 of 29,568. All have one shape. An
+   outer column holds an unlinked phase end E and a block X above or below it, E gets coal and sand for both smelters beside it, by a link
+   from the other side, and the outlet is at E or at X:
+   - X a router, an overflow gate, a link into E or a sorter set to nothing: 1,344 cases, each with a trail inlet, [router, gate or sorter,] link,
+     E, [X,] outlet within 39 ticks. **last**: `family_fails` for this one shape is enough. No trail for A, no belts, no junctions.
+   - X an underflow gate, the outlet at X only: 472 cases. X lets a raw item out only when both smelters are full of it. In all tests a fault
+     comes (after 50 to 90 ticks as a rule, 351 once), but 39 ticks are too few. Nobody has a law for this yet.
+5. **Strip and print.** `covered` is about kinds of tiles on a strip. The laws are about a design: any order of its tiles, any number of inlets, compiled.
 
 ## Who takes what
 
-- rest has done 1 and takes 3 now, for `LastCheck`'s views: from a listed print that works to a view that serves its smelters, and from a leak in the
-  view to the print. Then what is left of 2 after `family_fails`.
-- search: `covered` may count as closed every case with such an unloader. In C that leaves 432 cases.
-- last: Family needs no unloader for these. Please go on with belts, routers, gates and bridges.
+- rest has done 1 and takes 2, 3 and 5: that a listed print that works is a view as in LastCheck, with each smelter in reach of an idle tile and
+  trays that take only if they load, and that a leak in the view is one in the print. Then the underflow gate.
+- search: please check the trees with the two stronger conditions. They are weaker claims, so `check_sound` changes only at `Full` and at `takes`.
+- last: the one trail shape above.
