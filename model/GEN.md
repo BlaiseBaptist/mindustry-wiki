@@ -10,6 +10,7 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
 | `GenLaw.bend` | The official law: `Request`, `legal`, `offers`, `keeps_any`, `works(q, d, n)`. It is `Rule.works` for any recipe. |
 | `GenUp.bend` | `AnyUp(recipe, print, top)`: the claim to prove about one print. |
 | `GenCopies.bend` | `copies_work`: from `AnyUp` to `works` for every request and enough copies. Proved, no open argument but the claim. |
+| `GenBest.bend` | What the best answer is (`Best`, `Least`), and `best_for`, `best_print`, `best_cost`: it follows from the claim and a size limit. |
 | `GenRecipes.bend` | The recipes themselves, with the numbers of `explore/facts/facts.json`. |
 
 `GenBlocks.bend` is written by `python3 explore/recipe/port.py plan/blocks.py > model/GenBlocks.bend` from `Blocks.bend` and the hand-written parts in `explore/recipe/parts/`. `GenRecipes.bend` is written by `python3 explore/recipe/recipes.py`. Change those, not the results.
@@ -48,6 +49,18 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
    `tests/model/gen-copies.bend` does this for a press and for a kiln, with the claim as an argument.
 
 Every session that proves a limit should prove it about `GenLaw.works`, and say so if it leaves out the large node.
+
+## How to prove that it is the best
+
+`GenBest.Best(q, d, n)`: d in n copies serves q, and nothing that serves q in any number of copies scores lower, or the same with fewer copies. `Least` also compares the total cost.
+
+1. `one`: what one maker makes a second, `Best.speed(maker)`. `makers_for(w, one)` is how many makers w needs, rounded up.
+2. `limit`: a function from a number of makers to tiles, least at 1. Prove `Size(recipe, one, limit)`: a copy whose share needs k makers covers at least `limit(k)` tiles. It is about every design that meets `GenLaw.works`, also those with idle makers or a large node.
+3. `best_for(limit, least, one, some, print, top, q, core, still, claim, size, n, want, fit, enough, K, need, low)` gives `Best` for every request that needs K makers. `low` is `{==}` if the print's area is the best that the limit allows.
+4. Where the limit is too low for some numbers of copies: `floor_rooms` takes a separate proof for just those (`Rooms`), and its result goes into `best_print`.
+5. `best_cost` turns this into `Least`, from the least cost of a print of that area (`Cheapest`).
+
+`tests/model/gen-best.bend` does this for one graphite press in 3x2, with the claim and the size limit as arguments.
 
 ## Why the two groups
 

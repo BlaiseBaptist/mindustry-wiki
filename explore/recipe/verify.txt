@@ -5,5 +5,7 @@ model/GenLaw.bend
 model/GenUp.bend
 model/GenSame.bend
 model/GenCopies.bend
+model/GenBest.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend
+tests/model/gen-best.bend
