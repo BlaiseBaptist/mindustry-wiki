@@ -10,7 +10,7 @@ use std::time::Instant;
 
 fn number(v: &str, d: u64) -> u64 { std::env::var(v).map_or(d, |x| x.parse().unwrap()) }
 
-pub struct Found { pub geos: Vec<geo::Geo>, pub parts: Vec<(Part, bool)>, pub starts: usize, pub nodes: u64, pub ticks: u64, pub fails: [u64; 4], pub complete: bool, pub seconds: f64, /** how much of the tree was seen, each division counted in equal parts */ pub share: f64, /** the cheapest print that passed */ pub best: Option<(u32, Part)>, /** passed, but its cheapest print has no node in range or fails when it runs by itself */ pub doubt: Vec<Part>, /** `best` is the print of an earlier row: nothing is cheaper */ pub known: bool }
+pub struct Found { pub geos: Vec<geo::Geo>, pub parts: Vec<(Part, bool)>, pub starts: usize, pub nodes: u64, pub ticks: u64, pub fails: [u64; 4], pub complete: bool, pub seconds: f64, /** how much of the tree was seen, each division counted in equal parts */ pub share: f64, /** the cheapest print that passed */ pub best: Option<(u32, Part)>, /** passed, but its cheapest print has no node in range or fails when it runs by itself */ pub doubt: Vec<Part>, /** `best` is the print of an earlier row: nothing is cheaper */ pub known: bool, /** ruled out as no node reaches everything */ pub far: u64 }
 
 /// Every print of m machines in the box that passes the runs of `a`.
 /// With `cheap` only the cheapest, and nothing that costs `below` or more.
@@ -29,7 +29,7 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
     let pool = Mutex::new(jobs);
     let (idle, cut) = (AtomicUsize::new(0), AtomicBool::new(false));
     let (nodes, ticks) = (AtomicU64::new(0), AtomicU64::new(0));
-    let found = Mutex::new((vec![], [0u64; 4], 0.0f64));
+    let found = Mutex::new((vec![], [0u64; 4], 0.0f64, 0u64));
     let bound = AtomicU32::new(below);
     let best = Mutex::new((None, vec![]));
     let quick = number("QUICK", 6);
@@ -37,7 +37,7 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
     std::thread::scope(|s| for _ in 0..threads { s.spawn(|| {
         let mut run = Runner::new(r, &geos, a, &bound);
         let mut stack: Vec<Part> = vec![];
-        let (mut fails, mut n, mut waits, mut mine, mut done_) = ([0; 4], 0u64, false, vec![], 0.0f64);
+        let (mut fails, mut n, mut waits, mut mine, mut done_, mut far) = ([0; 4], 0u64, false, vec![], 0.0f64, 0u64);
         loop {
             let Some(p) = stack.pop().or_else(|| pool.lock().unwrap().pop()) else {
                 if !waits { idle.fetch_add(1, Relaxed); waits = true; }
@@ -54,7 +54,10 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
                 if cheap && x.1 {
                     let g = &geos[x.0.geo as usize];
                     if a.part == 0 { bound.store(0, Relaxed); best.lock().unwrap().0 = Some((0, x.0)); continue; }
-                    let done = print::finish(r, g, &x.0).filter(|q| run.passes(q));
+                    let done = print::finish(r, g, &x.0);
+                    // the only tile that can be a node is too far from something: no print
+                    if done.is_none() && (0..g.cells.len()).filter(|&c| x.0.dom[c] & g.kinds[c].node != 0).count() < 2 { far += 1; done_ += share; continue; }
+                    let done = done.filter(|q| run.passes(q));
                     let Some(q) = done else { best.lock().unwrap().1.push(x.0); continue };
                     let c = print::cost(r, g, &q);
                     if c >= bound.load(Relaxed) { if run.least(&x.0) < bound.load(Relaxed) { best.lock().unwrap().1.push(x.0); } done_ += share; continue; }
@@ -82,14 +85,15 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
         let mut f = found.lock().unwrap();
         f.0.append(&mut mine);
         f.2 += done_;
+        f.3 += far;
         for i in 0..4 { f.1[i] += fails[i]; }
     }); });
-    let (parts, fails, share) = found.into_inner().unwrap();
+    let (parts, fails, share, far) = found.into_inner().unwrap();
     let (best, mut doubt) = best.into_inner().unwrap();
     let c = bound.into_inner();
     let mut parts = parts;
     if cheap { let b = AtomicU32::new(c); let run = Runner::new(r, &geos, a, &b); parts.retain(|p| run.least(&p.0) < c); doubt.retain(|p| run.least(p) < c); }
-    Found { best, doubt, known: false, geos, parts, starts, nodes: nodes.into_inner(), ticks: ticks.into_inner(), fails, complete: !cut.into_inner(), seconds: start.elapsed().as_secs_f64(), share }
+    Found { best, doubt, far, known: false, geos, parts, starts, nodes: nodes.into_inner(), ticks: ticks.into_inner(), fails, complete: !cut.into_inner(), seconds: start.elapsed().as_secs_f64(), share }
 }
 
 fn text(g: &geo::Geo, p: &Part) -> String {
@@ -98,13 +102,13 @@ fn text(g: &geo::Geo, p: &Part) -> String {
     format!("machines {:?} dists {:?} in {} out {} | {}", g.machines, g.dists, p.ports.iter().map(|&x| o(1 << x)).collect::<Vec<_>>().join(","), o(p.yes), t.join(" "))
 }
 
-const HEAD: &str = "recipe\tneeds\tbox\ttiles\tmachines\tload\trate\tplacements\tstarts\tparts\tleak\tslow\tbehind\topen\tcheapest\tresult\tseconds";
+const HEAD: &str = "recipe\tneeds\tbox\ttiles\tmachines\tload\trate\tplacements\tstarts\tparts\tleak\tslow\tbehind\tfar\topen\tcheapest\tresult\tseconds";
 
 fn row(r: &Recipe, k: u32, m: usize, w: i32, h: i32, a: &Ask, f: &Found) {
     let open = f.parts.iter().filter(|x| !x.1).count() + f.doubt.len();
     let load = if a.part == 0 { "any".to_string() } else { format!("{} {:.2}", if a.upto { "to" } else { "at" }, a.part as f64 / PARTS as f64) };
     let result = if !f.complete { format!("cut at {:.4}", f.share) } else if f.best.is_none() && f.parts.is_empty() && f.doubt.is_empty() { "none".to_string() } else if a.part == 0 { "some pass the flood".to_string() } else { "complete".to_string() };
-    println!("{}\t{k}\t{w}x{h}\t{}\t{m}\t{load}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{open}\t{}\t{result}\t{:.1}", r.name, w * h, a.rate(r), f.geos.len(), f.starts, f.nodes, f.fails[0], f.fails[1], f.fails[2], if a.part == 0 { "-".to_string() } else { f.best.as_ref().map_or("-".to_string(), |b| b.0.to_string()) }, f.seconds);
+    println!("{}\t{k}\t{w}x{h}\t{}\t{m}\t{load}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{open}\t{}\t{result}\t{:.1}", r.name, w * h, a.rate(r), f.geos.len(), f.starts, f.nodes, f.fails[0], f.fails[1], f.fails[2], f.far, if a.part == 0 { "-".to_string() } else { f.best.as_ref().map_or("-".to_string(), |b| b.0.to_string()) }, f.seconds);
     use std::io::Write;
     std::io::stdout().flush().unwrap();
 }
