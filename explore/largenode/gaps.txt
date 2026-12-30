@@ -1,0 +1,16 @@
+nodes  small: gap, tiles   large: gap, tiles   surge tower: gap, tiles
+    1          11      1           28      4               78      4
+    2          17      2           43      8              118      8
+    3          23      3           58     12              158     12
+    4          29      4           73     16                        
+    5          35      5           88     20                        
+    6          41      6          103     24                        
+    7          47      7          118     28                        
+    8          53      8          133     32                        
+    9          59      9          148     36                        
+   10          65     10          163     40                        
+   11          71     11          178     44                        
+   12          77     12          193     48                        
+   13          83     13          208     52                        
+large takes fewer tiles than small nodes at gaps never (1 to 199)
+surge tower takes fewer tiles than small nodes at gaps 30 up: [30, 31, 32]..
