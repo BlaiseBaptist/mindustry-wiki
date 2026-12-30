@@ -12,3 +12,5 @@ surge	2	8x3	24	2	at 1.75	1.4000	1	1680	34018584	378339	331764	37	0	0	532	cut at 
 #   cheapest 532: the print of an earlier row for all loads up to its own
 surge	2	8x3	24	2	to 1.50	1.2000	6	1680	40174370	395710	346759	26	0	0	530	cut at 0.4239	120.0
 #   cheapest 530: machines [(0, 0), (4, 0)] dists [] in (7, 0)E,(7, 0)S,(7, 2)N,(7, 1)E out (3, 0)S | (3, 0)=Belt(0, 3) (7, 0)=Sorter(1, true) (3, 1)=Node (7, 1)=Belt(0, 2) (3, 2)=Unloader(255) (7, 2)=Belt(0, 2)
+surge	2	8x3	24	2	at 1.50	1.2000	1	1680	45215782	443197	391102	28	0	0	530	cut at 0.4551	120.0
+#   cheapest 530: the print of an earlier row for all loads up to its own
