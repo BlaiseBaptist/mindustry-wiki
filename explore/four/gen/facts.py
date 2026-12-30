@@ -38,8 +38,9 @@ import ./Timing.bend as T
 # What stays the same in a tick. b: the beat of the outside conveyors, k: the
 # machine's tick, fire: smelters offer, o, g, v: Drift.bend's end, gap and step,
 # phi: ticks to the next offer, k0: the books at the start, b0: the steps an ore is
-# good for after the feeds, rr <= rf: its waiting items lose no credit.''')
-ENV=[('t','M.Timing'),('l','B.Luck'),('b','F.Beat'),('k','B.Tick'),('fire','Bool'),('o','U32'),('g','U32'),('v','Nat'),('phi','Nat'),('k0','Nat'),('cb','Nat'),('cr','Nat'),('cf','Nat'),('sb','Nat'),('sr','Nat'),('sf','Nat')]
+# good for after the feeds, rr <= rf: its waiting items lose no credit,
+# from: the smelters' progress at the start.''')
+ENV=[('t','M.Timing'),('l','B.Luck'),('b','F.Beat'),('k','B.Tick'),('fire','Bool'),('o','U32'),('g','U32'),('v','Nat'),('phi','Nat'),('k0','Nat'),('cb','Nat'),('cr','Nat'),('cf','Nat'),('sb','Nat'),('sr','Nat'),('sf','Nat'),('from','+List<U32>')]
 raw(record('Env',ENV))
 raw('''def plan(+e: Env) -> +List<B.Part>:
   F.parts(e_t(e), e_l(e))''')
@@ -63,7 +64,8 @@ FACTS=[(f'p{w}',f'PotOk(e_t(e), F.z_{w}(z))') for w in 'acde']+[('coal',ore('Coa
  ('stall',f'Su.Stall(seens(z), dids(z), {call("z")}, {sall("z")})'),('early',f'Su.Early(e_b(e), {call("z")})'),('west','West(e, z, todo)'),('east','East(e, z, todo)'),
  ('lw','Fb.Lane(e_o(e), e_v(e), F.z_h1(z))'),('le','Fb.Lane(e_o(e), e_v(e), F.z_h2(z))'),
  ('books','Su.Books(e_t(e), e_k0(e), dids(z), lefts(z), F.z_sold(z), Nat.add(F.p_made(F.z_a(z)), F.p_made(F.z_c(z))), Nat.add(F.p_made(F.z_d(z)), F.p_made(F.z_e(z))), Dr.many(F.s_due(F.z_h1(z))), Dr.many(F.s_due(F.z_h2(z))))'),
- ('ord',f'Fo.Ord(todo, F.z_done(z), {ordargs("z")})')]
+ ('ord',f'Fo.Ord(todo, F.z_done(z), {ordargs("z")})'),
+ ('from','{[F.p_from(F.z_a(z)), F.p_from(F.z_c(z)), F.p_from(F.z_d(z)), F.p_from(F.z_e(z))] == e_from(e) : +List<U32>}')]
 raw(conj('Facts','+e: Env, +z: F.Z, +todo: +List<Nat>','e, z, todo',FACTS,'f'))
 raw('''def napping(+z: F.Z) -> Nat:
   Nat.add(Fo.asleep(F.s_nap(F.z_h1(z))), Nat.add(Fo.asleep(F.s_nap(F.z_h2(z))), Nat.add(Fo.asleep(F.z_n3(z)), Fo.asleep(F.z_n4(z)))))
