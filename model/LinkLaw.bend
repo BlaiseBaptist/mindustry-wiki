@@ -29,21 +29,21 @@ def owes(room: Nat, num: Nat, den: Nat, gave: Nat, d: Nat) -> Nat:
     case 1n+r:
       Nat.sub(Nat.add(d, num), Nat.mul(den, gave))
 
-def Late(+num: Nat, +den: Nat, +l: Nat, +d: Nat, log: +List<Beat>) -> Data:
+def Late(+num: Nat, +den: Nat, +l: Nat, log: +List<Beat>, +d: Nat) -> Data:
   match log:
     case Nil{}:
       I.covers(d, l)
     case Con{Beat{room, gave}, rest}:
-      M.Both(I.covers(d, l), Late(num, den, l, owes(room, num, den, gave, d), rest))
+      M.Both(I.covers(d, l), Late(num, den, l, rest, owes(room, num, den, gave, d)))
 
 # ---- One print of each kind alone ----
 
 # What the upper print meets in a tick: its own surroundings and the room below.
-type Down<E> is Data:
+type Down<E: Data> is Data:
   Down{e: E, room: Nat}
 
 # What the lower print meets: what the link gives, and its own surroundings.
-type Up<F> is Data:
+type Up<F: Data> is Data:
   Up{gave: Nat, f: F}
 
 def upper(~Q: Data, ~E: Data, ~S: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S,
@@ -78,7 +78,7 @@ def lower_end(~P: Data, ~F: Data, ~T: Data, ~act: P -> F -> Nat -> T -> T, +p: P
 
 # ---- The two joined ----
 
-type Two<A, B> is Data:
+type Two<A: Data, B: Data> is Data:
   Two{a: A, b: B}
 
 def end(~Q: Data, ~E: Data, ~S: Data, ~P: Data, ~F: Data, ~T: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S,
@@ -149,17 +149,17 @@ def same_end(~Q: Data, ~E: Data, ~S: Data, ~P: Data, ~F: Data, ~T: Data, ~give: 
 # fit (Fed, which may speak of the whole run), the link is late by at most l.
 def Gives(~Q: Data, ~E: Data, ~S: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S, ~Fed: +List<Down<E>> -> Data,
   +q: Q, +s: S, +num: Nat, +den: Nat, +l: Nat) -> Type:
-  @+w:+List<Down<E>> -> Fed(w) -> Late(num, den, l, 0n, upper(~Q, ~E, ~S, ~give, ~next, q, w, s))
+  @+w:+List<Down<E>> -> Fed(w) -> Late(num, den, l, upper(~Q, ~E, ~S, ~give, ~next, q, w, s), 0n)
 
 # The lower print's promise: for every link late by at most l, if its other
 # surroundings are fit (Set), its aim holds. The aim speaks of the whole run.
 def Takes(~P: Data, ~F: Data, ~T: Data, ~room: P -> T -> Nat, ~act: P -> F -> Nat -> T -> T, ~Set: +List<Up<F>> -> Data, ~Aim: +List<Up<F>> -> Data,
   +p: P, +t: T, +num: Nat, +den: Nat, +l: Nat) -> Type:
-  @+w:+List<Up<F>> -> Set(w) -> Late(num, den, l, 0n, lower(~P, ~F, ~T, ~room, ~act, p, w, t)) -> Aim(w)
+  @+w:+List<Up<F>> -> Set(w) -> Late(num, den, l, lower(~P, ~F, ~T, ~room, ~act, p, w, t), 0n) -> Aim(w)
 
 def join(~Q: Data, ~E: Data, ~S: Data, ~P: Data, ~F: Data, ~T: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S,
   ~room: P -> T -> Nat, ~act: P -> F -> Nat -> T -> T, ~Fed: +List<Down<E>> -> Data, ~Set: +List<Up<F>> -> Data, ~Aim: +List<Up<F>> -> Data,
-  +q: Q, +p: P, +s: S, +t: T, +num: Nat, +den: Nat, +l: Nat, w: +List<Two<E, F>>,
+  +q: Q, +p: P, +s: S, +t: T, +num: Nat, +den: Nat, +l: Nat, +w: +List<Two<E, F>>,
   gives: Gives(~Q, ~E, ~S, ~give, ~next, ~Fed, q, s, num, den, l), takes: Takes(~P, ~F, ~T, ~room, ~act, ~Set, ~Aim, p, t, num, den, l),
   fed: Fed(downs(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)),
   set: Set(ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t))) ->
@@ -167,5 +167,5 @@ def join(~Q: Data, ~E: Data, ~S: Data, ~P: Data, ~F: Data, ~T: Data, ~give: Q ->
   +ds = downs(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)
   +us = ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)
   takes(us, set,
-    (%one_log(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t) : Late(num, den, l, 0n, _);
+    (%one_log(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t) : Late(num, den, l, _, 0n);
      gives(ds, fed)))
