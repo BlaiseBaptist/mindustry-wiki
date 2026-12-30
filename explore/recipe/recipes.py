@@ -24,6 +24,9 @@ RECIPES = [('silicon', 'silicon-smelter'), ('graphite', 'graphite-press'), ('met
            ('blast_compound', 'blast-mixer'), ('sand', 'pulverizer'), ('phase_fabric', 'phase-weaver'), ('surge_alloy', 'surge-smelter'),
            ('crucible_silicon', 'silicon-crucible')]
 
+# With a liquid from outside. The game's ids of the liquids are the order in content/Liquids.java (from line 18).
+WETS = [('graphite_with_water', 'multi-press'), ('plastanium', 'plastanium-compressor'), ('coal_from_oil', 'coal-centrifuge'), ('spores', 'cultivator')]
+LIQUIDS = ['water', 'slag', 'oil', 'cryofluid']
 CHAINS = [('silicon_from_scrap', ['silicon-smelter', 'pulverizer']), ('metaglass_from_scrap', ['kiln', 'pulverizer']),
           ('pyratite_from_scrap', ['pyratite-mixer', 'pulverizer']), ('phase_from_scrap', ['phase-weaver', 'pulverizer']),
           ('surge_from_coal', ['surge-smelter', 'silicon-smelter']), ('blast_from_coal', ['blast-mixer', 'pyratite-mixer'])]
@@ -33,11 +36,11 @@ def f32(x):
     return struct.unpack('f', struct.pack('f', x))[0]
 
 
-def maker(name):
+def maker(name, wet=False):
     place, b = MAKERS[name]
     ticks = int(b['craftTimeTicks'])
     assert ticks == b['craftTimeTicks'] and len(b['outputItems']) == 1
-    assert not b['inputLiquids'] and not b['outputLiquids'] and b['dumpTimeTicks'] == 5
+    assert bool(b['inputLiquids']) == wet and not b['outputLiquids'] and b['dumpTimeTicks'] == 5
     bits = 29
     while (f32(1 / ticks) * 2 ** bits) % 1:
         bits += 1
@@ -45,9 +48,9 @@ def maker(name):
     return place, b, ticks, int(f32(1 / ticks) * 2 ** bits), 2 ** bits
 
 
-def chain(fun, names):
+def chain(fun, names, wet=False):
     """The recipe whose goal the first maker makes; what the others make is made inside the print."""
-    ms = [maker(n) for n in names]
+    ms = [maker(n, wet) for n in names]
     made = {ITEMS[b['outputItems'][0]['item']]: k for k, (_, b, *_) in enumerate(ms)}
     needs = [{ITEMS[x['item']]: x['amount'] for x in b['inputItems']} for _, b, *_ in ms]
     ids = sorted(set(made) | {i for n in needs for i in n})
@@ -99,6 +102,23 @@ def write():
         out += chain(fun, names)
     (ROOT / 'model/GenRecipes.bend').write_text('\n\n'.join(out) + '\n')
 
+    write_wet()
+
+
+def write_wet():
+    out = [WET]
+    for fun, name in WETS:
+        out += chain(fun, [name], True)
+        place, b, ticks, *_ = maker(name, True)
+        drinks = []
+        for l in b['inputLiquids']:
+            per = Fraction(str(l['amountPerTick'])) * ticks / b['outputItems'][0]['amount']
+            drinks.append(f"W.Drink{{{LIQUIDS.index(l['liquid'])}n, Rate.Rate{{{per.numerator}n, {per.denominator - 1}n}}, [{place}n]}}")
+        out.append(f'''# Units for one item of the goal: {', '.join(l['liquid'] for l in b['inputLiquids'])}.
+def {fun}_drinks() -> +List<W.Drink>:
+  [{', '.join(drinks)}]''')
+    (ROOT / 'model/GenWetRecipes.bend').write_text('\n\n'.join(out) + '\n')
+
 
 HEAD = '''import Base
 import ./GenBlocks.bend as G
@@ -123,6 +143,17 @@ CHAINED = '''# ---- Several kinds of maker in a print ----
 # leaves. The toils are those of the makers with crafts that take longer than
 # craftTime. If those do all their work, so do the others: what goes in has to
 # come out as the goal, as only that may leave and a print holds only so much.'''
+
+WET = '''import Base
+import ./GenBlocks.bend as G
+import ./GenLiquids.bend as W
+import ./Rate.bend as Rate
+
+# The recipes whose maker drinks a liquid from outside, in the form of
+# GenRecipes.bend, and what they drink (GenLiquids.Order). Written by
+# explore/recipe/recipes.py from explore/facts/facts.json (Mindustry v160.9).
+#
+# The cultivator is the one on ground without spores (attribute 0).'''
 
 if __name__ == '__main__':
     write()
