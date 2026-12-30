@@ -70,7 +70,7 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 ## Requests that nothing serves
 
-`GenGenerate.bend`: a request for more than its budgets allow (`nothing_unfit`) or for nothing (`nothing_idle`, for recipes with an input) is served by no design. `verdict` puts that together with a session's `best_print`: every request is served by nothing, or it has its best print. It takes the best print of the fitting requests as an argument. 
+`GenGenerate.bend`: a request for more than its budgets allow (`nothing_unfit`) or for nothing (`nothing_idle`, for recipes with an input) is served by no design. `verdict` puts that together with a session's `best_print`: every request is served by nothing, or it has its best print. It takes the best print of the fitting requests as an argument. `served_or_never` needs less: with one print that keeps up at some rate (`AnyUp`), every request is served by enough copies of it, or by nothing at all. 
 
 `GenEvery.best_of_all` finds the best print from any one that works. Arguments: `Solid` of the recipe (`{==}`), the working print `d` in `n` copies, and `rows`: for each number of copies 1, 2, .. up to `bound(d, n)` (the score of that answer, rounded down) either the smallest print that works in so many copies, or that none does (`Row`). For silicon RuleHome gets those from a search; for other recipes a session has to prove them. So it asks for areas only, one number of copies at a time, and compares the scores itself. `GenBest.best_print` asks for less where one limit in the number of makers is known.
 

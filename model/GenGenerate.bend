@@ -214,3 +214,79 @@ law verdict:
 
 def verdict(q, fed, solve):
   want_if(R.num(L.wanted_of(q)), q, {==}, fed, solve)
+
+# ---- Enough copies always exist ----
+
+# A print for w, at top a copy: Best.makers_for rounds up.
+def many_go(+a: Nat, +p: Nat, +f: Nat, +g: Nat, +n: Nat, +k: Nat, +same: {1n+k == Nat.mul(f, 1n+p) : Nat}, h: M.Yes(Nat.is_le(Nat.mul(a, 1n+g), Nat.mul(n, 1n+k)))) ->
+    M.Yes(Nat.is_le(Nat.mul(a, 1n+g), Nat.mul(Nat.mul(n, f), 1n+p))):
+  %Equal.sym(Nat, Nat.mul(Nat.mul(n, f), 1n+p), Nat.mul(n, Nat.mul(f, 1n+p)), A.mul_assoc(n, f, 1n+p)) : M.Yes(Nat.is_le(Nat.mul(a, 1n+g), _))
+  %same : M.Yes(Nat.is_le(Nat.mul(a, 1n+g), Nat.mul(n, _)))
+  h
+
+def pred_back(+x: Nat, pos: M.Yes(Nat.is_lt(0n, x))) -> {1n+A.pred(x) == x : Nat}:
+  match x:
+    case 0n:
+      Empty.absurd({1n+A.pred(0n) == 0n : Nat}, A.false_true(pos))
+    case 1n+k:
+      {==}
+
+def many(+w: R.Rate, +top: R.Rate, +some: Up.positive(top)) -> R.Le(w, R.scale(Best.makers_for(w, top), top)):
+  match w top:
+    case R.Rate{+a, +p} R.Rate{+f, +g}:
+      +k = {A.pred(Nat.mul(f, 1n+p)) : Nat}
+      many_go(a, p, f, g, F.ceil(Nat.mul(a, 1n+g), k), k, pred_back(Nat.mul(f, 1n+p), A.mul_pos(f, 1n+p, some, {==})), F.ceil_enough(Nat.mul(a, 1n+g), k))
+
+def Served(+q: L.Request) -> Type:
+  &d:G.Design -> &n:Nat -> M.Yes(Nat.is_lt(0n, n)) & L.works(q, d, n)
+
+# One print that keeps up at some rate serves every request that wants something
+# and has the items for it.
+law always_served:
+  for +p: Up.Print
+  for +top: R.Rate
+  for +q: L.Request
+  for +core: C.Core(L.recipe_of(q), p, top)
+  for still: C.Placed(L.recipe_of(q), p)
+  for claim: Up.AnyUp(L.recipe_of(q), p, top)
+  for +some: Up.positive(top)
+  for +want: Up.positive(L.wanted_of(q))
+  for +fit: C.Fits(q)
+  Served(q)
+
+def always_served(p, top, q, core, still, claim, some, want, fit):
+  +n = {Best.makers_for(L.wanted_of(q), top) : Nat}
+  +enough = {many(L.wanted_of(q), top, some) : C.Shared(q, n, top)}
+  (C.design_of(p, q, n), (n, (Best.copies_pos(n, L.wanted_of(q), top, want, enough),
+    C.copies_work(p, top, q, core, still, claim, n, want, fit, enough))))
+
+def served_fits(b: Bool, +q: L.Request, +e: {C.fits(G.kinds_of(L.recipe_of(q)), 0n, q) == b : Bool}, serve: C.Fits(q) -> Served(q)) -> Never(q) | Served(q):
+  match b:
+    case True{}:
+      Inr{serve(e)}
+    case False{}:
+      Inl{nothing_unfit(q, h => A.true_false((%e : {True{} == _ : Bool}; Equal.sym(Bool, C.fits(G.kinds_of(L.recipe_of(q)), 0n, q), True{}, h))))}
+
+def served_wants(a: Nat, +q: L.Request, +e: {R.num(L.wanted_of(q)) == a : Nat}, +fed: Fed(L.recipe_of(q)), serve: @+want:Up.positive(L.wanted_of(q)) -> @+fit:C.Fits(q) -> Served(q)) ->
+    Never(q) | Served(q):
+  match a:
+    case 0n:
+      Inl{nothing_idle(q, fed, (%Equal.sym(Nat, R.num(L.wanted_of(q)), 0n, e) : M.Yes(Nat.is_eq(_, 0n)); {==}))}
+    case 1n+k:
+      served_fits(C.fits(G.kinds_of(L.recipe_of(q)), 0n, q), q, {==},
+        fit => serve((%Equal.sym(Nat, R.num(L.wanted_of(q)), 1n+k, e) : M.Yes(Nat.is_lt(0n, _)); {==}), fit))
+
+# So with one such print every request of the recipe is served, or can't be.
+law served_or_never:
+  for +p: Up.Print
+  for +top: R.Rate
+  for +q: L.Request
+  for +fed: Fed(L.recipe_of(q))
+  for +core: C.Core(L.recipe_of(q), p, top)
+  for still: C.Placed(L.recipe_of(q), p)
+  for claim: Up.AnyUp(L.recipe_of(q), p, top)
+  for +some: Up.positive(top)
+  Never(q) | Served(q)
+
+def served_or_never(p, top, q, fed, core, still, claim, some):
+  served_wants(R.num(L.wanted_of(q)), q, {==}, fed, want => fit => always_served(p, top, q, core, still, claim, some, want, fit))
