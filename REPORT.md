@@ -3,8 +3,7 @@ NOT FINISHED: `covered` is proved on the strip (the six free tiles as kinds), no
 Task: every listed design of four needed smelters in 11 x 2 is starved, leaky or in the family that session last refutes.
 
 ## Proved (each file printed ALL PROOFS CHECK under --verdict)
-- (rechecking now: a stack handed to a gate, a sorter or a junction may leave it in any direction; the verdicts seen are from before)
-  `LastTreesAAll/BAll/CAll.closed(vs, fit, node, w1, w2, w3) : C.Leaky(T.foot(), vs)`: for each of the three strips, six tiles of
+- `LastTreesAAll/BAll/CAll.closed(vs, fit, node, w1, w2, w3) : C.Leaky(T.foot(), vs)`: for each of the three strips, six tiles of
   listed kinds that serve their smelters, with one idle tile (the node), leak coal or sand to an outlet. Any links in line.
   Open arguments: none on the strip. They speak of kinds and views, not of designs.
 - `LastSmall.from_four(leak: NoLeak, last: Small()) : From(91n, 24n)`: the size limit of four needs the last case only for areas up to 23.
@@ -24,7 +23,7 @@ no counterexample has been computed. `LastSmall.Small` adds area <= 23. See expl
 The outputs are in explore/columns/results.
 
 ## Next steps
-1. Verdicts of LastCheck and the three All files again.
+1. Verdicts of LastCarry, LastStand, LastStep.
 2. LastStep.bend: a step of a chain in the design is a walk on the strip (touching, link, stack, the bridge outside an inlet).
 3. The view of a listed design fits `full`; one tile is idle (node); each smelter is served (Flow.all_makers, Chain.chained).
 4. A leak on the strip is a leak in the design.
