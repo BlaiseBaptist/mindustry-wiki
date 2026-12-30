@@ -1,5 +1,6 @@
 model/GenBlocks.bend
 model/GenRecipes.bend
+model/GenSameBlocks.bend
 model/GenLaw.bend
 model/GenUp.bend
 model/GenCopies.bend
