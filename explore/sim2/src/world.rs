@@ -2100,10 +2100,10 @@ impl World {
     pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
         let all = self.recipes();
         if !self.shops.is_empty() {
-            return Err("only `run`, `forever` and `adversary` know unit factories".into());
+            return Err("`split` leaves unit factories out: use `run`, `forever`, `adversary` or `drift`".into());
         }
         if !self.paces.is_empty() {
-            return Err("only `run`, `adversary` and `drift` know projectors".into());
+            return Err("`split` leaves projectors out: use `run`, `adversary` or `drift`".into());
         }
         if all.iter().any(|r| !r.draws.is_empty()) {
             return Err("what a separator makes is random: only `run`, `adversary` and `drift` know it".into());

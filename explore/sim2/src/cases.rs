@@ -237,9 +237,9 @@ pub fn stocked(site: &Site, mut w: World, seed: u64) -> World {
             w.fill(b, l, cap * (1 + d.below(64)) as f32 / 64.0);
         }
         for i in list {
-            if d.chance(60) {
+            if d.chance(if p.block.plant().is_some() { 97 } else { 60 }) {
                 let most = p.block.plant().map_or(p.block.capacity(), |k| k.room(i) as u32) as i32;
-                w.put(b, i, if d.chance(if p.block.plant().is_some() { 60 } else { 20 }) { most } else { d.below(most + 1) } as u32);
+                w.put(b, i, if d.chance(if p.block.plant().is_some() { 85 } else { 20 }) { most } else { d.below(most + 1) } as u32);
             }
         }
     }

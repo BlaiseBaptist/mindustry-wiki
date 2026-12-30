@@ -161,7 +161,7 @@ fn main() {
             }
         }
         "fuzz" => {
-            let mut crafts = 0;
+            let (mut crafts, mut units) = (0, 0);
             for n in seed..seed + count {
                 let site = cases::random_of(n, wide, &of);
                 if mix {
@@ -179,7 +179,8 @@ fn main() {
                     let mut w = cases::stocked(&site, World::new(&site, &o).unwrap(), n);
                     // Up to where blocks burn, if they do.
                     good = (0..ticks.unwrap_or(1500)).take_while(|_| { w.tick(); !w.burning() && w.spilled()[1] == 0.0 }).count() as u64;
-                    crafts += w.crafts().iter().sum::<u64>() + w.units().iter().sum::<u64>();
+                    crafts += w.crafts().iter().sum::<u64>();
+                    units += w.units().iter().sum::<u64>();
                 }
                 let name = format!("fuzz-{n}{}", if wide { "-wide" } else { "" });
                 let ticks = good;
@@ -193,7 +194,7 @@ fn main() {
                 }
             }
             if stocked {
-                eprintln!("CRAFTS {crafts}");
+                eprintln!("CRAFTS {crafts}\nUNITS {units}");
             }
         }
         "show" => print!("{}", cases::show(&std::fs::read_to_string(&files[0]).unwrap(), &files[1], number(&files[2]))),

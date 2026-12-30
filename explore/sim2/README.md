@@ -53,6 +53,12 @@ heat stops just below 1, so a charge takes 61 ticks, and the boost it gives last
 These prints run with the game's own timing only: `forever` and `split` refuse them. `adversary` counts the ticks in which a crafter stands
 still, or is without its boost for two ticks or more. `--luck N` gives projectors a random charge at the start, as in the game.
 
+**Unit factories and reconstructors** (`src/units.rs`): `"unit": "dagger"` on the factory's tile says what it makes. A reconstructor takes what the
+machine in front of it, in the direction that one points to, hands over. A print with any of them is there for units, so it needs `"want"`: units a second, and that is
+the rate `run` gives. `run`, `forever`, `adversary` and `drift` count the ticks in which a factory or reconstructor misses items, liquid or
+power (`World::starved`); `split` leaves them out. A ground factory with nothing in its way makes one in its time and 18 ticks (dagger: 918).
+Units that leave are gone at once, there's no unit cap, and a naval factory stands in water. A unit that walks can't leave onto a solid block.
+
 **Hostile supply**: `adversary`, `split` and `drift` take every crafter. `split` needs a print whose crafters all make the same item
 and use none of it, with one item on each line. For the crafters above that take a tick less now and then it answers for one that never
 does; `drift` follows the real one, tick for tick. Write rates with all their digits (1.3333333): fractions such as 4/3 are then exact.
@@ -61,7 +67,7 @@ does; `drift` follows the real one, tick for tick. Write rates with all their di
 
 ## What was compared
 
-Random crowded prints, 1500 ticks each, with items in the crafters at the start: small ones, wide ones, and wide ones with other
+Random crowded prints, 1500 ticks each (2500 with unit factories), with items in the crafters at the start: small ones, wide ones, and wide ones with other
 neighbor orders, unloader counters, clocks up to 2^26 and power first or last. All items, positions, timers, turns, progress bits and the
 update order after every tick.
 
@@ -91,6 +97,10 @@ update order after every tick.
 | smelter, press and weaver with overdrive domes | 1,200 | 1,800,000 | 2,848 | 0 |
 | multi-press, cryofluid mixer and spore press with projectors and domes | 1,196 | 1,780,573 | 2,784 | 0 |
 | separator, disassembler and compressor with domes | 1,198 | 539,443 | 676 | 0 |
+| ground and air factory, additive reconstructor | 548 | 1,370,000 | 237 units | 0 |
+| smelter, ground factory, additive and multiplicative reconstructor | 456 | 1,140,000 | 625, and 204 units | 0 |
+| kiln, naval factory, additive reconstructor | 538 | 1,345,000 | 1,106, and 121 units | 0 |
+| press, ground and air factory, additive reconstructor, projectors | 539 | 1,347,500 | 1,453, and 275 units | 0 |
 
 Those that use liquids have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
 them, and compare every amount of liquid bit by bit. They stop where slag gets out: its puddles set blocks on fire at random. The others

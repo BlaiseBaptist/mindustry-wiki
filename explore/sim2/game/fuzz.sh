@@ -21,5 +21,5 @@ for k in 0 1 2 3; do
 done
 wait
 grep -h "^DIFFER" "$dir"/*.out | head -5 || true
-awk -v of="$of" '/^CRAFTS/ { crafts += $2 } /^TOTAL/ { same += $2; bad += $8; ticks += $10; n++ } END { print of ": " same " cases match on every tick, " bad " differ, " ticks " ticks, " crafts " crafts" (n < 4 ? ", A PART FAILED" : "") }' "$dir"/*.out "$dir"/*.err
+awk -v of="$of" '/^CRAFTS/ { crafts += $2 } /^UNITS/ { units += $2 } /^TOTAL/ { same += $2; bad += $8; ticks += $10; n++ } END { print of ": " same " cases match on every tick, " bad " differ, " ticks " ticks, " crafts " crafts" (units ? ", " units " units" : "") (n < 4 ? ", A PART FAILED" : "") }' "$dir"/*.out "$dir"/*.err
 [ -n "$KEEP" ] && echo "$dir" || rm -r "$dir"
