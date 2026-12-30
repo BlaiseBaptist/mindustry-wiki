@@ -80,7 +80,7 @@ def work_still(+x: B.Live) -> {work(still(x)) == work(x) : Nat}:
     {work(still(x)) == T.between(M.Float{}, L.dial(still(x)), _) : Nat}
   {==}
 
-def silicon_still(x: B.Live) -> {B.silicon(still(x)) == B.silicon(x) : Nat}:
+def silicon_still(+x: B.Live) -> {B.silicon(still(x)) == B.silicon(x) : Nat}:
   match x:
     case B.Live{+m, +s}:
       Equal.cong(B.After, Nat, r => M.silicon_in(B.report_of(r)), B.tick(Q.still_plant(m), s), B.tick(m, s), Q.tick_quiet(m, s))
@@ -391,9 +391,9 @@ def holds_like(+q: Rate.Request, +n: Nat, +w: Nat, +h: Nat, +us: +List<B.Tile>, 
   +gs: +List<Game.Link>, +as: +List<Rate.Rate>, +l: B.Luck, +e: {H.skels(us) == H.skels(vs) : +List<B.Tile>}, +a: Alike(us, vs, ins, outs, gs),
   k: S.holds(L.Filed{}, q, n, H.mk(w, h, us, ins, outs, gs), as, l)) -> S.holds(L.Filed{}, q, n, H.mk(w, h, vs, ins, outs, gs), as, l):
   (x, y) = k
-  (sure_like(~B.silicon, ~(+z => silicon_still(z)), Rate.per_tick(T.wanted_of(q)), n, as, B.init(B.Job{H.mk(w, h, us, ins, outs, gs), M.Nominal{}, l}),
+  (sure_like(~B.silicon, ~silicon_still, Rate.per_tick(T.wanted_of(q)), n, as, B.init(B.Job{H.mk(w, h, us, ins, outs, gs), M.Nominal{}, l}),
      B.init(B.Job{H.mk(w, h, vs, ins, outs, gs), M.Nominal{}, l}), job_like(w, h, us, vs, ins, outs, gs, M.Nominal{}, l, e, a), x),
-   sure_like(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), ~(+z => work_still(z)), Rate.per_tick(T.labour(T.wanted_of(q))), n, as,
+   sure_like(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), ~work_still, Rate.per_tick(T.labour(T.wanted_of(q))), n, as,
      B.init(B.Job{H.mk(w, h, us, ins, outs, gs), M.Float{}, l}), B.init(B.Job{H.mk(w, h, vs, ins, outs, gs), M.Float{}, l}),
      job_like(w, h, us, vs, ins, outs, gs, M.Float{}, l, e, a), y))
 
