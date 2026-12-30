@@ -1,0 +1,22 @@
+3096a3097,3098
+>     if (book.__pk) { const now=performance.now(); (globalThis.PROF??=[]).push([now-book.__t, 'check', book.__pk]); }
+>     book.__pk = k; book.__t = performance.now();
+8963a8966
+>   (globalThis.PROF??=[]).push([1,'','(pass)']);
+9026c9029
+<   return { text: book_show(e), oos: gone };
+---
+>   const ts=performance.now(); const r={ text: book_show(e), oos: gone }; (globalThis.PROF??=[]).push([performance.now()-ts,'','(show)']); return r;
+9173a9177,9182
+>   const t0=performance.now(), in0=globalThis.INNER??0; 
+>   def_emit0(e,k,cols,n,tld);
+>   const dt=performance.now()-t0, own=dt-((globalThis.INNER??0)-in0); globalThis.INNER=in0+dt;
+>   (globalThis.PROF??=[]).push([own,'emit','EMIT '+n]);
+> }
+> function def_emit0(e, k, cols, n, tld) {
+10208a10218
+>   globalThis.EM=performance.now();
+11179a11190,11192
+>   { const end=performance.now(), L=[]; for (const [t,,k] of (globalThis.PROF??[])) L.push(Math.round(t*1000)+"\t"+k);
+>     L.push(Math.round((end-(globalThis.EM??end))*1000)+"\t(emit)"); L.push(Math.round(end*1000)+"\t(all)");
+>     fs4.writeFileSync(process.env.PROF_OUT, L.join("\n")+"\n"); }

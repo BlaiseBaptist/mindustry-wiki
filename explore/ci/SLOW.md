@@ -4,7 +4,7 @@
 
 Four causes, the first of them a surprise.
 
-The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. Their kernel verdicts are still running: until those are in, they are not proved.
+The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. RowPick, RuleCertain and RuleNamed passed `--verdict`; RuleBest and RuleCertain3 have not been seen to pass yet.
 
 ## 1. Arguments that are functions, at a large value
 
@@ -20,7 +20,15 @@ Slow: Edges, FloorSmall, Four*, SharedSize, Flow.
 
 These hold many small `{==}` proofs, each of which makes the kernel run the game or go through every way to fill a box. Edges has 53 of them, each 40 ticks of the game, 2 seconds in bend and 6 to 13 in the kernel. The work is real; no other wording of the proof saves it. But the pieces don't depend on each other.
 
-**Remedy:** the kernel in `kernel/`. It is bend's own with one change: the definitions are shared out over 4 threads. Lean proves (`Book.check_parts_ok`) that it passes a file exactly when bend's own kernel does. On 40 spoilt books both gave the same answer each time.
+**Remedy:** the kernel in `kernel/`. It is bend's own with one change: the definitions are shared out over 4 threads. Lean proves (`Book.check_parts_ok`) that it passes a file exactly when bend's own kernel does. On 40 spoilt books both passed or refused the same ones.
+
+| kernel only, seconds | bend's own | 4 threads |
+| --- | ---: | ---: |
+| FloorSmall | 123 | 51 |
+| tests/model/edges | 343 | 161 |
+| RuleNamed | 49 | 21 |
+
+(One run each, with small jobs beside them.)
 
     BENDTT=$(node explore/ci/kernel/make.mjs) npm run test:proofs
 

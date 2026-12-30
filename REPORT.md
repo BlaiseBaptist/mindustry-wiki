@@ -9,12 +9,12 @@ NOT FINISHED: the tools, lists and PROVED.md are there; the kernel checks of the
 - `explore/ci/SLOW.md`: why files are slow. `explore/ci/kernel`: bend's kernel over 4 threads, proved in Lean to pass exactly what bend's own passes. `explore/ci/faster`: trial copies, laws word for word the same.
 
 ## Not checked yet
-- `explore/ci/faster/*.bend`: only `--check-only` passed (RuleCertain3 with RuleBest not even that). Not proved.
+- `explore/ci/faster/RuleBest.bend` (only `--check-only` passed) and `RuleCertain3.bend` with it (not even that). Not proved.
 - RuleClosed, RuleLeak and RuleCertain5 of claude/bend2-core4: no verdict seen here.
 - No complete run over all files. The first joint run was killed partway.
 
 ## Verdicts seen with bend's own kernel (ALL PROOFS CHECK)
-model/Rate, model/Arith, model/Law.
+model/Rate, model/Arith, model/Law; explore/ci/faster/RowPick, RuleCertain, RuleNamed.
 
 ## What I was doing, and the next step
 A queue of checks was running (`explore/ci/scratch/measure.sh`, `after.sh`, `third.sh`), results in `explore/ci/scratch/*.txt`. Next: finish that queue; put the verdicts in CHECKED.md and PROVED.md; run `node explore/ci/gather.mjs build/all`, then `node tests/general-proofs.mjs --root build/all --joint` alone on the machine; write explore/ci/verify.txt; make the final call.
