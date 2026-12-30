@@ -47,3 +47,6 @@ verdictpar.RuleCertain3	st=0	wall=126.5	cpu=205.0	peakMB=5400
 closed.RuleLeak	st=0	wall=153.8	cpu=162.5	peakMB=2749
 closed.RuleCertain5	st=0	wall=243.9	cpu=264.9	peakMB=8156
 closed.RuleClosed	st=0	wall=317.4	cpu=341.2	peakMB=11258
+closedfast.RuleClosed	st=0	wall=283.4	cpu=306.5	peakMB=9368
+emit.all2.RuleClosed	st=0	wall=144.2	cpu=172.0	peakMB=10796
+emit.fast.RuleClosed	st=0	wall=120.6	cpu=141.7	peakMB=8122
