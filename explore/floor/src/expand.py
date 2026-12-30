@@ -22,4 +22,8 @@ def expand(src):
             if any(re.search(r'case .*@(cell|part)',b) for b in new): out+=expand(new)
             else: out+=new
     return out
-open(sys.argv[2],'w').write('\n'.join(expand(open(sys.argv[1]).read().split('\n'))))
+text=open(sys.argv[1]).read()
+# "#define NAME words": $NAME stands for the words
+defs=re.findall(r'^#define (\S+) (.*)\n',text,re.M); text=re.sub(r'^#define .*\n','',text,flags=re.M)
+for a,b in reversed(defs): text=re.sub(r'\$'+a+r'\b',lambda m:b,text)
+open(sys.argv[2],'w').write('\n'.join(expand(text.split('\n'))))
