@@ -248,14 +248,13 @@ impl World {
             to.place();
             self.shops[s].unit = NO_UNIT;
         } else if front == NO || !self.info[front].block.solid() {
-            // dumpPayload: a little forward. UnitPayload.dump: not while it looks at a solid block
-            let (small, ahead) = (trns(faces, 0.1), trns(faces, 1.0));
-            let moved = (put.0 + small.0, put.1 + small.1);
+            // UnitBuild.dumpPayload (without the step forward of other payload blocks) and UnitPayload.dump:
+            // not while it looks at a solid block
+            let ahead = trns(faces, 1.0);
             let tile = |x: f32| (x / 8.0 + 0.5).floor() as i32 - CORNER;
-            let (x, y) = (tile(moved.0 + ahead.0), tile(moved.1 + ahead.1));
+            let (x, y) = (tile(put.0 + ahead.0), tile(put.1 + ahead.1));
             let hit = |r: &(i32, i32, i32)| (r.0..r.0 + r.2).contains(&x) && (r.1..r.1 + r.2).contains(&y);
             if stops(unit) && self.rects.iter().position(hit).is_some_and(|b| self.info[b].block.solid()) {
-                self.shops[s].put = (moved.0 - small.0, moved.1 - small.1);
                 return;
             }
             let m = &mut self.shops[s];
