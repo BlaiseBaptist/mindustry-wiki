@@ -21,3 +21,6 @@ Next: `full` with each stock capped at 160, so that crafts in a blocked print do
 inv8.cpp: f3 counts only while the lowest of L, H, E is low: .5 (T1 - full) - (lowest - 20). The break of 12 in a blocked print is gone. Left:
 20 when 6 or 8 takes an item from the lowest of H and E. Next: f3 for L alone (no unloader touches it), and for H and E a credit of
 their own, tied to P's next gift (at least 5 a tick for each of E and the gate while the inlet is loaded).
+
+tune.cpp finds the constants by itself: it attacks, keeps the bad states, and looks for constants (within bounds) that satisfy them all.
+Without the bounds they ran away (M = 3000), as the LP of session five did.
