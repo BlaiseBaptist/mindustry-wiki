@@ -1,4 +1,4 @@
-NOT FINISHED. The kernel verdict on model/WiringFiles.bend, `npm test` and the full comparison are still running; until that verdict is in, the rows called proved rest on `--check-only`.
+FINISHED. The calculator hands out the proved silicon blueprints; the row for 3 to 4.5 a second is wired up but shown as "Tested".
 
 # What changed
 - Silicon alone on Serpulo, up to 4.5 a second, now gets one copy of a named print, byte for byte as the Bend writer makes it. Before and after:
@@ -32,10 +32,10 @@ Also in `explore/wiring/shots`: 3 a second and a phone. Port labels cover small 
 - Cost. No row claims the lowest cost. For 30/19 to 2 a second a 12-tile print for 126 items, against 127, passed all tests (claude/bend2-cost).
 
 # Tested
-- `npm test`: 204 of 204 before, (still running) after (7 new in `tests/prints.test.mjs`).
+- `npm test`: 204 of 204 before, 211 of 211 after (7 new in `tests/prints.test.mjs`).
 - `explore/wiring/baseline.mjs` against `explore/baseline/results.json`: 242 of 245 the same in size, copies and buildings; the other three are silicon with 1, 2 and 3 machines.
-- `explore/wiring/compare.mjs`: 3417 requests (every recipe, both size lists, silicon with every option). 3366 give the generator the same input, or the same full result; the other 51 are silicon alone up to 4.5. A comparison of full results on every 40th request is still running.
+- `explore/wiring/compare.mjs`: 3417 requests (every recipe, both size lists, silicon with every option). 3366 give the generator the same input, or the same full result; the other 51 are silicon alone up to 4.5. Every 40th request (86) was also compared in full, bytes included: 84 the same, 2 silicon.
 - In the real game (`dumper/Sim.java`, v160.9) at the top of each range, steady supply: the 4x2 made 1.5, the 2x6 3.0 and the 6x3 4.5 silicon a second. The last two had the belts outside that the law puts there. All three files load without overlaps.
 
 # Verdicts seen: ALL PROOFS CHECK
-WiringBytes. Still running: WiringFiles (which includes WiringSix) and tests/model/wiringfiles. `explore/wiring/verify.txt` lists the files. Two traps on the way, both "out of fuel" although `--check-only` passed: the kernel shares work only on terms with nothing in scope, so the bytes are laws without arguments (WiringBytes); and the print must stay a variable while the rate is split (WiringSix).
+WiringBytes, WiringFiles (which includes WiringSix) and tests/model/wiringfiles, on the final texts. Each of the last two takes 7 minutes and most of 15 GB: run them one at a time (two at once got one killed). `explore/wiring/verify.txt` lists the files. Two traps on the way, both "out of fuel" although `--check-only` passed: the kernel shares work only on terms with nothing in scope, so the bytes are laws without arguments (WiringBytes); and the print must stay a variable while the rate is split (WiringSix).
