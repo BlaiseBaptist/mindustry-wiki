@@ -48,6 +48,10 @@ def never(b: Bool, f: Yes(b) -> Empty) -> No(b):
 def yes_no(-b: Bool, x: Yes(b), y: No(b)) -> Empty:
   A.true_false((%x : {_ == False{} : Bool} y))
 
+def eq_yes(a: Nat, b: Nat, +e: {a == b : Nat}) -> Yes(Nat.is_eq(a, b)):
+  %e : Yes(Nat.is_eq(a, _))
+  A.is_eq_refl(a)
+
 def or_in(a: Bool, +b: Bool, y: Yes(b)) -> Yes(a || b):
   match a:
     case True{}:
@@ -516,9 +520,47 @@ def in_box(+j: Nat, ts: +List<G.Tile>, +x: Nat, +y: Nat, +h: Yes(has(j, ts, x, y
 
 # ---- The kiln ----
 
-# A kiln stands at kx, ky and covers 2x2 tiles.
-def Kiln(+ts: +List<G.Tile>, +kx: Nat, +ky: Nat) -> Type:
-  @+x:Nat -> @+y:Nat -> Yes(M.inside(x, kx, 2n) && M.inside(y, ky, 2n)) -> Yes(has(0n, ts, x, y))
+def foot(t: G.Tile, +kx: Nat, +ky: Nat) -> Bool:
+  match t:
+    case G.Tile{b, x, y, rot, item, to, links}:
+      Nat.is_eq(G.size(b), 2n) && (Nat.is_eq(x, kx) && Nat.is_eq(y, ky))
+
+# A maker of 2x2 tiles stands at kx, ky.
+def stands(ts: +List<G.Tile>, +kx: Nat, +ky: Nat) -> Bool:
+  match ts:
+    case Nil{}:
+      False{}
+    case Con{+t, r}:
+      (isa(0n, t) && foot(t, kx, ky)) || stands(r, kx, ky)
+
+def foot_there(t: G.Tile, +kx: Nat, +ky: Nat, +x: Nat, +y: Nat, +h: Yes(foot(t, kx, ky)), +i: Yes(M.inside(x, kx, 2n) && M.inside(y, ky, 2n))) -> Yes(G.covers(t, x, y)):
+  match t:
+    case G.Tile{+b, +a, +c, rot, item, to, links}:
+      +h2 = {right(Nat.is_eq(G.size(b), 2n), Nat.is_eq(a, kx) && Nat.is_eq(c, ky), h) : Yes(Nat.is_eq(a, kx) && Nat.is_eq(c, ky))}
+      %Equal.sym(Nat, G.size(b), 2n, A.eq_of_is_eq(G.size(b), 2n, left(Nat.is_eq(G.size(b), 2n), Nat.is_eq(a, kx) && Nat.is_eq(c, ky), h))) : Yes(M.inside(x, a, _) && M.inside(y, c, _))
+      %Equal.sym(Nat, a, kx, A.eq_of_is_eq(a, kx, left(Nat.is_eq(a, kx), Nat.is_eq(c, ky), h2))) : Yes(M.inside(x, _, 2n) && M.inside(y, c, 2n))
+      %Equal.sym(Nat, c, ky, A.eq_of_is_eq(c, ky, right(Nat.is_eq(a, kx), Nat.is_eq(c, ky), h2))) : Yes(M.inside(x, kx, 2n) && M.inside(y, _, 2n))
+      i
+
+def stand_go(a: Bool, +f: Bool, +s: Bool, +c: Bool, +h: Bool, e: Yes((a && f) || s), u: Yes(f) -> Yes(c), v: Yes(s) -> Yes(h)) -> Yes((a && c) || h):
+  match a f:
+    case True{} True{}:
+      %Equal.sym(Bool, c, True{}, u({==})) : Yes(_ || h)
+      {==}
+    case True{} False{}:
+      or_in(c, h, v(e))
+    case False{} True{}:
+      v(e)
+    case False{} False{}:
+      v(e)
+
+# It covers the 2x2 tiles from there on.
+def under(ts: +List<G.Tile>, +kx: Nat, +ky: Nat, +x: Nat, +y: Nat, +h: Yes(stands(ts, kx, ky)), +i: Yes(M.inside(x, kx, 2n) && M.inside(y, ky, 2n))) -> Yes(has(0n, ts, x, y)):
+  match ts:
+    case Nil{}:
+      h
+    case Con{+t, +r}:
+      stand_go(isa(0n, t), foot(t, kx, ky), stands(r, kx, ky), G.covers(t, x, y), has(0n, r, x, y), h, e => foot_there(t, kx, ky, x, y, e, i), e => under(r, kx, ky, x, y, e, i))
 
 def kiln_pick(a: Bool, +n: Nat, c: Bool, d: Bool, e: Bool, +h: Yes((a && (Nat.is_eq(n, 2n) && (c && (Bool.not(Bool.xor(d, True{})) && e)))) || False{})) -> Both({n == 2n : Nat}, Yes(d)):
   match a c d:
@@ -537,8 +579,8 @@ def kiln_size(k: G.Maker, h: Yes(L.one_of([Rs.kiln()], k))) -> Both({G.maker_siz
       kiln_pick(Nat.is_eq(a0, 4n), a1, Nat.is_eq(a2, 120n), a3, Nat.is_eq(a4, 30n) && (U32.is_eq(a5, 17895698) && (U32.is_eq(a6, 536870912) && (Nat.is_eq(a7, 10n) && (Nat.is_eq(a8, 3n) && (L.same_nats(a9, [1n, 0n, 1n]) && (Nat.is_eq(a10, 1n) && Nat.is_eq(a11, 1n))))))), h)
 
 # A kiln in the print, and that something needs power.
-def Fed(+ts: +List<G.Tile>) -> Type:
-  Sigma<&2, &1, Nat, x => Sigma<&2, &1, Nat, y => Yes(L.needs_power(ts)) & Kiln(ts, x, y)>>
+def Fed(+ts: +List<G.Tile>) -> Data:
+  Sigma<&2, &2, Nat, x => Sigma<&2, &2, Nat, y => Both(Yes(L.needs_power(ts)), Yes(stands(ts, x, y)))>>
 
 def kiln_later(t: G.Tile, +r: +List<G.Tile>, f: Fed(r)) -> Fed(t <> r):
   match t:
@@ -546,15 +588,14 @@ def kiln_later(t: G.Tile, +r: +List<G.Tile>, f: Fed(r)) -> Fed(t <> r):
       (+kx, more) = f
       (+ky, rest) = more
       (pw, k) = rest
-      (kx, (ky, (or_in(G.uses_power(b), L.needs_power(r), pw), px => py => e => or_in(isa(0n, G.Tile{b, x, y, rot, item, to, links}) && G.covers(G.Tile{b, x, y, rot, item, to, links}, px, py), has(0n, r, px, py), k(px, py, e)))))
+      (kx, (ky, (or_in(G.uses_power(b), L.needs_power(r), pw), or_in(isa(0n, G.Tile{b, x, y, rot, item, to, links}) && foot(G.Tile{b, x, y, rot, item, to, links}, kx, ky), stands(r, kx, ky), k))))
 
 def kiln_here(+k: G.Maker, +x: Nat, +y: Nat, +rot: Game.Rot, +item: Maybe<&2, Nat>, +to: Maybe<&2, Game.Link>, +links: +List<Game.Link>, +r: +List<G.Tile>, z: Both({G.maker_size(k) == 2n : Nat}, Yes(G.power_of(k)))) ->
     Fed(G.Tile{G.Factory{k}, x, y, rot, item, to, links} <> r):
   (+s, pw) = z
   (x, (y, (or_a(G.power_of(k), L.needs_power(r), pw),
-    px => py => e => or_a(M.inside(px, x, G.maker_size(k)) && M.inside(py, y, G.maker_size(k)), has(0n, r, px, py),
-      %Equal.sym(Nat, G.maker_size(k), 2n, s) : Yes(M.inside(px, x, _) && M.inside(py, y, _))
-      e))))
+    or_a(Nat.is_eq(G.maker_size(k), 2n) && (Nat.is_eq(x, x) && Nat.is_eq(y, y)), stands(r, x, y),
+      both(Nat.is_eq(G.maker_size(k), 2n), Nat.is_eq(x, x) && Nat.is_eq(y, y), eq_yes(G.maker_size(k), 2n, s), both(Nat.is_eq(x, x), Nat.is_eq(y, y), A.is_eq_refl(x), A.is_eq_refl(y)))))))
 
 # A legal print holds a kiln.
 def kiln_in(ts: +List<G.Tile>, +kn: Yes(L.all_known(ts, Rs.metaglass())), +some: Yes(Nat.is_lt(0n, L.makers(ts)))) -> Fed(ts):
@@ -726,10 +767,6 @@ def flip(a: Bool, b: Bool, n: No(a && b)) -> No(b && a):
       {==}
     case False{} False{}:
       {==}
-
-def eq_yes(a: Nat, b: Nat, +e: {a == b : Nat}) -> Yes(Nat.is_eq(a, b)):
-  %e : Yes(Nat.is_eq(a, _))
-  A.is_eq_refl(a)
 
 # In a box w wide and h high: x, y is in it, free of the kiln at kx, ky.
 def Free(+w: Nat, +h: Nat, +kx: Nat, +ky: Nat, +x: Nat, +y: Nat) -> Data:
@@ -983,3 +1020,829 @@ def port(+l: Nat, +d: Nat, +r: Nat, +t: Nat, +kx: Nat, +ky: Nat, +gx: Nat, +gy: 
       (%suc_sub(d, ky, in_d(l, d, r, t, kx, ky, k)) : Yes(Nat.is_lt(_, Nat.sub(t, d))); lt_sub(d, 1n+ky, t, in_d(l, d, r, t, 1n+kx, 1n+ky, k1), in_t(l, d, r, t, 1n+kx, 1n+ky, k1))),
       small, freed(l, d, r, t, kx, ky, gx, gy, k, g), freed(l, d, r, t, kx, ky, px, py, k, p), freed(l, d, r, t, kx, ky, qx, qy, k, q),
       off_sub(l, d, r, t, gx, gy, px, py, ig, ip, u), off_sub(l, d, r, t, gx, gy, qx, qy, ig, iq, v)))
+
+# ---- What stands outside the ports ----
+
+def at_x(l: Game.Link) -> Nat:
+  match l:
+    case Game.Link{x, y}:
+      x
+
+def at_y(l: Game.Link) -> Nat:
+  match l:
+    case Game.Link{x, y}:
+      y
+
+def cover(+ts: +List<G.Tile>, +z: Game.Link) -> Nat:
+  cov(ts, at_x(z), at_y(z))
+
+def over(m: Maybe<&2, G.Tile>, +z: Game.Link) -> Nat:
+  match m:
+    case None{}:
+      0n
+    case Some{t}:
+      M.ones(G.covers(t, at_x(z), at_y(z)))
+
+def on_belt(s: Maybe<&2, G.Spot>) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{G.Spot{k, G.Tile{b, x, y, rot, item, to, links}}}:
+      G.is_belt(b)
+
+# How far outside a port something stands for sure: 1 tile for a belt, 2 for others.
+def far(b: Bool) -> Nat:
+  match b:
+    case True{}:
+      1n
+    case False{}:
+      2n
+
+def reach(e: G.Entry, +n: Nat) -> Bool:
+  match e:
+    case G.Direct{}:
+      Nat.is_eq(n, 1n)
+    case G.Pushed{b}:
+      Nat.is_eq(G.size(b), 1n) && (Nat.is_eq(n, 1n) || Nat.is_eq(n, 2n))
+    case G.Beamed{b}:
+      Nat.is_eq(G.size(b), 1n) && (Nat.is_eq(n, 2n) || Nat.is_eq(n, 3n))
+
+def belt_reach(a: Bool, b: G.Block, e: Yes(Nat.is_eq(G.size(b), 1n))) -> Yes(reach(G.belt_entry(a, b), 1n)):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      both(Nat.is_eq(G.size(b), 1n), True{}, e, {==})
+
+def beam_reach(a: Bool, b: G.Block, e: Yes(Nat.is_eq(G.size(b), 1n))) -> Yes(reach(G.bridge_entry(a, b), 2n)):
+  match a:
+    case True{}:
+      both(Nat.is_eq(G.size(b), 1n), True{}, e, {==})
+    case False{}:
+      {==}
+
+def block_reach(b: G.Block, +a: Bool, +c: Bool, +f: Bool) -> Yes(reach(G.entry_of(b, a, c, f), far(G.is_belt(b)))):
+  match b:
+    case G.Factory{k}:
+      {==}
+    case G.Node{}:
+      {==}
+    case G.Large{}:
+      {==}
+    case G.Conveyor{}:
+      belt_reach(a, G.Conveyor{}, {==})
+    case G.Titanium{}:
+      belt_reach(a, G.Titanium{}, {==})
+    case G.Armored{}:
+      belt_reach(a, G.Armored{}, {==})
+    case G.Plastanium{}:
+      {==}
+    case G.Junction{}:
+      {==}
+    case G.Bridge{}:
+      beam_reach(c, G.Bridge{}, {==})
+    case G.Phase{}:
+      beam_reach(c || f, G.Phase{}, {==})
+    case G.Sorter{}:
+      {==}
+    case G.Inverted{}:
+      {==}
+    case G.Router{}:
+      {==}
+    case G.Distributor{}:
+      {==}
+    case G.Overflow{}:
+      {==}
+    case G.Underflow{}:
+      {==}
+    case G.Unloader{}:
+      {==}
+    case G.Driver{}:
+      {==}
+    case G.Void{}:
+      {==}
+
+def entry_reach(s: Maybe<&2, G.Spot>, +from: Game.Rot, +rate: R.Rate) -> Yes(reach(G.entry_kind(s, from, rate), far(on_belt(s)))):
+  match s:
+    case None{}:
+      {==}
+    case Some{G.Spot{k, G.Tile{b, x, y, rot, item, to, links}}}:
+      block_reach(b, P.same_rot(rot, B.back(from)), B.no_link(to), B.fast(rate))
+
+def one_in(+x: Nat) -> Yes(M.inside(x, x, 1n)):
+  both(Nat.is_le(x, x), Nat.is_lt(x, Nat.add(x, 1n)), A.le_refl(x), (%Equal.sym(Nat, Nat.add(x, 1n), 1n+x, A.add_comm(x, 1n)) : Yes(Nat.is_lt(x, _)); A.lt_succ(x)))
+
+def self(b: G.Block, l: Game.Link, +rot: Game.Rot, +to: Maybe<&2, Game.Link>, e: Yes(Nat.is_eq(G.size(b), 1n))) -> Yes(G.covers(G.outside(b, l, rot, to), at_x(l), at_y(l))):
+  match l:
+    case Game.Link{+x, +y}:
+      +b2 = b
+      %Equal.sym(Nat, G.size(b2), 1n, A.eq_of_is_eq(G.size(b2), 1n, e)) : Yes(M.inside(x, x, _) && M.inside(y, y, _))
+      both(M.inside(x, x, 1n), M.inside(y, y, 1n), one_in(x), one_in(y))
+
+def ones_yes(b: Bool, e: Yes(b)) -> T.Le(1n, M.ones(b)):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      e
+
+# What one inlet adds outside, over the place z.
+def led_cov(l: G.Led, +z: Game.Link) -> Nat:
+  match l:
+    case G.Led{extra, lead, own}:
+      Nat.add(over(extra, z), cover(G.backs([lead]), z))
+
+def back_there(+at: Game.Link, +dir: Game.Rot, +o: Nat) -> T.Le(1n, Nat.add(o, Nat.add(M.ones(G.covers(G.outside(G.Conveyor{}, at, dir, None{}), at_x(at), at_y(at))), 0n))):
+  @lin{{1 <= o + (c + 0) ||| 1 <= c :: ones_yes(G.covers(G.outside(G.Conveyor{}, at, dir, None{}), at_x(at), at_y(at)), self(G.Conveyor{}, at, dir, None{}, {==})) ||| c := M.ones(G.covers(G.outside(G.Conveyor{}, at, dir, None{}), at_x(at), at_y(at)))}}
+
+def extra_there(+b: G.Block, +at: Game.Link, +dir: Game.Rot, +to: Maybe<&2, Game.Link>, +o: Nat, +e: Yes(Nat.is_eq(G.size(b), 1n))) -> T.Le(1n, Nat.add(M.ones(G.covers(G.outside(b, at, dir, to), at_x(at), at_y(at))), o)):
+  @lin{{1 <= c + o ||| 1 <= c :: ones_yes(G.covers(G.outside(b, at, dir, to), at_x(at), at_y(at)), self(b, at, dir, to, e)) ||| c := M.ones(G.covers(G.outside(b, at, dir, to), at_x(at), at_y(at)))}}
+
+def led_there(e: G.Entry, n: Nat, +s: Maybe<&2, G.Spot>, +k: Nat, +x: Nat, +y: Nat, +from: Game.Rot, +item: Nat, +rate: R.Rate, +h: Yes(reach(e, n))) -> T.Le(1n, led_cov(G.led(e, s, k, x, y, from, item, rate), B.ahead(x, y, from, n))):
+  match e n:
+    case G.Direct{} 0n:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Direct{}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 0n))), M.clash(h))
+    case G.Direct{} 1n:
+      back_there(B.ahead(x, y, from, 1n), B.back(from), 0n)
+    case G.Direct{} 2n+m:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Direct{}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 2n+m))), M.clash(h))
+    case G.Pushed{+b} 0n:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Pushed{b}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 0n))), M.clash(right(Nat.is_eq(G.size(b), 1n), False{}, h)))
+    case G.Pushed{+b} 1n:
+      extra_there(b, B.ahead(x, y, from, 1n), B.back(from), None{}, cover(G.backs([G.Lead{item, Some{k}, B.ahead(x, y, from, 2n), B.back(from), rate}]), B.ahead(x, y, from, 1n)), left(Nat.is_eq(G.size(b), 1n), True{}, h))
+    case G.Pushed{+b} 2n:
+      back_there(B.ahead(x, y, from, 2n), B.back(from), over(Some{G.outside(b, B.ahead(x, y, from, 1n), B.back(from), None{})}, B.ahead(x, y, from, 2n)))
+    case G.Pushed{+b} 3n+m:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Pushed{b}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 3n+m))), M.clash(right(Nat.is_eq(G.size(b), 1n), False{}, h)))
+    case G.Beamed{+b} 0n:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Beamed{b}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 0n))), M.clash(right(Nat.is_eq(G.size(b), 1n), False{}, h)))
+    case G.Beamed{+b} 1n:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Beamed{b}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 1n))), M.clash(right(Nat.is_eq(G.size(b), 1n), False{}, h)))
+    case G.Beamed{+b} 2n:
+      extra_there(b, B.ahead(x, y, from, 2n), B.back(from), Some{Game.Link{x, y}}, cover(G.backs([G.Lead{item, Some{k}, B.ahead(x, y, from, 3n), B.back(from), rate}]), B.ahead(x, y, from, 2n)), left(Nat.is_eq(G.size(b), 1n), True{}, h))
+    case G.Beamed{+b} 3n:
+      back_there(B.ahead(x, y, from, 3n), B.back(from), over(Some{G.outside(b, B.ahead(x, y, from, 2n), B.back(from), Some{Game.Link{x, y}})}, B.ahead(x, y, from, 3n)))
+    case G.Beamed{+b} 4n+m:
+      Empty.absurd(T.Le(1n, led_cov(G.led(G.Beamed{b}, s, k, x, y, from, item, rate), B.ahead(x, y, from, 4n+m))), M.clash(right(Nat.is_eq(G.size(b), 1n), False{}, h)))
+
+def cov_append(xs: +List<G.Tile>, +ys: +List<G.Tile>, +z: Game.Link) -> {cover(List.append(&2, G.Tile, xs, ys), z) == Nat.add(cover(xs, z), cover(ys, z)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      +c = {M.ones(G.covers(t, at_x(z), at_y(z))) : Nat}
+      %Equal.sym(Nat, cover(List.append(&2, G.Tile, r, ys), z), Nat.add(cover(r, z), cover(ys, z)), cov_append(r, ys, z)) : {Nat.add(c, _) == Nat.add(Nat.add(c, cover(r, z)), cover(ys, z)) : Nat}
+      Equal.sym(Nat, Nat.add(Nat.add(c, cover(r, z)), cover(ys, z)), Nat.add(c, Nat.add(cover(r, z), cover(ys, z))), A.add_assoc(c, cover(r, z), cover(ys, z)))
+
+# The blocks outside the inlets that cover z.
+def fed(l: G.Leads, +z: Game.Link) -> Nat:
+  match l:
+    case G.Leads{es, ls, gs}:
+      Nat.add(cover(es, z), cover(G.backs(ls), z))
+
+def cons_cov(m: Maybe<&2, G.Tile>, +es: +List<G.Tile>, +z: Game.Link) -> {cover(G.cons_tile(m, es), z) == Nat.add(over(m, z), cover(es, z)) : Nat}:
+  match m:
+    case None{}:
+      {==}
+    case Some{t}:
+      {==}
+
+def lead_cov(l: G.Lead, +ls: +List<G.Lead>, +z: Game.Link) -> {cover(G.backs(l <> ls), z) == Nat.add(cover(G.backs([l]), z), cover(G.backs(ls), z)) : Nat}:
+  match l:
+    case G.Lead{item, entry, +at, +dir, rate}:
+      +c = {M.ones(G.covers(G.outside(G.Conveyor{}, at, dir, None{}), at_x(z), at_y(z))) : Nat}
+      %Equal.sym(Nat, Nat.add(c, 0n), c, A.add_zero(c)) : {Nat.add(c, cover(G.backs(ls), z)) == Nat.add(_, cover(G.backs(ls), z)) : Nat}
+      {==}
+
+def join_fed(l: G.Led, +k: Nat, rest: G.Leads, +z: Game.Link) -> T.Le(Nat.add(led_cov(l, z), fed(rest, z)), fed(G.join(l, k, rest), z)):
+  match l rest:
+    case G.Led{+extra, +lead, own} G.Leads{+es, +ls, gs}:
+      %Equal.sym(Nat, cover(G.cons_tile(extra, es), z), Nat.add(over(extra, z), cover(es, z)), cons_cov(extra, es, z)) :
+        T.Le(Nat.add(Nat.add(over(extra, z), cover(G.backs([lead]), z)), Nat.add(cover(es, z), cover(G.backs(ls), z))), Nat.add(_, cover(G.backs(lead <> ls), z)))
+      %Equal.sym(Nat, cover(G.backs(lead <> ls), z), Nat.add(cover(G.backs([lead]), z), cover(G.backs(ls), z)), lead_cov(lead, ls, z)) :
+        T.Le(Nat.add(Nat.add(over(extra, z), cover(G.backs([lead]), z)), Nat.add(cover(es, z), cover(G.backs(ls), z))), Nat.add(Nat.add(over(extra, z), cover(es, z)), _))
+      @lin{{(o + b) + (e + r) <= (o + e) + (b + r) ||| o := over(extra, z) ||| b := cover(G.backs([lead]), z) ||| e := cover(es, z) ||| r := cover(G.backs(ls), z)}}
+
+# From Chain.bend.
+def rot_eq(d: Game.Rot, e: Game.Rot, h: Yes(P.same_rot(d, e))) -> {d == e : Game.Rot}:
+  match d e:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.South{} Game.South{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, M.clash(h))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, M.clash(h))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, M.clash(h))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, M.clash(h))
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, M.clash(h))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, M.clash(h))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, M.clash(h))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, M.clash(h))
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, M.clash(h))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, M.clash(h))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, M.clash(h))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, M.clash(h))
+
+# The inlet g is for this item and stands at x, y, fed from that side.
+def fits(g: G.Inlet, +item: Nat, +x: Nat, +y: Nat, +from: Game.Rot) -> Bool:
+  match g:
+    case G.Inlet{a, b, f, i, rate}:
+      Nat.is_eq(i, item) && (Nat.is_eq(a, x) && (Nat.is_eq(b, y) && P.same_rot(f, from)))
+
+def here(ins: +List<G.Inlet>, +item: Nat, +x: Nat, +y: Nat, +from: Game.Rot) -> Bool:
+  match ins:
+    case Nil{}:
+      False{}
+    case Con{g, r}:
+      fits(g, item, x, y, from) || here(r, item, x, y, from)
+
+# Where something stands for sure outside the port at x, y.
+def spot(+ts: +List<G.Tile>, +x: Nat, +y: Nat, +from: Game.Rot) -> Game.Link:
+  B.ahead(4n+x, 4n+y, from, far(on_belt(G.find(ts, 0n, 4n+x, 4n+y))))
+
+def led_of(g: G.Inlet, +ts: +List<G.Tile>, +k: Nat) -> G.Led:
+  match g:
+    case G.Inlet{+x, +y, +from, item, +rate}:
+      G.led(G.entry_kind(G.find(ts, 0n, 4n+x, 4n+y), from, rate), G.find(ts, 0n, 4n+x, 4n+y), k, 4n+x, 4n+y, from, item, rate)
+
+def fit_led(g: G.Inlet, +ts: +List<G.Tile>, +k: Nat, +item: Nat, +x: Nat, +y: Nat, +from: Game.Rot, +h: Yes(fits(g, item, x, y, from))) -> T.Le(1n, led_cov(led_of(g, ts, k), spot(ts, x, y, from))):
+  match g:
+    case G.Inlet{+a, +b, +f, +i, +rate}:
+      +h1 = {right(Nat.is_eq(i, item), Nat.is_eq(a, x) && (Nat.is_eq(b, y) && P.same_rot(f, from)), h) : Yes(Nat.is_eq(a, x) && (Nat.is_eq(b, y) && P.same_rot(f, from)))}
+      +h2 = {right(Nat.is_eq(a, x), Nat.is_eq(b, y) && P.same_rot(f, from), h1) : Yes(Nat.is_eq(b, y) && P.same_rot(f, from))}
+      +G0 = {G.led(G.entry_kind(G.find(ts, 0n, 4n+a, 4n+b), f, rate), G.find(ts, 0n, 4n+a, 4n+b), k, 4n+a, 4n+b, f, i, rate) : G.Led}
+      %A.eq_of_is_eq(a, x, left(Nat.is_eq(a, x), Nat.is_eq(b, y) && P.same_rot(f, from), h1)) : T.Le(1n, led_cov(G0, spot(ts, _, y, from)))
+      %A.eq_of_is_eq(b, y, left(Nat.is_eq(b, y), P.same_rot(f, from), h2)) : T.Le(1n, led_cov(G0, spot(ts, a, _, from)))
+      %rot_eq(f, from, right(Nat.is_eq(b, y), P.same_rot(f, from), h2)) : T.Le(1n, led_cov(G0, spot(ts, a, b, _)))
+      led_there(G.entry_kind(G.find(ts, 0n, 4n+a, 4n+b), f, rate), far(on_belt(G.find(ts, 0n, 4n+a, 4n+b))), G.find(ts, 0n, 4n+a, 4n+b), k, 4n+a, 4n+b, f, i, rate, entry_reach(G.find(ts, 0n, 4n+a, 4n+b), f, rate))
+
+def leads_led(g: G.Inlet, +r: +List<G.Inlet>, +ts: +List<G.Tile>, +k: Nat, +z: Game.Link) ->
+    T.Le(Nat.add(led_cov(led_of(g, ts, k), z), fed(G.leads(r, ts, G.next(led_of(g, ts, k), k)), z)), fed(G.leads(g <> r, ts, k), z)):
+  match g:
+    case G.Inlet{+x, +y, +from, +item, +rate}:
+      +l = {G.led(G.entry_kind(G.find(ts, 0n, 4n+x, 4n+y), from, rate), G.find(ts, 0n, 4n+x, 4n+y), k, 4n+x, 4n+y, from, item, rate) : G.Led}
+      join_fed(l, k, G.leads(r, ts, G.next(l, k)), z)
+
+def or_split(a: Bool, b: Bool, -c: Data, h: Yes(a || b), f: Yes(a) -> c, g: Yes(b) -> c) -> c:
+  match a:
+    case True{}:
+      f({==})
+    case False{}:
+      g(h)
+
+# Something stands outside the inlet for an item.
+def one_fed(ins: +List<G.Inlet>, +ts: +List<G.Tile>, +k: Nat, +item: Nat, +x: Nat, +y: Nat, +from: Game.Rot, +h: Yes(here(ins, item, x, y, from))) -> T.Le(1n, fed(G.leads(ins, ts, k), spot(ts, x, y, from))):
+  match ins:
+    case Nil{}:
+      Empty.absurd(T.Le(1n, fed(G.leads(Nil{}, ts, k), spot(ts, x, y, from))), M.clash(h))
+    case Con{+g, +r}:
+      +z = {spot(ts, x, y, from) : Game.Link}
+      +a = {led_cov(led_of(g, ts, k), z) : Nat}
+      +b = {fed(G.leads(r, ts, G.next(led_of(g, ts, k), k)), z) : Nat}
+      +c = {fed(G.leads(g <> r, ts, k), z) : Nat}
+      +s = {leads_led(g, r, ts, k, z) : T.Le(Nat.add(a, b), c)}
+      or_split(fits(g, item, x, y, from), here(r, item, x, y, from), T.Le(1n, c), h,
+        u => @lin{{1 <= c ||| a + b <= c :: s ||| 1 <= a :: fit_led(g, ts, k, item, x, y, from, u)}},
+        v => @lin{{1 <= c ||| a + b <= c :: s ||| 1 <= b :: one_fed(r, ts, G.next(led_of(g, ts, k), k), item, x, y, from, v)}})
+
+def two_items(g: G.Inlet, +i: Nat, +j: Nat, +x: Nat, +y: Nat, +from: Game.Rot, +d: No(Nat.is_eq(i, j)), +u: Yes(fits(g, i, x, y, from)), +v: Yes(fits(g, j, x, y, from))) -> Empty:
+  match g:
+    case G.Inlet{+a, +b, +f, +m, rate}:
+      +w = {Nat.is_eq(a, x) && (Nat.is_eq(b, y) && P.same_rot(f, from)) : Bool}
+      yes_no(Nat.is_eq(i, j), (%A.eq_of_is_eq(m, i, left(Nat.is_eq(m, i), w, u)) : Yes(Nat.is_eq(_, j)); left(Nat.is_eq(m, j), w, v)), d)
+
+# Two inlets at one place, fed from one side, for different items: two blocks
+# stand at the same place outside.
+def two_fed(ins: +List<G.Inlet>, +ts: +List<G.Tile>, +k: Nat, +i: Nat, +j: Nat, +x: Nat, +y: Nat, +from: Game.Rot, +d: No(Nat.is_eq(i, j)), +h: Yes(here(ins, i, x, y, from)), +m: Yes(here(ins, j, x, y, from))) ->
+    T.Le(2n, fed(G.leads(ins, ts, k), spot(ts, x, y, from))):
+  match ins:
+    case Nil{}:
+      Empty.absurd(T.Le(2n, fed(G.leads(Nil{}, ts, k), spot(ts, x, y, from))), M.clash(h))
+    case Con{+g, +r}:
+      +z = {spot(ts, x, y, from) : Game.Link}
+      +k2 = {G.next(led_of(g, ts, k), k) : Nat}
+      +a = {led_cov(led_of(g, ts, k), z) : Nat}
+      +b = {fed(G.leads(r, ts, k2), z) : Nat}
+      +c = {fed(G.leads(g <> r, ts, k), z) : Nat}
+      +s = {leads_led(g, r, ts, k, z) : T.Le(Nat.add(a, b), c)}
+      or_split(fits(g, i, x, y, from), here(r, i, x, y, from), T.Le(2n, c), h,
+        +u => or_split(fits(g, j, x, y, from), here(r, j, x, y, from), T.Le(2n, c), m,
+          v => Empty.absurd(T.Le(2n, c), two_items(g, i, j, x, y, from, d, u, v)),
+          v => @lin{{2 <= c ||| a + b <= c :: s ||| 1 <= a :: fit_led(g, ts, k, i, x, y, from, u) ||| 1 <= b :: one_fed(r, ts, k2, j, x, y, from, v)}}),
+        +u => or_split(fits(g, j, x, y, from), here(r, j, x, y, from), T.Le(2n, c), m,
+          v => @lin{{2 <= c ||| a + b <= c :: s ||| 1 <= a :: fit_led(g, ts, k, j, x, y, from, v) ||| 1 <= b :: one_fed(r, ts, k2, i, x, y, from, u)}},
+          v => @lin{{2 <= c ||| a + b <= c :: s ||| 2 <= b :: two_fed(r, ts, k2, i, j, x, y, from, d, u, v)}}))
+
+# ---- The outside belts in groups ----
+
+def pick(b: Bool, n: Nat) -> Nat:
+  match b:
+    case True{}:
+      n
+    case False{}:
+      0n
+
+def keep_cov(yes: Bool, l: G.Lead, +ls: +List<G.Lead>, +z: Game.Link) -> {cover(G.backs(G.keep(yes, l, ls)), z) == Nat.add(pick(yes, cover(G.backs([l]), z)), cover(G.backs(ls), z)) : Nat}:
+  match yes:
+    case True{}:
+      lead_cov(l, ls, z)
+    case False{}:
+      {==}
+
+def back_append(xs: +List<G.Lead>, +ys: +List<G.Lead>, +z: Game.Link) -> {cover(G.backs(List.append(&2, G.Lead, xs, ys)), z) == Nat.add(cover(G.backs(xs), z), cover(G.backs(ys), z)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+l, +r}:
+      +c = {cover(G.backs([l]), z) : Nat}
+      %Equal.sym(Nat, cover(G.backs(l <> r), z), Nat.add(c, cover(G.backs(r), z)), lead_cov(l, r, z)) : {cover(G.backs(l <> List.append(&2, G.Lead, r, ys)), z) == Nat.add(_, cover(G.backs(ys), z)) : Nat}
+      %Equal.sym(Nat, cover(G.backs(l <> List.append(&2, G.Lead, r, ys)), z), Nat.add(c, cover(G.backs(List.append(&2, G.Lead, r, ys)), z)), lead_cov(l, List.append(&2, G.Lead, r, ys), z)) : {_ == Nat.add(Nat.add(c, cover(G.backs(r), z)), cover(G.backs(ys), z)) : Nat}
+      %Equal.sym(Nat, cover(G.backs(List.append(&2, G.Lead, r, ys)), z), Nat.add(cover(G.backs(r), z), cover(G.backs(ys), z)), back_append(r, ys, z)) : {Nat.add(c, _) == Nat.add(Nat.add(c, cover(G.backs(r), z)), cover(G.backs(ys), z)) : Nat}
+      Equal.sym(Nat, Nat.add(Nat.add(c, cover(G.backs(r), z)), cover(G.backs(ys), z)), Nat.add(c, Nat.add(cover(G.backs(r), z), cover(G.backs(ys), z))), A.add_assoc(c, cover(G.backs(r), z), cover(G.backs(ys), z)))
+
+def pick_sum(b: Bool, +c: Nat, +p: Nat, +q: Nat, +s: Nat, i: T.Le(s, Nat.add(p, q))) -> T.Le(Nat.add(c, s), Nat.add(Nat.add(pick(Bool.not(Bool.xor(b, True{})), c), p), Nat.add(pick(Bool.not(Bool.xor(b, False{})), c), q))):
+  match b:
+    case True{}:
+      @lin{{c + s <= (c + p) + (0 + q) ||| s <= p + q :: i}}
+    case False{}:
+      @lin{{c + s <= (0 + p) + (c + q) ||| s <= p + q :: i}}
+
+def groups(ls: +List<G.Lead>, +item: Nat, +z: Game.Link) -> T.Le(cover(G.backs(ls), z), Nat.add(cover(G.backs(G.group(ls, item, True{})), z), cover(G.backs(G.group(ls, item, False{})), z))):
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{+l, +r}:
+      +b = {Nat.is_eq(G.lead_item(l), item) : Bool}
+      +c = {cover(G.backs([l]), z) : Nat}
+      +t = {G.group(r, item, True{}) : +List<G.Lead>}
+      +f = {G.group(r, item, False{}) : +List<G.Lead>}
+      %Equal.sym(Nat, cover(G.backs(l <> r), z), Nat.add(c, cover(G.backs(r), z)), lead_cov(l, r, z)) : T.Le(_, Nat.add(cover(G.backs(G.keep(Bool.not(Bool.xor(b, True{})), l, t)), z), cover(G.backs(G.keep(Bool.not(Bool.xor(b, False{})), l, f)), z)))
+      %Equal.sym(Nat, cover(G.backs(G.keep(Bool.not(Bool.xor(b, True{})), l, t)), z), Nat.add(pick(Bool.not(Bool.xor(b, True{})), c), cover(G.backs(t), z)), keep_cov(Bool.not(Bool.xor(b, True{})), l, t, z)) :
+        T.Le(Nat.add(c, cover(G.backs(r), z)), Nat.add(_, cover(G.backs(G.keep(Bool.not(Bool.xor(b, False{})), l, f)), z)))
+      %Equal.sym(Nat, cover(G.backs(G.keep(Bool.not(Bool.xor(b, False{})), l, f)), z), Nat.add(pick(Bool.not(Bool.xor(b, False{})), c), cover(G.backs(f), z)), keep_cov(Bool.not(Bool.xor(b, False{})), l, f, z)) :
+        T.Le(Nat.add(c, cover(G.backs(r), z)), Nat.add(Nat.add(pick(Bool.not(Bool.xor(b, True{})), c), cover(G.backs(t), z)), _))
+      pick_sum(b, c, cover(G.backs(t), z), cover(G.backs(f), z), cover(G.backs(r), z), groups(r, item, z))
+
+# Grouping the outside belts by item loses none.
+def grouped_cov(+ls: +List<G.Lead>, +z: Game.Link) -> T.Le(cover(G.backs(ls), z), cover(G.backs(G.grouped(ls)), z)):
+  +i = {G.first_item(ls) : Nat}
+  %Equal.sym(Nat, cover(G.backs(List.append(&2, G.Lead, G.group(ls, i, True{}), G.group(ls, i, False{}))), z), Nat.add(cover(G.backs(G.group(ls, i, True{})), z), cover(G.backs(G.group(ls, i, False{})), z)), back_append(G.group(ls, i, True{}), G.group(ls, i, False{}), z)) :
+    T.Le(cover(G.backs(ls), z), _)
+  groups(ls, i, z)
+
+# ---- Outside an outlet ----
+
+def spilt(d: G.Drains, +z: Game.Link) -> Nat:
+  match d:
+    case G.Drains{es, vs}:
+      Nat.add(cover(es, z), cover(vs, z))
+
+def belt_out(s: Maybe<&2, G.Spot>, +dir: Game.Rot, e: Yes(G.faces_out(s, dir))) -> Yes(on_belt(s)):
+  match s:
+    case None{}:
+      e
+    case Some{G.Spot{k, G.Tile{b, x, y, rot, item, to, links}}}:
+      left(G.is_belt(b), P.same_rot(rot, dir), e)
+
+def self_ones(+b: G.Block, +at: Game.Link, +dir: Game.Rot, +e: Yes(Nat.is_eq(G.size(b), 1n))) -> T.Le(1n, M.ones(G.covers(G.outside(b, at, dir, None{}), at_x(at), at_y(at)))):
+  ones_yes(G.covers(G.outside(b, at, dir, None{}), at_x(at), at_y(at)), self(b, at, dir, None{}, e))
+
+def drain_there(direct: Bool, belt: Bool, +x: Nat, +y: Nat, +dir: Game.Rot, rest: G.Drains, e: Yes(direct) -> Yes(belt)) -> T.Le(1n, spilt(G.drain(direct, x, y, dir, rest), B.ahead(x, y, dir, far(belt)))):
+  match direct belt rest:
+    case True{} True{} G.Drains{+es, +vs}:
+      +z = {B.ahead(x, y, dir, 1n) : Game.Link}
+      @lin{{1 <= a + (c + b) ||| 1 <= c :: self_ones(G.Void{}, z, dir, {==}) ||| c := M.ones(G.covers(G.outside(G.Void{}, z, dir, None{}), at_x(z), at_y(z))) ||| a := cover(es, z) ||| b := cover(vs, z)}}
+    case True{} False{} +rest:
+      Empty.absurd(T.Le(1n, spilt(G.drain(True{}, x, y, dir, rest), B.ahead(x, y, dir, 2n))), M.clash(e({==})))
+    case False{} True{} G.Drains{+es, +vs}:
+      +z = {B.ahead(x, y, dir, 1n) : Game.Link}
+      +o = {cover(G.outside(G.Void{}, B.ahead(x, y, dir, 2n), dir, None{}) <> vs, z) : Nat}
+      @lin{{1 <= (c + a) + o ||| 1 <= c :: self_ones(G.Conveyor{}, z, dir, {==}) ||| c := M.ones(G.covers(G.outside(G.Conveyor{}, z, dir, None{}), at_x(z), at_y(z))) ||| a := cover(es, z)}}
+    case False{} False{} G.Drains{+es, +vs}:
+      +z = {B.ahead(x, y, dir, 2n) : Game.Link}
+      +o = {cover(G.outside(G.Conveyor{}, B.ahead(x, y, dir, 1n), dir, None{}) <> es, z) : Nat}
+      @lin{{1 <= o + (c + b) ||| 1 <= c :: self_ones(G.Void{}, z, dir, {==}) ||| c := M.ones(G.covers(G.outside(G.Void{}, z, dir, None{}), at_x(z), at_y(z))) ||| b := cover(vs, z)}}
+
+# Something stands outside the first outlet.
+def one_out(+x: Nat, +y: Nat, +dir: Game.Rot, +r: +List<P.Outlet>, +ts: +List<G.Tile>) -> T.Le(1n, spilt(G.drains(P.Outlet{x, y, dir} <> r, ts), spot(ts, x, y, dir))):
+  +s = {G.find(ts, 0n, 4n+x, 4n+y) : Maybe<&2, G.Spot>}
+  drain_there(G.faces_out(s, dir), on_belt(s), 4n+x, 4n+y, dir, G.drains(r, ts), e => belt_out(s, dir, e))
+
+# ---- One block a place, outside too ----
+
+def fed_split(ld: G.Leads, +z: Game.Link) -> {fed(ld, z) == Nat.add(cover(G.extra_of(ld), z), cover(G.backs(G.leads_of(ld)), z)) : Nat}:
+  match ld:
+    case G.Leads{es, ls, gs}:
+      {==}
+
+def spilt_split(dr: G.Drains, +z: Game.Link) -> {spilt(dr, z) == Nat.add(cover(G.drain_extra(dr), z), cover(G.voids_of(dr), z)) : Nat}:
+  match dr:
+    case G.Drains{es, vs}:
+      {==}
+
+def five_cov(+a: +List<G.Tile>, +b: +List<G.Tile>, +c: +List<G.Tile>, +d: +List<G.Tile>, +e: +List<G.Tile>, +z: Game.Link) ->
+    {cover(List.append(&2, G.Tile, a, List.append(&2, G.Tile, b, List.append(&2, G.Tile, c, List.append(&2, G.Tile, d, e)))), z) == Nat.add(cover(a, z), Nat.add(cover(b, z), Nat.add(cover(c, z), Nat.add(cover(d, z), cover(e, z))))) : Nat}:
+  +de = {List.append(&2, G.Tile, d, e) : +List<G.Tile>}
+  +cde = {List.append(&2, G.Tile, c, de) : +List<G.Tile>}
+  +bcde = {List.append(&2, G.Tile, b, cde) : +List<G.Tile>}
+  %cov_append(d, e, z) : {cover(List.append(&2, G.Tile, a, bcde), z) == Nat.add(cover(a, z), Nat.add(cover(b, z), Nat.add(cover(c, z), _))) : Nat}
+  %cov_append(c, de, z) : {cover(List.append(&2, G.Tile, a, bcde), z) == Nat.add(cover(a, z), Nat.add(cover(b, z), _)) : Nat}
+  %cov_append(b, cde, z) : {cover(List.append(&2, G.Tile, a, bcde), z) == Nat.add(cover(a, z), _) : Nat}
+  cov_append(a, bcde, z)
+
+# Outside the ports there is at most one block a place.
+def lone(+ts: +List<G.Tile>, +ld: G.Leads, +dr: G.Drains, +grid: +List<Game.Link>, +z: Game.Link, +h: Yes(G.apart(G.places_of(G.site_of(ts, ld, dr, grid))))) -> T.Le(Nat.add(fed(ld, z), spilt(dr, z)), 1n):
+  +a = {cover(ts, z) : Nat}
+  +b = {cover(G.extra_of(ld), z) : Nat}
+  +c = {cover(G.drain_extra(dr), z) : Nat}
+  +d = {cover(G.backs(G.leads_of(ld)), z) : Nat}
+  +d2 = {cover(G.backs(G.grouped(G.leads_of(ld))), z) : Nat}
+  +e = {cover(G.voids_of(dr), z) : Nat}
+  +all = {G.places_of(G.site_of(ts, ld, dr, grid)) : +List<G.Tile>}
+  %Equal.sym(Nat, fed(ld, z), Nat.add(b, d), fed_split(ld, z)) : T.Le(Nat.add(_, spilt(dr, z)), 1n)
+  %Equal.sym(Nat, spilt(dr, z), Nat.add(c, e), spilt_split(dr, z)) : T.Le(Nat.add(Nat.add(b, d), _), 1n)
+  @lin{{(b + d) + (c + e) <= 1 ||| d <= d2 :: grouped_cov(G.leads_of(ld), z) ||| a + (b + (c + (d2 + e))) <= n :: A.le_of_eq(Nat.add(a, Nat.add(b, Nat.add(c, Nat.add(d2, e)))), cover(all, z), Equal.sym(Nat, cover(all, z), Nat.add(a, Nat.add(b, Nat.add(c, Nat.add(d2, e)))), five_cov(ts, G.extra_of(ld), G.drain_extra(dr), G.backs(G.grouped(G.leads_of(ld))), G.voids_of(dr), z))) ||| n <= 1 :: one_there(all, at_x(z), at_y(z), h) ||| n := cover(all, z)}}
+
+# Two inlets of different items don't share a place and a side.
+def no_twins(+ins: +List<G.Inlet>, +outs: +List<P.Outlet>, +ts: +List<G.Tile>, +grid: +List<Game.Link>, +k: Nat, +i: Nat, +j: Nat, +x: Nat, +y: Nat, +from: Game.Rot, +d: No(Nat.is_eq(i, j)),
+  +h: Yes(here(ins, i, x, y, from)), +m: Yes(here(ins, j, x, y, from)), +p: Yes(G.apart(G.places_of(G.site_of(ts, G.leads(ins, ts, k), G.drains(outs, ts), grid))))) -> Empty:
+  +z = {spot(ts, x, y, from) : Game.Link}
+  A.not_lt_zero(0n, @lin{{1 <= 0 ||| 2 <= f :: two_fed(ins, ts, k, i, j, x, y, from, d, h, m) ||| f + s <= 1 :: lone(ts, G.leads(ins, ts, k), G.drains(outs, ts), grid, z, p) ||| f := fed(G.leads(ins, ts, k), z) ||| s := spilt(G.drains(outs, ts), z)}})
+
+# Nor do an inlet and the first outlet.
+def no_loop(+ins: +List<G.Inlet>, +r: +List<P.Outlet>, +ts: +List<G.Tile>, +grid: +List<Game.Link>, +k: Nat, +i: Nat, +x: Nat, +y: Nat, +from: Game.Rot,
+  +h: Yes(here(ins, i, x, y, from)), +p: Yes(G.apart(G.places_of(G.site_of(ts, G.leads(ins, ts, k), G.drains(P.Outlet{x, y, from} <> r, ts), grid))))) -> Empty:
+  +z = {spot(ts, x, y, from) : Game.Link}
+  A.not_lt_zero(0n, @lin{{1 <= 0 ||| 1 <= f :: one_fed(ins, ts, k, i, x, y, from, h) ||| 1 <= s :: one_out(x, y, from, r, ts) ||| f + s <= 1 :: lone(ts, G.leads(ins, ts, k), G.drains(P.Outlet{x, y, from} <> r, ts), grid, z, p) ||| f := fed(G.leads(ins, ts, k), z) ||| s := spilt(G.drains(P.Outlet{x, y, from} <> r, ts), z)}})
+
+# ---- The inlets a request needs ----
+
+# An inlet for the item, on a block that carries, on the rim.
+def Source(+ins: +List<G.Inlet>, +ts: +List<G.Tile>, +b: B.Bounds, +item: Nat) -> Data:
+  Sigma<&2, &2, Nat, x => Sigma<&2, &2, Nat, y => Sigma<&2, &2, Game.Rot, f => Both(Yes(here(ins, item, x, y, f)), Both(Yes(has(2n, ts, x, y)), Yes(B.looks_out(b, x, y, f))))>>>
+
+def source_later(+g: G.Inlet, +r: +List<G.Inlet>, +ts: +List<G.Tile>, +b: B.Bounds, +item: Nat, s: Source(r, ts, b, item)) -> Source(g <> r, ts, b, item):
+  (+x, s1) = s
+  (+y, s2) = s1
+  (+f, s3) = s2
+  (h, o) = s3
+  (x, (y, (f, (or_in(fits(g, item, x, y, f), here(r, item, x, y, f), h), o))))
+
+def rot_self(f: Game.Rot) -> Yes(P.same_rot(f, f)):
+  match f:
+    case Game.East{}:
+      {==}
+    case Game.North{}:
+      {==}
+    case Game.West{}:
+      {==}
+    case Game.South{}:
+      {==}
+
+def source_here(+x: Nat, +y: Nat, +f: Game.Rot, +i: Nat, +rate: R.Rate, +r: +List<G.Inlet>, +rec: G.Recipe, +ts: +List<G.Tile>, +b: B.Bounds, +item: Nat, +e: Yes(Nat.is_eq(i, item)),
+  +h: Yes(L.inlet_at(G.find(ts, 0n, x, y), rec, b, x, y, f, i, rate))) -> Source(G.Inlet{x, y, f, i, rate} <> r, ts, b, item):
+  +z = {in_port(G.find(ts, 0n, x, y), rec, b, x, y, f, i, rate, h) : Both(Yes(spot_isa(2n, G.find(ts, 0n, x, y))), Yes(B.looks_out(b, x, y, f)))}
+  (x, (y, (f, (or_a(fits(G.Inlet{x, y, f, i, rate}, item, x, y, f), here(r, item, x, y, f),
+      both(Nat.is_eq(i, item), Nat.is_eq(x, x) && (Nat.is_eq(y, y) && P.same_rot(f, f)), e, both(Nat.is_eq(x, x), Nat.is_eq(y, y) && P.same_rot(f, f), A.is_eq_refl(x), both(Nat.is_eq(y, y), P.same_rot(f, f), A.is_eq_refl(y), rot_self(f))))),
+    (found(2n, ts, 0n, x, y, M.fst(Yes(spot_isa(2n, G.find(ts, 0n, x, y))), Yes(B.looks_out(b, x, y, f)), z)), M.snd(Yes(spot_isa(2n, G.find(ts, 0n, x, y))), Yes(B.looks_out(b, x, y, f)), z))))))
+
+def source_go(c: Bool, +x: Nat, +y: Nat, +f: Game.Rot, +i: Nat, +rate: R.Rate, +r: +List<G.Inlet>, +rec: G.Recipe, +ts: +List<G.Tile>, +b: B.Bounds, +item: Nat, +e: {Nat.is_eq(i, item) == c : Bool},
+  +h: Yes(L.inlet_at(G.find(ts, 0n, x, y), rec, b, x, y, f, i, rate)), n: Yes(Nat.is_lt(0n, R.num(P.counted(c, rate, L.total(r, item))))), later: Yes(Nat.is_lt(0n, R.num(L.total(r, item)))) -> Source(r, ts, b, item)) ->
+    Source(G.Inlet{x, y, f, i, rate} <> r, ts, b, item):
+  match c:
+    case True{}:
+      source_here(x, y, f, i, rate, r, rec, ts, b, item, e, h)
+    case False{}:
+      source_later(G.Inlet{x, y, f, i, rate}, r, ts, b, item, later(n))
+
+def source(ins: +List<G.Inlet>, +rec: G.Recipe, +ts: +List<G.Tile>, +b: B.Bounds, +item: Nat, +ok: Yes(L.inlets_ok(ins, rec, ts, b)), +n: Yes(Nat.is_lt(0n, R.num(L.total(ins, item))))) -> Source(ins, ts, b, item):
+  match ins:
+    case Nil{}:
+      Empty.absurd(Source(Nil{}, ts, b, item), M.clash(n))
+    case Con{G.Inlet{+x, +y, +f, +i, +rate}, +r}:
+      +a = {L.inlet_at(G.find(ts, 0n, x, y), rec, b, x, y, f, i, rate) : Bool}
+      source_go(Nat.is_eq(i, item), x, y, f, i, rate, r, rec, ts, b, item, {==}, left(a, L.inlets_ok(r, rec, ts, b), ok), n, u => source(r, rec, ts, b, item, right(a, L.inlets_ok(r, rec, ts, b), ok), u))
+
+# A total that is as much as something isn't nothing.
+def some_total(u: R.Rate, t: R.Rate, +p: Yes(Nat.is_lt(0n, R.num(u))), +h: Yes(R.is_le(u, t))) -> Yes(Nat.is_lt(0n, R.num(t))):
+  match u t:
+    case R.Rate{+n, +a} R.Rate{0n, +b}:
+      Empty.absurd(Yes(Nat.is_lt(0n, 0n)), A.not_lt_zero(0n, A.lt_le_trans(0n, Nat.mul(n, 1n+b), 0n, A.mul_pos(n, 1n+b, p, {==}), h)))
+    case R.Rate{n, a} R.Rate{1n+m, b}:
+      {==}
+
+# ---- Together ----
+
+# How a side lies: across (east, west) or not.
+def across(f: Game.Rot) -> Bool:
+  match f:
+    case Game.East{}:
+      True{}
+    case Game.West{}:
+      True{}
+    case o:
+      False{}
+
+# In a corner two outer sides that lie the same way are one side.
+def one_side(f: Game.Rot, g: Game.Rot, +l: Nat, +d: Nat, +r: Nat, +t: Nat, +x: Nat, +y: Nat, +m: No(Nat.is_le(r, 1n+x) && Nat.is_le(x, l)), +n: No(Nat.is_le(t, 1n+y) && Nat.is_le(y, d)),
+  +a: Yes(B.looks_out(B.Bounds{l, d, r, t}, x, y, f)), +b: Yes(B.looks_out(B.Bounds{l, d, r, t}, x, y, g)), +e: {across(f) == across(g) : Bool}) -> {f == g : Game.Rot}:
+  match f g:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, A.true_false(e))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, yes_no(Nat.is_le(r, 1n+x) && Nat.is_le(x, l), both(Nat.is_le(r, 1n+x), Nat.is_le(x, l), a, b), m))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, A.true_false(e))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, A.false_true(e))
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, A.false_true(e))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, yes_no(Nat.is_le(t, 1n+y) && Nat.is_le(y, d), both(Nat.is_le(t, 1n+y), Nat.is_le(y, d), a, b), n))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, yes_no(Nat.is_le(r, 1n+x) && Nat.is_le(x, l), both(Nat.is_le(r, 1n+x), Nat.is_le(x, l), b, a), m))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, A.true_false(e))
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, A.true_false(e))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, A.false_true(e))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, yes_no(Nat.is_le(t, 1n+y) && Nat.is_le(y, d), both(Nat.is_le(t, 1n+y), Nat.is_le(y, d), b, a), n))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, A.false_true(e))
+    case Game.South{} Game.South{}:
+      {==}
+
+def two_alike(a: Bool, b: Bool, c: Bool, f: {a == b : Bool} -> Empty, g: {a == c : Bool} -> Empty, h: {b == c : Bool} -> Empty) -> Empty:
+  match a b c:
+    case True{} True{} c:
+      f({==})
+    case True{} False{} True{}:
+      g({==})
+    case True{} False{} False{}:
+      h({==})
+    case False{} True{} True{}:
+      h({==})
+    case False{} True{} False{}:
+      g({==})
+    case False{} False{} c:
+      f({==})
+
+# A port of the print: in the box, not on the kiln, not on the node, on the rim.
+def Gate(+b: B.Bounds, +kx: Nat, +ky: Nat, +gx: Nat, +gy: Nat, +x: Nat, +y: Nat, +f: Game.Rot) -> Data:
+  Both(Both(Yes(cell_in(b, x, y)), No(M.inside(x, kx, 2n) && M.inside(y, ky, 2n))), Both(Off(gx, gy, x, y), Yes(B.looks_out(b, x, y, f))))
+
+def Site(+b: B.Bounds, +kx: Nat, +ky: Nat, +x: Nat, +y: Nat) -> Data:
+  Both(Yes(cell_in(b, x, y)), No(M.inside(x, kx, 2n) && M.inside(y, ky, 2n)))
+
+def gate_site(+b: B.Bounds, +kx: Nat, +ky: Nat, +gx: Nat, +gy: Nat, +x: Nat, +y: Nat, +f: Game.Rot, z: Gate(b, kx, ky, gx, gy, x, y, f)) -> Site(b, kx, ky, x, y):
+  M.fst(Site(b, kx, ky, x, y), Both(Off(gx, gy, x, y), Yes(B.looks_out(b, x, y, f))), z)
+
+def gate_off(+b: B.Bounds, +kx: Nat, +ky: Nat, +gx: Nat, +gy: Nat, +x: Nat, +y: Nat, +f: Game.Rot, z: Gate(b, kx, ky, gx, gy, x, y, f)) -> Off(gx, gy, x, y):
+  M.fst(Off(gx, gy, x, y), Yes(B.looks_out(b, x, y, f)), M.snd(Site(b, kx, ky, x, y), Both(Off(gx, gy, x, y), Yes(B.looks_out(b, x, y, f))), z))
+
+def gate_out(+b: B.Bounds, +kx: Nat, +ky: Nat, +gx: Nat, +gy: Nat, +x: Nat, +y: Nat, +f: Game.Rot, z: Gate(b, kx, ky, gx, gy, x, y, f)) -> Yes(B.looks_out(b, x, y, f)):
+  M.snd(Off(gx, gy, x, y), Yes(B.looks_out(b, x, y, f)), M.snd(Site(b, kx, ky, x, y), Both(Off(gx, gy, x, y), Yes(B.looks_out(b, x, y, f))), z))
+
+def Twins(+x: Nat, +y: Nat, +f: Game.Rot, +p: Nat, +q: Nat, +g: Game.Rot) -> Type:
+  {x == p : Nat} -> {y == q : Nat} -> {f == g : Game.Rot} -> Empty
+
+# Three ports with different places or sides don't fit.
+def no_three(b: B.Bounds, +kx: Nat, +ky: Nat, +gx: Nat, +gy: Nat, +x: Nat, +y: Nat, +f: Game.Rot, +p: Nat, +q: Nat, +g: Game.Rot, +u: Nat, +v: Nat, +h: Game.Rot,
+  +k: Yes(cell_in(b, kx, ky)), +k1: Yes(cell_in(b, 1n+kx, 1n+ky)), +small: Yes(Nat.is_lt(F.area_of(b), 8n)), +n: Site(b, kx, ky, gx, gy),
+  +a: Gate(b, kx, ky, gx, gy, x, y, f), +c: Gate(b, kx, ky, gx, gy, p, q, g), +e: Gate(b, kx, ky, gx, gy, u, v, h),
+  t: Twins(x, y, f, p, q, g), t2: Twins(x, y, f, u, v, h), t3: Twins(p, q, g, u, v, h)) -> Empty:
+  match b:
+    case B.Bounds{+l, +d, +r, +w}:
+      +bb = {B.Bounds{l, d, r, w} : B.Bounds}
+      +z = {port(l, d, r, w, kx, ky, gx, gy, x, y, p, q, k, k1, small, n, gate_site(bb, kx, ky, gx, gy, x, y, f, a), gate_site(bb, kx, ky, gx, gy, p, q, g, c), gate_off(bb, kx, ky, gx, gy, x, y, f, a), gate_off(bb, kx, ky, gx, gy, p, q, g, c)) : Port(l, d, r, w, x, y, p, q)}
+      +z2 = {port(l, d, r, w, kx, ky, gx, gy, x, y, u, v, k, k1, small, n, gate_site(bb, kx, ky, gx, gy, x, y, f, a), gate_site(bb, kx, ky, gx, gy, u, v, h, e), gate_off(bb, kx, ky, gx, gy, x, y, f, a), gate_off(bb, kx, ky, gx, gy, u, v, h, e)) : Port(l, d, r, w, x, y, u, v)}
+      +X = {Nat.is_le(r, 1n+x) && Nat.is_le(x, l) : Bool}
+      +Y = {Nat.is_le(w, 1n+y) && Nat.is_le(y, d) : Bool}
+      +same = {M.fst(Both({x == p : Nat}, {y == q : Nat}), Both(No(X), No(Y)), z) : Both({x == p : Nat}, {y == q : Nat})}
+      +same2 = {M.fst(Both({x == u : Nat}, {y == v : Nat}), Both(No(X), No(Y)), z2) : Both({x == u : Nat}, {y == v : Nat})}
+      +xp = {M.fst({x == p : Nat}, {y == q : Nat}, same) : {x == p : Nat}}
+      +yq = {M.snd({x == p : Nat}, {y == q : Nat}, same) : {y == q : Nat}}
+      +xu = {M.fst({x == u : Nat}, {y == v : Nat}, same2) : {x == u : Nat}}
+      +yv = {M.snd({x == u : Nat}, {y == v : Nat}, same2) : {y == v : Nat}}
+      +ends = {M.snd(Both({x == p : Nat}, {y == q : Nat}), Both(No(X), No(Y)), z) : Both(No(X), No(Y))}
+      +m1 = {M.fst(No(X), No(Y), ends) : No(X)}
+      +m2 = {M.snd(No(X), No(Y), ends) : No(Y)}
+      +o1 = {gate_out(bb, kx, ky, gx, gy, x, y, f, a) : Yes(B.looks_out(bb, x, y, f))}
+      +o2 = {(%Equal.sym(Nat, x, p, xp) : Yes(B.looks_out(bb, _, y, g)); %Equal.sym(Nat, y, q, yq) : Yes(B.looks_out(bb, p, _, g)); gate_out(bb, kx, ky, gx, gy, p, q, g, c)) : Yes(B.looks_out(bb, x, y, g))}
+      +o3 = {(%Equal.sym(Nat, x, u, xu) : Yes(B.looks_out(bb, _, y, h)); %Equal.sym(Nat, y, v, yv) : Yes(B.looks_out(bb, u, _, h)); gate_out(bb, kx, ky, gx, gy, u, v, h, e)) : Yes(B.looks_out(bb, x, y, h))}
+      two_alike(across(f), across(g), across(h),
+        s => t(xp, yq, one_side(f, g, l, d, r, w, x, y, m1, m2, o1, o2, s)),
+        s => t2(xu, yv, one_side(f, h, l, d, r, w, x, y, m1, m2, o1, o3, s)),
+        s => t3(Equal.trans(Nat, p, x, u, Equal.sym(Nat, x, p, xp), xu), Equal.trans(Nat, q, y, v, Equal.sym(Nat, y, q, yq), yv), one_side(g, h, l, d, r, w, x, y, m1, m2, o2, o3, s)))
+
+# ---- The print as it is placed ----
+
+def has_moved(+j: Nat, ts: +List<G.Tile>, +x: Nat, +y: Nat, h: Yes(has(j, ts, x, y))) -> Yes(has(j, G.shift(ts), 4n+x, 4n+y)):
+  match ts:
+    case Nil{}:
+      h
+    case Con{G.Tile{+b, +a, +c, rot, item, to, links}, +r}:
+      stand_go(kind(j, b), M.inside(x, a, G.size(b)) && M.inside(y, c, G.size(b)), has(j, r, x, y), M.inside(x, a, G.size(b)) && M.inside(y, c, G.size(b)), has(j, G.shift(r), 4n+x, 4n+y), h, e => e, e => has_moved(j, r, x, y, e))
+
+def clear_front(xs: +List<G.Tile>, -ys: +List<G.Tile>, +t: G.Tile, +h: Yes(G.clear_of(List.append(&2, G.Tile, xs, ys), t))) -> Yes(G.clear_of(xs, t)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+q, +r}:
+      both(Bool.not(G.overlap(t, q)), G.clear_of(r, t), left(Bool.not(G.overlap(t, q)), G.clear_of(List.append(&2, G.Tile, r, ys), t), h), clear_front(r, ys, t, right(Bool.not(G.overlap(t, q)), G.clear_of(List.append(&2, G.Tile, r, ys), t), h)))
+
+def apart_front(xs: +List<G.Tile>, +ys: +List<G.Tile>, +h: Yes(G.apart(List.append(&2, G.Tile, xs, ys)))) -> Yes(G.apart(xs)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      both(G.clear_of(r, t), G.apart(r), clear_front(r, ys, t, left(G.clear_of(List.append(&2, G.Tile, r, ys), t), G.apart(List.append(&2, G.Tile, r, ys)), h)), apart_front(r, ys, right(G.clear_of(List.append(&2, G.Tile, r, ys), t), G.apart(List.append(&2, G.Tile, r, ys)), h)))
+
+# Different kinds aren't at one place of a print whose blocks are apart.
+def not_there(+i: Nat, +j: Nat, +ts: +List<G.Tile>, +x: Nat, +y: Nat, +h: Yes(G.apart(G.shift(ts))), +d: Yes(Nat.is_lt(i, j)), +d3: Yes(Nat.is_lt(j, 3n)), +a: Yes(has(i, ts, x, y)), +b: Yes(has(j, ts, x, y))) -> Empty:
+  kinds(i, j, G.shift(ts), 4n+x, 4n+y, h, d, d3, has_moved(i, ts, x, y, a), has_moved(j, ts, x, y, b))
+
+def site_at(+j: Nat, +ts: +List<G.Tile>, +kx: Nat, +ky: Nat, +x: Nat, +y: Nat, +h: Yes(G.apart(G.shift(ts))), +d: Yes(Nat.is_lt(0n, j)), +d3: Yes(Nat.is_lt(j, 3n)), +k: Yes(stands(ts, kx, ky)), +a: Yes(has(j, ts, x, y))) ->
+    Site(L.bounds(ts), kx, ky, x, y):
+  (in_box(j, ts, x, y, a), never(M.inside(x, kx, 2n) && M.inside(y, ky, 2n), i => not_there(0n, j, ts, x, y, h, d, d3, under(ts, kx, ky, x, y, k, i), a)))
+
+def gate_at(+ts: +List<G.Tile>, +kx: Nat, +ky: Nat, +gx: Nat, +gy: Nat, +x: Nat, +y: Nat, +f: Game.Rot, +h: Yes(G.apart(G.shift(ts))), +k: Yes(stands(ts, kx, ky)), +g: Yes(has(1n, ts, gx, gy)), +a: Yes(has(2n, ts, x, y)),
+  o: Yes(B.looks_out(L.bounds(ts), x, y, f))) -> Gate(L.bounds(ts), kx, ky, gx, gy, x, y, f):
+  (site_at(2n, ts, kx, ky, x, y, h, {==}, {==}, k, a), (never(Nat.is_eq(x, gx) && Nat.is_eq(y, gy), +e => not_there(1n, 2n, ts, x, y, h, {==}, {==},
+    (%Equal.sym(Nat, x, gx, A.eq_of_is_eq(x, gx, left(Nat.is_eq(x, gx), Nat.is_eq(y, gy), e))) : Yes(has(1n, ts, _, y)); %Equal.sym(Nat, y, gy, A.eq_of_is_eq(y, gy, right(Nat.is_eq(x, gx), Nat.is_eq(y, gy), e))) : Yes(has(1n, ts, gx, _)); g), a)), o))
+
+def corner_in(+x: Nat) -> Yes(M.inside(1n+x, x, 2n)):
+  both(Nat.is_le(x, 1n+x), Nat.is_lt(1n+x, Nat.add(x, 2n)), A.le_succ(x), (%A.add_comm(2n, x) : Yes(Nat.is_lt(1n+x, _)); A.lt_succ(1n+x)))
+
+def first_in(+x: Nat) -> Yes(M.inside(x, x, 2n)):
+  both(Nat.is_le(x, x), Nat.is_lt(x, Nat.add(x, 2n)), A.le_refl(x), (%A.add_comm(2n, x) : Yes(Nat.is_lt(x, _)); A.lt_trans(x, 1n+x, 2n+x, A.lt_succ(x), A.lt_succ(1n+x))))
+
+def here_as(+ins: +List<G.Inlet>, +i: Nat, +p: Nat, +q: Nat, +e: Game.Rot, +x: Nat, +y: Nat, +f: Game.Rot, a: {x == p : Nat}, b: {y == q : Nat}, c: {f == e : Game.Rot}, h: Yes(here(ins, i, p, q, e))) -> Yes(here(ins, i, x, y, f)):
+  %Equal.sym(Nat, x, p, a) : Yes(here(ins, i, _, y, f))
+  %Equal.sym(Nat, y, q, b) : Yes(here(ins, i, p, _, f))
+  %Equal.sym(Game.Rot, f, e, c) : Yes(here(ins, i, p, q, _))
+  h
+
+# The site of a print, spelled out.
+def plot(+ts: +List<G.Tile>, +ins: +List<G.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>) -> +List<G.Tile>:
+  G.places_of(G.site_of(G.shift(ts), G.leads(ins, G.shift(ts), G.tlen(G.shift(ts))), G.drains(outs, G.shift(ts)), grid))
+
+def apart_print(+ts: +List<G.Tile>, +ins: +List<G.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +h: Yes(G.apart(plot(ts, ins, outs, grid)))) -> Yes(G.apart(G.shift(ts))):
+  +ld = {G.leads(ins, G.shift(ts), G.tlen(G.shift(ts))) : G.Leads}
+  +dr = {G.drains(outs, G.shift(ts)) : G.Drains}
+  apart_front(G.shift(ts), List.append(&2, G.Tile, G.extra_of(ld), List.append(&2, G.Tile, G.drain_extra(dr), List.append(&2, G.Tile, G.backs(G.grouped(G.leads_of(ld))), G.voids_of(dr)))), h)
+
+def crowded(+ts: +List<G.Tile>, +ins: +List<G.Inlet>, +u: Nat, +v: Nat, +dir: Game.Rot, +r: +List<P.Outlet>, +grid: +List<Game.Link>, +gx: Nat, +gy: Nat, fed: Fed(ts), lead: Source(ins, ts, L.bounds(ts), 0n), sand: Source(ins, ts, L.bounds(ts), 2n),
+  +h: Yes(G.apart(plot(ts, ins, P.Outlet{u, v, dir} <> r, grid))), +g: Yes(has(1n, ts, gx, gy)), +o: Yes(has(2n, ts, u, v)), +lo: Yes(B.looks_out(L.bounds(ts), u, v, dir)), +small: Yes(Nat.is_lt(F.area_of(L.bounds(ts)), 8n))) -> Empty:
+  (+kx, fed1) = fed
+  (+ky, fed2) = fed1
+  (pw, +k) = fed2
+  (+x, a1) = lead
+  (+y, a2) = a1
+  (+f, a3) = a2
+  (+p, b1) = sand
+  (+q, b2) = b1
+  (+e, b3) = b2
+  +w1 = {a3 : Both(Yes(here(ins, 0n, x, y, f)), Both(Yes(has(2n, ts, x, y)), Yes(B.looks_out(L.bounds(ts), x, y, f))))}
+  +h1 = {M.fst(Yes(here(ins, 0n, x, y, f)), Both(Yes(has(2n, ts, x, y)), Yes(B.looks_out(L.bounds(ts), x, y, f))), w1) : Yes(here(ins, 0n, x, y, f))}
+  +v1 = {M.snd(Yes(here(ins, 0n, x, y, f)), Both(Yes(has(2n, ts, x, y)), Yes(B.looks_out(L.bounds(ts), x, y, f))), w1) : Both(Yes(has(2n, ts, x, y)), Yes(B.looks_out(L.bounds(ts), x, y, f)))}
+  +c1 = {M.fst(Yes(has(2n, ts, x, y)), Yes(B.looks_out(L.bounds(ts), x, y, f)), v1) : Yes(has(2n, ts, x, y))}
+  +l1 = {M.snd(Yes(has(2n, ts, x, y)), Yes(B.looks_out(L.bounds(ts), x, y, f)), v1) : Yes(B.looks_out(L.bounds(ts), x, y, f))}
+  +w2 = {b3 : Both(Yes(here(ins, 2n, p, q, e)), Both(Yes(has(2n, ts, p, q)), Yes(B.looks_out(L.bounds(ts), p, q, e))))}
+  +h2 = {M.fst(Yes(here(ins, 2n, p, q, e)), Both(Yes(has(2n, ts, p, q)), Yes(B.looks_out(L.bounds(ts), p, q, e))), w2) : Yes(here(ins, 2n, p, q, e))}
+  +v2 = {M.snd(Yes(here(ins, 2n, p, q, e)), Both(Yes(has(2n, ts, p, q)), Yes(B.looks_out(L.bounds(ts), p, q, e))), w2) : Both(Yes(has(2n, ts, p, q)), Yes(B.looks_out(L.bounds(ts), p, q, e)))}
+  +c2 = {M.fst(Yes(has(2n, ts, p, q)), Yes(B.looks_out(L.bounds(ts), p, q, e)), v2) : Yes(has(2n, ts, p, q))}
+  +l2 = {M.snd(Yes(has(2n, ts, p, q)), Yes(B.looks_out(L.bounds(ts), p, q, e)), v2) : Yes(B.looks_out(L.bounds(ts), p, q, e))}
+  +us = {P.Outlet{u, v, dir} <> r : +List<P.Outlet>}
+  +n = {G.tlen(G.shift(ts)) : Nat}
+  +ap = {apart_print(ts, ins, us, grid, h) : Yes(G.apart(G.shift(ts)))}
+  no_three(L.bounds(ts), kx, ky, gx, gy, x, y, f, p, q, e, u, v, dir,
+    in_box(0n, ts, kx, ky, under(ts, kx, ky, kx, ky, k, both(M.inside(kx, kx, 2n), M.inside(ky, ky, 2n), first_in(kx), first_in(ky)))),
+    in_box(0n, ts, 1n+kx, 1n+ky, under(ts, kx, ky, 1n+kx, 1n+ky, k, both(M.inside(1n+kx, kx, 2n), M.inside(1n+ky, ky, 2n), corner_in(kx), corner_in(ky)))),
+    small, site_at(1n, ts, kx, ky, gx, gy, ap, {==}, {==}, k, g),
+    gate_at(ts, kx, ky, gx, gy, x, y, f, ap, k, g, c1, l1), gate_at(ts, kx, ky, gx, gy, p, q, e, ap, k, g, c2, l2), gate_at(ts, kx, ky, gx, gy, u, v, dir, ap, k, g, o, lo),
+    i => j => m => no_twins(ins, us, G.shift(ts), grid, n, 0n, 2n, x, y, f, {==}, h1, here_as(ins, 2n, p, q, e, x, y, f, i, j, m, h2), h),
+    i => j => m => no_loop(ins, r, G.shift(ts), grid, n, 0n, u, v, dir, here_as(ins, 0n, x, y, f, u, v, dir, Equal.sym(Nat, x, u, i), Equal.sym(Nat, y, v, j), Equal.sym(Game.Rot, f, dir, m), h1), h),
+    i => j => m => no_loop(ins, r, G.shift(ts), grid, n, 2n, u, v, dir, here_as(ins, 2n, p, q, e, u, v, dir, Equal.sym(Nat, p, u, i), Equal.sym(Nat, q, v, j), Equal.sym(Game.Rot, e, dir, m), h2), h))
+
+def ended(b: Bool, +n: Nat, e: {Nat.is_le(8n, n) == b : Bool}, f: Yes(Nat.is_lt(n, 8n)) -> Empty) -> Yes(b):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd(Yes(False{}), f(A.lt_of_le_false(8n, n, e)))
+
+def supply(+ins: +List<G.Inlet>, +ts: +List<G.Tile>, +q: L.Request, +item: Nat, +ok: Yes(L.inlets_ok(ins, L.recipe_of(q), ts, L.bounds(ts))), +p: Yes(Nat.is_lt(0n, R.num(L.use(q, item)))),
+  +s: Yes(L.within(ins, item, S.nth_rate(L.budget_of(q), item)) && L.enough(ins, item, L.use(q, item)))) -> Source(ins, ts, L.bounds(ts), item):
+  source(ins, L.recipe_of(q), ts, L.bounds(ts), item, ok,
+    some_total(L.use(q, item), L.total(ins, item), p,
+      left(R.is_le(L.use(q, item), L.total(ins, item)), B.minimal(L.inlets_of(ins, item), L.use(q, item)) && Nat.is_le(L.slack(ins, item), 1n),
+        right(L.within(ins, item, S.nth_rate(L.budget_of(q), item)), L.enough(ins, item, L.use(q, item)), s))))
+
+def used(w: R.Rate, +h: Yes(Nat.is_lt(0n, R.num(w)))) -> Yes(Nat.is_lt(0n, R.num(L.times(R.Rate{1n, 0n}, w)))):
+  match w:
+    case R.Rate{+n, p}:
+      %Equal.sym(Nat, Nat.add(n, 0n), n, A.add_zero(n)) : Yes(Nat.is_lt(0n, _))
+      h
+
+def granted(g: Bool, u: Bool, +hu: Yes(u), h: Yes(g || Bool.not(u))) -> Yes(g):
+  match g u:
+    case True{} u:
+      {==}
+    case False{} True{}:
+      h
+    case False{} False{}:
+      hu
+
+def linked(gs: +List<Game.Link>, +ts: +List<G.Tile>, a: Yes(B.some_link(gs)), +n: Yes(L.all_nodes(gs, ts))) -> Sigma<&2, &2, Nat, x => Sigma<&2, &2, Nat, y => Yes(has(1n, ts, x, y))>>:
+  match gs:
+    case Nil{}:
+      Empty.absurd(Sigma<&2, &2, Nat, x => Sigma<&2, &2, Nat, y => Yes(has(1n, ts, x, y))>>, M.clash(a))
+    case Con{Game.Link{+x, +y}, +r}:
+      (x, (y, found(1n, ts, 0n, x, y, node_isa(G.find(ts, 0n, x, y), left(B.is_some(G.is_node_spot(G.find(ts, 0n, x, y))), L.all_nodes(r, ts), n)))))
+
+def powered(+ts: +List<G.Tile>, f: Fed(ts)) -> Yes(L.needs_power(ts)):
+  (x, g) = f
+  (y, h) = g
+  (p, k) = h
+  p
+
+def final(+ts: +List<G.Tile>, +ins: +List<G.Inlet>, outs: +List<P.Outlet>, +grid: +List<Game.Link>, so: Yes(B.some_outlet(outs)), node: Sigma<&2, &2, Nat, x => Sigma<&2, &2, Nat, y => Yes(has(1n, ts, x, y))>>, fed: Fed(ts),
+  lead: Source(ins, ts, L.bounds(ts), 0n), sand: Source(ins, ts, L.bounds(ts), 2n), +ok: Yes(L.outlets_ok(outs, ts, L.bounds(ts))), +h: Yes(G.apart(plot(ts, ins, outs, grid))), small: Yes(Nat.is_lt(F.area_of(L.bounds(ts)), 8n))) -> Empty:
+  match outs:
+    case Nil{}:
+      M.clash(so)
+    case Con{P.Outlet{+u, +v, +dir}, +r}:
+      (+gx, n1) = node
+      (+gy, g) = n1
+      +b = {L.bounds(ts) : B.Bounds}
+      +s = {G.find(ts, 0n, u, v) : Maybe<&2, G.Spot>}
+      +z = {out_port(s, b, u, v, dir, left(L.outlet_at(s, b, u, v, dir), L.outlets_ok(r, ts, b), ok)) : Both(Yes(spot_isa(2n, s)), Yes(B.looks_out(b, u, v, dir)))}
+      crowded(ts, ins, u, v, dir, r, grid, gx, gy, fed, lead, sand, h, g, found(2n, ts, 0n, u, v, M.fst(Yes(spot_isa(2n, s)), Yes(B.looks_out(b, u, v, dir)), z)), M.snd(Yes(spot_isa(2n, s)), Yes(B.looks_out(b, u, v, dir)), z), small)
+
+# EVERY PRINT THAT MAKES METAGLASS HAS 8 TILES OR MORE. d: a design that keeps
+# the rules for one copy's share w of the metaglass and any budget bs, w not
+# zero. How well it keeps up plays no part. Small and large nodes are allowed.
+law eight:
+  for +d: G.Design
+  for +w: R.Rate
+  for +bs: +List<R.Rate>
+  for +want: Yes(Nat.is_lt(0n, R.num(w)))
+  for +h: Yes(L.legal(d, L.Request{Rs.metaglass(), w, bs}))
+  Yes(Nat.is_le(8n, F.area_of(L.bounds(G.tiles_of(d)))))
+
+def eight(d, w, bs, want, h):
+  match d:
+    case G.Design{G.Layout{+wide, +high, +ts}, +ins, +outs, +grid}:
+      +d1 = {G.Design{G.Layout{wide, high, ts}, ins, outs, grid} : G.Design}
+      +rec = {Rs.metaglass() : G.Recipe}
+      +q = {L.Request{Rs.metaglass(), w, bs} : L.Request}
+      +b = {L.bounds(ts) : B.Bounds}
+      +front = {left(L.all_known(ts, rec) && G.placed(d1), L.ports_ok(d1, q) && L.supplied_ok(3n, 0n, ins, q), h) : Yes(L.all_known(ts, rec) && G.placed(d1))}
+      +rest = {right(L.all_known(ts, rec) && G.placed(d1), L.ports_ok(d1, q) && L.supplied_ok(3n, 0n, ins, q), h) : Yes(L.ports_ok(d1, q) && L.supplied_ok(3n, 0n, ins, q))}
+      +sup = {right(L.ports_ok(d1, q), L.supplied_ok(3n, 0n, ins, q), rest) : Yes(L.supplied_ok(3n, 0n, ins, q))}
+      +G5 = {P.distinct(grid) && L.all_nodes(grid, ts) : Bool}
+      +G4 = {(B.some_link(grid) || Bool.not(L.needs_power(ts))) && G5 : Bool}
+      +G3 = {L.outlets_ok(outs, ts, b) && G4 : Bool}
+      +G2 = {L.inlets_ok(ins, rec, ts, b) && G3 : Bool}
+      +G1 = {B.some_outlet(outs) && G2 : Bool}
+      +G0 = {Nat.is_lt(0n, L.makers(ts)) && G1 : Bool}
+      +p0 = {right(B.box_ok(b), G0, left(L.ports_ok(d1, q), L.supplied_ok(3n, 0n, ins, q), rest)) : Yes(G0)}
+      +p1 = {right(Nat.is_lt(0n, L.makers(ts)), G1, p0) : Yes(G1)}
+      +p2 = {right(B.some_outlet(outs), G2, p1) : Yes(G2)}
+      +p3 = {right(L.inlets_ok(ins, rec, ts, b), G3, p2) : Yes(G3)}
+      +p4 = {right(L.outlets_ok(outs, ts, b), G4, p3) : Yes(G4)}
+      +p5 = {right(B.some_link(grid) || Bool.not(L.needs_power(ts)), G5, p4) : Yes(G5)}
+      +ok = {left(L.inlets_ok(ins, rec, ts, b), G3, p2) : Yes(L.inlets_ok(ins, rec, ts, b))}
+      +fed = {kiln_in(ts, left(L.all_known(ts, rec), G.placed(d1), front), left(Nat.is_lt(0n, L.makers(ts)), G1, p0)) : Fed(ts)}
+      +one = {L.within(ins, 0n, S.nth_rate(bs, 0n)) && L.enough(ins, 0n, L.use(q, 0n)) : Bool}
+      +two = {L.within(ins, 2n, S.nth_rate(bs, 2n)) && L.enough(ins, 2n, L.use(q, 2n)) : Bool}
+      ended(Nat.is_le(8n, F.area_of(b)), F.area_of(b), {==}, small =>
+        final(ts, ins, outs, grid, left(B.some_outlet(outs), G2, p1),
+          linked(grid, ts, granted(B.some_link(grid), L.needs_power(ts), powered(ts, fed), left(B.some_link(grid) || Bool.not(L.needs_power(ts)), G5, p4)), right(P.distinct(grid), L.all_nodes(grid, ts), p5)),
+          fed, supply(ins, ts, q, 0n, ok, used(w, want), left(one, two && True{}, sup)), supply(ins, ts, q, 2n, ok, used(w, want), left(two, True{}, right(one, two && True{}, sup))),
+          left(L.outlets_ok(outs, ts, b), G4, p3), right(G.all_modelled(ts), G.apart(G.places_of(G.site(d1))), right(L.all_known(ts, rec), G.placed(d1), front)), small))
