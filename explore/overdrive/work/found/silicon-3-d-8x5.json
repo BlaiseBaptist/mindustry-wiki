@@ -1,0 +1,26 @@
+{
+  "name": "silicon:3+d",
+  "width": 8, "height": 5, "cost": 1184,
+  "tiles": [
+    {"block":"silicon-smelter","x":3,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":3,"rot":0},
+    {"block":"silicon-smelter","x":1,"y":1,"rot":0},
+    {"block":"silicon-smelter","x":6,"y":0,"rot":0},
+    {"block":"overdrive-dome","x":4,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":1,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":0,"rot":0,"item":"sand"},
+    {"block":"phase-conveyor","x":5,"y":0,"rot":0},
+    {"block":"unloader","x":5,"y":1,"rot":0,"item":"coal"},
+    {"block":"unloader","x":3,"y":2,"rot":0,"item":"sand"},
+    {"block":"unloader","x":7,"y":2,"rot":0,"item":"silicon"},
+    {"block":"unloader","x":1,"y":3,"rot":0,"item":"coal"},
+    {"block":"sorter","x":7,"y":3,"rot":0,"item":"phase-fabric"},
+    {"block":"power-node","x":1,"y":4,"rot":0,"links":[[3,0],[1,1],[6,0],[4,2]]},
+    {"block":"sorter","x":7,"y":4,"rot":0,"item":"coal"}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":0,"from":"south","rate":11.139344}, {"item":"sand","x":5,"y":0,"from":"south","rate":22.278689}, {"item":"phase-fabric","x":7,"y":4,"from":"north","rate":0.2}],
+  "outlets": [{"item":"silicon","x":2,"y":0,"side":"south"}, {"item":"silicon","x":7,"y":2,"side":"east"}],
+  "nodes": [[1,4]],
+  "want": 10.939344262295082,
+  "power": -1
+}

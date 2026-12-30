@@ -1,12 +1,12 @@
 # Results: overdrive and own power
 
-All prints passed 48 hard tests of 24,000 ticks (see README.md), including uneven supply. That is tested, not proved, and
-nobody has shown that smaller ones can't exist. Score = tiles for one copy.
+All prints passed 48 hard tests of 24,000 ticks (see README.md), including uneven supply, and ran in the real game (6 hard tests
+of 6,000 ticks each) without a difference to the simulator. That is tested, not proved, and nobody has shown that smaller ones
+can't exist. Score = tiles for one copy.
 
 ## Generators against today's calculator
 
-Calculator values: explore/baseline/results.json on t3/finish-bend-proof (b5a7ef9), filled in by `table.py`.
-All prints below also ran in the real game, 6 hard tests of 6,000 ticks each, without a difference to the simulator.
+Calculator: explore/baseline/results.json on t3/finish-bend-proof (b5a7ef9).
 
 | Generator | Number | Fuel | Power/s | Print | Tiles | Cost | Calculator: print x copies | Score | Cost |
 |---|--:|---|--:|---|--:|--:|---|--:|--:|
@@ -33,24 +33,73 @@ All prints below also ran in the real game, 6 hard tests of 6,000 ticks each, wi
 No print passed the tests for 6 RTGs (6x5 passed only 90%) or 3 differential generators. The calculator refuses solar panels
 and the thorium and impact reactor; hand-made prints for them are in tests/fixtures/power.
 
-## Silicon, overdriven
+## Overdriven machines against plain ones
 
-p = projector, pp = projector with phase fabric, d = dome. Rate: what lasts, for the dome less the silicon it uses.
-Plain: best known print or prints that reach this rate.
-All eight also ran in the real game, 6 hard tests of 6,000 ticks each, without a difference to the simulator.
+p = projector, pp = projector with phase fabric, d = dome. Rate: what lasts, for silicon with a dome less the silicon the dome
+uses. The score doesn't count what overdrive costs to run: 0.15 phase fabric a second for pp, 0.2 phase fabric and 0.2 silicon
+for d, and much more power. A print is "better" by score only. (a, b] = more than a, up to b.
 
-| Machines | Rate/s | Print | Tiles | Plain score |
-|---|--:|---|--:|--:|
-| 1 + pp | 3.34 | 4x3 | 12 | 18 |
-| 2 + p | 4.47 | 4x4 | 16 | 18 |
-| 2 + pp | 6.69 | 6x3 | 18 | 28 |
-| 3 + p | 6.71 | 6x4 | 24 | 28 |
-| 2 + d | 7.23 | 8x3 | 24 | 28 |
-| 4 + p | 8.95 | 8x4 | 32 | 35 |
-| 3 + pp | 10.03 | 7x4 | 28 | 40 |
-| 4 + d | 14.65 | 7x5 | 35 | 67.2 |
+**silicon**
 
-Overdrive would change the silicon answer if it were allowed, from just above 3/s on. The phase fabric that pp and d use,
-and the power (not counted by the score), come from outside.
+| Machines | Rate/s | Print | Tiles | Cost | Plain score at that rate | Better |
+|---|--:|---|--:|--:|---|---|
+| 1 + pp | 3.34 | 4x3 | 12 | 355 | 18.0 | overdriven |
+| 2 + p | 4.48 | 4x4 | 16 | 412 | 18.0 | overdriven |
+| 2 + pp | 6.69 | 6x3 | 18 | 476 | 28.0 | overdriven |
+| 3 + p | 6.71 | 6x4 | 24 | 512 | 28.0 | overdriven |
+| 2 + d | 7.23 | 8x3 | 24 | 838 | 28.0 | overdriven |
+| 4 + p | 8.95 | 8x4 | 32 | 653 | 35.0 | overdriven |
+| 3 + pp | 10.03 | 7x4 | 28 | 615 | 40.0 | overdriven |
+| 4 + d | 14.65 | 7x5 | 35 | 1184 | 67.2 (2 x 28) | overdriven |
 
-Not finished: graphite, metaglass and pyratite with overdrive; silicon with 5 and 6 smelters or 3 and a dome.
+Overdriven is better for rates in: (3.00, 4.48], (4.50, 7.23], (7.50, 14.65]; not looked at above 14.65.
+
+**graphite**
+
+| Machines | Rate/s | Print | Tiles | Cost | Plain score at that rate | Better |
+|---|--:|---|--:|--:|---|---|
+| 1 + p | 0.99 | 5x2 | 10 | 397 | 10.0 | equal |
+| 1 + pp | 1.49 | 6x2 | 12 | 405 | 20.0 | overdriven |
+| 2 + p | 1.99 | 4x4 | 16 | 520 | 20.0 | overdriven |
+| 2 + pp | 2.97 | 4x4 | 16 | 540 | 24.0 | overdriven |
+| 3 + p | 2.98 | 5x4 | 20 | 717 | 24.0 | overdriven |
+| 2 + d | 3.30 | 6x4 | 24 | 963 | 24.0 | equal |
+| 4 + p | 3.98 | 7x4 | 28 | 791 | 30.0 | overdriven |
+| 3 + pp | 4.46 | 5x5 | 25 | 724 | 48.0 (2 x 20) | overdriven |
+| 3 + d | 4.95 | 9x3 | 27 | 1015 | 48.0 (2 x 20) | overdriven |
+
+Overdriven is better for rates in: (1.33, 2.98], (3.33, 4.95]; not looked at above 4.95.
+
+**metaglass**
+
+| Machines | Rate/s | Print | Tiles | Cost | Plain score at that rate | Better |
+|---|--:|---|--:|--:|---|---|
+| 1 + p | 2.98 | 4x3 | 12 | 421 | 12.0 | equal |
+| 1 + pp | 4.46 | 7x2 | 14 | 458 | 18.0 | overdriven |
+| 2 + p | 5.97 | 4x4 | 16 | 570 | 18.0 | overdriven |
+| 2 + pp | 8.92 | 4x4 | 16 | 570 | 28.0 | overdriven |
+| 3 + p | 8.95 | 6x4 | 24 | 690 | 28.0 | overdriven |
+| 2 + d | 9.90 | 6x4 | 24 | 940 | 28.0 | overdriven |
+| 3 + pp | 13.38 | 7x4 | 28 | 938 | 57.6 (2 x 24) | overdriven |
+
+Overdriven is better for rates in: (4.00, 9.90], (10.00, 13.38]; not looked at above 13.38.
+
+**pyratite**
+
+| Machines | Rate/s | Print | Tiles | Cost | Plain score at that rate | Better |
+|---|--:|---|--:|--:|---|---|
+| 1 + p | 1.12 | 4x3 | 12 | 375 | 12.0 | equal |
+| 1 + pp | 1.67 | 4x3 | 12 | 375 | 20.0 | overdriven |
+| 2 + p | 2.24 | 6x3 | 18 | 454 | 20.0 | overdriven |
+| 2 + pp | 3.34 | 6x3 | 18 | 488 | 40.0 | overdriven |
+| 2 + d | 3.71 | 6x4 | 24 | 844 | 40.0 | overdriven |
+
+Overdriven is better for rates in: (1.50, 3.71]; not looked at above 3.71.
+
+## In short
+
+- Overdrive would change the silicon answer if it were allowed, from just above 3/s on, and even with a projector alone
+  (4x4 at 4.47/s against 18, 6x4 at 6.71/s against 28, 8x4 at 8.95/s against 35).
+- Graphite, metaglass and pyratite are the same: up to two plain machines nothing overdriven is better, soon after it is.
+- One machine with a projector alone is never better: it only equals two plain ones.
+- No print was found for 3 overdriven pyratite mixers; that is where the search stopped, not a limit.
