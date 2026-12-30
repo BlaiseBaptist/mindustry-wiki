@@ -1,4 +1,4 @@
-NOT FINISHED: RuleFiles.bend and RuleLaw.bend pass --check-only; their --verdict runs are still going, so read "Proved" below as pending.
+FINISHED: the function now gives blueprint files, and LAWS.bend `generate` is instantiated; nothing is left open.
 
 ## Proved (Bend 2.0.41, Lean 4.34.0, no @unsafe, no holes, no assumed lemma, no open argument)
 
@@ -48,7 +48,7 @@ model/FourAny.bend proves the same claim another way; nothing imports it any mor
 ## Tested, not proved
 explore/search/backlog.py (first task): 20,000 random inlets of 100 ticks each, no counterexample.
 
-## Verdicts
-Pending: model/RuleFiles.bend, model/RuleLaw.bend, tests/model/rulefiles.bend, tests/model/rulelaw.bend, and
-tests/model/rulegenerate.bend after the merge. Seen in the first task: model/RuleHome.bend,
-model/FourAny.bend, tests/model/rulehome.bend.
+## Verdicts seen: `bend FILE --verdict` printed exactly ALL PROOFS CHECK on the final text
+model/RuleFiles.bend, model/RuleLaw.bend, tests/model/rulefiles.bend, tests/model/rulelaw.bend, and after
+the merge tests/model/rulegenerate.bend. First task: model/RuleHome.bend, model/FourAny.bend,
+tests/model/rulehome.bend (unchanged since).
