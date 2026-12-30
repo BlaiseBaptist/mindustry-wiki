@@ -1,0 +1,17 @@
+{
+  "name": "surge-k2-8x3-to2.00",
+  "tiles": [
+    {"block":"surge-smelter","x":0,"y":0,"rot":0},
+    {"block":"surge-smelter","x":4,"y":0,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":3},
+    {"block":"junction","x":7,"y":0,"rot":0},
+    {"block":"power-node","x":3,"y":1,"rot":0,"links":[]},
+    {"block":"inverted-sorter","x":7,"y":1,"rot":0,"item":"lead"},
+    {"block":"unloader","x":3,"y":2,"rot":0},
+    {"block":"conveyor","x":7,"y":2,"rot":2}
+  ],
+  "inlets": [{"item":"copper","x":7,"y":0,"from":"east","rate":4.800000}, {"item":"lead","x":7,"y":0,"from":"south","rate":6.400000}, {"item":"titanium","x":7,"y":2,"from":"north","rate":3.200000}, {"item":"silicon","x":7,"y":1,"from":"east","rate":4.800000}],
+  "outlets": [{"x":3,"y":0,"side":"south"}],
+  "nodes": [[3,1]],
+  "want": 1.6
+}
