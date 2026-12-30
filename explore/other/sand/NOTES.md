@@ -18,3 +18,6 @@ Later (inv6.cpp, with f3): what still breaks is 12 in a tick with L, H, E full (
 10 once when 8 takes from R in mode 1, and 1 a tick where L, H or E lacks sand with the others full (T1 a little low). M = 1040 with c up to
 170 broke in no new way, so the budget for coal may be about 170 rather than 130.
 Next: `full` with each stock capped at 160, so that crafts in a blocked print don't count; then P's gifts to a smelter above 160 are wasted.
+inv8.cpp: f3 counts only while the lowest of L, H, E is low: .5 (T1 - full) - (lowest - 20). The break of 12 in a blocked print is gone. Left:
+20 when 6 or 8 takes an item from the lowest of H and E. Next: f3 for L alone (no unloader touches it), and for H and E a credit of
+their own, tied to P's next gift (at least 5 a tick for each of E and the gate while the inlet is loaded).
