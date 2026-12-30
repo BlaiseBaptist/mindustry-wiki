@@ -61,7 +61,7 @@ Seconds are for all searches of the box, on 4 cores.
 | 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 9x2 | 18 | completely | 436 | 436 | 436 | 436 | 436 | 436 | 436 | 436 | 84.7 |
-| 6x3 | 18 | completely |  |  |  |  |  |  |  |  | 0.4 |
+| 6x3 | 18 | completely | 380 | 380 | 380 | 380 | 380 | 380 | 380 | 380 | 71.1 |
 
 ## phase, 1 machine
 
@@ -94,6 +94,16 @@ Seconds are for all searches of the box, on 4 cores.
 | 5x2 | 10 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 6x2 | 12 | completely | none | none | none | none | none | none | none | none | 4.4 |
 | 4x3 | 12 | completely | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 6.8 |
+
+## pyratite, 3 machines
+
+| box | tiles | searched | to 3.00 | at 3.00 | to 2.75 | at 2.75 | to 2.50 | at 2.50 | to 2.25 | at 2.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7x2 | 14 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 5x3 | 15 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 9x2 | 18 | completely |  |  |  |  |  |  |  |  | 1.8 |
 
 ## silicon, 1 machine
 
