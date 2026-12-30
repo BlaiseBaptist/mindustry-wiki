@@ -42,7 +42,7 @@ def stage(+e: Aim, +g: Aim, +o: Y.Owing, +s: B.State, +i: Inv(e, g, o, s), +was:
 
 def behind(+s: B.State) -> Y.BehindAny(~idle, 0n, 1n, 0n, R.Rate{1n, 1n}, R.Rate{1n, 1n}, B.Live{B.Plant{[], []}, s}):
   Y.lag_items(~idle, ~Aim, ~Aim, ~plant, ~second, ~second, ~Inv, ~stock, ~stock, ~zero, ~one, ~zero, ~zero,
-    ~(+e => {==}), ~turn, ~(+e => {==}), ~(+e => {==}), ~(+e => {==}), Aim{}, Aim{}, s, {==})
+    ~(+e => {==}), ~turn, Aim{}, {==}, {==}, {==}, Aim{}, s, {==})
 
 def sells(+s: B.State) -> Y.SellsAny(~idle, ~idle, 0n, R.Rate{1n, 1n}, R.Rate{1n, 1n}, B.Live{B.Plant{[], []}, s}):
   Y.sells_any(~idle, ~idle, ~Aim, ~Aim, ~plant, ~second, ~second, ~Inv, ~stock, ~zero,

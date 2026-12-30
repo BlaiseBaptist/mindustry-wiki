@@ -46,9 +46,9 @@ You choose `E` (what is fixed), `G` (ghost, for example a short copy of the stat
 So: whenever fewer smelters work than the request needs, one of the two stocks is at least one item below its full mark; and whenever
 an inlet can't get rid of its items, that stock is at its full mark.
 
-The other arguments: `two` (`Two(plant(e))`: no third feed, `+e => {==}`), `per_pos` (`per_of_pos(r)`), `coal_brings`
-(`coal_brings_of(r, gc, le)`), `sand_brings` (`sand_brings_of(r, gd, le)`); both `le` are in `KeepUp.Enough`; put them into `E`-indexed facts by
-making `E` carry the numbers and `Inv` their proofs, or by asking for them in `E`'s fields. At the start: `Inv(e, g, none(), s)`.
+The other arguments: `two` (`Two(plant(e))`: no third feed, `+e => {==}`), and three facts about the one `e` you start with, given
+right after it: `per_pos` (`per_of_pos(r)`), `coal_brings` (`coal_brings_of(r, gc, le)`), `sand_brings` (`sand_brings_of(r, gd, le)`);
+both `le` are in `KeepUp.Enough`. Facts about the rates that `turn` needs go into `Inv`. At the start: `Inv(e, g, none(), s)`.
 Result: `BehindAny(~work, owed, per, per * (coal_full + sand_full), gc, gd, B.Live{plant(e), s})`.
 
 ## sells_any
@@ -59,3 +59,12 @@ Same `E, G, Inv` and the same per-tick arguments. Show `Stage`: a new ghost, the
 ## If whole smelter-ticks are too coarse
 
 `lag_by` is the same law with any two measures (they also see the debts) and `Behind.Line`, `Behind.Reason`; the debts are then yours.
+
+# From AnyUp to the answer
+
+- `AnyRuns.row_any(k, claim, q, ok, want, fit) : Rule.works(q, Table.design(k, q, n), n)`, n being `Table.copies(k, q)` and
+  `claim : AnyUp(Table.chosen(k), Table.rate(Table.units_at(k)))`. `row_many`: the same for any n that makes enough. `core_any`: for any
+  print with `Table.Core`, `copies_any`: for any print with two ports and any top rate.
+- `RuleTop.sure(q, want, fit, run, rooms) : Final.Certain(official, q)`, with `run : RuleTop.Run(q)` (the claim about the picked print)
+  and `rooms : RuleTop.Rooms(q)`. `rooms_over` gives the latter from `Top.Rooms(q)`, so every size limit for the older law counts.
+- `RuleTop.steady_once(q, d, n, w) : Law.works(q, d, n)` needs `Rule.works` only once.

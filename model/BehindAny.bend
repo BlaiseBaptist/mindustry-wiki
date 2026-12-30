@@ -473,10 +473,10 @@ law lag_items:
   for ~turn: @+e:E -> @+g:G -> @+o:Owing -> @+s:B.State -> @+i:Inv(e, g, o, s) -> @+was:Light(gc(e), gd(e), o) -> @+a:Bool -> @+b:Bool ->
     @+now:Light(gc(e), gd(e), owing(gc(e), gd(e), a, b, o, then(fed(plant(e), a, b, s)))) ->
       ItemTurn(~work, ~E, ~G, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, e, g, o, s, a, b, fed(plant(e), a, b, s))
-  for ~per_pos: @+e:E -> T.Le(1n, per(e))
-  for ~coal_brings: @+e:E -> Brings(owed(e), per(e), 40n, gc(e))
-  for ~sand_brings: @+e:E -> Brings(owed(e), per(e), 20n, gd(e))
   for +e: E
+  for +per_pos: T.Le(1n, per(e))
+  for +coal_brings: Brings(owed(e), per(e), 40n, gc(e))
+  for +sand_brings: Brings(owed(e), per(e), 20n, gd(e))
   for +g: G
   for +s: B.State
   for +i: Inv(e, g, none(), s)
@@ -594,8 +594,9 @@ def climb_items(~work: B.Live -> Nat, ~E: Data, ~G: Data, ~plant: E -> B.Plant, 
   ~turn: @+e:E -> @+g:G -> @+o:Owing -> @+s:B.State -> @+i:Inv(e, g, o, s) -> @+was:Light(gc(e), gd(e), o) -> @+a:Bool -> @+b:Bool ->
     @+now:Light(gc(e), gd(e), owing(gc(e), gd(e), a, b, o, then(fed(plant(e), a, b, s)))) ->
       ItemTurn(~work, ~E, ~G, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, e, g, o, s, a, b, fed(plant(e), a, b, s)),
-  ~per_pos: @+e:E -> T.Le(1n, per(e)), ~coal_brings: @+e:E -> Brings(owed(e), per(e), 40n, gc(e)), ~sand_brings: @+e:E -> Brings(owed(e), per(e), 20n, gd(e)),
-  w: +List<S.Haul>, +e: E, +g: G, +o: Owing, +s: B.State, +i: Inv(e, g, o, s), +was: Light(gc(e), gd(e), o),
+  w: +List<S.Haul>, +e: E,
+  +per_pos: T.Le(1n, per(e)), +coal_brings: Brings(owed(e), per(e), 40n, gc(e)), +sand_brings: Brings(owed(e), per(e), 20n, gd(e)),
+  +g: G, +o: Owing, +s: B.State, +i: Inv(e, g, o, s), +was: Light(gc(e), gd(e), o),
   +ok: Settled(gc(e), gd(e), w, plant(e), o, s), +d: Nat,
   +lag: H.Lag(d, stock(per(e), gc(e), gd(e), 40n, coal(e, g, s), coal_of(o)), stock_full(per(e), gc(e), gd(e), coal_full(e)), stock(per(e), gd(e), gc(e), 20n, sand(e, g, s), sand_of(o)), stock_full(per(e), gd(e), gc(e), sand_full(e)), Nat.mul(both_dens(gc(e), gd(e)), Nat.mul(per(e), Nat.add(coal_full(e), sand_full(e)))))) ->
     T.Le(Nat.add(Nat.mul(Nat.mul(both_dens(gc(e), gd(e)), owed(e)), S.ticks(w)), d), Nat.add(Nat.mul(Nat.mul(both_dens(gc(e), gd(e)), per(e)), S.gained(~work, w, plant(e), s)), Nat.mul(both_dens(gc(e), gd(e)), Nat.mul(per(e), Nat.add(coal_full(e), sand_full(e)))))):
@@ -615,10 +616,10 @@ def climb_items(~work: B.Live -> Nat, ~E: Data, ~G: Data, ~plant: E -> B.Plant, 
         fits_sand(per(e), gd(e), gc(e), sand_full(e), Nat.add(coal_full(e), sand_full(e)), A.le_add_l(coal_full(e), sand_full(e))),
         turn_at(~work, ~E, ~G, ~gc, ~gd, ~Inv, ~coal_stock(~E, ~G, ~gc, ~gd, ~per, ~coal), ~sand_stock(~E, ~G, ~gc, ~gd, ~per, ~sand), ~on_scale(~E, ~gc, ~gd, ~owed), ~on_scale(~E, ~gc, ~gd, ~per), ~coal_mark(~E, ~gc, ~gd, ~per, ~coal_full), ~sand_mark(~E, ~gc, ~gd, ~per, ~sand_full), e, g, o, s, a, b, fed(m, a, b, s), x, same,
           turn_scaled(~work, ~E, ~G, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, e, g, o, s, a, b, fed(m, a, b, s),
-            per_pos(e), coal_brings(e), sand_brings(e),
+            per_pos, coal_brings, sand_brings,
             turn(e, g, o, s, i, was, a, b, light_at(gc(e), gd(e), a, b, o, fed(m, a, b, s), x, same, light)))),
-        +k => +j => +f => +l => climb_items(~work, ~E, ~G, ~plant, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~two, ~turn, ~per_pos, ~coal_brings, ~sand_brings,
-          rest, e, k, owing(gc(e), gd(e), a, b, o, then(x)), then(x), j, light, light_later(gc(e), gd(e), h, rest, m, o, s, ok), f, l))
+        +k => +j => +f => +l => climb_items(~work, ~E, ~G, ~plant, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~two, ~turn,
+          rest, e, per_pos, coal_brings, sand_brings, k, owing(gc(e), gd(e), a, b, o, then(x)), then(x), j, light, light_later(gc(e), gd(e), h, rest, m, o, s, ok), f, l))
 
 def start_even(+per: Nat, +gc: R.Rate, +gd: R.Rate, +coal: Nat, +cf: Nat, +sand: Nat, +sf: Nat) ->
     H.Lag(0n, coal, stock_full(per, gc, gd, cf), sand, stock_full(per, gd, gc, sf), Nat.mul(both_dens(gc, gd), Nat.mul(per, Nat.add(cf, sf)))):
@@ -628,13 +629,13 @@ def start_even(+per: Nat, +gc: R.Rate, +gd: R.Rate, +coal: Nat, +cf: Nat, +sand:
 def not_behind(+x: Nat, +y: Nat, +h: T.Le(Nat.add(x, 0n), y)) -> T.Le(x, y):
   T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{1n}}], [x, y], (h, Unit{}), {==})
 
-def lag_items(work, E, G, plant, gc, gd, Inv, coal, sand, owed, per, coal_full, sand_full, two, turn, per_pos, coal_brings, sand_brings, e, g, s, i):
+def lag_items(work, E, G, plant, gc, gd, Inv, coal, sand, owed, per, coal_full, sand_full, two, turn, e, per_pos, coal_brings, sand_brings, g, s, i):
   +w => +ok =>
     unscale(both_dens(gc(e), gd(e)), owed(e), per(e), S.ticks(w), S.gained(~work, w, plant(e), s), Nat.mul(per(e), Nat.add(coal_full(e), sand_full(e))),
       mul_one_le(R.den(gc(e)), R.den(gd(e)), den_pos(gc(e)), den_pos(gd(e))),
       not_behind(Nat.mul(Nat.mul(both_dens(gc(e), gd(e)), owed(e)), S.ticks(w)), Nat.add(Nat.mul(Nat.mul(both_dens(gc(e), gd(e)), per(e)), S.gained(~work, w, plant(e), s)), Nat.mul(both_dens(gc(e), gd(e)), Nat.mul(per(e), Nat.add(coal_full(e), sand_full(e))))),
-        climb_items(~work, ~E, ~G, ~plant, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~two, ~turn, ~per_pos, ~coal_brings, ~sand_brings,
-          w, e, g, none(), s, i, light_none(gc(e), gd(e)), ok, 0n,
+        climb_items(~work, ~E, ~G, ~plant, ~gc, ~gd, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~two, ~turn,
+          w, e, per_pos, coal_brings, sand_brings, g, none(), s, i, light_none(gc(e), gd(e)), ok, 0n,
           start_even(per(e), gc(e), gd(e), stock(per(e), gc(e), gd(e), 40n, coal(e, g, s), 0n), coal_full(e), stock(per(e), gd(e), gc(e), 20n, sand(e, g, s), 0n), sand_full(e)))))
 
 # ---- Silicon ----
@@ -869,7 +870,7 @@ def no_stage(+e: Mute, +g: Mute, +o: Owing, +s: B.State, +i: no_state(e, g, o, s
 
 def used_lag(+s: B.State, +i: no_state(Mute{}, Mute{}, none(), s)) -> BehindAny(~no_work, 0n, 1n, 0n, R.Rate{0n, 0n}, R.Rate{0n, 0n}, B.Live{B.Plant{[], []}, s}):
   lag_items(~no_work, ~Mute, ~Mute, ~no_plant, ~no_rate, ~no_rate, ~no_state, ~no_stock, ~no_stock, ~zero, ~unity, ~zero, ~zero,
-    ~(+e => {==}), ~no_turn, ~(+e => {==}), ~(+e => {==}), ~(+e => {==}), Mute{}, Mute{}, s, i)
+    ~(+e => {==}), ~no_turn, Mute{}, {==}, {==}, {==}, Mute{}, s, i)
 
 def used_sells(+s: B.State, +i: no_state(Mute{}, Mute{}, none(), s)) -> SellsAny(~no_work, ~no_work, 0n, R.Rate{0n, 0n}, R.Rate{0n, 0n}, B.Live{B.Plant{[], []}, s}):
   sells_any(~no_work, ~no_work, ~Mute, ~Mute, ~no_plant, ~no_rate, ~no_rate, ~no_state, ~no_stock, ~zero,
