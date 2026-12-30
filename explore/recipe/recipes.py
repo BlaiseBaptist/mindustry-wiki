@@ -26,6 +26,8 @@ RECIPES = [('silicon', 'silicon-smelter'), ('graphite', 'graphite-press'), ('met
 
 # With a liquid from outside. The game's ids of the liquids are the order in content/Liquids.java (from line 18).
 WETS = [('graphite_with_water', 'multi-press'), ('plastanium', 'plastanium-compressor'), ('coal_from_oil', 'coal-centrifuge'), ('spores', 'cultivator')]
+# The goal is a liquid (GenPour.bend).
+POURS = [('slag', 'melter'), ('oil', 'spore-press'), ('cryofluid', 'cryofluid-mixer')]
 LIQUIDS = ['water', 'slag', 'oil', 'cryofluid']
 CHAINS = [('silicon_from_scrap', ['silicon-smelter', 'pulverizer']), ('metaglass_from_scrap', ['kiln', 'pulverizer']),
           ('pyratite_from_scrap', ['pyratite-mixer', 'pulverizer']), ('phase_from_scrap', ['phase-weaver', 'pulverizer']),
@@ -105,6 +107,34 @@ def write():
     write_wet()
 
 
+def pour(fun, name):
+    """A recipe whose goal is a liquid. The last place of its list is no item."""
+    place, b = MAKERS[name]
+    ticks, liquid = int(b['craftTimeTicks']), b['outputLiquids'][0]
+    assert ticks == b['craftTimeTicks'] and not b['outputItems'] and len(b['outputLiquids']) == 1
+    bits = 29
+    while (f32(1 / ticks) * 2 ** bits) % 1:
+        bits += 1
+    assert bits <= 30, name
+    tick = Fraction(str(liquid['amountPerTick']))
+    needs = {ITEMS[x['item']]: x['amount'] for x in b['inputItems']}
+    ids, full = sorted(needs), math.lcm(3, 10, b['itemCapacity'])
+    ns = lambda xs: '[' + ', '.join(f'{x}n' for x in xs) + ']'
+    rate = lambda q: f'Rate.Rate{{{q.numerator}n, {q.denominator - 1}n}}'
+    mk = name.replace('-', '_')
+    drinks = [f"W.Drink{{{LIQUIDS.index(l['liquid'])}n, {rate(Fraction(str(l['amountPerTick'])) / tick)}, [{place}n]}}" for l in b['inputLiquids']]
+    first = ids.index(0) if 0 in ids else len(ids)
+    return [f'''# {name}: the items are {', '.join(NAMES[i] for i in ids)}; it makes {liquid['liquid']}.
+def {mk}() -> G.Maker:
+  G.Maker{{{place}n, {b['size']}n, {sum(b['buildCost'].values())}n, {'True' if b['powerPerTick'] > 0 else 'False'}{{}}, {ticks}n, {int(f32(1 / ticks) * 2 ** bits)}, {2 ** bits}, {b['itemCapacity']}n, {full // b['itemCapacity']}n,
+    {ns([needs[i] for i in ids] + [0])}, {len(ids)}n, 0n}}''', f'''def {fun}() -> G.Recipe:
+  G.Recipe{{{ns(ids + [len(NAMES)])}, {len(ids)}n, {first}n, G.Grain{{{full}n, {full // 3}n, {full // 10}n}}, [{mk}()],
+    [{', '.join([rate(Fraction(needs[i]) / (tick * ticks)) for i in ids] + ['Rate.Rate{0n, 0n}'])}],
+    [{'' if prompt(ticks) else f'G.Toil{{{place}n, {rate(1 / tick)}}}'}]}}''', f'''# Units for one unit of the goal: {', '.join(l['liquid'] for l in b['inputLiquids']) or 'none'}.
+def {fun}_drinks() -> +List<W.Drink>:
+  [{', '.join(drinks)}]''']
+
+
 def write_wet():
     out = [WET]
     for fun, name in WETS:
@@ -117,6 +147,9 @@ def write_wet():
         out.append(f'''# Units for one item of the goal: {', '.join(l['liquid'] for l in b['inputLiquids'])}.
 def {fun}_drinks() -> +List<W.Drink>:
   [{', '.join(drinks)}]''')
+    out.append(POURED)
+    for fun, name in POURS:
+        out += pour(fun, name)
     (ROOT / 'model/GenWetRecipes.bend').write_text('\n\n'.join(out) + '\n')
 
 
@@ -154,6 +187,11 @@ import ./Rate.bend as Rate
 # explore/recipe/recipes.py from explore/facts/facts.json (Mindustry v160.9).
 #
 # The cultivator is the one on ground without spores (attribute 0).'''
+
+POURED = '''# ---- The goal is a liquid (GenPour.bend) ----
+# What is wanted is in units a second. The last place of the list stands for the
+# liquid: no item is ever there (16 is no item's id). A craft makes 0 of it. The
+# toils are the ticks of work for one unit; without toils crafts are counted.'''
 
 if __name__ == '__main__':
     write()

@@ -2,7 +2,7 @@
 // Runs small prints of every recipe in model/GenRecipes.bend in the real game (dumper/BlockTrace.java) and
 // in model/GenBlocks.bend, and compares what every block holds after every tick: items, craft progress,
 // belts, turns, timers, the update order, and what leaves. Prints with a liquid (model/GenWetRecipes.bend) have their
-// pipes only in the game, with a full liquid source behind them.  Needs bend, Java and v160.9's
+// pipes only in the game, with a full liquid source behind them; prints that make a liquid have a void to take it.  Needs bend, Java and v160.9's
 // server-release.jar (in vendor/, or in the folder MINDUSTRY_VENDOR names); skipped without them.
 //   ONLY=text   just the cases with this in their name
 import assert from 'node:assert/strict';
@@ -30,7 +30,9 @@ const CHAINS = {
 const WETS = {
   graphite_with_water: ['multi-press', 'water'], plastanium: ['plastanium-compressor', 'oil'], coal_from_oil: ['coal-centrifuge', 'oil'], spores: ['cultivator', 'water']
 };
-const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe] || WETS[recipe][0]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0].item;
+// Recipes whose goal is a liquid: the maker and the liquid it drinks.
+const POURS = { slag: ['melter'], oil: ['spore-press'], cryofluid: ['cryofluid-mixer', 'water'] };
+const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe] || (WETS[recipe] || POURS[recipe])[0]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0]?.item;
 const SIDE = ['east', 'north', 'west', 'south'];
 const BLOCKS = {
   conveyor: 'Conveyor', 'titanium-conveyor': 'Titanium', 'power-node': 'Node', 'power-node-large': 'Large', unloader: 'Unloader', router: 'Router',
@@ -38,7 +40,7 @@ const BLOCKS = {
 };
 
 function itemsOf(recipe) {
-  return [...new Set(makersOf(recipe).flatMap(m => [...crafter[m].inputItems, ...crafter[m].outputItems]).map(i => i.item))].sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b));
+  return [...new Set(makersOf(recipe).flatMap(m => [...crafter[m].inputItems, ...crafter[m].outputItems]).map(i => i.item))].sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b)).concat(POURS[recipe] ? ['no item'] : []);
 }
 
 function cases() {
@@ -142,6 +144,19 @@ function cases() {
         }
       });
     }
+  }
+  // What is made runs through one pipe into a void.
+  for (const [recipe, [maker, liquid]] of Object.entries(POURS)) {
+    const c = crafter[maker], s = c.size, b = (block, x, y, rot = 0, more = {}) => ({ block, x, y, rot, ...more }), i = c.inputItems[0];
+    for (const way of ['conduit', 'liquid-router']) for (const prox of ['placed', 'reversed']) for (const k of [0.6, 1, 1.2]) list.push({
+      name: `${recipe}: out through a ${way}, ${k} of the full rate, neighbors ${prox}`, recipe, ticks: 2 * TICKS, prox,
+      design: {
+        tiles: [b('titanium-conveyor', 0, 1), b(maker, 1, 1), b('power-node', 0, 1 + s, 0, { links: [[1, 1]] })],
+        pipes: [b(way, 1 + s, 1), b('liquid-void', 2 + s, 1), ...(liquid ? [b('conduit', 1, 1 + s, 3), b('liquid-source', 1, 2 + s, 0, { liquid })] : [])],
+        ...(liquid ? { start: [{ x: 1, y: 1, items: {}, liquid }] } : {}),
+        inlets: [{ item: i.item, x: 0, y: 1, from: 'west', rate: Math.round(k * 60000 * i.amount / c.craftTimeTicks) / 1000 }], outlets: [], nodes: [[0, 1 + s]]
+      }
+    });
   }
   return list.filter(c => c.name.includes(process.env.ONLY || ''));
 }
@@ -258,7 +273,7 @@ def main() -> IO(Unit):
   do IO<Unit>:
 `;
 
-const from = recipe => WETS[recipe] ? 'Wet' : 'Rs';
+const from = recipe => WETS[recipe] || POURS[recipe] ? 'Wet' : 'Rs';
 const ROT = ['East', 'North', 'West', 'South'];
 function bendDesign(c) {
   const names = itemsOf(c.recipe), at = i => names.indexOf(i), link = ([x, y]) => `Game.Link{${x}n, ${y}n}`;
@@ -283,7 +298,7 @@ async function bendRuns(list, traces, dir) {
 }
 
 async function bendPart(list, traces, file) {
-  const jobs = list.map((c, i) => `    trace(${c.ticks}n, ${WETS[c.recipe] ? 'hot' : ''}(G.init(G.Job{${from(c.recipe)}.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}})))`);
+  const jobs = list.map((c, i) => `    trace(${c.ticks}n, ${WETS[c.recipe] || POURS[c.recipe] ? 'hot' : ''}(G.init(G.Job{${from(c.recipe)}.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}})))`);
   writeFileSync(file, BEND_SIDE + jobs.join('\n') + '\n');
   const lines = (await promisify(execFile)(bend, [file], RUN)).stdout.trimEnd().split('\n');
   const runs = list.map(c => lines.splice(0, c.ticks));
@@ -354,7 +369,7 @@ test('model/GenBlocks.bend does what the game does', { skip: missing() }, async 
   try {
     const traces = gameRuns(list, dir), runs = await bendRuns(list, traces, dir);
     const bad = [];
-    let sold = 0, faults = 0;
+    let sold = 0, faults = 0, crafts = 0;
     list.forEach((c, i) => {
       const game = gameLines(c, traces[i]), model = modelLines(c, traces[i], runs[i]);
       // Once something else leaves, the model has failed for good and stops counting.
@@ -362,10 +377,17 @@ test('model/GenBlocks.bend does what the game does', { skip: missing() }, async 
       if (end >= 0) { faults++; if (!model[end].endsWith(' 1')) bad.push(`${c.name}: no fault at tick ${end + 1}`); }
       const k = game.slice(0, upto).findIndex((l, j) => !alike(l, model[j]));
       if (k >= 0) bad.push(`${c.name}: tick ${k + 1}\n  game  ${game[k]}\n  model ${model[k]}`);
+      if (POURS[c.recipe]) {
+        // Nothing leaves as an item, so count crafts: full speed but for the start, or what the belt brings.
+        const p = game.map(l => +l.split(' ')[1].split(';')[1].split('/')[2]), done = p.filter((x, j) => j && x < p[j - 1]).length;
+        const most = c.ticks / crafter[makersOf(c.recipe)[0]].craftTimeTicks * Math.min(1, +c.name.match(/, ([\d.]+) of/)[1]);
+        crafts += done;
+        if (done < 0.85 * most - 1 || done > most + 1) bad.push(`${c.name}: ${done} crafts, not about ${most}`);
+      }
       sold += model.slice(0, upto).reduce((a, l) => a + +l.split(' ')[0], 0);
       if (process.env.SHOW) console.log(c.name, 'sold', model.slice(0, upto).reduce((a, l) => a + +l.split(' ')[0], 0), end < 0 ? '' : `fault at ${end + 1}`);
     });
-    t.diagnostic(`${list.length} prints, ${sold} products, ${faults} with a fault`);
+    t.diagnostic(`${list.length} prints, ${sold} products, ${crafts} crafts that make a liquid, ${faults} with a fault`);
     assert.equal(bad.length, 0, bad.length + ' differ\n' + bad.slice(0, 6).join('\n'));
   } finally {
     rmSync(dir, { recursive: true, force: true });

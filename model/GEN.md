@@ -105,11 +105,23 @@ To prove a best print with a liquid:
 3. For the limit either use `dry_floor`: what no item print beats, no print with pipes beats, since pipes only make the box bigger. Or prove `GenWet.Size`, where the pipes count, and use `floor`.
 4. `GenWet.best_print` puts it together, `best_cost` adds the total cost, with the pipes' cost in it.
 
+
+## Recipes whose goal is a liquid
+
+`GenPour.bend` is the law for slag (melter), oil (spore press) and cryofluid (mixer); the recipes are at the end of `GenWetRecipes.bend`. It is written by `explore/recipe/pour.py`: change `explore/recipe/parts/pour*.bend`, not the file. Wanted is in units of the liquid a second. A design is a `Well`: a print with pipes and no item outlet, and the `drain` where the liquid leaves. What counts:
+
+- For cryofluid, the ticks in which the makers work. For slag and oil, their crafts: once in 838861 crafts of a melter and 419430 of a press the floats make a craft one tick shorter, and it then gives that much less liquid. So "delivered" is short by less than one part in 8 million there, and the law doesn't say more.
+- The pipes lead from every maker to the drain (`drained`), and a copy gives at most 600/s.
+- No pipe takes both what is made and what is drunk, junctions excepted. This is stricter than the game, where a pipe that stays full of one liquid refuses the other. A best print proved here is best among prints that keep to it.
+- What is made is taken away at once; pipes that are too slow aren't noticed.
+
+The order of work is that for prints with a liquid, with `AnyPour` in place of `AnyUp`, `GenPour.Core`, `Laid` and `Size`, and `small`: top is at most 600/s. See `tests/model/gen-pour.bend`. One drink a recipe: with two, `GenLiquids` wouldn't notice that they mix (no such recipe on Serpulo so far).
+
 ## Tested, not proved
 
 `node --test tests/gen-clock.mjs` checks the two groups again and runs a press, a kiln and a kiln with a pulverizer at full speed.
 
-`node --test tests/gen-traces.mjs` runs 16 prints of each of the nine recipes with one maker and 8 of each of the six with two, and 96 with pipes, in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges, phase, plastanium and armored conveyors, junctions, underflow gates and both nodes. Mass drivers are compared only for silicon, in the old model.
+`node --test tests/gen-traces.mjs` runs 16 prints of each of the nine recipes with one maker and 8 of each of the six with two, and 132 with pipes, in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges, phase, plastanium and armored conveyors, junctions, underflow gates and both nodes. Mass drivers are compared only for silicon, in the old model.
 
 ## Silicon
 
@@ -123,4 +135,4 @@ tick. Designs with a large power node are not covered: `Blocks` can't say them.
 
 - The generator: the best answer for any request (`RuleGenerate` for any recipe).
 - Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 10 smelters or 15 kilns needs this.
-- Recipes whose goal is a liquid (cryofluid, slag, oil), makers that give a liquid to another maker of the print, and separators, which draw what they make at random.
+- Makers that give a liquid to another maker of the print, and separators, which draw what they make at random.
