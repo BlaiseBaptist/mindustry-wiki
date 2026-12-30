@@ -1,4 +1,4 @@
-changes to explore/sim2/src/world.rs of origin/claude/bend-blocks (7906655) that trace.rs needs
+changes to explore/sim2/src of origin/claude/bend-blocks (7906655): world.rs for trace.rs, print.rs for unlinked phase inlets (session four)
 --- a/explore/sim2/src/world.rs
 +++ b/explore/sim2/src/world.rs
 @@ -935,6 +935,10 @@
@@ -53,3 +53,14 @@ changes to explore/sim2/src/world.rs of origin/claude/bend-blocks (7906655) that
      pub(crate) fn stock(&self, k: usize) -> u32 {
          self.sources[k].stock
      }
+--- a/explore/sim2/src/print.rs
++++ b/explore/sim2/src/print.rs
+@@ -175,7 +175,7 @@
+                 site.places.push(p);
+                 site.places.len() - 1
+             };
+-            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
++            if tile.block == Block::Phase && (tile.to.is_none() || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
+                 // An outside phase conveyor two tiles away, with power of its own.
+                 end = step(end, i.from, 2);
+                 let mut p = Place::new(Block::Phase, end.0, end.1, back);

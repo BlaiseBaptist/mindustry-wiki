@@ -2,6 +2,11 @@
 import ctypes, os, numpy as np, model as m
 from z3 import If, And, IntVal
 X=m.X
+def belt(s):  # as Pb in core.cpp
+    n=s['n']; one=lambda e: m.mx(1,e); w=m.mx(m.late(s)-6,If(n==3,one(s['e1'])+1,1)); k=40*n-5*(w+12); t=40*n+s['dc']-105
+    a=[If(And(s['wc']==0,t<k),t,k)]+[If(n>=i,40*(i-1)-5*one(s['e%d'%i]),1000) for i in (1,2,3)]; r=a[0]
+    for x in a[1:]: r=If(x<r,x,r)
+    return r
 def terms(s):
     f=[]; mn=lambda a,b:If(a<b,a,b)
     yc={x:40*s['c'+x]-s['p'+x] for x in X}; ys={x:20*s['s'+x]-s['p'+x] for x in X}
@@ -10,7 +15,8 @@ def terms(s):
     f+=[('belt',40*s['n']),('waitC',40*s['wc']),('debtC',s['dc']),('late',m.late(s)),('lead',If(s['n']>=1,s['e1'],13))]
     f+=[('O',20*s['o']),('P',20*s['q']),('waitS',20*s['ws']),('debtS',s['ds']),('b',s['b']),('u',s['u'])]
     i,T=s['i6'],s['T6']; f+=[('R6c',60*If(i==0,1,If(i==2,2,3))-T),('R6s',60*If(i==2,1,If(i==1,2,3))-T)]
-    i,T=s['i8'],s['T8']; f+=[('R8c',60*If(i==0,1,2)-T),('R8s',60*If(i==0,2,1)-T),('v',s['v'])]+[(g,s[g]) for g in ('Zc','Zs','Jc','Js')]
+    i,T=s['i8'],s['T8']; f+=[('R8c',60*If(i==0,1,2)-T),('R8s',60*If(i==0,2,1)-T),('v',s['v'])]+[('Pb',belt(s))]
+    f+=[('C%s<360'%x,mn(yc[x],360)) for x in X]+[('S%s<160'%x,mn(ys[x],160)) for x in X]+[('S%s<20'%x,mn(ys[x],20)) for x in X]
     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
     return f
 _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}
