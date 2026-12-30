@@ -3,6 +3,7 @@
 Not finished. Only a file listed here with ALL PROOFS CHECK was seen to pass `bend FILE --verdict` in this session.
 
 - model/Rate.bend, model/Arith.bend, model/Law.bend: ALL PROOFS CHECK
-- explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend: ALL PROOFS CHECK (each covers all it imports)
+- explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend, RuleCertain3.bend: ALL PROOFS CHECK (each covers all it imports, so RuleCertain3 covers RuleBest.bend)
+- model/RuleNamed.bend (the best print up to 3 a second): ALL PROOFS CHECK
 
-Still to come: model/RuleClosed.bend (the main result), RuleBest and RuleCertain3 in faster/, and all branches together. The first run of all files together was killed partway and gives no result.
+Still to come: model/RuleClosed.bend (the main result), and all branches together. The first run of all files together was killed partway and gives no result.

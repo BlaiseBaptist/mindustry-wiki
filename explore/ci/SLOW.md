@@ -4,7 +4,7 @@
 
 Four causes, the first of them a surprise.
 
-The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. RowPick, RuleCertain and RuleNamed passed `--verdict`; RuleBest and RuleCertain3 have not been seen to pass yet.
+The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. All passed `--verdict` (RuleBest as an import of RuleCertain3).
 
 ## 1. Arguments that are functions, at a large value
 
@@ -12,7 +12,7 @@ Slow: RuleCertain, RuleNamed, RuleCertain3 and everything above them.
 
 The translator looks through the whole type of each argument that is itself a function ("for all designs, …"), and does so with all values filled in. In RuleCertain the request is `F.ask(a, p, c, s)`, whose written-out type is huge. 37% of the time went into writing types out as text, and the texts are kept, which is what takes the gigabytes. A definition that returns such a type pays too.
 
-**Remedy:** prove the lemma once for a variable `q`, and fill `F.ask(a, p, c, s)` in only at the very end, where all other arguments are plain values. `faster/RuleCertain.bend` and `faster/RuleNamed.bend` do so.
+**Remedy:** prove the lemma once for a variable `q`, and fill `F.ask(a, p, c, s)` in only at the very end, where all other arguments are plain values. `faster/RuleCertain.bend` and `faster/RuleNamed.bend` do so. The whole verdict on RuleNamed takes 105 s and 5.8 GB, against 133 s and 8.4 GB for the original (one run each).
 
 ## 2. Leaves that are plain computation
 

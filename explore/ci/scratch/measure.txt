@@ -16,3 +16,7 @@ verdict.explore_ci_faster_RuleCertain 102.674574176
 ALL PROOFS CHECK
 verdict.explore_ci_faster_RuleNamed 105.053998412 
 ALL PROOFS CHECK
+verdict.model_RuleNamed 133.165021957 
+ALL PROOFS CHECK
+verdict.explore_ci_faster_RuleCertain3 170.681459930 
+ALL PROOFS CHECK
