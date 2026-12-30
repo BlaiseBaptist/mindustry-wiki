@@ -873,12 +873,23 @@ def decide_from(+m: W.Measure, +q: R.Request, +us: +List<File.Sheet>, full: Full
 def Sheets() -> Type:
   &us:+List<File.Sheet> -> Full(us)
 
-def sheets_full() -> Full(sheets_of(Game.max_side(), 15n, rows(points(15n), 8n))):
-  +p => +ok => sheet_in(p, ok)
+# The limits stay variables, known by equations, so that the kernel never writes
+# the list out.
+def sheet_at(+top: Nat, +a: Nat, +b: Nat, +et: {Game.max_side() == top : Nat}, +ea: {15n == a : Nat}, +eb: {8n == b : Nat}, +p: File.Sheet, +ok: M.Yes(File.sheet_ok(p))) ->
+    F.In(File.Sheet, p, sheets_of(top, a, rows(points(a), b))):
+  %et : F.In(File.Sheet, p, sheets_of(_, a, rows(points(a), b)))
+  %ea : F.In(File.Sheet, p, sheets_of(Game.max_side(), _, rows(points(_), b)))
+  %eb : F.In(File.Sheet, p, sheets_of(Game.max_side(), 15n, rows(points(15n), _)))
+  sheet_in(p, ok)
 
-# Handed on as a pair, so that the kernel never writes the list out.
+def sheets_full(+top: Nat, +a: Nat, +b: Nat, +et: {Game.max_side() == top : Nat}, +ea: {15n == a : Nat}, +eb: {8n == b : Nat}) -> Full(sheets_of(top, a, rows(points(a), b))):
+  +p => +ok => sheet_at(top, a, b, et, ea, eb, p, ok)
+
+def sheets_with(+top: Nat, +a: Nat, +b: Nat, +et: {Game.max_side() == top : Nat}, +ea: {15n == a : Nat}, +eb: {8n == b : Nat}) -> Sheets():
+  (sheets_of(top, a, rows(points(a), b)), sheets_full(top, a, b, et, ea, eb))
+
 def sheets() -> Sheets():
-  (sheets_of(Game.max_side(), 15n, rows(points(15n), 8n)), sheets_full())
+  sheets_with(Game.max_side(), 15n, 8n, {==}, {==}, {==})
 
 def decide_at(+m: W.Measure, +q: R.Request, +a: Nat, +n: Nat, +c: Nat, u: Sheets()) -> G.decide(Has((m, q), a, n, c)):
   (+us, all) = u
