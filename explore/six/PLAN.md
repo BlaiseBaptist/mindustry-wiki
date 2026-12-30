@@ -28,3 +28,18 @@ What is open: an explicit Yc and Ys. What helps:
   claude/bend2-five c77898a: lifter_is, fore_key, for every plant);
 - a step is worth 20 for sand, and three smelters behind it use at most 18 in 6 ticks; for coal 40 against 30 for five.
 - coal goes F/C -> B -> A, D -> E (three hops), sand D/F/Q -> A, E and B, C (one hop, or two by D).
+
+# Later: a better print for this argument
+
+    E E i P F F u     coal from above into P, sand from below into Q, both ends of phase conveyors
+    E E D D F F c     i: inverted sorter for sand (coal goes left through it, D's silicon up)
+    u s D D s C C     s: A, D, E and B, C, D, F; c: A, B, D and C, F
+    A A c B B C C     u: silicon of A, E and of F; g: gate for the silicon of B, C; N: node
+    A A Q B B g N     explore/six/k6-7x5-two-phases.json
+
+One line is enough, with Y = 6 * (N - n), n: how many ticks both stocks have been high, n <= N. So this must be shown:
+after N ticks in a row with both stocks high all six work, as long as both stay high.
+- Coal: jam at 55 or more (D, E, F, P, link full, 5 wait). High: 51 or more. Then all smelters together lack at most 9
+  (plus what P and its link hold), so at most one is empty, and it gets a coal in a few ticks.
+- Sand: jam at 45 or more (A, B, Q, link full, 5 wait). High: 36 or more. At most two smelters are nearly empty then,
+  and each has an unloader with a fuller smelter. N may be 26: 36 * 20 + 6 + 6 * 26 = 882 <= 45 * 20.
