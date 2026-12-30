@@ -118,7 +118,7 @@ def reaches(+p: B.Tile, +q: B.Tile) -> Bool:
 def links_to(+ps: +List<B.Tile>, +rs: +List<B.Row>, +k: Nat, +p: B.Tile, +j: Nat, +q: B.Tile) -> Bool:
   Bool.and(Bool.not(Nat.is_eq(k, j)), Bool.and(B.has_power(B.block_of(q)), Bool.and(reaches(p, q),
     Bool.and(Bool.not(B.is_side(B.touching(p, q))), Bool.and(free(p, rs, k), Bool.and(free(q, rs, j),
-      Bool.not(joined(ps, rs, k, j))))))))
+      Bool.not(joined(ps, rs, j, k))))))))
 
 def link_if(yes: Bool, +rs: +List<B.Row>, +k: Nat, +j: Nat) -> +List<B.Row>:
   match yes:
