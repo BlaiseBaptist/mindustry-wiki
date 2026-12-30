@@ -104,7 +104,7 @@ Seconds are for all searches of the box, on 4 cores.
 | 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 9x2 | 18 | in part | 354 | 354 | 354 | 354 | ≤ 354 | ≤ 354 | ≤ 354 | ≤ 354 | 903.1 |
-| 6x3 | 18 | completely |  |  |  |  |  |  |  |  | 9.9 |
+| 6x3 | 18 | in part | ≤ 298 |  |  |  |  |  |  |  | 129.9 |
 
 ## silicon, 1 machine
 
