@@ -1,0 +1,19 @@
+--- /tmp/claude-0/s/762423458474/scratchpad/slk/easy/src/main.rs	2026-12-30 19:28:50.287873026 +0000
++++ /tmp/claude-0/s/762423458474/scratchpad/slk/easy7/src/main.rs	2026-12-30 20:00:01.288120079 +0000
+@@ -157,7 +157,7 @@
+     fn give(&mut self, j: u8, d: u8, n: u8) {
+         let belt = matches!(self.t[j as usize], Belt(0..=2, _) | Wild);
+         match self.g.side[j as usize][d as usize] {
+-            None => if !self.ports.contains(&(j, d)) && !self.pumps(j) && !self.supplied(j) { self.exits |= 1 << (j * 4 + d); },
++            None => if self.ports.iter().all(|p| p.0 != j) && !self.pumps(j) && !self.supplied(j) { self.exits |= 1 << (j * 4 + d); },
+             Some(Cell::Smelter(s)) => if self.item != SILICON { self.smelter(s); },
+             Some(Cell::Mover(m)) => self.enter(m, d, n, belt),
+             Some(Cell::Inert) => {}
+@@ -402,6 +402,7 @@
+ /// The optimistic check. Some(exits silicon can use) if every smelter can get both items and get
+ /// rid of its silicon.
+ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
++    if ports[0].0 == ports[1].0 { return None; } // Table.Apart: two inlets, and no outlet, on one tile
+     let all = (1u32 << g.smelters.len()) - 1;
+     let (mut used, mut seen) = (0u32, [0u32; 3]);
+     let mark = |f: &Flood, used: &mut u32| for (j, x) in f.seen.iter().enumerate() { if *x != 0 { *used |= 1 << j; } };

@@ -1,0 +1,86 @@
+--- /dev/fd/63	2026-12-30 20:18:23.423994154 +0000
++++ /tmp/claude-0/s/762423458474/scratchpad/sand/explore/five/lines/core.cpp	2026-12-30 20:07:10.013227467 +0000
+@@ -78,6 +78,7 @@
+   for(int k=0;k<2;k++){int W=k?20:40,c0=k?sl:cl;int y[3]={W*s[c0+1]-s[ph]-1+s[fh],W*s[c0+3]-s[pr]-1+s[fr],W*s[c0+4]-s[pe]-1+s[fe]};int big=y[2]-max(y[0],y[1]);sort(y,y+3); // h r e in order of stock after the work of this tick
+     f[m++]=y[0];for(int c=1;c<=3;c++)f[m++]=min(y[0],W*c);f[m++]=y[1];for(int c=1;c<=4;c++)f[m++]=min(y[1],W*c);f[m++]=min(y[1],0);f[m++]=big;}
+   f[m++]=s[ca]==10;f[m++]=s[sa]==10;f[m++]=s[T6]/11.;f[m++]=s[T8]/11.;f[m++]=s[n]?min(5,s[e1]):5;for(int x=0;x<5;x++)f[m++]=s[pl+x];for(int c=240;c<=320;c+=40)for(int x=0;x<5;x++)f[m++]=min(40*s[cl+x]-s[pl+x],c);
++  {int p=20*(s[o]+s[q]+s[ws])+s[ds];f[m++]=p;for(int c=80;c<=300;c+=40)f[m++]=min(p,c);for(int x=0;x<5;x++)f[m++]=min(20*s[sl+x]-s[pl+x],180);}  // pipe: sand on its way in
+   for(int i=fl;i<V;i++)f[m++]=1-s[i];
+   f[m++]=1; return m;}
+ struct Rng{uint64_t x;uint64_t next(){x+=0x9E3779B97F4A7C15ull;uint64_t z=x;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return z^(z>>31);}int below(int k){return next()%k;}};
+@@ -90,11 +91,11 @@
+   s[T6]=r.below(61);s[T8]=r.below(61);s[i6]=r.below(3);s[i8]=r.below(2);s[v]=r.below(2);s[Lg]=r.below(1200);int a=r.below(3);for(int i=fl;i<V;i++)s[i]=a==0?1:a==1?0:r.below(2);fix(s);}
+ static double val(const double*A,int nl,int nf,const double*f,int*arg=0){double m=1e18;for(int j=0;j<nl;j++){double y=0;for(int i=0;i<nf;i++)y+=A[j*nf+i]*f[i];if(y<m){m=y;if(arg)*arg=j;}}return m;}
+ // facts: lines without L that every state keeps (value >= 0): a state that breaks one is skipped
+-unsigned chk=~0u;double Msand=1e9,Mcoal=1e9; // a smelter can lack sand (coal) only while L <= Msand (Mcoal)
++unsigned chk=~0u;double Msand=1e9,Mcoal=1e9,Short=1e9; // Short: breaks also where a smelter that lacks sand has L > Short. // a smelter can lack sand (coal) only while L <= Msand (Mcoal)
+ static double worst(const double*A,int nl,int nf,const double*G,int ng,const St&s,vector<Ev>&ev,int lam,Ev&best){double f[256],g[128];feats(s,f);if(ng&&val(G,ng,nf,f)<0)return -1e9+val(G,ng,nf,f);double p=val(A,nl,nf,f);ev.clear();succ(s,ev,lam);double w=-1e9;
+-  for(auto&e:ev){feats(e.t,g);double d=-1e9,p0=p;if(e.kind>=1&&e.kind<=5&&e.gain==0){int x=e.kind-1;double lim=max(s[sl+x]<2?Msand:-1e9,s[cl+x]<1?Mcoal:-1e9);p0=min(p,lim);}for(int j=0;j<nl;j++)if(chk>>j&1){double y=p0+e.gain-val(A+j*nf,1,nf,g);if(y>d)d=y;}if(ng){double y=-val(G,ng,nf,g);if(y>d)d=y;}if(d>w){w=d;best=e;}}return w;}
++  for(auto&e:ev){feats(e.t,g);double d=-1e9,p0=p;if(e.kind>=1&&e.kind<=5&&e.gain==0){int x=e.kind-1;double lim=max(s[sl+x]<2?Msand:-1e9,s[cl+x]<1?Mcoal:-1e9);p0=min(p,lim);if(s[sl+x]<2)d=max(d,p-Short);}for(int j=0;j<nl;j++)if(chk>>j&1){double y=p0+e.gain-val(A+j*nf,1,nf,g);if(y>d)d=y;}if(ng){double y=-val(G,ng,nf,g);if(y>d)d=y;}if(d>w){w=d;best=e;}}return w;}
+ extern "C"{
+-void only(unsigned m){chk=m;} void assume(double a,double b){Msand=a;Mcoal=b;}  // attack looks only at breaks of these lines
++void only(unsigned m){chk=m;} void short_(double a){Short=a;} void assume(double a,double b){Msand=a;Mcoal=b;}  // attack looks only at breaks of these lines
+ int nfeat(){St s;memset(&s,0,sizeof s);double f[256];return feats(s,f);}
+ void feat(const int*x,double*f){St s;memcpy(s.x,x,sizeof s.x);feats(s,f);}
+ int succs(const int*x,int lam,int*out,int cap){St s;memcpy(s.x,x,sizeof s.x);vector<Ev>e;succ(s,e,lam);int k=0;for(auto&y:e)if(k<cap){memcpy(out+k*(V+2),y.t.x,sizeof s.x);out[k*(V+2)+V]=y.kind;out[k*(V+2)+V+1]=y.gain;k++;}return k;}
+--- /dev/fd/63	2026-12-30 20:18:23.432909426 +0000
++++ /tmp/claude-0/s/762423458474/scratchpad/sand/explore/five/lines/feats.py	2026-12-30 20:04:06.298737537 +0000
+@@ -21,6 +21,7 @@
+         a,b,c=[y[x]-1+s['f'+x] for x in 'hre']; lo=mn(a,mn(b,c)); hi=m.mx(a,b,c); mid=a+b+c-lo-hi
+         f+=[('m1'+k,lo)]+[('m1%s<%d'%(k,W*i),mn(lo,W*i)) for i in (1,2,3)]+[('m2'+k,mid)]+[('m2%s<%d'%(k,W*i),mn(mid,W*i)) for i in (1,2,3,4)]+[('m2%s<0'%k,mn(mid,0)),('e-hr'+k,c-m.mx(a,b))]
+     f+=[('fullac',If(s['ca']==10,1,0)),('fullas',If(s['sa']==10,1,0)),('T6',s['T6']),('T8',s['T8']),('gap',If(s['n']>=1,mn(s['e1'],5),5))]+[('p'+x,s['p'+x]) for x in X]+[('C%s<%d'%(x,c),mn(yc[x],c)) for c in (240,280,320) for x in X]
++    p=20*(s['o']+s['q']+s['ws'])+s['ds']; f+=[('pipe',p)]+[('pipe<%d'%c,mn(p,c)) for c in range(80,301,40)]+[('S%s<180'%x,mn(ys[x],180)) for x in X]
+     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
+     return f
+ _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}
+--- /dev/fd/63	2026-12-30 20:18:23.440909426 +0000
++++ /tmp/claude-0/s/762423458474/scratchpad/sand/explore/five/lines/fit.py	2026-12-30 20:07:10.016885342 +0000
+@@ -3,18 +3,23 @@
+ A line is given as {feature: start value} (kept), or (value, step) or a list of features it may use. Rounds: core.attack climbs to states that break the
+ lines; each state seen goes in with all its successors; an LP moves the free coefficients by small steps so that all states seen are kept, with
+ the line that is least before the event held fixed for that LP."""
+-import feats as F, numpy as np, time, scipy.sparse as sp
++import ctypes, feats as F, numpy as np, time, scipy.sparse as sp
+ from scipy.optimize import linprog
+ from multiprocessing import Pool
+ def go(a): return F.attack(*a)
+-def go1(a): F.only(a[0]); F.assume(*LACK); return F.attack(*a[1:])
++def go1(a): F.only(a[0]); F.assume(*LACK); F.lib.short_(ctypes.c_double(SHORT)); return F.attack(*a[1:])
++SHORT=1e9; TOP=1344.
+ LACK=(1e9,1e9)   # above so much L no smelter lacks (sand, coal)
+ def pairs(X):
+     o=[]
+-    for x in X: o+=[np.r_[x,y] for y in F.succs(x)]
++    for x in X:
++        for y in F.succs(x):
++            o.append(np.r_[x,y]); k=y[-2]
++            if SHORT<1e8 and 1<=k<=5 and y[-1]==0 and x[4+k]<2: y=y.copy(); y[-2]=99; o.append(np.r_[x,y])   # the least line must be at most SHORT here
+     return np.array(o)
+ def matf(X): return np.array([F.feat(x) for x in X])
+-def _pf(X): p=pairs(X); return p,matf(p[:,:F.V]),matf(p[:,F.V:2*F.V])
++def _pf(X):
++    p=pairs(X); T=matf(p[:,F.V:2*F.V]); k=p[:,-2]==99; T[k]=0; T[k,-1]=SHORT/TOP; return p,matf(p[:,:F.V]),T
+ def limits(P): # the most L at which the event of a pair can happen
+     o=np.full(len(P),1e9); k=P[:,-2]; x=np.nonzero((k>=1)&(k<=5)&(P[:,-1]==0))[0]; j=k[x]-1; o[x]=np.maximum(np.where(P[x,5+j]<2,LACK[0],-1e9),np.where(P[x,j]<1,LACK[1],-1e9)); return o
+ class Fit:
+@@ -31,7 +36,7 @@
+         for p,s,t in pool.map(_pf,[X[i::4] for i in range(4) if X[i::4]]): z.P=np.vstack([z.P,p]); z.S=np.vstack([z.S,s]); z.T=np.vstack([z.T,t]); z.lim=np.r_[z.lim,limits(p)]
+     def keep(z): ok=(z.S@z.G.T).min(1)>=0; z.P,z.S,z.T,z.lim=z.P[ok],z.S[ok],z.T[ok],z.lim[ok]
+     def gap(z,A=None): # of each pair and line: how far below what is needed
+-        A=z.A if A is None else A; b=z.S@A.T; return np.minimum(b.min(1),z.lim)[:,None]+z.P[:,-1:]-z.T@A.T, np.where(b.min(1)<=z.lim,b.argmin(1),-1)
++        A=z.A if A is None else A; b=z.S@A.T; g=np.minimum(b.min(1),z.lim)[:,None]+z.P[:,-1:]-z.T@A.T; g[np.ix_(z.P[:,-2]==99,np.arange(len(z.names))!=z.names.index('K'))]=-1e9; return g, np.where(b.min(1)<=z.lim,b.argmin(1),-1)
+     def lp(z,step,near=80,cap=14000,big=30.):
+         g,arg=z.gap(); I,J=np.nonzero(g>-near)
+         if len(I)>cap: k=np.argsort(-g[I,J])[:cap//2]; r=np.random.choice(len(I),cap-cap//2,replace=False); k=np.unique(np.r_[k,r]); I,J=I[k],J[k]
+--- /dev/fd/63	2026-12-30 20:18:23.444909426 +0000
++++ /tmp/claude-0/s/762423458474/scratchpad/sand/explore/five/lines/look.py	2026-12-30 20:07:10.021216856 +0000
+@@ -8,6 +8,9 @@
+         for out,am in res:
+             for x,a in zip(out,am):
+                 f,g=F.feat(x[:F.V]),F.feat(x[F.V:2*F.V]); yt=A@g; p=(A@f).min()+x[-1]
++                if 1<=x[-2]<=5 and x[-1]==0 and x[4+x[-2]]<2 and p>fit.SHORT+eps:
++                    k=(F.KINDS[x[-2]],'SHORT'); d=p-fit.SHORT
++                    if k not in best or d>best[k][0]: best[k]=(d,x,(A@f))
+                 for j in np.nonzero(yt<p-eps)[0]:
+                     if not bits>>j&1: continue
+                     k=(F.KINDS[x[-2]]+('+' if x[-1]==-1 else '-' if 1<=x[-2]<=5 else ''),names[j]); d=p-yt[j]

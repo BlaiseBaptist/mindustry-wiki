@@ -1,0 +1,60 @@
+--- /dev/fd/63	2026-12-30 20:18:23.451658151 +0000
++++ /tmp/claude-0/s/762423458474/scratchpad/slk/easy7/src/main.rs	2026-12-30 20:00:01.288120079 +0000
+@@ -157,7 +157,7 @@
+     fn give(&mut self, j: u8, d: u8, n: u8) {
+         let belt = matches!(self.t[j as usize], Belt(0..=2, _) | Wild);
+         match self.g.side[j as usize][d as usize] {
+-            None => if !self.ports.contains(&(j, d)) && !self.pumps(j) && !self.supplied(j) { self.exits |= 1 << (j * 4 + d); },
++            None => if self.ports.iter().all(|p| p.0 != j) && !self.pumps(j) && !self.supplied(j) { self.exits |= 1 << (j * 4 + d); },
+             Some(Cell::Smelter(s)) => if self.item != SILICON { self.smelter(s); },
+             Some(Cell::Mover(m)) => self.enter(m, d, n, belt),
+             Some(Cell::Inert) => {}
+@@ -402,6 +402,7 @@
+ /// The optimistic check. Some(exits silicon can use) if every smelter can get both items and get
+ /// rid of its silicon.
+ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
++    if ports[0].0 == ports[1].0 { return None; } // Table.Apart: two inlets, and no outlet, on one tile
+     let all = (1u32 << g.smelters.len()) - 1;
+     let (mut used, mut seen) = (0u32, [0u32; 3]);
+     let mark = |f: &Flood, used: &mut u32| for (j, x) in f.seen.iter().enumerate() { if *x != 0 { *used |= 1 << j; } };
+@@ -420,6 +421,31 @@
+             let can: u32 = t.iter().map(|x| match x { Wild => 7, Unloader(3) => if item == SAND { 1 } else { 2 }, Unloader(i) if *i == item => if item == SAND { 3 } else { 7 }, _ => 0 }).sum();
+             if all.count_ones() - d.smelters.count_ones() > can { return None; }
+         }
++        // EASY=6: every set of smelters out of the item's direct reach must be able to get what it uses from the unloaders that
++        // reach into it from a smelter outside it: 7.33 moves in 40 ticks, half of them for each item if the unloader is unset.
++        // Open tiles count as unloaders set to the item that reach everything.
++        if easy() == 6 {
++            let mut d = Flood::new(g, t, item, ports);
++            d.still = true;
++            if matches!(t[j], Span(..)) { d.push(p.0, 4, 0) } else { d.enter(p.0, (p.1 + 2) % 4, 0, true) }
++            d.run();
++            let rest = all & !d.smelters;
++            let need = if item == SAND { 200 } else { 100 };
++            let us: Vec<(u32, u32, u32)> = t.iter().enumerate().filter_map(|(m, x)| {
++                let share = match x { Wild => return Some((all, all, 734)), Unloader(3) => 367, Unloader(i) if *i == item => 734, _ => return None };
++                let mut f = Flood::new(g, t, item, ports);
++                f.still = true;
++                f.push(m as u8, 4, 0);
++                f.run();
++                let from = g.side[m].iter().fold(0, |a, c| if let Some(Cell::Smelter(s)) = c { a | 1u32 << s } else { a });
++                Some((from, f.smelters, share))
++            }).collect();
++            let mut s = rest;
++            while s != 0 {
++                if us.iter().filter(|u| u.1 & s != 0 && (u.0 & !s != 0 )).map(|u| u.2).sum::<u32>() < need * s.count_ones() { return None; }
++                s = (s - 1) & rest;
++            }
++        }
+         mark(&f, &mut used);
+         mark(&f, &mut seen[item as usize]);
+     }
+@@ -753,7 +779,7 @@
+                     let mut s = shown.lock().unwrap();
+                     *s += 1;
+                     p.name = format!("k{k}-{w}x{h}-{id}");
+-                    if *s <= 12 { println!("WORKS {} ports {:?} exits {:?} smelters {:?} movers {:?} inert {:?}: {}", p.name, ports, bits.iter().enumerate().filter(|(i, _)| m >> i & 1 == 1).map(|(_, b)| (b / 4, b % 4)).collect::<Vec<_>>(), g.smelters, g.movers, g.inert, text(t)); }
++                    if *s <= 100000 { println!("WORKS {} ports {:?} exits {:?} smelters {:?} movers {:?} inert {:?}: {}", p.name, ports, bits.iter().enumerate().filter(|(i, _)| m >> i & 1 == 1).map(|(_, b)| (b / 4, b % 4)).collect::<Vec<_>>(), g.smelters, g.movers, g.inert, text(t)); }
+                     if let Some(dir) = &out { if *s <= 100000 { std::fs::write(format!("{dir}/{}.json", p.name), p.json()).unwrap(); } }
+                     break;
+                 }
