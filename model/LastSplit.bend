@@ -23,6 +23,12 @@ import ./Rate.bend as Rate
 type Trail is Data:
   Trail{luck: B.Luck, feed: Nat, path: +List<Nat>}
 
+# How far ahead one looks for the end of a belt (60 updates, more than there are). The laws hold for any
+# number here, so that nobody has to work out 60 updates of a belt whose speed is not known.
+# end: the block is the last one of its trail.
+type Pace is Data:
+  Pace{end: Bool, far: Nat}
+
 # ---- Where a handed item comes to rest ----
 
 def is_sink(p: Maybe<&2, B.Part>) -> Bool:
@@ -67,10 +73,10 @@ def entered(p: Maybe<&2, B.Part>, +dir: Game.Rot) -> Bool:
       False{}
 
 # The last belt of a trail: what is at its end is out.
-def way_out(+parts: +List<B.Part>, p: Maybe<&2, B.Part>) -> Bool:
+def way_out(+far: Nat, +parts: +List<B.Part>, p: Maybe<&2, B.Part>) -> Bool:
   match p:
     case Some{B.Track{+speed, armored, rot, Some{v}, False{}}}:
-      quick(60n, speed) && is_sink(List.get(&2, B.Part, parts, v))
+      quick(far, speed) && is_sink(List.get(&2, B.Part, parts, v))
     case Some{B.Sink{}}:
       True{}
     case o:
@@ -159,10 +165,10 @@ def lands(fuel: Nat, +parts: +List<B.Part>, to: Maybe<&2, Nat>, p: Maybe<&2, B.P
       False{}
 
 # Block i hands its first item on to block `end`.
-def hands(+parts: +List<B.Part>, p: Maybe<&2, B.Part>, +i: Nat, +end: Nat) -> Bool:
+def hands(+far: Nat, +parts: +List<B.Part>, p: Maybe<&2, B.Part>, +i: Nat, +end: Nat) -> Bool:
   match p:
     case Some{B.Track{+speed, armored, rot, Some{+to}, False{}}}:
-      quick(soonest(60n, 0n, speed), speed) && lands(3n, parts, Some{to}, List.get(&2, B.Part, parts, to), rot, B.supply(i), end)
+      quick(soonest(far, 0n, speed), speed) && lands(3n, parts, Some{to}, List.get(&2, B.Part, parts, to), rot, B.supply(i), end)
     case Some{B.Hub{Con{B.Way{+to, +dir}, more}}}:
       Bool.not(is_over(List.get(&2, B.Part, parts, to))) && lands(3n, parts, Some{to}, List.get(&2, B.Part, parts, to), dir, B.plain(i), end)
     case Some{B.Span{True{}, True{}, Some{B.Way{+to, dir}}, open, near}}:
@@ -180,10 +186,10 @@ def eight(slow: Bool) -> Nat:
       1n
 
 # Within how many of its own updates.
-def wait(+parts: +List<B.Part>, p: Maybe<&2, B.Part>) -> Nat:
+def wait(+far: Nat, +parts: +List<B.Part>, p: Maybe<&2, B.Part>) -> Nat:
   match p:
     case Some{B.Track{+speed, armored, rot, front, aligned}}:
-      1n+soonest(60n, 0n, speed)
+      1n+soonest(far, 0n, speed)
     case Some{B.Hub{Con{B.Way{to, dir}, more}}}:
       eight(B.slow(List.get(&2, B.Part, parts, to)))
     case Some{B.Span{phase, powered, Some{w}, open, near}}:
@@ -194,23 +200,23 @@ def wait(+parts: +List<B.Part>, p: Maybe<&2, B.Part>) -> Nat:
 # ---- The trail ----
 
 # Each block of the path hands on to the next; a way out ends it.
-def leads(path: +List<Nat>, +parts: +List<B.Part>) -> Bool:
+def leads(path: +List<Nat>, +far: Nat, +parts: +List<B.Part>) -> Bool:
   match path:
     case Nil{}:
       False{}
     case Con{+i, Nil{}}:
-      way_out(parts, List.get(&2, B.Part, parts, i))
+      way_out(far, parts, List.get(&2, B.Part, parts, i))
     case Con{+i, Con{+j, rest}}:
-      hands(parts, List.get(&2, B.Part, parts, i), i, j) && leads(j <> rest, parts)
+      hands(far, parts, List.get(&2, B.Part, parts, i), i, j) && leads(j <> rest, far, parts)
 
-def waits(path: +List<Nat>, +parts: +List<B.Part>) -> Nat:
+def waits(path: +List<Nat>, +far: Nat, +parts: +List<B.Part>) -> Nat:
   match path:
     case Nil{}:
       0n
     case Con{+i, Nil{}}:
       0n
     case Con{+i, Con{j, rest}}:
-      Nat.add(wait(parts, List.get(&2, B.Part, parts, i)), waits(j <> rest, parts))
+      Nat.add(wait(far, parts, List.get(&2, B.Part, parts, i)), waits(j <> rest, far, parts))
 
 def distinct(path: +List<Nat>) -> Bool:
   match path:
@@ -259,10 +265,10 @@ def even(p: B.Part) -> Bool:
     case o:
       True{}
 
-def rushes(+parts: +List<B.Part>, +feeds: +List<B.Feed>, t: Trail) -> Bool:
+def rushes(+far: Nat, +parts: +List<B.Part>, +feeds: +List<B.Feed>, t: Trail) -> Bool:
   match t:
     case Trail{l, +k, +path}:
-      (leads(path, parts) && distinct(path)) && fed_first(List.get(&2, B.Feed, feeds, k), parts, Nat.sub(39n, waits(path, parts)), head_of(path))
+      (leads(path, far, parts) && distinct(path)) && fed_first(List.get(&2, B.Feed, feeds, k), parts, Nat.sub(39n, waits(path, far, parts)), head_of(path))
 
 def luck_of(t: Trail) -> B.Luck:
   match t:
@@ -271,7 +277,7 @@ def luck_of(t: Trail) -> B.Luck:
 
 def rushed(+d: B.Design, +t: Trail) -> Bool:
   +m = B.compile(job_of(d, luck_of(t)))
-  rushes(parts_of(m), feeds_of(m), t)
+  rushes(60n, parts_of(m), feeds_of(m), t)
 
 # The seam: `last` refutes these designs for every order of their tiles, `search` shows that the other
 # legal listed ones are starved or leaky. This file only states it; family_fails is still to come. It may get wider later (more kinds of trail), never narrower.

@@ -67,8 +67,8 @@ def seek(fuel: Nat, k: Nat, +parts: +List<B.Part>, +n: Nat, +i: Nat, +seen: +Lis
     case 1n++f 1n++m:
       +c = Nat.div(m, n)
       +j = Nat.mod(m, n)
-      either(guard(Bool.not(B.has_nat(seen, j)) && S.hands(parts, turned(List.get(&2, B.Part, parts, i), c), i, j), u =>
-        put(i, c, either(guard(S.leads([j], parts), v => Some{[Hop{j, 0n}]}), v => seek(f, Nat.mul(4n, n), parts, n, j, j <> seen)))),
+      either(guard(Bool.not(B.has_nat(seen, j)) && S.hands(60n, parts, turned(List.get(&2, B.Part, parts, i), c), i, j), u =>
+        put(i, c, either(guard(S.leads([j], 60n, parts), v => Some{[Hop{j, 0n}]}), v => seek(f, Nat.mul(4n, n), parts, n, j, j <> seen)))),
         u => seek(1n+f, m, parts, n, i, seen))
 
 def rows(n: Nat, +i: Nat, +h: +List<Hop>) -> +List<B.Row>:

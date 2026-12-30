@@ -67,15 +67,22 @@ def width(+parts: +List<B.Part>, p: Maybe<&2, B.Part>, k: Nat) -> Nat:
     case o:
       7n
 
-# The last belt of a trail gets 60 updates, more than there are.
-def count(+parts: +List<B.Part>, last: Bool, +p: Maybe<&2, B.Part>) -> Nat:
-  match last:
-    case True{}:
+def furthest(p: Maybe<&2, B.Part>, far: Nat) -> Nat:
+  match p:
+    case Some{B.Track{speed, armored, rot, front, aligned}}:
+      far
+    case o:
       60n
-    case False{}:
-      A.pred(S.wait(parts, p))
 
-def ready(+parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +i: Nat) -> V.Eye:
+# The last belt of a trail gets 60 updates (far), more than there are.
+def count(+parts: +List<B.Part>, last: S.Pace, +p: Maybe<&2, B.Part>) -> Nat:
+  match last:
+    case S.Pace{True{}, far}:
+      furthest(p, far)
+    case S.Pace{False{}, +far}:
+      A.pred(S.wait(far, parts, p))
+
+def ready(+parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +i: Nat) -> V.Eye:
   V.Unused{kind_part(p), width(parts, p, count(parts, last, p)), speed_part(p), skip_part(p, i)}
 
 def full(+parts: +List<B.Part>, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat) -> V.Eye:
@@ -411,11 +418,11 @@ def new_placed(w: B.Work, +l: V.Line, +y0: V.Eye, +y: V.Eye, +j: Nat, +d: B.Cell
 # ---- An item is handed to the next block of the trail ----
 
 # The next block of the trail can take an item: it is the outside, or it is ready and holds nothing.
-def free(+parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +j: Nat, +w: B.Work) -> Bool:
+def free(+parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +j: Nat, +w: B.Work) -> Bool:
   S.is_sink(p) || (V.placed(V.Somewhere{}, ready(parts, last, p, j), j, w) && vacant(List.get(&2, B.Cell, B.cells_of(w), j)))
 
 # It has got it: a fault if it is the outside.
-def lit(+parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +j: Nat, +w: B.Work) -> Bool:
+def lit(+parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +j: Nat, +w: B.Work) -> Bool:
   W.broken(w) || V.placed(V.Somewhere{}, full(parts, p, j, count(parts, last, p)), j, w)
 
 def wide_seven(b: Bool, +k: Nat, +h: M.Yes(H.imp(b, Nat.is_le(7n, k)))) -> M.Yes(Nat.is_le(7n, or_seven(b, k))):
@@ -443,40 +450,40 @@ def wide_hub(last: Bool, b: Bool) -> M.Yes(Nat.is_le(7n, or_seven(b, last_or(las
     case False{} False{}:
       {==}
 
-def wide_ready(p: Maybe<&2, B.Part>, last: Bool, +parts: +List<B.Part>) -> M.Yes(wide(kind_part(p), width(parts, p, count(parts, last, p)))):
+def wide_ready(p: Maybe<&2, B.Part>, last: S.Pace, +parts: +List<B.Part>) -> M.Yes(wide(kind_part(p), width(parts, p, count(parts, last, p)))):
   match p last:
-    case Some{B.Span{phase, powered, Some{w}, open, near}} True{}:
+    case Some{B.Span{phase, powered, Some{w}, open, near}} S.Pace{True{}, +far}:
       {==}
-    case Some{B.Span{phase, powered, Some{w}, open, near}} False{}:
+    case Some{B.Span{phase, powered, Some{w}, open, near}} S.Pace{False{}, +far}:
       {==}
-    case Some{B.Span{phase, powered, None{}, open, near}} last:
+    case Some{B.Span{phase, powered, None{}, open, near}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Hub{Nil{}}} last:
+    case Some{B.Hub{Nil{}}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Hub{Con{B.Way{+to, dir}, more}}} True{}:
+    case Some{B.Hub{Con{B.Way{+to, dir}, more}}} S.Pace{True{}, +far}:
       wide_hub(True{}, B.slow(List.get(&2, B.Part, parts, to)))
-    case Some{B.Hub{Con{B.Way{+to, dir}, more}}} False{}:
+    case Some{B.Hub{Con{B.Way{+to, dir}, more}}} S.Pace{False{}, +far}:
       wide_hub(False{}, B.slow(List.get(&2, B.Part, parts, to)))
-    case None{} last:
+    case None{} S.Pace{+end, +far}:
       {==}
-    case Some{B.Track{a, b, c, d, e}} last:
+    case Some{B.Track{a, b, c, d, e}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Oven{a, b, c, d}} last:
+    case Some{B.Oven{a, b, c, d}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Cross{a}} last:
+    case Some{B.Cross{a}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Gate{a, b, c}} last:
+    case Some{B.Gate{a, b, c}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Lifter{a, b, c}} last:
+    case Some{B.Lifter{a, b, c}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Stack{a, b, c}} last:
+    case Some{B.Stack{a, b, c}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Sink{}} last:
+    case Some{B.Sink{}} S.Pace{+end, +far}:
       {==}
-    case Some{B.Fixed{}} last:
+    case Some{B.Fixed{}} S.Pace{+end, +far}:
       {==}
 
-def put_lit(got: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +j: Nat, +w: B.Work, +h: M.Yes(V.placed(V.Somewhere{}, ready(parts, last, p, j), j, w)),
+def put_lit(got: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +j: Nat, +w: B.Work, +h: M.Yes(V.placed(V.Somewhere{}, ready(parts, last, p, j), j, w)),
   +t: Taken(got, kind_part(p), width(parts, p, count(parts, last, p)), speed_part(p), skip_part(p, j))) -> M.Yes(lit(parts, last, p, j, B.stored(got, B.asleep(List.get(&2, B.Cell, B.cells_of(w), j)), Some{j}, w))):
   match got:
     case None{}:
@@ -498,10 +505,10 @@ def same_node(+j: Nat, +w: B.Work, +cell: Maybe<&2, B.Cell>, +ec: {cell == List.
   Equal.sym(Maybe<&2, B.Cell>, cell, List.get(&2, B.Cell, B.cells_of(w), j), ec)
 
 # What happens at the block that keeps the item.
-def Rested(+parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +j: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +w: B.Work) -> Data:
+def Rested(+parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +j: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +w: B.Work) -> Data:
   M.Both(M.Yes(B.taken(B.take(p, cell, dir, f, it, False{}))), M.Yes(lit(parts, last, p, j, B.stored(B.take(p, cell, dir, f, it, tock), B.asleep(cell), Some{j}, w))))
 
-def rest_end(+parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +j: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +w: B.Work,
+def rest_end(+parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +j: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +w: B.Work,
   +o: M.Yes(holder(p)), +rs: M.Yes(S.rests(p, dir, f)), +r: M.Yes(H.raw(it)), +np: M.Yes(V.clear(parts, ready(parts, last, p, j))), +cf: M.Yes(V.fair(ready(parts, last, p, j), f)),
   +ec: {List.get(&2, B.Cell, B.cells_of(w), j) == cell : Maybe<&2, B.Cell>}, +hp: M.Yes(V.placed(V.Somewhere{}, ready(parts, last, p, j), j, w)), +va: M.Yes(vacant(cell))) -> Rested(parts, last, p, j, cell, dir, f, it, tock, w):
   +y = ready(parts, last, p, j)
@@ -774,7 +781,7 @@ def pick_way(kind: B.Valve, set: Maybe<&2, M.Item>, +parts: +List<B.Part>, +near
     case B.Sort{} Some{+i}:
       Empty.absurd({B.plan(B.Sort{}, B.straight(B.Sort{}, Some{i}, it), dir, okf, oka, okb, flips) == B.Go{d, None{}} : B.Pick}, no_turn(d, e))
 
-def Landed(+fuel: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +to: Maybe<&2, Nat>, +p: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +end: Nat, +w: B.Work) -> Data:
+def Landed(+fuel: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +to: Maybe<&2, Nat>, +p: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +end: Nat, +w: B.Work) -> Data:
   M.Both(M.Yes(B.accepts(fuel, parts, B.cells_of(w), to, p, cell, dir, f, it)),
     M.Yes(lit(parts, last, List.get(&2, B.Part, parts, end), end, B.hand(fuel, parts, t, to, p, cell, dir, f, it, w))))
 
@@ -795,7 +802,7 @@ def not_sink(b: Bool, +c: Bool, +n: M.Yes(Bool.not(b)), +h: M.Yes(b || c)) -> M.
       h
 
 # The block that keeps the item, seen from outside.
-def stop_at(p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work, +pe: Maybe<&2, B.Part>,
+def stop_at(p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work, +pe: Maybe<&2, B.Part>,
   +o: M.Yes(holder(p)), x: M.Both(M.Yes(B.taken(B.take(p, cell, dir, f, it, False{}))), M.Yes(lit(parts, last, pe, end, B.stored(B.take(p, cell, dir, f, it, B.tock_of(t)), B.asleep(cell), Some{end}, w))))) ->
     M.Both(M.Yes(B.accepts(1n+n, parts, B.cells_of(w), Some{end}, p, cell, dir, f, it)), M.Yes(lit(parts, last, pe, end, B.hand(1n+n, parts, t, Some{end}, p, cell, dir, f, it, w)))):
   match p:
@@ -822,7 +829,7 @@ def stop_at(p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +
     case None{}:
       x
 
-def land_keep(+p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work,
+def land_keep(+p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work,
   +o: M.Yes(holder(p)), +rs: M.Yes(S.rests(p, dir, f)), +r: M.Yes(H.raw(it)), +np: M.Yes(V.clear(parts, ready(parts, last, p, end))), +cf: M.Yes(V.fair(ready(parts, last, p, end), f)),
   +fr: M.Yes(free(parts, last, p, end, w)), +ec: {List.get(&2, B.Cell, B.cells_of(w), end) == cell : Maybe<&2, B.Cell>}) ->
     M.Both(M.Yes(B.accepts(1n+n, parts, B.cells_of(w), Some{end}, p, cell, dir, f, it)), M.Yes(lit(parts, last, p, end, B.hand(1n+n, parts, t, Some{end}, p, cell, dir, f, it, w)))):
@@ -833,7 +840,7 @@ def land_keep(+p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool
     rest_end(parts, last, p, end, cell, dir, f, it, B.tock_of(t), w, o, rs, r, np, cf, ec, M.left(a, b, ab), (%ec : M.Yes(vacant(_))
       M.right(a, b, ab))))
 
-def land_sink(p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work, +pe: Maybe<&2, B.Part>,
+def land_sink(p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work, +pe: Maybe<&2, B.Part>,
   +o: M.Yes(S.is_sink(p)), +r: M.Yes(H.raw(it))) ->
     M.Both(M.Yes(B.accepts(1n+n, parts, B.cells_of(w), Some{end}, p, cell, dir, f, it)), M.Yes(lit(parts, last, pe, end, B.hand(1n+n, parts, t, Some{end}, p, cell, dir, f, it, w)))):
   match p:
@@ -860,7 +867,7 @@ def land_sink(p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool,
     case None{}:
       H.no_yes(M.Both(M.Yes(B.accepts(1n+n, parts, B.cells_of(w), Some{end}, None{}, cell, dir, f, it)), M.Yes(lit(parts, last, pe, end, B.hand(1n+n, parts, t, Some{end}, None{}, cell, dir, f, it, w)))), o)
 
-def land_stop(sink: Bool, +p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work,
+def land_stop(sink: Bool, +p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work,
   +es: {S.is_sink(p) == sink : Bool}, +g: M.Yes(Bool.not(is_gate(p))), +rs: M.Yes(S.rests(p, dir, f)), +r: M.Yes(H.raw(it)), +np: M.Yes(V.clear(parts, ready(parts, last, p, end))), +cf: M.Yes(V.fair(ready(parts, last, p, end), f)),
   +fr: M.Yes(free(parts, last, p, end, w)), +ec: {List.get(&2, B.Cell, B.cells_of(w), end) == cell : Maybe<&2, B.Cell>}) ->
     M.Both(M.Yes(B.accepts(1n+n, parts, B.cells_of(w), Some{end}, p, cell, dir, f, it)), M.Yes(lit(parts, last, p, end, B.hand(1n+n, parts, t, Some{end}, p, cell, dir, f, it, w)))):
@@ -871,7 +878,7 @@ def land_stop(sink: Bool, +p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>,
       land_keep(p, n, parts, last, t, end, cell, dir, f, it, w, M.joined(Bool.not(is_gate(p)), Bool.not(S.is_sink(p)), g, (%Equal.sym(Bool, S.is_sink(p), False{}, es) : M.Yes(Bool.not(_))
         {==})), rs, r, np, cf, fr, ec)
 
-def land_there(+k: Nat, +p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work,
+def land_there(+k: Nat, +p: Maybe<&2, B.Part>, +n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +end: Nat, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +w: B.Work,
   +l: M.Yes(Nat.is_eq(k, end) && S.rests(p, dir, f)), +g: M.Yes(Bool.not(is_gate(p))), +r: M.Yes(H.raw(it)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, end), end))),
   +cf: M.Yes(V.fair(ready(parts, last, List.get(&2, B.Part, parts, end), end), f)), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, end), end, w)),
   +ep: {List.get(&2, B.Part, parts, k) == p : Maybe<&2, B.Part>}, +ec: {List.get(&2, B.Cell, B.cells_of(w), k) == cell : Maybe<&2, B.Cell>}) -> Landed(1n+n, parts, last, t, Some{k}, p, cell, dir, f, it, end, w):
@@ -915,7 +922,7 @@ def turn_imp(b: Bool, +z: Game.Rot, +d: Game.Rot, +n: Nat, +parts: +List<B.Part>
     case False{}:
       {==}
 
-def turned(+n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +k: Nat, +kind: B.Valve, +set: Maybe<&2, M.Item>, +near: B.Four, +e: Bool, +no: Bool, +we: Bool, +s: Bool,
+def turned(+n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +k: Nat, +kind: B.Valve, +set: Maybe<&2, M.Item>, +near: B.Four, +e: Bool, +no: Bool, +we: Bool, +s: Bool,
   +dir: Game.Rot, +d: Game.Rot, +f: B.From, +it: M.Item, +end: Nat, +w: B.Work, +em: {S.way(kind, set, parts, near, dir) == Some{d} : Maybe<&2, Game.Rot>}, +th: M.Yes(Bool.not(B.third_of(f))),
   x: Landed(n, parts, last, t, B.pick4(near, d), B.part_at(parts, B.pick4(near, d)), B.cell_at(B.cells_of(w), B.pick4(near, d)), d, B.onward(Some{k}, kind, f), it, end, w)) ->
     Landed(1n+n, parts, last, t, Some{k}, Some{B.Gate{kind, set, near}}, Some{B.Flips{e, no, we, s}}, dir, f, it, end, w):
@@ -931,7 +938,7 @@ def turned(+n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +k: Nat, +ki
       B.cell_at(B.cells_of(B.flip(Some{k}, _, si, w)), B.target(near, _)), B.heading(_, dir), g, it, B.flip(Some{k}, _, si, w)))))
   (M.joined(Bool.not(B.third_of(f)), True{}, th, {==}), li)
 
-def land_turn(m: Maybe<&2, Game.Rot>, +n: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +k: Nat, +kind: B.Valve, +set: Maybe<&2, M.Item>, +near: B.Four, +e: Bool, +no: Bool, +we: Bool, +s: Bool,
+def land_turn(m: Maybe<&2, Game.Rot>, +n: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +k: Nat, +kind: B.Valve, +set: Maybe<&2, M.Item>, +near: B.Four, +e: Bool, +no: Bool, +we: Bool, +s: Bool,
   +dir: Game.Rot, +f: B.From, +it: M.Item, +end: Nat, +w: B.Work, +em: {S.way(kind, set, parts, near, dir) == m : Maybe<&2, Game.Rot>}, +th: M.Yes(Bool.not(B.third_of(f))),
   +l: M.Yes(S.turns(m, +d => S.lands(n, parts, B.pick4(near, d), B.part_at(parts, B.pick4(near, d)), d, B.onward(Some{k}, kind, f), end))),
   go: @+d:Game.Rot -> M.Yes(S.lands(n, parts, B.pick4(near, d), B.part_at(parts, B.pick4(near, d)), d, B.onward(Some{k}, kind, f), end)) ->
@@ -952,7 +959,7 @@ def no_flips(+c: Maybe<&2, B.Cell>, +k: Nat, +kind: B.Valve, +set: Maybe<&2, M.I
     gate_cell(k, kind, set, near, parts, w, ga, ep)))
 
 # Handing over to a trail's next block works.
-def land(fuel: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, to: Maybe<&2, Nat>, p: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +end: Nat, +w: B.Work,
+def land(fuel: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, to: Maybe<&2, Nat>, p: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +it: M.Item, +end: Nat, +w: B.Work,
   +l: M.Yes(S.lands(fuel, parts, to, p, dir, f, end)), +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +r: M.Yes(H.raw(it)),
   +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, end), end))), +cf: M.Yes(V.fair(ready(parts, last, List.get(&2, B.Part, parts, end), end), f)),
   +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, end), end, w)), +ep: {B.part_at(parts, to) == p : Maybe<&2, B.Part>}, +ec: {B.cell_at(B.cells_of(w), to) == cell : Maybe<&2, B.Cell>}) -> Landed(fuel, parts, last, t, to, p, cell, dir, f, it, end, w):
@@ -1016,51 +1023,51 @@ def less(k: Nat, +parts: +List<B.Part>, +p: Maybe<&2, B.Part>, +i: Nat, +c: B.Ce
       V.eye(full(parts, p, i, n), Some{c})
 
 # It hands its item to block j, or it is one step nearer to that. (In the very first tick, before the power is on, it may also stay as it is.)
-def Stepped(+parts: +List<B.Part>, +last: Bool, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +warm: Bool, r: B.Moved) -> Data:
+def Stepped(+parts: +List<B.Part>, +last: S.Pace, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +warm: Bool, r: B.Moved) -> Data:
   match r:
     case B.Moved{+c, +v}:
       M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, v) || (less(k, parts, p, i, c) || (Bool.not(warm) && V.eye(full(parts, p, i, k), Some{c}))))
 
-def Litm(+parts: +List<B.Part>, +last: Bool, +j: Nat, r: B.Moved) -> Data:
+def Litm(+parts: +List<B.Part>, +last: S.Pace, +j: Nat, r: B.Moved) -> Data:
   match r:
     case B.Moved{+c, +v}:
       M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, v))
 
-def step_lit(r: B.Moved, +parts: +List<B.Part>, +last: Bool, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +warm: Bool, h: Litm(parts, last, j, r)) -> Stepped(parts, last, j, p, i, k, warm, r):
+def step_lit(r: B.Moved, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +warm: Bool, h: Litm(parts, last, j, r)) -> Stepped(parts, last, j, p, i, k, warm, r):
   match r:
     case B.Moved{+c, +v}:
       W.or_left(lit(parts, last, List.get(&2, B.Part, parts, j), j, v), less(k, parts, p, i, c) || (Bool.not(warm) && V.eye(full(parts, p, i, k), Some{c})), h)
 
-def step_less(+c: B.Cell, +v: B.Work, +parts: +List<B.Part>, +last: Bool, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +warm: Bool, +h: M.Yes(less(k, parts, p, i, c))) -> Stepped(parts, last, j, p, i, k, warm, B.Moved{c, v}):
+def step_less(+c: B.Cell, +v: B.Work, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +warm: Bool, +h: M.Yes(less(k, parts, p, i, c))) -> Stepped(parts, last, j, p, i, k, warm, B.Moved{c, v}):
   +b = {Bool.not(warm) && V.eye(full(parts, p, i, k), Some{c}) : Bool}
   W.or_right(lit(parts, last, List.get(&2, B.Part, parts, j), j, v), less(k, parts, p, i, c) || b, W.or_left(less(k, parts, p, i, c), b, h))
 
-def step_same(+c: B.Cell, +v: B.Work, +parts: +List<B.Part>, +last: Bool, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +h: M.Yes(V.eye(full(parts, p, i, k), Some{c}))) -> Stepped(parts, last, j, p, i, k, False{}, B.Moved{c, v}):
+def step_same(+c: B.Cell, +v: B.Work, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +p: Maybe<&2, B.Part>, +i: Nat, +k: Nat, +h: M.Yes(V.eye(full(parts, p, i, k), Some{c}))) -> Stepped(parts, last, j, p, i, k, False{}, B.Moved{c, v}):
   W.or_right(lit(parts, last, List.get(&2, B.Part, parts, j), j, v), less(k, parts, p, i, c) || V.eye(full(parts, p, i, k), Some{c}), W.or_right(less(k, parts, p, i, c), V.eye(full(parts, p, i, k), Some{c}), h))
 
 # What stays true of block j while the lead goes on with its update.
-def fault_lit(r: B.Moved, +parts: +List<B.Part>, +last: Bool, +j: Nat, +y: V.Eye, h: V.Moved_seen(r, V.Fault{}, y, j)) -> Litm(parts, last, j, r):
+def fault_lit(r: B.Moved, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +y: V.Eye, h: V.Moved_seen(r, V.Fault{}, y, j)) -> Litm(parts, last, j, r):
   match r:
     case B.Moved{+c, +v}:
       W.or_left(W.broken(v), V.placed(V.Somewhere{}, full(parts, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j))), j, v), h)
 
-def sits_lit(r: B.Moved, +parts: +List<B.Part>, +last: Bool, +j: Nat, h: V.Moved_seen(r, V.Sits{V.Somewhere{}}, full(parts, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j))), j)) -> Litm(parts, last, j, r):
+def sits_lit(r: B.Moved, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, h: V.Moved_seen(r, V.Sits{V.Somewhere{}}, full(parts, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j))), j)) -> Litm(parts, last, j, r):
   match r:
     case B.Moved{+c, +v}:
       W.or_right(W.broken(v), V.placed(V.Somewhere{}, full(parts, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j))), j, v), h)
 
-def bear_clear(+parts: +List<B.Part>, +last: Bool, +p: Maybe<&2, B.Part>, +j: Nat, +k: Nat, +np: M.Yes(V.clear(parts, ready(parts, last, p, j)))) -> M.Yes(V.clear(parts, full(parts, p, j, k))):
+def bear_clear(+parts: +List<B.Part>, +last: S.Pace, +p: Maybe<&2, B.Part>, +j: Nat, +k: Nat, +np: M.Yes(V.clear(parts, ready(parts, last, p, j)))) -> M.Yes(V.clear(parts, full(parts, p, j, k))):
   +a = Bool.not(V.overflow(List.get(&2, B.Part, parts, skip_part(p, j))))
   M.joined(a, True{}, M.left(a, V.swift(ready(parts, last, p, j)), np), {==})
 
-def lit_move1(+b: M.Item, +q: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +v: B.Work, +last: Bool, +j: Nat, +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))),
+def lit_move1(+b: M.Item, +q: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +v: B.Work, +last: S.Pace, +j: Nat, +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))),
   +h: M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, v))) -> Litm(parts, last, j, B.move1(b, q, parts, t, ln, v)):
   +y = full(parts, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j)))
   W.or_else(W.broken(v), V.placed(V.Somewhere{}, y, j, v), Litm(parts, last, j, B.move1(b, q, parts, t, ln, v)), h,
     x => fault_lit(B.move1(b, q, parts, t, ln, v), parts, last, j, y, V.move1_seen(b, q, parts, t, ln, v, V.Fault{}, y, j, bear_clear(parts, last, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j)), np), x)),
     x => sits_lit(B.move1(b, q, parts, t, ln, v), parts, last, j, V.move1_seen(b, q, parts, t, ln, v, V.Sits{V.Somewhere{}}, y, j, bear_clear(parts, last, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j)), np), x)))
 
-def lit_move2(+b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +v: B.Work, +last: Bool, +j: Nat,
+def lit_move2(+b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +v: B.Work, +last: S.Pace, +j: Nat,
   +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +h: M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, v))) -> Litm(parts, last, j, B.move2(b, q, c, r, speed, lim, parts, t, ln, v)):
   +y = full(parts, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j)))
   W.or_else(W.broken(v), V.placed(V.Somewhere{}, y, j, v), Litm(parts, last, j, B.move2(b, q, c, r, speed, lim, parts, t, ln, v)), h,
@@ -1068,20 +1075,20 @@ def lit_move2(+b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +lim: U32, 
     x => sits_lit(B.move2(b, q, c, r, speed, lim, parts, t, ln, v), parts, last, j, V.move2_seen(b, q, c, r, speed, lim, parts, t, ln, v, V.Sits{V.Somewhere{}}, y, j, bear_clear(parts, last, List.get(&2, B.Part, parts, j), j, count(parts, last, List.get(&2, B.Part, parts, j)), np), x)))
 
 # Handing to the next block of the trail, for whatever coal or sand.
-def give_on(+parts: +List<B.Part>, +last: Bool, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +it: M.Item, +j: Nat, +w: B.Work, +l: M.Yes(S.lands(3n, parts, to, B.part_at(parts, to), dir, f, j)),
+def give_on(+parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +it: M.Item, +j: Nat, +w: B.Work, +l: M.Yes(S.lands(3n, parts, to, B.part_at(parts, to), dir, f, j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +r: M.Yes(H.raw(it)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))),
   +cf: M.Yes(V.fair(ready(parts, last, List.get(&2, B.Part, parts, j), j), f)), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Landed(3n, parts, last, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, it, j, w):
   land(3n, parts, last, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, it, j, w, l, ga, r, np, cf, fr, {==}, {==})
 
-def Got(got: Maybe<&2, B.Work>, +parts: +List<B.Part>, +last: Bool, +j: Nat) -> Data:
+def Got(got: Maybe<&2, B.Work>, +parts: +List<B.Part>, +last: S.Pace, +j: Nat) -> Data:
   match got:
     case None{}:
       Empty
     case Some{+v}:
       M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, v))
 
-def sent_got(ok: Bool, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +it: M.Item, +j: Nat, +w: B.Work, +h: M.Yes(ok),
+def sent_got(ok: Bool, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +it: M.Item, +j: Nat, +w: B.Work, +h: M.Yes(ok),
   +li: M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, B.hand(3n, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, it, w)))) -> Got(B.sent(ok, parts, t, to, dir, f, it, w), parts, last, j):
   match ok:
     case True{}:
@@ -1089,7 +1096,7 @@ def sent_got(ok: Bool, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +to: Mayb
     case False{}:
       M.clash(h)
 
-def give_got(+parts: +List<B.Part>, +last: Bool, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +it: M.Item, +j: Nat, +w: B.Work, x: Landed(3n, parts, last, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, it, j, w)) ->
+def give_got(+parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +it: M.Item, +j: Nat, +w: B.Work, x: Landed(3n, parts, last, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, it, j, w)) ->
     Got(B.give(parts, t, to, dir, f, it, w), parts, last, j):
   (+a, +b) = x
   sent_got(B.accepts(3n, parts, B.cells_of(w), to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, it), parts, last, t, to, dir, f, it, j, w, a, b)
@@ -1104,14 +1111,14 @@ def still_soon(k: Nat, +speed: U32, +p: U32) -> Bool:
       W.soon(n, speed, p)
 
 # What becomes of the first item.
-def Left(got: Maybe<&2, B.Work>, +k: Nat, +speed: U32, +p1: U32, +parts: +List<B.Part>, +last: Bool, +j: Nat) -> Data:
+def Left(got: Maybe<&2, B.Work>, +k: Nat, +speed: U32, +p1: U32, +parts: +List<B.Part>, +last: S.Pace, +j: Nat) -> Data:
   match got:
     case None{}:
       M.Yes(still_soon(k, speed, p1))
     case Some{+v}:
       M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, v))
 
-def got_left(got: Maybe<&2, B.Work>, +k: Nat, +speed: U32, +p1: U32, +parts: +List<B.Part>, +last: Bool, +j: Nat, g: Got(got, parts, last, j)) -> Left(got, k, speed, p1, parts, last, j):
+def got_left(got: Maybe<&2, B.Work>, +k: Nat, +speed: U32, +p1: U32, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, g: Got(got, parts, last, j)) -> Left(got, k, speed, p1, parts, last, j):
   match got:
     case None{}:
       Empty.absurd(M.Yes(still_soon(k, speed, p1)), g)
@@ -1127,7 +1134,7 @@ def not_yet(k: Nat, +speed: U32, +p: U32, +e: {U32.is_le(M.one(), M.lead(p, spee
       %e : M.Yes(_ || W.soon(n2, speed, M.lead(p, speed, M.one())))
       h
 
-def belt_left(end: Bool, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +to: Nat, +rot: Game.Rot, +it: M.Item, +j: Nat, +w: B.Work, +k: Nat, +speed: U32, +p: U32,
+def belt_left(end: Bool, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +to: Nat, +rot: Game.Rot, +it: M.Item, +j: Nat, +w: B.Work, +k: Nat, +speed: U32, +p: U32,
   +e: {U32.is_le(M.one(), M.lead(p, speed, M.one())) == end : Bool}, +h: M.Yes(W.soon(k, speed, p)), x: Landed(3n, parts, last, t, Some{to}, B.part_at(parts, Some{to}), B.cell_at(B.cells_of(w), Some{to}), rot, B.supply(i), it, j, w)) ->
     Left(B.exits(end, parts, t, B.Lane{i, Some{to}, rot}, it, w), k, speed, M.lead(p, speed, M.one()), parts, last, j):
   match end:
@@ -1162,7 +1169,7 @@ def less_three(k: Nat, +parts: +List<B.Part>, +speed: U32, +arm: Bool, +rot: Gam
     case 1n++n:
       h
 
-def one_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +w: B.Work, +parts: +List<B.Part>, +last: Bool, +j: Nat, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +i: Nat, +k: Nat, +warm: Bool, +g: Left(gone, k, speed, p, parts, last, j)) ->
+def one_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +w: B.Work, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +i: Nat, +k: Nat, +warm: Bool, +g: Left(gone, k, speed, p, parts, last, j)) ->
     Stepped(parts, last, j, belt_part(speed, arm, rot, to), i, k, warm, B.one.go(gone, a, p, w)):
   match gone:
     case Some{+v}:
@@ -1170,7 +1177,7 @@ def one_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +w: B.Work, +parts: +
     case None{}:
       step_less(B.Belt{M.One{a, p}, p, 0n}, w, parts, last, j, belt_part(speed, arm, rot, to), i, k, warm, less_one(k, parts, speed, arm, rot, to, i, a, p, p, g))
 
-def two_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +t: B.Tick, +ln: B.Lane, +w: B.Work, +parts: +List<B.Part>, +last: Bool, +j: Nat, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +i: Nat, +k: Nat, +warm: Bool,
+def two_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +t: B.Tick, +ln: B.Lane, +w: B.Work, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +i: Nat, +k: Nat, +warm: Bool,
   +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +g: Left(gone, k, speed, p, parts, last, j)) ->
     Stepped(parts, last, j, belt_part(speed, arm, rot, to), i, k, warm, B.two.go(gone, a, p, b, q, speed, M.one(), parts, t, ln, w)):
   match gone:
@@ -1180,7 +1187,7 @@ def two_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, 
       +q1 = M.follow(q, p, speed, M.one())
       step_less(B.Belt{M.Two{a, p, b, q1}, M.lower(p, q1), 0n}, w, parts, last, j, belt_part(speed, arm, rot, to), i, k, warm, less_two(k, parts, speed, arm, rot, to, i, a, p, b, q1, M.lower(p, q1), g))
 
-def three_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +t: B.Tick, +ln: B.Lane, +w: B.Work, +parts: +List<B.Part>, +last: Bool, +j: Nat, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +i: Nat, +k: Nat, +warm: Bool,
+def three_step(gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +t: B.Tick, +ln: B.Lane, +w: B.Work, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +i: Nat, +k: Nat, +warm: Bool,
   +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +g: Left(gone, k, speed, p, parts, last, j)) ->
     Stepped(parts, last, j, belt_part(speed, arm, rot, to), i, k, warm, B.three.go(gone, a, p, b, q, c, r, speed, M.one(), parts, t, ln, w)):
   match gone:
@@ -1200,7 +1207,7 @@ def raw_ok(a: M.Item, +h: M.Yes(H.allow(Q.rawk(), a))) -> M.Yes(H.raw(a)):
     case M.Silicon{}:
       h
 
-def belt_step(load: M.Load, +low: U32, +nap: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +k: Nat, +warm: Bool,
+def belt_step(load: M.Load, +low: U32, +nap: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +k: Nat, +warm: Bool,
   +h: M.Yes(V.nears(load, k, speed)), +rw: M.Yes(H.load_ok(Q.rawk(), load)), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), rot, B.supply(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Stepped(parts, last, j, belt_part(speed, arm, rot, to), i, k, warm, B.roll(load, nap, speed, M.one(), parts, t, B.Lane{i, Some{to}, rot}, w)):
@@ -1365,7 +1372,7 @@ def less_hub(k: Nat, slow: Bool, +parts: +List<B.Part>, +to: Nat, +dir: Game.Rot
       %Equal.sym(Nat, Nat.add(n2, 1n+age), 1n+Nat.add(n2, age), A.add_succ(n2, age)) : M.Yes(Bool.not(gate && Nat.is_eq(from, to)) && Nat.is_le(7n, _))
       M.joined(Bool.not(gate && Nat.is_eq(from, to)), Nat.is_le(7n, 1n+Nat.add(n2, age)), g, h)
 
-def hub_step(go: Bool, +it: M.Item, +from: Nat, +gate: Bool, +age: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +k: Nat, +warm: Bool,
+def hub_step(go: Bool, +it: M.Item, +from: Nat, +gate: Bool, +age: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +k: Nat, +warm: Bool,
   +e: {(Nat.is_le(8n, Nat.min(8n, 1n+age)) || Bool.not(B.slow(List.get(&2, B.Part, parts, to)))) == go : Bool}, +h: M.Yes(Nat.is_le(7n, Nat.add(width(parts, hub_part(to, dir, more), k), age))), +g: M.Yes(Bool.not(gate && Nat.is_eq(from, to))),
   +li: M.Yes(lit(parts, last, List.get(&2, B.Part, parts, j), j, B.hand(3n, parts, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), it, w)))) ->
     Stepped(parts, last, j, hub_part(to, dir, more), i, k, warm, B.hub_send(go, parts, t, i, it, from, gate, Nat.min(8n, 1n+age), 0n, 0n, silicon, 0n, to, dir, w)):
@@ -1376,7 +1383,7 @@ def hub_step(go: Bool, +it: M.Item, +from: Nat, +gate: Bool, +age: Nat, +silicon
       step_less(B.Held{Some{it}, from, gate, Nat.min(8n, 1n+age), 0n, 0n, silicon}, w, parts, last, j, hub_part(to, dir, more), i, k, warm,
         less_hub(k, B.slow(List.get(&2, B.Part, parts, to)), parts, to, dir, more, i, it, from, gate, age, silicon, {==}, e, h, g))
 
-def hub_lead(s: Bool, +from: Nat, +gate: Bool, +age: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +k: Nat, +warm: Bool,
+def hub_lead(s: Bool, +from: Nat, +gate: Bool, +age: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +k: Nat, +warm: Bool,
   +h: M.Yes(Nat.is_le(7n, Nat.add(width(parts, hub_part(to, dir, more), k), age))), +g: M.Yes(Bool.not(gate && Nat.is_eq(from, to))),
   x: Landed(3n, parts, last, t, Some{to}, B.part_at(parts, Some{to}), B.cell_at(B.cells_of(w), Some{to}), dir, B.plain(i), lead_item(s), j, w)) ->
     Stepped(parts, last, j, hub_part(to, dir, more), i, k, warm, B.hub(Some{lead_item(s)}, from, gate, age, 0n, 0n, silicon, parts, t, i, B.Way{to, dir} <> more, w)):
@@ -1396,7 +1403,7 @@ def hub_lead(s: Bool, +from: Nat, +gate: Bool, +age: Nat, +silicon: Nat, +parts:
         Stepped(parts, last, j, hub_part(to, dir, more), i, k, warm, B.hub_go(_, parts, t, i, M.Coal{}, from, gate, Nat.min(8n, 1n+age), 0n, 0n, silicon, w))
       hub_step(Nat.is_le(8n, Nat.min(8n, 1n+age)) || Bool.not(B.slow(List.get(&2, B.Part, parts, to))), M.Coal{}, from, gate, age, silicon, parts, last, t, i, j, w, to, dir, more, k, warm, {==}, h, g, b)
 
-def hub_all(held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, +age: Nat, sand: Nat, coal: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +k: Nat, +warm: Bool,
+def hub_all(held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, +age: Nat, sand: Nat, coal: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +k: Nat, +warm: Bool,
   +h: M.Yes(V.unturned(from, gate, sand, coal, to) && (V.held_some(held) && Nat.is_le(7n, Nat.add(width(parts, hub_part(to, dir, more), k), age)))), +rw: M.Yes(H.held_ok(Q.rawk(), held)),
   +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.plain(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
@@ -1452,7 +1459,7 @@ def take_raw(take: M.Item, sand: Nat, coal: Nat, silicon: Nat, +h: M.Yes(V.loade
     case +it +a +b 1n++c:
       H.no_yes(Raws(B.take3(it, a, b, 1n+c)), z)
 
-def back_lit(got: Maybe<&2, B.Work>, +it: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +turn: Nat, +count: Nat, +w: B.Work, +parts: +List<B.Part>, +last: Bool, +j: Nat, g: Got(got, parts, last, j)) ->
+def back_lit(got: Maybe<&2, B.Work>, +it: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +turn: Nat, +count: Nat, +w: B.Work, +parts: +List<B.Part>, +last: S.Pace, +j: Nat, g: Got(got, parts, last, j)) ->
     Litm(parts, last, j, B.phase_back(got, it, sand, coal, silicon, take, turn, count, w)):
   match got:
     case None{}:
@@ -1460,7 +1467,7 @@ def back_lit(got: Maybe<&2, B.Work>, +it: M.Item, +sand: Nat, +coal: Nat, +silic
     case Some{+v}:
       g
 
-def sent_lit(tk: B.Taken, +count: Nat, +turn: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +r: Raws(tk), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.linked(i), j)),
+def sent_lit(tk: B.Taken, +count: Nat, +turn: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +r: Raws(tk), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.linked(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Litm(parts, last, j, B.phase_sent(tk, count, turn, parts, t, i, to, dir, w)):
   match tk:
@@ -1505,7 +1512,7 @@ def one_more(+k: Nat, +c: Nat, had: Bool, +h: M.Yes(Nat.is_le(2n, Nat.add(k, Nat
       A.le_trans(2n, Nat.add(k, Nat.add(c, 0n)), Nat.add(Nat.add(k, Nat.add(c, 0n)), 1n), h, A.le_add_r(Nat.add(k, Nat.add(c, 0n)), 1n))
 
 # After this visit's count: whether it sends, and if not, how it stands.
-def phase_step(now: Bool, warm: Bool, +had: Bool, +count: Nat, +take: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +open: B.Sides, +near: +List<B.Way>, +k: Nat,
+def phase_step(now: Bool, warm: Bool, +had: Bool, +count: Nat, +take: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +to: Nat, +dir: Game.Rot, +open: B.Sides, +near: +List<B.Way>, +k: Nat,
   +e: {Nat.is_le(2n, Nat.add(count, M.ones(warm && had))) == now : Bool}, +ld: M.Yes(V.loaded(sand, coal)), +h: M.Yes(Nat.is_le(2n, Nat.add(k, Nat.add(count, M.ones(had))))), +z: M.Yes(H.imp(H.some(silicon), False{})),
   +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.linked(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
@@ -1536,7 +1543,7 @@ def loaded_has(a: Nat, b: Nat, +h: M.Yes(V.loaded(a, b))) -> M.Yes(B.has(a) || B
     case 0n 0n:
       h
 
-def end_step(+phase: Bool, +powered: Bool, +sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +buffer: +List<B.Parcel>, +count: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work,
+def end_step(+phase: Bool, +powered: Bool, +sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +buffer: +List<B.Parcel>, +count: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work,
   +to: Nat, +dir: Game.Rot, +open: B.Sides, +more: +List<B.Way>, +k: Nat, +warm: Bool, +ld: M.Yes(V.loaded(sand, coal)), +op: M.Yes(B.bit(open, dir)),
   x: Landed(3n, parts, last, t, Some{to}, B.part_at(parts, Some{to}), B.cell_at(B.cells_of(w), Some{to}), dir, B.plain(i), lead_item(B.has(sand)), j, w)) ->
     Stepped(parts, last, j, end_part(phase, powered, open, to, dir, more), i, k, warm, B.hand_out(sand, coal, silicon, take, 0n, buffer, count, parts, t, i, open, B.Way{to, dir} <> more, w)):
@@ -1551,7 +1558,7 @@ def end_step(+phase: Bool, +powered: Bool, +sand: Nat, +coal: Nat, +silicon: Nat
 
 # ---- Any block that leads ----
 
-def lead_belt(c: B.Cell, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
+def lead_belt(c: B.Cell, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
   +h: M.Yes(V.eye(full(parts, belt_part(speed, arm, rot, to), i, k), Some{c})), +cl: M.Yes(H.hold(parts, Q.raws(parts), i, B.Track{speed, arm, rot, Some{to}, False{}}, Q.rawm(), c)), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), rot, B.supply(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Stepped(parts, last, j, belt_part(speed, arm, rot, to), i, k, B.warm_of(t), B.update(belt_part(speed, arm, rot, to), c, parts, t, i, w)):
@@ -1575,7 +1582,7 @@ def lead_belt(c: B.Cell, +speed: U32, +arm: Bool, +rot: Game.Rot, +to: Nat, +par
     case B.Still{}:
       H.no_yes(Stepped(parts, last, j, belt_part(speed, arm, rot, to), i, k, B.warm_of(t), B.update(belt_part(speed, arm, rot, to), B.Still{}, parts, t, i, w)), h)
 
-def lead_hub(c: B.Cell, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
+def lead_hub(c: B.Cell, +to: Nat, +dir: Game.Rot, +more: +List<B.Way>, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
   +h: M.Yes(V.eye(full(parts, hub_part(to, dir, more), i, k), Some{c})), +cl: M.Yes(H.hold(parts, Q.raws(parts), i, B.Hub{B.Way{to, dir} <> more}, Q.rawm(), c)), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.plain(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Stepped(parts, last, j, hub_part(to, dir, more), i, k, B.warm_of(t), B.update(hub_part(to, dir, more), c, parts, t, i, w)):
@@ -1605,7 +1612,7 @@ def no_sil(+coal: Nat, +sand: Nat, +silicon: Nat, +h: M.Yes(H.store_ok(Q.rawk(),
   +c = H.imp(H.some(silicon), False{})
   M.right(b, c, M.right(a, b && c, h))
 
-def lead_span(c: B.Cell, +to: Nat, +dir: Game.Rot, +open: B.Sides, +near: +List<B.Way>, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
+def lead_span(c: B.Cell, +to: Nat, +dir: Game.Rot, +open: B.Sides, +near: +List<B.Way>, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
   +h: M.Yes(V.eye(full(parts, span_part(to, dir, open, near), i, k), Some{c})), +cl: M.Yes(H.hold(parts, Q.raws(parts), i, B.Span{True{}, True{}, Some{B.Way{to, dir}}, open, near}, Q.rawm(), c)), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.linked(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Stepped(parts, last, j, span_part(to, dir, open, near), i, k, B.warm_of(t), B.update(span_part(to, dir, open, near), c, parts, t, i, w)):
@@ -1633,7 +1640,7 @@ def lead_span(c: B.Cell, +to: Nat, +dir: Game.Rot, +open: B.Sides, +near: +List<
     case B.Still{}:
       H.no_yes(Stepped(parts, last, j, span_part(to, dir, open, near), i, k, B.warm_of(t), B.update(span_part(to, dir, open, near), B.Still{}, parts, t, i, w)), h)
 
-def lead_end(c: B.Cell, +phase: Bool, +powered: Bool, +to: Nat, +dir: Game.Rot, +open: B.Sides, +more: +List<B.Way>, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
+def lead_end(c: B.Cell, +phase: Bool, +powered: Bool, +to: Nat, +dir: Game.Rot, +open: B.Sides, +more: +List<B.Way>, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat,
   +h: M.Yes(V.eye(full(parts, end_part(phase, powered, open, to, dir, more), i, k), Some{c})), +cl: M.Yes(H.hold(parts, Q.raws(parts), i, B.Span{phase, powered, None{}, open, B.Way{to, dir} <> more}, Q.rawm(), c)), +op: M.Yes(B.bit(open, dir)), +l: M.Yes(S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.plain(i), j)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Stepped(parts, last, j, end_part(phase, powered, open, to, dir, more), i, k, B.warm_of(t), B.update(end_part(phase, powered, open, to, dir, more), c, parts, t, i, w)):
@@ -1660,13 +1667,13 @@ def lead_end(c: B.Cell, +phase: Bool, +powered: Bool, +to: Nat, +dir: Game.Rot, 
     case B.Still{}:
       H.no_yes(Stepped(parts, last, j, end_part(phase, powered, open, to, dir, more), i, k, B.warm_of(t), B.update(end_part(phase, powered, open, to, dir, more), B.Still{}, parts, t, i, w)), h)
 
-def lead_step(p: B.Part, +c: B.Cell, +parts: +List<B.Part>, +last: Bool, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat, +ro: M.Yes(S.hands(parts, Some{p}, i, j)),
+def lead_step(p: B.Part, +far: Nat, +c: B.Cell, +parts: +List<B.Part>, +last: S.Pace, +t: B.Tick, +i: Nat, +j: Nat, +w: B.Work, +k: Nat, +ro: M.Yes(S.hands(far, parts, Some{p}, i, j)),
   +h: M.Yes(V.eye(full(parts, Some{p}, i, k), Some{c})), +cl: M.Yes(H.hold(parts, Q.raws(parts), i, p, Q.rawm(), c)),
   +ga: M.Yes(gated(List.length(&2, B.Part, parts), parts, w)), +np: M.Yes(V.clear(parts, ready(parts, last, List.get(&2, B.Part, parts, j), j))), +fr: M.Yes(free(parts, last, List.get(&2, B.Part, parts, j), j, w))) ->
     Stepped(parts, last, j, Some{p}, i, k, B.warm_of(t), B.update(Some{p}, c, parts, t, i, w)):
   match p:
     case B.Track{+speed, +arm, +rot, Some{+to}, False{}}:
-      lead_belt(c, speed, arm, rot, to, parts, last, t, i, j, w, k, h, cl, M.right(S.quick(S.soonest(60n, 0n, speed), speed), S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), rot, B.supply(i), j), ro), ga, np, fr)
+      lead_belt(c, speed, arm, rot, to, parts, last, t, i, j, w, k, h, cl, M.right(S.quick(S.soonest(far, 0n, speed), speed), S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), rot, B.supply(i), j), ro), ga, np, fr)
     case B.Hub{Con{B.Way{+to, +dir}, +more}}:
       lead_hub(c, to, dir, more, parts, last, t, i, j, w, k, h, cl, M.right(Bool.not(S.is_over(List.get(&2, B.Part, parts, to))), S.lands(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.plain(i), j), ro), ga, np, fr)
     case B.Span{True{}, True{}, Some{B.Way{+to, +dir}}, +open, +near}:
