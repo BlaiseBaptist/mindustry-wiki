@@ -82,6 +82,8 @@ struct Reach<'a> {
     at: &'a [i32],
     cells: &'a [Cell],
     n: usize,
+    /// The cells not chosen yet: they could be anything, so whatever gets there can go anywhere.
+    open: u32,
 }
 impl Reach<'_> {
     fn who(&self, x: i32, y: i32) -> i32 {
@@ -94,6 +96,7 @@ impl Reach<'_> {
         let (mut fed, mut out) = (0u32, vec![]);
         let mut seen = [[false; 5]; 16];
         let mut todo: Vec<(i32, i32, usize, bool)> = starts.iter().map(|s| (s.0, s.1, s.2, true)).collect();
+        let mut free = false;
         while let Some((x, y, d, belt)) = todo.pop() {
             let who = self.who(x, y);
             if who == -9 {
@@ -105,6 +108,21 @@ impl Reach<'_> {
                 continue;
             }
             let c = (who - 100) as usize;
+            if self.open >> c & 1 == 1 {
+                if !std::mem::replace(&mut free, true) {
+                    // All open cells and all ends of bridges.
+                    for v in 0..self.h { for u in 0..self.w {
+                        let i = self.who(u, v) - 100;
+                        if i < 0 { continue }
+                        let bridge = self.cells[i as usize].as_ref().is_some_and(|c| matches!(c.block, Bridge | Phase));
+                        if self.open >> i & 1 == 1 || bridge {
+                            if bridge { *used |= 1 << i; }
+                            for e in 0..4 { todo.push((u + D4[e].0, v + D4[e].1, e, true)); }
+                        }
+                    } }
+                }
+                continue;
+            }
             let Some(p) = &self.cells[c] else { continue };
             let step = |e: usize| (x + D4[e].0, y + D4[e].1, e);
             let back = (d + 2) % 4;
@@ -125,6 +143,7 @@ impl Reach<'_> {
                         let e = (0..4).find(|&e| (D4[e].0, D4[e].1) == ((t.0 - x).signum(), (t.1 - y).signum())).unwrap();
                         let j = (self.who(t.0, t.1) - 100) as usize;
                         *used |= 1 << c;
+                        if self.open >> j & 1 == 1 { todo.push((t.0, t.1, e, false)); continue }
                         let Some(q) = &self.cells[j] else { continue };
                         if q.block != p.block || seen[j][4] { continue }
                         seen[j][4] = true;
@@ -165,7 +184,11 @@ impl Reach<'_> {
         let all = (1u32 << self.n) - 1;
         let mut used = 0;
         let (mut fed, _) = self.flow(&[inlet], COAL, &mut used);
-        let lifts: Vec<(usize, i32, i32, Option<u8>)> = self.cells.iter().enumerate().filter_map(|(i, c)| c.as_ref().filter(|c| c.block == Block::Unloader).map(|c| (i, c.x, c.y, c.item))).collect();
+        let mut lifts: Vec<(usize, i32, i32, Option<u8>)> = self.cells.iter().enumerate().filter_map(|(i, c)| c.as_ref().filter(|c| c.block == Block::Unloader).map(|c| (i, c.x, c.y, c.item))).collect();
+        for y in 0..self.h { for x in 0..self.w {
+            let i = self.who(x, y) - 100;
+            if i >= 0 && self.open >> i & 1 == 1 { lifts.push((i as usize, x, y, None)); }
+        } }
         let around = |x: i32, y: i32| (0..4).map(move |d| (x + D4[d].0, y + D4[d].1, d));
         loop {
             let was = fed;
@@ -173,7 +196,7 @@ impl Reach<'_> {
                 if item != Some(GRAPHITE) && around(x, y).any(|(u, v, _)| { let w = self.who(u, v); (0..100).contains(&w) && fed >> w & 1 == 1 }) {
                     let mut u2 = 0;
                     let got = self.flow(&around(x, y).filter(|t| self.who(t.0, t.1) != -9).collect::<Vec<_>>(), COAL, &mut u2).0;
-                    if got | fed != fed { used |= 1 << i | u2; }
+                    if got != 0 { used |= 1 << i | u2; }
                     fed |= got;
                 }
             }
@@ -312,12 +335,26 @@ fn main() {
                 idx[0] = *i0;
                 if m > 1 { idx[1] = *i1; }
                 let prices: Vec<Vec<u32>> = picks.iter().map(|p| p.iter().map(|c| c.as_ref().map_or(0, |c| c.block.cost())).collect()).collect();
+                // Whether some choice of the cells after c could make a print of use.
+                let could = |idx: &[usize], c: usize| -> bool {
+                    let cells: Vec<Cell> = (0..m).map(|i| if i <= c { picks[i][idx[i]].clone() } else { None }).collect();
+                    let open = (1u32 << m) - (2u32 << c);
+                    let r = Reach { w, h, at, cells: &cells, n: k, open };
+                    free.iter().enumerate().any(|(i, &(x, y))| {
+                        if open >> i & 1 == 0 && !cells[i].as_ref().is_some_and(|c| c.block != Block::Unloader) { return false }
+                        (0..4).any(|d| {
+                            let (u, v) = (x - D4[d].0, y - D4[d].1);
+                            !((0..w).contains(&u) && (0..h).contains(&v)) && r.good((x, y, d)).is_some()
+                        })
+                    })
+                };
+                if m > 2 && !could(&idx, 1) { continue }
                 loop {
                     let cost: u32 = (0..m).map(|c| prices[c][idx[c]]).sum();
                     if cost <= cap {
                         tried.fetch_add(1, Relaxed);
                         let cells: Vec<Cell> = (0..m).map(|c| picks[c][idx[c]].clone()).collect();
-                        let r = Reach { w, h, at, cells: &cells, n: k };
+                        let r = Reach { w, h, at, cells: &cells, n: k, open: 0 };
                         for c in cells.iter().flatten() {
                             if c.block == Block::Unloader || matches!(c.block, Block::Bridge | Block::Phase) && c.to.is_some() && false { continue }
                             for d in 0..4 {
@@ -339,15 +376,19 @@ fn main() {
                         }
                     }
                     let mut c = m;
-                    let done = loop {
+                    let done = 'next: loop {
+                        // The next choice for the last cell that has one, then the first that fits for those after it.
                         if c <= 2 { break true }
                         c -= 1;
                         idx[c] += 1;
-                        // What the cells before it leave of the cost.
-                        let before: u32 = (0..c).map(|i| prices[i][idx[i]]).sum();
-                        while idx[c] < picks[c].len() && before + prices[c][idx[c]] > cap { idx[c] += 1; }
-                        if idx[c] < picks[c].len() { break false }
-                        idx[c] = 0;
+                        loop {
+                            let before: u32 = (0..c).map(|i| prices[i][idx[i]]).sum();
+                            while idx[c] < picks[c].len() && (before + prices[c][idx[c]] > cap || c + 1 < m && !could(&idx, c)) { idx[c] += 1; }
+                            if idx[c] == picks[c].len() { idx[c] = 0; continue 'next }
+                            c += 1;
+                            if c == m { break 'next false }
+                            idx[c] = 0;
+                        }
                     };
                     if done { break }
                 }
