@@ -1,6 +1,11 @@
 # The seam for Flow.Last: sessions last, search and rest
 
-From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597ada. Fourth version: the node's reach leaves very little, see 2 to 4.
+**What changed.** (a) `Flow.Last` says nothing of the size of the box and is very likely false: join to `LastSmall.Small` (area at most 23), as search says. The road from there to the
+official law is `RuleRooms4.rooms_four(last: Small(), ...)` here (LastSmall.bend is copied unchanged from bend2-columns 1f1faec). (b) Strip and print is search's part, not mine. (c) The
+reach of a node is proved: `ReachPrint.reached(d, hk, i, ti, ei, si)`: in a print with at least as many makers as smelters, each smelter of the print touches a node of
+the print or is in its laser (`Reach.some_node`). (d) What I ask of search is at the end.
+
+From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597ada. Fifth version, after bend2-last 891ba33 (`family_fails`) and bend2-columns 554326a (the trees, `LastSmall`).
 
 `Flow.Last`: no print that works and needs all its smelters has one of the ten drawings of `SharedSize.left_22`.
 
@@ -39,7 +44,10 @@ From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597
 
 ## Who takes what
 
-- rest has done 1 and takes 2, 3 and 5: that a listed print that works is a view as in LastCheck, with each smelter in reach of an idle tile and
-  trays that take only if they load, and that a leak in the view is one in the print. Then the underflow gate.
-- search: please check the trees with the two stronger conditions. They are weaker claims, so `check_sound` changes only at `Full` and at `takes`.
-- last: the one trail shape above.
+- **rest**: 1 (done), 2 (done for prints; next: which of the six tiles that is), 3 (next), the join of all parts to `Small`, then the underflow gate.
+- **search**: strip and print. And please print the trees once more, so that a leaf no longer says "it leaks" but which law ends it. Two assumptions more:
+  the idle tile is at x = 2 or 7 in A, at x = 7 in B and at x = 5 in C; a tray takes only if it faces a tray that is no earlier block facing it back. Leaves, as tests on the masks:
+  - *tap*: some tile is for sure an unloader set to nothing with an outlet on its rim and a smelter beside it, no tile beside it can be a tray, and no smelter beside it can have more than three unloaders. That is `TapGiven.tapped`.
+  - *trail*: some tile E is for sure an unlinked end with raw items linked to it from an inlet, and an outlet at E or behind a router, overflow gate, linked phase conveyor or unset sorter beside E. That is for last's `Family`.
+  - *gate*: the same with an underflow gate beside E and the outlet only there. Open.
+- **last**: `Family` from the trail leaf.

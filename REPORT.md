@@ -5,8 +5,10 @@ NOT FINISHED (session rest, branch claude/bend2-rest). Flow.Last is still open. 
 - Computed only: with a node in reach of every smelter, and plastanium conveyors that take only when they load, the tap law leaves nothing of drawing A,
   1,384 cases of B and 432 of C, all of one shape. 472 of them have an underflow gate and no law yet. Programs and results: explore/rest/README.md.
 - I was running `refuted` on these leftovers to see whether one of them works (none so far, run not complete).
-- Next: 1. the law that each powered smelter has a node in reach; 2. that a plastanium conveyor which loads is faced by no earlier one; 3. from a
-  listed print that works to a view of LastCheck and back; 4. the underflow gate.
+- Proved, verdicts seen: `Reach`, `ReachPrint.reached`: each smelter of a print that needs all of them touches a node of the print or is in its laser.
+- `Flow.Last` doesn't bound the box and is very likely false (found by session search). `RuleRooms4.rooms_four` therefore needs only `LastSmall.Small`, the same up to 23 tiles.
+  Quick check only so far, its real check is running. `RuleRooms35.rooms_four` stays true but asks for too much.
+- Next: 1. which of the six tiles the node is; 2. that a plastanium conveyor which loads is faced by no earlier one; 3. the join to `Small`; 4. the underflow gate.
 
 ---
 
