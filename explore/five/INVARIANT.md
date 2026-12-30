@@ -53,3 +53,10 @@ What enters a set in 40 ticks and what it uses:
     coal  A 2.44/1, B 3.67/2 (with A), C 7.3/1, E 3.67/1, {A,B} 3.67/2, {A,B,C,E} 7.33/4
     sand  A 2.44/2, C 7.3/2, E 3.67/2, {C,E} 7.33/4; B and D are fed by P
     silicon out: {A,B} 2.44/2 by 1; C, E by w; D by itself
+
+## Measured on candidate 16 (tools/lines.rs, Nominal, hostile runs)
+L+ <= V holds with cap 0 for coal and for sand in every tick: the smelters are never further behind than what the print holds of
+either item. L+ was at most 1003. With a full supply side (Q) L+ was at least 250 below V. Most held while a smelter lacks the item:
+35 coal, 56 sand. So Lmax about 1200 (30 coal, 60 sand) should do. Then coal has much room: with L = H = 10 and 8 on the way it
+is enough to look at A + R + E <= 4, where 6 and 8 both have something to do.
+Order of stock, by the rules of the unloaders: r > h: 6 takes from R, not from H, and 8 lowers r - h at each coal turn.
