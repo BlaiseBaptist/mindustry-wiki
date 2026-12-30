@@ -169,6 +169,55 @@ fn death(d: &Design, seed: u64) -> (String, u32) {
     }
     ("no loop".into(), 8000)
 }
+fn rnd(r: &mut u64) -> u64 { *r ^= *r << 13; *r ^= *r >> 7; *r ^= *r << 17; *r >> 20 }
+/// Evidence as CheapTest.Proof has it, for requests up to top / 60 silicon a tick: a fault at full supply, or
+/// arrivals that keep the guarantee and end in a loop with at most 1 silicon in 40 ticks. how: per inlet 0 every
+/// tick, 1 as late as allowed, 2 now and then (fixed by the state, so that a loop comes).
+fn try_run(d: &Design, luck: u64, how: [u8; 2], top: (u32, u32), ticks: u32) -> Option<&'static str> {
+    use std::hash::{Hash, Hasher};
+    let mut w = World::new(&d.tiles, &d.ins, &d.outs, false)?;
+    if luck > 0 { let mut r = luck.wrapping_mul(0x9E3779B97F4A7C15) | 1; w.shuffle(&mut |n| rnd(&mut r) % n); }
+    let mut debts: Vec<Debt> = w.feeds.iter().map(|f| Debt { num: if f.item == SAND { 2 * top.0 } else { top.0 }, den: 3600 * top.1, owed: 0 }).collect();
+    let mut seen = HashMap::new();
+    for t in 0..ticks {
+        let key = (w.cells.clone(), w.order.clone(), w.levels.clone(), w.clock, debts.clone());
+        let mut h = std::collections::hash_map::DefaultHasher::new(); (&key.0, &key.2, key.3, &key.4, luck).hash(&mut h); let h = h.finish();
+        if let Some(&(t0, s0)) = seen.get(&key) { let z: u32 = t - t0; let g: u32 = w.sold - s0; return if 40 * g <= z { Some(if how == [0, 0] { "flood" } else { "late" }) } else { None }; }
+        seen.insert(key, (t, w.sold));
+        let bring: Vec<bool> = (0..2).map(|i| how[i] == 0 || debts[i].must() || (how[i] == 2 && (h >> (8 * i)) % 4 == 0)).collect();
+        w.tick(&bring);
+        for i in 0..2 { debts[i].after(bring[i], w.levels[i] >= 5); }
+        if w.fault { return if how == [0, 0] { Some("fault") } else { None }; }
+    }
+    None
+}
+/// Spaced arrivals for some time, then every tick: at most 1 silicon in 40 ticks from then on?
+fn prefix_run(d: &Design, seed: u64, top: (u32, u32)) -> bool {
+    let mut r = seed.wrapping_mul(0x9E3779B97F4A7C15) | 1;
+    let mut w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap();
+    let mut debts: Vec<Debt> = w.feeds.iter().map(|f| Debt { num: if f.item == SAND { 2 * top.0 } else { top.0 }, den: 3600 * top.1, owed: 0 }).collect();
+    let end = 100 + rnd(&mut r) % 1000; let gap: Vec<(u64, u64)> = (0..2).map(|i| { let full = debts[i].den as u64 / debts[i].num as u64; match rnd(&mut r) % 6 { 0 => (1, 0), 1 => (full, 0), 2 => (full.saturating_sub(3).max(1), 4), 3 => (8, 12), 4 => (5 * (1 + rnd(&mut r) % 3), 0), _ => (1, 5) } }).collect();
+    let mut wait = [0u64; 2]; let (stop, first) = (rnd(&mut r) % 2 == 0, rnd(&mut r) % 400); let feeds: Vec<usize> = w.feeds.iter().map(|f| f.entry as usize).collect();
+    for t in 0..end {
+        // Silicon on the belt of an inlet: from here on full supply may jam it.
+        if stop && t > first && feeds.iter().any(|&k| matches!(&w.cells[k], Cell::Belt { n, it, .. } if (0..*n as usize).any(|j| it[j] == SIL))) { break; }
+        let bring: Vec<bool> = (0..2).map(|i| { wait[i] = wait[i].saturating_sub(1); let b = debts[i].must() || wait[i] == 0; if b { wait[i] = gap[i].0 + if gap[i].1 > 0 { rnd(&mut r) % gap[i].1 } else { 0 }; } b }).collect();
+        w.tick(&bring); if w.fault { return false; }
+        for i in 0..2 { debts[i].after(bring[i], w.levels[i] >= 5); }
+    }
+    let mut seen = HashMap::new();
+    for t in 0..5000u32 { let key = (w.cells.clone(), w.order.clone(), w.levels.clone(), w.clock);
+        if let Some(&(t0, s0)) = seen.get(&key) { let (z, g): (u32, u32) = (t - t0, w.sold - s0); return 40 * g <= z; }
+        seen.insert(key, (t, w.sold)); w.tick(&[true, true]); if w.fault { return false; } }
+    false
+}
+fn evidence(d: &Design, seed: u64, top: (u32, u32)) -> &'static str {
+    for l in 0..30 { let l = if l == 0 { 0 } else { seed + l }; if let Some(e) = try_run(d, l, [0, 0], top, 6000) { return e; } }
+    for l in 0..60 { for how in [[0, 1], [1, 0], [1, 1], [0, 2], [2, 0], [1, 2], [2, 1], [2, 2]] { let l = if l == 0 { 0 } else { seed + l };
+        if let Some(e) = try_run(d, l, how, top, 6000) { return e; } } }
+    let tries = std::env::var("TRIES").ok().and_then(|x| x.parse().ok()).unwrap_or(2000); for k in 0..tries { if prefix_run(d, seed + k, top) { return "prefix"; } }
+    "NONE"
+}
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let rest: u32 = a[1].parse().unwrap();
@@ -179,8 +228,8 @@ fn main() {
     let a2 = &a; let next = std::sync::atomic::AtomicUsize::new(0);
     let res: Mutex<HashMap<String, (usize, u32, String)>> = Mutex::new(HashMap::new());
     std::thread::scope(|s| { for _ in 0..4 { s.spawn(|| { let mut mine: Vec<(String, u32, String)> = vec![];
-        loop { let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if i >= all.len() { break; }
-            let (w, h, f) = &all[i]; let e = edges(f, *w, *h);
+        loop { let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if i >= all.len() { break; } if let Some(p) = a2.iter().position(|x| x == "part") { let k: usize = a2[p + 1].parse().unwrap(); let m: usize = a2[p + 2].parse().unwrap(); if i % m != k { continue; } }
+            let (w, h, f) = &all[i]; if a2.iter().any(|x| x == "gates") && !f.iter().any(|t| matches!(t.b, Overflow | Underflow)) { continue; } let e = edges(f, *w, *h);
             // Quick: with every outlet, does each item have a path at all?
             for c in 0..e.len() { for sa in 0..e.len() { if c == sa { continue; }
                 if fast && f[e[sa].0].b == Conveyor { continue; }
@@ -190,6 +239,13 @@ fn main() {
                     let outs = (0..o.len()).filter(|&j| m >> j & 1 == 1).map(|j| Out { x: e[o[j]].1, y: e[o[j]].2, dir: e[o[j]].3 }).collect();
                     let d = Design { tiles: f.clone(), ins, outs };
                     if !chained(&d) { continue; }
+                    // orders N TOP: N random file orders, TOP in silicon a minute, as 180 or 660/7. PART K M: only every M-th drawing, from K.
+                    if let Some(p) = a2.iter().position(|x| x == "orders") { let n: u64 = a2[p + 1].parse().unwrap(); let top: Vec<u32> = a2[p + 2].split('/').map(|x| x.parse().unwrap()).collect(); let top = (top[0], *top.get(1).unwrap_or(&1));
+                        let mut r = (i as u64 * 7919 + m as u64 + 1000 * (c * 64 + sa) as u64).wrapping_mul(0x9E3779B97F4A7C15) | 1;
+                        for o in 0..n { let mut q = d.clone(); if o > 0 { for x in (1..q.tiles.len()).rev() { let y = rnd(&mut r) as usize % (x + 1); q.tiles.swap(x, y); } if rnd(&mut r) % 2 == 0 { q.ins.swap(0, 1); } }
+                            let e = evidence(&q, rnd(&mut r) % 1000000, top);
+                            mine.push((format!("{e} {}", if e == "NONE" { kinds(&d) } else { String::new() }), 0, show(&q))); }
+                        continue; }
                     let (mut how, mut t) = death(&d, 0);
                     if a2.iter().any(|x| x == "luck") { for sd in 1..60 { if how == "fault" { break; } let r = death(&d, sd); if r.0 == "fault" || (how.contains("runs") && !r.0.contains("runs")) { how = r.0; t = r.1; } } }
                     if a2.iter().any(|x| x == "sig") { how += " | "; how += &sig(&d); }

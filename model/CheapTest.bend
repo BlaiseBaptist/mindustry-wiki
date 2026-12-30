@@ -18,7 +18,7 @@ import ./Service.bend as Service
 import ./Slope.bend as Sl
 import ./Timing.bend as T
 
-# Three kinds of evidence that a print can't serve a request for more than one smelter a copy. Each is
+# Four kinds of evidence that a print can't serve a request for more than one smelter a copy. Each is
 # a value that a computer can find and a test, `shown`, that looks at it and at the print. If the test
 # says yes, the print doesn't meet the official law (shown_fails).
 
@@ -37,17 +37,25 @@ def wanted_two(q: Rate.Request, +two: Needs_two(q)) -> H.Wanted(q):
 
 # ---- Evidence ----
 
-# Starved: raw items reach at most one smelter that has power and a way out for its silicon.
+# Starved: raw items reach at most one smelter that has power and a way out for its silicon. Coal and sand
+#   aren't told apart here (Slope.usable).
+# Unfed: with these marks of what may ever stand where (Handover.certifies), at most one smelter has power,
+#   coal, sand and a way out.
 # Spills: at full supply and with these neighbor orders, coal or sand leaves the print within so many ticks.
 # Stops: the inlets are connected for these rates and guarantee them. The arrivals `run` and then
 #   `round` for ever keep that promise, and each round makes at most 1 silicon in 40 ticks.
+#   A Haul has one entry for each feed and one more for each rate (Any.on_time); the feeds come first.
 type Proof is Data:
   Starved{}
+  Unfed{marks: +List<H.Mark>}
   Spills{luck: B.Luck, ticks: Nat}
   Stops{luck: B.Luck, rates: +List<Rate.Rate>, run: +List<Any.Haul>, round: +List<Any.Haul>}
 
 def starved(+d: B.Design) -> Bool:
   Nat.is_le(Sl.usable(d), 1n)
+
+def unfed(+d: B.Design, +ms: +List<H.Mark>) -> Bool:
+  H.certifies(B.init(B.job(d)), ms) && Nat.is_le(H.makers_in(B.init(B.job(d)), ms), 1n)
 
 def spills(+d: B.Design, +l: B.Luck, +k: Nat) -> Bool:
   Last.faulted(C.run(~B.Live, ~B.step, k, B.init(B.Job{Last.filled(d), M.Nominal{}, l})))
@@ -103,6 +111,8 @@ def shown(p: Proof, +top: Rate.Rate, +d: B.Design) -> Bool:
   match p:
     case Starved{}:
       starved(d)
+    case Unfed{ms}:
+      unfed(d, ms)
     case Spills{l, k}:
       spills(d, l, k)
     case Stops{+l, +rs, +w, +v}:
@@ -110,11 +120,20 @@ def shown(p: Proof, +top: Rate.Rate, +d: B.Design) -> Bool:
 
 # ---- Starved ----
 
-def starved_fails(+q: Rate.Request, +d: B.Design, +two: Needs_two(q), +ok: M.Yes(B.legal(d, M.split(q, 0n))), +e: M.Yes(starved(d)), h: Any.keeps_any(L.Filed{}, q, d, 1n)) -> Empty:
+def marks_fail(+q: Rate.Request, +d: B.Design, +two: Needs_two(q), +ok: M.Yes(B.legal(d, M.split(q, 0n))), +ms: +List<H.Mark>, +ce: M.Yes(H.certifies(B.init(B.job(d)), ms)),
+    +e: M.Yes(Nat.is_le(H.makers_in(B.init(B.job(d)), ms), 1n)), h: Any.keeps_any(L.Filed{}, q, d, 1n)) -> Empty:
   +r = Rate.per_tick(T.wanted_of(q))
-  Last.not_both(H.ample(r, 1n, 1n), Last.more_ample(r, 1n, Sl.usable(d), 1n, e,
-    H.delivers_ample(B.init(B.job(d)), Sl.marks(d), r, 1n, Sl.certified(d, M.split(q, 0n), ok),
+  Last.not_both(H.ample(r, 1n, 1n), Last.more_ample(r, 1n, H.makers_in(B.init(B.job(d)), ms), 1n, e,
+    H.delivers_ample(B.init(B.job(d)), ms, r, 1n, ce,
       Service.one_delivers(~B.Live, ~B.step, ~B.silicon, r, B.init(B.job(d)), 1n, H.works_delivers(q, d, 1n, (ok, l => Any.any_runs(L.Filed{}, q, d, 1n, ok, h, l)))))), two)
+
+def starved_fails(+q: Rate.Request, +d: B.Design, +two: Needs_two(q), +ok: M.Yes(B.legal(d, M.split(q, 0n))), +e: M.Yes(starved(d)), h: Any.keeps_any(L.Filed{}, q, d, 1n)) -> Empty:
+  marks_fail(q, d, two, ok, Sl.marks(d), Sl.certified(d, M.split(q, 0n), ok), e, h)
+
+def unfed_fails(+q: Rate.Request, +d: B.Design, +two: Needs_two(q), +ok: M.Yes(B.legal(d, M.split(q, 0n))), +ms: +List<H.Mark>, +e: M.Yes(unfed(d, ms)), h: Any.keeps_any(L.Filed{}, q, d, 1n)) -> Empty:
+  +c = H.certifies(B.init(B.job(d)), ms)
+  +m = Nat.is_le(H.makers_in(B.init(B.job(d)), ms), 1n)
+  marks_fail(q, d, two, ok, ms, M.left(c, m, e), M.right(c, m, e), h)
 
 # ---- Spills ----
 
@@ -250,6 +269,9 @@ def shown_fails(p, q, d, top, two, u, e, w):
     case Starved{}:
       (+ok, h) = w
       starved_fails(q, d, two, Rule.by_blocks(q, d, 1n, ok), e, h)
+    case Unfed{+ms}:
+      (+ok, h) = w
+      unfed_fails(q, d, two, Rule.by_blocks(q, d, 1n, ok), ms, e, h)
     case Spills{+l, +k}:
       (+ok, h) = w
       spills_fails(q, d, two, Rule.by_blocks(q, d, 1n, ok), l, k, e, h)

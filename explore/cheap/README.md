@@ -1,0 +1,15 @@
+# cheap: two smelters on 12 tiles for less than 127
+
+`cargo run --release -- REST [options]` goes through every print of 12 tiles with two smelters, one node and
+other blocks of at most REST in cost (8 = up to 126 in all), and keeps those with a path for every item.
+The boxes are 6x2 and 4x3, or 2x6 and 3x4 with `turned`. 12x1 has no room for a smelter. Nothing here is proved.
+
+- `fast`: no sand inlet on a plain conveyor (requests over 2 silicon a second).
+- `orders N TOP`: N random orders of the tiles for each print. For each it looks for evidence as `CheapTest.Proof`
+  has it, for requests up to TOP silicon a minute (180, 120, 660/7). NONE means none was found. TRIES in the
+  environment sets how long the last kind of search goes on.
+- `leaks`, `trail`, `load`, `sig`: is there a path out for coal or sand, the shortest one, what has to pass the
+  busiest router for 2 silicon (1 for each item), and the blocks with their neighbors.
+- `gates`, `part K M`: only prints with an overflow or underflow gate; only every M-th drawing.
+
+`parts.py` writes model/CheapParts.bend. `src/sim.rs` is the simulator of explore/cost (claude/bend2-cost ca560b8).

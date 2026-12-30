@@ -153,3 +153,36 @@ law best_six:
 def best_six(a, p, c, s, need, low, o, some, e, k, pk, w, again):
   Cheapest.best_two(a, p, c, s, need, six(), {==},
     cheap_from(low, R.Rate{3n, 0n}, 126n, {==}, some, F.ask(a, p, c, s), two_needed(a, p, c, s, need), o, two_upto(a, p, c, s, need)), e, k, pk, w, again)
+
+# ---- Any print of 12 tiles ----
+
+# The same up to top for any print of 12 tiles in one copy that costs 1 + cap, at most 127: with cap = 125
+# for the 4x3 of cost 126.
+law best_at:
+  for +a: Nat
+  for +p: Nat
+  for +c: R.Rate
+  for +s: R.Rate
+  for +need: {F.needed(F.ask(a, p, c, s)) == 2n : Nat}
+  for +low: R.Rate
+  for +top: R.Rate
+  for +cap: Nat
+  for +in: M.Yes(Nat.is_le(cap, 126n))
+  for +o: Over(F.ask(a, p, c, s), low)
+  for +u: Test.Upto(F.ask(a, p, c, s), top)
+  for some: Evidence(low, top, cap)
+  for +d: B.Design
+  for +size: {F.area(d) == 12n : Nat}
+  for +price: {F.cost(d) == 1n+cap : Nat}
+  for +e: B.Design
+  for +k: Nat
+  for +pk: M.Yes(Nat.is_lt(0n, k))
+  for w: Rule.works(F.ask(a, p, c, s), e, k)
+  for again: Rule.works(F.ask(a, p, c, s), e, k)
+  Obj.no_worse(F.area(d), 1n, Nat.mul(1n, F.cost(d)), F.area(e), k, Nat.mul(k, F.cost(e)))
+
+def best_at(a, p, c, s, need, low, top, cap, in, o, u, some, d, size, price, e, k, pk, w, again):
+  Cheapest.best_two(a, p, c, s, need, d, size,
+    (%Equal.sym(Nat, F.area(d), 12n, size) : F.Cheapest(Cheapest.official, F.ask(a, p, c, s), _, 1n, F.cost(d))
+     %Equal.sym(Nat, F.cost(d), 1n+cap, price) : F.Cheapest(Cheapest.official, F.ask(a, p, c, s), 12n, 1n, _)
+     cheap_from(low, top, cap, in, some, F.ask(a, p, c, s), two_needed(a, p, c, s, need), o, u)), e, k, pk, w, again)
