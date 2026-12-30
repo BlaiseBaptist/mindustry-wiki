@@ -1,0 +1,4 @@
+6 2 2 --full --cost 8 --far exit 0 325s
+4 3 2 --full --cost 8 --far exit 124 1500s
+6 4 4 --full --cost 48 --far exit 124 1500s
+6 3 3 --full --cost 11 --far exit 124 1500s

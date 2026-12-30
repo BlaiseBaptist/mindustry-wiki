@@ -1,0 +1,212 @@
+tiling 0: [(0, 0), (2, 0)] has too few smelters that touch a free cell
+tiling 1: [(0, 0), (3, 0)] solves 126 cuts [88, 2, 0, 0, 0, 0] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 0.5s
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Junction (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Belt(0, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Belt(1, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Belt(2, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Junction (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Belt(0, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Belt(1, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Belt(2, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 2) (2, 1)=Junction (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 2) (2, 1)=Belt(0, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 2) (2, 1)=Belt(2, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 1) (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 1) (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 1) (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 1) (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 1) (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 1) (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 2) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 1) (2, 1)=Sorter(false, 2) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 1) (2, 1)=Sorter(false, 2) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(1) (2, 1)N:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Junction (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Router (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(0, 1) (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(1, 1) (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(2, 1) (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Junction (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Router (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(0, 1) (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(1, 1) (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(2, 1) (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Junction (3, 0)=Sorter(true, 0) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Router (3, 0)=Sorter(true, 0) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(0, 1) (3, 0)=Sorter(true, 0) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(1, 1) (3, 0)=Sorter(true, 0) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 0) (2, 1)=Belt(2, 1) (3, 0)=Sorter(true, 0) (3, 1)=Inert; (2, 0)S:Push(1) (2, 1)N:Out (3, 0)S:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Junction; (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Router; (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(0, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(1, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(2, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Junction; (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Router; (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(0, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(1, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(2, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 1) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Junction; (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 1) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Router; (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 1) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(0, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 1) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(1, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 1) (2, 1)=Inert (3, 0)=Sorter(false, 1) (3, 1)=Belt(2, 1); (2, 0)S:Push(1) (3, 0)S:Push(0) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Junction (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Belt(0, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Belt(1, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Belt(2, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Junction (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Belt(0, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Belt(1, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Belt(2, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 2) (2, 1)=Junction (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 2) (2, 1)=Belt(0, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 2) (2, 1)=Belt(2, 3) (3, 0)=Sorter(true, 2) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 0)S:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 1) (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 1) (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 1) (2, 1)=Gate(false) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 1) (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 1) (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 1) (2, 1)=Gate(true) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 2) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 1) (2, 1)=Sorter(false, 2) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 1) (2, 1)=Sorter(false, 2) (3, 0)=Inert (3, 1)=Sorter(true, 2); (2, 0)S:Push(0) (2, 1)N:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Junction (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Router (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Belt(0, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Belt(1, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Belt(2, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Junction (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Router (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Belt(0, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Belt(1, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Belt(2, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 1) (3, 0)=Junction (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 1) (3, 0)=Router (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 1) (3, 0)=Belt(0, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 1) (3, 0)=Belt(1, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 1) (3, 0)=Belt(2, 3) (3, 1)=Sorter(false, 1); (2, 1)N:Push(1) (3, 0)S:Out (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Router (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Router (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Sorter(true, 0); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Router (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Sorter(true, 0); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Sorter(true, 0); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Sorter(true, 0); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 3) (2, 1)=Sorter(false, 0) (3, 0)=Inert (3, 1)=Sorter(true, 0); (2, 0)S:Out (2, 1)N:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Junction (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Router (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(0, 1) (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(1, 1) (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(2, 1) (3, 0)=Gate(false) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Junction (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Router (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(0, 1) (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(1, 1) (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(2, 1) (3, 0)=Gate(true) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Junction (3, 0)=Sorter(true, 1) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Router (3, 0)=Sorter(true, 1) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(0, 1) (3, 0)=Sorter(true, 1) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(1, 1) (3, 0)=Sorter(true, 1) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(false, 1) (2, 1)=Belt(2, 1) (3, 0)=Sorter(true, 1) (3, 1)=Inert; (2, 0)S:Push(0) (2, 1)N:Out (3, 0)S:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Junction; (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Router; (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(0, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(1, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(false) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(2, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Junction; (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Router; (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(0, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(1, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Gate(true) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(2, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 0) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Junction; (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 0) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Router; (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 0) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(0, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 0) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(1, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 0) (2, 1)=Inert (3, 0)=Sorter(false, 0) (3, 1)=Belt(2, 1); (2, 0)S:Push(0) (3, 0)S:Push(1) (3, 1)N:Out
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Junction (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(0, 1) (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(1, 1) (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(2, 1) (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Junction (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(0, 1) (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(1, 1) (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(2, 1) (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Junction (3, 1)=Sorter(false, 2); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(0, 1) (3, 1)=Sorter(false, 2); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(2, 1) (3, 1)=Sorter(false, 2); (2, 1)N:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Junction; (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Belt(0, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Belt(1, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Belt(2, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Junction; (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Belt(0, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Belt(1, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Belt(2, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Sorter(false, 2) (3, 1)=Junction; (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Sorter(false, 2) (3, 1)=Belt(0, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Sorter(false, 2) (3, 1)=Belt(2, 3); (2, 0)S:Out (3, 0)S:Push(1) (3, 1)N:Push(0)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Junction (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Router (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Belt(0, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Belt(1, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(false) (3, 0)=Belt(2, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Junction (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Router (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Belt(0, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Belt(1, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Gate(true) (3, 0)=Belt(2, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 0) (3, 0)=Junction (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 0) (3, 0)=Router (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 0) (3, 0)=Belt(0, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 0) (3, 0)=Belt(1, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 0) (3, 0)=Belt(2, 3) (3, 1)=Sorter(false, 0); (2, 1)N:Push(0) (3, 0)S:Out (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Router (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(false); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Router (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Gate(true); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Junction (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Sorter(true, 1); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Router (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Sorter(true, 1); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(0, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Sorter(true, 1); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(1, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Sorter(true, 1); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Belt(2, 3) (2, 1)=Sorter(false, 1) (3, 0)=Inert (3, 1)=Sorter(true, 1); (2, 0)S:Out (2, 1)N:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Junction; (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Belt(0, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Belt(1, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(false) (3, 1)=Belt(2, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Junction; (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Belt(0, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Belt(1, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Gate(true) (3, 1)=Belt(2, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Sorter(false, 2) (3, 1)=Junction; (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Sorter(false, 2) (3, 1)=Belt(0, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Sorter(true, 2) (2, 1)=Inert (3, 0)=Sorter(false, 2) (3, 1)=Belt(2, 3); (2, 0)S:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Junction (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(0, 1) (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(1, 1) (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(2, 1) (3, 1)=Gate(false); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Junction (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(0, 1) (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(1, 1) (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(2, 1) (3, 1)=Gate(true); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Junction (3, 1)=Sorter(false, 2); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(0, 1) (3, 1)=Sorter(false, 2); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+left 2: [4.00] in Placed: [(0, 0), (4, 0)]; (2, 0)=Inert (2, 1)=Sorter(true, 2) (3, 0)=Belt(2, 1) (3, 1)=Sorter(false, 2); (2, 1)N:Out (3, 0)S:Push(0) (3, 1)N:Push(1)
+tiling 2: [(0, 0), (4, 0)] solves 293 cuts [211, 50, 0, 0, 0, 0] candidates 1094 different 1094 runs [675, 211, 0, 0] left 208 in 422.9s
+tiling 3: [(1, 0), (3, 0)] solves 252 cuts [188, 0, 0, 0, 0, 0] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 1.0s
