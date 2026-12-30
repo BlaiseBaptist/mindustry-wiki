@@ -218,6 +218,18 @@ fn evidence(d: &Design, seed: u64, top: (u32, u32)) -> &'static str {
     let tries = std::env::var("TRIES").ok().and_then(|x| x.parse().ok()).unwrap_or(2000); for k in 0..tries { if prefix_run(d, seed + k, top) { return "prefix"; } }
     "NONE"
 }
+/// After a stop at full supply: what the smelters hold, and does it stay so under any arrivals and a new order of updates in every tick?
+fn jam(d: &Design, seed: u64) -> String {
+    let mut w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap(); let mut quiet = 0; let mut s = 0;
+    for _ in 0..6000 { w.tick(&[true, true]); if w.fault { return "fault".into(); } if w.sold != s { s = w.sold; quiet = 0; } else { quiet += 1; } if quiet > 400 { break; } }
+    if quiet <= 400 { return "runs".into(); }
+    let mut v: Vec<String> = w.cells.iter().filter_map(|c| match c { Cell::Smelt { coal, sand, .. } => Some(format!("{}/{}", if *coal == 10 { "full" } else if *coal == 0 { "none" } else { "some" }, if *sand == 10 { "full" } else if *sand < 2 { "none" } else { "some" })), _ => None }).collect(); v.sort();
+    let mut r = seed.wrapping_mul(0x9E3779B97F4A7C15) | 1; let mut stay = true;
+    'a: for _ in 0..40 { let mut u = w.clone(); let p = 1 + rnd(&mut r) % 9; let q = 1 + rnd(&mut r) % 9;
+        for _ in 0..600 { for i in (1..u.order.len()).rev() { let j = rnd(&mut r) as usize % (i + 1); u.order.swap(i, j); }
+            u.tick(&[rnd(&mut r) % p == 0, rnd(&mut r) % q == 0]); if u.sold > w.sold + 20 || u.fault { stay = false; break 'a; } } }
+    format!("coal/sand {} {}", v.join(" "), if stay { "for good" } else { "NOT for good" })
+}
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let rest: u32 = a[1].parse().unwrap();
@@ -239,6 +251,7 @@ fn main() {
                     let outs = (0..o.len()).filter(|&j| m >> j & 1 == 1).map(|j| Out { x: e[o[j]].1, y: e[o[j]].2, dir: e[o[j]].3 }).collect();
                     let d = Design { tiles: f.clone(), ins, outs };
                     if !chained(&d) { continue; }
+                    if a2.iter().any(|x| x == "jam") { if leaks(&d) == "tight" { mine.push((format!("{} |", jam(&d, i as u64 + 1)), 0, show(&d))); } continue; }
                     // orders N TOP: N random file orders, TOP in silicon a minute, as 180 or 660/7. PART K M: only every M-th drawing, from K.
                     if let Some(p) = a2.iter().position(|x| x == "orders") { let n: u64 = a2[p + 1].parse().unwrap(); let top: Vec<u32> = a2[p + 2].split('/').map(|x| x.parse().unwrap()).collect(); let top = (top[0], *top.get(1).unwrap_or(&1));
                         let mut r = (i as u64 * 7919 + m as u64 + 1000 * (c * 64 + sa) as u64).wrapping_mul(0x9E3779B97F4A7C15) | 1;

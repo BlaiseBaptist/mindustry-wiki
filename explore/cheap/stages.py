@@ -37,20 +37,16 @@ o.append('def begun() -> {B.init(B.Job{full(), M.Nominal{}, B.no_luck()}) == B.L
 k = '8n'; o.append(f'def from{8 * n - 8}() -> M.Yes(Last.faulted(C.run(~B.Live, ~B.step, 8n, B.Live{{plant(), at{8 * n - 8}()}}))):\n  {{==}}\n')
 for i in range(n - 2, -1, -1):
     o.append(f'def from{8 * i}() -> M.Yes(Last.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, {k}), B.Live{{plant(), at{8 * i}()}}))):\n  Last.onward(8n, {k}, B.Live{{plant(), at{8 * i}()}}, B.Live{{plant(), at{8 * i + 8}()}}, {{==}}, from{8 * i + 8}())\n'); k = f'Nat.add(8n, {k})'
-o.append(f'''def ticks() -> Nat:
-  {k}
-
-# Over variables, so that the kernel doesn't run anything here.
-def in_stages(+d: B.Design, +l: B.Luck, +f: B.Design, +x: B.Live, +k: Nat, a: {{Last.filled(d) == f : B.Design}}, b: {{B.init(B.Job{{f, M.Nominal{{}}, l}}) == x : B.Live}}, h: M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, x)))) -> M.Yes(Test.spills(d, l, k)):
-  %Equal.sym(B.Design, Last.filled(d), f, a) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, B.init(B.Job{{_, M.Nominal{{}}, l}}))))
-  %Equal.sym(B.Live, B.init(B.Job{{f, M.Nominal{{}}, l}}), x, b) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, _)))
-  h
-
-def spill_shown() -> M.Yes(Test.spills(spill(), B.no_luck(), ticks())):
-  in_stages(spill(), B.no_luck(), full(), B.Live{{plant(), at0()}}, ticks(), is_full(), begun(), from0())
+o.append(f'''# Over variables, so that the kernel doesn't run anything here.
+def in_stages(+q: R.Request, +two: Test.Needs_two(q), +u: Test.Upto(q, three()), +d: B.Design, +l: B.Luck, +f: B.Design, +x: B.Live, +k: Nat, a: {{Last.filled(d) == f : B.Design}}, b: {{B.init(B.Job{{f, M.Nominal{{}}, l}}) == x : B.Live}},
+    h: M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, x))), w: Rule.works(q, d, 1n)) -> Empty:
+  Test.shown_fails(Test.Spills{{l, k}}, q, d, three(), two, u,
+    (%Equal.sym(B.Design, Last.filled(d), f, a) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, B.init(B.Job{{_, M.Nominal{{}}, l}}))))
+     %Equal.sym(B.Live, B.init(B.Job{{f, M.Nominal{{}}, l}}), x, b) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, _)))
+     h), w)
 
 def spill_fails(+q: R.Request, +two: Test.Needs_two(q), +u: Test.Upto(q, three()), +d: B.Design, +same: {{d == spill() : B.Design}}, w: Rule.works(q, d, 1n)) -> Empty:
-  Test.shown_fails(Test.Spills{{B.no_luck(), ticks()}}, q, d, three(), two, u, (%Equal.sym(B.Design, d, spill(), same) : M.Yes(Test.spills(_, B.no_luck(), ticks())); spill_shown()), w)
+  in_stages(q, two, u, d, B.no_luck(), full(), B.Live{{plant(), at0()}}, {k}, (%Equal.sym(B.Design, d, spill(), same) : {{Last.filled(_) == full() : B.Design}}; is_full()), begun(), from0(), w)
 ''')
 x = split(x)
 o.append(f'''# ---- The marks of parted, written out ----

@@ -25,19 +25,22 @@ that tell coal from sand), `Spills` (a fault at full supply), `Stops` (allowed a
 | over 3/2, to 11/7 | 126 | 19,328 | 32: overflow gate with coal, sand on the conveyor behind it |
 Random orders are samples, not all orders. That designs without a path are always `Unfed` was not tested over all of them. The turned boxes were not run below 2.
 - 4,336 of the 6,224 have a path out for coal or sand, and every one faults. The other 1,888 stall or starve.
+- Of these 1,888 at full supply, 1,768 stop. In 40 random goes each (600 ticks, any arrivals, a new order of updates every tick) none ever started
+  again. Mostly both smelters are full of one item and lack the other. So "stuck" looks like a state that one step can't leave. 120 go on slowly.
 - A dead end: a router doesn't limit these prints to 7.5 items a second. It waits 8 ticks only before a router, sorter or gate
   (`Blocks.hub_send`); to a smelter or belt it hands on at once. An earlier version of this report said otherwise.
 
 ## Missing, and where to pick it up
 1. `Evidence` for paths out: session last builds that law for any tile order (LastLead, LastQuiet). It would be one more kind of `Proof`.
-2. The 1,888 without a path out: a law for jams in any tile order. Most have a router that gets both coal and sand.
+2. The 1,888 without a path out: prove that a stuck state (a block holds an item that all its takers are full of, and what they lack comes only
+   through it) is kept by one step in any order. Then that every order gets there; that half is open even on paper.
 3. From a design to a finite list: the checked case tree of claude/bend2-columns (LastBoard, LastCheck), for 6x2 and 4x3.
 A run per design and tile order is too much for the kernel.
 
 ## Files and verdicts
 Copied unchanged from claude/bend2-cost ca560b8: Cramped, Cheapest, Choked, Loads, LoadsClosed. No existing file changed.
 ALL PROOFS CHECK (`--verdict`) seen on: model/CheapParts, model/CheapTest, model/Cheap. The five copies were not all run again here.
-tests/model/cheap.bend: not checked by the kernel yet: `spill_shown` ran out of fuel; `parted_fails` alone got through.
+tests/model/cheap.bend: not checked by the kernel yet: the kernel ran out of fuel in the `spill` part, so the `parted` part after it wasn't reached. `--check-only` passes.
 explore/cheap/stops.bend: only `--check-only` passed; the full verdict ran out of fuel.
 
 ## Work in progress

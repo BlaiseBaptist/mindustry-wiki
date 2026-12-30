@@ -123,13 +123,17 @@ def from0() -> M.Yes(Last.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n
 def ticks() -> Nat:
   Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 8n)))))))
 
-def spill_shown() -> M.Yes(Test.shown(Test.Spills{B.no_luck(), ticks()}, three(), spill())):
-  %Equal.sym(B.Design, Last.filled(spill()), full(), is_full()) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, ticks(), B.init(B.Job{_, M.Nominal{}, B.no_luck()}))))
-  %Equal.sym(B.Live, B.init(B.Job{full(), M.Nominal{}, B.no_luck()}), B.Live{plant(), at0()}, begun()) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, ticks(), _)))
-  from0()
+# Over variables, so that the kernel doesn't run anything here.
+def in_stages(+d: B.Design, +l: B.Luck, +f: B.Design, +x: B.Live, +k: Nat, a: {Last.filled(d) == f : B.Design}, b: {B.init(B.Job{f, M.Nominal{}, l}) == x : B.Live}, h: M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, x)))) -> M.Yes(Test.spills(d, l, k)):
+  %Equal.sym(B.Design, Last.filled(d), f, a) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, B.init(B.Job{_, M.Nominal{}, l}))))
+  %Equal.sym(B.Live, B.init(B.Job{f, M.Nominal{}, l}), x, b) : M.Yes(Last.faulted(C.run(~B.Live, ~B.step, k, _)))
+  h
+
+def spill_shown() -> M.Yes(Test.spills(spill(), B.no_luck(), ticks())):
+  in_stages(spill(), B.no_luck(), full(), B.Live{plant(), at0()}, ticks(), is_full(), begun(), from0())
 
 def spill_fails(+q: R.Request, +two: Test.Needs_two(q), +u: Test.Upto(q, three()), +d: B.Design, +same: {d == spill() : B.Design}, w: Rule.works(q, d, 1n)) -> Empty:
-  Test.shown_fails(Test.Spills{B.no_luck(), ticks()}, q, d, three(), two, u, (%Equal.sym(B.Design, d, spill(), same) : M.Yes(Test.shown(Test.Spills{B.no_luck(), ticks()}, three(), _)); spill_shown()), w)
+  Test.shown_fails(Test.Spills{B.no_luck(), ticks()}, q, d, three(), two, u, (%Equal.sym(B.Design, d, spill(), same) : M.Yes(Test.spills(_, B.no_luck(), ticks())); spill_shown()), w)
 
 # ---- The marks of parted, written out ----
 
