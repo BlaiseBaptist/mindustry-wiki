@@ -42,9 +42,18 @@ From rest, after reading claude/bend2-last 774ee26 and claude/bend2-columns 1597
      comes (after 50 to 90 ticks as a rule, 351 once), but 39 ticks are too few. Nobody has a law for this yet.
 5. **Strip and print.** `covered` is about kinds of tiles on a strip. The laws are about a design: any order of its tiles, any number of inlets, compiled.
 
+## The two stronger conditions, ready to use
+
+- `Served.served(q, d, n, want, pn, al, nc, w, i, ti, ei, si) : Served(d, i, ti)`: a print that works, needs all its smelters and isn't `C.crossed`: its smelter i has the three
+  lists of `ChainLoad.Chained(d, i)` and `Reach.some_node(tiles, ti)`: a node of the print touches it or has it in its laser (`Blocks.laser`, a sum of two numbers).
+- `ChainLoad` is Chain with one thing changed: `takes` for a plastanium conveyor. Stops, `gives`, `can`, `arrive`, `draws` are Chain's own. Use `ChainLoad.takes, by_side, hop, step, route,
+  let_in, enters_at, brought, carried` in place of Chain's; the only new case is the plastanium conveyor.
+- `TrayTake.tray_takes`: what that `takes` says: block k faces a plastanium conveyor and none placed before it faces it.
+- Crossed inlets (`C.crossed`) are open in search's part and in mine. They need a word at the end: another argument of the join, or a law like NoCross.
+
 ## Who takes what
 
-- **rest**: 1 (done), 2 (done for prints; next: which of the six tiles that is), 3 (next), the join of all parts to `Small`, then the underflow gate.
+- **rest**: 1 (done), 2 and 3 (done for prints, see above; next: which of the six tiles the node is), the join of all parts to `Small`, then the underflow gate.
 - **search**: strip and print. And please print the trees once more, so that a leaf no longer says "it leaks" but which law ends it. Two assumptions more:
   the idle tile is at x = 2 or 7 in A, at x = 7 in B and at x = 5 in C; a tray takes only if it faces a tray that is no earlier block facing it back. Leaves, as tests on the masks:
   - *tap*: some tile is for sure an unloader set to nothing with an outlet on its rim and a smelter beside it, no tile beside it can be a tray, and no smelter beside it can have more than three unloaders. That is `TapGiven.tapped`.

@@ -107,21 +107,27 @@ def lit_reached(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet
      Re.lit_get(pl, PF.current(pl, ns, own), i, 0n, pl, ti, e, o, si,
       PF.lit_spread(B.members(pl), pl, B.lit_first(pl, 0n, ns, own, PF.wires(pl)), PF.lit_first(pl, 0n, pl, ns, own, {==}, g, w))))))
 
-# A smelter that is a maker touches a node of the print, or a node of the print has it in reach.
-def maker_reached(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +ti: B.Tile, +ei: Fl.TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)),
-    +m: Yes(C.maker(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, i))) -> Yes(Re.some_node(B.shift(tiles), ti)):
-  +d = {B.Design{B.Layout{w, h, tiles}, ins, os, grid} : B.Design}
+# A smelter of the print that has power touches a node of the print, or a node of the print has it in reach.
+def oven_reached(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +ti: B.Tile, +ei: Fl.TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)),
+    +m: Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), i)))) -> Yes(Re.some_node(B.shift(tiles), ti)):
   +pl = {PF.ground(tiles, ins, os) : +List<B.Tile>}
   +on = {PF.current(pl, B.grid_nodes(grid, B.shift(tiles)), B.grid_of(B.leads(ins, B.shift(tiles), B.tlen(B.shift(tiles))))) : +List<Bool>}
   lit_reached(tiles, ins, os, grid, i, ti, ei, si, lit_on(ti, B.has_tray(pl), pl, on, i, si,
-    (%C.part_here(pl, on, i, ti, Fl.up_tile(tiles, ins, os, i, ti, ei)) : Yes(C.lit(_))
-     M.left(C.lit(List.get(&2, B.Part, C.parts(d), i)), C.has(C.reach(False{}, C.feeds(d), C.places(d), M.Coal{}), C.body(i)) &&
-        (C.has(C.reach(False{}, C.feeds(d), C.places(d), M.Sand{}), C.body(i)) && C.has(C.reach(True{}, Nil{}, C.places(d), M.Silicon{}), C.body(i))), m))))
+    (%C.part_here(pl, on, i, ti, Fl.up_tile(tiles, ins, os, i, ti, ei)) : Yes(C.lit(_)) m)))
 
 def tiles_in(d: B.Design) -> +List<B.Tile>:
   match d:
     case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
       B.shift(tiles)
+
+def powered_node(d: B.Design, +i: Nat, +ti: B.Tile, +ei: Fl.TileAt(tiles_in(d), i, ti), +si: Yes(PF.sm(ti)), +m: Yes(C.lit(List.get(&2, B.Part, C.parts(d), i)))) -> Yes(Re.some_node(tiles_in(d), ti)):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
+      oven_reached(w, h, tiles, ins, os, grid, i, ti, ei, si, m)
+
+def maker_lit(+d: B.Design, +i: Nat, h: Yes(C.maker(d, i))) -> Yes(C.lit(List.get(&2, B.Part, C.parts(d), i))):
+  M.left(C.lit(List.get(&2, B.Part, C.parts(d), i)), C.has(C.reach(False{}, C.feeds(d), C.places(d), M.Coal{}), C.body(i)) &&
+    (C.has(C.reach(False{}, C.feeds(d), C.places(d), M.Sand{}), C.body(i)) && C.has(C.reach(True{}, Nil{}, C.places(d), M.Silicon{}), C.body(i))), h)
 
 # In a print whose smelters are all makers, each has a node of the print in reach.
 law reached:
@@ -136,6 +142,6 @@ law reached:
 def reached(d, hk, i, ti, ei, si):
   match d:
     case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
-      maker_reached(w, h, tiles, ins, os, grid, i, ti, ei, si, Fl.all_makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, hk, i,
+      oven_reached(w, h, tiles, ins, os, grid, i, ti, ei, si, maker_lit(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, i, Fl.all_makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, hk, i,
         (%C.shift_len(tiles) : Yes(Nat.is_lt(i, _)) Fl.get_lt(B.shift(tiles), i, ti, ei)),
-        (%Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, PF.ground(tiles, ins, os), i), Some{ti}, Fl.up_tile(tiles, ins, os, i, ti, ei)) : Yes(PF.sm_of(_)) si)))
+        (%Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, PF.ground(tiles, ins, os), i), Some{ti}, Fl.up_tile(tiles, ins, os, i, ti, ei)) : Yes(PF.sm_of(_)) si))))
