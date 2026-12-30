@@ -22,9 +22,10 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoFuel (stand_flip, fuel_put): gates that flip change nothing known; updates left.
 - AutoFire (fire_is): coal or sand goes into a smelter.
 - AutoDrop (drop_is): silicon goes on an outlet.
+- AutoBoard (head_is): an item goes on the head of its line, which ends the landings.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
-- AutoBoard (head_is): an item goes on the head of its line, which ends the landings.
+- AutoCount (five_set, five_fire): what a tick counts over all blocks.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
