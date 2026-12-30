@@ -17,6 +17,8 @@ serves one item (`World::apart` checks it), coal, sand and silicon can be follow
   40 ticks (`Nominal`) or 40 to 41 (`Float`). Belts may be updated in any order, anew each tick, before or after the smelters.
 - **Silicon**: a smelter may finish a craft at any tick, once in 40 n to 40 n + 40, and hands silicon to any neighbor that
   takes it. If never 10 wait, silicon stops no smelter.
+- **Phase conveyors and bridges** on a supply line are followed whole, in any update order among the belts. An end that hands
+  items to its neighbors may begin its round with any of them in every tick, which covers all neighbor orders.
 - **An unloader between two smelters** (k3-9x2): it may move an item in any tick, and must within 20 ticks if it could all
   the time.
 
@@ -25,7 +27,10 @@ than can happen: PASS holds for the real print, "not shown" says nothing. PASS m
 inlets bring, only a bounded number of smelter-ticks is ever lost, and nothing but silicon leaves.
 
 Why it is enough to look for loops with a full backlog and a starved smelter: src/split.rs, at the top.
-Test of the method: every tick of 144 random runs of 60,000 ticks (6 prints, both items, both timings, shuffled update and
+It keeps two sets with one bit for each possible state: 9 GB for the coal of the 6x4. Groups of counts in place of counts would
+save memory, but then the items no longer add up and even the 4x2 isn't shown to pass.
+Not covered: junctions, routers, and unloaders other than the one above, so no print of the table from the 7x4 on.
+Test of the method: every tick of 192 random runs of 60,000 ticks (8 prints, both items, both timings, shuffled update and
 neighbor orders) is a step it allows; with 4% less supply than r it says "not shown". `exact.txt` has the results.
 
 ## Search: `sim2 adversary` (src/adversary.rs)
@@ -33,9 +38,13 @@ neighbor orders) is a step it allows; with 4% less supply than r it says "not sh
 A beam search. It plays legs of 1 to 4000 ticks; in each an inlet brings as little as it may, floods, keeps up to n waiting, or
 adds an item every n ticks. Each beam has other neighbor orders and likes lost work and, by weights of its own, much or little
 of each item in each block. Its best states are followed for ever under every mix of late and flooding inlets, and at the end
-the last legs are repeated for ever. A failure must repeat exactly or go on losing for 100,000 ticks. Then it starts again
+the last legs are repeated for ever. A failure must repeat exactly or still lose work in the second half of 8,000,000 ticks (100,000 of 200,000 in the lines of
+`search.txt` up to k5-7x4). Then it starts again
 from the state that lost most, up to 12 times ("one after the other"): losses that could go on would show there.
 `search.txt` has the results. No failure found is no proof.
+`--ask R` asks for R silicon a second and supplies coal and sand for just that. Then only work missing against R counts; in a
+stretch that doesn't repeat, more than 400 smelter-ticks of it. This is needed for the 8x4 (7.95), and it tests requests below
+a print's largest. The exact check knows only the full rate.
 
 ## Files
 

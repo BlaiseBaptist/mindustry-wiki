@@ -194,14 +194,15 @@ pub fn chase(start: &World, e: Effort, stages: usize, seed: u64) -> (Vec<i64>, O
     (gains, None, ticks)
 }
 
-/// Whether `round` for ever loses work. A short run finds a candidate, a long one has to confirm it.
+/// Whether `round` for ever loses work. A short run finds a candidate, two longer ones have to confirm it: in the second
+/// half of each work must still be lost. (With Float timing small losses may last some 100,000 ticks and then end.)
 fn fails(w: &World, round: &[Leg], ticks: &mut u64) -> Option<Failure> {
-    [6_000, 200_000].into_iter().try_fold(None, |_, limit| {
+    [6_000, 200_000, 8_000_000].into_iter().try_fold(None, |_, limit| {
         let f = follow(w, round, limit);
         *ticks += f.start + f.ticks - w.now as u64;
         // A repeat settles it, one way or the other.
         // With time to spare a stretch that doesn't repeat may lose a little by chance.
-        if f.lost <= if f.exact || w.spare.0 == 0 { 0.0 } else { 400.0 * (limit as f64 / 200_000.0).max(0.1) } { Err(None) } else if f.exact { Err(Some(f)) } else { Ok(Some(f)) }
+        if f.lost <= if f.exact || w.spare.0 == 0 { 0.0 } else { 400.0 * (limit as f64 / 200_000.0).clamp(0.1, 1.0) } { Err(None) } else if f.exact { Err(Some(f)) } else { Ok(Some(f)) }
     }).unwrap_or_else(|f| f)
 }
 
