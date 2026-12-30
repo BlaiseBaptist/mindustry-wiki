@@ -50,7 +50,7 @@ def lift(-Works: F.Rule(), +a: Nat, +u: Nat, +hu: D.Yes(Nat.is_le(151n, u)), f: 
   +q => +d => +n => want => pn => lo => w => f(q, d, n, want, pn, A.le_trans(151n, u, Sl.share(q, n), hu, lo), w)
 
 def from_six_34(Works, to, u, hu, no):
-  Sl.then_as(Works, to, 5n, u, 19n, {==}, 32n, 2n, {==}, Li.left_32(), Nil{}, 6n, 7n, [32n, 33n], {==}, {==}, {==}, Se.seen_6_32(), Se.more_6_32(), hu, lift(Works, 32n, u, hu, from_six(Works, to)),
+  Sl.then_as(Works, to, 5n, u, 19n, {==}, 32n, 2n, {==}, Li.left_32(), Nil{}, 6n, 7n, [32n, 33n], {==}, {==}, {==}, Se.seen_6_32(), Se.more_6_32(), hu, x => lift(Works, 32n, u, hu, from_six(Works, x)),
     no, Sl.none_more_nil(Works, 6n, u, [32n, 33n]))
 
 # ---- 35 tiles, unless one of 50 drawings on 17x2 works as well ----
@@ -74,7 +74,7 @@ law from_six_35:
   Sl.From(Works, u, 35n)
 
 def from_six_35(Works, to, u, hu, no_32, no_34, no_34_more):
-  Sl.then_as(Works, to, 5n, u, 19n, {==}, 34n, 1n, {==}, Li.left_34(), Li.more_34(), 6n, 7n, [34n], {==}, {==}, {==}, Sb.seen_6_34(), Sb.more_6_34(), hu, from_six_34(Works, to, u, hu, no_32), no_34, no_34_more)
+  Sl.then_as(Works, to, 5n, u, 19n, {==}, 34n, 1n, {==}, Li.left_34(), Li.more_34(), 6n, 7n, [34n], {==}, {==}, {==}, Sb.seen_6_34(), Sb.more_6_34(), hu, x => from_six_34(Works, x, u, hu, no_32), no_34, no_34_more)
 
 # ---- The official law: what the table has is not beaten ----
 

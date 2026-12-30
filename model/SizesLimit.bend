@@ -172,13 +172,13 @@ def pf_area(+a: Nat, d: B.Design, h: D.Yes(Nat.is_le(a, F.area(d)))) -> D.Yes(Na
 
 def then_go(-Works: F.Rule(), to: F.Stricter(Works), +q: Rate.Request, +d: B.Design, +n: Nat, +j: Nat, +u: Nat, +top: Nat, +tt: D.Yes(Nat.is_le(19n, top)), +b: Nat, +len: Nat, +small: D.Yes(Nat.is_le(Nat.add(b, len), 40n)), +left: +List<S.Drawing>, +left2: +List<S.Drawing>,
     +c1: D.Clean(top, 1n+j, True{}, S.upto(len, b), left), +c2: D.Clean(top, 2n+j, False{}, S.upto(len, b), left2), +want: Y.Wants(q), +pn: D.Yes(Nat.is_lt(0n, n)), +big: D.Yes(Nat.is_le(1n+Nat.mul(30n, j), share(q, n))), +lo: D.Yes(Nat.is_le(u, share(q, n))),
-    before: From(Works, u, b), last: None(Works, 1n+j, u, S.upto(len, b), left), more: None_more(Works, 1n+j, u, S.upto(len, b), left2), w: Works(q, d, n),
+    before: F.Stricter(Works) -> From(Works, u, b), last: None(Works, 1n+j, u, S.upto(len, b), left), more: None_more(Works, 1n+j, u, S.upto(len, b), left2), w: Works(q, d, n),
     c: D.Yes(Nat.is_le(b, PF.area(d))) | D.Yes(Nat.is_lt(PF.area(d), b))) -> D.Yes(Nat.is_le(Nat.add(b, len), PF.area(d))):
   match c:
     case Inl{+y}:
       next_go(Works, to, q, d, n, j, u, top, tt, b, len, small, left, left2, c1, c2, want, pn, big, lo, x => y, last, more, w, A.le_or_gt(Nat.add(b, len), PF.area(d)))
     case Inr{+y}:
-      Empty.absurd(D.Yes(Nat.is_le(Nat.add(b, len), PF.area(d))), A.lt_not_le(PF.area(d), b, y, pf_area(b, d, before(q, d, n, want, pn, lo, w))))
+      Empty.absurd(D.Yes(Nat.is_le(Nat.add(b, len), PF.area(d))), A.lt_not_le(PF.area(d), b, y, pf_area(b, d, before(to)(q, d, n, want, pn, lo, w))))
 
 # A further band.
 law then:
@@ -196,7 +196,7 @@ law then:
   for +c1: D.Clean(top, 1n+j, True{}, S.upto(len, b), left)
   for +c2: D.Clean(top, 2n+j, False{}, S.upto(len, b), left2)
   for +hu: D.Yes(Nat.is_le(1n+Nat.mul(30n, j), u))
-  for before: From(Works, u, b)
+  for before: F.Stricter(Works) -> From(Works, u, b)
   for last: None(Works, 1n+j, u, S.upto(len, b), left)
   for more: None_more(Works, 1n+j, u, S.upto(len, b), left2)
   From(Works, u, Nat.add(b, len))
@@ -269,7 +269,7 @@ law then_as:
   for +c1: D.Clean(top, k, True{}, areas, left)
   for +c2: D.Clean(top, k2, False{}, areas, left2)
   for +hu: D.Yes(Nat.is_le(1n+Nat.mul(30n, j), u))
-  for before: From(Works, u, b)
+  for before: F.Stricter(Works) -> From(Works, u, b)
   for last: None(Works, k, u, areas, left)
   for more: None_more(Works, k, u, areas, left2)
   From(Works, u, Nat.add(b, len))

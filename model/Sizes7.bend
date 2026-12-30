@@ -46,7 +46,7 @@ law from_seven_40:
 
 def from_seven_40(Works, to, no):
   Sl.then_as(Works, to, 6n, 181n, 19n, {==}, 37n, 3n, {==}, Nil{}, Nil{}, 7n, 8n, [37n, 38n, 39n], {==}, {==}, {==}, Sc.seen_7_38(), Sc.more_7_38(), {==},
-    Sl.then_as(Works, to, 6n, 181n, 19n, {==}, 36n, 1n, {==}, Li.left_36(), Nil{}, 7n, 8n, [36n], {==}, {==}, {==}, Sb.seen_7_36(), Sb.more_7_36(), {==}, from_seven(Works, to), no, Sl.none_more_nil(Works, 7n, 181n, [36n])),
+    x => Sl.then_as(Works, x, 6n, 181n, 19n, {==}, 36n, 1n, {==}, Li.left_36(), Nil{}, 7n, 8n, [36n], {==}, {==}, {==}, Sb.seen_7_36(), Sb.more_7_36(), {==}, y => from_seven(Works, y), no, Sl.none_more_nil(Works, 7n, 181n, [36n])),
     Sl.none_nil(Works, 7n, 181n, [37n, 38n, 39n]), Sl.none_more_nil(Works, 7n, 181n, [37n, 38n, 39n]))
 
 # ---- The official law: no print beats the 40 tiles of the table ----

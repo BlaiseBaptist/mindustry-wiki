@@ -148,9 +148,13 @@ def least_32(m: Nat) -> D.Yes(Nat.is_le(limit_32(1n), limit_32(1n+m))):
 def once(+x: Nat, +po: D.Yes(Nat.is_lt(0n, x)), +hi: D.Yes(Nat.is_le(x, 159n))) -> {1n == F.ceil(x, 158n) : Nat}:
   A.le_antisym(1n, F.ceil(x, 158n), A.succ_le_of_lt(0n, F.ceil(x, 158n), F.ceil_pos(x, 158n, po)), F.ceil_least(x, 158n, 1n, hi))
 
+# For any rows: a checker that unfolds the ten rows of the table is slow.
+def one_row(+K: Nat, +best: F.Row, +rows: +List<F.Row>, +t: Nat, i: F.Member(F.Row{158n, t}, best <> rows), +po: D.Yes(Nat.is_lt(0n, K)), +hi: D.Yes(Nat.is_le(K, 159n))) -> F.Beats(F.offer(F.choose(rows, K, best), K), F.Plan{t, 1n}):
+  %Equal.sym(Nat, 1n, F.ceil(K, 158n), once(K, po, hi)) : F.Beats(F.offer(F.choose(rows, K, best), K), F.Plan{t, _})
+  F.choose_any(K, best, rows, F.Row{158n, t}, i)
+
 def plan_32(+q: R.Request, +po: D.Yes(Nat.is_lt(0n, F.units(q))), +hi: D.Yes(Nat.is_le(F.units(q), 159n))) -> F.Beats(Top.plan(q), F.Plan{32n, 1n}):
-  %Equal.sym(Nat, 1n, F.ceil(F.units(q), 158n), once(F.units(q), po, hi)) : F.Beats(Top.plan(q), F.Plan{32n, _})
-  F.choose_any(F.units(q), F.row(1n, X.area_at(1n)), X.more_prints(), F.part(159n, X.area_at(11n)), Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}}}})
+  one_row(F.units(q), F.row(1n, X.area_at(1n)), X.more_prints(), 32n, Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}}}}, po, hi)
 
 def low_32(+k: Nat, +e: {k == 6n : Nat}) -> F.Beats(F.Plan{32n, 1n}, F.lowest(~limit_32, k)):
   %Equal.sym(Nat, k, 6n, e) : F.Beats(F.Plan{32n, 1n}, F.lowest(~limit_32, _))
