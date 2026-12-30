@@ -280,8 +280,8 @@ def len_moved(+len: Nat, +l0: Nat, +a: Nat, +a0: Nat, +wa: Nat, +b: Nat, +b0: Na
   +le: T.Le(Nat.add(l0, Nat.add(a0, Nat.add(b0, r))), 8n)) -> T.Le(Nat.add(len, Nat.add(a, Nat.add(b, r))), 8n):
   {LIN('len+(a+(b+r)) <= 8',[('len <= (l0+wa)+wb','A.le_of_eq(len, Nat.add(Nat.add(l0, wa), wb), el)'),('a+wa <= a0','A.le_of_eq(Nat.add(a, wa), a0, ea)'),('b+wb <= b0','A.le_of_eq(Nat.add(b, wb), b0, eb)'),('l0+(a0+(b0+r)) <= 8','le')])}
 
-def fuel_60(+len: Nat, +z: Nat, +le: T.Le(Nat.add(len, z), 8n)) -> T.Le(Nat.add(z, Nat.mul(2n, len)), 60n):
-  {LIN('z+2*(len) <= 60',[('len+z <= 8','le')])}
+def fuel_40(+len: Nat, +z: Nat, +le: T.Le(Nat.add(len, z), 8n)) -> T.Le(Nat.add(z, Nat.mul(2n, len)), 40n):
+  {LIN('z+2*(len) <= 40',[('len+z <= 8','le')])}
 
 def same_in(+b: Nat, +a: Nat, +n: Nat, +e: {{b == a : Nat}}, +in: {{Nat.add(a, n) == 1n : Nat}}) -> {{Nat.add(b, n) == 1n : Nat}}:
   %Equal.sym(Nat, b, a, e) : {{Nat.add(_, n) == 1n : Nat}}
@@ -307,7 +307,7 @@ out+=law('two_len',f'T.Le(Nat.add(M.len({XT}), Th.dozing({Z2})), 8n)',f'len_move
 def io(n,i,s):
     v=f'Nat.add(Or.tally({XT}, {i}n), Th.nods(Th.s_nap({s})))'
     return [f'A.le_of_eq(1n, {v}, Equal.sym(Nat, {v}, 1n, {C("two_in_"+n)}))',f'A.le_of_eq({v}, 1n, {C("two_in_"+n)})']
-out+=law('two_ord',f'Th.Ord(60n, {Z2}, {XT})',tup(['{==}',C('two_has0'),'{==}',C('two_has1')]+io('coal',6,'s6')+io('sand',2,'s2')+io('out',4,'x_out(x)')+[f'Th.wake_all(w2, M.wake(w6, 6n, x_todo(x)), 2n, Th.wake_all(w6, x_todo(x), 6n, listed_known(x, {LI}), {{==}}), {{==}})','Unit{}',C('two_len'),f'fuel_60(M.len({XT}), Th.dozing({Z2}), {C("two_len")})']))
+out+=law('two_ord',f'Th.Ord(40n, {Z2}, {XT})',tup(['{==}',C('two_has0'),'{==}',C('two_has1')]+io('coal',6,'s6')+io('sand',2,'s2')+io('out',4,'x_out(x)')+[f'Th.wake_all(w2, M.wake(w6, 6n, x_todo(x)), 2n, Th.wake_all(w6, x_todo(x), 6n, listed_known(x, {LI}), {{==}}), {{==}})','Unit{}',C('two_len'),f'fuel_40(M.len({XT}), Th.dozing({Z2}), {C("two_len")})']))
 # ---- other facts
 def lin_pot(): return LIN('3*(r)+(h+0) <= ((a+0)+2*(b+0))+24',[('3*(r)+h <= (a+2*(b))+24','p')])
 out+=f'''
@@ -513,7 +513,7 @@ seq=['pot_ready(f_t(f), x_a(x), dawn_a(f, x, dn))','pot_ready(f_t(f), x_b(x), da
  'seal_dawn(f, x, s2, k2, sand_many(k2, f, x, s2, w2, g2), sand_low(k2, f, x, s2, w2, g2), dawn_ls(f, x, dn), dawn_sand(f, x, dn), dawn_age(f, x, dn))',
  tup(['dawn_fit(f, x, dn)','dawn_lo(f, x, dn)',f'pot_dawn(Th.s_room(x_out(x)), {HELD}, c_left(x_a(x)), c_left(x_b(x)), dawn_pot(f, x, dn))','{==}','Inl{{==}}']),
  wd('a'),wd('b'),'dawn_kept(f, x, dn)',C('two_ord')]
-out+='\n# After both feeds the tick can start.'+law('fed_facts',f'Th.Facts({E}, 60n, {Z2}, {XT})',tup([s+'\n   ' for s in seq[:-1]]+seq[-1:]).replace('\n   ,',',\n   '),ex)
+out+='\n# After both feeds the tick can start.'+law('fed_facts',f'Th.Facts({E}, 40n, {Z2}, {XT})',tup([s+'\n   ' for s in seq[:-1]]+seq[-1:]).replace('\n   ,',',\n   '),ex)
 out=out.replace('\n# Smelter 0 can\'t put','''
 def shut_low(+low: U32, +le: T.Below(low, M.side_gap())) -> {M.open(low, True{}) == False{} : Bool}:
   Th.shut_side(U32.is_lt(M.side_gap(), low), M.side_gap(), low, {==}, le)

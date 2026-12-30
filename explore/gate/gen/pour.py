@@ -90,13 +90,21 @@ def coal_from(@FX@, +a: Nat, +fl: B.Fill, +is0: {fill8(f, x, a) == fl : B.Fill},
       (+sum, sh) = h2
       coal_at(f, x, a, r, k, load, w, is0, sum, sh, p)
 
+# The coal that came changes nothing for the sand.
+def regrew(k: Nat, @FX@, +s8: Th.Strip, +w8: Bool, +s9: Th.Strip, +w9: Bool, gr: In.SandGrew(d9(f, x, s8, w8), k, s9, w9)) -> In.SandGrew(d8(f, x), k, s9, w9):
+  match k:
+    case 0n:
+      gr
+    case 1n+m:
+      gr
+
 def sand_at(@FX@, +b: Nat, +s8: Th.Strip, +w8: Bool, +r: Nat, +k: Nat, +load: M.Load, +w: B.Work, +is0: {fill9(f, x, b, In.coal_work(d8(f, x), s8, w8)) == B.Fill{r, k, w} : B.Fill}, +sum: {Nat.add(r, Nat.mul(k, 1n)) == b : Nat}, sh: T.Le(1n+r, 1n) | In.SandShut(d8(f, x), load), p: In.SandAt(d9(f, x, s8, w8), k, load, w)) -> Sands(f, x, b, s8, w8):
   (+s9, p1) = p
   (+w9, p2) = p1
   (+el, p3) = p2
   (+ew, p4) = p3
   (fm, gr) = p4
-  (r, (k, (s9, (w9, ((Equal.trans(B.Fill, fill9(f, x, b, In.coal_work(d8(f, x), s8, w8)), B.Fill{r, k, w}, B.Fill{r, k, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9))}, is0, Equal.cong(B.Work, B.Fill, y => B.Fill{r, k, y}, w, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)), ew)), (gr, sum_one(r, k, b, sum))),
+  (r, (k, (s9, (w9, ((Equal.trans(B.Fill, fill9(f, x, b, In.coal_work(d8(f, x), s8, w8)), B.Fill{r, k, w}, B.Fill{r, k, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9))}, is0, Equal.cong(B.Work, B.Fill, y => B.Fill{r, k, y}, w, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)), ew)), (regrew(k, f, x, s8, w8, s9, w9, gr), sum_one(r, k, b, sum))),
     sand_shut_by(f, x, r, Th.s_load(s9), load, el, sh))))))
 
 def sand_from(@FX@, +b: Nat, +s8: Th.Strip, +w8: Bool, +fl: B.Fill, +is0: {fill9(f, x, b, In.coal_work(d8(f, x), s8, w8)) == fl : B.Fill}, h: Arr.Filled(~In.Dock, ~(y => m => l => v => In.SandAt(y, m, l, v)), ~(y => In.sand_site(y)), ~(y => l => In.SandShut(y, l)), d9(f, x, s8, w8), 1n, b, fl)) -> Sands(f, x, b, s8, w8):
@@ -128,7 +136,7 @@ def shut_down(@FX@, +r8: Nat, +k8: Nat, +r9: Nat, +k9: Nat, +w: B.Work) -> B.Aft
 def with9(@FX@, +r8: Nat, +k8: Nat, fl: B.Fill) -> B.After:
   match fl:
     case B.Fill{+r9, +k9, +w}:
-      shut_down(f, x, r8, k8, r9, k9, B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w))
+      shut_down(f, x, r8, k8, r9, k9, B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w))
 
 def with8(@FX@, +m: Nat, +d: Bool, fl: B.Fill) -> B.After:
   match fl:
@@ -157,9 +165,9 @@ def tick_with(@FX@, +l: Nat, +m: Nat, +c: Bool, +d: Bool) -> {B.tick(Th.plant(Da
 # After the feeds.
 def fed_tick(@FX@, +l: Nat, +m: Nat, +c: Bool, +d: Bool, @S@, @S9@, +e8: {fill8(f, x, Nat.add(M.ones(c), l)) == B.Fill{r8, k8, In.coal_work(d8(f, x), s8, w8)} : B.Fill},
   +e9: {fill9(f, x, Nat.add(M.ones(d), m), In.coal_work(d8(f, x), s8, w8)) == B.Fill{r9, k9, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9))} : B.Fill}) ->
-    {B.tick(Th.plant(Da.f_t(f), Da.f_l(f), R.Rate{M.ones(c), 0n}, R.Rate{M.ones(d), 0n}), state(x, l, m)) == shut_down(f, x, r8, k8, r9, k9, B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)))) : B.After}:
-  Equal.trans(B.After, B.tick(Th.plant(Da.f_t(f), Da.f_l(f), R.Rate{M.ones(c), 0n}, R.Rate{M.ones(d), 0n}), state(x, l, m)), with8(f, x, m, d, fill8(f, x, Nat.add(M.ones(c), l))), shut_down(f, x, r8, k8, r9, k9, B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)))), tick_with(f, x, l, m, c, d),
-    Equal.trans(B.After, with8(f, x, m, d, fill8(f, x, Nat.add(M.ones(c), l))), with9(f, x, r8, k8, fill9(f, x, Nat.add(M.ones(d), m), In.coal_work(d8(f, x), s8, w8))), shut_down(f, x, r8, k8, r9, k9, B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)))),
+    {B.tick(Th.plant(Da.f_t(f), Da.f_l(f), R.Rate{M.ones(c), 0n}, R.Rate{M.ones(d), 0n}), state(x, l, m)) == shut_down(f, x, r8, k8, r9, k9, B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)))) : B.After}:
+  Equal.trans(B.After, B.tick(Th.plant(Da.f_t(f), Da.f_l(f), R.Rate{M.ones(c), 0n}, R.Rate{M.ones(d), 0n}), state(x, l, m)), with8(f, x, m, d, fill8(f, x, Nat.add(M.ones(c), l))), shut_down(f, x, r8, k8, r9, k9, B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)))), tick_with(f, x, l, m, c, d),
+    Equal.trans(B.After, with8(f, x, m, d, fill8(f, x, Nat.add(M.ones(c), l))), with9(f, x, r8, k8, fill9(f, x, Nat.add(M.ones(d), m), In.coal_work(d8(f, x), s8, w8))), shut_down(f, x, r8, k8, r9, k9, B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9)))),
       Equal.cong(B.Fill, B.After, y => with8(f, x, m, d, y), fill8(f, x, Nat.add(M.ones(c), l)), B.Fill{r8, k8, In.coal_work(d8(f, x), s8, w8)}, e8),
       Equal.cong(B.Fill, B.After, y => with9(f, x, r8, k8, y), fill9(f, x, Nat.add(M.ones(d), m), In.coal_work(d8(f, x), s8, w8)), B.Fill{r9, k9, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9))}, e9)))
 
@@ -170,9 +178,9 @@ def levels_shut(@FX@, +r8: Nat, +k8: Nat, +r9: Nat, +k9: Nat, +w: B.Work) -> {S.
       {==}
 
 # After the updates.
-def over_tick(@FX@, +r8: Nat, +k8: Nat, +r9: Nat, +k9: Nat, +w: B.Work, +z: Th.Z, +hc: Nat, +hs: Nat, +ag: Nat, +e: {B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w) == Th.work_at(z, Nil{}) : B.Work}) ->
-    {shut_down(f, x, r8, k8, r9, k9, B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w)) == B.After{state(Du.dusk(x, z, hc, hs, ag), Nat.min(r8, 5n), Nat.min(r9, 5n)), M.Report{Th.z_sold(z), P.plus(k8, 0n), P.plus(k9, 0n)}} : B.After}:
-  Equal.cong(B.Work, B.After, y => shut_down(f, x, r8, k8, r9, k9, y), B.run(60n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w), Th.work_at(z, Nil{}), e)
+def over_tick(@FX@, +r8: Nat, +k8: Nat, +r9: Nat, +k9: Nat, +w: B.Work, +z: Th.Z, +hc: Nat, +hs: Nat, +ag: Nat, +e: {B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w) == Th.work_at(z, Nil{}) : B.Work}) ->
+    {shut_down(f, x, r8, k8, r9, k9, B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w)) == B.After{state(Du.dusk(x, z, hc, hs, ag), Nat.min(r8, 5n), Nat.min(r9, 5n)), M.Report{Th.z_sold(z), P.plus(k8, 0n), P.plus(k9, 0n)}} : B.After}:
+  Equal.cong(B.Work, B.After, y => shut_down(f, x, r8, k8, r9, k9, y), B.run(40n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w), Th.work_at(z, Nil{}), e)
 
 def facts_hold(+e: Th.Env, +n: Nat, +z: Th.Z, +todo: +List<Nat>, +g: Th.Gear(e), +fa: Th.Facts(e, n, z, todo)) -> Th.Holds(e, n, Th.work_at(z, todo)):
   (z, (todo, ({==}, (g, fa))))
@@ -184,13 +192,13 @@ def over_by(+fuel: Nat, +e: Th.Env, +w: B.Work, +ps: +List<B.Part>, +k: B.Tick, 
 
 def facts_in(@FX@, +hc: Nat, +hs: Nat, +ag: Nat, @S@, @S9@, +yg: Da.Young2(f, x, s9, hs, ag), +dn: Da.Dawn(f, x), +fm: Da.Firm(f), +g8: @GC@, +g9: @GS@,
   cc: Arr.Arrival(Da.x_gc(x), Da.f_owed(f), Nat.mul(Da.f_m(f), 40n), k8, hc, In.CoalShut(d8(f, x), Th.s_load(s8))), cs: Arr.Arrival(Da.x_gs(x), Da.f_owed(f), Nat.mul(Da.f_m(f), 20n), k9, hs, In.SandShut(d8(f, x), Th.s_load(s9)))) ->
-    Th.Facts(Da.env(f, x, hc, hs, ag), 60n, In.with_sand(In.with_coal(Da.dawn(x), s8), s9), M.wake(w9, 2n, M.wake(w8, 6n, Da.x_todo(x)))):
+    Th.Facts(Da.env(f, x, hc, hs, ag), 40n, In.with_sand(In.with_coal(Da.dawn(x), s8), s9), M.wake(w9, 2n, M.wake(w8, 6n, Da.x_todo(x)))):
   Da.fed_facts(f, x, k8, s8, w8, k9, s9, w9, dn, g8, g9, hc, hs, ag, fm, yg, cc, cs)
 
 def holds_in(@FX@, +hc: Nat, +hs: Nat, +ag: Nat, @S@, @S9@, +yg: Da.Young2(f, x, s9, hs, ag), +dn: Da.Dawn(f, x), +fm: Da.Firm(f), +g8: @GC@, +g9: @GS@,
   cc: Arr.Arrival(Da.x_gc(x), Da.f_owed(f), Nat.mul(Da.f_m(f), 40n), k8, hc, In.CoalShut(d8(f, x), Th.s_load(s8))), cs: Arr.Arrival(Da.x_gs(x), Da.f_owed(f), Nat.mul(Da.f_m(f), 20n), k9, hs, In.SandShut(d8(f, x), Th.s_load(s9)))) ->
-    Th.Holds(Da.env(f, x, hc, hs, ag), 60n, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9))):
-  facts_hold(Da.env(f, x, hc, hs, ag), 60n, z_in(x, s8, s9), todo_in(x, w8, w9), Da.gear_dawn(f, x, hc, hs, ag, fm, M.fst(T.Le(ag, 18n), M.Both(T.Le(Nat.mul(ag, Da.f_owed(f)), hs), St.OneOf({Dr.many(Th.s_due(s9)) == 0n : Nat}, Gb.Young(Da.ladder(ag), Th.s_load(s9)))), yg)), facts_in(f, x, hc, hs, ag, @s@, @s9@, yg, dn, fm, g8, g9, cc, cs))
+    Th.Holds(Da.env(f, x, hc, hs, ag), 40n, Th.work_at(z_in(x, s8, s9), todo_in(x, w8, w9))):
+  facts_hold(Da.env(f, x, hc, hs, ag), 40n, z_in(x, s8, s9), todo_in(x, w8, w9), Da.gear_dawn(f, x, hc, hs, ag, fm, M.fst(T.Le(ag, 18n), M.Both(T.Le(Nat.mul(ag, Da.f_owed(f)), hs), St.OneOf({Dr.many(Th.s_due(s9)) == 0n : Nat}, Gb.Young(Da.ladder(ag), Th.s_load(s9)))), yg)), facts_in(f, x, hc, hs, ag, @s@, @s9@, yg, dn, fm, g8, g9, cc, cs))
 
 def over_in(+n: Nat, @FX@, +hc: Nat, +hs: Nat, +ag: Nat, +w: B.Work, +h: Th.Holds(Da.env(f, x, hc, hs, ag), n, w)) -> Th.Over(Da.env(f, x, hc, hs, ag), B.run(n, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), w)):
   over_by(n, Da.env(f, x, hc, hs, ag), w, Th.parts(Da.f_t(f), Da.f_l(f)), Da.tick(x), {==}, {==}, h)

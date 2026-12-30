@@ -12,16 +12,16 @@ import ./Drift.bend as Dr
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./Rate.bend as R
-import ./Stock.bend as St
-import ./ThreeDawn.bend as Da
+import ./GateStock.bend as St
+import ./GateDawn.bend as Da
 import ./ThreeDebt.bend as De
-import ./ThreeDusk.bend as Du
-import ./ThreePour.bend as Po
-import ./ThreeRuns.bend as Th
-import ./ThreeTick.bend as Tk
+import ./GateDusk.bend as Du
+import ./GatePour.bend as Po
+import ./GateRuns.bend as Th
+import ./GateTick.bend as Tk
 import ./Timing.bend as T
 
-# The 6x3 print for as long as any arrivals go on: from one tick (ThreeTick.day)
+# The 4x3 print for as long as any arrivals go on: from one tick (GateTick.day)
 # to all ticks. Ride, made_gained, come_owes, silicon_least and labour_least
 # follow model/TwoAny.bend of claude/bend2-two f83dfab.
 

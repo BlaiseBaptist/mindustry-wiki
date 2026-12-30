@@ -1,3 +1,4 @@
+# Writes model/GateRide.bend: from one tick to all.
 base='+f: Da.Fix, +n: Nat, +p: Nat, +b: Nat, +q: Nat, +x: Da.Past, +l: Nat, +dc: Nat, +m: Nat, +ds: Nat, +c: R.Rate, +d: R.Rate'
 bs='f, n, p, b, q, x, l, dc, m, ds, c, d'
 PL='Th.plant(Da.f_t(f), Da.f_l(f), c, d)'; ST='Po.state(x, l, m)'
@@ -110,9 +111,5 @@ def ride_stage(+a: Aim, +g: Mind, +r: Ride, go: Step(M.Nominal{}, a, g, r, next(
   (y, r4) = r3
   (c, d) = r4
   (h, (i, d))
-
-# The work in the silicon that has not left yet: at most 14 pieces of it.
-def made_two(+n: Nat, +r: Nat, +le: Nat, +l: Nat, +a: T.Le(Nat.add(Nat.mul(2n, r), Nat.mul(36n, n)), Nat.add(le, Nat.mul(2n, l))), +b: T.Le(le, 78n), +c: T.Le(l, 4n)) -> T.Le(Nat.mul(36n, n), 86n):
-  T.lin(T.Claim{T.V{0n}, T.K{86n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.Plus{T.V{2n}, T.Times{2n, T.V{3n}}}}, T.Claim{T.V{2n}, T.K{78n}}, T.Claim{T.V{3n}, T.K{4n}}, T.Claim{T.V{3n}, T.K{4n}}], [Nat.mul(36n, n), Nat.mul(2n, r), le, l], (a, (b, (c, (c, Unit{})))), {==})
 '''
-open('model/ThreeRide.bend','w').write(open('explore/three/gen/ride_head.bend').read()+pre+o+tail)
+open('../../../model/GateRide.bend','w').write(open('ride_head.bend').read()+pre+o+tail)
