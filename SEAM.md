@@ -10,6 +10,9 @@ It holds for any design, listed or not, any order of its tiles, any number of in
 - k is the place of the trail's inlet in the compiled feeds. path is a list of blocks in the compiled site, outside bridges and belts included.
 - the path ends in a belt that faces the outside's sink, or in the sink itself.
 - each block hands to the next directly or through at most two gates or sorters. These are not in the path.
+  Sorters and inverted sorters only with NO item set: one set to an item is never part of a trail. An overflow gate and an unset inverted sorter
+  pass straight on; an underflow gate and an unset sorter count only if exactly one of their two sides can take the item (`way`).
+- a trail starts at an inlet. A leak that starts at an unloader is not in Family: that is for Tap.no_tap (bend2-rest).
 - blocks: belts, routers, linked phase conveyors with power, unlinked ends of bridges and phase conveyors. A linked plain bridge isn't covered.
 - the waits add up to less than 39 ticks, and the inlet has given its first item by then: at full supply, so the design's own rates don't matter.
 
