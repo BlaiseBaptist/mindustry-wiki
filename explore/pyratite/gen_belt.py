@@ -48,18 +48,9 @@ def book(name, t, sp, most, jam):
         out.append(f"Ta.Row{{Li.P{len(ps)}{{{', '.join(map(str, ps))}}}, {low}, {t[s]}n, {ix(go)}, {ix(stay)}, {ix(e)}}}")
     pages = [out[i:i + SIZE] for i in range(0, len(out), SIZE)]
     text = ''
-    for n, rs in enumerate(pages):
-        text += f"def {name}_{n}() -> Ta.Page:\n  Ta.Page{{[" + ',\n    '.join(rs) + "]}\n\n"
-    text += f"def {name}() -> +List<Ta.Page>:\n  [{', '.join(f'{name}_{n}()' for n in range(len(pages)))}]\n\n"
+    text += f"def {name}() -> +List<Ta.Page>:\n  [" + ',\n   '.join("Ta.Page{[" + ',\n    '.join(rs) + "]}" for rs in pages) + "]\n\n"
     a = f"{name}(), {sp}, {most}n, {'True{}' if jam else 'False{}'}"
-    for n in range(len(pages)):
-        text += f"def {name}_ok_{n}() -> M.Yes(Ta.page_fine({name}_{n}(), {a})):\n  {{==}}\n\n"
-    prev = '{==}'
-    for n in reversed(range(len(pages))):
-        l = lambda k: '[' + ', '.join(f'{name}_{i}()' for i in range(k, len(pages))) + ']'
-        text += f"def {name}_from_{n}() -> M.Yes(Ta.pages_fine({l(n)}, {a})):\n  Ta.both(Ta.page_fine({name}_{n}(), {a}), Ta.pages_fine({l(n + 1)}, {a}), {name}_ok_{n}(), {prev})\n\n"
-        prev = f'{name}_from_{n}()'
-    return text + f"def {name}_closed() -> M.Yes(Ta.pages_fine({name}(), {a})):\n  {prev}\n"
+    return text + f"def {name}_closed() -> M.Yes(Ta.pages_fine({name}(), {a})):\n  {{==}}\n"
 HEAD = """import Base
 import ./Machine.bend as M
 import ./PyraLine.bend as Li

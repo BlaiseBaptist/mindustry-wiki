@@ -8,8 +8,8 @@ import ./PyraTable.bend as Ta
 # Written by explore/pyratite/gen_belt.py. The kernel checks that nothing that can
 # happen to the belt leads out of the list; the pages only make it faster.
 
-def ins_0() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P0{}, 536870912, 0n, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}, Ta.Ix{0n, 1n}},
+def ins() -> +List<Ta.Page>:
+  [Ta.Page{[Ta.Row{Li.P0{}, 536870912, 0n, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}, Ta.Ix{0n, 1n}},
     Ta.Row{Li.P1{0}, 536870912, 5n, Ta.Ix{0n, 2n}, Ta.Ix{0n, 2n}, Ta.Ix{0n, 34n}},
     Ta.Row{Li.P1{43003360}, 43003360, 4n, Ta.Ix{0n, 3n}, Ta.Ix{0n, 3n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P1{86006720}, 86006720, 3n, Ta.Ix{0n, 4n}, Ta.Ix{0n, 4n}, Ta.Ix{0n, 0n}},
@@ -48,10 +48,8 @@ def ins_0() -> Ta.Page:
     Ta.Row{Li.P2{86006720, 0}, 0, 8n, Ta.Ix{0n, 37n}, Ta.Ix{0n, 37n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{129010080, 0}, 0, 7n, Ta.Ix{0n, 38n}, Ta.Ix{0n, 38n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{172013440, 0}, 0, 6n, Ta.Ix{1n, 0n}, Ta.Ix{1n, 0n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P2{215016800, 0}, 215016800, 5n, Ta.Ix{1n, 2n}, Ta.Ix{1n, 2n}, Ta.Ix{5n, 13n}}]}
-
-def ins_1() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P2{215016800, 268432}, 268432, 5n, Ta.Ix{1n, 3n}, Ta.Ix{1n, 3n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P2{215016800, 0}, 215016800, 5n, Ta.Ix{1n, 2n}, Ta.Ix{1n, 2n}, Ta.Ix{5n, 13n}}]},
+   Ta.Page{[Ta.Row{Li.P2{215016800, 268432}, 268432, 5n, Ta.Ix{1n, 3n}, Ta.Ix{1n, 3n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{258020160, 0}, 258020160, 5n, Ta.Ix{1n, 5n}, Ta.Ix{1n, 5n}, Ta.Ix{5n, 15n}},
     Ta.Row{Li.P2{258020160, 43003360}, 43003360, 4n, Ta.Ix{1n, 6n}, Ta.Ix{1n, 6n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{258020160, 43271792}, 43271792, 4n, Ta.Ix{1n, 7n}, Ta.Ix{1n, 7n}, Ta.Ix{0n, 0n}},
@@ -90,10 +88,8 @@ def ins_1() -> Ta.Page:
     Ta.Row{Li.P2{387030240, 86006720}, 86006720, 3n, Ta.Ix{2n, 25n}, Ta.Ix{2n, 25n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{387030240, 129010080}, 129010080, 2n, Ta.Ix{2n, 26n}, Ta.Ix{2n, 26n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{387030240, 172013440}, 172013440, 1n, Ta.Ix{2n, 27n}, Ta.Ix{2n, 27n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P2{387030240, 172281872}, 172281872, 1n, Ta.Ix{2n, 28n}, Ta.Ix{2n, 28n}, Ta.Ix{0n, 0n}}]}
-
-def ins_2() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P2{387298688, 0}, 387298688, 5n, Ta.Ix{2n, 30n}, Ta.Ix{2n, 30n}, Ta.Ix{5n, 39n}},
+    Ta.Row{Li.P2{387030240, 172281872}, 172281872, 1n, Ta.Ix{2n, 28n}, Ta.Ix{2n, 28n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P2{387298688, 0}, 387298688, 5n, Ta.Ix{2n, 30n}, Ta.Ix{2n, 30n}, Ta.Ix{5n, 39n}},
     Ta.Row{Li.P2{387298688, 43003360}, 43003360, 4n, Ta.Ix{2n, 31n}, Ta.Ix{2n, 31n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{387298688, 86006720}, 86006720, 3n, Ta.Ix{2n, 32n}, Ta.Ix{2n, 32n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{387298688, 129010080}, 129010080, 2n, Ta.Ix{2n, 33n}, Ta.Ix{2n, 33n}, Ta.Ix{0n, 0n}},
@@ -132,10 +128,8 @@ def ins_2() -> Ta.Page:
     Ta.Row{Li.P2{430570464, 0}, 430570464, 5n, Ta.Ix{3n, 32n}, Ta.Ix{3n, 32n}, Ta.Ix{6n, 22n}},
     Ta.Row{Li.P2{430570464, 43003360}, 43003360, 4n, Ta.Ix{3n, 33n}, Ta.Ix{3n, 33n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{430570464, 86006720}, 86006720, 3n, Ta.Ix{3n, 34n}, Ta.Ix{3n, 34n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P2{430570464, 129010080}, 129010080, 2n, Ta.Ix{3n, 35n}, Ta.Ix{3n, 35n}, Ta.Ix{0n, 0n}}]}
-
-def ins_3() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P2{430570464, 172013440}, 172013440, 1n, Ta.Ix{3n, 36n}, Ta.Ix{3n, 36n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P2{430570464, 129010080}, 129010080, 2n, Ta.Ix{3n, 35n}, Ta.Ix{3n, 35n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P2{430570464, 172013440}, 172013440, 1n, Ta.Ix{3n, 36n}, Ta.Ix{3n, 36n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{430570464, 215016800}, 215016800, 0n, Ta.Ix{3n, 37n}, Ta.Ix{3n, 37n}, Ta.Ix{6n, 25n}},
     Ta.Row{Li.P2{451132640, 0}, 451132640, 5n, Ta.Ix{3n, 39n}, Ta.Ix{3n, 39n}, Ta.Ix{6n, 26n}},
     Ta.Row{Li.P2{451132640, 43003360}, 43003360, 4n, Ta.Ix{4n, 0n}, Ta.Ix{4n, 0n}, Ta.Ix{0n, 0n}},
@@ -174,10 +168,8 @@ def ins_3() -> Ta.Page:
     Ta.Row{Li.P2{473573824, 215016800}, 215016800, 0n, Ta.Ix{4n, 37n}, Ta.Ix{4n, 37n}, Ta.Ix{7n, 22n}},
     Ta.Row{Li.P2{473573824, 258020160}, 258020160, 0n, Ta.Ix{4n, 38n}, Ta.Ix{4n, 38n}, Ta.Ix{7n, 23n}},
     Ta.Row{Li.P2{494136000, 0}, 494136000, 5n, Ta.Ix{0n, 2n}, Ta.Ix{5n, 0n}, Ta.Ix{7n, 25n}},
-    Ta.Row{Li.P2{494136000, 43003360}, 43003360, 4n, Ta.Ix{0n, 3n}, Ta.Ix{5n, 1n}, Ta.Ix{0n, 0n}}]}
-
-def ins_4() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P2{494136000, 86006720}, 86006720, 3n, Ta.Ix{0n, 4n}, Ta.Ix{5n, 2n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P2{494136000, 43003360}, 43003360, 4n, Ta.Ix{0n, 3n}, Ta.Ix{5n, 1n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P2{494136000, 86006720}, 86006720, 3n, Ta.Ix{0n, 4n}, Ta.Ix{5n, 2n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{494136000, 129010080}, 129010080, 2n, Ta.Ix{0n, 5n}, Ta.Ix{5n, 3n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{494136000, 172013440}, 172013440, 1n, Ta.Ix{0n, 6n}, Ta.Ix{5n, 4n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{494136000, 215016800}, 215016800, 0n, Ta.Ix{0n, 7n}, Ta.Ix{5n, 5n}, Ta.Ix{7n, 29n}},
@@ -216,10 +208,8 @@ def ins_4() -> Ta.Page:
     Ta.Row{Li.P2{516577184, 215016800}, 215016800, 0n, Ta.Ix{0n, 7n}, Ta.Ix{5n, 5n}, Ta.Ix{8n, 39n}},
     Ta.Row{Li.P2{516577184, 258020160}, 258020160, 0n, Ta.Ix{0n, 8n}, Ta.Ix{5n, 6n}, Ta.Ix{9n, 0n}},
     Ta.Row{Li.P2{516577184, 301023520}, 301023520, 0n, Ta.Ix{0n, 10n}, Ta.Ix{5n, 7n}, Ta.Ix{9n, 2n}},
-    Ta.Row{Li.P2{536870912, 0}, 536870912, 5n, Ta.Ix{0n, 2n}, Ta.Ix{5n, 0n}, Ta.Ix{9n, 5n}}]}
-
-def ins_5() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P2{536870912, 43003360}, 43003360, 4n, Ta.Ix{0n, 3n}, Ta.Ix{5n, 1n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P2{536870912, 0}, 536870912, 5n, Ta.Ix{0n, 2n}, Ta.Ix{5n, 0n}, Ta.Ix{9n, 5n}}]},
+   Ta.Page{[Ta.Row{Li.P2{536870912, 43003360}, 43003360, 4n, Ta.Ix{0n, 3n}, Ta.Ix{5n, 1n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{536870912, 86006720}, 86006720, 3n, Ta.Ix{0n, 4n}, Ta.Ix{5n, 2n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{536870912, 129010080}, 129010080, 2n, Ta.Ix{0n, 5n}, Ta.Ix{5n, 3n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P2{536870912, 172013440}, 172013440, 1n, Ta.Ix{0n, 6n}, Ta.Ix{5n, 4n}, Ta.Ix{0n, 0n}},
@@ -258,10 +248,8 @@ def ins_5() -> Ta.Page:
     Ta.Row{Li.P3{387030240, 129010080, 0}, 0, 7n, Ta.Ix{6n, 12n}, Ta.Ix{6n, 12n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{387030240, 172013440, 0}, 0, 6n, Ta.Ix{6n, 14n}, Ta.Ix{6n, 14n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{387030240, 172281872, 0}, 0, 6n, Ta.Ix{6n, 16n}, Ta.Ix{6n, 16n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P3{387298688, 0, 0}, 387298688, 10n, Ta.Ix{6n, 18n}, Ta.Ix{6n, 18n}, Ta.Ix{0n, 0n}}]}
-
-def ins_6() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P3{387298688, 43003360, 0}, 0, 9n, Ta.Ix{6n, 19n}, Ta.Ix{6n, 19n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P3{387298688, 0, 0}, 387298688, 10n, Ta.Ix{6n, 18n}, Ta.Ix{6n, 18n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P3{387298688, 43003360, 0}, 0, 9n, Ta.Ix{6n, 19n}, Ta.Ix{6n, 19n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{387567104, 0, 0}, 387567104, 10n, Ta.Ix{6n, 23n}, Ta.Ix{6n, 23n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{387567104, 43003360, 0}, 0, 9n, Ta.Ix{6n, 24n}, Ta.Ix{6n, 24n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{408129280, 0, 0}, 408129280, 10n, Ta.Ix{6n, 27n}, Ta.Ix{6n, 27n}, Ta.Ix{0n, 0n}},
@@ -300,10 +288,8 @@ def ins_6() -> Ta.Page:
     Ta.Row{Li.P3{473036960, 0, 0}, 473036960, 10n, Ta.Ix{8n, 3n}, Ta.Ix{8n, 3n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{473036960, 43003360, 0}, 0, 9n, Ta.Ix{8n, 4n}, Ta.Ix{8n, 4n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{473036960, 86006720, 0}, 0, 8n, Ta.Ix{8n, 5n}, Ta.Ix{8n, 5n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P3{473036960, 129010080, 0}, 0, 7n, Ta.Ix{8n, 6n}, Ta.Ix{8n, 6n}, Ta.Ix{0n, 0n}}]}
-
-def ins_7() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P3{473036960, 172013440, 0}, 0, 6n, Ta.Ix{8n, 8n}, Ta.Ix{8n, 8n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P3{473036960, 129010080, 0}, 0, 7n, Ta.Ix{8n, 6n}, Ta.Ix{8n, 6n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P3{473036960, 172013440, 0}, 0, 6n, Ta.Ix{8n, 8n}, Ta.Ix{8n, 8n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{473036960, 215016800, 0}, 215016800, 5n, Ta.Ix{8n, 10n}, Ta.Ix{8n, 10n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{473036960, 215016800, 268432}, 268432, 5n, Ta.Ix{8n, 11n}, Ta.Ix{8n, 11n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{473036960, 258020160, 0}, 258020160, 5n, Ta.Ix{8n, 13n}, Ta.Ix{8n, 13n}, Ta.Ix{0n, 0n}},
@@ -342,10 +328,8 @@ def ins_7() -> Ta.Page:
     Ta.Row{Li.P3{494404448, 86006720, 0}, 0, 8n, Ta.Ix{0n, 37n}, Ta.Ix{9n, 8n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{494404448, 129010080, 0}, 0, 7n, Ta.Ix{0n, 38n}, Ta.Ix{9n, 9n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{494404448, 172013440, 0}, 0, 6n, Ta.Ix{1n, 0n}, Ta.Ix{9n, 11n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P3{494404448, 215016800, 0}, 215016800, 5n, Ta.Ix{1n, 2n}, Ta.Ix{9n, 13n}, Ta.Ix{0n, 0n}}]}
-
-def ins_8() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P3{494404448, 258020160, 0}, 258020160, 5n, Ta.Ix{1n, 5n}, Ta.Ix{9n, 16n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P3{494404448, 215016800, 0}, 215016800, 5n, Ta.Ix{1n, 2n}, Ta.Ix{9n, 13n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P3{494404448, 258020160, 0}, 258020160, 5n, Ta.Ix{1n, 5n}, Ta.Ix{9n, 16n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{494404448, 258020160, 43003360}, 43003360, 4n, Ta.Ix{1n, 6n}, Ta.Ix{9n, 17n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516040320, 0, 0}, 516040320, 10n, Ta.Ix{0n, 35n}, Ta.Ix{9n, 6n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516040320, 43003360, 0}, 0, 9n, Ta.Ix{0n, 36n}, Ta.Ix{9n, 7n}, Ta.Ix{0n, 0n}},
@@ -384,10 +368,8 @@ def ins_8() -> Ta.Page:
     Ta.Row{Li.P3{516577184, 86006720, 0}, 0, 8n, Ta.Ix{0n, 37n}, Ta.Ix{9n, 8n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516577184, 129010080, 0}, 0, 7n, Ta.Ix{0n, 38n}, Ta.Ix{9n, 9n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516577184, 172013440, 0}, 0, 6n, Ta.Ix{1n, 0n}, Ta.Ix{9n, 11n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P3{516577184, 215016800, 0}, 215016800, 5n, Ta.Ix{1n, 2n}, Ta.Ix{9n, 13n}, Ta.Ix{0n, 0n}}]}
-
-def ins_9() -> Ta.Page:
-  Ta.Page{[Ta.Row{Li.P3{516577184, 258020160, 0}, 258020160, 5n, Ta.Ix{1n, 5n}, Ta.Ix{9n, 16n}, Ta.Ix{0n, 0n}},
+    Ta.Row{Li.P3{516577184, 215016800, 0}, 215016800, 5n, Ta.Ix{1n, 2n}, Ta.Ix{9n, 13n}, Ta.Ix{0n, 0n}}]},
+   Ta.Page{[Ta.Row{Li.P3{516577184, 258020160, 0}, 258020160, 5n, Ta.Ix{1n, 5n}, Ta.Ix{9n, 16n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516577184, 258020160, 43003360}, 43003360, 4n, Ta.Ix{1n, 6n}, Ta.Ix{9n, 17n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516577184, 301023520, 0}, 301023520, 5n, Ta.Ix{1n, 12n}, Ta.Ix{9n, 20n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{516577184, 301023520, 43003360}, 43003360, 4n, Ta.Ix{1n, 13n}, Ta.Ix{9n, 21n}, Ta.Ix{0n, 0n}},
@@ -409,70 +391,7 @@ def ins_9() -> Ta.Page:
     Ta.Row{Li.P3{536870912, 322122560, 0}, 322122560, 5n, Ta.Ix{1n, 26n}, Ta.Ix{9n, 20n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{536870912, 322122560, 43003360}, 43003360, 4n, Ta.Ix{1n, 27n}, Ta.Ix{9n, 21n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P3{536870912, 322122560, 86006720}, 86006720, 3n, Ta.Ix{1n, 28n}, Ta.Ix{9n, 22n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P3{536870912, 322122560, 107374192}, 107374192, 3n, Ta.Ix{1n, 29n}, Ta.Ix{9n, 22n}, Ta.Ix{0n, 0n}}]}
-
-def ins() -> +List<Ta.Page>:
-  [ins_0(), ins_1(), ins_2(), ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()]
-
-def ins_ok_0() -> M.Yes(Ta.page_fine(ins_0(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_1() -> M.Yes(Ta.page_fine(ins_1(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_2() -> M.Yes(Ta.page_fine(ins_2(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_3() -> M.Yes(Ta.page_fine(ins_3(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_4() -> M.Yes(Ta.page_fine(ins_4(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_5() -> M.Yes(Ta.page_fine(ins_5(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_6() -> M.Yes(Ta.page_fine(ins_6(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_7() -> M.Yes(Ta.page_fine(ins_7(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_8() -> M.Yes(Ta.page_fine(ins_8(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_ok_9() -> M.Yes(Ta.page_fine(ins_9(), ins(), 43003360, 15n, True{})):
-  {==}
-
-def ins_from_9() -> M.Yes(Ta.pages_fine([ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_9(), ins(), 43003360, 15n, True{}), Ta.pages_fine([], ins(), 43003360, 15n, True{}), ins_ok_9(), {==})
-
-def ins_from_8() -> M.Yes(Ta.pages_fine([ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_8(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_9()], ins(), 43003360, 15n, True{}), ins_ok_8(), ins_from_9())
-
-def ins_from_7() -> M.Yes(Ta.pages_fine([ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_7(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_7(), ins_from_8())
-
-def ins_from_6() -> M.Yes(Ta.pages_fine([ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_6(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_6(), ins_from_7())
-
-def ins_from_5() -> M.Yes(Ta.pages_fine([ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_5(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_5(), ins_from_6())
-
-def ins_from_4() -> M.Yes(Ta.pages_fine([ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_4(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_4(), ins_from_5())
-
-def ins_from_3() -> M.Yes(Ta.pages_fine([ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_3(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_3(), ins_from_4())
-
-def ins_from_2() -> M.Yes(Ta.pages_fine([ins_2(), ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_2(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_2(), ins_from_3())
-
-def ins_from_1() -> M.Yes(Ta.pages_fine([ins_1(), ins_2(), ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_1(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_2(), ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_1(), ins_from_2())
-
-def ins_from_0() -> M.Yes(Ta.pages_fine([ins_0(), ins_1(), ins_2(), ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{})):
-  Ta.both(Ta.page_fine(ins_0(), ins(), 43003360, 15n, True{}), Ta.pages_fine([ins_1(), ins_2(), ins_3(), ins_4(), ins_5(), ins_6(), ins_7(), ins_8(), ins_9()], ins(), 43003360, 15n, True{}), ins_ok_0(), ins_from_1())
+    Ta.Row{Li.P3{536870912, 322122560, 107374192}, 107374192, 3n, Ta.Ix{1n, 29n}, Ta.Ix{9n, 22n}, Ta.Ix{0n, 0n}}]}]
 
 def ins_closed() -> M.Yes(Ta.pages_fine(ins(), ins(), 43003360, 15n, True{})):
-  ins_from_0()
+  {==}
