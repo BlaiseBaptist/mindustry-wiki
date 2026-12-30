@@ -21,15 +21,16 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoStep (stand_put): a block gets a new cell in the middle of an update.
 - AutoFuel (stand_flip, fuel_put): gates that flip change nothing known; updates left.
 - AutoFire (fire_is): coal or sand goes into a smelter.
+- AutoDrop (drop_is): silicon goes on an outlet.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
-- AutoDrop (drop_is): silicon goes on an outlet.
+- AutoBoard (head_is): an item goes on the head of its line, which ends the landings.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
 
 ## Missing, in this order
-1. An item on the head of a line, which ends the landings.
+1. What a tick keeps of the sums (each line's credit, labour, outlets), as one record.
 2. The updates: head (Drift.roll_is), outlet, smelter (Oven.cook_is, dump_is), feed (Arrive.fill_is).
 3. The whole tick (Order.run_is), the change from one tick to the next, all ticks (as in ThreeRide).
 4. `sound`, then the 4x2, 2x6 and 6x3 as instances.
