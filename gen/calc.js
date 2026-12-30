@@ -402,6 +402,83 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     }
     return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
+  // ---- prints known by name ----
+  // gen/prints: prints that are proved the best for a range of rates, or tested. For a request in such
+  // a range the calculator hands out that file as it is; every other request goes to the generator.
+  const knownPrints = () => (D.prints ?? []).filter(p => p.planet === state.planet);
+  // Rates are compared exactly: "3/2", "4.5" and 1e-10 as [numerator, denominator].
+  const fraction = v => {
+    const [top, bottom = '1'] = String(v).split('/');
+    const parts = [top, bottom].map(x => {
+      const [digits, e = '0'] = x.split('e'), [whole, dec = ''] = digits.split('.');
+      const up = Math.max(0, +e), down = Math.max(0, -e);
+      return [BigInt(whole + dec) * 10n ** BigInt(up), 10n ** BigInt(dec.length + down)];
+    });
+    return [parts[0][0] * parts[1][1], parts[0][1] * parts[1][0]];
+  };
+  const above = ([a, b], [c, d]) => a * d > c * b;
+  // What the request says, not the float it became: 90 a minute is 3/2 a second.
+  const requested = res => state.targets.filter(t => t.res === res).map(t => fraction(urlNum(t.rate * state.mul)))
+    .reduce(([a, b], [c, d]) => [a * d * BigInt(state.mul) + c * b, b * d * BigInt(state.mul)], [0n, 1n]);
+  function knownPrint(stages, primary, targets) {
+    const [product, ...more] = Object.keys(targets);
+    if (more.length) return;
+    const rate = requested(product), keys = stages.map(s => s.key).sort().join();
+    const outside = new Set(stages.flatMap(s => Object.keys({ ...s.inputs, ...s.liquidInputs })).filter(r => !primary.has(r)));
+    return knownPrints().find(p => p.product === product && [...p.recipes].sort().join() === keys &&
+      above(rate, fraction(p.above)) && !above(rate, fraction(p.upTo)) &&
+      p.print.inlets.every(i => outside.has(i.item ?? i.liquid)) && [...outside].every(r => p.print.inlets.some(i => (i.item ?? i.liquid) === r)));
+  }
+  // 'proved': it runs and no blueprint has a better score. A proof is about one version of the game.
+  const isCurrent = p => p.game === D.version;
+  const unsettled = p => Object.keys(p.without ?? {}).filter(b => !p.without[b]);
+  const proofStatus = p => p && isCurrent(p) && p.runs.proved && p.best.proved && !unsettled(p).length ? 'proved' : p ? 'tested' : 'neither';
+  const PROOF_LABEL = { proved: 'Proved the best', tested: 'Tested', neither: 'Not proved' };
+  const proofBadge = status => `<span class="badge proof ${status}">${PROOF_LABEL[status]}</span>`;
+  const SCORE = 'tiles × copies × 1.2^(copies − 1)';
+  const proofNote = p => {
+    if (!p) return 'The generator made this layout. It isn’t proved to keep its rate, and a better one may exist.';
+    const large = b => `${(B[b]?.name ?? b).toLowerCase()}s`;
+    return [
+      p.runs.proved ? 'Proved to keep its rate however unevenly the inputs arrive, as long as they don’t fall behind.' : `Not proved to keep its rate: ${p.runs.open}.`,
+      p.best.proved ? `Proved to have the lowest score (${SCORE}).` : `Not proved to have the lowest score (${SCORE}): ${p.best.open}.`,
+      ...Object.entries(p.without ?? {}).map(([b, why]) => why ? `That proof leaves out ${large(b)}, but ${why}.` : `Blueprints with ${large(b)} aren’t ruled out yet.`),
+      p.cheapest.proved ? 'None of the same score costs less.' : `The cost isn’t proved the lowest: ${p.cheapest.open}.`,
+      isCurrent(p) ? '' : `This is about v${p.game}; it hasn’t been checked for v${D.version}.`
+    ].filter(Boolean).join(' ');
+  };
+  function knownFactory(known, stages, targets) {
+    const { print, copies } = known, [product] = Object.keys(targets);
+    const [num, den] = requested(product), each = Number(num) / Number(den) / copies;
+    const share = rate => +(rate * each / print.want).toPrecision(12);
+    const size = b => B[b]?.size ?? 1, corner = b => Math.floor((size(b) - 1) / 2);
+    const tiles = print.tiles.map(t => {
+      const o = corner(t.block), x = t.x + o, y = t.y + o;
+      const config = t.item ? { item: t.item } : t.to ? { point: [t.to[0] - t.x, t.to[1] - t.y] } :
+        t.links ? { links: t.links.map(([u, v]) => [u - x, v - y]) } : null;
+      return { block: t.block, x, y, rot: t.rot ?? 0, size: size(t.block), config };
+    });
+    const under = (x, y) => print.tiles.find(t => x >= t.x && y >= t.y && x < t.x + size(t.block) && y < t.y + size(t.block)).block;
+    const ports = { items: {}, liquids: {}, products: {}, excess: null, node: print.nodes?.[0] ?? null, powered: [], byproducts: [], seeds: [] };
+    for (const { item, liquid, x, y, from, rate } of print.inlets)
+      ((item ? ports.items : ports.liquids)[item ?? liquid] ??= []).push({ at: [x, y], rate: share(rate), from, block: under(x, y) });
+    const kind = R[product].type, outs = print.outlets.filter(o => (o.item ?? o.liquid ?? product) === product);
+    const total = +each.toPrecision(12);
+    const outlets = outs.map(o => ({ kind, at: [o.x, o.y], mark: [o.x, o.y], side: o.side, rate: total, atLeast: false,
+      ...(outs.length > 1 ? { partOf: outs.length } : {}),
+      medium: /conveyor$/.test(under(o.x, o.y)) ? 'conveyor' : `${B[under(o.x, o.y)]?.name.toLowerCase() ?? under(o.x, o.y)} (put a belt outside it that leads away)` }));
+    ports.products[product] = { ...outlets[0], ...(outlets.length > 1 ? { outlets } : {}) };
+    for (const o of print.outlets) {
+      const res = o.item ?? o.liquid ?? product;
+      if (res !== product) ports.byproducts.push({ at: [o.x, o.y], resources: [res] });
+    }
+    const lay = { tiles, width: Math.max(...print.tiles.map(t => t.x + size(t.block))), height: Math.max(...print.tiles.map(t => t.y + size(t.block))),
+      ports, phase: tiles.some(t => t.block === 'phase-conveyor') };
+    return { lay, bytes: Uint8Array.from(atob(known.file), c => c.charCodeAt(0)), tiled: undefined,
+      title: `${R[product].name} ${fmtFeed(total * (kind === 'unit' ? 60 : 1))}${kind === 'unit' ? '/min' : kind === 'liquid' ? ' units/s' : '/s'}`,
+      copies, powerDraw: tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0), 0), power: undefined, startup: false, separatedFuel: false, ground: '',
+      phase: lay.phase, erekir: false, noExcess: false, fuel: '', random: stages.some(s => s.random), logisticsNote: '', known };
+  }
   const outLabel = (res, p) => `${R[res].name.toUpperCase()} ${p?.spare ? 'SPARE' : 'OUT'}`;
   const fuelNote = (od, noFuel, shared = []) => {
     if (!od) return '';
@@ -412,7 +489,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       shared.length && `${names(shared)} is also used inside the factory, which would take it before the projectors could start, so feed that fuel at its inlet.`
     ].filter(Boolean).join(' ');
   };
-  const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
+  const outRate = p => `${p.partOf ? 'part of ' : ''}${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
   const outMedium = (p, erekir) => p.medium ?? (p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge');
   const inputPorts = groups => Object.entries(groups).flatMap(([res, ps]) =>
     ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
@@ -479,6 +556,8 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
     if (state.vaultIn && erekir) return { why: ['Input vault is only available on Serpulo'] };
+    const known = !od && !makePower && !state.vaultIn && !credits.size && knownPrint(stages, primary, targets);
+    if (known) return knownFactory(known, stages, targets);
     await ensureWasm();
     // Filtered burners accept more than just the selected fuel in the game.
     // Keep any other accepted items off their fuel path.
@@ -669,7 +748,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     const counts = bp.ports ? inputCounts(bp.ports) : '';
     const byLabel = i => byproducts.length === 1 ? 'BYPRODUCTS' : `BYPRODUCTS ${i + 1}`;
     const ports = bp.ports ? [
-      ...products.map(([, p, label]) => ['out', `${label} · ${outRate(p)}`, p.mark]),
+      ...products.map(([, p, label]) => ['out', p.partOf ? label : `${label} · ${outRate(p)}`, p.mark]),
       ['ex', 'EXCESS', bp.ports.excess],
       [bp.power ? 'out' : 'in', bp.power ? 'POWER GRID' : 'POWER', bp.power || bp.erekir ? bp.ports.node : null],
       ...(bp.ports.overdrive?.at ?? []).map(at => ['in', 'OVERDRIVE', at]),
@@ -683,7 +762,9 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       counts && `<b>Multiple inlets per copy:</b> ${esc(counts)}.`,
       esc(bp.ground),
       bp.tiled && `<b>Tiled export:</b> ${bp.tiled.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
-      !bp.tiled && bp.copies > 1 && 'No combined layout fits with the marked port clearances and shared item inlets. Leave the ports and unit exits clear when placing copies.',
+      bp.known && 'Bring each input on its own belt that points straight into the marked tile, a titanium one if that tile isn’t a belt.',
+      bp.known && bp.copies > 1 && 'Place the copies apart: what is known is about separate copies, not about a merged layout.',
+      !bp.known && !bp.tiled && bp.copies > 1 && 'No combined layout fits with the marked port clearances and shared item inlets. Leave the ports and unit exits clear when placing copies.',
       ...vaultInputs(bp.ports).map(([label, v]) => `Feed raw items into ${chip('in', label)} (3×3 vault at ${v.at.join(', ')}): ${Object.entries(v.items).map(([res, rate]) => `<b>${fmtFeed(rate)}/s ${esc(R[res].name)}</b>`).join(', ')}.`),
       ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}${inputTransport(p, bp.erekir, bp.busMax)}.`),
       ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
@@ -706,7 +787,8 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       !bp.erekir && items.some(([, p]) => p.rate > bp.busMax) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
       esc(bp.logisticsNote)
     ].filter(Boolean).join(' ');
-    const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
+    const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span> ${proofBadge(proofStatus(bp.known))}
+<p class="bp-proof">${esc(proofNote(bp.known))}</p>
 <p class="bp-how">${instructions}</p>`;
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
 <a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}<svg class="bp-links" width="${bp.width * PREV}" height="${bp.height * PREV}">${linkLines(bp, PREV)}</svg>${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
@@ -791,6 +873,20 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
 <g stroke-width="${px / 8}" stroke-linecap="round" stroke-opacity=".75">${linkLines(bp, px)}</g>
 <g font-family="system-ui, sans-serif" font-size="${fs}" font-weight="700" fill="#111">${labels}</g>
 </svg>`;
+  }
+  // Which requests get a proved print, a tested one, or neither.
+  function knownHtml() {
+    const rows = knownPrints();
+    if (!rows.length) return '';
+    const unit = p => ({ unit: '/min', liquid: ' units/s' })[R[p.product]?.type] ?? '/s';
+    const span = p => `${p.above === '0' ? '' : `over ${fmtRange(p, p.above)} `}up to ${fmtRange(p, p.upTo)}${unit(p)}`;
+    const fmtRange = (p, v) => { const [a, b] = fraction(v); return fmtFeed(Number(a) / Number(b) * (R[p.product]?.type === 'unit' ? 60 : 1)); };
+    const size = b => B[b]?.size ?? 1, side = (p, k) => Math.max(...p.print.tiles.map(t => t[k] + size(t.block)));
+    return `<details class="bp-known"><summary>Which blueprints are proved the best?</summary>
+<table class="data"><thead><tr><th>Request</th><th>Blueprint</th><th>Status</th></tr></thead><tbody>
+${rows.map(p => `<tr><td>${ic(R[p.product]?.icon)} ${esc(R[p.product]?.name ?? p.product)} ${esc(span(p))}</td><td>${p.copies > 1 ? `${p.copies} × ` : ''}${side(p, 'x')}×${side(p, 'y')}</td><td>${proofBadge(proofStatus(p))}</td></tr>`).join('')}
+<tr><td>Everything else</td><td>from the generator</td><td>${proofBadge('neither')}</td></tr></tbody></table>
+<p class="muted small"><b>Proved the best</b>: it keeps its rate, and no blueprint has a lower score (${SCORE}). <b>Tested</b>: it passed every test, but part of that proof is missing; the blueprint says which. <b>Not proved</b>: a better one may exist. The table is about one product on its own, with its raw inputs supplied and no overdrive, input vault or generators.</p></details>`;
   }
   function overdriveNote() {
     const o = odInfo(); if (!o) return '';
@@ -1044,7 +1140,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
-<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><label class="bp-opt" title="Give every item its own path instead of a shared bus with an EXCESS exit. Wildly uneven inputs then just back up on their own belts instead of jamming the factory."><input type="checkbox" id="c-noexcess"${state.noExcess ? ' checked' : ''}> No excess <span class="muted small">(jam-free with uneven inputs)</span></label><label class="bp-opt" title="Put all raw item inputs into a shared 3x3 vault with configured unloaders instead of separate perimeter belts."><input type="checkbox" id="c-vaultin"${state.vaultIn ? ' checked' : ''}> Input vault <span class="muted small">(single drop box)</span></label><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
+<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><label class="bp-opt" title="Give every item its own path instead of a shared bus with an EXCESS exit. Wildly uneven inputs then just back up on their own belts instead of jamming the factory."><input type="checkbox" id="c-noexcess"${state.noExcess ? ' checked' : ''}> No excess <span class="muted small">(jam-free with uneven inputs)</span></label><label class="bp-opt" title="Put all raw item inputs into a shared 3x3 vault with configured unloaders instead of separate perimeter belts."><input type="checkbox" id="c-vaultin"${state.vaultIn ? ' checked' : ''}> Input vault <span class="muted small">(single drop box)</span></label><div id="c-bp"></div>${knownHtml()}</div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills and floor pumps are counted in ore or liquid tiles covered (ore wall tiles faced, for beam drills); their power and boost use assume fully covered buildings. Boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;

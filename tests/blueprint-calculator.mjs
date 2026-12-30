@@ -38,7 +38,7 @@ export function calculator(data, ref, api = 'factoryBlueprint(nodes)', { backend
         return { ok: true, json: async () => data };
       },
       location: { hash: '#' + hash },
-      TextEncoder, TextDecoder, ...(globalThis.WebAssembly ? { WebAssembly } : {}), URLSearchParams, Blob, Response, CompressionStream, btoa, console
+      TextEncoder, TextDecoder, ...(globalThis.WebAssembly ? { WebAssembly } : {}), URLSearchParams, Blob, Response, CompressionStream, btoa, atob, console
     });
     generator.runInContext(context);
     if (backend === 'wasm') {

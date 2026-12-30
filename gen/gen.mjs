@@ -1506,11 +1506,18 @@ function calcPage() {
   });
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, power: o.power, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
+  // Prints that are proved the best or tested, one file for each group of recipes (see gen/prints/README.md).
+  const printDir = path.join(ROOT, 'gen/prints');
+  const prints = fs.readdirSync(printDir).filter(f => f.endsWith('.json')).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(printDir, f), 'utf8')));
   // logistics blocks used by generated factory blueprints
   for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'overflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'bridge-conduit', 'liquid-router',
     'payload-conveyor', 'payload-router', 'vault', 'container', 'unloader',
-    'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, power: blockPower(b), req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
-  write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
+    'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit', ...prints.flatMap(p => [...p.print.tiles.map(t => t.block), ...Object.keys(p.without ?? {})])]) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, power: blockPower(b), req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
+  for (const p of prints) {
+    const has = test => p.print.tiles.some(t => test(t.block));
+    if (has(b => blocks[b]?.power > 0) && !has(b => /^power-node/.test(b))) throw new Error(`gen/prints: ${p.product} up to ${p.upTo} needs power but has no power node of its own`);
+  }
+  write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive, prints }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
 <div id="calc" class="calc">

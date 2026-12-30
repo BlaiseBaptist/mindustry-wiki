@@ -53,6 +53,9 @@ the Rust factory generator (`packages/blueprint`) and its neural packer (`packag
   inside the blueprint and generator plants (Combustion, Steam, Differential,
   RTG, Chemical Combustion Chamber), alone or wired to a line. Generator
   blueprints don't support overdrive.
+  Each blueprint says whether it is proved the best, tested, or neither. The
+  first two come from the table in [gen/prints](gen/prints/README.md), whose
+  files are handed out byte by byte; everything else comes from the generator.
 - **Blueprints** (`/blueprints/`, `gen/blueprints.js`): view, check and copy
   schematics, and share them in the library.
 - **Guides**: pulled on every build, so `gen/guide-html.mjs` keeps only links,
@@ -122,8 +125,12 @@ outside `build/` so rebuilds keep them.
 
 ## Calculator proofs (offline)
 
-The site's blueprint export is heuristic and unproved; these offline checks
-work toward proofs.
+The site's blueprint export is heuristic and unproved, except for the prints
+in [gen/prints](gen/prints/README.md): silicon on Serpulo up to 3 a second is
+proved (`model/WiringFiles.bend`: the exact bytes, one copy, no better score),
+and up to 4.5 a second given one open fact. A tiled file of several copies is a
+different deployment and never called proved. These offline checks work toward
+the rest.
 
 **General backend.** `npm run test:proofs` (Bend 2.0.41 and Lean 4.34.0 on
 PATH, or `BEND` set) rechecks the proofs with the independent BendTT kernel
@@ -136,8 +143,8 @@ serve the request. [PROOF.bend](PROOF.bend) proves this by running the
 [optimizer](Generate.bend), and [Ceiling.bend](Ceiling.bend) derives the
 ceilings from a per-tile price bound. Search limits or unknown answers stop
 without a result and never count as infeasibility. The tests use synthetic
-rules; the real game still needs a placement and production model and exact
-procedures, and the site does not call this backend. See
+rules; `model/` has the real game's rules for silicon. The site does not call
+this backend: it hands out the files that were proved for it. See
 [calculator-backend.md](calculator-backend.md).
 
 **Direct silicon check.** After `MINDUSTRY_VERSION=v160.8 ./build.sh`, with a

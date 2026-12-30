@@ -95,7 +95,10 @@ build it once for a class of game rules, not add a proof per recipe.
    feasibility checking. To cover every feasible request, also provide a
    complete seed search or a constructive existence proof for the supported
    domain. A heuristic miss is not impossibility.
-5. **Export only the generator's result.** In [calc.js](gen/calc.js), keep
+5. **Export only the generator's result.** Done for silicon alone on Serpulo up
+   to 4.5 a second: [gen/prints](gen/prints/README.md) holds the files, and
+   [model/WiringFiles.bend](model/WiringFiles.bend) proves what is said about
+   them. For everything else: in [calc.js](gen/calc.js), keep
    the production tree interactive. Clear old controls when inputs change,
    discard stale responses, and use returned bytes and count unchanged for
    preview, copy and download. A merged tiled file is a different deployment;
