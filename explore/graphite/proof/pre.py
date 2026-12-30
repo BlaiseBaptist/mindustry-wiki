@@ -7,6 +7,8 @@
 
 "$word" stands for the text in the line "#= word = text" of the source.
 
+"#use P: a b C" makes a( and a{ into P.a( and P.a{, and C into P.C everywhere.
+
 A number before a name or a bracket multiplies. What a name stands for is in lines
 "#: name = term" of the source (they are left out of the result); others stand for themselves.
 """
@@ -134,4 +136,9 @@ words = dict(re.findall(r'^#= (\w+) = (.*)$', src, re.M))
 src = re.sub(r'^#= .*\n', '', src, flags=re.M)
 for _ in range(4):
     src = re.sub(r'\$(\w+)', lambda m: words[m[1]], src)
+uses = re.findall(r'^#use (\w+): (.*)$', src, re.M)
+src = re.sub(r'^#use .*\n', '', src, flags=re.M)
+for mod, ws in uses:
+    for w in ws.split():
+        src = re.sub(rf'(?<![\w.]){w}' + (r'\b' if w[0].isupper() else r'(?=[({])'), f'{mod}.{w}', src)
 sys.stdout.write(expand(src))
