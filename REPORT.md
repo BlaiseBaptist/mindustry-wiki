@@ -21,8 +21,9 @@ small power node; a large one takes 4 tiles and 35 tiles leave no room for it.
 # Plan of the proof: explore/six/PLAN.md
 
 # Next step
-1. Test the facts of PLAN.md on random states (as explore/four/invariant.py). 2. Bend: board and start, laws for set
-unloaders (copy FourUp of claude/bend2-five), then along the Four files.
+The inequality of PLAN.md held on 582 million random ticks (explore/six/invariant.cpp, a model without silicon). Next, in
+Bend: 1. board and start of the print, 2. laws for set unloaders (copy FourUp of claude/bend2-five), 3. the facts that
+give the waits Yc, Ys, and E's share of sand, 4. feeds, ticks, books along the Four files.
 
 # Programs (explore/six/search)
 few2, join2, join5, thin, mix (.cpp): the searches, each with another score; `./mix 7 5 6 60 SEED 1 80` finds the chosen one. conv.py makes sim2 files.
