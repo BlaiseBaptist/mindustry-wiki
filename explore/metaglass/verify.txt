@@ -3,4 +3,8 @@ model/KilnRuns.bend
 model/KilnLine.bend
 model/KilnTick.bend
 model/KilnAny.bend
+model/GenCopies.bend
+model/GenBest.bend
+model/KilnSize.bend
+model/KilnBest.bend
 tests/model/kiln.bend

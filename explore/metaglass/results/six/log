@@ -1,2 +1,4 @@
 16 2 6 --full --far exit 0 187s
 8 4 6 --full --far exit 0 605s
+7 5 6 --full --first --far exit 124 1200s
+17 2 6 --full --far --first exit 124 1200s

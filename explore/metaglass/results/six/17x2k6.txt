@@ -205,3 +205,4 @@ tiling 132: [(0, 0), (3, 0), (5, 0), (8, 0), (10, 0), (13, 0)] solves 10546 cuts
 tiling 133: [(0, 0), (3, 0), (5, 0), (8, 0), (10, 0), (14, 0)] solves 12122 cuts [10647, 83, 0, 24, 9, 1199] candidates 80 different 80 runs [72, 8, 0, 0] left 0 in 182.0s
 tiling 134: [(0, 0), (3, 0), (5, 0), (8, 0), (10, 0), (15, 0)] solves 9546 cuts [8869, 0, 0, 0, 0, 577] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 176.5s
 tiling 135: [(0, 0), (3, 0), (5, 0), (8, 0), (11, 0), (13, 0)] solves 10573 cuts [9214, 146, 0, 28, 0, 1001] candidates 96 different 96 runs [96, 0, 0, 0] left 0 in 112.3s
+tiling 136: [(0, 0), (3, 0), (5, 0), (8, 0), (11, 0), (14, 0)] solves 34780 cuts [20968, 4861, 0, 899, 1021, 1707] candidates 121929 different 121929 runs [109847, 586, 11496, 0] left 0 in 553.6s
