@@ -1,0 +1,281 @@
+//! Cases for game/Compare.java: the placed buildings, each building's neighbor order, and a running
+//! hash of the state after every tick, which the game must match.
+use press::*;
+use std::fmt::Write;
+
+fn fold(mut h: u32, state: &[u32]) -> u32 {
+    for v in state {
+        h = (h ^ v).wrapping_mul(0x01000193);
+        h ^= h >> 15;
+    }
+    h
+}
+
+/// Ticks between two written hashes.
+fn stride(ticks: u64) -> u64 {
+    if ticks <= 5000 { 1 } else { ticks / 2000 }
+}
+
+pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
+    match World::new(site, o) {
+        Ok(w) => write_world(name, site, w, o, ticks),
+        Err(e) => {
+            eprintln!("{name}: skipped: {e}");
+            String::new()
+        }
+    }
+}
+
+pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64) -> String {
+    assert_eq!(o.timing, Timing::Float, "the game has float timing");
+    let every = stride(ticks);
+    let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
+        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
+    for p in &site.places {
+        let point = |(x, y): (i32, i32)| format!("{x}:{y}");
+        let links = match &p.links {
+            None => "-".into(),
+            Some(l) if l.is_empty() => "none".into(),
+            Some(l) => l.iter().map(|&l| point(l)).collect::<Vec<_>>().join(";"),
+        };
+        let item = p.item.map_or("-", |i| press::print::item_name(i));
+        writeln!(s, "B\t{}\t{}\t{}\t{}\t{item}\t{}\t{links}", p.block.name(), p.x, p.y, p.rot, p.to.map_or("-".into(), point)).unwrap();
+    }
+    for near in w.neighbors() {
+        writeln!(s, "N\t{}", near.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+    }
+    for (b, p) in site.places.iter().enumerate() {
+        if p.block == Block::Unloader && w.partners(b).iter().any(|p| p.1 > 0) {
+            writeln!(s, "U\t{b}\t{}", w.partners(b).iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+        }
+    }
+    for g in &site.grid {
+        writeln!(s, "G\t{g}").unwrap();
+    }
+    for f in &site.feeds {
+        writeln!(s, "F\t{}\t{}\t{}\t{}", f.entry, f.back, press::print::item_name(f.item), o.rate(f.item, f.rate)).unwrap();
+    }
+    s += "H\t";
+    let (mut h, mut state) = (0x811c9dc5, vec![]);
+    for t in 1..=ticks {
+        w.tick();
+        w.state(&mut state);
+        h = fold(h, &state);
+        if t % every == 0 || t == ticks {
+            write!(s, "{h:08x}").unwrap();
+        }
+    }
+    s + "\n"
+}
+
+/// The state of one case after tick `t`, in the format of Compare.java.
+pub fn show(text: &str, name: &str, t: u64) -> String {
+    let mut site = Site::default();
+    let mut o = Options::default();
+    let mut near: Vec<Vec<usize>> = vec![];
+    let mut used = vec![];
+    let mut mine = false;
+    for line in text.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        if f[0] == "CASE" {
+            mine = f[1] == name;
+            if mine && f[4] == "float" {
+                o.feed = FeedCount::Float;
+            }
+            if mine {
+                (o.clock, o.power_first) = (f[5].parse().unwrap(), f[6] == "first");
+            }
+        }
+        if !mine {
+            continue;
+        }
+        let int = |s: &str| s.parse::<i32>().unwrap();
+        let point = |s: &str| s.split_once(':').map(|(x, y)| (int(x), int(y)));
+        match f[0] {
+            "B" => {
+                let mut p = Place::new(Block::parse(f[1]).unwrap(), int(f[2]), int(f[3]), int(f[4]) as usize);
+                p.item = (f[5] != "-").then(|| press::print::item_id(f[5]));
+                p.to = point(f[6]);
+                p.links = (f[7] != "-").then(|| f[7].split(';').filter_map(point).collect());
+                site.places.push(p);
+            }
+            "N" => near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
+            "U" => used.push((int(f[1]) as usize, f[2].split(',').filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())),
+            "G" => site.grid.push(int(f[1]) as usize),
+            "F" => site.feeds.push(Feed {
+                entry: int(f[1]) as usize,
+                back: int(f[2]) as usize,
+                item: press::print::item_id(f[3]),
+                rate: f[4].parse().unwrap(),
+            }),
+            _ => {}
+        }
+    }
+    let mut w = World::with_neighbors(&site, &o, near).unwrap();
+    used.iter().for_each(|(b, u)| w.set_used(*b, u));
+    (0..t).for_each(|_| w.tick());
+    let mut out = format!("tick {t}\n");
+    for (i, g) in w.state_groups().iter().enumerate() {
+        let what = site.places.get(i).map_or("order and feeds".into(), |p| format!("{} {},{} r{}", p.block.name(), p.x, p.y, p.rot));
+        writeln!(out, "  {i} {what}: {}", g.iter().map(|v| (*v as i32).to_string()).collect::<Vec<_>>().join(" ")).unwrap();
+    }
+    out
+}
+
+struct Dice(u64);
+impl Dice {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let x = self.0 ^ (self.0 >> 32);
+        x.wrapping_mul(0x9E3779B97F4A7C15) >> 20
+    }
+    fn below(&mut self, n: i32) -> i32 {
+        (self.next() % n as u64) as i32
+    }
+    fn chance(&mut self, percent: i32) -> bool {
+        self.below(100) < percent
+    }
+    fn pick<T: Copy>(&mut self, from: &[T]) -> T {
+        from[self.below(from.len() as i32) as usize]
+    }
+}
+
+/// A crowded random print. Nothing about it is sensible: it is there to exercise the rules.
+pub fn random(seed: u64, wide: bool) -> Site {
+    use Block::*;
+    let mut d = Dice(seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0xD1B54A32D192ED03);
+    let (w, h) = if wide { (7 + d.below(9), 3 + d.below(5)) } else { (3 + d.below(4), 3 + d.below(4)) };
+    // Each print uses a few kinds, so that they meet often.
+    let mut kinds = vec![Press, Conveyor, Titanium];
+    let all = [Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router, Distributor, Overflow, Underflow, Unloader];
+    // Every third print is about smelters that share through unloaders.
+    let sharing = seed % 3 == 0;
+    if sharing {
+        kinds.extend([Press, Press, Press, Unloader, Unloader, Unloader, Unloader, Unloader]);
+    }
+    for _ in 0..if sharing { d.below(2) } else { 2 + d.below(4) } {
+        let k = d.pick(&all);
+        kinds.extend([k, k]);
+        if k == Plastanium {
+            kinds.extend([k, k]);
+        }
+    }
+    let mut site = Site::default();
+    let mut used = std::collections::HashSet::new();
+    let mut place = |site: &mut Site, p: Place| {
+        let s = p.block.size();
+        let cells: Vec<_> = (0..s * s).map(|i| (p.x + i % s, p.y + i / s)).collect();
+        let ok = cells.iter().all(|c| !used.contains(c));
+        if ok {
+            used.extend(cells);
+            site.places.push(p);
+        }
+        ok
+    };
+    let nodes = 1 + d.below(2);
+    for _ in 0..nodes {
+        let p = Place::new(Node, d.below(w), d.below(h), 0);
+        place(&mut site, p);
+    }
+    // Lines of plastanium, or they rarely connect.
+    if kinds.contains(&Plastanium) {
+        for _ in 0..2 {
+            let (x, y, r) = (d.below(w), d.below(h), d.below(4) as usize);
+            for i in 0..2 + d.below(4) {
+                let (x, y) = (x + D4[r].0 * i, y + D4[r].1 * i);
+                if (0..w).contains(&x) && (0..h).contains(&y) {
+                    place(&mut site, Place::new(Plastanium, x, y, r));
+                }
+            }
+        }
+    }
+    let tries = w * h * (1 + d.below(3));
+    for _ in 0..tries {
+        let block = d.pick(&kinds);
+        let s = block.size();
+        let mut p = Place::new(block, d.below(w - s + 1), d.below(h - s + 1), if block.rotates() || d.chance(20) { d.below(4) as usize } else { 0 });
+        if matches!(block, Sorter | InvertedSorter | Unloader) && d.chance(90) {
+            p.item = Some(d.pick(&[SAND, COAL, GRAPHITE, SAND, COAL, if block == Unloader { COAL } else { OTHER }]));
+        }
+        place(&mut site, p);
+    }
+    if wide && seed % 4 == 0 {
+        for _ in 0..2 + d.below(2) {
+            let p = Place::new(MassDriver, d.below(w + 30) - 10, h + 4 + d.below(20), 0);
+            place(&mut site, p.clone());
+            // Something to fill or empty it.
+            for x in [p.x - 1, p.x + 3] {
+                let block = d.pick(&[Conveyor, Titanium, Router, Unloader, Void, Bridge]);
+                place(&mut site, Place::new(block, x, p.y + d.below(3), 0));
+            }
+        }
+    }
+    let n = site.places.len();
+    // Shuffle the placement order.
+    for i in (1..n).rev() {
+        let j = d.below(i as i32 + 1) as usize;
+        site.places.swap(i, j);
+    }
+    for i in 0..n {
+        let p = site.places[i].clone();
+        let others: Vec<(i32, i32)> = site.places.iter().filter(|q| match p.block {
+            Bridge => q.block == Bridge && (q.x == p.x || q.y == p.y) && (q.x - p.x).abs() + (q.y - p.y).abs() <= 5,
+            Phase => q.block == Phase && (q.x == p.x || q.y == p.y),
+            MassDriver => q.block == MassDriver && (q.x, q.y) != (p.x, p.y),
+            Node => q.block.uses_power() || q.block == Node,
+            _ => false,
+        }).map(|q| (q.x, q.y)).collect();
+        if matches!(p.block, Bridge | Phase | MassDriver) && !others.is_empty() && d.chance(75) {
+            site.places[i].to = Some(d.pick(&others));
+        }
+        if p.block == Node {
+            site.grid.push(i);
+            if d.chance(90) {
+                site.places[i].links = Some(others.into_iter().filter(|_| d.chance(80)).collect());
+            }
+        }
+    }
+    // Supplies and sinks around it.
+    let mut border: Vec<(i32, i32, usize)> = vec![];
+    border.extend((0..h).flat_map(|y| [(-1, y, 0), (w, y, 2)]));
+    border.extend((0..w).flat_map(|x| [(x, -1, 1), (x, h, 3)]));
+    for i in (1..border.len()).rev() {
+        border.swap(i, d.below(i as i32 + 1) as usize);
+    }
+    let (feeds, sinks) = (2 + d.below(4) as usize, 2 + d.below(4) as usize);
+    let mut open = border.into_iter();
+    let mut backs = vec![];
+    for (i, (x, y, r)) in open.by_ref().take(feeds).enumerate() {
+        let entry = site.places.len();
+        site.places.push(Place::new(d.pick(&[Conveyor, Titanium, Titanium, Armored]), x, y, r));
+        let item = if d.chance(8) { GRAPHITE } else if i % 2 == 0 { SAND } else { COAL };
+        backs.push((entry, item, Place::new(Conveyor, x - D4[r].0, y - D4[r].1, r)));
+    }
+    for (x, y, r) in open.take(sinks) {
+        if d.chance(50) {
+            site.places.push(Place::new(d.pick(&[Conveyor, Titanium]), x, y, (r + 2) % 4));
+            backs.push((usize::MAX, 0, Place::new(Void, x - D4[r].0, y - D4[r].1, 0)));
+        } else {
+            site.places.push(Place::new(Void, x, y, 0));
+        }
+    }
+    for i in 0..site.places.len() {
+        if site.places[i].block == MassDriver {
+            if d.chance(90) {
+                site.grid.push(i);
+            }
+            let (x, y) = (site.places[i].x, site.places[i].y);
+            if d.chance(60) {
+                backs.push((i, d.pick(&[SAND, COAL, GRAPHITE]), Place::new(Conveyor, x + 1, y - 1, 1)));
+            }
+        }
+    }
+    for (entry, item, p) in backs {
+        site.places.push(p);
+        if entry != usize::MAX {
+            let rate = d.pick(&[0.5, 1.5, 1.5, 3.0, 3.0, 5.4, 6.0, 9.0, 15.0]);
+            site.feeds.push(Feed { entry, back: site.places.len() - 1, item, rate });
+        }
+    }
+    site
+}
