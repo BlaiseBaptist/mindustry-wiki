@@ -1034,3 +1034,258 @@ def vis_3(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +Lis
     case On.Bt{Li.P3{+h0, +h1, +h2}, +low, +n}:
       wet_3(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, mI, mS, mO, okI, okS, okO, iI, iS, iO, jI, jS, jO, fD, fE0, fE1, fE2, f5I, f5S, f5C, f4I, f4S, f4C, f9, f9C, fq, fc, fV, fO, f, a, s, c, p, tn, S, L, C, x, y, z, done, todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, Li.P3{h0, h1, h2}, low, n, inv, {==})
 
+# ---- The mixer ----
+
+def works_b(x: On.Bt, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +D: Nat, +old: Nat, +old_a: Nat, i: In_b(x, rs, N, q, C, E, old, lag, old_a, u), +g: T.Le(Nat.add(Nat.mul(old_a, q), old), Nat.add(D, Nat.add(Nat.mul(a, q), R)))) -> In_b(x, rs, N, q, C, E, R, Nat.sub(lag, D), a, u):
+  match x:
+    case On.Bt{+b, +low, +n}:
+      In.in_work(rs, N, q, C, E, R, lag, a, u, b, low, n, D, old, old_a, i, g)
+
+def idle_b(x: On.Bt, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, i: In_b(x, rs, N, q, C, E, R, lag, a, u), +e: T.Le(E, Nat.mul(5n, q)), +few: Nat, +top: Nat, +most: Nat, +ha: T.Le(a, few), +hr: T.Le(R, most),
+  +h: T.Le(Nat.add(Nat.mul(few, q), Nat.add(Nat.mul(8n, q), Nat.add(most, C))), top)) -> T.Le(lag, top):
+  match x:
+    case On.Bt{+b, +low, +n}:
+      In.in_idle(rs, N, q, C, E, R, lag, a, u, b, low, n, i, e, few, top, most, ha, hr, h)
+
+def step_on(r: Nat, +a: Nat, +q: Nat, +D: Nat) -> T.Le(Nat.add(Nat.mul(a, q), Nat.mul(r, D)), Nat.add(D, Nat.add(Nat.mul(a, q), Nat.mul(A.pred(r), D)))):
+  match r:
+    case 0n:
+      @lin{{ aq + 0 <= D + (aq + 0) ||| aq := Nat.mul(a, q) }}
+    case 1n++k:
+      @lin{{ aq + (D + x) <= D + (aq + x) ||| aq := Nat.mul(a, q) ||| x := Nat.mul(k, D) }}
+
+# A craft pays with k items of worth q what its 79 steps to come are worth.
+def pay(+a: Nat, +k: Nat, +q: Nat, +D: Nat, +h: T.Le(k, a), +g: T.Le(Nat.mul(k, q), Nat.mul(80n, D))) -> T.Le(Nat.add(Nat.mul(a, q), Nat.mul(0n, D)), Nat.add(D, Nat.add(Nat.mul(Nat.sub(a, k), q), Nat.mul(79n, D)))):
+  +e = {(%A.add_mul(k, Nat.sub(a, k), q) : T.Le(Nat.mul(a, q), _); A.mul_le_mul_r(a, Nat.add(k, Nat.sub(a, k)), q, A.le_of_eq(a, Nat.add(k, Nat.sub(a, k)), Su.sub_yes(a, k, h)))) : T.Le(Nat.mul(a, q), Nat.add(Nat.mul(k, q), Nat.mul(Nat.sub(a, k), q)))}
+  @lin{{ aq + 0 <= D + (x + 79*D) ||| aq <= kq + x :: e ||| kq <= 80*D :: g ||| aq := Nat.mul(a, q) ||| kq := Nat.mul(k, q) ||| x := Nat.mul(Nat.sub(a, k), q) }}
+
+def pred_up(r: Nat) -> T.Le(r, 1n+A.pred(r)):
+  match r:
+    case 0n:
+      {==}
+    case 1n++k:
+      A.le_refl(k)
+
+def less_top(+lag: Nat, +D: Nat, +N: Nat, +top: Nat, +h: T.Le(lag, Nat.add(top, N)), +g: T.Le(N, D)) -> T.Le(Nat.sub(lag, D), top):
+  Su.down(lag, D, top, @lin{{ lag <= D + top ||| lag <= top + N :: h ||| N <= D :: g }})
+
+def fewer_step(+rs: +List<Ta.Page>, +b: Li.Pos, +low: U32, +r: Nat, +u3: Nat, +z: Nat, +h: T.Le(r, 1n+z), o: Sigma<&2, &2, Nat, v => M.Both(Ta.K(rs, b, low, v), T.Le(Nat.add(v, 1n), Nat.add(r, u3)))>) -> Sigma<&2, &2, Nat, v => M.Both(Ta.K(rs, b, low, v), T.Le(Nat.add(v, 0n), Nat.add(z, u3)))>:
+  (+v, kg) = o
+  (k, +g) = kg
+  (v, (k, @lin{{ v + 0 <= z + u3 ||| v + 1 <= r + u3 :: g ||| r <= 1 + z :: h }}))
+
+def fewer_pair(b: Li.Pos, +low: U32, +n: Nat, +rs: +List<Ta.Page>, +r: Nat, +u3: Nat, o: M.Both({n == 0n : Nat}, Sigma<&2, &2, Nat, v => M.Both(Ta.K(rs, b, low, v), T.Le(Nat.add(v, 0n), Nat.add(r, u3)))>), +so: M.Yes(Li.some(b))) -> Out(On.Bt{b, low, n}, rs, r, 0n, u3):
+  match b:
+    case Li.P0{}:
+      Empty.absurd(Out(On.Bt{Li.P0{}, low, n}, rs, r, 0n, u3), M.clash(so))
+    case Li.P1{h0}:
+      o
+    case Li.P2{h0, h1}:
+      o
+    case Li.P3{h0, h1, h2}:
+      o
+
+def fewer_at(+b: Li.Pos, +low: U32, +n: Nat, +rs: +List<Ta.Page>, +r: Nat, +u3: Nat, +z: Nat, +h: T.Le(r, 1n+z), +so: M.Yes(Li.some(b)), o: M.Both({n == 0n : Nat}, Sigma<&2, &2, Nat, v => M.Both(Ta.K(rs, b, low, v), T.Le(Nat.add(v, 1n), Nat.add(r, u3)))>)) -> Out(On.Bt{b, low, n}, rs, z, 0n, u3):
+  (e, sg) = o
+  fewer_pair(b, low, n, rs, z, u3, (e, fewer_step(rs, b, low, r, u3, z, h, sg)), so)
+
+def out_done(x: On.Bt, +rs: +List<Ta.Page>, +r: Nat, +u3: Nat, o: Out(x, rs, r, 1n, u3), +z: Nat, +h: T.Le(r, 1n+z)) -> Out(x, rs, z, 0n, u3):
+  match x:
+    case On.Bt{Li.P0{}, +low, +n}:
+      o
+    case On.Bt{Li.P1{+h0}, +low, +n}:
+      fewer_at(Li.P1{h0}, low, n, rs, r, u3, z, h, {==}, o)
+    case On.Bt{Li.P2{+h0, +h1}, +low, +n}:
+      fewer_at(Li.P2{h0, h1}, low, n, rs, r, u3, z, h, {==}, o)
+    case On.Bt{Li.P3{+h0, +h1, +h2}, +low, +n}:
+      fewer_at(Li.P3{h0, h1, h2}, low, n, rs, r, u3, z, h, {==}, o)
+
+def flat(+u0: Nat, +N: Nat, +lag: Nat, +top: Nat, +h: T.Le(lag, top)) -> T.Le(lag, Nat.add(top, Nat.mul(0n, N))):
+  @lin{{ lag <= top + 0 ||| lag <= top :: h }}
+
+def did_none(wk: Nat, +p: U32, +p0: U32, +tm: M.Timing, d: Did(1n, wk, p, p0, tm)) -> Did(0n, wk, p, p0, tm):
+  (+z, +e) = d
+  %Equal.sym(Nat, wk, 0n, z) : Did(0n, _, p, p0, tm)
+  Unit{}
+
+def did_step(+wk: Nat, +p: U32, +p0: U32, +tm: M.Timing, d: Did(1n, wk, p, p0, tm)) -> Did(0n, 1n, wind(tm, Be.after(tm, p)), p0, tm):
+  (+z, +e) = d
+  ({==}, (%Equal.sym(U32, p, p0, e) : {wind(tm, Be.after(tm, _)) == wind(tm, Be.after(tm, p0)) : U32}; {==}))
+
+def did_more(+wk: Nat, +p: U32, +p0: U32, +tm: M.Timing, d: Did(1n, wk, p, p0, tm), +lag0: Nat, +lag: Nat, +D: Nat, +h: T.Le(lag0, Nat.add(lag, Nat.mul(wk, D)))) -> T.Le(lag0, Nat.add(Nat.sub(lag, D), Nat.mul(1n, D))):
+  (+z, +e) = d
+  +g = {(%z : T.Le(lag0, Nat.add(lag, Nat.mul(_, D))); h) : T.Le(lag0, Nat.add(lag, 0n))}
+  +k = {Su.up(lag, D) : T.Le(lag, Nat.add(Nat.sub(lag, D), D))}
+  @lin{{ lag0 <= w + (D + 0) ||| lag0 <= lag + 0 :: g ||| lag <= w + D :: k ||| w := Nat.sub(lag, D) }}
+
+def wind_yes(+tm: M.Timing, +x: U32, +h: {U32.is_lt(x, Be.full(tm)) == True{} : Bool}) -> {wind(tm, x) == M.lower(x, Be.whole()) : U32}:
+  %Equal.sym(Bool, U32.is_lt(x, Be.full(tm)), True{}, h) : {M.lower(M.pick(_, x, (x - Be.full(tm) : U32)), Be.whole()) == M.lower(x, Be.whole()) : U32}
+  {==}
+
+def wind_no(+tm: M.Timing, +x: U32, +h: {U32.is_lt(x, Be.full(tm)) == False{} : Bool}) -> {wind(tm, x) == M.lower((x - Be.full(tm) : U32), Be.whole()) : U32}:
+  %Equal.sym(Bool, U32.is_lt(x, Be.full(tm)), False{}, h) : {M.lower(M.pick(_, x, (x - Be.full(tm) : U32)), Be.whole()) == M.lower((x - Be.full(tm) : U32), Be.whole()) : U32}
+  {==}
+
+def sell_step(tm: M.Timing, +lagS: Nat, r: Nat, +D: Nat, +lag: Nat, +n: Nat, +V: Nat, +h: Be.Real(tm, r), +s: Sell(tm, lagS, r, D, lag, n, V)) -> Sell(tm, lagS, A.pred(r), D, Nat.sub(lag, D), n, V):
+  match tm r:
+    case M.Nominal{} 0n:
+      Empty.absurd(Sell(M.Nominal{}, lagS, 0n, D, Nat.sub(lag, D), n, V), M.clash(h))
+    case M.Nominal{} 1n++k:
+      +e = {Su.up(lag, D) : T.Le(lag, Nat.add(Nat.sub(lag, D), D))}
+      @lin{{ lagS + x <= w + (nV + 79*D) ||| lagS + (D + x) <= lag + (nV + 79*D) :: s ||| lag <= w + D :: e ||| x := Nat.mul(k, D) ||| w := Nat.sub(lag, D) ||| nV := Nat.mul(n, V) }}
+    case M.Float{} r:
+      Unit{}
+
+def sell_over(tm: M.Timing, +lagS: Nat, +D: Nat, +lag: Nat, +V: Nat, +h: T.Le(Nat.mul(80n, D), V), +s: Sell(tm, lagS, 0n, D, lag, 0n, V)) -> Sell(tm, lagS, 79n, D, Nat.sub(lag, D), 1n, V):
+  match tm:
+    case M.Nominal{}:
+      +e = {Su.up(lag, D) : T.Le(lag, Nat.add(Nat.sub(lag, D), D))}
+      @lin{{ lagS + 79*D <= w + (V + 0 + 79*D) ||| lagS + 0 <= lag + (0 + 79*D) :: s ||| lag <= w + D :: e ||| 80*D <= V :: h ||| w := Nat.sub(lag, D) }}
+    case M.Float{}:
+      Unit{}
+
+def ready_is(+late: Bool, +t: B.Tick, +a: Nat, +s: Nat, +c: Nat, +cp: Bool, +ca: Bool, +cs: Bool, +cc: Bool, +ep: {power(late, t) == cp : Bool}, +ea: {Nat.is_le(2n, a) == ca : Bool}, +es: {Nat.is_le(2n, s) == cs : Bool}, +ec: {Nat.is_le(1n, c) == cc : Bool}) ->
+    {Se.ready(late, t, a, s, c) == ((cp && True{}) && (ca && (cs && (cc && True{})))) : Bool}:
+  %Equal.sym(Bool, power(late, t), cp, ep) : {((_ && True{}) && (Nat.is_le(2n, a) && (Nat.is_le(2n, s) && (Nat.is_le(1n, c) && True{})))) == ((cp && True{}) && (ca && (cs && (cc && True{})))) : Bool}
+  %Equal.sym(Bool, Nat.is_le(2n, a), ca, ea) : {((cp && True{}) && (_ && (Nat.is_le(2n, s) && (Nat.is_le(1n, c) && True{})))) == ((cp && True{}) && (ca && (cs && (cc && True{})))) : Bool}
+  %Equal.sym(Bool, Nat.is_le(2n, s), cs, es) : {((cp && True{}) && (ca && (_ && (Nat.is_le(1n, c) && True{})))) == ((cp && True{}) && (ca && (cs && (cc && True{})))) : Bool}
+  %Equal.sym(Bool, Nat.is_le(1n, c), cc, ec) : {((cp && True{}) && (ca && (cs && (_ && True{})))) == ((cp && True{}) && (ca && (cs && (cc && True{})))) : Bool}
+  {==}
+
+def few(+k: Nat, +a: Nat, +h: {Nat.is_le(1n+k, a) == False{} : Bool}) -> T.Le(a, k):
+  A.succ_le_of_lt(a, 1n+k, A.lt_of_le_false(1n+k, a, h))
+
+def cold_of(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +O: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6)) -> Cold(power(late, t), lag, top):
+  (vo, r0) = inv
+  (vl, r1) = r0
+  (vs, r2) = r1
+  (vc, r3) = r2
+  (vk, r4) = r3
+  (vu, r5) = r4
+  (vw, r6) = r5
+  (vh, r7) = r6
+  (ve, r8) = r7
+  (vm, r9) = r8
+  (vn, vd) = r9
+  vh
+
+# It stands still in this tick.
+def mix_idle(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +mI: Nat, +mS: Nat, +mO: Nat, +okI: M.Yes(Ta.pages_fine(rsI, rsI, On.quick(), mI, True{})), +okS: M.Yes(Ta.pages_fine(rsS, rsS, On.slow(), mS, True{})), +okO: M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, False{})), +iI: M.Yes(Ta.at(rsI, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iS: M.Yes(Ta.at(rsS, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iO: M.Yes(Ta.at(rsO, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rsI, Ta.Ix{0n, 0n}) == 0n : Nat}, +jS: {Ta.wait(rsS, Ta.Ix{0n, 0n}) == 0n : Nat}, +jO: {Ta.wait(rsO, Ta.Ix{0n, 0n}) == 0n : Nat}, +fD: T.Le(N, D), +fE0: T.Le(E0, Nat.mul(5n, q)), +fE1: T.Le(E1, Nat.mul(5n, q)), +fE2: T.Le(E2, Nat.mul(5n, qc)), +f5I: T.Le(Nat.mul(mI, N), Nat.mul(5n, q)), +f5S: T.Le(Nat.mul(mS, N), Nat.mul(5n, q)), +f5C: T.Le(Nat.mul(mI, N), Nat.mul(5n, qc)), +f4I: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, q), C1)), +f4S: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mS, N))), Nat.add(Nat.mul(16n, q), C1)), +f4C: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, qc), C2)), +f9: T.Le(Nat.add(Nat.mul(1n, q), Nat.add(Nat.mul(8n, q), Nat.add(Nat.mul(79n, D), C1))), top), +f9C: T.Le(Nat.add(Nat.mul(0n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(79n, D), C2))), top), +fq: T.Le(Nat.mul(2n, q), Nat.mul(80n, D)), +fc: T.Le(Nat.mul(1n, qc), Nat.mul(80n, D)), +fV: T.Le(Nat.mul(80n, D), V), +fO: T.Le(mO, 79n), +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +O: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, O, L, C, x, y, z, done, 0n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6), +o2: {u0 == 1n : Nat}, +rd: {Se.ready(late, t, a, s, c) == False{} : Bool}, +lw: T.Le(lag, top)) -> Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, O, L, C, x, y, z, done, todo, sold))):
+  (vo, r0) = inv
+  (vl, r1) = r0
+  (vs, r2) = r1
+  (vc, r3) = r2
+  (vk, r4) = r3
+  (vu, r5) = r4
+  (vw, r6) = r5
+  (vh, r7) = r6
+  (ve, r8) = r7
+  (vm, r9) = r8
+  (vn, vd) = r9
+  (St{a, s, c, p, tn, S, O, L, C, x, y, z, 0n <> done, todo, sold, r, lag, lagS, wk, 0n, u1, u3, u5, u6}, (Se.mix_rest(tm, late, codes, t, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, rd),
+    (Or.ord_go(0n, f, done, todo, u0, u1, u3, u5, u6, 0n, u1, u3, u5, u6, Or.awake(nap(S)), Or.awake(nap(O)), Or.awake(nap(L)), Or.awake(nap(C)), naps(S, O, L, C, x, y, z), Or.slept(nap(O)), vo, o2, {==}, {==}, {==}, {==}, {==}), (vl, (vs, (vc, (vk, (out_done(O, rsO, r, u3, (%o2 : Out(O, rsO, r, _, u3); vu), r, A.le_succ(r)), (flat(u0, N, lag, top, lw), (vh, (ve, (vm, (vn, did_none(wk, p, p0, tm, (%o2 : Did(_, wk, p, p0, tm); vd)))))))))))))))
+
+def did_of(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +O: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6)) -> Did(u0, wk, p, p0, tm):
+  (vo, r0) = inv
+  (vl, r1) = r0
+  (vs, r2) = r1
+  (vc, r3) = r2
+  (vk, r4) = r3
+  (vu, r5) = r4
+  (vw, r6) = r5
+  (vh, r7) = r6
+  (ve, r8) = r7
+  (vm, r9) = r8
+  (vn, vd) = r9
+  vd
+
+# It works and the craft goes on.
+@def P2 = M.lower(Be.after(tm, p), Be.whole())
+def mix_step(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +mI: Nat, +mS: Nat, +mO: Nat, +okI: M.Yes(Ta.pages_fine(rsI, rsI, On.quick(), mI, True{})), +okS: M.Yes(Ta.pages_fine(rsS, rsS, On.slow(), mS, True{})), +okO: M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, False{})), +iI: M.Yes(Ta.at(rsI, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iS: M.Yes(Ta.at(rsS, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iO: M.Yes(Ta.at(rsO, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rsI, Ta.Ix{0n, 0n}) == 0n : Nat}, +jS: {Ta.wait(rsS, Ta.Ix{0n, 0n}) == 0n : Nat}, +jO: {Ta.wait(rsO, Ta.Ix{0n, 0n}) == 0n : Nat}, +fD: T.Le(N, D), +fE0: T.Le(E0, Nat.mul(5n, q)), +fE1: T.Le(E1, Nat.mul(5n, q)), +fE2: T.Le(E2, Nat.mul(5n, qc)), +f5I: T.Le(Nat.mul(mI, N), Nat.mul(5n, q)), +f5S: T.Le(Nat.mul(mS, N), Nat.mul(5n, q)), +f5C: T.Le(Nat.mul(mI, N), Nat.mul(5n, qc)), +f4I: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, q), C1)), +f4S: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mS, N))), Nat.add(Nat.mul(16n, q), C1)), +f4C: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, qc), C2)), +f9: T.Le(Nat.add(Nat.mul(1n, q), Nat.add(Nat.mul(8n, q), Nat.add(Nat.mul(79n, D), C1))), top), +f9C: T.Le(Nat.add(Nat.mul(0n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(79n, D), C2))), top), +fq: T.Le(Nat.mul(2n, q), Nat.mul(80n, D)), +fc: T.Le(Nat.mul(1n, qc), Nat.mul(80n, D)), +fV: T.Le(Nat.mul(80n, D), V), +fO: T.Le(mO, 79n), +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +O: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, O, L, C, x, y, z, done, 0n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6), +o2: {u0 == 1n : Nat}, +rd: {Se.ready(late, t, a, s, c) == True{} : Bool}, +ep: {power(late, t) == True{} : Bool}, +el: {U32.is_lt(Be.after(tm, p), Be.full(tm)) == True{} : Bool}, bt: M.Both(Be.Real(tm, r), Be.Left(tm, A.pred(r), @P2)), +tt: T.Le(lag, Nat.add(top, N)), +dd: Did(1n, wk, p, p0, tm)) -> Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, O, L, C, x, y, z, done, todo, sold))):
+  (vo, r0) = inv
+  (vl, r1) = r0
+  (vs, r2) = r1
+  (vc, r3) = r2
+  (vk, r4) = r3
+  (vu, r5) = r4
+  (vw, r6) = r5
+  (vh, r7) = r6
+  (ve, r8) = r7
+  (vm, r9) = r8
+  (vn, vd) = r9
+  (br, bl) = bt
+  (St{a, s, c, @P2, tn, S, O, L, C, x, y, z, 0n <> done, todo, sold, A.pred(r), Nat.sub(lag, D), lagS, 1n, 0n, u1, u3, u5, u6}, (Se.mix_on(tm, late, codes, t, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, rd, el),
+    (Or.ord_go(0n, f, done, todo, u0, u1, u3, u5, u6, 0n, u1, u3, u5, u6, Or.awake(nap(S)), Or.awake(nap(O)), Or.awake(nap(L)), Or.awake(nap(C)), naps(S, O, L, C, x, y, z), Or.slept(nap(O)), vo, o2, {==}, {==}, {==}, {==}, {==}), (works_b(L, rsI, N, q, C1, E0, Nat.mul(A.pred(r), D), lag, a, u5, D, Nat.mul(r, D), a, vl, step_on(r, a, q, D)), (works_b(S, rsS, N, q, C1, E1, Nat.mul(A.pred(r), D), lag, s, u1, D, Nat.mul(r, D), s, vs, step_on(r, s, q, D)), (works_b(C, rsI, N, qc, C2, E2, Nat.mul(A.pred(r), D), lag, c, u6, D, Nat.mul(r, D), c, vc, step_on(r, c, qc, D)), (bl, (out_done(O, rsO, r, u3, (%o2 : Out(O, rsO, r, _, u3); vu), A.pred(r), pred_up(r)), (flat(u0, N, Nat.sub(lag, D), top, less_top(lag, D, N, top, tt, fD)), ((%Equal.sym(Bool, power(late, t), True{}, ep) : Cold(_, Nat.sub(lag, D), top); Unit{}), (sell_step(tm, lagS, r, D, lag, held(O), V, br, ve), (vm, (did_more(wk, p, p0, tm, dd, lag0, lag, D, vn), (%wind_yes(tm, Be.after(tm, p), el) : Did(0n, 1n, _, p0, tm); did_step(wk, p, p0, tm, dd)))))))))))))))
+
+def full_wait(+m: Nat, +u: Nat, +h: T.Le(m, 79n)) -> T.Le(Nat.add(m, 0n), Nat.add(79n, u)):
+  @lin{{ m + 0 <= 79 + u ||| m <= 79 :: h }}
+
+def ones_two(c: Bool) -> {Nat.add(M.ones(Bool.not(c)), M.ones(c)) == 1n : Nat}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# The craft ends: its item goes to the outlet belt, which is empty.
+def mix_over(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +mI: Nat, +mS: Nat, +mO: Nat, +okI: M.Yes(Ta.pages_fine(rsI, rsI, On.quick(), mI, True{})), +okS: M.Yes(Ta.pages_fine(rsS, rsS, On.slow(), mS, True{})), +okO: M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, False{})), +iI: M.Yes(Ta.at(rsI, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iS: M.Yes(Ta.at(rsS, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iO: M.Yes(Ta.at(rsO, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rsI, Ta.Ix{0n, 0n}) == 0n : Nat}, +jS: {Ta.wait(rsS, Ta.Ix{0n, 0n}) == 0n : Nat}, +jO: {Ta.wait(rsO, Ta.Ix{0n, 0n}) == 0n : Nat}, +fD: T.Le(N, D), +fE0: T.Le(E0, Nat.mul(5n, q)), +fE1: T.Le(E1, Nat.mul(5n, q)), +fE2: T.Le(E2, Nat.mul(5n, qc)), +f5I: T.Le(Nat.mul(mI, N), Nat.mul(5n, q)), +f5S: T.Le(Nat.mul(mS, N), Nat.mul(5n, q)), +f5C: T.Le(Nat.mul(mI, N), Nat.mul(5n, qc)), +f4I: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, q), C1)), +f4S: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mS, N))), Nat.add(Nat.mul(16n, q), C1)), +f4C: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, qc), C2)), +f9: T.Le(Nat.add(Nat.mul(1n, q), Nat.add(Nat.mul(8n, q), Nat.add(Nat.mul(79n, D), C1))), top), +f9C: T.Le(Nat.add(Nat.mul(0n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(79n, D), C2))), top), +fq: T.Le(Nat.mul(2n, q), Nat.mul(80n, D)), +fc: T.Le(Nat.mul(1n, qc), Nat.mul(80n, D)), +fV: T.Le(Nat.mul(80n, D), V), +fO: T.Le(mO, 79n), +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, +n: Nat, inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P0{}, M.one(), n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6), +o2: {u0 == 1n : Nat}, +ep: {power(late, t) == True{} : Bool}, +el: {U32.is_lt(Be.after(tm, p), Be.full(tm)) == False{} : Bool}, +ha: T.Le(2n, a), +hs: T.Le(2n, s), +hc: T.Le(1n, c), +bl: Be.Left(tm, 79n, M.lower((Be.after(tm, p) - Be.full(tm) : U32), Be.whole())), +tt: T.Le(lag, Nat.add(top, N)), +dd: Did(1n, wk, p, p0, tm), ov: Se.Over(tm, late, codes, t, a, s, c, p, tn, S, n, L, C, x, y, z, done, todo, sold)) -> Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{Li.P0{}, M.one(), n}, L, C, x, y, z, done, todo, sold))):
+  (vo, r0) = inv
+  (vl, r1) = r0
+  (vs, r2) = r1
+  (vc, r3) = r2
+  (vk, r4) = r3
+  (vu, r5) = r4
+  (vw, r6) = r5
+  (vh, r7) = r6
+  (ve, r8) = r7
+  (vm, r9) = r8
+  (vn, vd) = r9
+  (+k, +h) = ov
+  (St{Nat.sub(a, 2n), Nat.sub(s, 2n), Nat.sub(c, 1n), M.lower((Be.after(tm, p) - Be.full(tm) : U32), Be.whole()), 1n+k, S, On.Bt{Li.P1{0}, M.one(), 0n}, L, C, x, y, z, 0n <> done, M.wake(Nat.is_eq(n, 60n), 3n, todo), sold, 79n, Nat.sub(lag, D), lagS, 1n, 0n, u1, Nat.add(u3, M.ones(Nat.is_eq(n, 60n))), u5, u6}, (h,
+    ((%ones_two(Nat.is_eq(n, 60n)) : Or.Ord(f, 0n <> done, M.wake(Nat.is_eq(n, 60n), 3n, todo), 0n, u1, Nat.add(u3, M.ones(Nat.is_eq(n, 60n))), u5, u6, Or.awake(nap(S)), _, Or.awake(nap(L)), Or.awake(nap(C)), naps(S, On.Bt{Li.P1{0}, M.one(), 0n}, L, C, x, y, z), 0n); Or.ord_give(Nat.is_eq(n, 60n), f, done, todo, u0, u1, u3, u5, u6, 0n, Or.awake(nap(S)), Or.awake(nap(On.Bt{Li.P0{}, M.one(), n})), Or.awake(nap(L)), Or.awake(nap(C)), naps(S, On.Bt{Li.P0{}, M.one(), n}, L, C, x, y, z), Or.slept(n), naps(S, On.Bt{Li.P1{0}, M.one(), 0n}, L, C, x, y, z), vo, o2, @lin{{ oO + (oS + (0 + (oL + (oC + (ox + (oy + oz)))))) <= oS + (oO + (oL + (oC + (ox + (oy + oz))))) ||| oS := Or.slept(nap(S)) ||| oO := M.ones(Nat.is_eq(n, 60n)) ||| oL := Or.slept(nap(L)) ||| oC := Or.slept(nap(C)) ||| ox := Or.slept(x) ||| oy := Or.slept(y) ||| oz := Or.slept(z) }}, A.le_refl(Or.slept(n)))), (works_b(L, rsI, N, q, C1, E0, Nat.mul(79n, D), lag, Nat.sub(a, 2n), u5, D, Nat.mul(0n, D), a, vl, pay(a, 2n, q, D, ha, fq)), (works_b(S, rsS, N, q, C1, E1, Nat.mul(79n, D), lag, Nat.sub(s, 2n), u1, D, Nat.mul(0n, D), s, vs, pay(s, 2n, q, D, hs, fq)), (works_b(C, rsI, N, qc, C2, E2, Nat.mul(79n, D), lag, Nat.sub(c, 1n), u6, D, Nat.mul(0n, D), c, vc, pay(c, 1n, qc, D, hc, fc)), (bl, (({==}, (mO, (Ta.k_push(rsO, On.slow(), mO, False{}, okO, Li.P0{}, M.one(), 0n, (Ta.Ix{0n, 0n}, (iO, A.le_of_eq(Ta.wait(rsO, Ta.Ix{0n, 0n}), 0n, jO))), {==}), full_wait(mO, Nat.add(u3, M.ones(Nat.is_eq(n, 60n))), fO)))), (flat(u0, N, Nat.sub(lag, D), top, less_top(lag, D, N, top, tt, fD)), ((%Equal.sym(Bool, power(late, t), True{}, ep) : Cold(_, Nat.sub(lag, D), top); Unit{}), (sell_over(tm, lagS, D, lag, V, fV, ve), (vm, (did_more(wk, p, p0, tm, dd, lag0, lag, D, vn), (%wind_no(tm, Be.after(tm, p), el) : Did(0n, 1n, _, p0, tm); did_step(wk, p, p0, tm, dd)))))))))))))))
+
+# The outlet belt can't hold an item when a craft ends.
+def jam_no(+rs: +List<Ta.Page>, +b: Li.Pos, +low: U32, +u3: Nat, +mO: Nat, +ok: M.Yes(Ta.pages_fine(rs, rs, On.slow(), mO, False{})), +so: M.Yes(Li.some(b)), +h: T.Le(u3, 1n), o: Sigma<&2, &2, Nat, v => M.Both(Ta.K(rs, b, low, v), T.Le(Nat.add(v, 1n), Nat.add(0n, u3)))>) -> Empty:
+  (+v, kg) = o
+  (k, +g) = kg
+  +w = {Ta.k_shut(rs, On.slow(), mO, False{}, ok, b, low, v, k, waits(b, low, so)) : T.Le(1n, v)}
+  M.clash(@lin{{ 1 <= 0 ||| v + 1 <= 0 + u3 :: g ||| u3 <= 1 :: h ||| 1 <= v :: w }})
+
+def jam_no2(+rs: +List<Ta.Page>, +b: Li.Pos, +low: U32, +n: Nat, +u3: Nat, +mO: Nat, +ok: M.Yes(Ta.pages_fine(rs, rs, On.slow(), mO, False{})), +so: M.Yes(Li.some(b)), +h: T.Le(u3, 1n), o: M.Both({n == 0n : Nat}, Sigma<&2, &2, Nat, v => M.Both(Ta.K(rs, b, low, v), T.Le(Nat.add(v, 1n), Nat.add(0n, u3)))>)) -> Empty:
+  (e, sg) = o
+  jam_no(rs, b, low, u3, mO, ok, so, h, sg)
+
+def over_0(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +mI: Nat, +mS: Nat, +mO: Nat, +okI: M.Yes(Ta.pages_fine(rsI, rsI, On.quick(), mI, True{})), +okS: M.Yes(Ta.pages_fine(rsS, rsS, On.slow(), mS, True{})), +okO: M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, False{})), +iI: M.Yes(Ta.at(rsI, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iS: M.Yes(Ta.at(rsS, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iO: M.Yes(Ta.at(rsO, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rsI, Ta.Ix{0n, 0n}) == 0n : Nat}, +jS: {Ta.wait(rsS, Ta.Ix{0n, 0n}) == 0n : Nat}, +jO: {Ta.wait(rsO, Ta.Ix{0n, 0n}) == 0n : Nat}, +fD: T.Le(N, D), +fE0: T.Le(E0, Nat.mul(5n, q)), +fE1: T.Le(E1, Nat.mul(5n, q)), +fE2: T.Le(E2, Nat.mul(5n, qc)), +f5I: T.Le(Nat.mul(mI, N), Nat.mul(5n, q)), +f5S: T.Le(Nat.mul(mS, N), Nat.mul(5n, q)), +f5C: T.Le(Nat.mul(mI, N), Nat.mul(5n, qc)), +f4I: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, q), C1)), +f4S: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mS, N))), Nat.add(Nat.mul(16n, q), C1)), +f4C: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, qc), C2)), +f9: T.Le(Nat.add(Nat.mul(1n, q), Nat.add(Nat.mul(8n, q), Nat.add(Nat.mul(79n, D), C1))), top), +f9C: T.Le(Nat.add(Nat.mul(0n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(79n, D), C2))), top), +fq: T.Le(Nat.mul(2n, q), Nat.mul(80n, D)), +fc: T.Le(Nat.mul(1n, qc), Nat.mul(80n, D)), +fV: T.Le(Nat.mul(80n, D), V), +fO: T.Le(mO, 79n), +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, +low: U32, +n: Nat, +inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P0{}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6), +o2: {u0 == 1n : Nat}, +ep: {power(late, t) == True{} : Bool}, +el: {U32.is_lt(Be.after(tm, p), Be.full(tm)) == False{} : Bool}, +ha: T.Le(2n, a), +hs: T.Le(2n, s), +hc: T.Le(1n, c), +bl: Be.Left(tm, 79n, M.lower((Be.after(tm, p) - Be.full(tm) : U32), Be.whole())), +dd: Did(1n, wk, p, p0, tm), +lo: {M.one() == low : U32}) -> Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{Li.P0{}, low, n}, L, C, x, y, z, done, todo, sold))):
+  %lo : Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{Li.P0{}, _, n}, L, C, x, y, z, done, todo, sold)))
+  mix_over(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, mI, mS, mO, okI, okS, okO, iI, iS, iO, jI, jS, jO, fD, fE0, fE1, fE2, f5I, f5S, f5C, f4I, f4S, f4C, f9, f9C, fq, fc, fV, fO, f, a, s, c, p, tn, S, L, C, x, y, z, done, todo, sold, lag, lagS, wk, u0, u1, u3, u5, u6, n, (%Equal.sym(U32, M.one(), low, lo) : Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P0{}, _, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6); inv), o2, ep, el, ha, hs, hc, bl, behind(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P0{}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv), dd,
+    Se.mix_over(tm, late, codes, t, a, s, c, p, tn, S, n, L, C, x, y, z, done, todo, sold, Equal.trans(Bool, Se.ready(late, t, a, s, c), True{}, True{}, ready_is(late, t, a, s, c, True{}, True{}, True{}, True{}, ep, ha, hs, hc), {==}), el))
+
+def low_one(+low: U32, +n: Nat, o: M.Both({low == M.one() : U32}, T.Le(n, 60n))) -> {M.one() == low : U32}:
+  (e, g) = o
+  Equal.sym(U32, low, M.one(), e)
+
+def three_most(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +O: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6)) -> T.Le(u3, 1n):
+  (vo, r0) = inv
+  (vl, r1) = r0
+  (vs, r2) = r1
+  (vc, r3) = r2
+  (vk, r4) = r3
+  (vu, r5) = r4
+  (vw, r6) = r5
+  (vh, r7) = r6
+  (ve, r8) = r7
+  (vm, r9) = r8
+  (vn, vd) = r9
+  seat_most(Tu.Of{3n}, done, todo, Or.awake(nap(O)), u3, 1n, seat_3(f, done, todo, u0, u1, u3, u5, u6, Or.awake(nap(S)), Or.awake(nap(O)), Or.awake(nap(L)), Or.awake(nap(C)), naps(S, O, L, C, x, y, z), Or.slept(nap(O)), vo), slept_most(Bool.not(Nat.is_eq(nap(O), 60n))))
+
+def over(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +mI: Nat, +mS: Nat, +mO: Nat, +okI: M.Yes(Ta.pages_fine(rsI, rsI, On.quick(), mI, True{})), +okS: M.Yes(Ta.pages_fine(rsS, rsS, On.slow(), mS, True{})), +okO: M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, False{})), +iI: M.Yes(Ta.at(rsI, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iS: M.Yes(Ta.at(rsS, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iO: M.Yes(Ta.at(rsO, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rsI, Ta.Ix{0n, 0n}) == 0n : Nat}, +jS: {Ta.wait(rsS, Ta.Ix{0n, 0n}) == 0n : Nat}, +jO: {Ta.wait(rsO, Ta.Ix{0n, 0n}) == 0n : Nat}, +fD: T.Le(N, D), +fE0: T.Le(E0, Nat.mul(5n, q)), +fE1: T.Le(E1, Nat.mul(5n, q)), +fE2: T.Le(E2, Nat.mul(5n, qc)), +f5I: T.Le(Nat.mul(mI, N), Nat.mul(5n, q)), +f5S: T.Le(Nat.mul(mS, N), Nat.mul(5n, q)), +f5C: T.Le(Nat.mul(mI, N), Nat.mul(5n, qc)), +f4I: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, q), C1)), +f4S: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mS, N))), Nat.add(Nat.mul(16n, q), C1)), +f4C: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(16n, qc), C2)), +f9: T.Le(Nat.add(Nat.mul(1n, q), Nat.add(Nat.mul(8n, q), Nat.add(Nat.mul(79n, D), C1))), top), +f9C: T.Le(Nat.add(Nat.mul(0n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(79n, D), C2))), top), +fq: T.Le(Nat.mul(2n, q), Nat.mul(80n, D)), +fc: T.Le(Nat.mul(1n, qc), Nat.mul(80n, D)), +fV: T.Le(Nat.mul(80n, D), V), +fO: T.Le(mO, 79n), +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat, O: On.Bt, +inv: Inv(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, O, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6), +o2: {u0 == 1n : Nat}, +ep: {power(late, t) == True{} : Bool}, +el: {U32.is_lt(Be.after(tm, p), Be.full(tm)) == False{} : Bool}, +ha: T.Le(2n, a), +hs: T.Le(2n, s), +hc: T.Le(1n, c), +bl: Be.Left(tm, 79n, M.lower((Be.after(tm, p) - Be.full(tm) : U32), Be.whole())), +dd: Did(1n, wk, p, p0, tm)) -> Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, O, L, C, x, y, z, done, todo, sold))):
+  match O:
+    case On.Bt{Li.P0{}, +low, +n}:
+      over_0(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, mI, mS, mO, okI, okS, okO, iI, iS, iO, jI, jS, jO, fD, fE0, fE1, fE2, f5I, f5S, f5C, f4I, f4S, f4C, f9, f9C, fq, fc, fV, fO, f, a, s, c, p, tn, S, L, C, x, y, z, done, todo, sold, lag, lagS, wk, u0, u1, u3, u5, u6, low, n, inv, o2, ep, el, ha, hs, hc, bl, dd, low_one(low, n, out_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P0{}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv)))
+    case On.Bt{Li.P1{+h0}, +low, +n}:
+      Empty.absurd(Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{Li.P1{h0}, low, n}, L, C, x, y, z, done, todo, sold))), jam_no2(rsO, Li.P1{h0}, low, n, u3, mO, okO, {==}, three_most(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P1{h0}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv), (%o2 : Out(On.Bt{Li.P1{h0}, low, n}, rsO, 0n, _, u3); out_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P1{h0}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv))))
+    case On.Bt{Li.P2{+h0, +h1}, +low, +n}:
+      Empty.absurd(Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{Li.P2{h0, h1}, low, n}, L, C, x, y, z, done, todo, sold))), jam_no2(rsO, Li.P2{h0, h1}, low, n, u3, mO, okO, {==}, three_most(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P2{h0, h1}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv), (%o2 : Out(On.Bt{Li.P2{h0, h1}, low, n}, rsO, 0n, _, u3); out_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P2{h0, h1}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv))))
+    case On.Bt{Li.P3{+h0, +h1, +h2}, +low, +n}:
+      Empty.absurd(Res(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 0n, On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{Li.P3{h0, h1, h2}, low, n}, L, C, x, y, z, done, todo, sold))), jam_no2(rsO, Li.P3{h0, h1, h2}, low, n, u3, mO, okO, {==}, three_most(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P3{h0, h1, h2}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv), (%o2 : Out(On.Bt{Li.P3{h0, h1, h2}, low, n}, rsO, 0n, _, u3); out_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{Li.P3{h0, h1, h2}, low, n}, L, C, x, y, z, done, 0n <> todo, sold, 0n, lag, lagS, wk, u0, u1, u3, u5, u6, inv))))
+
