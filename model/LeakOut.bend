@@ -219,12 +219,19 @@ def settle_fail(+i: Nat, r: B.Moved, +h: Yes(V.failed(V.moved_of(r)))) -> Yes(V.
 def Belted(c: Maybe<&2, B.Cell>, +x: M.Item, +m: Nat) -> Data:
   Sigma<&2, &2, M.Load, l => Sigma<&2, &2, U32, low => Sigma<&2, &2, Nat, nap => M.Both({c == Some{B.Belt{l, low, nap}} : Maybe<&2, B.Cell>}, {V.head(l) == Some{V.Head{x, N.spot(m)}} : Maybe<&2, V.Head>})>>>
 
+def waking(b: Bool, +h: Maybe<&2, V.Head>, +d: V.Head, e: {N.unslept(b, h) == Some{d} : Maybe<&2, V.Head>}) -> {h == Some{d} : Maybe<&2, V.Head>}:
+  match b:
+    case True{}:
+      Empty.absurd({h == Some{d} : Maybe<&2, V.Head>}, N.none_some(d, e))
+    case False{}:
+      e
+
 def belted(c: Maybe<&2, B.Cell>, +x: M.Item, +m: Nat, +h: {N.front(c) == Some{V.Head{x, N.spot(m)}} : Maybe<&2, V.Head>}) -> Belted(c, x, m):
   match c:
     case None{}:
       Empty.absurd(Belted(None{}, x, m), N.none_some(V.Head{x, N.spot(m)}, h))
     case Some{B.Belt{+a0, +a1, +a2}}:
-      (a0, (a1, (a2, ({==}, h))))
+      (a0, (a1, (a2, ({==}, waking(Nat.is_eq(a2, 60n), V.head(a0), V.Head{x, N.spot(m)}, h)))))
     case Some{B.Smelt{+a0, +a1, +a2, +a3, +a4}}:
       Empty.absurd(Belted(Some{B.Smelt{a0, a1, a2, a3, a4}}, x, m), N.none_some(V.Head{x, N.spot(m)}, h))
     case Some{B.Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6}}:

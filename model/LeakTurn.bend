@@ -56,17 +56,24 @@ def raw(i: M.Item) -> Bool:
     case o:
       True{}
 
+def unslept(s: Bool, h: Maybe<&2, V.Head>) -> Maybe<&2, V.Head>:
+  match s:
+    case True{}:
+      None{}
+    case False{}:
+      h
+
 def front_row(r: Maybe<&2, V.Row>) -> Maybe<&2, V.Head>:
   match r:
     case None{}:
       None{}
     case Some{V.Row{h, s}}:
-      h
+      unslept(s, h)
 
 def front(c: Maybe<&2, B.Cell>) -> Maybe<&2, V.Head>:
   front_row(V.row(c))
 
-# Coal or sand is at the front of belt o, m updates on its way.
+# Coal or sand is at the front of belt o, and o is awake, m updates on its way.
 def Fronted(+m: Nat, +o: Nat, +w: B.Work) -> Data:
   Sigma<&2, &2, M.Item, x => M.Both(Yes(raw(x)), {front(V.cell(B.cells_of(w), o)) == Some{V.Head{x, spot(m)}} : Maybe<&2, V.Head>})>
 
@@ -88,6 +95,15 @@ def ahead_front(x: Maybe<&2, V.Head>, +y: Maybe<&2, V.Head>, +h: V.Head, e: {x =
     case Some{+z}:
       Equal.trans(Maybe<&2, V.Head>, y, Some{z}, Some{h}, p, e)
 
+def wake_front(n: Bool, m: Bool, +x: Maybe<&2, V.Head>, +y: Maybe<&2, V.Head>, +h: V.Head, e: {unslept(n, x) == Some{h} : Maybe<&2, V.Head>}, p: V.Ahead(x, y), q: V.Awake(n, m)) -> {unslept(m, y) == Some{h} : Maybe<&2, V.Head>}:
+  match n m:
+    case True{} m:
+      Empty.absurd({unslept(m, y) == Some{h} : Maybe<&2, V.Head>}, none_some(h, e))
+    case False{} True{}:
+      Empty.absurd({None{} == Some{h} : Maybe<&2, V.Head>}, A.true_false(q))
+    case False{} False{}:
+      ahead_front(x, y, h, e, p)
+
 def later_front(a: Maybe<&2, V.Row>, b: Maybe<&2, V.Row>, +h: V.Head, e: {front_row(a) == Some{h} : Maybe<&2, V.Head>}, l: V.Later(a, b)) -> {front_row(b) == Some{h} : Maybe<&2, V.Head>}:
   match a b:
     case None{} b:
@@ -96,7 +112,7 @@ def later_front(a: Maybe<&2, V.Row>, b: Maybe<&2, V.Row>, +h: V.Head, e: {front_
       Empty.absurd({None{} == Some{h} : Maybe<&2, V.Head>}, l)
     case Some{V.Row{+x, +n}} Some{V.Row{+y, +m}}:
       (p, q) = l
-      ahead_front(x, y, h, e, p)
+      wake_front(n, m, x, y, h, e, p, q)
 
 def fronted_later(+m: Nat, +o: Nat, +w: B.Work, +v: B.Work, f: Fronted(m, o, w), l: V.Later(V.row(V.cell(B.cells_of(w), o)), V.row(V.cell(B.cells_of(v), o)))) -> Fronted(m, o, v):
   (+x, g) = f
