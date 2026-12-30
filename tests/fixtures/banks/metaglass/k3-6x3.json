@@ -1,0 +1,23 @@
+{
+  "name": "k3-6x3",
+  "tiles": [
+    {"block": "kiln", "x": 0, "y": 0, "rot": 0},
+    {"block": "kiln", "x": 4, "y": 0, "rot": 0},
+    {"block": "kiln", "x": 2, "y": 1, "rot": 0},
+    {"block": "conveyor", "x": 0, "y": 2, "rot": 1},
+    {"block": "conveyor", "x": 4, "y": 2, "rot": 1},
+    {"block": "overflow-gate", "x": 2, "y": 0, "rot": 0},
+    {"block": "sorter", "x": 3, "y": 0, "rot": 0, "item": "sand"},
+    {"block": "power-node", "x": 1, "y": 2, "rot": 0, "links": [[4, 0]]}
+  ],
+  "inlets": [
+    {"item": "lead", "x": 3, "y": 0, "from": "south", "rate": 6.0},
+    {"item": "sand", "x": 2, "y": 0, "from": "south", "rate": 6.0}
+  ],
+  "outlets": [
+    {"x": 0, "y": 2, "side": "north"},
+    {"x": 4, "y": 2, "side": "north"}
+  ],
+  "nodes": [[1, 2]],
+  "want": 6
+}

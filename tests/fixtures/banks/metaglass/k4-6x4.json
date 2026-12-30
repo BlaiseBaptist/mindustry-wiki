@@ -1,0 +1,28 @@
+{
+  "name": "k4-6x4",
+  "tiles": [
+    {"block": "kiln", "x": 0, "y": 0, "rot": 0},
+    {"block": "kiln", "x": 4, "y": 0, "rot": 0},
+    {"block": "kiln", "x": 1, "y": 2, "rot": 0},
+    {"block": "kiln", "x": 3, "y": 2, "rot": 0},
+    {"block": "armored-conveyor", "x": 2, "y": 0, "rot": 1},
+    {"block": "phase-conveyor", "x": 3, "y": 0, "rot": 0},
+    {"block": "underflow-gate", "x": 2, "y": 1, "rot": 0},
+    {"block": "underflow-gate", "x": 3, "y": 1, "rot": 0},
+    {"block": "conveyor", "x": 0, "y": 2, "rot": 2},
+    {"block": "conveyor", "x": 5, "y": 2, "rot": 0},
+    {"block": "power-node", "x": 0, "y": 3, "rot": 0, "links": [[0, 0], [4, 0], [3, 2]]},
+    {"block": "titanium-conveyor", "x": -1, "y": 2, "rot": 2, "outside": true},
+    {"block": "titanium-conveyor", "x": 6, "y": 2, "rot": 0, "outside": true}
+  ],
+  "inlets": [
+    {"item": "lead", "x": 2, "y": 0, "from": "south", "rate": 8.0},
+    {"item": "sand", "x": 3, "y": 0, "from": "south", "rate": 8.0}
+  ],
+  "outlets": [
+    {"x": -1, "y": 2, "side": "west"},
+    {"x": 6, "y": 2, "side": "east"}
+  ],
+  "nodes": [[0, 3]],
+  "want": 8
+}

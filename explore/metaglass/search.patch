@@ -1,0 +1,287 @@
+--- src/check.rs
++++ src/check.rs
+@@ -8,8 +8,8 @@
+ /// Set: requests just above what one smelter less makes, instead of full speed.
+ pub static LOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ fn asked(k: usize) -> [f64; 2] {
+-    let w = if LOW.load(std::sync::atomic::Ordering::Relaxed) { least(k) } else { 1.5 * k as f64 };
+-    [2.0 * w, w]
++    let w = if LOW.load(std::sync::atomic::Ordering::Relaxed) { least(k) } else { 2.0 * k as f64 };
++    [w, w]
+ }
+ 
+ /// How many smelters of each print read count as not needed.
+@@ -45,7 +45,7 @@
+     let mut l = Layout { cells: vec![Type::Inert; m.t.cells.len()], faces: vec![Face::None; m.faces.len()] };
+     for t in p.tiles.iter().filter(|t| t.block != Block::Smelter && t.block != Block::Node) {
+         let c = cell(t.x, t.y).unwrap();
+-        let i = t.item.map_or(3, |i| i as usize);
++        let i = t.item.map_or(3, |i| SIM.iter().position(|&s| s == i).unwrap());
+         let link = |p: bool| match t.to {
+             Some((a, b)) => cell(a, b).map(|e| Type::Link(p, e, D4.iter().position(|d| *d == ((a - t.x).signum(), (b - t.y).signum())).unwrap())),
+             None => Some(Type::End(p)),
+@@ -73,7 +73,7 @@
+     let ports = json.get("print").and_then(|p| p.get("ports")).and_then(|p| p.arr()).or(json.get("inlets").and_then(|p| p.arr())).unwrap_or(&[]);
+     for q in ports {
+         let g = |k: &str| q.get(k).and_then(|v| v.num()).unwrap() as i32;
+-        let item = if q.get("item").and_then(|v| v.str()) == Some("coal") { COAL } else { SAND };
++        let item = if q.get("item").and_then(|v| v.str()) == Some("lead") { COAL } else { SAND };
+         let d = sides.iter().position(|s| Some(*s) == q.get("from").and_then(|v| v.str())).unwrap();
+         let f = face(g("x"), g("y"), d).or(face(g("x") - D4[d].0, g("y") - D4[d].1, d)).ok_or("an inlet that isn't on the edge")?;
+         let ends = matches!(l.cells[m.faces[f].0], Type::End(_));
+--- src/main.rs
++++ src/main.rs
+@@ -1,6 +1,8 @@
+ //! search-second box W H K [--from N] [--to N] [--threads N] [--out DIR]
+ //!   goes through every tiling of a W x H box with K smelters. Writes DIR/WxHkK.txt: a line per tiling,
+ //!   and every layout that isn't excluded. --first: stop at the first of these.
++//!   --full: only full speed counts. --cost C: at most C for all but the kilns and one node.
++//!   --wide: one face may bring both items. --far: nodes reach everywhere.
+ //!   --link-out: a bridge or phase conveyor on the edge may also link out of the box to hand over silicon.
+ //!   --no-leak, --no-idle, --no-flow: without these cuts; --no-runs: stop each piece at a layout that passes the cuts.
+ //! search-second proof DIR/clauses.cnf...   solves each formula again with a proof and checks the proof
+@@ -106,7 +108,7 @@
+         sat.one(&v);
+     }
+     let near = |at: (i32, i32), size: i32| -> Vec<i32> {
+-        (0..x.len()).filter(|&c| reaches(m.t.cells[c], at, size)).map(|c| x[c][0]).collect()
++        (0..x.len()).filter(|&c| FAR.load(Relaxed) || reaches(m.t.cells[c], at, size)).map(|c| x[c][0]).collect()
+     };
+     // A smelter that isn't needed may stand without power.
+     m.t.smelters.iter().enumerate().for_each(|(i, &s)| sat.add(near(s, 2).into_iter().chain(z.get(i).map(|v| -v)).collect()));
+@@ -234,12 +236,36 @@
+ }
+ 
+ /// `inlets`: the faces where coal and sand come in.
+-fn solve(m: Model, inlets: (usize, usize), first: Option<&AtomicUsize>, keep: Option<&str>) -> Count {
++fn solve(m: Model, inlets: (usize, usize), first: Option<&AtomicUsize>, cost: u32, keep: Option<&str>) -> Count {
+     let mut sat = Sat { s: CaDiCal::new(), clauses: vec![] };
+     let p = rules(m, &mut sat);
+     for (item, f) in [(COAL, inlets.0), (SAND, inlets.1)] {
+         sat.add(p.y[f].iter().zip(&p.m.uses[f]).filter(|(_, u)| u.brings(item)).map(|(y, _)| *y).collect());
+     }
++    if cost < u32::MAX {
++        // `at[s]`: the cells so far cost s or more.
++        let mut top = p.vars;
++        let cap = cost as usize;
++        let mut at: Vec<i32> = vec![];
++        for (c, x) in p.x.iter().enumerate() {
++            let now: Vec<i32> = (0..cap).map(|_| { top += 1; top }).collect();
++            for s in 0..cap {
++                if let Some(&a) = at.get(s) { sat.add(vec![-a, now[s]]) }
++            }
++            for (t, &l) in p.m.types[c].iter().zip(x) {
++                let w = block(*t).map_or(0, |b| b.cost()) as usize;
++                if w == 0 { continue }
++                if w > cap { sat.add(vec![-l]); continue }
++                sat.add(vec![-l, now[w - 1]]);
++                for (s, &a) in at.iter().enumerate() {
++                    if s + w < cap { sat.add(vec![-l, -a, now[s + w]]) } else { sat.add(vec![-l, -a]); break }
++                }
++            }
++            // now[s] for lower s follows from higher s.
++            for s in 1..cap { sat.add(vec![-now[s], now[s - 1]]) }
++            at = now;
++        }
++    }
+     let mut n = Count::default();
+     let mut seed = 1u64;
+     let mut known = Known::new();
+@@ -338,7 +364,13 @@
+         Some("box") => {
+             let (w, h, k) = (num(1), num(2), num(3) as usize);
+             // The least request that needs k smelters. What the cuts rule out then is ruled out for all greater ones.
+-            let rates = [2.0 * least(k), least(k)];
++            let full = args.iter().any(|a| a == "--full");
++            FULL.store(full, Relaxed);
++            WIDE.store(args.iter().any(|a| a == "--wide"), Relaxed);
++            FAR.store(args.iter().any(|a| a == "--far"), Relaxed);
++            let rates = if full { [2.0 * k as f64; 2] } else { [least(k); 2] };
++            // What the blocks besides the kilns and one node may cost.
++            let cost: u32 = opt("--cost").map_or(u32::MAX, |v| v.parse().unwrap());
+             // Smelters in the box, if more than the request needs.
+             let count = opt("--smelters").map_or(k, |v| v.parse().unwrap());
+             let all: Vec<_> = tiling::all(w, h, count);
+@@ -393,7 +425,7 @@
+                     let Some(&(i, a, b)) = pieces.get(next.fetch_add(1, Relaxed)) else { break };
+                     if first && found.load(Relaxed) > 0 { break }
+                     let start = std::time::Instant::now();
+-                    let n = solve(Model::new(all[i].clone(), rates, link_out, use_), (a, b), first.then_some(&found), Some(&format!("{dir}/cnf/{name}-{i}-{a}-{b}.cnf")));
++                    let n = solve(Model::new(all[i].clone(), rates, link_out, use_), (a, b), first.then_some(&found), cost, Some(&format!("{dir}/cnf/{name}-{i}-{a}-{b}.cnf")));
+                     let time = start.elapsed().as_secs_f64();
+                     let mut o = open.lock().unwrap();
+                     n.left.iter().for_each(|l| writeln!(log.lock().unwrap(), "left {i}: {l}").unwrap());
+--- src/model.rs
++++ src/model.rs
+@@ -5,7 +5,8 @@
+ use crate::tiling::{At, Tiling};
+ 
+ pub const D4: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+-/// Items as in sim2: sand, coal, silicon.
++/// Items: sand, lead (COAL) and metaglass (SI). `SIM` gives their numbers in sim2.
++pub const SIM: [u8; 3] = [sim2::SAND, sim2::COAL, sim2::SILICON];
+ pub const SAND: usize = 0;
+ pub const COAL: usize = 1;
+ pub const SI: usize = 2;
+@@ -230,7 +231,8 @@
+             types.push(v);
+         }
+         let allowed = [SAND, COAL].map(|i| [rates[i] <= 11.0, rates[i] <= 11.0, true]);
+-        let ok = |f: Face| [SAND, COAL].iter().all(|&i| f.push() != Some(i) || allowed[i][0]);
++        let wide = crate::trial::WIDE.load(std::sync::atomic::Ordering::Relaxed);
++        let ok = |f: Face| (wide || !matches!(f, Face::LinkBoth | Face::PushLink(_))) && [SAND, COAL].iter().all(|&i| f.push() != Some(i) || allowed[i][0]);
+         let uses: Vec<Vec<Face>> = faces.iter().map(|_| Face::ALL.into_iter().filter(|&f| ok(f)).collect()).collect();
+         // Crossings: out of each cell's sides, in from smelters and outside, along links.
+         let mut to = vec![To::Outside(usize::MAX); 8 * n];
+@@ -377,7 +379,7 @@
+ 
+     /// Whether full supply is more than all smelters take, so that fast flow is sure to back up.
+     fn excess(&self, item: usize) -> bool {
+-        self.rules.last && item != SI && (if self.allowed[item][0] { 10.9 } else { 29.9 }) > [3.0, 1.5][item] * self.k as f64
++        self.rules.last && item != SI && (if self.allowed[item][0] { 10.9 } else { 29.9 }) > [2.0, 2.0][item] * self.k as f64
+     }
+ 
+     /// Whether a bridge is enough to bring this item.
+@@ -688,7 +690,7 @@
+         }
+     }
+ 
+-    /// Average flows: in units of 1.5 items a second each smelter takes 1 coal and 2 sand and gives 1 silicon. Each may
++    /// Average flows: in units of 2 items a second each kiln takes 1 lead and 1 sand and gives 1 metaglass. Each may
+     /// fall short of that by a share, all together by less than one more than are spare.
+     fn program(&self, s: &Sets, good: &[Vec<Vec<u64>>]) -> Lp {
+         let mut lp = Lp { n: 0, rows: vec![] };
+@@ -696,7 +698,7 @@
+         let mut nodes: Vec<Vec<(usize, f64)>> = vec![vec![]; self.crossings * 3];
+         let free = |x: usize, item: usize| self.outer.contains(&x) || item == SI && matches!(self.to[x], To::Outside(_));
+         for c in 0..self.types.len() {
+-            let cap = bits(s.cells[c]).map(|t| Self::cap(self.types[c][t])).fold(0.0, f64::max) / 1.5;
++            let cap = bits(s.cells[c]).map(|t| Self::cap(self.types[c][t])).fold(0.0, f64::max) / 2.0;
+             let mut through = vec![];
+             let hub = bits(s.cells[c]).any(|t| self.types[c][t] == Router);
+             for item in 0..3 {
+@@ -750,7 +752,7 @@
+                         row.push((j, if item == SI { -sign * v.abs() } else { sign * v.abs() }));
+                     }
+                 }
+-                let full = [2.0, 1.0, 1.0][item];
++                let full = [1.0, 1.0, 1.0][item];
+                 row.push((short + m, full));
+                 lp.rows.push((row, full, false));
+             }
+--- src/range.rs
++++ src/range.rs
+@@ -60,7 +60,7 @@
+ pub fn range(line: &str, w: i32, h: i32, k: usize, orders: u64, ticks: u64) -> Vec<(f64, u64)> {
+     let (t, at, l) = parse(line, w, h);
+     let all = (1u32 << t.smelters.len()) - 1;
+-    (1..=30).map(|i| 1.5 * (k - 1) as f64 + 0.05 * i as f64).map(|q| {
++    (1..=40).map(|i| 2.0 * (k - 1) as f64 + 0.05 * i as f64).map(|q| {
+         let fine = (0..orders).filter(|&i| {
+             let o = match i { 0 => Neighbors::Placed, 1 => Neighbors::Reversed, i => Neighbors::Shuffled(i * 7919) };
+             let (s, most) = site_for(&t, &at, &l, q, o, all);
+--- src/trial.rs
++++ src/trial.rs
+@@ -41,7 +41,7 @@
+             Type::Belt(_, d) | Type::Plast(d) => p.rot = d,
+             Type::Link(_, e, _) => p.to = Some(t.cells[e]),
+             Type::LinkOut(_, d) => p.to = Some((t.cells[c].0 + D4[d].0, t.cells[c].1 + D4[d].1)),
+-            Type::Sorter(_, i) | Type::Unloader(i) => p.item = (i < 3).then_some(i as u8),
++            Type::Sorter(_, i) | Type::Unloader(i) => p.item = SIM.get(i).copied(),
+             _ => {}
+         }
+         own.push(p);
+@@ -95,7 +95,7 @@
+     backs.sort_by_key(|b| 2 - b.3);
+     for (entry, (x, y), rot, item, cap) in backs {
+         site.places.push(Place::new(Block::Conveyor, x, y, rot));
+-        site.feeds.push(Feed { entry, back: site.places.len() - 1, item: item as u8, rate: rates[item] });
++        site.feeds.push(Feed { entry, back: site.places.len() - 1, item: SIM[item], rate: rates[item] });
+         most.push(cap);
+     }
+     site.places.extend(voids);
+@@ -130,7 +130,7 @@
+     let need = need(goal);
+     let mut s = s.clone();
+     for (f, &m) in s.feeds.iter_mut().zip(most) {
+-        let x = if f.item == 1 { supply.0 } else { supply.1 };
++        let x = if f.item == sim2::COAL { supply.0 } else { supply.1 };
+         f.rate = (f.rate * x).min(m);
+     }
+     let o = Options { exact_clock: true, power_first: true, ..Options::default() };
+@@ -140,7 +140,7 @@
+     for t in 0..ticks {
+         if t == ticks / 2 { half = w.crafts() }
+         w.tick();
+-        if t % 16 == 15 && w.delivered(0) + w.delivered(1) > 0 { return (Verdict::Leak, 0.0) }
++        if t % 16 == 15 && w.delivered(sim2::COAL) + w.delivered(sim2::SAND) > 0 { return (Verdict::Leak, 0.0) }
+         // Every 50 seconds: too few smelters that made anything in the last 100.
+         if t % 3000 == 2999 {
+             let now = w.crafts();
+@@ -156,19 +156,27 @@
+ }
+ 
+ /// Smelters needed for so much silicon a second.
+-pub fn need(w: f64) -> usize { (w / 1.5 - 1e-9).ceil() as usize }
++pub fn need(w: f64) -> usize { (w / 2.0 - 1e-9).ceil() as usize }
+ 
+ /// The least request looked at that needs this many smelters: just above what one less makes.
+-pub fn least(k: usize) -> f64 { 1.5 * (k - 1) as f64 + 0.05 }
++pub fn least(k: usize) -> f64 { 2.0 * (k - 1) as f64 + 0.05 }
++
++/// Set: one face may bring both items, by links of different lengths. The law in model/Blocks.bend has no place for that.
++pub static WIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++/// Set: no node has to be within 6 tiles, as if every node were a large one.
++pub static FAR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Set: only requests of full speed count, and every placement order tried has to serve them.
++pub static FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ 
+ pub const ORDERS: [Neighbors; 4] = [Neighbors::Placed, Neighbors::Reversed, Neighbors::Shuffled(7), Neighbors::Shuffled(12345)];
+ 
+-/// Requests tried above (k - 1) x 1.5.
+-pub const ABOVE: [f64; 10] = [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.1, 1.3, 1.5];
++/// Requests tried above (k - 1) x 2.
++pub const ABOVE: [f64; 10] = [0.05, 0.2, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0];
+ 
+ /// The site for a request, with power only for the smelters in `on`.
+ pub fn site_for(t: &Tiling, faces: &[(usize, usize)], l: &Layout, w: f64, o: Neighbors, on: u32) -> (Site, Vec<f64>) {
+-    let (mut s, most) = site(t, faces, l, [2.0 * w, w], o);
++    let (mut s, most) = site(t, faces, l, [w, w], o);
+     let places = &s.places;
+     s.grid.retain(|&i| places[i].block != Block::Smelter || on >> t.smelters.iter().position(|&p| p == (places[i].x, places[i].y)).unwrap() & 1 == 1);
+     (s, most)
+@@ -176,7 +184,7 @@
+ 
+ /// Which of the requests `ABOVE` a layout serves at every supply tried, in this placement order.
+ pub fn serves(t: &Tiling, faces: &[(usize, usize)], l: &Layout, k: usize, o: Neighbors, on: u32, ticks: u64) -> Vec<f64> {
+-    ABOVE.iter().map(|a| 1.5 * (k - 1) as f64 + a).filter(|&w| {
++    ABOVE.iter().map(|a| 2.0 * (k - 1) as f64 + a).filter(|&w| {
+         let (s, most) = site_for(t, faces, l, w, o, on);
+         SUPPLIES.iter().all(|&x| run(&s, &most, x, ticks, w).0 == Verdict::Fine)
+     }).collect()
+@@ -187,10 +195,23 @@
+ pub fn judge(t: &Tiling, faces: &[(usize, usize)], l: &Layout, k: usize, tally: &mut [u64; 4]) -> Option<(Neighbors, Vec<f64>)> {
+     // The supply that failed last comes first for the next order.
+     let mut supplies = SUPPLIES;
++    if FULL.load(std::sync::atomic::Ordering::Relaxed) {
++        // Full speed of all needed kilns, in every placement order tried.
++        for ticks in [24000, 200_000] {
++            for o in ORDERS {
++                let (s, most) = site_for(t, faces, l, 2.0 * k as f64, o, (1 << t.smelters.len()) - 1);
++                for i in 0..supplies.len() {
++                    let v = run(&s, &most, supplies[i], ticks, 2.0 * k as f64).0;
++                    if v != Verdict::Fine { supplies.swap(0, i); tally[v as usize] += 1; return None }
++                }
++            }
++        }
++        return Some((ORDERS[0], vec![2.0 * k as f64]));
++    }
+     for (o, on) in ORDERS.into_iter().flat_map(|o| (0..1u32 << t.smelters.len()).rev().filter(|on| on.count_ones() as usize >= k).map(move |on| (o, on))) {
+         // Supplies from the greatest request on are in the range of all of them. What leaks, or makes less than
+         // the least request there, serves none.
+-        let (s, most) = site_for(t, faces, l, 1.5 * k as f64, o, on);
++        let (s, most) = site_for(t, faces, l, 2.0 * k as f64, o, on);
+         let mut bad = None;
+         for i in 0..supplies.len() {
+             let mut v = run(&s, &most, supplies[i], 24000, least(k)).0;
