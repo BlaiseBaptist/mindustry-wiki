@@ -7,9 +7,10 @@ explore/last/. No existing file changed, no file copied from another branch. No 
 Family(d) (model/LastSplit.bend): an inlet and a trail of blocks to an outlet, each handing its first item on, all within 39 ticks.
 Verdict seen (ALL PROOFS CHECK): LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (`days`: from a quiet start the
 print is at fault 1 + 60 ticks after the 39). LastStart (a fresh print of any tiles is such a quiet start) has passed only `--check-only`.
-NOT written yet: model/LastFamily.bend = `family_fails`: join LastStart to LastTick.Dawns, inlets are raw (Chain.ins_raw and the laws
-after it, for the filled design), then Last.fault_ends with full_kept. After that `last_holds`, which also needs `covered` from search
-and rest. Computed only: 208 of the 328 run-only candidates have such a trail. Sources that generate these files: explore/last/gen/trail/.
+LastFamily.bend: `family_fails(q, d, n, Family(d), Needs_four(q, n), L.works(q, d, n)) -> Empty`, no open argument, passed only
+`--check-only` with cut-down copies of Last and Chain so far; its real check is running. Next step: that verdict, a test with a shuffled
+candidate, then `last_holds`, which also needs `covered` from search and rest. Computed only: 208 of the 328 run-only candidates have
+such a trail. Sources that generate these files: explore/last/gen/trail/.
 
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
