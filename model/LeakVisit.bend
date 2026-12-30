@@ -148,7 +148,11 @@ def lifts(a: Maybe<&2, B.Cell>) -> Bool:
 def Fuller(a: Maybe<&2, Core>, b: Maybe<&2, Core>) -> Data:
   match a:
     case None{}:
-      Unit
+      match b:
+        case None{}:
+          Unit
+        case Some{x}:
+          Empty
     case Some{Core{+c, +s, +m, +p}}:
       match b:
         case None{}:
@@ -223,8 +227,10 @@ def fuller_refl(a: Maybe<&2, Core>) -> Fuller(a, a):
 
 def fuller_trans(a: Maybe<&2, Core>, b: Maybe<&2, Core>, c: Maybe<&2, Core>, +x: Fuller(a, b), +y: Fuller(b, c)) -> Fuller(a, c):
   match a b c:
-    case None{} b c:
-      Unit{}
+    case None{} None{} c:
+      y
+    case None{} Some{b} c:
+      Empty.absurd(Fuller(None{}, c), x)
     case Some{Core{+c1, +s1, +m1, +p1}} None{} c:
       Empty.absurd(Fuller(Some{Core{c1, s1, m1, p1}}, c), x)
     case Some{Core{+c1, +s1, +m1, +p1}} Some{Core{+c2, +s2, +m2, +p2}} None{}:
@@ -1819,7 +1825,11 @@ def far_ranks(+ss: +List<B.Stat>, +a: Maybe<&2, Nat>, +b: Maybe<&2, Nat>, +x: Na
 def Thinner(a: Maybe<&2, Core>, b: Maybe<&2, Core>) -> Data:
   match a:
     case None{}:
-      Unit
+      match b:
+        case None{}:
+          Unit
+        case Some{x}:
+          Empty
     case Some{Core{+c, +s, +m, +p}}:
       match b:
         case None{}:
@@ -1836,8 +1846,10 @@ def RelD(+x: Nat, +w: B.Work, +v: B.Work) -> Data:
 
 def fuller_thinner(a: Maybe<&2, Core>, b: Maybe<&2, Core>, x: Fuller(a, b)) -> Thinner(a, b):
   match a b:
-    case None{} b:
+    case None{} None{}:
       Unit{}
+    case None{} Some{b}:
+      x
     case Some{Core{c, s, m, p}} None{}:
       x
     case Some{Core{+c, +s, +m, +p}} Some{Core{+c2, +s2, +m2, +p2}}:
@@ -1879,7 +1891,7 @@ def thin_step(a: Maybe<&2, Core>, +c: Nat, +s: Nat, +m: Nat, +p: U32, +c2: Nat, 
     Thinner(a, Some{Core{c2, s2, m2, p}}):
   match a:
     case None{}:
-      Unit{}
+      f
     case Some{Core{+c0, +s0, +m0, +p0}}:
       ((xc, xs), (xm, xp)) = f
       ((A.le_trans(Nat.add(c0, s0), Nat.add(c, s), 1n+Nat.add(c2, s2), A.add_le_add(c0, c, s0, s, xc, xs), h), (%xm : T.Le(m2, _)
@@ -1909,12 +1921,12 @@ def sub_le(n: Nat) -> T.Le(Nat.sub(n, 1n), n):
     case 1n+(1n++m):
       A.le_succ(m)
 
-def drop_tray(a: Maybe<&2, Core>, +q: Maybe<&2, Core>, f: Fuller(a, None{})) -> Thinner(a, q):
+def drop_tray(a: Maybe<&2, Core>, f: Fuller(a, None{})) -> Thinner(a, None{}):
   match a:
     case None{}:
       Unit{}
     case Some{Core{+c, +s, +m, +p}}:
-      Empty.absurd(Thinner(Some{Core{c, s, m, p}}, q), f)
+      f
 
 def DropOk(+a: Maybe<&2, B.Cell>, +b: Maybe<&2, B.Cell>, got: Maybe<&2, B.Cell>) -> Data:
   match got:
@@ -1951,7 +1963,7 @@ def less_drop(b: Maybe<&2, B.Cell>, item: M.Item, +a: Maybe<&2, B.Cell>, +g: Gro
     case Some{B.Tray{+b0, +b1, +b2, +b3, +b4, +b5}}:
       (f, (l, q)) = g
       +n = {B.Tray{b0, Nat.sub(b1, 1n), Nat.is_lt(1n, b1), b3, b4, b5} : B.Cell}
-      ({==}, ({==}, ((drop_tray(core(a), None{}, f), (later_none(row(a), None{}, l), still_no(lifts(a), a, Some{B.Tray{b0, b1, b2, b3, b4, b5}}, Some{n}, {==}, {==}, q))), {==})))
+      ({==}, ({==}, ((drop_tray(core(a), f), (later_none(row(a), None{}, l), still_no(lifts(a), a, Some{B.Tray{b0, b1, b2, b3, b4, b5}}, Some{n}, {==}, {==}, q))), {==})))
     case Some{B.Still{}}:
       Unit{}
 
