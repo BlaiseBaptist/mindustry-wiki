@@ -5,6 +5,8 @@ import ./Game.bend as Game
 import ./Handover.bend as H
 import ./LastFrame.bend as W
 import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Rate.bend as Rate
 
 # LastFrame for a trail of blocks: what an update of one block leaves alone in another.
 #
@@ -85,7 +87,7 @@ def held_eye(y: Eye, +held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, +age: Na
 def smelt_eye(y: Eye, +progress: U32) -> Bool:
   match y:
     case Young{n}:
-      Nat.is_le(U32.to_nat(progress), n)
+      H.seated(1n+n, progress)
     case o:
       False{}
 
@@ -1576,3 +1578,58 @@ def visit_seen(cell: Maybe<&2, B.Cell>, +part: Maybe<&2, B.Part>, +parts: +List<
       unlisted_seen(w, i, now, y, j, part, parts, t, ne, h)
     case Some{+c}:
       settle_seen(B.update(part, c, parts, t, i, w), i, now, y, j, ne, update_seen(part, c, parts, t, i, w, now, y, j, np, h))
+
+# ---- Feeding ----
+
+def Filled_seen(f: B.Fill, +now: Mode, +y: Eye, +j: Nat) -> Data:
+  match f:
+    case B.Fill{level, count, +w}:
+      M.Yes(seen(now, y, j, w))
+
+def fed_seen(got: Maybe<&2, B.Work>, +level: Nat, +unit: Nat, +count: Nat, +w: B.Work, +now: Mode, +y: Eye, +j: Nat, +h: M.Yes(seen(now, y, j, w)), g: Maybe_seen(got, now, y, j)) -> Filled_seen(B.fed(got, level, unit, count, w), now, y, j):
+  match got:
+    case None{}:
+      h
+    case Some{+v}:
+      g
+
+def fill_seen(n: Nat, f: B.Fill, +parts: +List<B.Part>, +t: B.Tick, +entry: Maybe<&2, Nat>, +dir: Game.Rot, +back: Nat, +unit: Nat, +item: M.Item, +now: Mode, +y: Eye, +j: Nat, +np: M.Yes(clear(parts, y)), +h: Filled_seen(f, now, y, j)) ->
+    Filled_seen(B.fill.go(n, parts, t, entry, dir, back, unit, item, f), now, y, j):
+  match n:
+    case 0n:
+      h
+    case 1n++p:
+      match f:
+        case B.Fill{+level, +count, +w}:
+          +got = B.ripe_give(Nat.is_le(unit, level), parts, t, entry, dir, B.supply(back), item, w)
+          fill_seen(p, B.fed(got, level, unit, count, w), parts, t, entry, dir, back, unit, item, now, y, j, np,
+            fed_seen(got, level, unit, count, w, now, y, j, h, ripe_seen(Nat.is_le(unit, level), parts, t, entry, dir, B.supply(back), item, w, now, y, j, np, {==}, h)))
+
+def capped_seen(f: B.Fill, +unit: Nat, +now: Mode, +y: Eye, +j: Nat, h: Filled_seen(f, now, y, j)) -> Filled_seen(B.capped(unit, f), now, y, j):
+  match f:
+    case B.Fill{level, count, w}:
+      h
+
+def absorb_seen(f: B.Fill, acc: B.Pour, item: M.Item, +now: Mode, +y: Eye, +j: Nat, h: Filled_seen(f, now, y, j)) -> M.Yes(seen(now, y, j, B.work_of(B.absorb(f, acc, item)))):
+  match f acc item:
+    case B.Fill{level, count, w} B.Pour{levels, coal, sand, old} M.Coal{}:
+      h
+    case B.Fill{level, count, w} B.Pour{levels, coal, sand, old} M.Sand{}:
+      h
+    case B.Fill{level, count, w} B.Pour{levels, coal, sand, old} M.Silicon{}:
+      h
+
+def pour_seen(fs: +List<B.Feed>, +parts: +List<B.Part>, +t: B.Tick, +levels: +List<Nat>, +acc: B.Pour, +now: Mode, +y: Eye, +j: Nat, +np: M.Yes(clear(parts, y)), +h: M.Yes(seen(now, y, j, B.work_of(acc)))) ->
+    M.Yes(seen(now, y, j, B.work_of(B.pour(fs, parts, t, levels, acc)))):
+  match fs:
+    case Nil{}:
+      h
+    case Con{B.Feed{+entry, +dir, +back, +item, +rate}, +rest}:
+      +f = {B.Feed{entry, dir, back, item, rate} : B.Feed}
+      +w = B.work_of(acc)
+      +begin = {B.Fill{Nat.add(Rate.num(rate), P.head0(levels)), 0n, w} : B.Fill}
+      pour_seen(rest, parts, t, P.tail0(levels), B.absorb(B.fill(f, parts, t, P.head0(levels), w), acc, item), now, y, j, np,
+        absorb_seen(B.fill(f, parts, t, P.head0(levels), w), acc, item, now, y, j,
+          capped_seen(B.fill.go(6n, parts, t, entry, dir, back, Rate.den(rate), item, begin), Rate.den(rate), now, y, j,
+            fill_seen(6n, begin, parts, t, entry, dir, back, Rate.den(rate), item, now, y, j, np, h))))
+
