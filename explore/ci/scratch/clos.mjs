@@ -1,0 +1,2 @@
+import {Reader} from "/home/user/mindustry-wiki/tests/helpers/proofs.mjs"; import fs from "fs"; import path from "path";
+for (const f of process.argv.slice(2)) { const r=new Reader(),s=new Set(),t=[path.resolve(f)]; let kb=0; while(t.length){const f=t.pop(); if(s.has(f))continue; s.add(f); kb+=fs.statSync(f).size/1024; t.push(...r.file(f).paths.map(p=>path.resolve(path.dirname(f),p)));} console.log(f,s.size,Math.round(kb),[...s].map(x=>path.basename(x,'.bend')).filter(x=>/Runs|Certain$/.test(x)).join(' ')); }

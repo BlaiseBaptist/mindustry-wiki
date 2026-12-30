@@ -1,0 +1,18 @@
+kern.par.model_FloorSmall.bend 50.812100875 
+ALL PROOFS CHECK
+kern.own.model_FloorSmall.bend 122.526561011 
+ALL PROOFS CHECK
+kern.par.N.tests_model_edges.bend 160.898761363 
+ALL PROOFS CHECK
+kern.own.N.tests_model_edges.bend 342.945869920 
+ALL PROOFS CHECK
+kern.par.F.model_RuleNamed.bend 20.730226643 
+ALL PROOFS CHECK
+kern.own.F.model_RuleNamed.bend 48.954069093 
+ALL PROOFS CHECK
+verdict.explore_ci_faster_RowPick 51.018413164 
+ALL PROOFS CHECK
+verdict.explore_ci_faster_RuleCertain 102.674574176 
+ALL PROOFS CHECK
+verdict.explore_ci_faster_RuleNamed 105.053998412 
+ALL PROOFS CHECK
