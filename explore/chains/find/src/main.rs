@@ -46,7 +46,7 @@ impl Lay {
             Mill => it == 0,
             Belt(r) => d != (r + 2) % 4,
             Arm(r) => d == r || belt && d != (r + 2) % 4,
-            Router | Junction => if b == Router { true } else { self.accepts(cx, x + DX[d as usize], y + DY[d as usize], d, it, false, 0) },
+            Router | Junction => if b == Router { true } else { self.accepts(cx, x + DX[d as usize], y + DY[d as usize], d, it, false, deep) },
             _ => deep < 2 && self.gate_ways(b, d, it).iter().any(|&e| e < 4 && self.accepts(cx, x + DX[e as usize], y + DY[e as usize], e, it, false, deep + 1)),
         }
     }

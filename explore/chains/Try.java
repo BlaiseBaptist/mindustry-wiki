@@ -1,3 +1,4 @@
+import arc.struct.*;
 import arc.*;
 import arc.backend.headless.*;
 import arc.util.*;
@@ -50,6 +51,26 @@ public class Try implements ApplicationListener {
     static int i(String s) { return Integer.parseInt(s); }
     static Tile tile(int x, int y) { return Vars.world.tile(OX + x, OY + y); }
 
+    /** The print as a schematic (.b64) and its ports (.json) as dumper/Sim.java reads them. */
+    static void export(Design d) {
+        int w = 0, h = 0; String[] side = {"east", "north", "west", "south"};
+        for (Part p : d.parts) { w = Math.max(w, p.x + p.block.size); h = Math.max(h, p.y + p.block.size); }
+        try {
+            var tiles = new Seq<mindustry.game.Schematic.Stile>();
+            for (Part p : d.parts) { var b = tile(p.x, p.y).build; tiles.add(new mindustry.game.Schematic.Stile(p.block, p.x, p.y, b.config(), (byte)p.rot)); }
+            var tags = new StringMap(); tags.put("name", d.name);
+            var s = new mindustry.game.Schematic(tiles, tags, w, h);
+            var bytes = new java.io.ByteArrayOutputStream(); mindustry.game.Schematics.write(s, bytes);
+            var dir = Path.of(System.getProperty("export")); java.nio.file.Files.createDirectories(dir);
+            java.nio.file.Files.writeString(dir.resolve(d.name + ".b64"), Base64.getEncoder().encodeToString(bytes.toByteArray()) + "\n");
+            var in = new StringJoiner(","); var out = new StringJoiner(",");
+            for (In i : d.ins) in.add("\"" + i.item.name + "\":[{\"at\":[" + i.x + "," + i.y + "],\"rate\":" + i.rate + ",\"from\":\"" + side[(i.dir + 2) % 4] + "\",\"block\":\"" + tile(i.x, i.y).block().name + "\"}]");
+            for (Out o : d.outs) out.add("\"" + o.item.name + "\":{\"at\":[" + o.x + "," + o.y + "],\"mark\":[" + o.x + "," + o.y + "],\"side\":\"" + side[o.dir] + "\",\"kind\":\"item\",\"rate\":" + o.rate + "}");
+            int[] g = d.grid.get(0);
+            java.nio.file.Files.writeString(dir.resolve(d.name + ".json"), "{\"width\":" + w + ",\"height\":" + h + ",\"ports\":{\"items\":{" + in + "},\"liquids\":{},\"products\":{" + out + "},\"node\":[" + g[0] + "," + g[1] + "],\"byproducts\":[],\"seeds\":[]}}\n");
+        } catch (java.io.IOException e) { throw new RuntimeException(e); }
+    }
+
     /** {behind first half, behind second half, made in the second half per second / rate} */
     static double[] run(Design d, int secs, long seed) {
         Team team = Team.sharded;
@@ -65,6 +86,7 @@ public class Try implements ApplicationListener {
             if (it != null) { b.configureAny(it); continue; }
             for (String l : p.cfg.split(",")) { String[] v = l.split(":"); int to = tile(p.x + i(v[0]), p.y + i(v[1])).build.pos(); if (b.power == null || !b.power.links.contains(to)) b.configureAny(to); }
         }
+        if (System.getProperty("export") != null && seed == 0) export(d);
         made = new double[d.outs.size()]; wrong = null;
         for (int k = 0; k < d.outs.size(); k++) {
             Out o = d.outs.get(k); int at = k;

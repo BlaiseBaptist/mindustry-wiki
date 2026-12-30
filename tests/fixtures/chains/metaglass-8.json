@@ -1,0 +1,1 @@
+{"width":4,"height":2,"ports":{"items":{"scrap":[{"at":[0,0],"rate":1.5,"from":"south","block":"inverted-sorter"}],"lead":[{"at":[3,0],"rate":1.5,"from":"south","block":"armored-conveyor"}]},"liquids":{},"products":{"metaglass":{"at":[0,0],"mark":[0,0],"side":"west","kind":"item","rate":1.5}},"node":[3,1],"byproducts":[],"seeds":[]}}

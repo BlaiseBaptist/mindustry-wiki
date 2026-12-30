@@ -1,4 +1,4 @@
-design silicon-1-3x3-7-39-c181
+design silicon-9
 inverted-sorter 0 0 0 silicon
 pulverizer 2 0 0 -
 silicon-smelter 0 1 0 -
@@ -9,7 +9,7 @@ in scrap 2 1 2 3
 in coal 0 0 1 1.5
 out silicon 0 0 2 1.5
 grid 1 0
-design metaglass-1-4x2-1-11-c190
+design metaglass-8
 inverted-sorter 0 0 0 lead
 kiln 1 0 0 -
 armored-conveyor 3 0 2 -
@@ -19,7 +19,7 @@ in scrap 0 0 1 1.5
 in lead 3 0 1 1.5
 out metaglass 0 0 2 1.5
 grid 3 1
-design metaglass-1-4x2-7-1025-c187
+design metaglass-8-cheap
 kiln 1 0 0 -
 pulverizer 3 0 0 -
 conveyor 0 1 2 -
@@ -29,7 +29,7 @@ in scrap 3 1 3 1.5
 in lead 3 1 2 1.5
 out metaglass 0 1 2 1.5
 grid 0 0
-design metaglass-1-3x3-7-39-c246
+design metaglass-9
 inverted-sorter 0 0 0 metaglass
 pulverizer 2 0 0 -
 kiln 0 1 0 -
@@ -40,7 +40,7 @@ in scrap 2 1 2 2
 in lead 0 0 1 2
 out metaglass 0 0 2 2
 grid 1 0
-design pyratite-1-4x2-1-19-c146
+design pyratite-8
 sorter 0 0 0 pyratite
 pyratite-mixer 1 0 0 -
 sorter 3 0 0 lead
@@ -51,7 +51,7 @@ in coal 0 0 1 0.75
 in lead 3 0 2 1.5
 out pyratite 3 0 3 0.75
 grid 3 1
-design pyratite-1-4x2-7-111-c145
+design pyratite-8-cheap
 pulverizer 0 0 0 -
 pyratite-mixer 1 0 0 -
 junction 0 1 0 -
@@ -62,7 +62,7 @@ in coal 0 1 0 0.75
 in lead 3 1 2 1.5
 out pyratite 3 1 1 0.75
 grid 3 0
-design metaglass-2-5x3-1-9-c372
+design metaglass-15
 kiln 0 0 0 -
 sorter 2 0 0 lead
 overflow-gate 3 0 0 -
@@ -75,7 +75,7 @@ in scrap 1 2 3 3
 in lead 3 0 1 3
 out metaglass 2 0 3 3
 grid 2 1
-design metaglass-2-4x4-1-28-c432
+design metaglass-16
 pulverizer 1 0 0 -
 overflow-gate 2 0 0 -
 pulverizer 3 0 0 -
@@ -89,4 +89,19 @@ power-node 0 0 0 1:0,3:0,0:1,2:1,2:2
 in scrap 2 0 1 4
 in lead 0 3 0 4
 out metaglass 0 3 1 4
+grid 0 0
+design pyratite-18
+conveyor 2 0 3 -
+pyratite-mixer 3 0 0 -
+pulverizer 5 0 0 -
+pyratite-mixer 1 1 0 -
+overflow-gate 5 1 0 -
+underflow-gate 3 2 0 -
+overflow-gate 4 2 0 -
+pulverizer 5 2 0 -
+power-node 0 0 0 3:0,5:0,1:1,5:2
+in scrap 5 1 2 3
+in coal 4 2 3 1.5
+in lead 3 2 3 3
+out pyratite 2 0 3 1.5
 grid 0 0
