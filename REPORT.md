@@ -32,8 +32,10 @@ Random orders are samples, not all orders. That designs without a path are alway
 
 ## Missing, and where to pick it up
 1. `Evidence` for paths out: session last builds that law for any tile order (LastLead, LastQuiet). It would be one more kind of `Proof`.
-2. The 1,888 without a path out: prove that a stuck state (a block holds an item that all its takers are full of, and what they lack comes only
-   through it) is kept by one step in any order. Then that every order gets there; that half is open even on paper.
+2. A jam law. `stuck` in explore/cheap/src/main.rs is an exact test on one state: routers and belts whose first item no taker will ever
+   take are frozen, and each smelter lacks an item that can't reach it past the frozen blocks. 1,656 of the 1,768 stopped prints meet it at
+   the end of the file-order run (the rest have junctions, plastanium or two carriers). To prove: one step in any order keeps it, and then
+   at most a fixed number of silicon comes. It is like Handover.certifies, with frozen blocks. That every order gets there is open.
 3. From a design to a finite list: the checked case tree of claude/bend2-columns (LastBoard, LastCheck), for 6x2 and 4x3.
 A run per design and tile order is too much for the kernel.
 
@@ -44,4 +46,4 @@ tests/model/cheap.bend: ALL PROOFS CHECK too (`spill_fails`, `parted_fails`: two
 explore/cheap/stops.bend: only `--check-only` passed; the full verdict ran out of fuel.
 
 ## Work in progress
-Testing an exact definition of "stuck" (`cheap 8 fast jam`), before proving that one step keeps it. Next step: 2.
+`stuck` is tested (`cheap 8 fast jam`), nothing of it is proved. Next step: write it in Bend and prove that one step keeps it (2).

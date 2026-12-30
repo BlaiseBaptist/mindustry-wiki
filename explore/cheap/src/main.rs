@@ -218,6 +218,29 @@ fn evidence(d: &Design, seed: u64, top: (u32, u32)) -> &'static str {
     let tries = std::env::var("TRIES").ok().and_then(|x| x.parse().ok()).unwrap_or(2000); for k in 0..tries { if prefix_run(d, seed + k, top) { return "prefix"; } }
     "NONE"
 }
+/// Stuck, whatever comes and in whatever order: routers and belts whose first item no taker will ever take are frozen,
+/// and every smelter lacks an item that can't reach it past the frozen blocks. Largest set of frozen blocks.
+fn stuck(w: &World) -> bool {
+    let n = w.parts.len(); let first = |k: usize| match &w.cells[k] { Cell::Belt { n, it, .. } if *n > 0 => Some(it[0]), Cell::Held { item, .. } if *item < 3 => Some(*item), _ => None };
+    let mut ice: Vec<bool> = (0..n).map(|k| matches!(w.parts[k].b, Router | Conveyor | Titanium | Armored) && first(k).is_some()).collect();
+    loop {
+        // may[k]: the items that may ever stand at a block that isn't frozen, or come to a smelter.
+        let mut may = vec![[false; 3]; n]; let mut todo: Vec<(usize, u8)> = vec![];
+        for k in 0..n { if ice[k] { continue; } match &w.cells[k] { Cell::Belt { n, it, .. } => for j in 0..*n as usize { todo.push((k, it[j])); }, Cell::Held { item, .. } if *item < 3 => todo.push((k, *item)), Cell::Smelt { .. } => todo.push((k, SIL)), Cell::Lanes { .. } => for i in 0..3 { todo.push((k, i)); }, _ => {} } }
+        let refuses = |t: usize, i: u8| match &w.cells[t] { Cell::Smelt { coal, sand, .. } => i == SIL || (i == COAL && *coal >= 10) || (i == SAND && *sand >= 10), Cell::Held { .. } => ice[t], _ => false };
+        for f in &w.feeds { let e = f.entry as usize; let g = is_gate(w.parts[e].b); let mut q = vec![(e, if g || w.parts[e].b == Junction { f.dir } else { 0 }, g as u8)];
+            while let Some(a) = q.pop() { if is_gate(w.parts[a.0].b) { q.extend(steps(w, f.item, a)); } else if !refuses(a.0, f.item) && !ice[a.0] { todo.push((a.0, f.item)); } } }
+        let land = |k: usize, i: u8| { let mut v = vec![]; let dirs: Vec<u8> = if w.parts[k].b == Junction { (0..4).collect() } else { vec![0] };
+            for d in dirs { let mut q = steps(w, i, (k, d, 0)); while let Some(a) = q.pop() { if is_gate(w.parts[a.0].b) { q.extend(steps(w, i, a)); } else { v.push(a.0); } } } v };
+        while let Some((k, i)) = todo.pop() { if may[k][i as usize] { continue; } may[k][i as usize] = true;
+            if w.parts[k].b == Smelter && i != SIL { continue; }
+            for t in land(k, i) { if !refuses(t, i) && !ice[t] { todo.push((t, i)); } } }
+        // A frozen block whose first item someone takes after all is not frozen.
+        let bad: Vec<usize> = (0..n).filter(|&k| ice[k] && land(k, first(k).unwrap()).iter().any(|&t| !refuses(t, first(k).unwrap()) && !(ice[t] && matches!(w.cells[t], Cell::Held { .. })))).collect();
+        if bad.is_empty() { return (0..n).all(|k| match &w.cells[k] { Cell::Smelt { coal, sand, .. } => (*coal < 1 && !may[k][COAL as usize]) || (*sand < 2 && !may[k][SAND as usize]), _ => true }); }
+        for k in bad { ice[k] = false; }
+    }
+}
 /// After a stop at full supply: what the smelters hold, and does it stay so under any arrivals and a new order of updates in every tick?
 fn jam(d: &Design, seed: u64) -> String {
     let mut w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap(); let mut quiet = 0; let mut s = 0;
@@ -228,7 +251,7 @@ fn jam(d: &Design, seed: u64) -> String {
     'a: for _ in 0..40 { let mut u = w.clone(); let p = 1 + rnd(&mut r) % 9; let q = 1 + rnd(&mut r) % 9;
         for _ in 0..600 { for i in (1..u.order.len()).rev() { let j = rnd(&mut r) as usize % (i + 1); u.order.swap(i, j); }
             u.tick(&[rnd(&mut r) % p == 0, rnd(&mut r) % q == 0]); if u.sold > w.sold + 20 || u.fault { stay = false; break 'a; } } }
-    format!("coal/sand {} {}", v.join(" "), if stay { "for good" } else { "NOT for good" })
+    format!("coal/sand {} {} {}", v.join(" "), if stuck(&w) { "stuck" } else { "not shown stuck" }, if stay { "for good" } else { "NOT for good" })
 }
 fn main() {
     let a: Vec<String> = std::env::args().collect();
