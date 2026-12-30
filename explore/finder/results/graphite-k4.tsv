@@ -1,0 +1,21 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+graphite	4	9x2	18	4	any	2.0000	3	0	0	0	0	0	0	0	-	none	0.0
+graphite	4	6x3	18	4	any	2.0000	0	0	0	0	0	0	0	0	-	none	0.0
+graphite	4	10x2	20	4	any	2.0000	12	1	45	3	0	0	0	0	-	none	0.0
+graphite	4	5x4	20	4	any	2.0000	4	1	125	20	9	0	0	0	-	some pass the flood	0.0
+graphite	4	5x4	20	4	to 4.00	2.6667	4	1	1495	238	137	22	0	0	431	complete	1.1
+#   cheapest 431: machines [(0, 0), (3, 0), (0, 2), (3, 2)] dists [] in (2, 0)S out (2, 3)N | (2, 0)=Router (2, 1)=Router (2, 2)=Sorter(0, false) (2, 3)=Belt(0, 1)
+graphite	4	5x4	20	4	at 4.00	2.6667	1	1	662	22	49	1	0	0	431	complete	0.2
+#   cheapest 431: the print of an earlier row for all loads up to its own
+graphite	4	5x4	20	4	to 3.75	2.5000	1	1	661	22	50	0	0	0	431	complete	0.1
+#   cheapest 431: the print of an earlier row for all loads up to its own
+graphite	4	5x4	20	4	at 3.75	2.5000	1	1	661	22	49	1	0	0	431	complete	0.0
+#   cheapest 431: the print of an earlier row for all loads up to its own
+graphite	4	5x4	20	4	to 3.50	2.3333	1	1	661	22	50	0	0	0	431	complete	0.1
+#   cheapest 431: the print of an earlier row for all loads up to its own
+graphite	4	5x4	20	4	at 3.50	2.3333	1	1	662	22	49	1	0	0	431	complete	0.1
+#   cheapest 431: the print of an earlier row for all loads up to its own
+graphite	4	5x4	20	4	to 3.25	2.1667	1	1	661	22	50	0	0	0	431	complete	0.0
+#   cheapest 431: the print of an earlier row for all loads up to its own
+graphite	4	5x4	20	4	at 3.25	2.1667	1	1	661	22	49	1	0	0	431	complete	0.0
+#   cheapest 431: the print of an earlier row for all loads up to its own

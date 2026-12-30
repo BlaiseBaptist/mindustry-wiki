@@ -26,3 +26,14 @@ phase	2	4x3	12	2	at 2.00	1.0000	2	30	31873	1218	1715	0	0	0	666	complete	0.5
 #   keeps loads 1.60-2.00
 phase	2	4x3	12	2	to 1.75	0.8750	1	30	32606	1221	1769	0	0	0	668	complete	0.1
 #   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 1.75	0.8750	2	30	31873	1218	1715	0	0	0	666	complete	1.1
+#   cheapest 666: machines [(0, 0), (2, 1)] dists [] in (3, 0)E,(2, 0)S out (1, 2)N | (2, 0)=Gate(true) (3, 0)=Belt(0, 2) (0, 2)=Node (1, 2)=Belt(0, 1)
+#   keeps loads 1.60-2.00
+phase	2	4x3	12	2	to 1.50	0.7500	1	30	32606	1221	1769	0	0	0	668	complete	0.2
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 1.50	0.7500	1	30	32608	1221	1769	0	0	0	668	complete	0.3
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	to 1.25	0.6250	1	30	32606	1221	1769	0	0	0	668	complete	0.1
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 1.25	0.6250	1	30	32606	1221	1769	0	0	0	668	complete	0.1
+#   cheapest 668: the print of an earlier row for all loads up to its own

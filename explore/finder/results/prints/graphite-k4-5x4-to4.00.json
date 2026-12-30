@@ -1,0 +1,17 @@
+{
+  "name": "graphite-k4-5x4-to4.00",
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":3,"y":0,"rot":0},
+    {"block":"graphite-press","x":0,"y":2,"rot":0},
+    {"block":"graphite-press","x":3,"y":2,"rot":0},
+    {"block":"router","x":2,"y":0,"rot":0},
+    {"block":"router","x":2,"y":1,"rot":0},
+    {"block":"sorter","x":2,"y":2,"rot":0,"item":"graphite"},
+    {"block":"conveyor","x":2,"y":3,"rot":1}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":0,"from":"south","rate":5.333333}],
+  "outlets": [{"x":2,"y":3,"side":"north"}],
+  "nodes": [],
+  "want": 2.6666666666666665
+}
