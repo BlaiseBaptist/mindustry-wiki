@@ -106,9 +106,11 @@ fn show(d: &Design) -> String {
     for o in &d.outs { s += &format!("out {},{}{} ", o.x, o.y, r[o.dir as usize]); }
     s
 }
+mod edge;
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    if a[1] == "probe" { for g in [Overflow, Underflow] { for c in [true, false] { probe(g, c); } } return; }
+    if a[1] == "edge" { edge::main(&a[2..]); return; }
+    if a[1] == "probe" { for g in [Overflow, Underflow] { for float in [false, true] { probe(g, true, float); } } return; }
     let k: usize = a[1].parse().unwrap();
     let rest: u32 = a[2].parse().unwrap();
     let lo: u32 = a[3].parse().unwrap(); // coal per 1200 ticks: 60 is 3 a second
@@ -235,11 +237,12 @@ fn sig(d: &Design) -> String {
 /// A strong adversary: stretches of random length, each inlet in each stretch flooded, idle, even or random.
 /// Gives the fewest crafts seen in any `win` ticks in a row, and the seed's first tick of that window.
 fn hard(d: &Design, seed: u64, coal: u32, sand: u32, per: u32, ticks: u32, win: usize, float: bool) -> (u32, u32, bool) {
-    let mut w = World::new(&d.tiles, &d.ins, &d.outs, float).unwrap();
-    let mut debt = [0u8; 2].map(|_| Debt { num: coal, den: per, owed: 0 });
-    for f in 0..2 { if w.feeds[f].item == SAND { debt[f].num = sand; } }
     let mut r = seed.wrapping_mul(0x9E3779B97F4A7C15) | 1;
     let mut rnd = |n: u64| { r ^= r << 13; r ^= r >> 7; r ^= r << 17; (r >> 20) % n };
+    let mut w = World::new(&d.tiles, &d.ins, &d.outs, float).unwrap();
+    if seed > 8 { w.shuffle(&mut rnd); }
+    let mut debt = [0u8; 2].map(|_| Debt { num: coal, den: per, owed: 0 });
+    for f in 0..2 { if w.feeds[f].item == SAND { debt[f].num = sand; } }
     let mut end = 0u32; let mut mode = [(0u64, 0u64, 0u64); 2]; let mut wait = [0u64; 2];
     let mut made = Vec::with_capacity(ticks as usize + 1); made.push(0u32);
     let long = [60, 200, 600, 2000][rnd(4) as usize];
@@ -260,18 +263,18 @@ fn hard(d: &Design, seed: u64, coal: u32, sand: u32, per: u32, ticks: u32, win: 
     (worst.0, worst.1, false)
 }
 /// The four turns of the cost-126 print with a gate, and its edges in exact fractions: silicon a second = a / b.
-fn probe(gate: B, coal_at_gate: bool) {
+fn probe(gate: B, coal_at_gate: bool, float: bool) {
     let t = |b, x, y, rot| Tile { b, x, y, rot, set: 3 };
     let tiles = vec![t(Smelter, 0, 0, 0), t(Smelter, 2, 1, 0), t(Node, 3, 0, 0), t(Conveyor, 2, 0, 3), t(Conveyor, 0, 2, 0), t(gate, 1, 2, 0)];
     let (a, b) = (In { x: 1, y: 2, from: 1, item: if coal_at_gate { COAL } else { SAND } }, In { x: 0, y: 2, from: 2, item: if coal_at_gate { SAND } else { COAL } });
     let ins = if coal_at_gate { [a, b] } else { [b, a] };
     let d = Design { tiles, ins, outs: vec![Out { x: 2, y: 0, dir: 3 }] };
-    println!("{gate:?} coal at gate {coal_at_gate}: {}; {}", death(&d), show(&d));
-    for (a, b) in [(301u32, 200u32), (31, 20), (157, 100), (30, 19), (8, 5), (2, 1), (9, 4), (249, 100), (5, 2), (251, 100), (3, 1)] {
+    println!("{gate:?} coal at gate {coal_at_gate} float {float}: {}; {}", death(&d), show(&d));
+    for (a, b) in [(301u32, 200u32), (31, 20), (157, 100), (30, 19), (8, 5), (9, 5), (2, 1)] {
         // a / b a second is a coal and 2 a sand in 60 b ticks. Windows of 6000 ticks: 100 a / b crafts asked.
         let worst = std::sync::Mutex::new((u32::MAX, 0u64, 0u32)); let bad = std::sync::atomic::AtomicUsize::new(0);
         std::thread::scope(|s| { for k in 0..4u64 { let (d, worst, bad) = (&d, &worst, &bad); s.spawn(move || for i in 0..60u64 { let sd = i * 4 + k + 1;
-            let (c, at, _) = hard(d, sd, a, 2 * a, 60 * b, 30000, 6000, false); if (c + 15) * b < 100 * a { bad.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
+            let (c, at, _) = hard(d, sd, a, 2 * a, 60 * b, 30000, 6000, float); if (c + 15) * b < 100 * a { bad.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
             let mut w = worst.lock().unwrap(); if c < w.0 { *w = (c, sd, at); } }); } });
         let w = worst.lock().unwrap();
         println!("  {a}/{b} = {:.4}/s: fewest crafts in 6000 ticks {} of {:.1} (seed {}, tick {}), {} of 240 seeds short", a as f64 / b as f64, w.0, 100.0 * a as f64 / b as f64, w.1, w.2, bad.load(std::sync::atomic::Ordering::Relaxed));

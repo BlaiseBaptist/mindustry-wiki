@@ -287,6 +287,10 @@ impl World {
             _ => {}
         }
     }
+    /// Another luck: the neighbors of every building in the order that `pick` draws.
+    pub fn shuffle(&mut self, pick: &mut dyn FnMut(u64) -> u64) {
+        for p in &mut self.parts { for i in (1..p.near.len()).rev() { let j = pick(i as u64 + 1) as usize; p.near.swap(i, j); } }
+    }
     /// One tick; bring: does an item come at each feed.
     pub fn tick(&mut self, bring: &[bool]) {
         self.clock = if self.clock >= 19 { 0 } else { self.clock + 1 };

@@ -1,0 +1,20 @@
+overflow Nominal at 1.57/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4096 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+overflow Nominal at 1.579/s: no failure found: 100 beams, 215187924 ticks, all of 12 orders; lost at most 415, after tick 6000 39; one after the other [[415, 0, 0], [415, 0, 0], [415, 0, 0]]
+overflow Nominal at 1.7/s: no failure found: 100 beams, 113669422 ticks, all of 12 orders; lost at most 419, after tick 6000 34; one after the other [[418, 0, 0], [418, 0, 0], [418, 0, 0]]
+overflow Nominal at 1.8/s: no failure found: 100 beams, 96560122 ticks, all of 12 orders; lost at most 421, after tick 6000 30; one after the other [[419, 0, 0], [419, 0, 0], [419, 0, 0]]
+overflow Nominal at 2/s: no failure found: 100 beams, 92867241 ticks, all of 12 orders; lost at most 426, after tick 6000 24; one after the other [[424, 0], [424, 0], [424, 0]]
+overflow Float at 1.57/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 2048 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+overflow Float at 1.579/s: no failure found: 100 beams, 256819776 ticks, all of 12 orders; lost at most 413, after tick 6000 35; one after the other [[412, 0, 0], [412, 0, 0], [412, 0, 0]]
+overflow Float at 1.7/s: no failure found: 100 beams, 207084994 ticks, all of 12 orders; lost at most 417, after tick 6000 34; one after the other [[417, 0], [417, 0], [417, 0]]
+overflow Float at 1.8/s: no failure found: 100 beams, 208819448 ticks, all of 12 orders; lost at most 420, after tick 6000 35; one after the other [[418, 0], [418, 0], [418, 0]]
+overflow Float at 2/s: no failure found: 100 beams, 207029142 ticks, all of 12 orders; lost at most 425, after tick 6000 25; one after the other [[423, 0], [423, 0], [423, 0]]
+underflow Nominal at 1.57/s: FAILS: 29 ticks [Late, Late], then for ever 1 ticks [Late, Flood], which from tick 4125 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+underflow Nominal at 1.579/s: no failure found: 100 beams, 196882452 ticks, all of 12 orders; lost at most 415, after tick 6000 37; one after the other [[415, 0, 0], [415, 0, 0], [415, 0, 0]]
+underflow Nominal at 1.7/s: no failure found: 100 beams, 114175918 ticks, all of 12 orders; lost at most 419, after tick 6000 35; one after the other [[418, 0], [418, 0], [418, 0]]
+underflow Nominal at 1.8/s: no failure found: 100 beams, 96954410 ticks, all of 12 orders; lost at most 421, after tick 6000 30; one after the other [[417, 2, 0], [417, 2, 0], [417, 2, 0]]
+underflow Nominal at 2/s: no failure found: 100 beams, 93252152 ticks, all of 12 orders; lost at most 426, after tick 6000 25; one after the other [[424, 0], [424, 0], [424, 0]]
+underflow Float at 1.57/s: FAILS: 7 ticks [Late, Flood], then for ever 1 ticks [Late, Late], which from tick 4103 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+underflow Float at 1.579/s: no failure found: 100 beams, 234145174 ticks, all of 12 orders; lost at most 413, after tick 6000 37; one after the other [[413, 0, 0, 0], [413, 0, 0, 0], [413, 0, 0, 0]]
+underflow Float at 1.7/s: no failure found: 100 beams, 207057132 ticks, all of 12 orders; lost at most 417, after tick 6000 34; one after the other [[417, 0], [417, 0], [417, 0]]
+underflow Float at 1.8/s: no failure found: 100 beams, 207447891 ticks, all of 12 orders; lost at most 419, after tick 6000 30; one after the other [[416, 2, 0], [416, 2, 0], [416, 2, 0]]
+underflow Float at 2/s: no failure found: 100 beams, 206986556 ticks, all of 12 orders; lost at most 424, after tick 6000 24; one after the other [[423, 0], [423, 0], [423, 0]]
