@@ -1,10 +1,9 @@
-NOT FINISHED: three of the five long runs of the 10x5 are still going; the rest is done.
+NOT FINISHED: two of the five long runs of the 10x5 are still going; the rest is done.
 
 Branch claude/bend2-check, from bbeffe1. "Exact" below is a complete computer check, "searched" is a search that found no
 failure. Both are computed, not proved. sim2 is explore/sim2, brought in from claude/bend-blocks 7906655.
 
 ## Proved
-
 One file, `bend FILE --verdict` printed ALL PROOFS CHECK (Bend 2.0.41, Lean 4.34.0, both sums checked), no open arguments:
 - tests/model/tenprint.bend: for the ten-smelter print `row()` of area 60 and cost 1092, `tiles_fit : Table.Tiles(10n, row())`,
   `lit : Table.Lit(10n, row())` (all ten have power at any supply), `sound : Table.Sound(row())` (Law.legal comes down to the
@@ -32,9 +31,9 @@ One file, `bend FILE --verdict` printed ALL PROOFS CHECK (Bend 2.0.41, Lean 4.34
 
 ## 2. The 10x5 at more supply (computed; `sim2 drift`, Float timing, all 9,172,942,848 orders)
 
-- By belt, 1.2 and 1.05 times the supply: 100 million ticks an order, no pause after tick 840 and 1080.
-- Still running: by belt 1.02, direct 1.05 and 1.02 (explore/check/drift.sh). Next step if the machine is lost:
-  `sh explore/check/drift.sh OUT 100000000 belt-1.02 direct-1.05 direct-1.02` (1 to 2 hours each on 4 cores), then finish this report.
+- By belt, 1.2, 1.05 and 1.02 times the supply: 100 million ticks an order, no pause after tick 840, 1080 and 2040.
+- Still running: direct 1.05 and 1.02 (explore/check/drift.sh). Next step if the machine is lost:
+  `sh explore/check/drift.sh OUT 100000000 direct-1.05 direct-1.02` (1 to 2 hours each on 4 cores), then finish this report.
 
 ## 3. tests/model-blockfile.mjs
 
