@@ -273,7 +273,9 @@ struct Source {
     item: u8,
     want: f32,
     acc: f32,
+    /// `FeedCount::Exact` counts `micro` a tick, and `whole` are an item.
     micro: u64,
+    whole: u64,
     exact: u64,
     fed: u64,
     /// Of `FeedCount::Pattern`: the rate `num / den` a tick, the items waiting, how far the arrivals are behind
@@ -286,8 +288,17 @@ struct Source {
     /// Items brought so far, those a full backlog turned away included.
     brought: u64,
 }
-/// Exact feeds count in units of 1/60,000,000 item.
+/// Exact feeds count in units of 1/60,000,000 item, but for rates such as 4/3.
 const WHOLE: u64 = 60_000_000;
+
+/// Items a tick at `rate` a second, as a fraction in lowest terms. A rate that is a fraction with a small denominator to 6
+/// digits is meant to be that: 1.333333 is 4/3.
+fn a_tick(rate: f64) -> (u64, u64) {
+    let near = (1..=36u64).find(|&q| ((rate * q as f64).round() / q as f64 - rate).abs() < 1e-6);
+    let (num, den) = near.map_or(((rate * 1e6).round() as u64, WHOLE), |q| ((rate * q as f64).round() as u64, 60 * q));
+    let part = gcd(num, den);
+    (num / part, den / part)
+}
 
 #[derive(Clone, Debug)]
 pub struct World {
@@ -447,7 +458,7 @@ pub const SETTLED: i64 = 6000;
 /// `Integer.MAX_VALUE`, where the unloader's counters wrap.
 pub const MAX: u32 = i32::MAX as u32;
 
-fn gcd(a: u64, b: u64) -> u64 {
+pub(crate) fn gcd(a: u64, b: u64) -> u64 {
     if b == 0 { a } else { gcd(b, a % b) }
 }
 
@@ -691,19 +702,20 @@ impl World {
         w.info = Arc::new(info);
         for f in &site.feeds {
             let rate = options.rate(f.item, f.rate);
-            let micro = (rate * 1e6).round() as u64;
-            let part = gcd(micro, WHOLE);
+            let (num, den) = a_tick(rate);
+            let whole = if WHOLE % den == 0 { WHOLE } else { den };
             w.sources.push(Source {
                 entry: f.entry,
                 back: f.back,
                 item: f.item,
                 want: rate as f32 * 1.0 / 60.0,
                 acc: 0.0,
-                micro,
+                micro: num * (whole / den),
+                whole,
                 exact: 0,
                 fed: 0,
-                num: (micro / part) as u32,
-                den: (WHOLE / part) as u32,
+                num: num as u32,
+                den: den as u32,
                 stock: 0,
                 debt: 0,
                 bring: false,
@@ -1070,11 +1082,11 @@ impl World {
                 }
                 FeedCount::Exact => {
                     self.sources[k].exact += self.sources[k].micro;
-                    while self.sources[k].exact >= WHOLE && self.give(entry, back, item) {
-                        self.sources[k].exact -= WHOLE;
+                    while self.sources[k].exact >= self.sources[k].whole && self.give(entry, back, item) {
+                        self.sources[k].exact -= self.sources[k].whole;
                         self.sources[k].fed += 1;
                     }
-                    self.sources[k].exact = self.sources[k].exact.min(5 * WHOLE);
+                    self.sources[k].exact = self.sources[k].exact.min(5 * self.sources[k].whole);
                 }
                 FeedCount::Pattern => {
                     let s = &mut self.sources[k];
@@ -1232,18 +1244,33 @@ impl World {
         }
     }
 
-    /// A smelter as `split::vent` has it: it makes silicon when told to, and offers it as the game does.
+    /// A crafter as `split::vent` has it: it makes things when told to, and offers them as the game does.
     fn vent(&mut self, me: usize, s: usize) {
         let (made, begin) = self.vents.as_ref().unwrap()[s];
-        let mut one = [0; ITEMS];
-        one[SILICON as usize] = 1;
-        if made && self.ovens[s].items[SILICON as usize] < 10 && self.dump(me, begin[0], &one, SILICON, [true; 4]).1 == NO_ITEM {
-            self.ovens[s].items[SILICON as usize] += 1;
+        let (item, r) = (self.product.ids[0], self.ovens[s].recipe);
+        let (n, mut one) = (r.gives(item), [0; ITEMS]);
+        one[item as usize] = 1;
+        if made && self.ovens[s].items[item as usize] + n <= r.capacity {
+            let mut from = begin[0];
+            for _ in 0..n {
+                let (next, gone) = self.dump(me, from, &one, item, [true; 4]);
+                from = next;
+                self.ovens[s].items[item as usize] += (gone == NO_ITEM) as u16;
+            }
         }
-        if self.now % 5 == 0 && self.ovens[s].items[SILICON as usize] > 0 {
-            let items = self.ovens[s].items;
-            if self.dump(me, begin[1], &items, SILICON, [true; 4]).1 != NO_ITEM {
-                self.ovens[s].items[SILICON as usize] -= 1;
+        if self.now % 5 == 0 {
+            let mut from = begin[1];
+            for _ in 0..n {
+                let items = self.ovens[s].items;
+                if items[item as usize] == 0 {
+                    break;
+                }
+                let (next, gone) = self.dump(me, from, &items, item, [true; 4]);
+                if gone == NO_ITEM {
+                    break;
+                }
+                from = next;
+                self.ovens[s].items[item as usize] -= 1;
             }
         }
     }
@@ -1777,42 +1804,48 @@ impl World {
         self.vents = Some(vents);
         self.now = now;
     }
-    /// Like `still`, but silicon stays.
+    /// Like `still`, but what the crafters made stays.
     pub(crate) fn still_vented(&mut self) {
         self.belts.iter_mut().for_each(|b| (b.nap, b.sleeping) = (0, false));
         self.ovens.iter_mut().for_each(|o| (o.cdump, o.dumped) = (0, self.clock));
         self.order.clear();
     }
-    /// An unloader that moves coal and sand between two smelters, straight or through a sorter that both touch, and nowhere
-    /// else: the numbers of the smelters. `flows` comes from `apart`.
-    pub fn pull(&self, flows: &[(usize, usize, u8)]) -> Result<Option<[usize; 2]>, String> {
-        let all: Vec<usize> = flows.iter().filter(|f| f.2 != SILICON && self.info[f.0].block == Block::Unloader).map(|f| f.0).collect();
+    /// An unloader that moves what crafters use between two of them, straight or through a sorter that both touch, and
+    /// nowhere else. `flows` comes from `apart`.
+    pub fn pull(&self, flows: &[(usize, usize, u8)]) -> Result<Option<split::Pull>, String> {
+        let product = self.product.ids[0];
+        let all: Vec<usize> = flows.iter().filter(|f| f.2 != product && self.info[f.0].block == Block::Unloader).map(|f| f.0).collect();
         let Some(&u) = all.first() else { return Ok(None) };
         let l = &self.lifters[self.info[u].slot];
         let (ends, ways): (Vec<usize>, Vec<usize>) = l.partners.iter().map(|p| p.who).partition(|&b| self.info[b].block.crafts());
         let near = |g: usize| ends.iter().all(|b| self.near[g].contains(b));
         // With a sorter for a taker, which holds nothing, each turn moves an item: it never finds equal loads.
         let good = all.iter().all(|&b| b == u) && l.item.is_none() && ends.len() == 2 && ways.len() == 1
-            && self.info[ways[0]].block == Block::Sorter && self.gates[self.info[ways[0]].slot].item == SILICON && near(ways[0])
-            && flows.iter().filter(|f| f.1 == ways[0] && f.2 != SILICON).all(|f| ends.contains(&f.0));
+            && self.info[ways[0]].block == Block::Sorter && self.gates[self.info[ways[0]].slot].item == product && near(ways[0])
+            && flows.iter().filter(|f| f.1 == ways[0] && f.2 != product).all(|f| ends.contains(&f.0));
         if !good {
-            return Err(format!("the unloader {u} is not one between two smelters and a silicon sorter"));
+            return Err(format!("the unloader {u} is not one between two crafters and a sorter of what they make"));
         }
-        let at = |b: usize| self.info[b].slot;
-        Ok(Some([at(ends[0]), at(ends[1])]))
+        let ends = [ends[0], ends[1]].map(|b| self.info[b].slot);
+        let r = split::one(ends.iter().map(|&s| self.ovens[s].recipe)).ok_or("an unloader between different crafters")?;
+        // Its turns come at most 6 ticks apart and go round these items.
+        let round = 6 * (r.takes.len() + r.makes.len());
+        let within = (round..=r.time as usize).find(|n| r.time as usize % n == 0).ok_or("an unloader too slow for so short a craft")?;
+        Ok(Some(split::Pull { ends, within }))
     }
     /// The unloader's turn in `split::vent`.
     fn vent_pull(&mut self, me: usize, s: usize) {
         let (turn, second) = self.haul;
         let ends: Vec<usize> = self.lifters[s].partners.iter().map(|p| p.who).filter(|&b| self.info[b].block.crafts()).collect();
-        let has = |w: &World, b: usize| w.ovens[w.info[b].slot].items[SILICON as usize];
+        let product = self.product.ids[0];
+        let has = |w: &World, b: usize| w.ovens[w.info[b].slot].items[product as usize];
         let most = ends.iter().map(|&b| has(self, b)).max().unwrap_or(0);
         let from: Vec<usize> = ends.into_iter().filter(|&b| has(self, b) == most).collect();
-        let to = self.lifters[s].partners.iter().map(|p| p.who).find(|&b| !self.info[b].block.crafts() && self.accepts(b, me, SILICON));
+        let to = self.lifters[s].partners.iter().map(|p| p.who).find(|&b| !self.info[b].block.crafts() && self.accepts(b, me, product));
         self.hauled = turn || most == 0 || to.is_none();
         if let (true, true, Some(to)) = (turn, most > 0, to) {
-            self.hand(to, me, SILICON);
-            self.lift(from[second as usize % from.len()], SILICON);
+            self.hand(to, me, product);
+            self.lift(from[second as usize % from.len()], product);
         }
     }
     pub(crate) fn haul(&mut self, turn: bool, second: bool) {
@@ -1825,14 +1858,23 @@ impl World {
         (0..self.info.len()).filter(|&b| self.info[b].block.crafts()).collect()
     }
 
-    /// Checks that every belt and every side of a gate or sorter serves one item, that nothing but silicon can leave, and
-    /// that only smelters, belts, sorters and gates touch items. Update order and neighbor orders play no part in it.
+    pub(crate) fn recipes(&self) -> Vec<&'static Recipe> {
+        self.ovens.iter().map(|o| o.recipe).collect()
+    }
+
+    /// Checks that all crafters make the same item, that every belt and every side of a gate or sorter serves one item, that
+    /// nothing but what they make can leave, and that only crafters, belts, sorters and gates touch items. Update order and neighbor orders play no part in it.
     /// What can go where: block, from where, item.
     pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
+        let all = self.recipes();
+        let product = split::one(all.iter().map(|r| (r.makes[0].0, r.makes.len()))).filter(|p| p.1 == 1 && self.product.all() == [p.0]);
+        let Some((product, _)) = product.filter(|p| all.iter().all(|r| r.needs(p.0) == 0)) else {
+            return Err("only for crafters that all make the same item, and use none of it".into());
+        };
         let mut flows: Vec<(usize, usize, u8)> = self.sources.iter().map(|s| (s.entry, s.back, s.item)).collect();
         for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block.crafts()) {
-            debug_assert!(info.powered);
-            flows.extend(self.near[b].iter().filter(|&&n| !self.info[n].block.crafts() && self.may_take(n, b)).map(|&n| (n, b, SILICON)));
+            debug_assert!(info.powered || !info.block.uses_power());
+            flows.extend(self.near[b].iter().filter(|&&n| !self.info[n].block.crafts() && self.may_take(n, b)).map(|&n| (n, b, product)));
         }
         for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block == Block::Unloader) {
             let l = &self.lifters[info.slot];
@@ -1848,7 +1890,7 @@ impl World {
             let info = &self.info[b];
             let to: Vec<usize> = match info.block {
                 crafter!() => vec![],
-                Block::Void if item == SILICON => vec![],
+                Block::Void if item == product => vec![],
                 Block::Unloader => self.near[b].clone(),
                 Block::Conveyor | Block::Titanium | Block::Armored => vec![info.near[info.rot]],
                 Block::Bridge | Block::Phase => {
@@ -1866,10 +1908,10 @@ impl World {
                     };
                     ends.into_iter().filter(|&n| n == NO || !(self.info[src].block.instant() && self.info[n].block.instant())).collect()
                 }
-                kind => return Err(format!("{} of {} at {b}", item, kind.name())),
+                kind => return Err(format!("{} at {b} may get {}", kind.name(), NAMES[item as usize])),
             };
             for n in to {
-                if n != NO && self.may_take(n, b) && !(item == SILICON && self.info[n].block.crafts()) {
+                if n != NO && self.may_take(n, b) && self.info[n].block.recipe().is_none_or(|r| r.needs(item) > 0) {
                     on.push(((b, src, item), (n, b, item)));
                     if !flows.contains(&(n, b, item)) {
                         flows.push((n, b, item));
@@ -1892,7 +1934,7 @@ impl World {
             let block = self.info[b].block;
             for &(c, other, thing) in &flows {
                 if b == c && item != thing && (block.is_belt() || matches!(block, Block::Bridge | Block::Phase) || block.instant() && src == other && self.info[src].block != Block::Unloader && flips(b, item) && flips(b, thing)) {
-                    return Err(format!("the {} {b} carries both item {item} and item {thing}", block.name()));
+                    return Err(format!("the {} {b} carries both {} and {}", block.name(), NAMES[item as usize], NAMES[thing as usize]));
                 }
             }
         }
@@ -1917,8 +1959,9 @@ impl World {
             return Err("only for a print with one kind of crafter at the end".into());
         };
         let gives: u64 = self.product.all().iter().map(|&i| r.gives(i) as u64).sum();
-        let den = 60 * gives * 1_000_000;
-        let num = (last.len() as u64 * den).checked_sub((rate * 1e6).round() as u64 * r.time as u64).ok_or("more than it can make")?;
+        let (ask, of) = a_tick(rate);
+        let den = gives * of;
+        let num = (last.len() as u64 * den).checked_sub(ask * r.time as u64).ok_or("more than it can make")?;
         let part = gcd(num, den);
         Ok((num / part, den / part))
     }
@@ -2010,7 +2053,7 @@ impl World {
     pub(crate) fn refit(&mut self, roots: &[f32], timers: &[u32]) {
         for (o, &r) in self.ovens.iter_mut().zip(roots) {
             (o.root, o.progress) = (r, r);
-            (0..o.adds).for_each(|_| o.progress += 1f32 / 40f32);
+            (0..o.adds).for_each(|_| o.progress += 1f32 / o.recipe.time as f32);
         }
         self.lifters.iter_mut().zip(timers).for_each(|(l, &t)| l.timer = t);
     }

@@ -354,8 +354,8 @@ impl Print {
             "unpowered"
         } else if jam {
             "jammed"
-        } else if rate < self.want * (1.0 - 4e-7) - 2.0 / window {
-            // Even a smelter that never stops loses a tick in some 2.8 million to rounding.
+        } else if rate < self.want * (1.0 - 7e-7) - 2.0 / window {
+            // Even a crafter that never stops loses a tick in some 1.6 million to rounding (a smelter in 2.8).
             "short"
         } else {
             "ok"

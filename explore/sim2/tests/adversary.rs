@@ -110,7 +110,7 @@ fn silicon_never_waits_long() {
         let (site, _) = p.site(&o).unwrap();
         let all = Orders::new(&site, &o).unwrap();
         let w = all.sample(0);
-        let most = split::vent(&w, &w.apart().unwrap(), 1_000_000).unwrap().iter().map(|v| v.most).max().unwrap();
+        let most = split::vent(&w, &w.apart().unwrap(), None, 1_000_000).unwrap().iter().map(|v| v.most).max().unwrap();
         assert!(most < 10);
         let smelters: Vec<usize> = (0..site.places.len()).filter(|&b| site.places[b].block == Block::Smelter).collect();
         for seed in 0..12 {

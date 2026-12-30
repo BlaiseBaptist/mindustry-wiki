@@ -31,8 +31,9 @@ remainders that ever occur (every other craft takes exactly its time):
 
 So a press can use coal slightly faster than 2 in 90 ticks: a law that says "at most one craft in 90 ticks" is false for it.
 
-**Not general yet**: `split` and `drift` still count in smelter crafts of 40 ticks; use them for silicon smelters only until this line is
-gone. `adversary`, `forever`, `run`, `orders` and `fuzz` take every crafter.
+**Hostile supply**: `adversary`, `split` and `drift` take every crafter. `split` needs a print whose crafters all make the same item
+and use none of it, with one item on each line. For the crafters above that take a tick less now and then it answers for one that never
+does; `drift` follows the real one, tick for tick. Write rates with all their digits (1.3333333): fractions such as 4/3 are then exact.
 
 **Comparing with the game**: `sh game/fuzz.sh graphite-press,kiln 400` (needs vendor/server-release.jar). `sh tests/run.sh` runs all tests.
 

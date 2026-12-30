@@ -21,7 +21,7 @@
 //! --past-leaks (drift goes on after coal or sand got out, to find what repeats),
 //! --order N,N,... (for run and cases: one way for each choice, as sim2 drift prints them)
 //! --ask R (adversary: only R silicon a second is asked for, and coal and sand come for that; default: all smelters work),
-//! --only coal|sand|silicon (split),
+//! --only ITEM (split),
 //! --of BLOCK,BLOCK (fuzz: these crafters instead of smelters), --stocked (fuzz: with items in them at the start),
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
@@ -343,7 +343,7 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize, past: bool) 
     if let Some((part, d)) = runs.iter().filter(|(_, d)| (past || d.leak.is_none()) && (d.idle_after(d.ticks / 2) > 0 || d.repeat.as_ref().is_some_and(|r| r.leaked > 0 || r.idle.iter().any(|&i| i > 0)))).max_by_key(|(_, d)| d.repeat.is_some()) {
         let ways: Vec<String> = part.0.iter().map(|w| w[0].to_string()).collect();
         println!("  for example --order {}: (tick, smelter, ticks) {:?}{}", ways.join(","), d.pauses.iter().filter(|p| p.0 > 6000).take(8).collect::<Vec<_>>(),
-            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} on every {} ticks the same: smelters stand still {:?}, {} coal and sand and {} silicon leave", r.start, r.ticks, r.idle, r.leaked, r.silicon)));
+            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} on every {} ticks the same: smelters stand still {:?}, {} coal and sand and {} silicon leave", r.start, r.ticks, r.idle, r.leaked, r.made)));
     }
     Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v.starts_with("LEAK")))
 }
@@ -357,10 +357,13 @@ fn splits(f: &str, p: &Print, o: &Options, only: &Option<String>) -> Result<bool
     let pull = w.pull(&flows)?;
     let mut good = true;
     let wanted = |name: &str| only.as_ref().is_none_or(|o| o == name);
-    for (item, name) in [(COAL, "coal"), (SAND, "sand")].into_iter().filter(|x| wanted(x.1)) {
+    let mut items: Vec<u8> = w.items().iter().rev().copied().filter(|i| site.feeds.iter().any(|f| f.item == *i)).collect();
+    items.retain(|&i| wanted(NAMES[i as usize]));
+    for item in items {
+        let name = NAMES[item as usize];
         let mut s = site.clone();
         s.feeds.retain(|x| x.item == item);
-        let line = split::Line::new(&World::new(&s, &o)?, item, 200_000)?;
+        let line = split::Line::new(&World::new(&s, &o)?, item, 1_000_000)?;
         eprintln!("{f}: {name}: line {} states in {} belt orders", line.states(), line.orders);
         let v = split::decide(&line, pull)?;
         good &= v.rounds.is_some();
@@ -369,9 +372,10 @@ fn splits(f: &str, p: &Print, o: &Options, only: &Option<String>) -> Result<bool
             None => "not shown".into(),
         }, v.line, line.orders, v.states, v.after_full, v.losing);
     }
-    for v in if wanted("silicon") { split::vent(&w, &flows, 30_000_000)? } else { vec![] } {
-        good &= v.most < 10;
-        println!("{f}: silicon of smelters {:?}: at most {} wait: {} states in {} orders", v.smelters, v.most, v.states, v.orders);
+    let made = NAMES[w.products()[0] as usize];
+    for v in if wanted(made) { split::vent(&w, &flows, pull, 30_000_000)? } else { vec![] } {
+        good &= v.most < v.full;
+        println!("{f}: {made} of smelters {:?}: at most {} wait: {} states in {} orders", v.smelters, v.most, v.states, v.orders);
     }
     println!("{f}: {}", match (good, only) {
         (true, None) => "PASS, exact".into(),
