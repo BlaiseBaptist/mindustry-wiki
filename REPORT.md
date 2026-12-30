@@ -33,7 +33,8 @@ One file, `bend FILE --verdict` printed ALL PROOFS CHECK (Bend 2.0.41, Lean 4.34
 ## 2. The 10x5 at more supply (computed; `sim2 drift`, Float timing, all 9,172,942,848 orders)
 
 - By belt, 1.2 and 1.05 times the supply: 100 million ticks an order, no pause after tick 840 and 1080.
-- Still running: by belt 1.02, direct 1.05 and 1.02 (explore/check/drift.sh).
+- Still running: by belt 1.02, direct 1.05 and 1.02 (explore/check/drift.sh). Next step if the machine is lost:
+  `sh explore/check/drift.sh OUT 100000000 belt-1.02 direct-1.05 direct-1.02` (1 to 2 hours each on 4 cores), then finish this report.
 
 ## 3. tests/model-blockfile.mjs
 
