@@ -184,3 +184,38 @@ law best_one:
 def best_one(a, p, c, s, need, e, k, pk, w, again):
   +q = {F.ask(a, p, c, s) : R.Request}
   F.with_cost(twice, q, X.base_of(X.one()), 1n, {==}, strict_floor(q, F.Plan{8n, 1n}, one_floor(a, p, c, s, need)), cheap_twice(q, 8n, 1n, 66n, cheapest_one(a, p, c, s, need)), e, k, pk, (w, again))
+
+# ---- Two smelters ----
+
+def two_floor(+a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, +need: {F.needed(F.ask(a, p, c, s)) == 2n : Nat}) -> F.Floor(F.loose, F.ask(a, p, c, s), F.Plan{12n, 1n}):
+  +q = {F.ask(a, p, c, s) : R.Request}
+  +low = {F.lowest(~Sl.top_limit, F.needed(q)) : F.Plan}
+  first = {F.wins_true(F.Plan{12n, 1n}, low, (%Equal.sym(Nat, F.needed(q), 2n, need) : M.Yes(F.wins(F.Plan{12n, 1n}, F.lowest(~Sl.top_limit, _))); {==})) : F.Beats(F.Plan{12n, 1n}, low)}
+  +e => +n => pn => w => F.beats_trans(F.Plan{12n, 1n}, low, F.Plan{F.area(e), n}, first, F.rival(~Sl.top_limit, ~Sl.top_least, F.loose, a, p, c, s, Sl.size_top(), e, n, pn, w))
+
+# For every request that needs two smelters, above 1.5 and up to 3 silicon a second: a print d of 12
+# tiles is no worse than any design that meets the law, in score, then copies, then cost, if no design
+# of 12 tiles in one copy that meets it costs less. That is the open argument, cheap.
+# For the 2x6, of cost 127, a search says it holds below 30/19 and above 2 silicon a second, and
+# doesn't between: there a print of cost 126 seems to meet the law (Edges.bend).
+law best_two:
+  for +a: Nat
+  for +p: Nat
+  for +c: R.Rate
+  for +s: R.Rate
+  for +need: {F.needed(F.ask(a, p, c, s)) == 2n : Nat}
+  for +d: B.Design
+  for +size: {F.area(d) == 12n : Nat}
+  for cheap: F.Cheapest(official, F.ask(a, p, c, s), F.area(d), 1n, F.cost(d))
+  for +e: B.Design
+  for +k: Nat
+  for +pk: M.Yes(Nat.is_lt(0n, k))
+  for w: Rule.works(F.ask(a, p, c, s), e, k)
+  for again: Rule.works(F.ask(a, p, c, s), e, k)
+  Obj.no_worse(F.area(d), 1n, Nat.mul(1n, F.cost(d)), F.area(e), k, Nat.mul(k, F.cost(e)))
+
+def best_two(a, p, c, s, need, d, size, cheap, e, k, pk, w, again):
+  +q = {F.ask(a, p, c, s) : R.Request}
+  F.with_cost(twice, q, d, 1n, {==},
+    (%Equal.sym(Nat, F.area(d), 12n, size) : F.Floor(twice, q, F.Plan{_, 1n}); strict_floor(q, F.Plan{12n, 1n}, two_floor(a, p, c, s, need))),
+    cheap_twice(q, F.area(d), 1n, F.cost(d), cheap), e, k, pk, (w, again))
