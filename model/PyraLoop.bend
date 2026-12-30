@@ -348,9 +348,10 @@ def dry_le(+rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +la
   (w, r) = i
   (k, r2) = r
   (it, dr) = r2
-  dr
+  (lo, le) = dr
+  le
 
-def dry_zero(b: Li.Pos, +n: Nat, +so: M.Yes(Li.some(b)), +d: In.Dry(b, n)) -> {n == 0n : Nat}:
+def dry_zero(b: Li.Pos, +low: U32, +n: Nat, +so: M.Yes(Li.some(b)), +d: In.Dry(b, low, n)) -> {n == 0n : Nat}:
   match b:
     case Li.P0{}:
       Empty.absurd({n == 0n : Nat}, M.clash(so))
@@ -626,7 +627,7 @@ def behind(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +Li
   (vn, vd) = r9
   late_most(u0, N, lag, top, vw, seat_most(Tu.Of{0n}, done, todo, 1n, u0, 1n, seat_0(f, done, todo, u0, u1, u3, u5, u6, Or.awake(nap(S)), Or.awake(nap(O)), Or.awake(nap(L)), Or.awake(nap(C)), naps(S, O, L, C, x, y, z), Or.slept(nap(O)), vo), {==}))
 
-def in_dry(+rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +n: Nat, i: In.In(rs, N, q, C, E, R, lag, a, u, b, low, n)) -> In.Dry(b, n):
+def in_dry(+rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +n: Nat, i: In.In(rs, N, q, C, E, R, lag, a, u, b, low, n)) -> In.Dry(b, low, n):
   (w, r) = i
   (k, r2) = r
   (it, dr) = r2
@@ -786,37 +787,7 @@ def out_open(b: Li.Pos, +low: U32, +n: Nat, +rs: +List<Ta.Page>, +r: Nat, +u0: N
     case Li.P3{h0, h1, h2}:
       o
 
-# An empty one has its rearmost item at the end.
-def Clear(v: Li.Slid) -> Data:
-  match v:
-    case Li.Slid{Li.P0{}, low, g}:
-      {low == M.one() : U32}
-    case Li.Slid{b, low, g}:
-      Unit
-
-def clear_stay(b: Li.Pos, +speed: U32) -> Clear(Li.stay(b, speed)):
-  match b:
-    case Li.P0{}:
-      {==}
-    case Li.P1{h0}:
-      Unit{}
-    case Li.P2{h0, h1}:
-      Unit{}
-    case Li.P3{h0, h1, h2}:
-      Unit{}
-
-def clear_pass(b: Li.Pos, +speed: U32) -> Clear(Li.pass(b, speed)):
-  match b:
-    case Li.P0{}:
-      {==}
-    case Li.P1{p}:
-      {==}
-    case Li.P2{p, q}:
-      Unit{}
-    case Li.P3{p, q, r}:
-      Unit{}
-
-def out_slid(v: Li.Slid, +rs: +List<Ta.Page>, +r: Nat, +u0: Nat, +u3: Nat, +w: Nat, +k: Ta.Slid_k(v, rs, w), +c: Clear(v), +g: T.Le(Nat.add(w, u0), Nat.add(r, u3))) -> Out(Se.bt(v), rs, r, u0, u3):
+def out_slid(v: Li.Slid, +rs: +List<Ta.Page>, +r: Nat, +u0: Nat, +u3: Nat, +w: Nat, +k: Ta.Slid_k(v, rs, w), +c: In.Clear(v), +g: T.Le(Nat.add(w, u0), Nat.add(r, u3))) -> Out(Se.bt(v), rs, r, u0, u3):
   match v:
     case Li.Slid{Li.P0{}, low, h}:
       (c, {==})
@@ -1000,11 +971,11 @@ def wet_3.at(c1: Bool, +tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tic
   match c1:
     case False{}:
       wet_3.end(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, mI, mS, mO, okI, okS, okO, iI, iS, iO, jI, jS, jO, fD, fE0, fE1, fE2, f5I, f5S, f5C, f4I, f4S, f4C, f9, f9C, fq, fc, fV, fO, f, a, s, c, p, tn, S, L, C, x, y, z, done, todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, b, low, n, inv, o1, o2, Li.stay(b, On.slow()), sold, lagS, Li.roll_stay(b, 3n, n, On.slow(), Se.parts(tm, late, codes), t, On.lane(3n, 10n, Game.East{}), On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{b, low, n}, L, C, x, y, z, done, todo, sold), so, (%Equal.sym(Bool, Li.at_end(b, On.slow()), False{}, e1) : M.Yes(Bool.not(_) || Bool.not(Li.is_given(Li.offer(3n, Se.parts(tm, late, codes), t, On.lane(3n, 10n, Game.East{}), On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{b, low, n}, L, C, x, y, z, done, todo, sold))))); {==})),
-        out_slid(Li.stay(b, On.slow()), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_on(rsO, On.slow(), mO, False{}, okO, b, low, v, k, e1), clear_stay(b, On.slow()), one_less(v, u0, r, Ta.k_shut(rsO, On.slow(), mO, False{}, okO, b, low, v, k, waits(b, low, so)), g)),
+        out_slid(Li.stay(b, On.slow()), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_on(rsO, On.slow(), mO, False{}, okO, b, low, v, k, e1), In.clear_stay(b, On.slow()), one_less(v, u0, r, Ta.k_shut(rsO, On.slow(), mO, False{}, okO, b, low, v, k, waits(b, low, so)), g)),
         (%held_left(Li.stay(b, On.slow())) : Sell(tm, lagS, r, D, lag, _, V); %In.stay_left(b, On.slow()) : Sell(tm, lagS, r, D, lag, _, V); sell_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{b, low, n}, L, C, x, y, z, done, 3n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, inv)), acc_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{b, low, n}, L, C, x, y, z, done, 3n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, inv))
     case True{}:
       wet_3.end(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, mI, mS, mO, okI, okS, okO, iI, iS, iO, jI, jS, jO, fD, fE0, fE1, fE2, f5I, f5S, f5C, f4I, f4S, f4C, f9, f9C, fq, fc, fV, fO, f, a, s, c, p, tn, S, L, C, x, y, z, done, todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, b, low, n, inv, o1, o2, Li.pass(b, On.slow()), 1n+sold, Nat.sub(lagS, V), Li.roll_pass(b, 3n, n, On.slow(), Se.parts(tm, late, codes), t, On.lane(3n, 10n, Game.East{}), On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{b, low, n}, L, C, x, y, z, done, todo, sold), On.work(On.Mx{a, s, c, p, tn}, S, On.Bt{b, low, n}, L, C, x, y, z, done, todo, 1n+sold), so, Ta.k_two(rsO, On.slow(), mO, False{}, okO, b, low, v, k), e1, {==}),
-        out_slid(Li.pass(b, On.slow()), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_pass(rsO, On.slow(), mO, False{}, okO, b, low, v, k, e1), clear_pass(b, On.slow()), one_less(v, u0, r, Ta.k_shut(rsO, On.slow(), mO, False{}, okO, b, low, v, k, waits(b, low, so)), g)),
+        out_slid(Li.pass(b, On.slow()), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_pass(rsO, On.slow(), mO, False{}, okO, b, low, v, k, e1), In.clear_pass(b, On.slow()), one_less(v, u0, r, Ta.k_shut(rsO, On.slow(), mO, False{}, okO, b, low, v, k, waits(b, low, so)), g)),
         (%held_left(Li.pass(b, On.slow())) : Sell(tm, Nat.sub(lagS, V), r, D, lag, _, V); %In.pass_left(b, On.slow()) : Sell(tm, Nat.sub(lagS, V), r, D, lag, _, V);
           sell_off(tm, lagS, r, D, lag, A.pred(Li.count(b)), V, Be.left_most(tm, r, p, left_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{b, low, n}, L, C, x, y, z, done, 3n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, inv)), (%In.full_count(b, so) : Sell(tm, lagS, r, D, lag, _, V); sell_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{b, low, n}, L, C, x, y, z, done, 3n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, inv)))),
         sold_up(sum0, lagS, sold, V, acc_of(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, E0, E1, E2, p0, sum0, lag0, 1n+f, a, s, c, p, tn, S, On.Bt{b, low, n}, L, C, x, y, z, done, 3n <> todo, sold, r, lag, lagS, wk, u0, u1, u3, u5, u6, inv)))

@@ -12,7 +12,7 @@ def seq(i, X, OPEN, NEW, u, u2, vo='vo', oX=False):
 out += f'''def behind({CTX}, +f: Nat, {SD}, inv: {inv('f')}) -> T.Le(lag, Nat.add(top, N)):
 {split()}  late_most(u0, N, lag, top, vw, seat_most(Tu.Of{{0n}}, done, todo, 1n, u0, 1n, seat_0(f, done, todo, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), vo), {{==}}))
 
-def in_dry(+rs: {PG}, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +n: Nat, i: In.In(rs, N, q, C, E, R, lag, a, u, b, low, n)) -> In.Dry(b, n):
+def in_dry(+rs: {PG}, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +n: Nat, i: In.In(rs, N, q, C, E, R, lag, a, u, b, low, n)) -> In.Dry(b, low, n):
   (w, r) = i
   (k, r2) = r
   (it, dr) = r2

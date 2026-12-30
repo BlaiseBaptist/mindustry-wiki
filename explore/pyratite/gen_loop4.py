@@ -12,31 +12,7 @@ def out_open(b: Li.Pos, +low: U32, +n: Nat, {OUTV}, +so: M.Yes(Li.some(b)), o: O
     case Li.P0{{}}:
       Empty.absurd(M.Both({{n == 0n : Nat}}, {SIG.replace('rs, b,', 'rs, Li.P0{}, ')}), M.clash(so))
 {CASES.replace('BODY', 'o')}
-# An empty one has its rearmost item at the end.
-def Clear(v: Li.Slid) -> Data:
-  match v:
-    case Li.Slid{{Li.P0{{}}, low, g}}:
-      {{low == M.one() : U32}}
-    case Li.Slid{{b, low, g}}:
-      Unit
-
-def clear_stay(b: Li.Pos, +speed: U32) -> Clear(Li.stay(b, speed)):
-  match b:
-    case Li.P0{{}}:
-      {{==}}
-{CASES.replace('BODY', 'Unit{}')}
-def clear_pass(b: Li.Pos, +speed: U32) -> Clear(Li.pass(b, speed)):
-  match b:
-    case Li.P0{{}}:
-      {{==}}
-    case Li.P1{{p}}:
-      {{==}}
-    case Li.P2{{p, q}}:
-      Unit{{}}
-    case Li.P3{{p, q, r}}:
-      Unit{{}}
-
-def out_slid(v: Li.Slid, {OUTV}, +w: Nat, +k: Ta.Slid_k(v, rs, w), +c: Clear(v), +g: T.Le(Nat.add(w, u0), Nat.add(r, u3))) -> Out(Se.bt(v), rs, r, u0, u3):
+def out_slid(v: Li.Slid, {OUTV}, +w: Nat, +k: Ta.Slid_k(v, rs, w), +c: In.Clear(v), +g: T.Le(Nat.add(w, u0), Nat.add(r, u3))) -> Out(Se.bt(v), rs, r, u0, u3):
   match v:
     case Li.Slid{{Li.P0{{}}, low, h}}:
       (c, {{==}})
@@ -139,11 +115,11 @@ def wet_3.at(c1: Bool, {CD}, +f: Nat, {noX('O')}, {BLN}, +inv: {INV}, +o1: {{Nat
   match c1:
     case False{{}}:
       wet_3.end({base}, Li.stay(b, {sp}), sold, lagS, Li.roll_stay(b, 3n, n, {sp}, {PP}, t, {LN}, {W0}, so, (%Equal.sym(Bool, Li.at_end(b, {sp}), False{{}}, e1) : M.Yes(Bool.not(_) || Bool.not(Li.is_given({OF}))); {{==}})),
-        out_slid(Li.stay(b, {sp}), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_on(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, e1), clear_stay(b, {sp}), one_less(v, u0, r, Ta.k_shut(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, waits(b, low, so)), g)),
+        out_slid(Li.stay(b, {sp}), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_on(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, e1), In.clear_stay(b, {sp}), one_less(v, u0, r, Ta.k_shut(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, waits(b, low, so)), g)),
         (%held_left(Li.stay(b, {sp})) : Sell(tm, lagS, r, D, lag, _, V); %In.stay_left(b, {sp}) : Sell(tm, lagS, r, D, lag, _, V); sell_of({CTXA}, 1n+f, {SA3}, inv)), acc_of({CTXA}, 1n+f, {SA3}, inv))
     case True{{}}:
       wet_3.end({base}, Li.pass(b, {sp}), 1n+sold, Nat.sub(lagS, V), Li.roll_pass(b, 3n, n, {sp}, {PP}, t, {LN}, {W0}, {work(O=OPEN, sold='1n+sold')}, so, Ta.k_two(rsO, {sp}, mO, False{{}}, okO, b, low, v, k), e1, {{==}}),
-        out_slid(Li.pass(b, {sp}), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_pass(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, e1), clear_pass(b, {sp}), one_less(v, u0, r, Ta.k_shut(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, waits(b, low, so)), g)),
+        out_slid(Li.pass(b, {sp}), rsO, r, u0, 0n, Nat.sub(v, 1n), Ta.k_pass(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, e1), In.clear_pass(b, {sp}), one_less(v, u0, r, Ta.k_shut(rsO, {sp}, mO, False{{}}, okO, b, low, v, k, waits(b, low, so)), g)),
         (%held_left(Li.pass(b, {sp})) : Sell(tm, Nat.sub(lagS, V), r, D, lag, _, V); %In.pass_left(b, {sp}) : Sell(tm, Nat.sub(lagS, V), r, D, lag, _, V);
           sell_off(tm, lagS, r, D, lag, A.pred(Li.count(b)), V, Be.left_most(tm, r, p, left_of({CTXA}, 1n+f, {SA3}, inv)), (%In.full_count(b, so) : Sell(tm, lagS, r, D, lag, _, V); sell_of({CTXA}, 1n+f, {SA3}, inv)))),
         sold_up(sum0, lagS, sold, V, acc_of({CTXA}, 1n+f, {SA3}, inv)))

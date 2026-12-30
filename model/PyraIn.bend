@@ -10,18 +10,47 @@ import ./Timing.bend as T
 # item's inequality together, and what a visit does to both. For any print.
 # Written by explore/pyratite/fill.py from explore/pyratite/src_bend.
 
-# Only an empty belt is idle.
-def Dry(b: Li.Pos, +nap: Nat) -> Data:
+# Only an empty belt is idle, and it has its rearmost item at the end.
+def Dry(b: Li.Pos, +low: U32, +nap: Nat) -> Data:
   match b:
     case Li.P0{}:
-      T.Le(nap, 60n)
+      M.Both({low == M.one() : U32}, T.Le(nap, 60n))
     case b:
       {nap == 0n : Nat}
 
-def dry(b: Li.Pos) -> Dry(b, 0n):
+def Clear(v: Li.Slid) -> Data:
+  match v:
+    case Li.Slid{Li.P0{}, low, g}:
+      {low == M.one() : U32}
+    case Li.Slid{b, low, g}:
+      Unit
+
+def clear_stay(b: Li.Pos, +speed: U32) -> Clear(Li.stay(b, speed)):
   match b:
     case Li.P0{}:
       {==}
+    case Li.P1{h0}:
+      Unit{}
+    case Li.P2{h0, h1}:
+      Unit{}
+    case Li.P3{h0, h1, h2}:
+      Unit{}
+
+def clear_pass(b: Li.Pos, +speed: U32) -> Clear(Li.pass(b, speed)):
+  match b:
+    case Li.P0{}:
+      {==}
+    case Li.P1{p}:
+      {==}
+    case Li.P2{p, q}:
+      Unit{}
+    case Li.P3{p, q, r}:
+      Unit{}
+
+def dry(b: Li.Pos, +low: U32, +g: Bool, +c: Clear(Li.Slid{b, low, g})) -> Dry(b, low, 0n):
+  match b:
+    case Li.P0{}:
+      (c, {==})
     case Li.P1{p}:
       {==}
     case Li.P2{p, q}:
@@ -31,7 +60,7 @@ def dry(b: Li.Pos) -> Dry(b, 0n):
 
 # a: how many the maker holds. u: visits still to come in this tick.
 def In(+rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +nap: Nat) -> Data:
-  Sigma<&2, &2, Nat, w => M.Both(Ta.K(rs, b, low, w), M.Both(Su.Item(N, q, C, E, R, a, Li.count(b), lag, w, u), Dry(b, nap)))>
+  Sigma<&2, &2, Nat, w => M.Both(Ta.K(rs, b, low, w), M.Both(Su.Item(N, q, C, E, R, a, Li.count(b), lag, w, u), Dry(b, low, nap)))>
 
 def In_s(s: Li.Slid, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat) -> Data:
   match s:
@@ -43,10 +72,10 @@ def left(s: Li.Slid) -> Nat:
     case Li.Slid{b, low, gone}:
       Li.count(b)
 
-def in_slid(s: Li.Slid, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +w: Nat, +n: Nat, +k: Ta.Slid_k(s, rs, w), +e: {n == left(s) : Nat}, +i: Su.Item(N, q, C, E, R, a, n, lag, w, u)) -> In_s(s, rs, N, q, C, E, R, lag, a, u):
+def in_slid(s: Li.Slid, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +w: Nat, +n: Nat, +k: Ta.Slid_k(s, rs, w), +e: {n == left(s) : Nat}, +c: Clear(s), +i: Su.Item(N, q, C, E, R, a, n, lag, w, u)) -> In_s(s, rs, N, q, C, E, R, lag, a, u):
   match s:
-    case Li.Slid{+b, +low, gone}:
-      (w, (k, ((%e : Su.Item(N, q, C, E, R, a, _, lag, w, u); i), dry(b))))
+    case Li.Slid{+b, +low, +gone}:
+      (w, (k, ((%e : Su.Item(N, q, C, E, R, a, _, lag, w, u); i), dry(b, low, gone, c))))
 
 def stay_left(b: Li.Pos, +speed: U32) -> {Li.count(b) == left(Li.stay(b, speed)) : Nat}:
   match b:
@@ -100,7 +129,7 @@ def in_on(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fine
   (+w, r) = i
   (+k, r2) = r
   (+it, dr) = r2
-  in_slid(Li.stay(b, speed), rs, N, q, C, E, R, lag, a, u, Nat.sub(w, 1n), Li.count(b), Ta.k_on(rs, speed, most, True{}, ok, b, low, w, k, h), stay_left(b, speed), Su.item_on(N, q, C, E, R, a, Li.count(b), lag, w, u, it, e))
+  in_slid(Li.stay(b, speed), rs, N, q, C, E, R, lag, a, u, Nat.sub(w, 1n), Li.count(b), Ta.k_on(rs, speed, most, True{}, ok, b, low, w, k, h), stay_left(b, speed), clear_stay(b, speed), Su.item_on(N, q, C, E, R, a, Li.count(b), lag, w, u, it, e))
 
 # The maker takes it.
 def in_pass(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fine(rs, rs, speed, most, True{})), +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +nap: Nat,
@@ -108,7 +137,7 @@ def in_pass(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fi
   (+w, r) = i
   (+k, r2) = r
   (+it, dr) = r2
-  in_slid(Li.pass(b, speed), rs, N, q, C, E, R, lag, 1n+a, u, Nat.sub(w, 1n), A.pred(Li.count(b)), Ta.k_pass(rs, speed, most, True{}, ok, b, low, w, k, h), pass_left(b, speed),
+  in_slid(Li.pass(b, speed), rs, N, q, C, E, R, lag, 1n+a, u, Nat.sub(w, 1n), A.pred(Li.count(b)), Ta.k_pass(rs, speed, most, True{}, ok, b, low, w, k, h), pass_left(b, speed), clear_pass(b, speed),
     Su.item_pass(N, q, C, E, R, a, A.pred(Li.count(b)), lag, w, u, (%full_count(b, n) : Su.Item(N, q, C, E, R, a, _, lag, w, 1n+u); it), e))
 
 # The maker is full.
@@ -118,7 +147,7 @@ def in_held(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fi
   (+w, r) = i
   (+k, r2) = r
   (+it, dr) = r2
-  in_slid(Li.stay(b, speed), rs, N, q, C, E, R, lag, a, u, most, Li.count(b), Ta.k_held(rs, speed, most, True{}, ok, b, low, w, k, {==}), stay_left(b, speed),
+  in_slid(Li.stay(b, speed), rs, N, q, C, E, R, lag, a, u, most, Li.count(b), Ta.k_held(rs, speed, most, True{}, ok, b, low, w, k, {==}), stay_left(b, speed), clear_stay(b, speed),
     (%Equal.sym(Nat, Li.count(b), 1n+A.pred(Li.count(b)), full_count(b, n)) : Su.Item(N, q, C, E, R, a, _, lag, most, u);
       Su.item_held(N, q, C, E, R, a, A.pred(Li.count(b)), lag, w, u, (%full_count(b, n) : Su.Item(N, q, C, E, R, a, _, lag, w, 1n+u); it), top, most, most, full, t, A.le_refl(most), h5, h4)))
 
@@ -128,7 +157,7 @@ def in_nap(+rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +la
   (+w, r) = i
   (+k, r2) = r
   (+it, dr) = r2
-  (Nat.sub(w, 1n), ((Ta.Ix{0n, 0n}, (o, (%Equal.sym(Nat, Ta.wait(rs, Ta.Ix{0n, 0n}), 0n, o2) : T.Le(_, Nat.sub(w, 1n)); A.zero_le(Nat.sub(w, 1n))))), (Su.item_on(N, q, C, E, R, a, 0n, lag, w, u, it, e), g)))
+  (Nat.sub(w, 1n), ((Ta.Ix{0n, 0n}, (o, (%Equal.sym(Nat, Ta.wait(rs, Ta.Ix{0n, 0n}), 0n, o2) : T.Le(_, Nat.sub(w, 1n)); A.zero_le(Nat.sub(w, 1n))))), (Su.item_on(N, q, C, E, R, a, 0n, lag, w, u, it, e), ({==}, g))))
 
 # ---- The maker's visit ----
 

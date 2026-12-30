@@ -38,9 +38,10 @@ def dry_le(+rs: {PG}, +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a
   (w, r) = i
   (k, r2) = r
   (it, dr) = r2
-  dr
+  (lo, le) = dr
+  le
 
-def dry_zero(b: Li.Pos, +n: Nat, +so: M.Yes(Li.some(b)), +d: In.Dry(b, n)) -> {{n == 0n : Nat}}:
+def dry_zero(b: Li.Pos, +low: U32, +n: Nat, +so: M.Yes(Li.some(b)), +d: In.Dry(b, low, n)) -> {{n == 0n : Nat}}:
   match b:
     case Li.P0{{}}:
       Empty.absurd({{n == 0n : Nat}}, M.clash(so))
