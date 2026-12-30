@@ -1,0 +1,364 @@
+@file GenWeigh: Weight
+@file GenGive: turns_end
+@head GenWeigh
+# How much of an item a print can hand out, for every recipe and block of the general
+# model (GenBlocks), as Yield.bend does it for silicon: one budget is followed through a
+# tick. It weighs every item in the print, what has left, how far each craft is, and the
+# turns the makers still have in this tick. This file: what a cell weighs, and that a
+# block that takes an item in gets no heavier than by that item.
+# Written by explore/metaglass/gen/port.py from Yield.bend and port.src.
+@end
+@head GenGive
+# Handing an item over raises the budget by that item at most.
+# Written by explore/metaglass/gen/port.py from Yield.bend and port.src.
+@end
+@drop U32_lt_no U32_lt unit_of full_of rest_of marks past Fine ones_if lt_below below_lt past_mono leap leap_ok swapped step_fine craft_fine
+@drop time_of item_weight three_sand three_coal three_silicon
+
+# Count: each item weighs what the list says, and a craft in progress a mark a tick.
+# Bad: makers whose progress is past a full craft, or whose product weighs more than a
+# craft has ticks: there are none. Turn: turns of powered makers, used and unused.
+type Weight is Data:
+  Count{}
+  Bad{}
+  Turn{}
+
+# worth: what an item of each kind weighs. goal: the item that is asked for.
+# full: the ticks of a craft.
+type Side is Data:
+  Side{worth: +List<Nat>, goal: Nat, full: U32, kind: Weight}
+
+def worth_of(g: Side) -> +List<Nat>:
+  match g:
+    case Side{v, go, f, k}:
+      v
+
+def go_of(g: Side) -> Nat:
+  match g:
+    case Side{v, go, f, k}:
+      go
+
+def f_of(g: Side) -> U32:
+  match g:
+    case Side{v, go, f, k}:
+      f
+
+def kind_of(g: Side) -> Weight:
+  match g:
+    case Side{v, go, f, k}:
+      k
+
+def of_kind(k: Weight, v: +List<Nat>) -> +List<Nat>:
+  match k:
+    case Count{}:
+      v
+    case Bad{}:
+      Nil{}
+    case Turn{}:
+      Nil{}
+
+def vec(+g: Side) -> +List<Nat>:
+  of_kind(kind_of(g), worth_of(g))
+
+def iw(+g: Side, i: Nat) -> Nat:
+  G.nth0(vec(g), i)
+
+# What a craft makes weighs no more than its ticks.
+def pays(+g: Side, +k: G.Maker) -> Bool:
+  Nat.is_le(Nat.mul(G.count_of(k), G.nth0(worth_of(g), G.makes_of(k))), T.val(f_of(g)))
+
+def fine(+g: Side, k: G.Maker, p: U32) -> Bool:
+  pays(g, k) && U32.is_lt(p, f_of(g))
+
+def craft_weight(w: Weight, +g: Side, k: G.Maker, +p: U32) -> Nat:
+  match w:
+    case Count{}:
+      T.val(p)
+    case Bad{}:
+      M.ones(Bool.not(fine(g, k, p)))
+    case Turn{}:
+      0n
+
+def rk(+g: Side, k: G.Maker, +p: U32) -> Nat:
+  craft_weight(kind_of(g), g, k, p)
+
+def turn_todo(k: Weight) -> Nat:
+  match k:
+    case Count{}:
+      1n
+    case Bad{}:
+      0n
+    case Turn{}:
+      1n
+
+def turn_done(k: Weight) -> Nat:
+  match k:
+    case Count{}:
+      0n
+    case Bad{}:
+      0n
+    case Turn{}:
+      1n
+
+def turn_gain(k: Weight) -> Nat:
+  match k:
+    case Count{}:
+      1n
+    case Bad{}:
+      0n
+    case Turn{}:
+      0n
+
+def todo_w(+g: Side) -> Nat:
+  turn_todo(kind_of(g))
+
+def done_w(+g: Side) -> Nat:
+  turn_done(kind_of(g))
+
+def gain_w(+g: Side) -> Nat:
+  turn_gain(kind_of(g))
+
+def dots(v: +List<Nat>, h: +List<Nat>) -> Nat:
+  match v h:
+    case Con{x, r} Con{n, t}:
+      Nat.add(Nat.mul(n, x), dots(r, t))
+    case _ _:
+      0n
+
+def dot(+g: Side, held: +List<Nat>) -> Nat:
+  dots(vec(g), held)
+
+def total(v: +List<Nat>) -> Nat:
+  match v:
+    case Nil{}:
+      0n
+    case Con{x, r}:
+      Nat.add(x, total(r))
+
+def most(+g: Side) -> Nat:
+  total(vec(g))
+
+def cw(+g: Side, c: G.Cell) -> Nat:
+  match c:
+    case G.Belt{load, low, nap}:
+      lw(g, load)
+    case G.Craft{k, held, progress, turn}:
+      Nat.add(dot(g, held), rk(g, k, progress))
+    case G.Held{item, from, gate, age, turns}:
+      hw(g, item)
+    case G.Lanes{seen, e, n, w, s}:
+      Nat.add(pw(g, e), Nat.add(pw(g, n), Nat.add(pw(g, w), pw(g, s))))
+    case G.Stock{held, take, turn, buffer, count, had}:
+      Nat.add(dot(g, held), pw(g, buffer))
+    case G.Flips{e, n, w, s}:
+      0n
+    case G.Lift{timer, last, partners}:
+      0n
+    case G.Tray{last, count, full, cool, warm, turn}:
+      stackw(g, full, last, count)
+    case G.Still{}:
+      0n
+
+def dots_more(v: +List<Nat>, h: +List<Nat>, i: Nat) -> T.Le(dots(v, G.more_at(h, i)), Nat.add(G.nth0(v, i), dots(v, h))):
+  match v h i:
+    case Nil{} h i:
+      {==}
+    case Con{+x, +r} Nil{} +i:
+      A.zero_le(Nat.add(G.nth0(x <> r, i), 0n))
+    case Con{+x, +r} Con{+n, +t} 0n:
+      @lin{{(x + m) + d <= x + (m + d) ||| m := Nat.mul(n, x) ||| d := dots(r, t)}}
+    case Con{+x, +r} Con{+n, +t} 1n++j:
+      @lin{{m + e <= w + (m + d) ||| e <= w + d :: dots_more(r, t, j) ||| m := Nat.mul(n, x) ||| e := dots(r, G.more_at(t, j)) ||| w := G.nth0(r, j) ||| d := dots(r, t)}}
+
+def one_less(n: Nat, +x: Nat, e: M.Yes(Nat.is_lt(0n, n))) -> T.Le(Nat.add(x, Nat.mul(Nat.sub(n, 1n), x)), Nat.mul(n, x)):
+  match n:
+    case 0n:
+      Empty.absurd(T.Le(Nat.add(x, Nat.mul(0n, x)), 0n), M.clash(e))
+    case 1n:
+      A.le_refl(Nat.add(x, 0n))
+    case 2n++m:
+      A.le_refl(Nat.add(x, Nat.mul(1n+m, x)))
+
+def dots_less(v: +List<Nat>, h: +List<Nat>, i: Nat, e: M.Yes(Nat.is_lt(0n, G.nth0(h, i)))) -> T.Le(Nat.add(G.nth0(v, i), dots(v, G.less_at(h, i))), dots(v, h)):
+  match v h i:
+    case Nil{} h i:
+      {==}
+    case Con{+x, +r} Nil{} +i:
+      Empty.absurd(T.Le(Nat.add(G.nth0(x <> r, i), 0n), 0n), M.clash(e))
+    case Con{+x, +r} Con{+n, +t} 0n:
+      @lin{{x + (l + d) <= m + d ||| x + l <= m :: one_less(n, x, e) ||| m := Nat.mul(n, x) ||| l := Nat.mul(Nat.sub(n, 1n), x) ||| d := dots(r, t)}}
+    case Con{+x, +r} Con{+n, +t} 1n++j:
+      @lin{{w + (m + e) <= m + d ||| w + e <= d :: dots_less(r, t, j, e) ||| m := Nat.mul(n, x) ||| e := dots(r, G.less_at(t, j)) ||| w := G.nth0(r, j) ||| d := dots(r, t)}}
+
+def sub_le(a: Nat, b: Nat) -> T.Le(Nat.sub(a, b), a):
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      {==}
+    case 1n++p 0n:
+      A.le_refl(1n+p)
+    case 1n++p 1n++q:
+      A.le_trans(Nat.sub(p, q), p, 1n+p, sub_le(p, q), A.le_add_l(1n, p))
+
+def dots_paid(v: +List<Nat>, h: +List<Nat>, n: +List<Nat>) -> T.Le(dots(v, G.paid(h, n)), dots(v, h)):
+  match v h n:
+    case Nil{} h n:
+      {==}
+    case Con{+x, +r} Nil{} n:
+      {==}
+    case Con{+x, +r} Con{+a, +t} Nil{}:
+      A.le_refl(Nat.add(Nat.mul(a, x), dots(r, t)))
+    case Con{+x, +r} Con{+a, +t} Con{+b, +s}:
+      A.add_le_add(Nat.mul(Nat.sub(a, b), x), Nat.mul(a, x), dots(r, G.paid(t, s)), dots(r, t), A.mul_le_mul_r(Nat.sub(a, b), a, x, sub_le(a, b)), dots_paid(r, t, s))
+
+def more_ok(+g: Side, +held: +List<Nat>, +item: Nat, +x: Nat) -> T.Le(Nat.add(dot(g, G.more_at(held, item)), x), Nat.add(iw(g, item), Nat.add(dot(g, held), x))):
+  @lin{{a + x <= i + (b + x) ||| a <= i + b :: dots_more(vec(g), held, item) ||| a := dot(g, G.more_at(held, item)) ||| i := iw(g, item) ||| b := dot(g, held)}}
+
+def out_ok(+g: Side, +held: +List<Nat>, +item: Nat, +x: Nat, +e: M.Yes(Nat.is_lt(0n, G.nth0(held, item)))) -> T.Le(Nat.add(iw(g, item), Nat.add(dot(g, G.less_at(held, item)), x)), Nat.add(dot(g, held), x)):
+  @lin{{i + (a + x) <= b + x ||| i + a <= b :: dots_less(vec(g), held, item, e) ||| a := dot(g, G.less_at(held, item)) ||| i := iw(g, item) ||| b := dot(g, held)}}
+
+def oven_take_ok(+g: Side, +k: G.Maker, +held: +List<Nat>, +progress: U32, +turn: Nat, +item: Nat) ->
+    Recv(g, G.oven_take(k, held, progress, turn, item), iw(g, item), Nat.add(dot(g, held), rk(g, k, progress))):
+  guard_ok(g, G.needed(G.nth0(G.needs_of(k), item)) && Nat.is_lt(G.nth0(held, item), G.cap_of(k)), G.Craft{k, G.more_at(held, item), progress, turn}, iw(g, item),
+    Nat.add(dot(g, held), rk(g, k, progress)), more_ok(g, held, item, rk(g, k, progress)))
+
+def stock_add_ok(+g: Side, +item: Nat, +held: +List<Nat>, +take: Nat, +turn: Nat, +buffer: +List<G.Parcel>, +count: Nat, +had: Bool) ->
+    T.Le(cw(g, G.Stock{G.more_at(held, item), take, turn, buffer, count, had}), Nat.add(iw(g, item), Nat.add(dot(g, held), pw(g, buffer)))):
+  more_ok(g, held, item, pw(g, buffer))
+
+def nth_total(v: +List<Nat>, i: Nat) -> T.Le(G.nth0(v, i), total(v)):
+  match v i:
+    case Nil{} _:
+      {==}
+    case Con{+x, +r} 0n:
+      A.le_add_r(x, total(r))
+    case Con{+x, +r} 1n++j:
+      A.le_trans(G.nth0(r, j), total(r), Nat.add(x, total(r)), nth_total(r, j), A.le_add_l(x, total(r)))
+
+def iw_most(+g: Side, +i: Nat) -> T.Le(iw(g, i), most(g)):
+  nth_total(vec(g), i)
+
+def least2(a: Nat, b: Nat) -> Nat:
+  match a b:
+    case 0n b:
+      0n
+    case 1n+p 0n:
+      0n
+    case 1n+p 1n+q:
+      1n+least2(p, q)
+
+# What a unit of the goal counts for once it has left: as little as the cheapest item a sink counts.
+def toll(p: G.Part, +g: Side, x: Nat) -> Nat:
+  match p:
+    case G.Sink{goal}:
+      least2(iw(g, goal), x)
+    case o:
+      x
+
+def least(ps: +List<G.Part>, +g: Side) -> Nat:
+  match ps:
+    case Nil{}:
+      iw(g, go_of(g))
+    case Con{p, r}:
+      toll(p, g, least(r, g))
+
+def sw(+g: Side, ps: +List<G.Part>) -> Nat:
+  least(ps, g)
+
+def oven_on(p: Maybe<&2, G.Part>) -> Nat:
+  match p:
+    case Some{G.Oven{powered, late, gain, full, near}}:
+      M.ones(powered)
+    case o:
+      0n
+
+def no_part(o: Maybe<&2, G.Part>) -> Bool:
+  match o:
+    case None{}:
+      True{}
+    case Some{p}:
+      False{}
+
+def part_or(p: G.Part, o: Maybe<&2, G.Part>) -> G.Part:
+  match o:
+    case None{}:
+      p
+    case Some{q}:
+      q
+
+# A part that is there is not missing.
+def no_none(p: G.Part, e: {Some{p} == None{} : Maybe<&2, G.Part>}) -> Empty:
+  M.clash(Equal.cong(Maybe<&2, G.Part>, Bool, x => no_part(x), Some{p}, None{}, e))
+
+def min_l(a: Nat, b: Nat) -> T.Le(least2(a, b), a):
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+p 0n:
+      {==}
+    case 1n+p 1n+q:
+      min_l(p, q)
+
+def min_r(a: Nat, b: Nat) -> T.Le(least2(a, b), b):
+  match a b:
+    case 0n b:
+      A.zero_le(b)
+    case 1n+p 0n:
+      {==}
+    case 1n+p 1n+q:
+      min_r(p, q)
+
+def toll_le(p: G.Part, +g: Side, +x: Nat) -> T.Le(toll(p, g, x), x):
+  match p:
+    case G.Sink{goal}:
+      min_r(iw(g, goal), x)
+    case G.Track{speed, armored, rot, front, aligned}:
+      A.le_refl(x)
+    case G.Oven{powered, late, gain, full, near}:
+      A.le_refl(x)
+    case G.Hub{near}:
+      A.le_refl(x)
+    case G.Cross{near}:
+      A.le_refl(x)
+    case G.Span{phase, powered, to, open, near}:
+      A.le_refl(x)
+    case G.Gate{kind, item, near}:
+      A.le_refl(x)
+    case G.Lifter{item, kinds, grain, unit, full}:
+      A.le_refl(x)
+    case G.Stack{dock, front, near}:
+      A.le_refl(x)
+    case G.Fixed{}:
+      A.le_refl(x)
+
+def sink_at(ps: +List<G.Part>, i: Nat, +g: Side, +goal: Nat, e: {Some{G.Sink{goal}} == List.get(&2, G.Part, ps, i) : Maybe<&2, G.Part>}) -> T.Le(sw(g, ps), iw(g, goal)):
+  match ps i:
+    case Nil{} _:
+      Empty.absurd(T.Le(iw(g, go_of(g)), iw(g, goal)), no_none(G.Sink{goal}, e))
+    case Con{+p, +r} 0n:
+      %e : T.Le(toll(part_or(p, _), g, least(r, g)), iw(g, goal))
+      min_l(iw(g, goal), least(r, g))
+    case Con{+p, +r} 1n+j:
+      A.le_trans(toll(p, g, least(r, g)), least(r, g), iw(g, goal), toll_le(p, g, least(r, g)), sink_at(r, j, g, goal, e))
+
+def sink_least(+ps: +List<G.Part>, me: Maybe<&2, Nat>, +g: Side, +goal: Nat, e: {Some{G.Sink{goal}} == G.part_at(ps, me) : Maybe<&2, G.Part>}) -> T.Le(sw(g, ps), iw(g, goal)):
+  match me:
+    case None{}:
+      Empty.absurd(T.Le(sw(g, ps), iw(g, goal)), no_none(G.Sink{goal}, e))
+    case Some{i}:
+      sink_at(ps, i, g, goal, e)
+
+def ship_ok(+g: Side, +ps: +List<G.Part>, +h: Maybe<&2, Nat>, +item: Nat, +goal: Nat, yes: Bool, +e: {Nat.is_eq(item, goal) == yes : Bool}, w: G.Work,
+  +le: T.Le(sw(g, ps), iw(g, goal))) -> T.Le(bud(g, ps, h, G.ship(yes, w)), Nat.add(iw(g, item), bud(g, ps, h, w))):
+  match yes w:
+    case True{} G.Work{+cells, +done, +todo, +sold, wrong, lost}:
+      @lin{{(s + m) + r <= i + (m + r) ||| s <= i :: (%Equal.sym(Nat, item, goal, M.nat_sound(item, goal, e)) : T.Le(sw(g, ps), iw(g, _)) le) ||| s := sw(g, ps) ||| i := iw(g, item) ||| m := Nat.mul(sold, sw(g, ps)) ||| r := Nat.add(keep(g, h, cells), Nat.add(turns(todo_w(g), ps, todo), turns(done_w(g), ps, done)))}}
+    case False{} G.Work{+cells, +done, +todo, +sold, wrong, lost}:
+      A.le_add_l(iw(g, item), Nat.add(Nat.mul(sold, sw(g, ps)), Nat.add(keep(g, h, cells), Nat.add(turns(todo_w(g), ps, todo), turns(done_w(g), ps, done)))))
+
+@swap hand_ok
+          ship_ok(g, ps, h, item, w)
+@to
+          ship_ok(g, ps, h, item, goal, Nat.is_eq(item, goal), {==}, w, sink_least(ps, me, g, goal, ep))
+@end

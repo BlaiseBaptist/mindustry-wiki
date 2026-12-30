@@ -9,7 +9,7 @@ def one(m):
         if '::' in p: c, e = p.split('::', 1); hy.append((c.strip(), e.strip()))
         else: k, v = p.split(':=', 1); at[k.strip()] = v.strip()
     return lin(parts[0], hy, at).replace('}', '}\0')
-t = open(sys.argv[1]).read()
-while '@lin{{' in t: t = re.sub(r'@lin\{\{((?:(?!@lin\{\{).)*?)\}\}(?!\})', one, t, count=1, flags=re.S)
-t = t.replace('\0', '')
-open(os.path.join(HERE, '..', '..', '..', 'model', sys.argv[2] + '.bend'), 'w').write(t)
+def work(t):
+    while '@lin{{' in t: t = re.sub(r'@lin\{\{((?:(?!@lin\{\{).)*?)\}\}(?!\})', one, t, count=1, flags=re.S)
+    return t.replace('\0', '')
+if __name__ == '__main__': open(os.path.join(HERE, '..', '..', '..', 'model', sys.argv[2] + '.bend'), 'w').write(work(open(sys.argv[1]).read()))
