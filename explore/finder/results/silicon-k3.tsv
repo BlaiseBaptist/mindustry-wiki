@@ -9,3 +9,16 @@ silicon	3	9x2	18	3	to 3.00	4.5000	20	150	4465462	415372	58840	3	96	0	241	complet
 #   cheapest 241: machines [(0, 0), (3, 0), (7, 0)] dists [] in (5, 0)S,(6, 0)S out (2, 0)S (6, 1)N | (2, 0)=Sorter(255, false) (5, 0)=Sorter(0, false) (6, 0)=Sorter(1, false) (2, 1)=Unloader(255) (5, 1)=Node (6, 1)=Belt(0, 1)
 silicon	3	9x2	18	3	at 3.00	4.5000	1	150	2489624	157887	49957	3	96	0	241	complete	8.5
 #   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	9x2	18	3	to 2.75	4.1250	1	150	2489656	157887	49973	3	96	0	241	complete	9.7
+#   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	9x2	18	3	at 2.75	4.1250	1	150	2489624	157887	49957	3	96	0	241	complete	8.9
+#   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	9x2	18	3	to 2.50	3.7500	1	150	2951413	188049	51623	3	96	0	241	complete	10.8
+#   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	9x2	18	3	at 2.50	3.7500	1	150	2951381	188049	51527	3	176	0	241	complete	11.8
+#   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	9x2	18	3	to 2.25	3.3750	1	150	2951413	188049	51623	3	96	0	241	complete	10.6
+#   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	9x2	18	3	at 2.25	3.3750	1	150	2951413	188049	51543	3	176	0	241	complete	12.0
+#   cheapest 241: the print of an earlier row for all loads up to its own
+silicon	3	6x3	18	3	any	3.0000	3	112	70866	19199	4240	0	0	0	-	some pass the flood	0.5

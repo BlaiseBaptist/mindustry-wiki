@@ -141,7 +141,8 @@ Seconds are for all searches of the box, on 4 cores.
 | 5x3 | 15 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
-| 9x2 | 18 | completely | 241 | 241 |  |  |  |  |  |  | 25.1 |
+| 9x2 | 18 | completely | 241 | 241 | 241 | 241 | 241 | 241 | 241 | 241 | 88.9 |
+| 6x3 | 18 | completely |  |  |  |  |  |  |  |  | 0.5 |
 
 ## surge, 1 machine
 
