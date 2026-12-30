@@ -33,3 +33,18 @@ Changing places of 6 and j also bounds A (drain_swap.cpp), but only while R alwa
 
 Proved for the new print: Tb.Good(5n), Core(150n, 5n) and TwoPorts, as for five(). It is also cheaper. Unless told otherwise I build the
 board, the visits and the silicon proof for this one.
+
+Decided by the thread: the aim is AnyUp.AnyUp(FiveBelt.five(), Tb.rate(150n)).
+
+## The fault in sim2 for unlinked phase inlets (print.rs line 178)
+P is such an inlet, and Blocks.bend (bridge_entry(bare || fast)) always puts a phase conveyor outside it, while sim2 did so only above 11 items a
+second. My earlier runs had sand at 12 to 15 a second, so they had the right block. With the fix I ran silicon_a.rs at 7.5, 5.4, 4, 2.5 and 1
+silicon a second on both prints: A held at most 1 and waited at most 19 ticks. sim2 adversary --ask 4.5 and 2.5 on the print of cost 440, both
+timings, 3 beams each: no failure.
+
+## The turns as laws: model/FiveTurns.bend (proved)
+- ticks: a clock for one item that starts at 17 (three: True, for 6) or 11 (three: False, for 8, which can't move silicon) goes down by one at each
+  visit, or this visit was a turn for the item and it starts again. left: it is above 0 while the timer isn't full.
+  A turn is a step that takes the item, or one at which the item can't be moved.
+- rests, rest_after: after a MOVE at least four visits pass without a step. Not after a turn that moves nothing.
+- round_three, round_two, round_rest: the speeds of both timings meet what these ask (tests/model/fiveturns.bend). 16 would be too few.
