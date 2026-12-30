@@ -37,11 +37,21 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
    - `fit`: only matters for a linked phase conveyor.
    - `l`: the order of the neighbours and the starts of the unloaders' counters.
    Match on `rs` and `gs` first: every case but one rate for each inlet is empty.
-   The result is a pair: the goal under Nominal timing, and the work under Float (one clause for each kind of maker, then `Unit`).
+   The result is a pair: the goal under Nominal timing, and what `GenLaw.Floats` asks under Float.
+   - If the recipe has no toils (graphite, metaglass, crucible silicon) that is the goal again, so the claim is "delivered under both timings".
+   - Otherwise it is the makers' work: one clause for each toil, then `Unit`.
 
 Every session that proves a limit should prove it about `GenLaw.works`, and say so if it leaves out the large node.
 
+## Why the two groups
+
+With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over the whole cycle of its progress (`python3 explore/recipe/clock.py`) some crafts of a silicon smelter, pulverizer, plastanium compressor, phase weaver, surge smelter, cryofluid mixer, pyratite mixer, blast mixer and cultivator take one tick more. They fall behind the nominal rate without end, so the law counts their working ticks. Some crafts of a graphite press, silicon crucible, kiln, multi-press, coal centrifuge, spore press and melter take one tick less, and none takes more. There a count of ticks would fall behind, but the delivery doesn't, so the law asks for the delivery. Separator and disassembler are exact.
+
+`recipes.py` sets the toils from this. To leave out a toil never makes the law easier: without toils it asks for the delivery under Float.
+
 ## Tested, not proved
+
+`node --test tests/gen-clock.mjs` checks the two groups again and runs a press and a kiln at full speed under Float.
 
 `node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
 

@@ -74,6 +74,25 @@ def large_reach() -> {(G.laser(tile(G.Large{}, 0n, 0n), far(15n)), G.laser(tile(
 def node_facts() -> {(G.size(G.Large{}), (G.cost(G.Large{}), (G.slots(G.Large{}), G.slots(G.Node{})))) == (2n, (18n, (15n, 10n))) : (Nat & (Nat & (Nat & Nat)))}:
   {==}
 
+def link(x: Nat, y: Nat) -> Game.Link:
+  Game.Link{x, y}
+
+# What the law asks for under each timing. A kiln never takes longer for a craft
+# than craftTime, so its print delivers under both; for silicon and pyratite the
+# makers' work is counted under Float.
+def kiln_asks(+w: R.Rate, +n: Nat, +gs: +List<R.Rate>, +x: G.Live, +y: G.Live,
+  a: L.sure_from(~G.report, R.per_tick(w), n, gs, x), b: L.sure_from(~G.report, R.per_tick(w), n, gs, y)) -> L.Steady(Rs.metaglass(), w, n, gs, x, y):
+  (a, b)
+
+def press_asks(+w: R.Rate, +n: Nat, +gs: +List<R.Rate>, +x: G.Live, +y: G.Live,
+  a: L.sure_from(~G.report, R.per_tick(w), n, gs, x), b: L.sure_from(~G.report, R.per_tick(w), n, gs, y)) -> L.Steady(Rs.graphite(), w, n, gs, x, y):
+  (a, b)
+
+def pyratite_asks(+w: R.Rate, +n: Nat, +gs: +List<R.Rate>, +x: G.Live, +y: G.Live,
+  a: L.sure_from(~G.report, R.per_tick(w), n, gs, x),
+  b: L.sure_from(~(z => L.work(z)), R.per_tick(L.times(R.Rate{80n, 0n}, w)), n, gs, G.aim(9n, y))) -> L.Steady(Rs.pyratite(), w, n, gs, x, y):
+  (a, (b, Unit{}))
+
 # How the claim about a print is used: rates for a print with one inlet.
 def press_print() -> Up.Print:
   Up.Print{8n, 107n, graphite_with([], [])}

@@ -51,8 +51,8 @@ def begin(+rec: G.Recipe, +p: Print, +rs: +List<R.Rate>, +t: M.Timing, +l: B.Luc
 
 # The print keeps up at every rate r up to top. rs: what the inlets are connected
 # for. gs: what they guarantee. For all arrivals that keep the guarantee the
-# goal under Nominal timing and the makers' work under Float are never behind by
-# more than one constant.
+# goal under Nominal timing, and under Float the goal or the makers' work (as
+# GenLaw.Floats says), are never behind by more than one constant.
 def AnyUp(+rec: G.Recipe, +p: Print, +top: R.Rate) -> Type:
   @+r:R.Rate -> @+some:positive(r) -> @+le:R.Le(r, top) ->
     @+rs:+List<R.Rate> -> @+h:Enough(L.inlets(base_of(p)), rs, rec, r, G.tiles_of(base_of(p))) ->

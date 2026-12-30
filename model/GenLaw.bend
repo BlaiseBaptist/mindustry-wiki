@@ -440,10 +440,23 @@ def Works(ts: +List<G.Toil>, +w: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +x: 
     case Con{G.Toil{+name, +ticks}, rest}:
       sure_from(~(y => work(y)), Rate.per_tick(times(ticks, w)), n, gs, G.aim(name, x)) & Works(rest, w, n, gs, x)
 
+# With the game's 32-bit floats some makers now and then take a tick longer for a
+# craft than craftTime, so what they deliver falls behind without end; for those
+# (the recipe's toils) the work is counted. The crafts of the others never take
+# longer and now and then a tick less, so there counting ticks would fall behind.
+# For them the goal is delivered under Float too. A recipe without toils asks for
+# just that, so leaving one out of the list never makes the law easier to meet.
+def Floats(ts: +List<G.Toil>, +w: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +y: G.Live) -> Type:
+  match ts:
+    case Nil{}:
+      sure_from(~G.report, Rate.per_tick(w), n, gs, y)
+    case Con{+t, +rest}:
+      Works(t <> rest, w, n, gs, y)
+
 # x: the start under Nominal timing, y: under Float. The goal is delivered
-# under Nominal timing, and the makers do the work for it under Float.
+# under Nominal timing, and also under Float or the makers do the work for it.
 def Steady(+r: G.Recipe, +w: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +x: G.Live, +y: G.Live) -> Type:
-  sure_from(~G.report, Rate.per_tick(w), n, gs, x) & Works(G.toils_of(r), w, n, gs, y)
+  sure_from(~G.report, Rate.per_tick(w), n, gs, x) & Floats(G.toils_of(r), w, n, gs, y)
 
 def holds(+q: Request, +n: Nat, +d: G.Design, +gs: +List<Rate.Rate>, +l: B.Luck) -> Type:
   Steady(recipe_of(q), wanted_of(q), n, gs, start(G.Job{recipe_of(q), d, M.Nominal{}, l}), start(G.Job{recipe_of(q), d, M.Float{}, l}))

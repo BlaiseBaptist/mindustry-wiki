@@ -8,6 +8,8 @@ import math
 import struct
 from pathlib import Path
 
+from clock import prompt
+
 ROOT = Path(__file__).parent.parent.parent
 FACTS = json.loads((ROOT / 'explore/facts/facts.json').read_text())
 MAKERS = {c['name']: (i, c) for i, c in enumerate(FACTS['crafters'])}
@@ -57,7 +59,7 @@ def {mk}() -> G.Maker:
 def {fun}() -> G.Recipe:
   G.Recipe{{{ns(ids)}, {ids.index(ITEMS[goal])}n, {first}n, G.Grain{{{full}n, {full // 3}n, {full // 10}n}}, [{mk}()],
     [{', '.join(f'Rate.Rate{{{needs.get(i, 0)}n, {count - 1}n}}' for i in ids)}],
-    [G.Toil{{{place}n, Rate.Rate{{{ticks}n, {count - 1}n}}}}]}}''')
+    [{'' if prompt(ticks) else f'G.Toil{{{place}n, Rate.Rate{{{ticks}n, {count - 1}n}}}}'}]}}''')
     (ROOT / 'model/GenRecipes.bend').write_text('\n\n'.join(out) + '\n')
 
 
@@ -71,6 +73,9 @@ import ./Rate.bend as Rate
 # A Maker: its place in the list of facts.json, size, build cost, power, craftTime, 1f / craftTime and 1
 # in the same unit, itemCapacity, grain per item, needs, item made, how many.
 # The unit is 2^-30, or 2^-29 where that is enough.
+#
+# A recipe has no toils if no craft of its maker takes longer than craftTime with
+# the game's floats (explore/recipe/clock.py, tests/gen-clock.mjs); see GenLaw.Floats.
 #
 # Not here, since they need liquids: multi-press, plastanium-compressor,
 # separator, disassembler, coal-centrifuge.

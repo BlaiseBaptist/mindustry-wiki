@@ -9,6 +9,9 @@ import ./Rate.bend as Rate
 # in the same unit, itemCapacity, grain per item, needs, item made, how many.
 # The unit is 2^-30, or 2^-29 where that is enough.
 #
+# A recipe has no toils if no craft of its maker takes longer than craftTime with
+# the game's floats (explore/recipe/clock.py, tests/gen-clock.mjs); see GenLaw.Floats.
+#
 # Not here, since they need liquids: multi-press, plastanium-compressor,
 # separator, disassembler, coal-centrifuge.
 # The silicon crucible is the one on ground without heat (attribute 0).
@@ -31,7 +34,7 @@ def graphite_press() -> G.Maker:
 def graphite() -> G.Recipe:
   G.Recipe{[3n, 5n], 0n, 1n, G.Grain{30n, 10n, 3n}, [graphite_press()],
     [Rate.Rate{0n, 0n}, Rate.Rate{2n, 0n}],
-    [G.Toil{0n, Rate.Rate{90n, 0n}}]}
+    []}
 
 # kiln: the items are lead, metaglass, sand.
 def kiln() -> G.Maker:
@@ -41,7 +44,7 @@ def kiln() -> G.Maker:
 def metaglass() -> G.Recipe:
   G.Recipe{[1n, 2n, 4n], 1n, 2n, G.Grain{30n, 10n, 3n}, [kiln()],
     [Rate.Rate{1n, 0n}, Rate.Rate{0n, 0n}, Rate.Rate{1n, 0n}],
-    [G.Toil{4n, Rate.Rate{30n, 0n}}]}
+    []}
 
 # pyratite-mixer: the items are lead, sand, coal, pyratite.
 def pyratite_mixer() -> G.Maker:
@@ -101,4 +104,4 @@ def silicon_crucible() -> G.Maker:
 def crucible_silicon() -> G.Recipe:
   G.Recipe{[4n, 5n, 9n, 15n], 2n, 3n, G.Grain{30n, 10n, 3n}, [silicon_crucible()],
     [Rate.Rate{6n, 7n}, Rate.Rate{4n, 7n}, Rate.Rate{0n, 7n}, Rate.Rate{1n, 7n}],
-    [G.Toil{3n, Rate.Rate{90n, 7n}}]}
+    []}
