@@ -7,12 +7,11 @@ PROVED (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text)
 - PasteQuiet.tick_quiet, PastePower.spread_more (more links never take power away).
 - PasteLinks.all_lit, more_links: if every smelter and linked bridge end has power, added links change nothing, as long as the grid's node keeps a free slot.
 - PasteRows, PasteNode.row_is, PasteLight.lit_by/links_light, PasteStar.link_out/link_in/joined_star: helpers about a print with one node.
-- PasteOne.one_any (4x2) and PasteTwo.two_any (2x6): with any links its node can have (PasteAny.Allowed: distinct, in reach, at most 9, every smelter linked or touching) the print works for every request and number of copies for which the file's works.
+- PasteOne.one_any (4x2), PasteTwo.two_any (2x6), PasteThree.three_any (6x3), PasteFour.four_any (6x4; model/FourPrint.bend is an unchanged copy from claude/bend2-four, commit 9893016): with any links its node can have (PasteAny.Allowed: distinct, in reach, at most 9, every smelter linked or touching) the print works for every request and number of copies for which the file's works.
 
 NOT YET CHECKED BY THE KERNEL
-- PasteThree.three_any (6x3) and PasteFour.four_any (6x4): the same law. An earlier text passed --check-only; the verdict of the present text was still running.
-- PasteFar: helpers for the order law, in progress.
-- The edited comment-free line in PasteGame (order of arguments of joined) has its verdict; it agrees with the game on 600 further random files.
+- PasteFar: helpers for the order law; only --check-only passed.
+- PasteGame (the model of the game's linking) has its verdict; it agrees with the game on 600 further random files.
 
 TESTED IN THE REAL GAME (explore/paste)
 - PasteGame against the game: 0 of 1400 random files differ apart from ties between equally near buildings.
