@@ -7,40 +7,45 @@ import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Table.bend as Tb
 
-# A 7x4 of 28 tiles and cost 491 for five smelters, as a print for row 5 of the
-# table. It stands beside the table's 7x4 of cost 442, whose two unloaders
-# bring items to one smelter on two ways. Here each smelter has one way only:
+# A 7x4 of 28 tiles and cost 494 for five smelters, as a print for row 5 of the
+# table. It stands beside the table's 7x4 of cost 442. Coal comes in at the gate
+# g and sand at the phase conveyor's end P:
 #
-#     N D D E E V I     A and B get coal at gate O and sand at P and O.
-#     T D D E E B B     U takes from A for C and D, V takes from B for E.
-#     C C U A A B B     W takes the silicon of C and A, T that of D, V and I
-#     C C W A A O P     that of B and E. O serves A first, so U can rely on A.
+#     L L i g P E E     g gives coal to L first, then to H, and P's sand to H
+#     L L H H 8 E E     first, then to L. P gives sand to E and to g.
+#     A A H H R R w     8 (no item set) shares out among H, R and E, and 6
+#     A A j 6 R R N     among H, R and, through the sorter j, A.
+#
+# The silicon of L leaves at the sorter i, that of R and E by the unloader w,
+# that of A (and what 6 takes) at j. Each smelter that a gate or P doesn't reach
+# has an unset unloader of its own for every item: 6 for A, 8 for R (and for E's
+# coal).
 #
 # Proved here: it is placed as it says, its inlets carry what five smelters
 # use, all five have power, and it has one coal inlet and then one sand inlet.
 # That it keeps up isn't proved here.
 
 def five() -> Tb.Print:
-  Tb.Print{28n, 491n, B.Design{B.Layout{7n, 4n, [
+  Tb.Print{28n, 494n, B.Design{B.Layout{7n, 4n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 2n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Smelter{}, 3n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Underflow{}, 5n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Phase{}, 6n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 2n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 5n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Conveyor{}, 0n, 2n, Game.West{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 1n, 2n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 0n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{3n, 0n}, Game.Link{5n, 1n}, Game.Link{3n, 2n}]},
-      B.Tile{B.Unloader{}, 5n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 6n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []}]},
-    [P.Inlet{5n, 0n, Game.South{}, M.Coal{}, R.Rate{0n, 0n}},
-     P.Inlet{6n, 0n, Game.East{}, M.Sand{}, R.Rate{0n, 0n}}],
+      B.Tile{B.Inverted{}, 2n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Unloader{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 6n, 0n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{2n, 1n}, Game.Link{0n, 2n}, Game.Link{5n, 2n}]},
+      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 4n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 2n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Underflow{}, 3n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 4n, 3n, Game.East{}, None{}, None{}, []}]},
+    [P.Inlet{3n, 3n, Game.North{}, M.Coal{}, R.Rate{0n, 0n}},
+     P.Inlet{4n, 3n, Game.North{}, M.Sand{}, R.Rate{0n, 0n}}],
     [P.Outlet{2n, 0n, Game.South{}},
-     P.Outlet{0n, 2n, Game.West{}},
-     P.Outlet{6n, 3n, Game.North{}}],
-    [Game.Link{0n, 3n}]}}
+     P.Outlet{6n, 1n, Game.East{}},
+     P.Outlet{2n, 3n, Game.North{}}],
+    [Game.Link{6n, 0n}]}}
 
 # ---- Good ----
 # The kernel's fuel is per def, so each check has its own.
@@ -62,6 +67,12 @@ law good:
 
 def good():
   (tiles(), (lit(), (sound(), apart())))
+
+law core:
+  Tb.Core(150n, 5n, five())
+
+def core():
+  Tb.core_of(5n, five(), good())
 
 # ---- The ports ----
 

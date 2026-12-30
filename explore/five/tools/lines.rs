@@ -9,7 +9,7 @@ impl Rng {
     fn below(&mut self, n: usize) -> usize { (self.next() % n as u64) as usize }
 }
 #[derive(Clone)] struct Seen { w: World, l: f64, loss: [f64; 2] }
-#[derive(Clone, Debug)] struct Top { l: f64, cap: [f64; 2], idle: [u32; 2], forg: [u32; 2], cell: [std::collections::BTreeMap<(u32, u32), (f64, f64)>; 2] }
+#[derive(Clone, Debug)] struct Top { dry: [[f64; 5]; 2], lvl: [[[i32; 5]; 5]; 2], l: f64, cap: [f64; 2], idle: [u32; 2], forg: [u32; 2], cell: [std::collections::BTreeMap<(u32, u32), (f64, f64)>; 2] }
 const W: [f64; 2] = [20.0, 40.0]; // sand, coal
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -19,7 +19,7 @@ fn main() {
     let o = Options { timing, feed: FeedCount::Pattern, exact_clock: true, power_first: true, ..Options::default() };
     let site = p.site(&o).unwrap().0; let all = Orders::new(&site, &o).unwrap();
     let t0 = std::time::Instant::now();
-    let none = Top { l: 0.0, cap: [-1e9; 2], idle: [0; 2], forg: [999; 2], cell: Default::default() };
+    let none = Top { dry: [[-1.0; 5]; 2], lvl: [[[-99; 5]; 5]; 2], l: 0.0, cap: [-1e9; 2], idle: [0; 2], forg: [999; 2], cell: Default::default() };
     let out = Mutex::new(none.clone());
     std::thread::scope(|s| for th in 0..4u64 { let (all, out, none) = (&all, &out, &none); s.spawn(move || {
         let mut rng = Rng(3 + th); let mut top = none.clone(); let grain = if timing == Timing::Float { 40.0 } else { 1.0 };
@@ -45,7 +45,7 @@ fn main() {
                             if c.iter().any(|&x| x < need) && i2 > 0 && work < 5.0 { top.idle[q] = top.idle[q].max(it); }
                             // supply side: smelters fed by gates, everything outside, waiting
                             let far = if q == 1 { c[0] + c[1] + c[4] } else { c[0] + c[1] };
-                            let side = it - far; let full = w.stock_of(1 - q) >= 5;
+                            let side = it - far; for x in 0..5 { if c[x] < need { top.dry[q][x] = top.dry[q][x].max(l); for y in 0..5 { top.lvl[q][x][y] = top.lvl[q][x][y].max(c[y] as i32); } } } let full = w.stock_of(1 - q) >= 5;
                             if full { top.forg[q] = top.forg[q].min(it); }
                             let e = top.cell[q].entry((side / 2 * 2, far / 4 * 4)).or_insert((-1e9, 0.0)); if loss[q] > e.0 { e.0 = loss[q]; } e.1 = e.1.max(l);
                             top.cap[q] = top.cap[q].max(loss[q]);
@@ -58,11 +58,11 @@ fn main() {
                 next.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap()); next.truncate(5); kept = next.into_iter().map(|x| x.1).collect();
             }
         }
-        let mut g = out.lock().unwrap(); g.l = g.l.max(top.l);
+        let mut g = out.lock().unwrap(); g.l = g.l.max(top.l); for q in 0..2 { for x in 0..5 { g.dry[q][x] = g.dry[q][x].max(top.dry[q][x]); for y in 0..5 { g.lvl[q][x][y] = g.lvl[q][x][y].max(top.lvl[q][x][y]); } } }
         for q in 0..2 { g.cap[q] = g.cap[q].max(top.cap[q]); g.idle[q] = g.idle[q].max(top.idle[q]); g.forg[q] = g.forg[q].min(top.forg[q]);
             for (k, v) in &top.cell[q] { let e = g.cell[q].entry(*k).or_insert((-1e9, 0.0)); e.0 = e.0.max(v.0); e.1 = e.1.max(v.1); } }
     }); });
-    let g = out.into_inner().unwrap(); println!("most L+ {}", g.l);
+    let g = out.into_inner().unwrap(); println!("most L+ {}", g.l); for q in 0..2 { println!("{}: most L+ when A R H L E lacks it {:?}; most the others hold then {:?}", ["sand", "coal"][q], g.dry[q], g.lvl[q]); }
     for q in 0..2 { println!("{}: most loss {:.0}; most held when idle for it {}; least held at a full inlet {}", ["sand", "coal"][q], g.cap[q], g.idle[q], g.forg[q]);
         println!("  most loss (and L+) by supply side (rows) and far smelters (columns, in fours)");
         let rows: std::collections::BTreeSet<u32> = g.cell[q].keys().map(|k| k.0).collect(); let cols: std::collections::BTreeSet<u32> = g.cell[q].keys().map(|k| k.1).collect();
