@@ -1,0 +1,17 @@
+{
+  "name": "pyratite-k3-6x3-at2.50",
+  "tiles": [
+    {"block":"pyratite-mixer","x":0,"y":0,"rot":0},
+    {"block":"pyratite-mixer","x":4,"y":0,"rot":0},
+    {"block":"pyratite-mixer","x":2,"y":1,"rot":0},
+    {"block":"unloader","x":2,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":3,"y":0,"rot":0,"item":"pyratite"},
+    {"block":"sorter","x":0,"y":2,"rot":0,"item":"sand"},
+    {"block":"conveyor","x":1,"y":2,"rot":3},
+    {"block":"power-node","x":4,"y":2,"rot":0,"links":[[0,0]]}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":2,"from":"west","rate":1.875000}, {"item":"lead","x":1,"y":2,"from":"north","rate":3.750000}, {"item":"sand","x":0,"y":2,"from":"north","rate":3.750000}],
+  "outlets": [{"x":3,"y":0,"side":"south"}],
+  "nodes": [[4,2]],
+  "want": 1.875
+}
