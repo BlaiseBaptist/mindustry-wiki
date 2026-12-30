@@ -5,3 +5,5 @@ pyratite	3	8x2	16	3	any	1.5000	6	66	5368	0	0	0	0	0	-	none	0.0
 pyratite	3	4x4	16	3	any	1.5000	2	60	15696	124	258	0	0	0	-	none	0.0
 pyratite	3	9x2	18	3	any	1.5000	20	936	764766	54267	1086	0	0	0	-	some pass the flood	1.8
 pyratite	3	9x2	18	4	any	1.5000	3	0	0	0	0	0	0	0	-	none	0.0
+pyratite	3	9x2	18	3	to 3.00	2.2500	20	936	39948848	2692351	118587	5	0	0	354	complete	110.3
+#   cheapest 354: machines [(0, 0), (3, 0), (6, 0)] dists [] in (8, 0)E,(8, 0)S,(8, 1)N out (2, 0)S (8, 1)E | (2, 0)=Sorter(255, false) (5, 0)=Node (8, 0)=Sorter(2, false) (2, 1)=Unloader(255) (5, 1)=Unloader(255) (8, 1)=Junction

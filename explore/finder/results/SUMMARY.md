@@ -103,7 +103,7 @@ Seconds are for all searches of the box, on 4 cores.
 | 5x3 | 15 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
-| 9x2 | 18 | completely |  |  |  |  |  |  |  |  | 1.8 |
+| 9x2 | 18 | completely | 354 |  |  |  |  |  |  |  | 112.1 |
 
 ## silicon, 1 machine
 
