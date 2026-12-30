@@ -70,11 +70,11 @@ export const queued = tiles => array(F.queued(layout(tiles)));
 export const wired = l => array(F.wired(l)).map(r => array(r.xs).sort((a, b) => a - b));
 export const file = tiles => Buffer.from(array(F.encode(layout(tiles)))).toString('base64');
 
-// jobs: { tiles, order (of the queue), before: [[block, x, y]], again: [dx, dy], helper }
+// jobs: { tiles, order (of the queue), before: [[block, x, y]], again: [dx, dy], helper, how: turn, flipx or flipy }
 export function paste(jobs) {
   const at = `${dir}/jobs-${process.pid}.txt`;
   writeFileSync(at, jobs.map(j => [file(j.tiles), j.order ? j.order.join(',') : '-',
-    j.before && j.before.length ? j.before.map(b => b.join(',')).join(';') : '-', j.again ? j.again.join(',') : '-', j.helper ? 'helper' : 'player'].join('\t')).join('\n'));
+    j.before && j.before.length ? j.before.map(b => b.join(',')).join(';') : '-', j.again ? j.again.join(',') : '-', j.helper ? 'helper' : 'player', ...j.how ? [j.how] : []].join('\t')).join('\n'));
   const out = execFileSync('java', ['-cp', `${dir}/classes${delimiter}${jar}`, 'PasteMore', at],
     { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
   const got = out.split('\n').filter(l => l.startsWith('PASTE ')).map(l => JSON.parse(l.slice(6)));

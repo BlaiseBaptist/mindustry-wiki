@@ -24,6 +24,7 @@ import java.util.*;
  *   what stands before, as block,x,y;block,x,y;... in the file's coordinates, or -
  *   where a second copy is pasted after the first one stands, as dx,dy, or -
  *   player, or helper: another unit finishes every block, so playerPlaced is not run
+ *   if given: turn (a quarter turn, as the player's key does), flipx or flipy
  *
  * The game's own code: Schematics.readBase64 and toPlans, InputHandler.flushPlans (validPlace, addBuild),
  * BuilderComp.updateBuildLogic of an alpha unit of a real player, Build.beginPlace, ConstructBuild,
@@ -37,6 +38,8 @@ public class PasteMore implements ApplicationListener {
 
     static class Input extends InputHandler {
         @Override public void useSchematic(Schematic schem, boolean checkHidden) {}
+        @Override public int schemOriginX() { return OX; }
+        @Override public int schemOriginY() { return OY; }
         void click(Seq<BuildPlan> plans) { flushPlans(plans); }
     }
 
@@ -97,6 +100,9 @@ public class PasteMore implements ApplicationListener {
             tile.setBlock(Vars.content.block(f[0]), team, 0);
             before.add(tile.build);
             tile.build.placed();
+        }
+        if (job.length > 5) {
+            if (job[5].equals("turn")) input.rotatePlans(plans, 1); else input.flipPlans(plans, job[5].equals("flipx"));
         }
         input.click(plans);
         if (!job[1].equals("-")) {
