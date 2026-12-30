@@ -11,3 +11,5 @@ pyratite	3	9x2	18	3	at 3.00	2.2500	1	936	37820702	2294948	113776	5	0	0	354	compl
 #   cheapest 354: the print of an earlier row for all loads up to its own
 pyratite	3	9x2	18	3	to 2.75	2.0625	1	936	37820702	2294948	113776	5	0	0	354	complete	104.0
 #   cheapest 354: the print of an earlier row for all loads up to its own
+pyratite	3	9x2	18	3	at 2.75	2.0625	1	936	37820702	2294948	113776	5	0	0	354	complete	108.7
+#   cheapest 354: the print of an earlier row for all loads up to its own
