@@ -35,7 +35,7 @@ fn same_as_sim2() {
     let r = Recipe::load("silicon");
     let mut rng = Rng(std::env::var("SEED").map_or(1, |x| x.parse().unwrap()));
     let (mut n, mut busy, mut sold) = (0, 0, 0);
-    let boxes: Vec<(Vec<Geo>, Ask)> = [(4, 2, 1), (5, 2, 1), (3, 3, 1), (4, 3, 1), (6, 2, 2), (4, 3, 2), (5, 3, 2), (4, 4, 2)].iter().map(|&(w, h, k)| (geos(&r, w, h, k), Ask::new(&r, k as u32, 0, 1, 0, 0))).collect();
+    let boxes: Vec<(Vec<Geo>, Ask)> = [(4, 2, 1), (5, 2, 1), (3, 3, 1), (4, 3, 1), (6, 2, 2), (4, 3, 2), (5, 3, 2), (4, 4, 2)].iter().map(|&(w, h, k)| (geos(&r, w, h, k), Ask::new(&r, k as u32, 0, false, 1, 0, 0))).collect();
     let want: usize = std::env::var("PRINTS").map_or(3000, |x| x.parse().unwrap());
     while n < want {
         let (gs, a) = &boxes[rng.below(boxes.len())];

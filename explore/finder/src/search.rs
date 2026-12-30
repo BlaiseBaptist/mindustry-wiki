@@ -1,23 +1,27 @@
 //! Branch and bound by simulation. A print starts with every free tile open. It runs until something asks an open tile a
 //! question that its types answer differently; then the tile's types are divided. A run that ends badly before that
 //! ends badly for everything the open tiles can become.
-use crate::{geo::*, recipe::*, world::*};
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use crate::{attack::*, geo::*, recipe::*, world::*};
+use std::sync::{atomic::{AtomicU32, Ordering::Relaxed}, Arc, RwLock};
 
 #[derive(Clone, Debug)]
-pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u8, pub worst: (u64, u64), /** its share of the whole search */ pub share: f64 }
+pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u16, pub worst: (u64, u64), /** its share of the whole search */ pub share: f64 }
 
 /// One run that a print has to pass.
 #[derive(Clone, Debug)]
-pub struct Stage { pub comes: Vec<Come>, /** see `Runner::order_of` */ pub order: u64, pub float: bool, /** of the neighbours' order and the unloaders' counters; 0: as built */ pub seed: u64, pub beam: bool }
+pub struct Stage { /** the request, in PARTS of a machine; 0: more than k - 1 machines' */ pub part: u32, pub comes: Vec<Come>, /** see `Runner::order_of` */ pub order: u64, pub float: bool, /** of the neighbours' order and the unloaders' counters; 0: as built */ pub seed: u64, pub beam: bool, pub script: Option<Script> }
 
-/// What is asked of a print: more than k - 1 machines' worth of product (`quarters` 0), or `quarters` / 4 of a machine's.
-pub struct Ask { pub k: u32, pub quarters: u32, pub ticks: u32, pub stages: Vec<Stage> }
+/// Requests are counted in this many parts of a machine's product.
+pub const PARTS: u32 = 60;
 
-/// The supplies to try at a guarantee of `quarters` / 4 machines: all late, one early and the rest late, one late and the rest early, and rough ones.
-pub fn supplies(r: &Recipe, quarters: u32, rough: u32) -> Vec<Vec<Come>> {
+/// What is asked of a print: more than k - 1 machines' worth of product (`part` 0), or `part` / PARTS of a machine's; with
+/// `upto` every smaller request too. More stages may come while a search runs.
+pub struct Ask { pub k: u32, pub part: u32, pub upto: bool, pub ticks: u32, pub stages: RwLock<Vec<Arc<Stage>>> }
+
+/// The supplies to try at a guarantee of `part` / PARTS machines: all late, one early and the rest late, one late and the rest early, and rough ones.
+pub fn supplies(r: &Recipe, part: u32, rough: u32) -> Vec<Vec<Come>> {
     let n = r.inputs.len();
-    let g: Vec<(u32, u32)> = r.inputs.iter().map(|&i| (r.need[i as usize] * quarters, 4 * r.time)).collect();
+    let g: Vec<(u32, u32)> = r.inputs.iter().map(|&i| (r.need[i as usize] * part, PARTS * r.time)).collect();
     let late: Vec<Come> = g.iter().map(|&(a, b)| Come::Late(a, b)).collect();
     let mut v = vec![late.clone()];
     if n > 1 {
@@ -30,32 +34,37 @@ pub fn supplies(r: &Recipe, quarters: u32, rough: u32) -> Vec<Vec<Come>> {
 
 impl Ask {
     /// hard: how many rough supplies, each with an order, counters and timing of its own.
-    pub fn new(r: &Recipe, k: u32, quarters: u32, ticks: u32, order: u64, hard: u32) -> Ask {
+    pub fn new(r: &Recipe, k: u32, part: u32, upto: bool, ticks: u32, order: u64, hard: u32) -> Ask {
         let n = r.inputs.len();
-        let plain = |comes: Vec<Come>| Stage { comes, order, float: false, seed: 0, beam: false };
-        let mut stages = vec![plain(vec![Come::Flood; n])];
-        if quarters > 0 {
-            let all = supplies(r, quarters, hard);
-            let easy = all.len() - hard as usize;
-            stages.extend(all[..easy].iter().cloned().map(plain));
+        let plain = |part: u32, comes: Vec<Come>| Stage { part, comes, order, float: false, seed: 0, beam: false, script: None };
+        let mut stages = vec![plain(part, vec![Come::Flood; n])];
+        let ask = Ask { k, part, upto, ticks, stages: RwLock::new(vec![]) };
+        if part > 0 {
+            // the late supplies at the request itself and, for all smaller ones, at a few of them
+            let low: Vec<u32> = if upto { [0, 12, 30, 46, 76].iter().map(|x| (part * (100 - x) / 100).max(1)).collect() } else { vec![part] };
+            for &q in &low { stages.extend(supplies(r, q, 0).into_iter().map(|c| plain(q, c))); }
             if hard > 0 {
                 // the flood and the late supplies again with other orders and the game's rounding
                 for (i, o) in [(0u64, 1u64), (1, 2), (2, 3), (3, 5)] {
                     let float = i % 2 == 0;
-                    stages.push(Stage { comes: vec![Come::Flood; n], order: o, float, seed: i, beam: i % 2 == 1 });
-                    for (j, c) in all[..easy].iter().enumerate() { stages.push(Stage { comes: c.clone(), order: o + 4 * j as u64, float: float ^ (j % 2 == 1), seed: i * 9 + j as u64, beam: j % 2 == 0 }); }
+                    let q = low[i as usize % low.len()];
+                    stages.push(Stage { part, comes: vec![Come::Flood; n], order: o, float, seed: i, beam: i % 2 == 1, script: None });
+                    for (j, c) in supplies(r, q, 0).into_iter().enumerate() { stages.push(Stage { part: q, comes: c, order: o + 4 * j as u64, float: float ^ (j % 2 == 1), seed: i * 9 + j as u64, beam: j % 2 == 0, script: None }); }
                 }
-                for (j, c) in all[easy..].iter().enumerate() { stages.push(Stage { comes: c.clone(), order: 40 + j as u64 / 2, float: j % 2 == 1, seed: 100 + j as u64, beam: j % 3 == 0 }); }
+                let all = ask.parts();
+                for j in 0..hard { let q = all[j as usize * 7 % all.len()]; stages.push(Stage { part: q, comes: supplies(r, q, hard).swap_remove(supplies(r, q, 0).len() + j as usize), order: 40 + j as u64 / 2, float: j % 2 == 1, seed: 100 + j as u64, beam: j % 3 == 0, script: None }); }
             }
         }
-        Ask { k, quarters, ticks, stages }
+        *ask.stages.write().unwrap() = stages.into_iter().map(Arc::new).collect();
+        ask
     }
-    /// Is sold in ticks enough?
-    pub fn enough(&self, r: &Recipe, sold: u64, ticks: u64) -> bool {
-        if self.quarters == 0 { sold * r.time as u64 > (self.k - 1) as u64 * r.amount as u64 * ticks } else { sold * 4 * r.time as u64 >= self.quarters as u64 * r.amount as u64 * ticks }
+    /// The requests a print has to keep, in twentieths of a machine and the request itself.
+    pub fn parts(&self) -> Vec<u32> { if self.upto { let mut v = vec![self.part]; v.extend((1..).map(|i| i * PARTS / 20).take_while(|&x| x < self.part)); v } else { vec![self.part] } }
+    fn enough(&self, part: u32, r: &Recipe, sold: u64, ticks: u64) -> bool {
+        if part == 0 { sold * r.time as u64 > (self.k - 1) as u64 * r.amount as u64 * ticks } else { sold * PARTS as u64 * r.time as u64 >= part as u64 * r.amount as u64 * ticks }
     }
     /// Product a second that the least request of this kind asks for.
-    pub fn rate(&self, r: &Recipe) -> f64 { r.rate() * if self.quarters == 0 { (self.k - 1) as f64 } else { self.quarters as f64 / 4.0 } }
+    pub fn rate(&self, r: &Recipe) -> f64 { r.rate() * if self.part == 0 { (self.k - 1) as f64 } else { self.part as f64 / PARTS as f64 } }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -165,45 +174,62 @@ impl<'a> Runner<'a> {
             if alive(self.r, g, self.a.k, &mut q) { out.push(q); } else if let Some(q) = whole { self.dead(&q); }
         }
     }
-    /// Runs one supply. Good: the product sold in so many ticks of the state that repeats.
-    pub fn run(&mut self, p: &Part, stage: usize) -> End {
+    pub fn world(&self, p: &Part, st: &Stage) -> World {
         let g = &self.gs[p.geo as usize];
-        let st = &self.a.stages[stage];
         let order = Self::order_of(g, st.order);
         let mut w = World::new(self.r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float: st.float, seed: st.seed, awake: self.verify > 0, beam: st.beam });
         for (f, c) in w.feeds.iter_mut().zip(&st.comes) { f.come = *c; }
-        let end = self.follow(&mut w);
+        w
+    }
+    /// Good: the product sold in so many ticks of the state that repeats.
+    pub fn run_stage(&mut self, p: &Part, st: &Stage) -> End {
+        let mut w = self.world(p, st);
+        let end = self.follow(&mut w, st);
         self.ticks += w.now as u64;
         end
     }
-    pub fn follow(&mut self, w: &mut World) -> End {
+    fn run(&mut self, p: &Part, stage: usize) -> End { let st = self.a.stages.read().unwrap()[stage].clone(); self.run_stage(p, &st) }
+    pub fn follow(&mut self, w: &mut World, st: &Stage) -> End {
         let product = self.r.product as usize;
         let n = self.r.n();
         // under Float the machines' work counts, else what is delivered
         let amount = self.r.amount as u64;
         let made = |w: &World| if w.float { w.each().iter().sum::<u64>() * amount } else { w.sold[product] };
         let rough = w.feeds.iter().any(|f| matches!(f.come, Come::Rough(..)));
-        let step = if rough { PERIOD } else { 20 };
-        let most = if rough { self.a.ticks.max(40 * PERIOD) } else { self.a.ticks };
+        let (mut step, mut most, mut begin) = if rough { (PERIOD, self.a.ticks.max(40 * PERIOD), 0) } else { (20, self.a.ticks, 0) };
+        // a script in one list, with where its round begins; the round so often that its ticks are a multiple of 20
+        let mut line = vec![];
+        if let Some(s) = &st.script {
+            line = s.legs.iter().chain(&s.round).flat_map(|l| (0..l.ticks).map(move |t| (l, t))).collect::<Vec<_>>();
+            begin = s.legs.iter().map(|l| l.ticks).sum();
+            let long = line.len() as u32 - begin;
+            step = (1..).map(|i| i * long).find(|x| x % 20 == 0).unwrap();
+            most = begin + (most / step + 1).max(4) * step;
+        }
+        let part = st.part;
         let (mut next, mut at, mut sold) = (step, 0u32, 0u64);
-        w.key(&mut self.saved);
+        if begin == 0 { w.key(&mut self.saved); } else { self.saved.clear(); }
         let mut half = 0;
         while w.now < most {
-            w.tick();
+            if line.is_empty() { w.tick(); } else {
+                let t = w.now as usize;
+                let (l, t) = line[if t < line.len() { t } else { begin as usize + (t - begin as usize) % (line.len() - begin as usize) }];
+                w.tick_with(&|i, f| f.must() || l.habits[i].brings(f.level, t));
+            }
             if w.now == most / 2 { half = made(w); }
             if let Some(e) = w.event.get() { return End::Event(e); }
             if (0..n).any(|i| i != product && w.sold[i] > 0) { return End::Leak; }
-            if w.now % step != 0 { continue; }
+            if w.now < begin || (w.now - begin) % step != 0 { continue; }
             w.key(&mut self.key);
             if self.key == self.saved {
                 let (s, t) = (made(w) - sold, (w.now - at) as u64);
-                return if self.a.enough(self.r, s, t) { End::Good(s, t) } else { End::Slow };
+                return if self.a.enough(part, self.r, s, t) { End::Good(s, t) } else { End::Slow };
             }
-            if w.now >= next { std::mem::swap(&mut self.key, &mut self.saved); at = w.now; sold = made(w); next = w.now * 2; }
+            if w.now - begin >= next || w.now == begin { std::mem::swap(&mut self.key, &mut self.saved); at = w.now; sold = made(w); next = (w.now - begin).max(step) * 2; }
         }
         // a machine's store of slack for each machine
         let slack = 12 * amount * w.each().len() as u64;
-        if self.a.quarters == 0 { End::Unsettled } else if self.a.enough(self.r, made(w) - half + slack, (most - most / 2) as u64) { End::Kept } else { End::Behind }
+        if part == 0 { End::Unsettled } else if self.a.enough(part, self.r, made(w) - half + slack, (most - most / 2) as u64) { End::Kept } else { End::Behind }
     }
     /// A print that reach alone ruled out has to fail when it runs.
     fn dead(&mut self, p: &Part) {
@@ -245,6 +271,15 @@ impl<'a> Runner<'a> {
             assert!(same, "part {p:?} {end:?}\nprint {q:?} {e:?}\ncells {:?} types {:?}", g.cells, (0..g.cells.len()).map(|c| known(g, &q, c).unwrap()).collect::<Vec<_>>());
         }
     }
+    /// Do the inlet blocks carry what a request of `part` needs?
+    pub fn carries(&self, p: &Part, part: u32) -> bool {
+        let g = &self.gs[p.geo as usize];
+        p.ports.iter().enumerate().all(|(i, &o)| {
+            let c = g.outer[o as usize].0;
+            let most = if c >= 100 { 11.0 } else { known(g, p, c as usize).unwrap().carries() };
+            self.r.use_of(self.r.inputs[i], self.r.rate() * part as f64 / PARTS as f64) <= most + 1e-9
+        })
+    }
     /// No print that the part stands for costs less.
     pub fn least(&self, p: &Part) -> u32 {
         let g = &self.gs[p.geo as usize];
@@ -261,15 +296,16 @@ impl<'a> Runner<'a> {
         sum + if node { 0 } else { more }
     }
     /// Does a finished print pass every run?
-    pub fn passes(&mut self, p: &Part) -> bool { (0..self.a.stages.len()).all(|i| { let e = self.run(p, i); let ok = matches!(e, End::Good(..) | End::Kept); if !ok && std::env::var("WHY").is_ok() { println!("# {i} {:?} {e:?}", self.a.stages[i]); } ok }) }
+    pub fn passes(&mut self, p: &Part) -> bool { let n = self.a.stages.read().unwrap().len(); (0..n).all(|i| matches!(self.run(p, i), End::Good(..) | End::Kept)) }
     /// One step of the search. Some: the part has passed every supply, or a run did not settle.
     pub fn step(&mut self, p: Part, out: &mut Vec<Part>, fails: &mut [u64; 4]) -> Option<(Part, bool)> {
         if self.least(&p) >= self.bound.load(Relaxed) { return None; }
         if self.first(&p, out) { return None; }
         let mut p = p;
         let mut sure = true;
-        while (p.stage as usize) < self.a.stages.len() {
-            let end = self.run(&p, p.stage as usize);
+        loop {
+            let Some(stage) = self.a.stages.read().unwrap().get(p.stage as usize).cloned() else { break };
+            let end = self.run_stage(&p, &stage);
             if self.verify > 0 { self.check(&p, end); }
             match end {
                 End::Leak => { fails[0] += 1; return None; }

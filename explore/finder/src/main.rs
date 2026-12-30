@@ -3,9 +3,9 @@
 
 
 
-use finder::{geo, print, recipe::*, search::*, world};
+use finder::{attack::{attack, Effort}, geo, print, recipe::*, search::*, world};
 
-use std::sync::{atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed}, Mutex};
+use std::sync::{atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed}, Arc, Mutex};
 use std::time::Instant;
 
 fn number(v: &str, d: u64) -> u64 { std::env::var(v).map_or(d, |x| x.parse().unwrap()) }
@@ -32,11 +32,12 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
     let found = Mutex::new((vec![], [0u64; 4], 0.0f64));
     let bound = AtomicU32::new(below);
     let best = Mutex::new((None, vec![]));
+    let quick = number("QUICK", 6);
     let most = number("MOST", 2_000_000) as usize;
     std::thread::scope(|s| for _ in 0..threads { s.spawn(|| {
         let mut run = Runner::new(r, &geos, a, &bound);
         let mut stack: Vec<Part> = vec![];
-        let (mut fails, mut n, mut waits, mut mine, mut done) = ([0; 4], 0u64, false, vec![], 0.0f64);
+        let (mut fails, mut n, mut waits, mut mine, mut done_) = ([0; 4], 0u64, false, vec![], 0.0f64);
         loop {
             let Some(p) = stack.pop().or_else(|| pool.lock().unwrap().pop()) else {
                 if !waits { idle.fetch_add(1, Relaxed); waits = true; }
@@ -49,19 +50,30 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
             if n % 1024 == 0 && start.elapsed().as_secs_f64() > limit || mine.len() > most { cut.store(true, Relaxed); }
             if cut.load(Relaxed) { stack.clear(); pool.lock().unwrap().clear(); continue; }
             let (share, before) = (p.share, stack.len());
-            if let Some(x) = run.step(p, &mut stack, &mut fails) {
+            if let Some(mut x) = run.step(p, &mut stack, &mut fails) {
                 if cheap && x.1 {
                     let g = &geos[x.0.geo as usize];
+                    if a.part == 0 { bound.store(0, Relaxed); best.lock().unwrap().0 = Some((0, x.0)); continue; }
                     let done = print::finish(r, g, &x.0).filter(|q| run.passes(q));
-                    let mut b = best.lock().unwrap();
-                    match done {
-                        Some(q) => { let c = print::cost(r, g, &q); if c < bound.load(Relaxed) { bound.store(c, Relaxed); b.0 = Some((c, q)); } }
-                        None => b.1.push(x.0),
+                    let Some(q) = done else { best.lock().unwrap().1.push(x.0); continue };
+                    let c = print::cost(r, g, &q);
+                    if c >= bound.load(Relaxed) { if run.least(&x.0) < bound.load(Relaxed) { best.lock().unwrap().1.push(x.0); } done_ += share; continue; }
+                    let e = Effort { beams: quick, width: 12, ways: 6, depth: 20 };
+                    if let Some(st) = attack(&mut run, &q, &a.parts(), &e, n, &|| c >= bound.load(Relaxed)) {
+                        // all have to pass this from now on; the part goes on from there
+                        a.stages.write().unwrap().push(Arc::new(st));
+                        x.0.share = share;
+                        stack.push(x.0);
+                        continue;
                     }
+                    let mut b = best.lock().unwrap();
+                    if c < bound.load(Relaxed) { bound.store(c, Relaxed); b.0 = Some((c, q)); } else if run.least(&x.0) < bound.load(Relaxed) { b.1.push(x.0); }
+                    done_ += share;
+                    continue;
                 } else { mine.push(x); }
             }
             let new = stack.len() - before;
-            if new == 0 { done += share; } else { for q in &mut stack[before..] { q.share = share / new as f64; } if cheap { stack[before..].sort_by_cached_key(|q| std::cmp::Reverse(run.least(q))); } }
+            if new == 0 { done_ += share; } else { for q in &mut stack[before..] { q.share = share / new as f64; } if cheap { stack[before..].sort_by_cached_key(|q| std::cmp::Reverse(run.least(q))); } }
             if stack.len() > 1 && idle.load(Relaxed) > 0 { let k = stack.len() / 2; pool.lock().unwrap().extend(stack.drain(..k)); }
         }
         nodes.fetch_add(n, Relaxed);
@@ -69,7 +81,7 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
         if run.dead > 0 { println!("# {} prints without a way ran and failed", run.dead); }
         let mut f = found.lock().unwrap();
         f.0.append(&mut mine);
-        f.2 += done;
+        f.2 += done_;
         for i in 0..4 { f.1[i] += fails[i]; }
     }); });
     let (parts, fails, share) = found.into_inner().unwrap();
@@ -86,46 +98,158 @@ fn text(g: &geo::Geo, p: &Part) -> String {
     format!("machines {:?} dists {:?} in {} out {} | {}", g.machines, g.dists, p.ports.iter().map(|&x| o(1 << x)).collect::<Vec<_>>().join(","), o(p.yes), t.join(" "))
 }
 
-const HEAD: &str = "recipe\tneeds\tbox\ttiles\tmachines\tquarters\trate\tplacements\tstarts\tparts\tleak\tslow\tbehind\tpass\topen\tcheapest\tresult\tseconds";
+const HEAD: &str = "recipe\tneeds\tbox\ttiles\tmachines\tload\trate\tplacements\tstarts\tparts\tleak\tslow\tbehind\topen\tcheapest\tresult\tseconds";
+
+fn row(r: &Recipe, k: u32, m: usize, w: i32, h: i32, a: &Ask, f: &Found) {
+    let open = f.parts.iter().filter(|x| !x.1).count() + f.doubt.len();
+    let load = if a.part == 0 { "any".to_string() } else { format!("{} {:.2}", if a.upto { "to" } else { "at" }, a.part as f64 / PARTS as f64) };
+    let result = if !f.complete { format!("cut at {:.4}", f.share) } else if f.best.is_none() && f.parts.is_empty() && f.doubt.is_empty() { "none".to_string() } else if a.part == 0 { "some pass the flood".to_string() } else { "complete".to_string() };
+    println!("{}\t{k}\t{w}x{h}\t{}\t{m}\t{load}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{open}\t{}\t{result}\t{:.1}", r.name, w * h, a.rate(r), f.geos.len(), f.starts, f.nodes, f.fails[0], f.fails[1], f.fails[2], if a.part == 0 { "-".to_string() } else { f.best.as_ref().map_or("-".to_string(), |b| b.0.to_string()) }, f.seconds);
+    use std::io::Write;
+    std::io::stdout().flush().unwrap();
+}
+
+/// Attacks a finished print from all threads.
+fn storm(r: &Recipe, g: &geo::Geo, p: &Part, a: &Ask, beams: u64, threads: usize) -> Option<Stage> {
+    let (gs, bound, found) = ([g.clone()], AtomicU32::new(u32::MAX), Mutex::new(None));
+    let p = Part { geo: 0, ..p.clone() };
+    std::thread::scope(|s| for t in 0..threads as u64 { let (gs, bound, found, p) = (&gs, &bound, &found, &p); s.spawn(move || {
+        let e = Effort { beams: beams.div_ceil(threads as u64), width: 12, ways: 6, depth: 20 };
+        let x = attack(&mut Runner::new(r, gs, a, bound), p, &a.parts(), &e, 1000 + t, &|| found.lock().unwrap().is_some());
+        if x.is_some() { *found.lock().unwrap() = x; }
+    }); });
+    found.into_inner().unwrap()
+}
+
+/// The same, unless the print has been through it for all loads of `a` before.
+fn safe(r: &Recipe, g: &geo::Geo, p: &Part, a: &Ask, beams: u64, threads: usize) -> Option<Stage> {
+    static STOOD: Mutex<Vec<(String, u32)>> = Mutex::new(vec![]);
+    let name = format!("{} {}", r.name, text(g, p));
+    if STOOD.lock().unwrap().iter().any(|x| x.0 == name && a.part <= x.1) { return None; }
+    let x = storm(r, g, p, a, beams, threads);
+    if x.is_none() && a.upto { STOOD.lock().unwrap().push((name, a.part)); }
+    x
+}
+
+/// The loads from more than 0 to k machines, in twentieths, at which a finished print keeps its rate under all that is tried.
+fn loads(r: &Recipe, g: &geo::Geo, p: &Part, k: u32, threads: usize) -> Vec<u32> {
+    let (gs, bound, next, ok) = ([g.clone()], AtomicU32::new(u32::MAX), AtomicU32::new(1), Mutex::new(vec![]));
+    let p = Part { geo: 0, ..p.clone() };
+    std::thread::scope(|s| for _ in 0..threads { s.spawn(|| loop {
+        let i = next.fetch_add(1, Relaxed);
+        if i > 20 * k { break; }
+        let part = i * PARTS / 20;
+        let a = Ask::new(r, i.div_ceil(20), part, false, 40000, 0, 24);
+        let mut run = Runner::new(r, &gs, &a, &bound);
+        if run.carries(&p, part) && run.passes(&p) && attack(&mut run, &p, &[part], &Effort { beams: number("BEAMS", 200) / 20, width: 12, ways: 6, depth: 20 }, i as u64, &|| false).is_none() { ok.lock().unwrap().push(i); }
+    }); });
+    let mut v = ok.into_inner().unwrap();
+    v.sort();
+    v
+}
+fn ranges(v: &[u32]) -> String {
+    let mut out: Vec<(u32, u32)> = vec![];
+    for &i in v { match out.last_mut() { Some(l) if l.1 + 1 == i => l.1 = i, _ => out.push((i, i)) } }
+    if out.is_empty() { return "none".into(); }
+    out.iter().map(|&(a, b)| if a == b { format!("{:.2}", a as f64 / 20.0) } else { format!("{:.2}-{:.2}", a as f64 / 20.0, b as f64 / 20.0) }).collect::<Vec<_>>().join(" ")
+}
+
+/// The cheapest print of the box for what is asked, over all numbers of machines in `ms`; a winner that a long attack
+/// breaks starts the search again with that supply. Prints the rows.
+fn solve(r: &Recipe, k: u32, w: i32, h: i32, a: &Ask, ms: &[usize], threads: usize, limit: f64) -> bool {
+    let start = Instant::now();
+    loop {
+        let mut below = number("BELOW", u32::MAX as u64) as u32;
+        let mut all = vec![];
+        for &m in ms {
+            let f = search(r, m, w, h, a, true, below, threads, limit);
+            if let Some(b) = &f.best { below = b.0; }
+            all.push((m, f));
+        }
+        let best = all.iter().filter_map(|(_, f)| f.best.as_ref().map(|b| (b.0, &f.geos[b.1.geo as usize], &b.1))).min_by_key(|b| b.0);
+        if std::env::var("LOUD").is_ok() { eprintln!("{:.1}s stages {} best {:?}", start.elapsed().as_secs_f64(), a.stages.read().unwrap().len(), best.map(|b| (b.0, text(b.1, b.2)))); }
+        if let Some((_, g, p)) = best { if let Some(st) = safe(r, g, p, a, number("BEAMS", 200), threads) { a.stages.write().unwrap().push(Arc::new(st)); if start.elapsed().as_secs_f64() < 3.0 * limit { continue; } println!("#   the print below is broken by a long attack; no time to go on"); } }
+        for (m, f) in &all { row(r, k, *m, w, h, a, f); show(r, k, w, h, a, f, threads); }
+        return best.is_some();
+    }
+}
+
+fn show(r: &Recipe, k: u32, w: i32, h: i32, a: &Ask, f: &Found, threads: usize) {
+    let n = number("SHOW", 0) as usize;
+    for (p, sure) in f.parts.iter().take(n) { println!("#   {} {:?} {}", if *sure { "good" } else { "open" }, p.worst, text(&f.geos[p.geo as usize], p)); }
+    for p in f.doubt.iter().take(n) { println!("#   doubt {}", text(&f.geos[p.geo as usize], p)); }
+    let Some((c, p)) = &f.best else { return };
+    let g = &f.geos[p.geo as usize];
+    println!("#   cheapest {c}: {}", text(g, p));
+    if a.part == 0 { return; }
+    // for smaller requests too the attack has been at every load; else each print is tried once at all loads
+    if !a.upto {
+        static KNOWN: Mutex<Vec<(String, String)>> = Mutex::new(vec![]);
+        let name = format!("{} {}", r.name, text(g, p));
+        let old = KNOWN.lock().unwrap().iter().find(|x| x.0 == name).map(|x| x.1.clone());
+        let v = old.unwrap_or_else(|| { let v = ranges(&loads(r, g, p, k, threads)); KNOWN.lock().unwrap().push((name, v.clone())); v });
+        println!("#   keeps loads {v}");
+    }
+    if let Ok(d) = std::env::var("OUT") {
+        let name = format!("{}-k{k}-{w}x{h}-{}{:.2}", r.name, if a.upto { "to" } else { "at" }, a.part as f64 / PARTS as f64);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(format!("{d}/{name}.json"), print::json(r, g, p, &Runner::order_of(g, 0), &name, a.rate(r))).unwrap();
+    }
+}
+
+fn boxes(r: &Recipe, k: i32, area: i32) -> Vec<(i32, i32)> { (r.size..=area).filter(|h| area % h == 0 && area / h >= *h && area > k * r.size * r.size).map(|h| (area / h, h)).collect() }
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let threads = number("THREADS", 4) as usize;
     let n = |i: usize| a[i].parse::<i32>().unwrap();
+    let (ticks, limit, hard) = (number("TICKS", 40000) as u32, number("LIMIT", 1 << 40) as f64, number("HARD", 12) as u32);
+    // machines more than needed: never cheaper, but tried too
+    let most = |r: &Recipe, k: u32, w: i32, h: i32| (k as usize..).take_while(move |&m| (m as i32 * r.size * r.size) < w * h).collect::<Vec<_>>();
     match a[0].as_str() {
         "head" => println!("{HEAD}"),
-        // box RECIPE K W H, or sweep RECIPE K FROM TO: every box of an area in that range
-        "box" | "sweep" => {
+        // box RECIPE K W H: with LOAD 0 every design that passes the flood, else the cheapest for LOAD twentieths of a machine, and with UPTO=1 for all less too
+        "box" => {
             let r = Recipe::load(&a[1]);
-            let k = n(2) as usize;
-            let boxes = if a[0] == "box" { vec![(n(3), n(4))] } else {
-                (n(3)..=n(4)).flat_map(|s| (r.size..=s).filter(move |h| s % h == 0 && s / h >= *h).map(move |h| (s / h, h))).filter(|b| b.0 * b.1 > k as i32 * r.size * r.size).collect()
-            };
-            let cheap = number("CHEAP", 0) == 1;
-            let ask = Ask::new(&r, k as u32, number("QUARTERS", 0) as u32, number("TICKS", 40000) as u32, number("ORDER", 0), number("HARD", 0) as u32);
-            for (w, h) in boxes {
-                let mut below = number("BELOW", u32::MAX as u64) as u32;
-                for m in k.. {
-                    if m as i32 * r.size * r.size >= w * h { break; }
-                    let f = search(&r, m, w, h, &ask, cheap, below, threads, number("LIMIT", 1 << 40) as f64);
-                    if m > k && f.geos.is_empty() { break; }
-                    let open = f.parts.iter().filter(|x| !x.1).count() + f.doubt.len();
-                    let pass = f.parts.iter().filter(|x| x.1).count();
-                    println!("{}\t{k}\t{w}x{h}\t{}\t{m}\t{}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{pass}\t{open}\t{}\t{}\t{:.1}", r.name, w * h, ask.quarters, ask.rate(&r), f.geos.len(), f.starts, f.nodes, f.fails[0], f.fails[1], f.fails[2], f.best.as_ref().map_or("-".to_string(), |b| b.0.to_string()), if f.complete { "complete".to_string() } else { format!("cut at {:.4}", f.share) }, f.seconds);
-                    if std::env::var("COUNT").is_ok() { println!("# stands for {}", f.parts.iter().map(|(p, _)| p.dom.iter().map(|d| d.count_ones() as u128).product::<u128>() << (f.geos[p.geo as usize].outer.len() as u32 - (p.yes | p.no).count_ones())).sum::<u128>()); }
-                    for (p, sure) in f.parts.iter().take(number("SHOW", 0) as usize) { println!("#   {} {:?} {}", if *sure { "good" } else { "open" }, p.worst, text(&f.geos[p.geo as usize], p)); }
-                    for p in f.doubt.iter().take(number("SHOW", 0) as usize) { println!("#   doubt {}", text(&f.geos[p.geo as usize], p)); }
-                    if let Some((c, p)) = &f.best {
-                        below = *c;
-                        let g = &f.geos[p.geo as usize];
-                        println!("#   cheapest {c}: {}", text(g, p));
-                        if let Ok(d) = std::env::var("OUT") {
-                            let name = format!("{}-k{k}-{w}x{h}-q{}", r.name, ask.quarters);
-                            std::fs::write(format!("{d}/{name}.json"), print::json(&r, g, p, &Runner::order_of(g, 0), &name, ask.rate(&r))).unwrap();
-                        }
+            let (k, w, h) = (n(2) as u32, n(3), n(4));
+            let ask = Ask::new(&r, k, number("LOAD", 0) as u32 * PARTS / 20, number("UPTO", 0) == 1, ticks, number("ORDER", 0), hard);
+            let ms = most(&r, k, w, h);
+            if number("CHEAP", 1) == 1 && ask.part > 0 { solve(&r, k, w, h, &ask, &ms, threads, limit); return; }
+            for m in ms {
+                let f = search(&r, m, w, h, &ask, number("CHEAP", 1) == 1, u32::MAX, threads, limit);
+                row(&r, k, m, w, h, &ask, &f);
+                if std::env::var("COUNT").is_ok() { println!("# stands for {}", f.parts.iter().map(|(p, _)| p.dom.iter().map(|d| d.count_ones() as u128).product::<u128>() << (f.geos[p.geo as usize].outer.len() as u32 - (p.yes | p.no).count_ones())).sum::<u128>()); }
+                show(&r, k, w, h, &ask, &f, threads);
+            }
+        }
+        // table RECIPE K FROM TO: boxes of those areas, smallest first, until every quarter load has its smallest box
+        "table" => {
+            let r = Recipe::load(&a[1]);
+            let k = n(2) as u32;
+            let mut left: Vec<(bool, u32)> = (0..4).flat_map(|i| [(true, k * PARTS - i * PARTS / 4), (false, k * PARTS - i * PARTS / 4)]).collect();
+            for area in n(3)..=n(4) {
+                let mut found = vec![];
+                for (w, h) in boxes(&r, k as i32, area) {
+                    let ask = Ask::new(&r, k, 0, false, ticks, 0, 0);
+                    let mut try_ = vec![];
+                    for m in most(&r, k, w, h) {
+                        let f = search(&r, m, w, h, &ask, true, u32::MAX, threads, limit);
+                        if m > k as usize && f.geos.is_empty() { break; }
+                        row(&r, k, m, w, h, &ask, &f);
+                        if f.best.is_some() || !f.complete || !f.parts.is_empty() || !f.doubt.is_empty() { try_.push(m); }
                     }
-                    use std::io::Write; std::io::stdout().flush().unwrap();
+                    if try_.is_empty() { continue; }
+                    let mut scripts = vec![];
+                    for &(upto, part) in &left {
+                        let a = Ask::new(&r, k, part, upto, ticks, 0, hard);
+                        // what broke prints before breaks them here too
+                        if upto { a.stages.write().unwrap().extend(scripts.iter().filter(|s: &&Arc<Stage>| s.part <= part).cloned()); }
+                        if solve(&r, k, w, h, &a, &try_, threads, limit) { found.push((upto, part)); }
+                        if upto { scripts = a.stages.read().unwrap().iter().filter(|s| s.script.is_some()).cloned().collect(); }
+                    }
                 }
+                left.retain(|x| !found.contains(x));
+                if left.is_empty() { break; }
             }
         }
         x => panic!("unknown command {x}"),

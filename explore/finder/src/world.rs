@@ -105,6 +105,11 @@ pub const PERIOD: u32 = 960;
 #[derive(Clone, Debug)]
 pub struct Feed { pub entry: u8, pub back: u8, pub item: u8, pub come: Come, pub level: u32, pub owed: u32, pub fed: u64 }
 
+impl Feed {
+    /// Without an item now a whole one would be owed.
+    pub fn must(&self) -> bool { match self.come { Come::Flood => true, Come::Late(n, d) | Come::Even(n, d) | Come::Rough(n, d, _) => self.owed + n >= d } }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Setup<'a> {
     pub ports: &'a [u8],
@@ -651,7 +656,7 @@ impl World {
         }
     }
 
-    fn load(&self, b: u8, item: u8) -> f32 {
+    pub fn load(&self, b: u8, item: u8) -> f32 {
         let p = &self.info[b as usize];
         let i = item as usize;
         match p.k {
@@ -777,6 +782,9 @@ impl World {
     }
 
     pub fn crafts(&self) -> u64 { self.ovens.iter().map(|o| o.crafts).sum() }
+    pub fn blocks(&self) -> usize { self.info.len() }
+    /// Machine-ticks of work done.
+    pub fn work(&self, time: u32) -> f64 { self.ovens.iter().map(|o| o.crafts as f64 * time as f64 + o.progress as f64 * if self.float { time as f64 } else { 1.0 }).sum() }
     pub fn each(&self) -> Vec<u64> { self.ovens.iter().map(|o| o.crafts).collect() }
 
     /// Equal keys at ticks that differ by a multiple of 20 have equal futures.
