@@ -1,0 +1,1 @@
+12x4 K7 l: 8069 of 8069 tilings done, 3523154361 nodes, 256 coal+sand nets, 0 found in 0 tilings, 202s

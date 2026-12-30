@@ -4,7 +4,7 @@
 #include <thread>
 #include <mutex>
 using namespace std; typedef unsigned long long u64; typedef unsigned char u8;
-int W,H,K,MAXF; double LIM; int SHOW; double CAPA=6,CAPS=9.1;int FS=1,FC=3,FARC=9,FARS=9;int MU=0,UNSET=0,LEAST=0;int BELTS=1,LINKS=1,SORT=1,UNL=0;
+int W,H,K,MAXF; double LIM; int SHOW; double CAPA=6,CAPS=9.1;int ML=99,FS=1,FC=3,FARC=9,FARS=9;int MU=0,UNSET=0,LEAST=0;int BELTS=1,LINKS=1,SORT=1,UNL=0;
 enum{UN=0,INERT=1,GATE=2,SRT=3/*..8: item*2+inv*/,TI=9/*..12*/,AR=13/*..16*/,PE=17,UL=18,UC=19,US=20,UA=21,LK=24/*+target*/};
 struct Geo{int n;int cell[24][4];/* >=100 smelter,-1 outside, else tile*/int px[24],py[24];vector<int> adj[12];int tw[24][24];};
 struct Ev{u8 t,d,g,b;};// tile, travelling direction, from gate, from belt
@@ -38,9 +38,9 @@ struct S{Geo&g;vector<int>&sm;int cp[2],cd[2];bool stop=false;u64 nn=0;int all;b
    return true;}
  bool fits(St&s,int t,int ty){int m=s.rej[t];if(!m)return true;int old=s.ty[t];s.ty[t]=ty;bool ok=true;for(int b=0;b<12&&ok;b++)if(m>>b&1&&accept(s,t,b/3,b%3==1,b%3==2))ok=false;s.ty[t]=old;return ok;}
  int types(St&s,int*o,Ev e,int it){int n=0;int t=e.t;int c[60],k=0;
-   auto links=[&]{if(LINKS)for(int j=0;j<g.n;j++)if(j!=t&&g.tw[t][j]>=0&&(s.ty[j]<=INERT||(s.ty[j]==PE||s.ty[j]>=LK))&&s.ty[j]!=LK+t)c[k++]=LK+j;};
+   auto links=[&]{int nl=0;for(int j=0;j<g.n;j++)nl+=s.ty[j]>=LK;if(LINKS&&(nl<ML||it==2))for(int j=0;j<g.n;j++)if(j!=t&&g.tw[t][j]>=0&&(s.ty[j]<=INERT||(s.ty[j]==PE||s.ty[j]>=LK))&&s.ty[j]!=LK+t)c[k++]=LK+j;};
    if(e.d==4){c[k++]=PE;links();for(int i=0;i<k;i++)if(fits(s,t,c[i]))o[n++]=c[i];return n;}
-   c[k++]=GATE;if(SORT)for(int q=0;q<6;q++)c[k++]=SRT+q;if(BELTS)for(int d=0;d<4;d++){if(it<2&&g.cell[t][d]==-1)continue;bool ar=e.b||d==e.d;c[k++]=(ar?AR:TI)+d;}
+   c[k++]=GATE;if(SORT)for(int q=0;q<6;q++)c[k++]=SRT+q;if(BELTS||it==2)for(int d=0;d<4;d++){if(it<2&&g.cell[t][d]==-1)continue;bool ar=e.b||d==e.d;c[k++]=(ar?AR:TI)+d;}
    if(UNL&&it==2)c[k++]=UL;links();
    int old=s.ty[t];for(int i=0;i<k;i++){s.ty[t]=c[i];bool a=accept(s,t,e.d,e.g,e.b);s.ty[t]=old;if(a&&fits(s,t,c[i]))o[n++]=c[i];}return n;}
  void run(St s,int it,int ph){ if(stop)return;if((++nn&1023)==0){nodes+=1024;if(chrono::duration<double>(chrono::steady_clock::now()-T0).count()>LIM){stop=true;return;}}
@@ -48,7 +48,7 @@ struct S{Geo&g;vector<int>&sm;int cp[2],cd[2];bool stop=false;u64 nn=0;int all;b
      if(s.ty[t]<=INERT){int o[60];
         if(e.d!=4){St r=s;r.ty[t]=INERT;r.rej[t]|=1<<(e.d*3+(e.g?1:e.b?2:0));if(room(r))run(r,it,ph);if(stop)return;}
         int n=types(s,o,e,it);for(int i=0;i<n;i++){if(e.g==2&&(o[i]==GATE||(o[i]>=SRT&&o[i]<TI)))continue;St r=s;r.ty[t]=o[i];
-        r.q[r.qn++]=e;if(r.qn>60)return;if(!calm(r,t))continue;if(!room(r))continue;run(r,it,ph);if(stop)return;}
+        r.q[r.qn++]=e;if(r.qn>60)return;if(!calm(r,t)||it<2&&dirty(r))continue;if(!room(r))continue;run(r,it,ph);if(stop)return;}
         return;}
      if(e.g==2&&(s.ty[t]==GATE||(s.ty[t]>=SRT&&s.ty[t]<TI)))continue;
      if(e.d==4){if(s.ty[t]!=PE&&s.ty[t]<LK)return;if(s.it[t]&&s.it[t]!=(1<<it))return;if(s.it[t])continue;s.it[t]|=1<<it;if(!leave(s,it,t))return;continue;}
@@ -58,6 +58,9 @@ struct S{Geo&g;vector<int>&sm;int cp[2],cd[2];bool stop=false;u64 nn=0;int all;b
    else{ // smelter ph done
      bool ok=false;for(int t=0;t<g.n;t++)if((s.side[t]>>4)&~(s.side[t]&15)&15)if(true)ok=true;
      if(!ok)return; sil2(s,ph);} }
+ bool dirty(St&r){bool g1[32]={},g2[32]={};int n=g.n;for(int t=0;t<n;t++)if(r.ty[t]==GATE)for(int d=0;d<4;d++)if(g.cell[t][d]>=100)g1[t]=true;
+   for(int t=0;t<n;t++)if(r.ty[t]==GATE){g2[t]=g1[t];for(int d=0;d<4;d++){int c=g.cell[t][d];if(c>=0&&c<100&&g1[c])g2[t]=true;}}
+   for(int t=0;t<n;t++){int y=r.ty[t];if(!(y>=LK||(y>=TI&&y<PE)))continue;for(int d=0;d<4;d++){int c=g.cell[t][d];if(c>=100){if(accept(r,t,(d+2)&3,false,false))return true;}else if(c>=0&&g2[c]&&accept(r,t,(d+2)&3,true,false))return true;}}return false;}
  bool calm(St&r,int t){for(int d=0;d<4;d++){int c=g.cell[t][d];if(c>=0&&c<100&&r.ty[c]>=UC&&r.ty[c]<=UA&&accept(r,t,(d+2)&3,false,false))return false;}return true;}
  bool cap(St&r){for(int x=0;x<g.n;x++){int yy=r.ty[x];if(!(yy>=UC&&yy<=UA))continue;double load=0;for(int j=0;j<2;j++){int cv=r.dir[j];bool ch=true;while(ch){ch=false;for(int a=0;a<g.n;a++){int y=r.ty[a];if(a==x||!(y==UA||y==(j?US:UC)))continue;int z=0;for(int d=0;d<4;d++)if(g.cell[a][d]>=100)z|=1<<(g.cell[a][d]-100);if((z&cv)&&(z&~cv)){cv|=z;ch=true;}}}int far=__builtin_popcount(all&~cv);if(yy==UA&&far>(j?FS:FC))return false;load+=far*(j?3:1.5);}
    if(load>(yy==UA?CAPA:CAPS))return false;if(load==0)return false;}return true;}
@@ -90,7 +93,7 @@ struct S{Geo&g;vector<int>&sm;int cp[2],cd[2];bool stop=false;u64 nn=0;int all;b
        else s.q[s.qn++]={(u8)t,(u8)d,0,1};
        if(!room(s))continue;run(s,it,0);if(stop)return;} } }
 };
-int main(int c,char**v){W=atoi(v[1]);H=atoi(v[2]);K=atoi(v[3]);LIM=atof(v[4]);SHOW=atoi(v[5]);string op=c>6?v[6]:"bls";BELTS=op.find('b')!=string::npos;LINKS=op.find('l')!=string::npos;SORT=op.find('s')!=string::npos;UNL=op.find('u')!=string::npos;int p=0,P=1;if(getenv("CAPA"))CAPA=atof(getenv("CAPA"));if(op.find('1')!=string::npos)MU=1;if(op.find('2')!=string::npos)MU=2;if(op.find('3')!=string::npos)MU=3;if(op.find('4')!=string::npos)MU=4;if(getenv("FS"))FS=atoi(getenv("FS"));if(getenv("FC"))FC=atoi(getenv("FC"));if(getenv("FAR")){FARC=atoi(getenv("FAR"));FARS=FARC;}if(getenv("FARS"))FARS=atoi(getenv("FARS"));UNSET=op.find('a')!=string::npos;if(c>7)sscanf(v[7],"%d/%d",&p,&P);
+int main(int c,char**v){W=atoi(v[1]);H=atoi(v[2]);K=atoi(v[3]);LIM=atof(v[4]);SHOW=atoi(v[5]);string op=c>6?v[6]:"bls";BELTS=op.find('b')!=string::npos;LINKS=op.find('l')!=string::npos;SORT=op.find('s')!=string::npos;UNL=op.find('u')!=string::npos;int p=0,P=1;if(getenv("CAPA"))CAPA=atof(getenv("CAPA"));if(op.find('1')!=string::npos)MU=1;if(op.find('2')!=string::npos)MU=2;if(op.find('3')!=string::npos)MU=3;if(op.find('4')!=string::npos)MU=4;if(getenv("FS"))FS=atoi(getenv("FS"));if(getenv("FC"))FC=atoi(getenv("FC"));if(getenv("FAR")){FARC=atoi(getenv("FAR"));FARS=FARC;}if(getenv("ML"))ML=atoi(getenv("ML"));if(getenv("FARS"))FARS=atoi(getenv("FARS"));UNSET=op.find('a')!=string::npos;if(c>7)sscanf(v[7],"%d/%d",&p,&P);
  int N=W*H; vector<vector<int>> T; vector<int> s; vector<char> u(N);
  function<void(int)> go=[&](int from){ if((int)s.size()==K){T.push_back(s);return;}
   for(int q=from;q<N;q++){int x=q%W,y=q/W; if(x+1>=W||y+1>=H||u[q]||u[q+1]||u[q+W]||u[q+W+1])continue; u[q]=u[q+1]=u[q+W]=u[q+W+1]=1;s.push_back(q);go(q+1);s.pop_back();u[q]=u[q+1]=u[q+W]=u[q+W+1]=0;}};go(0);

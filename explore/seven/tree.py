@@ -5,7 +5,7 @@ import random,sys,time
 from fractions import Fraction
 A,C,seed,sec=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),float(sys.argv[4]); K=A+C; rng=random.Random(seed)
 W=(40,20); NEED=(1,2); F=[w*(10*K+40) for w in W]
-low=[10**9]*2; stall=[-10**9]*2; ub=[[-10**9]*2 for _ in range(6)]; slack=[0,40,80,120,160,200]; worst=0; ticks=0
+low=[10**9]*2; stall=[-10**9]*2; ub=[[-10**9]*2 for _ in range(6)]; slack=[0,40,80,120,160,200]; V=[-10**9]*2; worst=0; ticks=0
 def run(T):
     global worst,ticks
     n=[[rng.randint(5,10) for _ in range(K)] for _ in W] if rng.random()<.5 else [[0]*K for _ in W]; r=[rng.choice([39,rng.randint(0,39)]) for _ in range(K)]
@@ -51,6 +51,11 @@ def run(T):
         lag+=K-did; worst=max(worst,lag); ticks+=1
         T1=20*(sum(n[1])+sum(b[1]))+sum(r)-F[1]
         U=[20*(10*A-sum(n[1][:A])+10-b[1][2])-sum(r[:A]), 20*(10*C-sum(n[1][A:]))-sum(r[A:])]
+        TT=T1-20*b[1][0]+200   # without the outside link; full is again 0
+        U[0]=U[0]-12*(10-b[1][2])
+        if t>300:
+            for g,out in ((0,C),(1,A)):
+                if U[g]>8+8*(g==0): V[g]=max(V[g],U[g]+TT-(39*out-200))
         for j,s in enumerate(slack):
             if T1>=-s:
                 for g in (0,1): ub[j][g]=max(ub[j][g],U[g])
@@ -58,3 +63,4 @@ t0=time.time()
 while time.time()-t0<sec: run(rng.choice([400,3000]))
 print(f'{A}+{C} seed {seed}: {ticks} ticks, worst lag {worst}; T-F at a refusal: coal >= {low[0]}, sand >= {low[1]}; at a stall: coal <= {stall[0]}, sand <= {stall[1]}')
 print('  most U(root), U(child) while T >= F-s:',', '.join(f's={s}: {u}' for s,u in zip(slack,ub)),' stall needs U >=',180-39*A,180-39*C)
+print('  second fact: the sum passes 39*outside-200 by at most',V)
