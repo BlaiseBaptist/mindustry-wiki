@@ -28,3 +28,5 @@ pyratite	3	6x3	18	3	at 3.00	2.2500	1	654	27623269	2508117	881858	6	0	0	298	cut a
 #   cheapest 298: the print of an earlier row for all loads up to its own
 pyratite	3	6x3	18	3	to 2.75	2.0625	1	654	31076718	2788253	985397	6	0	0	298	cut at 0.5130	120.0
 #   cheapest 298: the print of an earlier row for all loads up to its own
+pyratite	3	6x3	18	3	at 2.75	2.0625	1	654	35044670	3135182	1112604	6	0	0	298	cut at 0.5777	120.0
+#   cheapest 298: the print of an earlier row for all loads up to its own
