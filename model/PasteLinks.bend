@@ -100,7 +100,7 @@ def shift_plain(ts: +List<B.Tile>) -> {plains(B.shift(ts)) == B.shift(plains(ts)
     case Nil{}:
       {==}
     case Con{B.Tile{+b, +x, +y, +rot, +item, +to, links}, +r}:
-      %shift_plain(r) : {plains(B.shift(B.Tile{b, x, y, rot, item, to, links} <> r)) == plain(B.shift_one(B.Tile{b, x, y, rot, item, to, links})) <> _ : +List<B.Tile>}
+      %shift_plain(r) : {plains(B.shift(B.Tile{b, x, y, rot, item, to, links} <> r)) == B.Tile{b, 4n+x, 4n+y, rot, item, B.shift_to(to), Nil{}} <> _ : +List<B.Tile>}
       {==}
 
 def append_plain(as: +List<B.Tile>, +bs: +List<B.Tile>) -> {plains(List.append(&2, B.Tile, as, bs)) == List.append(&2, B.Tile, plains(as), plains(bs)) : +List<B.Tile>}:
