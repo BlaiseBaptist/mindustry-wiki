@@ -138,11 +138,19 @@ an ordinary map. No start, no gap.
 without coolant a full one lasts 200 ticks after its tank is empty. The hotter, the more it burns: one item per
 360 / (scale + 10 * heat) ticks.
 
+In 40,000 ticks of simulation with one thorium a second: 2.4 and 2.39 cryofluid a second are enough; at 2.3 it gets
+hot, burns thorium faster than it comes and settles below full power; at 2.0 it blows up.
+**It needs more thorium than it burns until it is full**: at exactly 1/6 a second it burns every item as it comes, never fills
+and gives 0.04% of its power. At one a second it is full after 35 s; each item missing after that costs 30 of the 900/s.
+
 **Impact reactor** (`power/ImpactReactor.java:87-110`): works only while status is at least 0.99 and its liquid and item are there.
 Then warmup goes 0.001 of the way to 1 each tick, else it falls by 0.01 of itself. Makes 130 * warmup^5.
 - It gives more than it takes from warmup 0.7192 on, 1,270 ticks (21 s) after the start. Before that others have to give it up to 25 a
   tick: **a print with only impact reactors never starts.** In all that is 23,600 units: 6 small batteries
   charged beforehand, or one large one. Full power comes after 6,905 ticks (115 s).
+- **It works only while an item lies in it**, and every 140 ticks it uses one up. Fed at exactly 3/7 blast compound a second it
+  is always empty at the wrong moment and never gets warm (made after 400 s: nothing at 0.43/s, 6,794/s at 0.45/s,
+  7,605/s at 0.5/s). It needs a little more than it uses, until two are in it.
 - A tick below 0.99 costs far more warmup than a tick of work gives: at 0.72 it is 26 times as much.
 
 ## What follows for a print
@@ -167,6 +175,7 @@ time scale, boost, heat, charge, status, progress, items, liquids, belts, bridge
 | random prints 10000 to 12799, 600 ticks each | 2,800 | 1,674,914 | none |
 | random prints 20000 to 20499, with large nodes, 600 ticks each | 500 | 298,096 | none |
 | 16 overdriven silicon prints, 4 hard tests each, 6,000 ticks | 64 | 384,000 | none |
+| 31 prints with generators and reactors, 3 hard tests each, 4,000 ticks | 93 | 372,000 | none |
 
 The first line's prints hold, among others, 1,758 projectors, 781 domes, 1,566 combustion, 182 steam, 66 differential and 192 RTG generators,
 942 solar panels, 54 thorium and 21 impact reactors, 760 batteries, 7,003 power nodes. Earlier rounds found mistakes, all fixed since.

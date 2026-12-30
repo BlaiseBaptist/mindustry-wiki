@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""A fixture as plain lines, for `overdrive test FILE` and as a start of a search. python3 plain.py FIXTURE.json"""
+"""A fixture as plain lines, for `overdrive test FILE` and as a start of a search. python3 plain.py FIXTURE.json [PRODUCT]
+
+Armored conveyors become titanium ones: the simulator doesn't know them, and they only serve as starts."""
 import json, sys
-p = json.load(open(sys.argv[1]))
+p = json.loads(open(sys.argv[1]).read().replace('armored-conveyor', 'titanium-conveyor'))
+product = sys.argv[2] if len(sys.argv) > 2 else 'silicon'
 size = {}
 for l in open(__file__.rsplit('/', 1)[0] + '/blocks.tsv' if '/' in __file__ else 'blocks.tsv'):
     f = l.rstrip('\n').split('\t')
@@ -17,7 +20,7 @@ def inward(x, y, side):
     """The port on the print itself; fixtures may have belts of their own outside."""
     while not inside(x, y): x, y = x - STEP[side][0], y - STEP[side][1]
     return x - x0, y - y0
-print('P', p.get('name', sys.argv[1]).replace(' ', '-'), w, h, p.get('power', -1))
+print('P', p.get('name', sys.argv[1]).replace(' ', '-'), w, h, p.get('power', -1 if any(t['block'] == 'power-node' for t in p['tiles']) else 0))
 for t in p['tiles']:
     if not inside(t['x'], t['y']): continue
     to = [t['to'][0] - x0, t['to'][1] - y0] if t.get('to') else ['-', '-']
@@ -26,4 +29,4 @@ for t in p['tiles']:
 ports = b['ports'] if b and 'ports' in b else p.get('inlets', [])
 for i in ports: print('I', i.get('item') or i['liquid'], int('liquid' in i), *inward(i['x'], i['y'], i['from']), i['from'], i['rate'])
 outs = p.get('outlets', [])
-for o in outs: print('O', o.get('item', 'silicon'), 0, *inward(o['x'], o['y'], o['side']), o['side'], p.get('want', 0) / len(outs))
+for o in outs: print('O', o.get('item', product), 0, *inward(o['x'], o['y'], o['side']), o['side'], p.get('want', 0) / len(outs))
