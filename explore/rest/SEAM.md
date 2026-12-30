@@ -1,3 +1,26 @@
+# The seam for the last case, from session rest: what I hand over
+
+Sixth version, after bend2-last 3a4b6ce and bend2-columns 94a0063. The goal is `LastSmall.Small` (at most 23 tiles), not `Flow.Last`: last found a print of 11 x 5 that seems to keep up.
+The older text follows below the line; where it differs, this part counts.
+
+**The join: model/RestJoin.bend.** `small_from(l: Left(), x: Crossed()) -> LastSmall.Small()`, and `rooms_four(l, x, a, p, c, s, need) -> RuleRooms3.Rooms(...)`, the size limit under
+Rule.works. The two arguments are open, and nothing else is:
+
+    Left():    q, d, n, Wants, 0 < n, All_needed, listed, area <= 23, not C.crossed d, {TapGiven.tapped(d) == False}, ChainLoad.Worked(q, d, n), L.works(q, d, n) -> Empty
+    Crossed(): q, d, n, Wants, 0 < n, All_needed, listed, area <= 23, C.crossed d, L.works(q, d, n) -> Empty
+
+**For Left, all proved.** `L.works` can be used once only. `Worked` is data (legal, and enough makers) and can be used for each smelter:
+- `Served.served_open(q, d, n, want, pn, al, nc, worked, i, ti, ei, si) : Served(d, i, ti)`: the smelter's three lists (`ChainLoad.Chained(d, i)`: trays take only if they load) and a node that
+  touches it or has it in its laser. `NodeCell.lamp` makes a cell of the box from that node; `TrayTake.tray_takes` says what a tray faces.
+- the tap cases are gone: `tapped(d)` is False. By my count (computed) 1,384 cases of drawing B and 432 of C are left then, none of A.
+
+**How Left ends.** search: from these facts, on the strip, a trail or a gate leaf. last: trail -> `Family` -> `family_fails`, and the law for the underflow gate.
+last's `Covered_small` fits as it is: with `fit` decided first (RestJoin.fit_go) `family_fails` or the right side takes the `works` that is left.
+
+**Crossed.** An inlet for more than 11 a second on a phase conveyor that is linked to the spot two tiles outside. `ChainLoad`, `Chain` and search's trees all leave it out. It is mine now.
+
+---
+
 # The seam for Flow.Last: sessions last, search and rest
 
 **What changed.** (a) `Flow.Last` says nothing of the size of the box and is very likely false: join to `LastSmall.Small` (area at most 23), as search says. The road from there to the

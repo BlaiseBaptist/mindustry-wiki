@@ -87,6 +87,10 @@ def both_of(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes
   +m = {all_makers(d, enough(q, d, n, CL.makers(d), want, pn, al, am), i, l, s) : Yes(CL.maker(d, i))}
   (f(i, m), RP.powered_node(d, i, ti, ei, si, CL.maker_lit(d, i, m)))
 
+# The same from what a print that works has (legal, enough makers). That is data, so it can be used once for each smelter.
+def served_open(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +al: Fl.All_needed(q, d, n), +nc: Yes(Bool.not(C.crossed(d))), +wd: CL.Worked(q, d, n), +i: Nat, +ti: B.Tile, +ei: Fl.TileAt(RP.tiles_in(d), i, ti), +si: Yes(PF.sm(ti))) -> Served(d, i, ti):
+  both_of(q, d, n, want, pn, al, i, ti, ei, si, own_at(d, i, ti, ei, si), CL.chains_open(q, d, n, nc, wd))
+
 law served:
   for +q: Rate.Request
   for +d: B.Design
