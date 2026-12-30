@@ -42,7 +42,7 @@ for w in who:
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, {bt}, Some{{B.Belt{{next, F.s_low({L}), 0n}}}}, es) :
            {{B.stored(_, Nat.is_eq(F.s_nap({L}), 60n), Some{{{no[lane[w]]}n}}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane({w}{{}}), fuller({L}, next), flip(g, z)), M.wake(wakes({L}), {no[lane[w]]}n, todo)) : B.Work}}
+             F.work_at(b, F.set_lane(src_lane({w}{{}}), fuller({w}{{}}, {L}, next), flip(g, z)), M.wake(wakes({L}), {no[lane[w]]}n, todo)) : B.Work}}
          {{==}}))))
 '''
 sil=cases(sil,'def track_put(',pu)
@@ -167,7 +167,7 @@ import ./Timing.bend as T
 # onto the belt right of the node. Written by explore/three/gen/moves5.py after FourMoves.bend.
 
 type Src is Data:
-'''+''.join(f'  {w}{{}}\n' for w in who)+'\n'+fn('src_at','Nat',lambda w:f'{at[w]}n')+fn('src_base','+List<B.Way>',lambda w:f'P.base_{base[w]}()')+fn('src_lane','F.Lane',lambda w:f'F.{LN[lane[w]]}{{}}')+'# E stands beside its belt, the others behind theirs.\n'+fn('src_side','Bool',lambda w:'True{}' if side[w] else 'False{}')+'''# The flips of the sorters j and i and the gate g.
+'''+''.join(f'  {w}{{}}\n' for w in who)+'\n'+fn('src_at','Nat',lambda w:f'{at[w]}n')+fn('src_base','+List<B.Way>',lambda w:f'P.base_{base[w]}()')+fn('src_lane','F.Lane',lambda w:f'F.{LN[lane[w]]}{{}}')+'# E stands beside its belt, the others behind theirs.\n'+fn('src_side','Bool',lambda w:'True{}' if side[w] else 'False{}')+'# An item is off the belt 1 + stay visits after it entered, if nothing is ahead.\n'+fn('src_stay','Nat',lambda w:'14n' if side[w] else '28n')+'''# The flips of the sorters j and i and the gate g.
 type Trio is Data:
   Trio{j: B.Sides, i: B.Sides, g: B.Sides}
 
@@ -190,4 +190,23 @@ def flip(+g: Trio, +z: F.Z) -> F.Z:
   F.with_flips(t_j(g), t_i(g), t_g(g), z)
 
 '''
+sil=sil.replace('def fuller(+s: F.Strip, +next: M.Load) -> F.Strip:\n  F.Strip{next, F.s_low(s), 0n, Ent.added(F.s_due(s), 5n, 12n)}','def fuller(+w: Src, +s: F.Strip, +next: M.Load) -> F.Strip:\n  F.Strip{next, F.s_low(s), 0n, Ent.added(F.s_due(s), 12n, src_stay(w))}').replace('fuller(F.','fuller(w, F.').replace('fuller(my_lane','fuller(w, my_lane')
+assert '12n, src_stay' in sil
+# the belt was open as well
+def rep(a,b):
+    global sil
+    assert a in sil,a
+    sil=sil.replace(a,b)
+rep("""  {M.push(F.s_load(s), M.Silicon{}, M.entry(src_side(w))) == Some{next} : Maybe<&2, M.Load>}""","""  M.Both({M.push(F.s_load(s), M.Silicon{}, M.entry(src_side(w))) == Some{next} : Maybe<&2, M.Load>}, {M.open(F.s_low(s), src_side(w)) == True{} : Bool})""")
+rep("""+next => M.Both({M.push(load, M.Silicon{}, M.entry(side)) == Some{next} : Maybe<&2, M.Load>}, {got ==""","""+next => M.Both(M.Both({M.push(load, M.Silicon{}, M.entry(side)) == Some{next} : Maybe<&2, M.Load>}, {M.open(low, side) == True{} : Bool}), {got ==""")
+i=sil.index("def belt_got("); sil=sil[:i]+"""def with_open(+got: Maybe<&2, B.Cell>, +load: M.Load, +side: Bool, +low: U32, +o: {M.open(low, side) == True{} : Bool},
+  x: Sigma<&2, &2, M.Load, +next => M.Both({M.push(load, M.Silicon{}, M.entry(side)) == Some{next} : Maybe<&2, M.Load>}, {got == Some{B.Belt{next, low, 0n}} : Maybe<&2, B.Cell>})>) -> Taken(got, load, side, low):
+  (+next, y) = x
+  (a, b) = y
+  (next, ((a, o), b))
+
+"""+sil[i:]
+rep("def belt_got(free: Bool, +load: M.Load, +side: Bool, +low: U32, ","def belt_got(free: Bool, +load: M.Load, +side: Bool, +low: U32, +f: {M.open(low, side) && True{} == free : Bool}, ")
+rep("      pushed(M.push(load, M.Silicon{}, M.entry(side)), low, h)","      with_open(B.belt_in(True{}, load, M.Silicon{}, M.entry(side), low), load, side, low, M.left(M.open(low, side), True{}, f), pushed(M.push(load, M.Silicon{}, M.entry(side)), low, h))")
+rep("load, True{}, low, h)","load, True{}, low, {==}, h)"); rep("load, False{}, low, h)","load, False{}, low, {==}, h)")
 open('model/FiveMoves.bend','w').write(H+gen+'# ---- Nobody takes it ----\n\n'+nob+src(head_l)+landed+sil+sl)

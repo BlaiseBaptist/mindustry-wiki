@@ -84,6 +84,22 @@ def src_side(w: Src) -> Bool:
     case X{}:
       False{}
 
+# An item is off the belt 1 + stay visits after it entered, if nothing is ahead.
+def src_stay(w: Src) -> Nat:
+  match w:
+    case A{}:
+      28n
+    case R{}:
+      28n
+    case H{}:
+      28n
+    case L{}:
+      28n
+    case E{}:
+      14n
+    case X{}:
+      28n
+
 # The flips of the sorters j and i and the gate g.
 type Trio is Data:
   Trio{j: B.Sides, i: B.Sides, g: B.Sides}
@@ -334,24 +350,24 @@ def silicon_ok(+w: Src, e: Mo.Door) -> Bool:
       silicon_part(p, w, to, dir, f)
 
 # A belt with one more item, behind the others.
-def fuller(+s: F.Strip, +next: M.Load) -> F.Strip:
-  F.Strip{next, F.s_low(s), 0n, Ent.added(F.s_due(s), 5n, 12n)}
+def fuller(+w: Src, +s: F.Strip, +next: M.Load) -> F.Strip:
+  F.Strip{next, F.s_low(s), 0n, Ent.added(F.s_due(s), 12n, src_stay(w))}
 
 def wakes(+s: F.Strip) -> Bool:
   Nat.is_eq(F.s_nap(s), 60n)
 
 def Pushed(+w: Src, +s: F.Strip, +next: M.Load) -> Data:
-  {M.push(F.s_load(s), M.Silicon{}, M.entry(src_side(w))) == Some{next} : Maybe<&2, M.Load>}
+  M.Both({M.push(F.s_load(s), M.Silicon{}, M.entry(src_side(w))) == Some{next} : Maybe<&2, M.Load>}, {M.open(F.s_low(s), src_side(w)) == True{} : Bool})
 
 def my_lane(+w: Src, +z: F.Z) -> F.Strip:
   F.lane(src_lane(w), z)
 
 def SiliconIn(+w: Src, +b: F.Beat, +z: F.Z, +todo: +List<Nat>, +v: B.Work) -> Type:
   &next:M.Load -> &g:Trio -> (Pushed(w, my_lane(w, z), next) &
-    {v == F.work_at(b, F.set_lane(src_lane(w), fuller(my_lane(w, z), next), flip(g, z)), M.wake(wakes(my_lane(w, z)), lane_no(w), todo)) : B.Work})
+    {v == F.work_at(b, F.set_lane(src_lane(w), fuller(w, my_lane(w, z), next), flip(g, z)), M.wake(wakes(my_lane(w, z)), lane_no(w), todo)) : B.Work})
 
 def Taken(+got: Maybe<&2, B.Cell>, +load: M.Load, +side: Bool, +low: U32) -> Data:
-  Sigma<&2, &2, M.Load, +next => M.Both({M.push(load, M.Silicon{}, M.entry(side)) == Some{next} : Maybe<&2, M.Load>}, {got == Some{B.Belt{next, low, 0n}} : Maybe<&2, B.Cell>})>
+  Sigma<&2, &2, M.Load, +next => M.Both(M.Both({M.push(load, M.Silicon{}, M.entry(side)) == Some{next} : Maybe<&2, M.Load>}, {M.open(low, side) == True{} : Bool}), {got == Some{B.Belt{next, low, 0n}} : Maybe<&2, B.Cell>})>
 
 def pushed(got: Maybe<&2, M.Load>, +low: U32, +h: {B.taken(B.belted(got, low)) == True{} : Bool}) ->
     Sigma<&2, &2, M.Load, +next => M.Both({got == Some{next} : Maybe<&2, M.Load>}, {B.belted(got, low) == Some{B.Belt{next, low, 0n}} : Maybe<&2, B.Cell>})>:
@@ -361,21 +377,27 @@ def pushed(got: Maybe<&2, M.Load>, +low: U32, +h: {B.taken(B.belted(got, low)) =
     case Some{+next}:
       (next, ({==}, {==}))
 
-def belt_got(free: Bool, +load: M.Load, +side: Bool, +low: U32, +h: {B.taken(B.belt_in(free, load, M.Silicon{}, M.entry(side), low)) == True{} : Bool}) ->
+def with_open(+got: Maybe<&2, B.Cell>, +load: M.Load, +side: Bool, +low: U32, +o: {M.open(low, side) == True{} : Bool},
+  x: Sigma<&2, &2, M.Load, +next => M.Both({M.push(load, M.Silicon{}, M.entry(side)) == Some{next} : Maybe<&2, M.Load>}, {got == Some{B.Belt{next, low, 0n}} : Maybe<&2, B.Cell>})>) -> Taken(got, load, side, low):
+  (+next, y) = x
+  (a, b) = y
+  (next, ((a, o), b))
+
+def belt_got(free: Bool, +load: M.Load, +side: Bool, +low: U32, +f: {M.open(low, side) && True{} == free : Bool}, +h: {B.taken(B.belt_in(free, load, M.Silicon{}, M.entry(side), low)) == True{} : Bool}) ->
     Taken(B.belt_in(free, load, M.Silicon{}, M.entry(side), low), load, side, low):
   match free:
     case False{}:
       Empty.absurd(Taken(None{}, load, side, low), A.false_true(h))
     case True{}:
-      pushed(M.push(load, M.Silicon{}, M.entry(side)), low, h)
+      with_open(B.belt_in(True{}, load, M.Silicon{}, M.entry(side), low), load, side, low, M.left(M.open(low, side), True{}, f), pushed(M.push(load, M.Silicon{}, M.entry(side)), low, h))
 
 def track_got(e: M.Exit, armored: Bool, side: Bool, +belt: Bool, +load: M.Load, +low: U32, +ok: M.Yes(Bool.not(armored) && exit_ok(e, side)),
   +h: {B.taken(B.belt_take(e, armored, belt, load, M.Silicon{}, low)) == True{} : Bool}) -> Taken(B.belt_take(e, armored, belt, load, M.Silicon{}, low), load, side, low):
   match e armored side:
     case M.Into{k, True{}} False{} True{}:
-      belt_got(M.open(low, True{}) && True{}, load, True{}, low, h)
+      belt_got(M.open(low, True{}) && True{}, load, True{}, low, {==}, h)
     case M.Into{k, False{}} False{} False{}:
-      belt_got(M.open(low, False{}) && True{}, load, False{}, low, h)
+      belt_got(M.open(low, False{}) && True{}, load, False{}, low, {==}, h)
     case M.Wall{} True{} True{}:
       Empty.absurd(Taken(B.belt_take(M.Wall{}, True{}, belt, load, M.Silicon{}, low), load, True{}, low), A.false_true(ok))
     case M.Wall{} True{} False{}:
@@ -422,7 +444,7 @@ def track_put(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, 
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.meet(0n, dir, rot), ar, B.belt_of(f), F.s_load(F.z_j(z)), M.Silicon{}, F.s_low(F.z_j(z))), Some{B.Belt{next, F.s_low(F.z_j(z)), 0n}}, es) :
            {B.stored(_, Nat.is_eq(F.s_nap(F.z_j(z)), 60n), Some{15n}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane(A{}), fuller(F.z_j(z), next), flip(g, z)), M.wake(wakes(F.z_j(z)), 15n, todo)) : B.Work}
+             F.work_at(b, F.set_lane(src_lane(A{}), fuller(A{}, F.z_j(z), next), flip(g, z)), M.wake(wakes(F.z_j(z)), 15n, todo)) : B.Work}
          {==}))))
     case R{}:
       (+next, y) = x
@@ -430,7 +452,7 @@ def track_put(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, 
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.meet(0n, dir, rot), ar, B.belt_of(f), F.s_load(F.z_c(z)), M.Silicon{}, F.s_low(F.z_c(z))), Some{B.Belt{next, F.s_low(F.z_c(z)), 0n}}, es) :
            {B.stored(_, Nat.is_eq(F.s_nap(F.z_c(z)), 60n), Some{6n}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane(R{}), fuller(F.z_c(z), next), flip(g, z)), M.wake(wakes(F.z_c(z)), 6n, todo)) : B.Work}
+             F.work_at(b, F.set_lane(src_lane(R{}), fuller(R{}, F.z_c(z), next), flip(g, z)), M.wake(wakes(F.z_c(z)), 6n, todo)) : B.Work}
          {==}))))
     case H{}:
       (+next, y) = x
@@ -438,7 +460,7 @@ def track_put(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, 
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.meet(0n, dir, rot), ar, B.belt_of(f), F.s_load(F.z_i(z)), M.Silicon{}, F.s_low(F.z_i(z))), Some{B.Belt{next, F.s_low(F.z_i(z)), 0n}}, es) :
            {B.stored(_, Nat.is_eq(F.s_nap(F.z_i(z)), 60n), Some{16n}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane(H{}), fuller(F.z_i(z), next), flip(g, z)), M.wake(wakes(F.z_i(z)), 16n, todo)) : B.Work}
+             F.work_at(b, F.set_lane(src_lane(H{}), fuller(H{}, F.z_i(z), next), flip(g, z)), M.wake(wakes(F.z_i(z)), 16n, todo)) : B.Work}
          {==}))))
     case L{}:
       (+next, y) = x
@@ -446,7 +468,7 @@ def track_put(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, 
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.meet(0n, dir, rot), ar, B.belt_of(f), F.s_load(F.z_i(z)), M.Silicon{}, F.s_low(F.z_i(z))), Some{B.Belt{next, F.s_low(F.z_i(z)), 0n}}, es) :
            {B.stored(_, Nat.is_eq(F.s_nap(F.z_i(z)), 60n), Some{16n}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane(L{}), fuller(F.z_i(z), next), flip(g, z)), M.wake(wakes(F.z_i(z)), 16n, todo)) : B.Work}
+             F.work_at(b, F.set_lane(src_lane(L{}), fuller(L{}, F.z_i(z), next), flip(g, z)), M.wake(wakes(F.z_i(z)), 16n, todo)) : B.Work}
          {==}))))
     case E{}:
       (+next, y) = x
@@ -454,7 +476,7 @@ def track_put(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, 
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.meet(0n, dir, rot), ar, B.belt_of(f), F.s_load(F.z_c(z)), M.Silicon{}, F.s_low(F.z_c(z))), Some{B.Belt{next, F.s_low(F.z_c(z)), 0n}}, es) :
            {B.stored(_, Nat.is_eq(F.s_nap(F.z_c(z)), 60n), Some{6n}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane(E{}), fuller(F.z_c(z), next), flip(g, z)), M.wake(wakes(F.z_c(z)), 6n, todo)) : B.Work}
+             F.work_at(b, F.set_lane(src_lane(E{}), fuller(E{}, F.z_c(z), next), flip(g, z)), M.wake(wakes(F.z_c(z)), 6n, todo)) : B.Work}
          {==}))))
     case X{}:
       (+next, y) = x
@@ -462,7 +484,7 @@ def track_put(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, 
       (next, (g, (in,
         (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.meet(0n, dir, rot), ar, B.belt_of(f), F.s_load(F.z_j(z)), M.Silicon{}, F.s_low(F.z_j(z))), Some{B.Belt{next, F.s_low(F.z_j(z)), 0n}}, es) :
            {B.stored(_, Nat.is_eq(F.s_nap(F.z_j(z)), 60n), Some{15n}, F.work_at(b, flip(g, z), todo)) ==
-             F.work_at(b, F.set_lane(src_lane(X{}), fuller(F.z_j(z), next), flip(g, z)), M.wake(wakes(F.z_j(z)), 15n, todo)) : B.Work}
+             F.work_at(b, F.set_lane(src_lane(X{}), fuller(X{}, F.z_j(z), next), flip(g, z)), M.wake(wakes(F.z_j(z)), 15n, todo)) : B.Work}
          {==}))))
 
 def track_there(w: Src, +sp: U32, +ar: Bool, +rot: Game.Rot, +fr: Maybe<&2, Nat>, +al: Bool, +dir: Game.Rot, +f: B.From, +b: F.Beat, +z: F.Z,
