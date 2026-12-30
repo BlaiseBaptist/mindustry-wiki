@@ -55,5 +55,5 @@ So no listed design is known that the test lets through. I looked for one and fo
 
 ## Verdicts seen on the final text (`bend FILE --verdict`: ALL PROOFS CHECK)
 LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily, LastJoin (all under model/, 30 to 105 s each).
-tests/model/last_family1 and 2: NOT yet; in one step the kernel ran out of fuel, a version in stages (LastGiven.bend) is being checked.
+LastGiven.bend, and tests/model/last_family1.bend and last_family2.bend: two shuffled designs refuted by family_fails (100 s each).
 model/LastFrame.bend, model/Last.bend (80 s), tests/model/last.bend (95 s), tests/model/last_run.bend (90 s).

@@ -24,8 +24,10 @@ leak, trails, seed = sys.argv[1:4]
 
 def show(text, n):
     """Runs main and gives what it prints, with the short module names."""
-    f = f'tests/model/family_tmp{n}.bend'; open(f,'w').write(HEAD + text)
-    r = subprocess.run([os.environ['BEND'], f], capture_output=True, text=True); os.remove(f)
+    f = f'tests/model/family_tmp{n}.bend'; open(f,'w').write(''.join(l for l in HEAD.splitlines(True) if 'LastFamily' not in l and 'LastGiven' not in l) + text)
+    exe = os.path.abspath(f[:-5] + '.exe'); r = subprocess.run([os.environ['BEND'], f, '-o', exe], capture_output=True, text=True); os.remove(f)
+    if not os.path.exists(exe): sys.exit(r.stdout[-1500:] + r.stderr[-1500:])
+    r = subprocess.run([exe], capture_output=True, text=True); os.remove(exe)
     o = r.stdout.strip().split('\n')[0]
     for m,a in re.findall(r'model/(\w+)\.bend as (\w+)', HEAD): o = re.sub(r'(?:\.\./)*model/%s\.' % m, a + '.', o)
     if '{' not in o: sys.exit(r.stdout[-1500:] + r.stderr[-1500:])
