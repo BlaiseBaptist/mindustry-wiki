@@ -5,6 +5,10 @@ import ./Drift.bend as D
 import ./Machine.bend as M
 import ./Timing.bend as T
 
+# A belt on its visit, once more: Drift.bend follows the deadlines of its items; here are
+# the gaps between them, which an update never closes, and how far the newest one is at
+# most. Written by explore/gate/gen/groll1.py to groll3.py.
+
 # ---- Bits ----
 
 def and_bit(a: Bool, b: Bool) -> T.Le(M.ones(Bool.and(a, b)), M.ones(a)):
@@ -17,6 +21,7 @@ def and_bit(a: Bool, b: Bool) -> T.Le(M.ones(Bool.and(a, b)), M.ones(a)):
       {==}
     case False{} False{}:
       {==}
+
 
 # ---- Rounding from above ----
 
@@ -38,8 +43,24 @@ def and_most(x: U32, y: U32) -> T.Le(T.val((x .&. y : U32)), T.val(x)):
     case U32{+w} U32{+v}:
       and_word(32n, w, v)
 
-def near_gain(+s: U32, +half: U32, +ts: M.No(T.tall32(s)), +th: M.No(T.tall32(half)), +tp: M.No(T.tall32((half - 1 : U32))), +lh: T.Below((half - 1 : U32), half), +h32: T.Le(T.val(half), 32n)) ->
-    T.Le(T.val(M.nearest(s, half)), Nat.add(T.val(s), 32n)):
+# What near_gain asks of half: 32 at most, and it adds like a number.
+def Fit(+half: U32) -> Data:
+  M.Both(M.No(T.tall32(half)), M.Both(M.No(T.tall32((half - 1 : U32))), M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32))))
+
+def v32() -> T.Le(T.val(32), 32n):
+  {==}
+
+def Gains(+s: U32, r: U32) -> Data:
+  T.Le(T.val(r), Nat.add(T.val(s), 32n))
+
+def near_gain(+s: U32, +half: U32, +ts: M.No(T.tall32(s)), +ok: Fit(half)) ->
+    Gains(s, M.nearest(s, half)):
+  +th = {D.fst(M.No(T.tall32(half)), M.Both(M.No(T.tall32((half - 1 : U32))), M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32))), ok) : M.No(T.tall32(half))}
+  +o1 = {D.snd(M.No(T.tall32(half)), M.Both(M.No(T.tall32((half - 1 : U32))), M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32))), ok) : M.Both(M.No(T.tall32((half - 1 : U32))), M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32)))}
+  +tp = {D.fst(M.No(T.tall32((half - 1 : U32))), M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32)), o1) : M.No(T.tall32((half - 1 : U32)))}
+  +o2 = {D.snd(M.No(T.tall32((half - 1 : U32))), M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32)), o1) : M.Both(T.Below((half - 1 : U32), half), T.Below(half, 32))}
+  +lh = {D.fst(T.Below((half - 1 : U32), half), T.Below(half, 32), o2) : T.Below((half - 1 : U32), half)}
+  +h32 = {A.le_trans(T.val(half), T.val(32), 32n, T.le_val(half, 32, D.snd(T.Below((half - 1 : U32), half), T.Below(half, 32), o2)), v32()) : T.Le(T.val(half), 32n)}
   +even = {U32.is_zero((s .&. (half + half : U32) : U32)) : Bool}
   +t = {M.tie(half, even) : U32}
   +a = {and_most((s + t : U32), U32.not(((half + half : U32) - 1 : U32))) : T.Le(T.val(M.nearest(s, half)), T.val((s + t : U32)))}
@@ -47,51 +68,48 @@ def near_gain(+s: U32, +half: U32, +ts: M.No(T.tall32(s)), +th: M.No(T.tall32(ha
   +c = {T.le_val(t, half, T.tie_small(even, half, lh)) : T.Le(T.val(t), T.val(half))}
   T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{32n}}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.K{32n}}], [T.val(M.nearest(s, half)), T.val(s), T.val((s + t : U32)), T.val(t), T.val(half)], (a, (b, (c, (h32, Unit{})))), {==})
 
-def Gains(+s: U32, r: U32) -> Data:
-  T.Le(T.val(r), Nat.add(T.val(s), 32n))
-
 def gain_past(+s: U32, +top: T.Under(s, 1073741824), +no: M.No(U32.is_lt(s, 1073741824)), -r: U32) -> Gains(s, r):
   Empty.absurd(Gains(s, r), A.false_true(Equal.trans(Bool, False{}, U32.is_lt(s, 1073741824), True{}, Equal.sym(Bool, U32.is_lt(s, 1073741824), False{}, no), top)))
 
 def gain_32(b: Bool, +s: U32, +e: {U32.is_lt(s, 1073741824) == b : Bool}, +ts: M.No(T.tall32(s)), +top: T.Under(s, 1073741824)) -> Gains(s, M.rounded.go(2n, s, 32, b)):
   match b:
     case True{}:
-      near_gain(s, 32, ts, {==}, {==}, {==}, {==})
+      near_gain(s, 32, ts, ({==}, ({==}, ({==}, {==}))))
     case False{}:
       gain_past(s, top, e, M.rounded.go(1n, s, 64, U32.is_lt(s, 2147483648)))
 
 def gain_16(b: Bool, +s: U32, +e: {U32.is_lt(s, 536870912) == b : Bool}, +ts: M.No(T.tall32(s)), +top: T.Under(s, 1073741824)) -> Gains(s, M.rounded.go(3n, s, 16, b)):
   match b:
     case True{}:
-      near_gain(s, 16, ts, {==}, {==}, {==}, {==})
+      near_gain(s, 16, ts, ({==}, ({==}, ({==}, {==}))))
     case False{}:
       gain_32(U32.is_lt(s, 1073741824), s, {==}, ts, top)
 
 def gain_8(b: Bool, +s: U32, +e: {U32.is_lt(s, 268435456) == b : Bool}, +ts: M.No(T.tall32(s)), +top: T.Under(s, 1073741824)) -> Gains(s, M.rounded.go(4n, s, 8, b)):
   match b:
     case True{}:
-      near_gain(s, 8, ts, {==}, {==}, {==}, {==})
+      near_gain(s, 8, ts, ({==}, ({==}, ({==}, {==}))))
     case False{}:
       gain_16(U32.is_lt(s, 536870912), s, {==}, ts, top)
 
 def gain_4(b: Bool, +s: U32, +e: {U32.is_lt(s, 134217728) == b : Bool}, +ts: M.No(T.tall32(s)), +top: T.Under(s, 1073741824)) -> Gains(s, M.rounded.go(5n, s, 4, b)):
   match b:
     case True{}:
-      near_gain(s, 4, ts, {==}, {==}, {==}, {==})
+      near_gain(s, 4, ts, ({==}, ({==}, ({==}, {==}))))
     case False{}:
       gain_8(U32.is_lt(s, 268435456), s, {==}, ts, top)
 
 def gain_2(b: Bool, +s: U32, +e: {U32.is_lt(s, 67108864) == b : Bool}, +ts: M.No(T.tall32(s)), +top: T.Under(s, 1073741824)) -> Gains(s, M.rounded.go(6n, s, 2, b)):
   match b:
     case True{}:
-      near_gain(s, 2, ts, {==}, {==}, {==}, {==})
+      near_gain(s, 2, ts, ({==}, ({==}, ({==}, {==}))))
     case False{}:
       gain_4(U32.is_lt(s, 134217728), s, {==}, ts, top)
 
 def gain_1(b: Bool, +s: U32, +e: {U32.is_lt(s, 33554432) == b : Bool}, +ts: M.No(T.tall32(s)), +top: T.Under(s, 1073741824)) -> Gains(s, M.rounded.go(7n, s, 1, b)):
   match b:
     case True{}:
-      near_gain(s, 1, ts, {==}, {==}, {==}, {==})
+      near_gain(s, 1, ts, ({==}, ({==}, ({==}, {==}))))
     case False{}:
       gain_2(U32.is_lt(s, 67108864), s, {==}, ts, top)
 
@@ -129,51 +147,55 @@ def zero_above(+a: U32, +q: U32, +i: {a == 0 : U32}) -> {M.above(a, q) == 0 : U3
 # keeps the entrance shut. pp: just short of two gaps. An item behind one at pp or
 # less is held back at gg. qq: no second item is past it.
 def Marks(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32) -> Data:
-  M.Both({M.one() == o : U32}, M.Both({M.gap() == g : U32}, M.Both(M.Yes(T.capped(gg, gg)), M.Both(M.Yes(T.capped(qq, qq)), M.Both(T.Under(gg, 1073741824), M.Both(T.Under(qq, 1073741824), M.Both(T.Le(Nat.add(T.val(pp), 96n), Nat.add(T.val(gg), T.val(g))), M.Both(T.Le(Nat.add(T.val(o), 96n), Nat.add(T.val(qq), T.val(g))), M.Both(T.Le(Nat.add(T.val(qq), 96n), Nat.add(T.val(gg), T.val(g))), M.Both(T.Le(1n+T.val(gg), T.val(g)), T.Below(gg, qq)))))))))))
+  M.Both({M.one() == o : U32}, M.Both({M.gap() == g : U32}, M.Both(M.Yes(T.capped(gg, gg)), M.Both(M.Yes(T.capped(qq, qq)), M.Both(T.Under(gg, 1073741824), M.Both(T.Under(qq, 1073741824), M.Both(T.Le(Nat.add(T.val(pp), 96n), Nat.add(T.val(gg), T.val(g))), M.Both(T.Le(Nat.add(T.val(o), 96n), Nat.add(T.val(qq), T.val(g))), M.Both(T.Le(Nat.add(T.val(qq), 96n), Nat.add(T.val(gg), T.val(g))), M.Both(T.Le(1n+T.val(gg), T.val(g)), M.Both(T.Below(gg, qq), T.Below(0, gg))))))))))))
 
 def marks_one(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> {M.one() == o : U32}:
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x0
 
 def marks_gap(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> {M.gap() == g : U32}:
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x1
 
 def marks_gcap(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> M.Yes(T.capped(gg, gg)):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x2
 
 def marks_qcap(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> M.Yes(T.capped(qq, qq)):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x3
 
 def marks_gtop(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Under(gg, 1073741824):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x4
 
 def marks_qtop(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Under(qq, 1073741824):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x5
 
 def marks_near(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Le(Nat.add(T.val(pp), 96n), Nat.add(T.val(gg), T.val(g))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x6
 
 def marks_far(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Le(Nat.add(T.val(o), 96n), Nat.add(T.val(qq), T.val(g))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x7
 
 def marks_mid(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Le(Nat.add(T.val(qq), 96n), Nat.add(T.val(gg), T.val(g))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x8
 
 def marks_under(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Le(1n+T.val(gg), T.val(g)):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x9
 
 def marks_order(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Below(gg, qq):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, x10)))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x10
+
+def marks_zero(+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32, all: Marks(o, g, gg, qq, pp)) -> T.Below(0, gg):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
+  x11
 
 # The second item q behind the one at p.
 def Spaced(+gg: U32, +qq: U32, +pp: U32, +p: U32, +q: U32) -> Data:
@@ -209,9 +231,12 @@ def above_top(c: Bool, +a: U32, +b: U32, +ta: T.Below(a, M.one()), +e: {U32.is_l
 def Move(+q: U32, +ahead: U32, +g: U32, +x: U32) -> Data:
   Either<&2, &2, T.Le(Nat.add(Nat.add(T.val(q), T.val(x)), T.val(g)), Nat.add(T.val(ahead), 64n)), T.Le(T.val(x), 0n)>
 
+def zero_as(+x: U32, +i: {x == 0 : U32}) -> T.Le(T.val(x), 0n):
+  %Equal.sym(U32, x, 0, i) : T.Le(T.val(_), 0n)
+  val_zero()
+
 def zero_least(+x: U32, +s: U32, +i: {x == 0 : U32}) -> T.Le(T.val(M.lower(x, s)), 0n):
-  A.le_trans(T.val(M.lower(x, s)), T.val(x), 0n, T.le_val(M.lower(x, s), x, T.lower_le(x, s, U32.is_lt(s, x), {==})), (%Equal.sym(U32, x, 0, i) : T.Le(T.val(_), 0n)
-    {==}))
+  A.le_trans(T.val(M.lower(x, s)), T.val(x), 0n, T.le_val(M.lower(x, s), x, T.lower_le(x, s, U32.is_lt(s, x), {==})), zero_as(x, i))
 
 def move_two(+q: U32, +ahead: U32, +g: U32, +s: U32,
   +lo: Either<&2, &2, T.Le(Nat.add(T.val(M.above(ahead, g)), T.val(g)), Nat.add(T.val(ahead), 32n)), {M.above(ahead, g) == 0 : U32}>,

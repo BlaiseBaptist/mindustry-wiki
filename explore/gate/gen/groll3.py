@@ -292,4 +292,4 @@ o=o.replace('# After a visit some item is at z','''def first_lead(+y: U32, +s: U
       Inr{h}
 
 # After a visit some item is at z''',1)
-open('/tmp/claude-0/s/650155330408/scratchpad/roll3.bend','w').write(o)
+open('roll3.bend','w').write(o)

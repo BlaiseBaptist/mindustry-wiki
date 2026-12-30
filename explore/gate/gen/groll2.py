@@ -7,7 +7,7 @@ o='''
 # less is held back at gg. qq: no second item is past it.
 '''
 NUM=[('one','{M.one() == o : U32}'),('gap','{M.gap() == g : U32}'),('gcap','M.Yes(T.capped(gg, gg))'),('qcap','M.Yes(T.capped(qq, qq))'),('gtop','T.Under(gg, 1073741824)'),('qtop','T.Under(qq, 1073741824)'),
- ('near','T.Le(Nat.add(T.val(pp), 96n), Nat.add(T.val(gg), T.val(g)))'),('far','T.Le(Nat.add(T.val(o), 96n), Nat.add(T.val(qq), T.val(g)))'),('mid','T.Le(Nat.add(T.val(qq), 96n), Nat.add(T.val(gg), T.val(g)))'),('under','T.Le(1n+T.val(gg), T.val(g))'),('order','T.Below(gg, qq)')]
+ ('near','T.Le(Nat.add(T.val(pp), 96n), Nat.add(T.val(gg), T.val(g)))'),('far','T.Le(Nat.add(T.val(o), 96n), Nat.add(T.val(qq), T.val(g)))'),('mid','T.Le(Nat.add(T.val(qq), 96n), Nat.add(T.val(gg), T.val(g)))'),('under','T.Le(1n+T.val(gg), T.val(g))'),('order','T.Below(gg, qq)'),('zero','T.Below(0, gg)')]
 from lib import bundle
 U='+o: U32, +g: U32, +gg: U32, +qq: U32, +pp: U32'; UA='o, g, gg, qq, pp'
 o+=bundle('Marks',U,UA,NUM)
@@ -45,9 +45,12 @@ def above_top(c: Bool, +a: U32, +b: U32, +ta: T.Below(a, M.one()), +e: {U32.is_l
 def Move(+q: U32, +ahead: U32, +g: U32, +x: U32) -> Data:
   Either<&2, &2, T.Le(Nat.add(Nat.add(T.val(q), T.val(x)), T.val(g)), Nat.add(T.val(ahead), 64n)), T.Le(T.val(x), 0n)>
 
+def zero_as(+x: U32, +i: {x == 0 : U32}) -> T.Le(T.val(x), 0n):
+  %Equal.sym(U32, x, 0, i) : T.Le(T.val(_), 0n)
+  val_zero()
+
 def zero_least(+x: U32, +s: U32, +i: {x == 0 : U32}) -> T.Le(T.val(M.lower(x, s)), 0n):
-  A.le_trans(T.val(M.lower(x, s)), T.val(x), 0n, T.le_val(M.lower(x, s), x, T.lower_le(x, s, U32.is_lt(s, x), {==})), (%Equal.sym(U32, x, 0, i) : T.Le(T.val(_), 0n)
-    {==}))
+  A.le_trans(T.val(M.lower(x, s)), T.val(x), 0n, T.le_val(M.lower(x, s), x, T.lower_le(x, s, U32.is_lt(s, x), {==})), zero_as(x, i))
 
 def move_two(+q: U32, +ahead: U32, +g: U32, +s: U32, +one: T.Le(T.val(M.above(ahead, g)), Nat.add(T.val(ahead), 32n)),
   +lo: Either<&2, &2, T.Le(Nat.add(T.val(M.above(ahead, g)), T.val(g)), Nat.add(T.val(ahead), 32n)), {M.above(ahead, g) == 0 : U32}>,
@@ -120,4 +123,4 @@ o=o.replace('def held_go(','''def held_end(+q: U32, +m: U32, +x: U32, +cap: M.Ye
 
 def held_go(''',1)
 o=o.replace('# A free step, for the last items of a belt that is not full too.\n','# The second item q behind the one at p.\n')
-open('/tmp/claude-0/s/650155330408/scratchpad/roll2.bend','w').write(o)
+open('roll2.bend','w').write(o)

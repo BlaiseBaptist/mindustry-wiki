@@ -1,10 +1,5 @@
 from lib import *
-BP='+a: Pot, +b: Pot, +c: Pot, +f1: B.Sides, +f2: B.Sides, +f7: B.Sides, +s8: Strip, +s9: Strip, +s6: Strip, +s10: Strip, +n11: Nat, +n12: Nat'
-BA='a, b, c, f1, f2, f7, s8, s9, s6, s10, n11, n12'
-cell=['smelt(a)','flips(f1)','flips(f2)','smelt(c)','smelt(b)','B.Still{}','belt_of(s6)','flips(f7)','belt_of(s8)','belt_of(s9)','belt_of(s10)','bare(n11)','bare(n12)','B.Still{}','B.Still{}']
-part=['B.Oven{True{}, Cr.gain(t), Cr.full(t), near(l, 0n, base_a())}','gate(B.Under{}, B.Four{Some{2n}, Some{4n}, Some{0n}, Some{8n}})','gate(B.Under{}, B.Four{Some{3n}, Some{4n}, Some{1n}, Some{9n}})',
- 'B.Oven{True{}, Cr.gain(t), Cr.full(t), near(l, 3n, base_c())}','B.Oven{True{}, Cr.gain(t), Cr.full(t), near(l, 4n, base_b())}','B.Fixed{}','belt(fast(), 13n, False{})','gate(B.Invert{}, B.Four{None{}, Some{10n}, Some{4n}, Some{3n}})',
- 'belt(fast(), 1n, False{})','belt(fast(), 2n, False{})','belt(slow(), 14n, False{})','belt(slow(), 8n, True{})','belt(slow(), 9n, True{})','B.Sink{}','B.Sink{}']
+from board import BP,BA,CELL as cell,PART as part
 def suf(l,k): return '['+', '.join(l[k:])+']'
 out='''
 # ---- Flip bits ----
@@ -50,19 +45,19 @@ def gate_bits(+k: B.Valve, +n: B.Four, d: B.Cell, +s: Mo.Sound(Some{gate(k, n)},
       Empty.absurd(GateBits(B.Still{}), s)
 
 def Turned('''+BP+''', +ds: +List<B.Cell>) -> Data:
-  '''+sigma([('g1','B.Sides'),('g2','B.Sides'),('g7','B.Sides')],'{ds == board('+BA.replace('f1, f2, f7','g1, g2, g7')+') : +List<B.Cell>}')+'''
+  '''+sigma([('g','B.Sides')],'{ds == board('+BA.replace('f,','g,')+') : +List<B.Cell>}')+'''
 '''
-def gs(k): return [g for g,at in (('g1',1),('g2',2),('g7',7)) if at>=k]
-def concl(k): return sigma([(g,'B.Sides') for g in gs(k)], f"{{ds == {suf([x.replace('(f','(g') for x in cell],k)} : +List<B.Cell>}}")
+def gs(k): return [g for g,at in (('g',3),) if at>=k]
+def concl(k): return sigma([(g,'B.Sides') for g in gs(k)], f"{{ds == {suf([x.replace('flips(f)','flips(g)') for x in cell],k)} : +List<B.Cell>}}")
 def pack(l,x):
     for g in reversed(l): x=f"({g}, {x})"
     return x
-for k in range(14,-1,-1):
+for k in range(9,-1,-1):
     A='t, l, '+BA
-    call=f"turned_{k+1}({A}, es, rest)" if k<14 else "Equal.sym(+List<B.Cell>, Nil{}, es, rest)"
+    call=f"turned_{k+1}({A}, es, rest)" if k<9 else "Equal.sym(+List<B.Cell>, Nil{}, es, rest)"
     isg=cell[k].startswith('flips')
-    tail=suf([x.replace('(f','(g') for x in cell],k+1)
-    g='g'+cell[k][7] if isg else ''
+    tail=suf([x.replace('flips(f)','flips(g)') for x in cell],k+1)
+    g='g' if isg else ''
     c2='flips(q)' if isg else cell[k]
     Q='+q: B.Sides, ' if isg else ''
     inner=gs(k+1)

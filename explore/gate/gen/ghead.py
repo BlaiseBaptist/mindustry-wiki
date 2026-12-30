@@ -13,7 +13,7 @@ import ./Drift.bend as Dr
 import ./Enter.bend as En
 import ./Game.bend as Game
 import ./GateBelt.bend as Gb
-import ./GatePrint.bend as Gp
+import ./GateDoor.bend as Gd
 import ./GateStock.bend as St
 import ./Law.bend as L
 import ./Luck.bend as Lu
@@ -23,7 +23,6 @@ import ./Order.bend as Or
 import ./Oven.bend as Ov
 import ./Ports.bend as P
 import ./Rate.bend as R
-import ./Table.bend as Tb
 import ./Timing.bend as T
 
 # The 4x3 print for two smelters (GatePrint.bend) runs and keeps running from 30/19
@@ -80,8 +79,24 @@ def new_belt() -> B.Cell:
 def new_state() -> B.State:
   B.State{{[new_smelt(), new_smelt(), new_belt(), new_flips(), new_belt(), B.Still{{}}, new_belt(), new_belt(), new_belt(), B.Still{{}}],
     [0n, 1n, 2n, 4n, 6n, 7n, 8n, 9n], [0n, 0n], 0n, False{{}}, False{{}}}}
+'''
+start='''import Base
+import ./Behind.bend as Be
+import ./Blocks.bend as B
+import ./Craft.bend as Cr
+import ./Game.bend as Game
+import ./GatePrint.bend as Gp
+import ./GateRuns.bend as Gr
+import ./Luck.bend as Lu
+import ./Machine.bend as M
+import ./Rate.bend as R
+import ./Table.bend as Tb
 
-# The site: the print, 4 up and 4 right of the layout's origin, and what stands outside.
+# The print of GatePrint.bend starts as the plant and the state of GateRuns.bend, for every
+# timing, luck and supply. Written by explore/gate/gen/ghead.py.
+
+'''
+start+=f'''# The site: the print, 4 up and 4 right of the layout's origin, and what stands outside.
 def site() -> +List<B.Tile>:
   [B.Tile{{B.Smelter{{}}, 4n, 4n, Game.East{{}}, None{{}}, None{{}}, []}},
    B.Tile{{B.Smelter{{}}, 5n, 6n, Game.East{{}}, None{{}}, None{{}}, []}},
@@ -107,6 +122,7 @@ def raw(+t: M.Timing, +l: B.Luck, +c: R.Rate, +s: R.Rate, +x2: B.Four, +x3: B.Fo
 def raw_is(+t: M.Timing, +o: +List<B.Row>, +u: +List<B.Row>, +c: R.Rate, +s: R.Rate) ->
 '''
 ks=[2,3,4,6,7,8]
+out,o=o,start
 lk=lambda k:f"B.four(B.permute(B.row_at(o, {k}n), {ways(WAYS[k])}))"
 dn=lambda k:f"B.four({ways(WAYS[k])})"
 def st(i,hole=None): return '    {raw(t, B.Luck{o, u}, c, s, '+', '.join(('_' if j==hole else (dn(k) if j<i else lk(k))) for j,k in enumerate(ks))+') == B.Live{plant(t, B.Luck{o, u}, c, s), new_state()} : B.Live}'
@@ -124,4 +140,7 @@ def init_is(t: M.Timing, l: B.Luck, +coal: R.Rate, +sand: R.Rate) ->
     case M.Nominal{} B.Luck{+o, +u}:
       raw_is(M.Nominal{}, o, u, R.per_tick(coal), R.per_tick(sand))
 '''
-open('/tmp/claude-0/s/650155330408/scratchpad/ghead.bend','w').write(o)
+open('ghead.bend','w').write(out)
+import re
+for n in ('near','base_a','base_b','gate','slow','fast','plant','new_state'): o=re.sub(r'(?<![\w.])'+n+r'\(','Gr.'+n+'(',o)
+open('gstart.bend','w').write(o)
