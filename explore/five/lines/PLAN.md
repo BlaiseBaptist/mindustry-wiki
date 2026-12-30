@@ -25,6 +25,22 @@ One smelter, sand 500: h 21, a 55, r 40, e 32; l 300 or more (it waits until the
 One smelter, coal 700: h 63, a 41, r 51, e 63. Coal, all: 205 at 700, 145 at 850. Both items at once, 750 to 850: 94 to 160.
 Known to be too low: for h's sand at 700 the search gave 11, by hand it is 22. idle-result.txt: runs that start in the bad corners (if there).
 
+Worst case for one smelter when the runs start in bad corners (idle-result.txt), sand 700: h 22, a 56, r 45, e 23. Coal 750: a 44, h 120
+(h is counted too high: below the full rate idling costs no lag; e and r of coal were not reached in the time).
+NET=1 counts the rise of L itself, both items: at most 170 (sand 700, coal 750), 158 (840, 750), 113 (840, 900), 76 (980, 900). There is
+room for about 280, so the numbers fit together, if the search doesn't miss much.
+settle.cpp (settle-result.txt), sand 700 and coal 750: how low each stock can be, by ticks since the start. After 40 to 60 ticks no smelter is short any
+more: from tick 60 on h and e hold at least 119 of sand, r 37, a 23; coal h 87, a 46, r 34, e 36. Later only more. Lower bounds again.
+pot.cpp (tests one credit alone): the first guesses all fail, and always because H or R falls to 0 or 1, so that 6 passes A over or 8 serves another.
+
+## A simpler shape for the same plan: a clock
+t = ticks since L was last at most Lambda. At t = 0 nothing is known but the two stock counts. A few stages: from t1 on h and e are safe, from
+t2 on r, from t3 on a. The lag can rise only while t < t3, by at most the number of smelters not yet safe in each tick. From t3 on nothing stands
+idle, so L doesn't rise. That needs only (1) a region that keeps itself while the stocks are at least 700 and 750, in which nobody lacks anything,
+without any L in it, and (2) that each stage is reached in time. L <= Lambda + the rise (170 measured, 280 allowed).
+
 ## Next
-1. The true size of the eight losses. 2. A potential d for each, tested alone by attack. 3. The main line with all of them, Z3, sim2, LINES.md.
-Take care of: 6 passes A over once when H or R is empty of the item (v = 0). That costs A one more turn.
+1. The region that keeps itself: level lines between h, r, e with the timers of 6 and 8, a on top of them (H and R never empty). Use the attack
+   with the stock counts as facts before each event; no lag. 2. The stages. 3. All of it in Z3, sim2, LINES.md, then model/FiveLines.bend.
+Take care of: 6 passes A over once when H or R is empty of the item (v = 0), which costs A one more turn; a smelter with 1 sand stands idle.
+Longer hunts (idle, settle: more seeds, more ticks, slow supply) should come before a long proof.
