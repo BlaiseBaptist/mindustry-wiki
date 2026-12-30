@@ -192,6 +192,22 @@ def flip(+g: Trio, +z: F.Z) -> F.Z:
 '''
 sil=sil.replace('def fuller(+s: F.Strip, +next: M.Load) -> F.Strip:\n  F.Strip{next, F.s_low(s), 0n, Ent.added(F.s_due(s), 5n, 12n)}','def fuller(+w: Src, +s: F.Strip, +next: M.Load) -> F.Strip:\n  F.Strip{next, F.s_low(s), 0n, Ent.added(F.s_due(s), 12n, src_stay(w))}').replace('fuller(F.','fuller(w, F.').replace('fuller(my_lane','fuller(w, my_lane')
 assert '12n, src_stay' in sil
+# nobody takes it: the belt has no room
+at_=dict(A=(1,'East',0),R=(6,'East',3),H=(11,'North',7),L=(10,'East',2),E=(6,'South',1),X=(1,'West',0))
+sl+='''
+# Nobody takes the silicon: the belt has no room.
+def belt_full(w: Src, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +no: Mo.Nobody(P.near(l, src_at(w), src_base(w)), P.parts(t, l), F.cells(b, z), B.plain(src_at(w)), M.Silicon{})) ->
+    {B.taken(B.belt_in(M.open(F.s_low(my_lane(w, z)), src_side(w)) && True{}, F.s_load(my_lane(w, z)), M.Silicon{}, M.entry(src_side(w)), F.s_low(my_lane(w, z)))) == False{} : Bool}:
+  match w:
+'''
+for w in who:
+    to,di,k=at_[w]; i=at[w]; way=f'B.Way{{{to}n, Game.{di}{{}}}}'; L=f'F.z_{lane[w]}(z)'; ix='Inr{'*k+'Inl{{==}}'+'}'*k; sd=['False{}','True{}'][side[w]]
+    x=f'''not_way(t, l, b, z, {i}n, M.Silicon{{}}, {to}n, Game.{di}{{}},
+          Lu.not_one({way}, P.near(l, {i}n, P.base_{base[w]}()), P.parts(t, l), F.cells(b, z), B.plain({i}n), M.Silicon{{}}, in_ways(l, {i}n, P.base_{base[w]}(), {way}, {ix}), no))'''
+    if w=='H':   # by g: the phase end comes first, and takes no silicon
+        X=f'B.taken(B.belt_in(M.open(F.s_low({L}), {sd}) && True{{}}, F.s_load({L}), M.Silicon{{}}, M.entry({sd}), F.s_low({L})))'
+        x=f'or_no_r(B.taken(B.guard(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n) && False{{}}, B.Stock{{F.k_n(F.z_p(z)), 0n, 1n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), [], 0n, False{{}}}})), {X} || False{{}},\n        {x})'
+    sl+=f'    case {w}{{}}:\n      or_no_l(B.taken(B.belt_in(M.open(F.s_low({L}), {sd}) && True{{}}, F.s_load({L}), M.Silicon{{}}, M.entry({sd}), F.s_low({L}))), False{{}},\n        {x})\n'
 # the belt was open as well
 def rep(a,b):
     global sil

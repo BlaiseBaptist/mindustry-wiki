@@ -725,3 +725,33 @@ def silicon_lands(w, t, l, b, z, todo, k, y, v, n, x):
       lands_e(t, l, b, z, todo, k, y, v, n, landed(t, l, b, z, todo, k, M.Silicon{}, Mo.beyond(P.parts(t, l), B.plain(9n), M.Silicon{}, y), v, x))
     case X{}:
       lands_x(t, l, b, z, todo, k, y, v, n, landed(t, l, b, z, todo, k, M.Silicon{}, Mo.beyond(P.parts(t, l), B.plain(2n), M.Silicon{}, y), v, x))
+
+# Nobody takes the silicon: the belt has no room.
+def belt_full(w: Src, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +no: Mo.Nobody(P.near(l, src_at(w), src_base(w)), P.parts(t, l), F.cells(b, z), B.plain(src_at(w)), M.Silicon{})) ->
+    {B.taken(B.belt_in(M.open(F.s_low(my_lane(w, z)), src_side(w)) && True{}, F.s_load(my_lane(w, z)), M.Silicon{}, M.entry(src_side(w)), F.s_low(my_lane(w, z)))) == False{} : Bool}:
+  match w:
+    case A{}:
+      or_no_l(B.taken(B.belt_in(M.open(F.s_low(F.z_j(z)), False{}) && True{}, F.s_load(F.z_j(z)), M.Silicon{}, M.entry(False{}), F.s_low(F.z_j(z)))), False{},
+        not_way(t, l, b, z, 0n, M.Silicon{}, 1n, Game.East{},
+          Lu.not_one(B.Way{1n, Game.East{}}, P.near(l, 0n, P.base_a()), P.parts(t, l), F.cells(b, z), B.plain(0n), M.Silicon{}, in_ways(l, 0n, P.base_a(), B.Way{1n, Game.East{}}, Inl{{==}}), no)))
+    case R{}:
+      or_no_l(B.taken(B.belt_in(M.open(F.s_low(F.z_c(z)), False{}) && True{}, F.s_load(F.z_c(z)), M.Silicon{}, M.entry(False{}), F.s_low(F.z_c(z)))), False{},
+        not_way(t, l, b, z, 3n, M.Silicon{}, 6n, Game.East{},
+          Lu.not_one(B.Way{6n, Game.East{}}, P.near(l, 3n, P.base_r()), P.parts(t, l), F.cells(b, z), B.plain(3n), M.Silicon{}, in_ways(l, 3n, P.base_r(), B.Way{6n, Game.East{}}, Inr{Inr{Inr{Inl{{==}}}}}), no)))
+    case H{}:
+      or_no_l(B.taken(B.belt_in(M.open(F.s_low(F.z_i(z)), False{}) && True{}, F.s_load(F.z_i(z)), M.Silicon{}, M.entry(False{}), F.s_low(F.z_i(z)))), False{},
+        or_no_r(B.taken(B.guard(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n) && False{}, B.Stock{F.k_n(F.z_p(z)), 0n, 1n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), [], 0n, False{}})), B.taken(B.belt_in(M.open(F.s_low(F.z_i(z)), False{}) && True{}, F.s_load(F.z_i(z)), M.Silicon{}, M.entry(False{}), F.s_low(F.z_i(z)))) || False{},
+        not_way(t, l, b, z, 5n, M.Silicon{}, 11n, Game.North{},
+          Lu.not_one(B.Way{11n, Game.North{}}, P.near(l, 5n, P.base_h()), P.parts(t, l), F.cells(b, z), B.plain(5n), M.Silicon{}, in_ways(l, 5n, P.base_h(), B.Way{11n, Game.North{}}, Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}}), no))))
+    case L{}:
+      or_no_l(B.taken(B.belt_in(M.open(F.s_low(F.z_i(z)), False{}) && True{}, F.s_load(F.z_i(z)), M.Silicon{}, M.entry(False{}), F.s_low(F.z_i(z)))), False{},
+        not_way(t, l, b, z, 7n, M.Silicon{}, 10n, Game.East{},
+          Lu.not_one(B.Way{10n, Game.East{}}, P.near(l, 7n, P.base_l()), P.parts(t, l), F.cells(b, z), B.plain(7n), M.Silicon{}, in_ways(l, 7n, P.base_l(), B.Way{10n, Game.East{}}, Inr{Inr{Inl{{==}}}}), no)))
+    case E{}:
+      or_no_l(B.taken(B.belt_in(M.open(F.s_low(F.z_c(z)), True{}) && True{}, F.s_load(F.z_c(z)), M.Silicon{}, M.entry(True{}), F.s_low(F.z_c(z)))), False{},
+        not_way(t, l, b, z, 9n, M.Silicon{}, 6n, Game.South{},
+          Lu.not_one(B.Way{6n, Game.South{}}, P.near(l, 9n, P.base_e()), P.parts(t, l), F.cells(b, z), B.plain(9n), M.Silicon{}, in_ways(l, 9n, P.base_e(), B.Way{6n, Game.South{}}, Inr{Inl{{==}}}), no)))
+    case X{}:
+      or_no_l(B.taken(B.belt_in(M.open(F.s_low(F.z_j(z)), False{}) && True{}, F.s_load(F.z_j(z)), M.Silicon{}, M.entry(False{}), F.s_low(F.z_j(z)))), False{},
+        not_way(t, l, b, z, 2n, M.Silicon{}, 1n, Game.West{},
+          Lu.not_one(B.Way{1n, Game.West{}}, P.near(l, 2n, P.base_six()), P.parts(t, l), F.cells(b, z), B.plain(2n), M.Silicon{}, in_ways(l, 2n, P.base_six(), B.Way{1n, Game.West{}}, Inl{{==}}), no)))
