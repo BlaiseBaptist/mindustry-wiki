@@ -86,9 +86,10 @@ def feet(ps: +List<Pipes>) -> +List<G.Tile>:
 
 # ---- Where a liquid gets ----
 
-# What sends a liquid into a tile.
+# What sends a liquid into a tile. Sealed: a plated conduit, which doesn't leak.
 type Giver is Data:
   ByConduit{}
+  BySealed{}
   ByCross{}
   BySpan{}
   ByOther{}
@@ -140,7 +141,7 @@ def mouths(p: Pipes) -> +List<Jet>:
         case Pulse{}:
           [ahead(1n+x, 1n+y, rot, ByConduit{})]
         case Plated{}:
-          [ahead(1n+x, 1n+y, rot, ByConduit{})]
+          [ahead(1n+x, 1n+y, rot, BySealed{})]
         case Cross{}:
           Nil{}
         case Hub{}:
@@ -167,7 +168,16 @@ def piped(g: Giver) -> Bool:
   match g:
     case ByConduit{}:
       True{}
+    case BySealed{}:
+      True{}
     case ByCross{}:
+      True{}
+    case o:
+      False{}
+
+def leaks(g: Giver) -> Bool:
+  match g:
+    case ByConduit{}:
       True{}
     case o:
       False{}
@@ -390,13 +400,14 @@ def any_on(ts: +List<G.Tile>, +x: Nat, +y: Nat) -> Bool:
     case Con{t, r}:
       on(t, x, y) || any_on(r, x, y)
 
-# No conduit pours onto open ground: its jets go into something of the print.
+# No conduit pours onto open ground: its jet goes into something of the print. A
+# junction with nothing behind it only refuses.
 def tight(js: +List<Jet>, +solid: +List<G.Tile>) -> Bool:
   match js:
     case Nil{}:
       True{}
     case Con{Jet{+x, +y, dir, by}, r}:
-      (Bool.not(piped(by)) || any_on(solid, x, y)) && tight(r, solid)
+      (Bool.not(leaks(by)) || any_on(solid, x, y)) && tight(r, solid)
 
 # A jet that isn't a bridge's goes into the tile.
 def met(js: +List<Jet>, +t: G.Tile) -> Bool:
