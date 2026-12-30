@@ -225,5 +225,13 @@ def few_small(ts, k, h):
   (room, e) = h2
   +m = {fewer(PF.nodes(ts), Sl.movers(ts), one, room) : M.Yes(Nat.is_le(Sl.movers(ts), 3n))}
   +c = {less(PF.nodes(ts), others(ts), one, e) : M.Yes(Nat.is_le(others(ts), 8n))}
-  (m, (c, small_go(ts, k, m, c)))''')
+  (m, (c, small_go(ts, k, m, c)))
+
+def kinds_go(+ts: +List<B.Tile>, h: M.Both(M.Yes(Nat.is_le(Sl.movers(ts), 3n)), M.Both(M.Yes(Nat.is_le(others(ts), 8n)), M.Yes(all_small(ts))))) -> M.Yes(all_small(ts)):
+  (a, r) = h
+  (b, c) = r
+  c
+
+def kinds_of(+ts: +List<B.Tile>, +k: M.Yes(B.all_modelled(ts)), h: Holds_few(ts)) -> M.Yes(all_small(ts)):
+  kinds_go(ts, few_small(ts, k, h))''')
 open('model/CheapParts.bend','a').write('\n'.join(o)+'\n')

@@ -64,19 +64,23 @@ fn show(d: &Design) -> String {
 }
 fn reach(w: &World, item: u8, from: Vec<(usize, u8, u8)>) -> Vec<usize> {
     let mut seen = from.clone(); let mut q = from;
-    while let Some((k, dir, deep)) = q.pop() {
-        let p = &w.parts[k];
+    while let Some(a) = q.pop() { for s in steps(w, item, a) { if !seen.contains(&s) { seen.push(s); q.push(s); } } }
+    seen.iter().map(|s| s.0).collect()
+}
+/// Where an item at block k can go next. dir: the way it moves in a gate or junction; deep: gates passed in a row.
+fn steps(w: &World, item: u8, (k, dir, deep): (usize, u8, u8)) -> Vec<(usize, u8, u8)> {
+    let mut seen = vec![]; let p = &w.parts[k];
         let mut push = |to: i8, d: u8, dp: u8, belt: bool| { if to < 0 { return; } let t = &w.parts[to as usize];
             let ok = match t.b { Conveyor | Titanium => (d + 2) % 4 != t.rot, Armored => d == t.rot || (belt && (d + 2) % 4 != t.rot),
                 Smelter => item != SIL, Router | Void => true, Junction => t.four[d as usize] >= 0, Plastanium => t.dock == Dock::Loads,
                 b if is_gate(b) => dp < 2, _ => false };
             let g = is_gate(t.b); let s = (to as usize, if g || t.b == Junction { d } else { 0 }, if g { dp + 1 } else { 0 });
-            if ok && !seen.contains(&s) { seen.push(s); q.push(s); } };
+            if ok { seen.push(s); } };
         match p.b {
             Conveyor | Titanium | Armored => push(p.front, p.rot, 0, true),
             Router => for &(t, d) in &p.near { push(t as i8, d, 0, false) },
             Smelter => if item == SIL { for &(t, d) in &p.near { push(t as i8, d, 0, false) } },
-            Plastanium => if p.dock == Dock::Loads { let f = p.front as usize; let s = (f, 0, 0); if !seen.contains(&s) { seen.push(s); q.push(s); } }
+            Plastanium => if p.dock == Dock::Loads { let f = p.front as usize; let s = (f, 0, 0); seen.push(s); }
                 else if p.dock == Dock::Unloads { for &(t, d) in &p.near { push(t as i8, d, 0, false) } },
             Junction => push(p.four[dir as usize], dir, 0, false),
             Sorter | Inverted => { let ahead = (p.set == item) == (p.b == Sorter);
@@ -84,8 +88,7 @@ fn reach(w: &World, item: u8, from: Vec<(usize, u8, u8)>) -> Vec<usize> {
             Overflow | Underflow => for d in [dir, (dir + 1) % 4, (dir + 3) % 4] { push(p.four[d as usize], d, deep, false) },
             _ => {}
         }
-    }
-    seen.iter().map(|s| s.0).collect()
+    seen
 }
 fn chained(d: &Design) -> bool {
     let Some(w) = World::new(&d.tiles, &d.ins, &d.outs, false) else { return false };
@@ -94,6 +97,43 @@ fn chained(d: &Design) -> bool {
         let r = reach(&w, f.item, vec![(e, if g || w.parts[e].b == Junction { f.dir } else { 0 }, g as u8)]);
         if !sm.iter().all(|s| r.contains(s)) { return false; } }
     sm.iter().all(|&s| reach(&w, SIL, vec![(s, 0, 0)]).iter().any(|&k| w.parts[k].b == Void))
+}
+/// Which of coal and sand has a path to the outside: "tight" if neither.
+fn leaks(d: &Design) -> String {
+    let w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap(); let mut s = String::new();
+    for f in &w.feeds { let e = f.entry as usize; let g = is_gate(w.parts[e].b);
+        let r = reach(&w, f.item, vec![(e, if g || w.parts[e].b == Junction { f.dir } else { 0 }, g as u8)]);
+        if r.iter().any(|&k| w.parts[k].b == Void) { s += ["sand ", "coal "][f.item as usize]; } }
+    if s.is_empty() { "tight".into() } else { s }
+}
+/// What has to pass one router, in items for each 2 silicon of the print (raw 6, silicon 2), for the busiest router.
+fn load(d: &Design) -> String {
+    let w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap(); let mut best = 0;
+    let sm: Vec<usize> = (0..d.tiles.len()).filter(|&i| d.tiles[i].b == Smelter).collect();
+    for k in 0..d.tiles.len() { if w.parts[k].b != Router { continue; } let mut n = 0;
+        let go = |item: u8, s: (usize, u8, u8)| { let mut seen = vec![s]; let mut q = vec![s]; while let Some(a) = q.pop() { if a.0 == k { continue; } for b in steps(&w, item, a) { if !seen.contains(&b) { seen.push(b); q.push(b); } } } seen.iter().filter(|s| s.0 != k).map(|s| s.0).collect::<Vec<_>>() };
+        for f in &w.feeds { let e = f.entry as usize; let g = is_gate(w.parts[e].b);
+            let r = go(f.item, (e, if g || w.parts[e].b == Junction { f.dir } else { 0 }, g as u8));
+            for s in &sm { if !r.contains(s) { n += if f.item == SAND { 2 } else { 1 }; } } }
+        for &s in &sm { if !go(SIL, (s, 0, 0)).iter().any(|&x| w.parts[x].b == Void) { n += 1; } }
+        best = best.max(n); }
+    format!("load {best}")
+}
+/// The kinds of blocks on a shortest path out for a raw item, the inlet first.
+fn trail(d: &Design) -> String {
+    let w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap(); let mut best: Option<Vec<usize>> = None;
+    for f in &w.feeds { let e = f.entry as usize; let g = is_gate(w.parts[e].b);
+        let full: Vec<usize> = path(&w, f.item, (e, if g || w.parts[e].b == Junction { f.dir } else { 0 }, g as u8));
+        if !full.is_empty() && best.as_ref().map_or(true, |b| full.len() < b.len()) { best = Some(full); } }
+    best.map_or("none".into(), |b| b.iter().map(|&k| format!("{:?}{}", w.parts[k].b, if k >= d.tiles.len() && w.parts[k].b != Void { "'" } else { "" })).collect::<Vec<_>>().join(">"))
+}
+fn path(w: &World, item: u8, s: (usize, u8, u8)) -> Vec<usize> {
+    // Grow the reach by one block at a time: a block is one step on if it is reached from the last one alone.
+    let mut from: Vec<((usize, u8, u8), usize)> = vec![(s, 99)]; let mut i = 0;
+    while i < from.len() { let a = from[i].0;
+        if w.parts[a.0].b == Void { let mut v = vec![]; let mut j = i; loop { v.push(from[j].0 .0); if from[j].1 == 99 { break; } j = from[j].1; } v.reverse(); return v; }
+        for b in steps(w, item, a) { if !from.iter().any(|q| q.0 == b) { from.push((b, i)); } } i += 1; }
+    vec![]
 }
 fn sig(d: &Design) -> String {
     let w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap();
@@ -152,6 +192,10 @@ fn main() {
                     if !chained(&d) { continue; }
                     let (mut how, mut t) = death(&d, 0);
                     if a2.iter().any(|x| x == "luck") { for sd in 1..60 { if how == "fault" { break; } let r = death(&d, sd); if r.0 == "fault" || (how.contains("runs") && !r.0.contains("runs")) { how = r.0; t = r.1; } } }
+                    if a2.iter().any(|x| x == "sig") { how += " | "; how += &sig(&d); }
+                    if a2.iter().any(|x| x == "leaks") { how = format!("{} | {how}", leaks(&d)); }
+                    if a2.iter().any(|x| x == "load") { how = format!("{} | {how}", load(&d)); }
+                    if a2.iter().any(|x| x == "trail") { how = format!("{} | {how}", trail(&d)); }
                     mine.push((format!("{how} | {}", kinds(&d)), t, show(&d)));
                 } } } }
         let mut g = res.lock().unwrap(); for (k, t, x) in mine { let e = g.entry(k).or_insert((0, 0, x)); e.0 += 1; e.1 = e.1.max(t); }
