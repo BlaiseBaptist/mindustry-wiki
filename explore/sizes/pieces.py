@@ -1,7 +1,7 @@
 # Writes model/SizesLists.bend and the model/SizesSeen*.bend: the scans of model/SizesDraw.bend, box by box,
 # each cut into pieces that the kernel gets through.
 import sys,os
-from lists import exact,more,scan,places
+from lists import exact,more,scan
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../model/')
 MOST=3600
 HEAD='''import Base
@@ -14,11 +14,8 @@ import ./SizesLists.bend as Li
 
 '''
 def boxes(areas): return [(w,a//w) for a in areas for w in range(2,20) if a%w==0 and 2<=a//w<20]
-def weigh(w,h,k,test,start):
-    """work with the first smelter on place start[0] and the second one on start[1]"""
-    cs=[(i,j) for j in range(h-1,0,-1) for i in range(w-1,0,-1)]
-    a,b=cs[start[0]],cs[start[1]]
-    if abs(a[0]-b[0])<2 and abs(a[1]-b[1])<2: return 1
+def weigh(cs,k,at,acc):
+    """work of the scan from place at on, with acc standing"""
     work=0
     def go(n,acc):
         nonlocal work;work+=1
@@ -27,48 +24,38 @@ def weigh(w,h,k,test,start):
             return
         if len(cs)-n+len(acc)<k: return
         go(n+1,acc);c=cs[n]
-        if all(abs(c[0]-x[0])>=2 or abs(c[1]-x[1])>=2 for x in acc): go(n+1,(c,)+acc)
-    go(start[1]+1,(b,a))
-    return work
-def cut(ws):
-    """runs of ws of at most MOST each, the last one also takes the rest"""
-    out=[];n=t=0
-    for x in ws:
-        if t>MOST//3 and t+x>MOST or t and x>MOST and t>40: out.append(n);n=t=0
-        n+=1;t+=x
-    return out
+        if clear(c,acc): go(n+1,(c,)+acc)
+    go(at,acc);return work
+def clear(c,acc): return all(abs(c[0]-x[0])>=2 or abs(c[1]-x[1])>=2 for x in acc)
 def box(name,w,h,k,all_,left,defs):
     test=(lambda s:exact(w,h,s)) if all_ else (lambda s:more(w,h,s,k))
-    ws=[];found=[]
-    for m in range(places(w,h)-k+1):
-        l,x=scan(w,h,k,test,m);found+=l;ws.append(x)
-    tail=f'{k}n, {"True" if all_ else "False"}{{}}, {w}n, {h}n, {left}'
-    btail=f'{w}n, {h}n, {k}n, {"True" if all_ else "False"}{{}}, {left}'
-    runs=cut(ws)
-    cs=f'S.cells(A.pred({w}n), A.pred({h}n))'
-    def ddef(n,ty): defs.append(f'def {n}() -> D.Yes({ty}):\n  {{==}}\n')
-    if not runs: ddef(name,f'D.box_scan({btail})');return found
-    cur=cs;proofs=[];i=0
-    for q,n in enumerate(runs):
-        nm=f'{name}_{q+1}'
-        if n==1 and ws[i]>MOST:
-            vs=[weigh(w,h,k,test,(i,b)) for b in range(i+1,places(w,h))]
-            r2=cut(vs) or [len(vs)//2]
-            # places are written as sums, just as next_add puts them: the kernel must not count twice
-            pos='0n';pr=None
-            for z,m in enumerate(r2):
-                ddef(f'{nm}_{z+1}',f'D.next_ways({pos}, {m}n, {cur}, {tail})')
-                pr=f'{nm}_{z+1}()' if pr is None else f'D.next_add({pos}, {m}n, {cur}, {tail}, {pr}, {nm}_{z+1}())'
-                pos=f'{m}n' if pos=='0n' else f'Nat.add({pos}, {m}n)'
-            ddef(f'{nm}_rest',f'D.next_rest({pos}, {cur}, {tail})')
-            defs.append(f'def {nm}() -> D.Yes(D.starts(1n, {cur}, {tail})):\n  D.next_join({pos}, {cur}, {tail}, {pr}, {nm}_rest())\n')
-        else: ddef(nm,f'D.starts({n}n, {cur}, {tail})')
-        proofs.append((n,cur,nm));cur=f'D.drop({n}n, {cur})';i+=n
-    ddef(f'{name}_rest',f'D.scan({cur}, {tail}, Nil{{}})')
-    e=f'{name}_rest()'
-    for n,c,nm in proofs[:0:-1]: e=f'D.first_join({n}n, {c}, {tail}, {nm}(), {e})'
-    n,c,nm=proofs[0]
-    defs.append(f'def {name}() -> D.Yes(D.box_scan({btail})):\n  D.box_first({n}n, {btail}, {nm}(), {e})\n')
+    found=scan(w,h,k,test)[0]
+    cs=[(i,j) for j in range(h-1,0,-1) for i in range(w-1,0,-1)]
+    t=f'{w}n, {h}n, {k}n, {"True" if all_ else "False"}{{}}, {left}'
+    def ddef(n,ty,by='{==}'): defs.append(f'def {n}() -> D.Yes({ty}):\n  {by}\n')
+    def go(nm,path,at,acc):
+        """proves D.path(path, D.Rest{0n}), with the next cell at place at. Sums and paths are written just as
+        the laws put them, for the kernel must not go through a scan twice."""
+        if weigh(cs,k,at,acc)<=MOST: ddef(nm,f'D.path({path}, D.Rest{{0n}}, {t})');return
+        ws=[weigh(cs,k,m+1,(cs[m],)+acc) if clear(cs[m],acc) else 1 for m in range(at,len(cs))]
+        i=0;pos='0n';pr=None;z=0
+        while i<len(ws) and sum(ws[i:])>MOST:
+            n=1;tot=ws[i]
+            while i+n<len(ws) and tot+ws[i+n]<=MOST: tot+=ws[i+n];n+=1
+            z+=1;pn=f'{nm}_{z}'
+            if tot>MOST:
+                go(f'{pn}_all',f'D.snoc({path}, {pos})',at+i+1,(cs[at+i],)+acc)
+                ddef(pn,f'D.path({path}, D.Next{{{pos}, 1n}}, {t})',f'D.path_one({path}, {pos}, {t}, {pn}_all())')
+            else: ddef(pn,f'D.path({path}, D.Next{{{pos}, {n}n}}, {t})')
+            if pr is None:
+                pr=f'{pn}()';pos=f'{n}n'
+            else:
+                pr=f'D.path_add({path}, {pos}, {n}n, {t}, {pr}, {pn}())';pos=f'Nat.add({pos}, {n}n)'
+            i+=n
+        ddef(f'{nm}_rest',f'D.path({path}, D.Rest{{{pos}}}, {t})')
+        ddef(nm,f'D.path({path}, D.Rest{{0n}}, {t})',f'D.path_join({path}, {pos}, {t}, {pr}, {nm}_rest())')
+    go(f'{name}_p','Nil{}',0,())
+    ddef(name,f'D.box_scan({t})',f'D.path_box({t}, {name}_p())')
     return found
 def cells(ks): return '['+', '.join(f'S.Cell{{{w}n, {h}n}}' for w,h in ks)+']' if ks else 'Nil{}'
 def group(name,areas,k,all_,left):

@@ -148,16 +148,6 @@ def scan(cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<
 def box_scan(+w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>) -> Bool:
   scan(S.cells(A.pred(w), A.pred(h)), k, all, w, h, left, Nil{})
 
-# The first smelter stands on one of the first m cells.
-def starts(m: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>) -> Bool:
-  match m cs:
-    case 0n _:
-      True{}
-    case 1n+p Nil{}:
-      True{}
-    case 1n+p Con{+c, +r}:
-      scan(r, k, all, w, h, left, [c]) && starts(p, r, k, all, w, h, left)
-
 def drop(m: Nat, cs: +List<S.Cell>) -> +List<S.Cell>:
   match m cs:
     case 0n cs:
@@ -166,20 +156,6 @@ def drop(m: Nat, cs: +List<S.Cell>) -> +List<S.Cell>:
       Nil{}
     case 1n+p Con{c, r}:
       drop(p, r)
-
-def first_join(m: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +x: Yes(starts(m, cs, k, all, w, h, left)),
-    y: Yes(scan(drop(m, cs), k, all, w, h, left, Nil{}))) -> Yes(scan(cs, k, all, w, h, left, Nil{})):
-  match m cs:
-    case 0n cs:
-      y
-    case 1n+p Nil{}:
-      y
-    case 1n+p Con{+c, +r}:
-      +a = {scan(r, k, all, w, h, left, [c]) : Bool}
-      +b = {scan(r, k, all, w, h, left, Nil{}) : Bool}
-      PF.or_r(Bool.not(Nat.is_le(k, Nat.add(1n+S.len(r), 0n))), b && a,
-        Pl.and_i(b, a, first_join(p, r, k, all, w, h, left, Pl.and_r(a, starts(p, r, k, all, w, h, left), x), y),
-          Pl.and_l(a, starts(p, r, k, all, w, h, left), x)))
 
 # The same with smelters that stand already: the next one stands on one of the first m cells.
 def ways(m: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>) -> Bool:
@@ -217,41 +193,135 @@ def ways_add(m: Nat, +n: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +
       Pl.and_i(a, ways(Nat.add(p, n), r, k, all, w, h, left, acc), Pl.and_l(a, ways(p, r, k, all, w, h, left, acc), x),
         ways_add(p, n, r, k, all, w, h, left, acc, Pl.and_r(a, ways(p, r, k, all, w, h, left, acc), x), y))
 
-# The first smelter stands on the first cell. The second one stands on one of the n cells after the
-# next m (next_ways), or later (next_rest).
-def next_ways(+m: Nat, +n: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>) -> Bool:
+# The smelters that stand are given by a path: how many cells are passed over before each. What is left to
+# do there: all ways to go on after the first m cells, or only those with the next smelter on one of the n
+# cells after them.
+type Task is Data:
+  Rest{m: Nat}
+  Next{m: Nat, n: Nat}
+
+def do_task(t: Task, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>) -> Bool:
+  match t:
+    case Rest{m}:
+      scan(drop(m, cs), k, all, w, h, left, acc)
+    case Next{m, n}:
+      ways(n, drop(m, cs), k, all, w, h, left, acc)
+
+def head_or(cs: +List<S.Cell>, +c: S.Cell) -> S.Cell:
+  match cs:
+    case Nil{}:
+      c
+    case Con{+b, r}:
+      b
+
+def tail(cs: +List<S.Cell>) -> +List<S.Cell>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{b, +r}:
+      r
+
+def is_end(cs: +List<S.Cell>) -> Bool:
   match cs:
     case Nil{}:
       True{}
-    case Con{+c, +r}:
-      ways(n, drop(m, r), k, all, w, h, left, [c])
+    case Con{b, r}:
+      False{}
 
-def next_rest(+m: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>) -> Bool:
-  match cs:
+def walk(ms: +List<Nat>, +t: Task, +cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>) -> Bool:
+  match ms:
     case Nil{}:
-      True{}
-    case Con{+c, +r}:
-      scan(drop(m, r), k, all, w, h, left, [c])
+      do_task(t, cs, k, all, w, h, left, acc)
+    case Con{+m, +r}:
+      +ds = drop(m, cs)
+      +c = head_or(ds, S.Cell{0n, 0n})
+      is_end(ds) || (S.crosses(acc, c) || walk(r, t, tail(ds), k, all, w, h, left, c <> acc))
 
-def next_add(+m: Nat, +n: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +x: Yes(next_ways(0n, m, cs, k, all, w, h, left)), y: Yes(next_ways(m, n, cs, k, all, w, h, left))) -> Yes(next_ways(0n, Nat.add(m, n), cs, k, all, w, h, left)):
-  match cs:
+def snoc(ms: +List<Nat>, +m: Nat) -> +List<Nat>:
+  match ms:
+    case Nil{}:
+      [m]
+    case Con{+a, +r}:
+      a <> snoc(r, m)
+
+def or_map(a: Bool, -b: Bool, -c: Bool, x: Yes(a || b), f: Yes(b) -> Yes(c)) -> Yes(a || c):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      f(x)
+
+def or_two(a: Bool, -b: Bool, -c: Bool, -d: Bool, x: Yes(a || b), y: Yes(a || c), f: Yes(b) -> Yes(c) -> Yes(d)) -> Yes(a || d):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      f(x)(y)
+
+# What follows the first m cells, and the smelter on one of them: all.
+def walk_join(ms: +List<Nat>, +m: Nat, +cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>, x: Yes(walk(ms, Next{0n, m}, cs, k, all, w, h, left, acc)), y: Yes(walk(ms, Rest{m}, cs, k, all, w, h, left, acc))) ->
+    Yes(walk(ms, Rest{0n}, cs, k, all, w, h, left, acc)):
+  match ms:
+    case Nil{}:
+      ways_join(m, cs, k, all, w, h, left, acc, x, y)
+    case Con{+a, +r}:
+      +ds = {drop(a, cs) : +List<S.Cell>}
+      +c = {head_or(ds, S.Cell{0n, 0n}) : S.Cell}
+      +wx = {walk(r, Next{0n, m}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      +wy = {walk(r, Rest{m}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      +wz = {walk(r, Rest{0n}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      or_two(is_end(ds), S.crosses(acc, c) || wx, S.crosses(acc, c) || wy, S.crosses(acc, c) || wz, x, y,
+        u => v => or_two(S.crosses(acc, c), wx, wy, wz, u, v, i => j => walk_join(r, m, tail(ds), k, all, w, h, left, c <> acc, i, j)))
+
+def walk_add(ms: +List<Nat>, +m: Nat, +n: Nat, +cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>, x: Yes(walk(ms, Next{0n, m}, cs, k, all, w, h, left, acc)), y: Yes(walk(ms, Next{m, n}, cs, k, all, w, h, left, acc))) ->
+    Yes(walk(ms, Next{0n, Nat.add(m, n)}, cs, k, all, w, h, left, acc)):
+  match ms:
+    case Nil{}:
+      ways_add(m, n, cs, k, all, w, h, left, acc, x, y)
+    case Con{+a, +r}:
+      +ds = {drop(a, cs) : +List<S.Cell>}
+      +c = {head_or(ds, S.Cell{0n, 0n}) : S.Cell}
+      +wx = {walk(r, Next{0n, m}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      +wy = {walk(r, Next{m, n}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      +wz = {walk(r, Next{0n, Nat.add(m, n)}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      or_two(is_end(ds), S.crosses(acc, c) || wx, S.crosses(acc, c) || wy, S.crosses(acc, c) || wz, x, y,
+        u => v => or_two(S.crosses(acc, c), wx, wy, wz, u, v, i => j => walk_add(r, m, n, tail(ds), k, all, w, h, left, c <> acc, i, j)))
+
+def one_way(ds: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>, x: Yes(is_end(ds) || (S.crosses(acc, head_or(ds, S.Cell{0n, 0n})) || scan(tail(ds), k, all, w, h, left, head_or(ds, S.Cell{0n, 0n}) <> acc)))) -> Yes(ways(1n, ds, k, all, w, h, left, acc)):
+  match ds:
     case Nil{}:
       {==}
     case Con{+c, +r}:
-      ways_add(m, n, r, k, all, w, h, left, [c], x, y)
+      Pl.and_i(S.crosses(acc, c) || scan(r, k, all, w, h, left, c <> acc), True{}, x, {==})
 
-def next_join(+m: Nat, cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +x: Yes(next_ways(0n, m, cs, k, all, w, h, left)), y: Yes(next_rest(m, cs, k, all, w, h, left))) -> Yes(starts(1n, cs, k, all, w, h, left)):
-  match cs:
+# One place for the next smelter, from a longer path.
+def walk_one(ms: +List<Nat>, +m: Nat, +cs: +List<S.Cell>, +k: Nat, +all: Bool, +w: Nat, +h: Nat, +left: +List<S.Drawing>, +acc: +List<S.Cell>, x: Yes(walk(snoc(ms, m), Rest{0n}, cs, k, all, w, h, left, acc))) -> Yes(walk(ms, Next{m, 1n}, cs, k, all, w, h, left, acc)):
+  match ms:
     case Nil{}:
-      {==}
-    case Con{+c, +r}:
-      Pl.and_i(scan(r, k, all, w, h, left, [c]), True{}, ways_join(m, r, k, all, w, h, left, [c], x, y), {==})
+      one_way(drop(m, cs), k, all, w, h, left, acc, x)
+    case Con{+a, +r}:
+      +ds = {drop(a, cs) : +List<S.Cell>}
+      +c = {head_or(ds, S.Cell{0n, 0n}) : S.Cell}
+      +wx = {walk(snoc(r, m), Rest{0n}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      +wz = {walk(r, Next{m, 1n}, tail(ds), k, all, w, h, left, c <> acc) : Bool}
+      or_map(is_end(ds), S.crosses(acc, c) || wx, S.crosses(acc, c) || wz, x, u => or_map(S.crosses(acc, c), wx, wz, u, v => walk_one(r, m, tail(ds), k, all, w, h, left, c <> acc, v)))
 
-# These laws are stated for any box, so that the kernel does not go through the
-# scan again to compare two ways of writing it.
-def box_first(+m: Nat, +w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>, +x: Yes(starts(m, S.cells(A.pred(w), A.pred(h)), k, all, w, h, left)),
-    y: Yes(scan(drop(m, S.cells(A.pred(w), A.pred(h))), k, all, w, h, left, Nil{}))) -> Yes(box_scan(w, h, k, all, left)):
-  first_join(m, S.cells(A.pred(w), A.pred(h)), k, all, w, h, left, x, y)
+# These laws are stated for any box, so that the kernel does not go through the scan again to compare two
+# ways of writing it.
+def path(+ms: +List<Nat>, +t: Task, +w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>) -> Bool:
+  walk(ms, t, S.cells(A.pred(w), A.pred(h)), k, all, w, h, left, Nil{})
+
+def path_join(+ms: +List<Nat>, +m: Nat, +w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>, x: Yes(path(ms, Next{0n, m}, w, h, k, all, left)), y: Yes(path(ms, Rest{m}, w, h, k, all, left))) -> Yes(path(ms, Rest{0n}, w, h, k, all, left)):
+  walk_join(ms, m, S.cells(A.pred(w), A.pred(h)), k, all, w, h, left, Nil{}, x, y)
+
+def path_add(+ms: +List<Nat>, +m: Nat, +n: Nat, +w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>, x: Yes(path(ms, Next{0n, m}, w, h, k, all, left)), y: Yes(path(ms, Next{m, n}, w, h, k, all, left))) -> Yes(path(ms, Next{0n, Nat.add(m, n)}, w, h, k, all, left)):
+  walk_add(ms, m, n, S.cells(A.pred(w), A.pred(h)), k, all, w, h, left, Nil{}, x, y)
+
+def path_one(+ms: +List<Nat>, +m: Nat, +w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>, x: Yes(path(snoc(ms, m), Rest{0n}, w, h, k, all, left))) -> Yes(path(ms, Next{m, 1n}, w, h, k, all, left)):
+  walk_one(ms, m, S.cells(A.pred(w), A.pred(h)), k, all, w, h, left, Nil{}, x)
+
+def path_box(+w: Nat, +h: Nat, +k: Nat, +all: Bool, +left: +List<S.Drawing>, x: Yes(path(Nil{}, Rest{0n}, w, h, k, all, left))) -> Yes(box_scan(w, h, k, all, left)):
+  x
 
 def boxes(bs: +List<S.Cell>, +areas: +List<Nat>, +k: Nat, +all: Bool, +left: +List<S.Drawing>) -> Bool:
   match bs:
