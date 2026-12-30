@@ -1,6 +1,6 @@
 # Whole chains in one blueprint
 
-Laws: `model/LinkLaw.bend` (joining), `LinkMill`, `LinkHerd`, `LinkChains` (crafters), `LinkNot` (what is false), `LinkSize` (size), `ChainRule` (when a
+Laws: `model/LinkLaw.bend` (joining), `LinkMill`, `LinkHerd`, `LinkUse`, `LinkChains` (crafters), `LinkNot` (what is false), `LinkSize` (size), `ChainRule` (when a
 chain print is best). Numbers of the game: `explore/facts/FACTS.md` on t3/finish-bend-proof, commit 9490eb4, with the source lines.
 
 ## The chains the calculator offers on Serpulo
@@ -34,9 +34,9 @@ Made today for one final crafter (`node explore/chains/measure.mjs OUT NAME=HASH
 | pyratite 0.75, pulverizers | 3x6 | 297 | hub |
 | graphite 0.67, coal from spores | 6x11 | 1562 | hub and liquid bank |
 | copper 0.71, separator, melter | 7x4 | 463 | hub |
-| plastanium 1, spore press | 22x6 | 2561 | rows |
+| plastanium 1, spore press and cultivators | 22x6 | 2561 | hub and liquid bank |
 | phase fabric 0.5, pulverizers | 4x7 | 1122 | hub |
-| surge alloy 0.8, own silicon | 4x9 | 568 | see blueprint.js |
+| surge alloy 0.8, own silicon | 4x9 | 568 | hub |
 | surge alloy 0.8, own silicon and sand | 9x14 | 674 | belt snake |
 | blast compound 0.75, own pyratite and sand, spores from outside | 6x12 | 1251 | hub |
 | blast compound 0.75, spores from cultivators | 11x7 | 1349 | hub and liquid bank |
@@ -52,17 +52,18 @@ The labels in the last column are read off the blocks used, not off a record of 
 
 ## Before and after
 
-Fixtures: `tests/fixtures/chains/NAME.b64` (schematic) and `NAME.json` (ports). Score = tiles x copies x 1.2^(copies - 1).
+Fixtures: `tests/fixtures/chains/NAME.b64` (schematic) and `NAME.json` (ports). Score = tiles x copies x 1.2^(copies - 1). Costs on both sides are from the
+game's data (Try.java writes them into the fixtures).
 
 | request | today: size, cost | better: size, cost, fixture | proved least score |
 | --- | --- | --- | --- |
 | silicon 1.5 | 4x5 = 20, 386 | 3x3 = 9, 181, silicon-9 | 9 |
 | silicon 3 | 5x8 = 40, 961 | two silicon-9, score 21.6, 362 | - |
-| metaglass 1.5 | 3x5 = 15, 341 | 4x2 = 8, 186, metaglass-8-cheap | 8 |
+| metaglass 1.5 | 3x5 = 15, 341 | 4x2 = 8, 187, metaglass-8-cheap | 8 |
 | metaglass 2 | 4x5 = 20, 451 | 3x3 = 9, 246, metaglass-9 | 9 |
 | metaglass 3 | 4x7 = 28, 594 | 5x3 = 15, 372, metaglass-15 | - |
 | metaglass 4 | 7x5 = 35, 979 | 4x4 = 16, 432, metaglass-16 | - |
-| pyratite 0.75 | 3x6 = 18, 297 | 4x2 = 8, 144, pyratite-8-cheap | 8 |
+| pyratite 0.75 | 3x6 = 18, 297 | 4x2 = 8, 145, pyratite-8-cheap | 8 |
 | pyratite 1.5 | 4x8 = 32, 847 | 6x3 = 18, 287, pyratite-18 | - |
 
 metaglass-8 (190) and pyratite-8 (146) cost a little more and fall behind less at the start. The gain comes from leaving out the hub: pulverizers touch the
@@ -74,8 +75,8 @@ only pulverizers can make the sand in so little room is read off the recipes (th
 random within AnySupply.Fair: no failure, and no further behind in the second half than in the first. And `sim.sh`: dumper/Sim.java with steady supply makes the
 asked rate exactly. (Sim crashes when an inlet block has no store, like a sorter; sim.sh runs a copy without that one check for such blocks.)
 Short tests aren't enough: for two machines of silicon in 6x3 and of pyratite in 5x3 the finder has many prints that pass eight runs of 90 s, and each one tried
-longer failed for about one build order in 30. No silicon print with two smelters survived (6x3, 5x4, 7x3), so two copies are the best known.
-No large node is used: these machines all lie within reach of a small one, which is 1 tile instead of 4 and costs 8 instead of 18.
+longer failed for some build order (between one in 10 and one in 40). No silicon print with two smelters survived (6x3, 5x4, 7x3), so two copies are the best known.
+No large node is used: these machines all lie within reach of a small one, which is 1 tile instead of 4 and costs 8 instead of 18 (FACTS.md).
 
 ## Programs
 `find/` looks for layouts (annealing over what items can reach); `scratch/hard.sh` tests what it finds; `Try.java`, `try.sh` the game runs;

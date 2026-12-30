@@ -95,7 +95,7 @@ def one_box(+a: Nat, +least: Nat, +b: Nat, k: Nat, two: I.covers(a, Nat.mul(leas
 # A copy of any of the three chains has a crafter, a pulverizer, a node and ports
 # for two raw items and the product: at least 8 tiles (LinkSize.eight). So one box
 # of 9 tiles for silicon, or for metaglass above 1.5, has the lowest score, and one
-# of 8 for metaglass up to 1.5. With 4 ports the same holds for pyratite.
+# of 8 for metaglass up to 1.5. Pyratite has a port more and the same bound.
 def nine_best(+w: Nat, +h: Nat, +rs: +List<+List<Size.Tile>>, +k: Nat, +box: Size.Rows(2n+h, 0n, 2n+w, 2n+h, rs), has: Size.Holds(4n, 1n, 3n, rs),
   full: {k == 0n : Nat} -> Size.Holds(4n, 2n, 3n, rs)) -> I.covers(Nat.mul(9n, power(5n, k)), Nat.mul(Nat.mul(Nat.mul(2n+h, 2n+w), 1n+k), power(6n, k))):
   one_box(9n, 8n, Nat.mul(2n+h, 2n+w), k, Unit{}, Size.eight(w, h, rs, box, has), e => Size.nine(w, h, rs, box, full(e)))
@@ -103,6 +103,10 @@ def nine_best(+w: Nat, +h: Nat, +rs: +List<+List<Size.Tile>>, +k: Nat, +box: Siz
 def eight_best(+w: Nat, +h: Nat, +rs: +List<+List<Size.Tile>>, +k: Nat, +box: Size.Rows(2n+h, 0n, 2n+w, 2n+h, rs), +has: Size.Holds(4n, 1n, 3n, rs)) ->
     I.covers(Nat.mul(8n, power(5n, k)), Nat.mul(Nat.mul(Nat.mul(2n+h, 2n+w), 1n+k), power(6n, k))):
   one_box(8n, 8n, Nat.mul(2n+h, 2n+w), k, Unit{}, Size.eight(w, h, rs, box, has), e => Size.eight(w, h, rs, box, has))
+
+def pyratite_best(+w: Nat, +h: Nat, +rs: +List<+List<Size.Tile>>, +k: Nat, +box: Size.Rows(2n+h, 0n, 2n+w, 2n+h, rs), +has: Size.Holds(4n, 1n, 4n, rs)) ->
+    I.covers(Nat.mul(8n, power(5n, k)), Nat.mul(Nat.mul(Nat.mul(2n+h, 2n+w), 1n+k), power(6n, k))):
+  one_box(8n, 8n, Nat.mul(2n+h, 2n+w), k, Unit{}, Size.eight_more(w, h, rs, box, has), e => Size.eight_more(w, h, rs, box, has))
 
 # ---- The rule can be met ----
 #

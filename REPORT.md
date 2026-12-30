@@ -1,35 +1,43 @@
-NOT FINISHED: work in progress, saved before a usage limit. Fixtures, the list of chains and long game runs are missing.
+FINISHED: all three parts have a result. The proofs are about crafters that hand over directly; no fixture is proved print by print (see Missing).
 
-## Proved (`--verdict` printed ALL PROOFS CHECK on the final text)
-- `model/LinkLaw.bend` `join`: if the upper print is late by at most l however the room below comes and goes, and the lower one reaches its aim for
-  every link late by at most l, then the two joined do. No open arguments except these two promises (`Gives`, `Takes`), which are its hypotheses.
-- `model/LinkCraft.bend`, `LinkStock.bend`, `LinkMill.bend` `tick`: a crafter with any inputs and links keeps its invariant, so its own lateness is bounded
-  (LinkCraft and LinkStock were seen as imports of LinkMill, not run alone).
-- `model/LinkHerd.bend` `keeps`: any number of crafters feeding one crafter keep its rate up to a constant, at every moment, for all raw supplies on time.
-- `model/LinkChains.bend` `silicon_keeps`, `glass_keeps`, `glass_two_keeps`, `pyratite_keeps`: that, for the three simplest chains, up to full load.
-- `model/LinkSize.bend` `nine`, `eight`, `eight_more`: tiles of one box, for either node size: silicon and metaglass above 1.5/s 9, metaglass up to 1.5/s 8,
-  pyratite 8. Hypotheses: 4 crafter tiles, the pulverizers, a node, one side a port (`Holds`). More copies are ruled out by reasoning only.
-- `model/LinkEven.bend`, `LinkPrint.bend` `works_even`: a print that meets Rule.works is late by at most one constant in every stretch.
-- `model/LinkNot.bend`: `not_on_time`: a pulverizer with scrap on time gives its first sand later than AnySupply.Fair allows, so "the output of a proved
-  print is an arrival pattern the next accepts" is false as it stands. `loses`, `loses_rate`: a crafter whose supply is late by more than its store covers
-  makes 4 n where 5 n are due after n rounds, though the supply is never later than 3 items. (A crafter of 10 ticks with a store of 3.)
+## Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text of each file in explore/chains/verify.txt and of tests/model/links.bend)
+- **Joining in general**, `LinkLaw.join`: the link owes num/den items a tick. If the upper print is late by at most l/den items however the room below comes
+  and goes (`Gives`), and the lower one reaches its aim for every link late by at most l (`Takes`), then joined it reaches its aim. The two promises
+  and the raw supplies (`Fed`, `Set`) are the hypotheses; nothing else is open. That the lower print blocks the upper one is allowed.
+- **It applies**, `LinkUse.gives`, `takes`, `crafters`: every crafter meets both promises, with lateness base + num * (13 + over). So one crafter feeding
+  another keeps up, and what comes out is an upper promise again, so chains of any length can be joined step by step.
+- `LinkHerd.keeps`: any number of crafters feeding one keep its rate up to a constant, at every moment, for all raw supplies on time.
+- `LinkChains.silicon_keeps`, `glass_keeps`, `glass_two_keeps`, `pyratite_keeps`: that for the three simplest chains, up to full load
+  (silicon 1.5/s, metaglass 1.5 and 2/s, pyratite 0.75/s).
+- **False as the task put it**, `LinkNot.not_on_time`: the output of a print that keeps up isn't an arrival pattern in the sense of AnySupply.Fair; a pulverizer
+  with scrap on time gives its first sand too late. `loses`, `loses_rate`: the lateness does matter: a crafter whose supply is never more than 3 items
+  late, but later than its store covers, makes 4n where 5n are due after n rounds (a crafter of 10 ticks with a store of 3).
+- `LinkPrint.works_even`: a print that meets Rule.works is late by at most one constant in every stretch of time, so Rule.works gives an upper promise
+  for a receiver that always has room. For a receiver that blocks this is open: Rule.works says nothing about blocked outlets.
+- **Size**, `LinkSize.floor`: 2 * tiles >= 2 * (crafter tiles + pulverizers + node) + port sides. So `nine` for silicon and metaglass above 1.5/s, `eight` for
+  metaglass up to 1.5/s, `eight_more` for pyratite. Holds with small or large nodes. Hypothesis: the box has these parts (`Holds`).
+- **Best**, `ChainRule.works`, `best`: raw items in, final item out, everything between free; then score, copies, cost. `nine_best`, `eight_best`, `pyratite_best`:
+  no number of copies scores below 9, 8, 8. Bounds on size only, not on cost. `silicon_best` shows the rule can be met, in a model without tiles.
 
-These chain proofs are about crafters that touch (rules in LinkCraft). They are NOT about prints of Blocks: ports, gates and belts are not in them.
+## Tested, not proved (explore/chains/README.md, fixtures in tests/fixtures/chains)
+Real game, each 40 runs of 1200 s with uneven supplies and shuffled build orders, no failure; and dumper/Sim.java with steady supply gives exactly the asked rate.
+| chain | today: size, score, cost | better: size, score, cost | proved least score |
+| --- | --- | --- | --- |
+| silicon 1.5 | 4x5, 20, 386 | 3x3, 9, 181 | 9 |
+| silicon 3 | 5x8, 40, 961 | two 3x3, 21.6, 362 | - |
+| metaglass 1.5 | 3x5, 15, 341 | 4x2, 8, 187 | 8 |
+| metaglass 2 | 4x5, 20, 451 | 3x3, 9, 246 | 9 |
+| metaglass 3 | 4x7, 28, 594 | 5x3, 15, 372 | - |
+| metaglass 4 | 7x5, 35, 979 | 4x4, 16, 432 | - |
+| pyratite 0.75 | 3x6, 18, 297 | 4x2, 8, 145 | 8 |
+| pyratite 1.5 | 4x8, 32, 847 | 6x3, 18, 287 | - |
+The README lists the Serpulo chains the calculator offers and how it lays them out. `invariant.py`: 27 million ticks of random crafters, no failure.
 
-## Tested in the real game (40 supplies and build orders of 1200 s each, no failure; not proved)
-Designs in `explore/chains/best.txt`, today's from `explore/chains/measure.mjs`:
-| chain | today | found |
-| --- | --- | --- |
-| silicon 1.5 | 4x5, cost 386 | 3x3, cost 181 |
-| metaglass 1.5 | not measured (1/s: 3x5) | 4x2, cost 187 |
-| metaglass 2 | 4x5, cost 451 | 3x3, cost 246 |
-| pyratite 0.75 | 3x6, cost 297 | 4x2, cost 145 |
-| metaglass 3 | not measured | 5x3, cost 372 |
-| metaglass 4 | not measured | 4x4, cost 432 |
-Costs are the finder's count. Two machines of silicon (6x3) and pyratite (5x3): every candidate passed short tests and failed for some build order
-in long ones (1 of 30 to 40), so there is no result for them yet; the 4x4 for pyratite hasn't had the long test.
+## Missing, and where to pick it up
+1. The fixtures use sorters and gates as inlet, splitter and outlet. That such a print behaves as the crafters of LinkHerd is tested only. Blocks has no
+   pulverizer; with a model that has one (claude/bend2-recipe, bend2-sims) show `LinkLaw.Gives` and `Takes` for the print, then use `join`.
+2. The least cost at the least size: the finder found nothing cheaper, which is no proof.
+3. Above one machine the best size is open. Two smelters in one box: nothing survived the long test in 6x3, 5x4 and 7x3, and no layout was found in 8x2, 4x4, 5x3.
+4. Plastanium, surge and blast chains: only today's sizes were measured. No better print was looked for.
 
-## Next
-1. Two machines of silicon and pyratite: search bigger boxes with the long test. Make fixtures (.b64 and ports) and check them with dumper/Sim.java.
-2. List the Serpulo chains the calculator offers and their layouts; define in Bend when a chain print is best.
-3. A small test in tests/model/, `explore/chains/verify.txt`, last verdicts, the final call.
+The kernel checks a template (`~`) only where it is used. LinkLaw's early verdicts therefore didn't cover `join`; LinkUse uses it, and passes.

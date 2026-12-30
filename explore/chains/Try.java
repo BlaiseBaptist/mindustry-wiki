@@ -63,11 +63,12 @@ public class Try implements ApplicationListener {
             var bytes = new java.io.ByteArrayOutputStream(); mindustry.game.Schematics.write(s, bytes);
             var dir = Path.of(System.getProperty("export")); java.nio.file.Files.createDirectories(dir);
             java.nio.file.Files.writeString(dir.resolve(d.name + ".b64"), Base64.getEncoder().encodeToString(bytes.toByteArray()) + "\n");
-            var in = new StringJoiner(","); var out = new StringJoiner(",");
+            var in = new StringJoiner(","); int gameCost = 0; for (Part p : d.parts) for (var q : p.block.requirements) gameCost += q.amount;
+            var out = new StringJoiner(",");
             for (In i : d.ins) in.add("\"" + i.item.name + "\":[{\"at\":[" + i.x + "," + i.y + "],\"rate\":" + i.rate + ",\"from\":\"" + side[(i.dir + 2) % 4] + "\",\"block\":\"" + tile(i.x, i.y).block().name + "\"}]");
             for (Out o : d.outs) out.add("\"" + o.item.name + "\":{\"at\":[" + o.x + "," + o.y + "],\"mark\":[" + o.x + "," + o.y + "],\"side\":\"" + side[o.dir] + "\",\"kind\":\"item\",\"rate\":" + o.rate + "}");
             int[] g = d.grid.get(0);
-            java.nio.file.Files.writeString(dir.resolve(d.name + ".json"), "{\"width\":" + w + ",\"height\":" + h + ",\"ports\":{\"items\":{" + in + "},\"liquids\":{},\"products\":{" + out + "},\"node\":[" + g[0] + "," + g[1] + "],\"excess\":null,\"byproducts\":[],\"seeds\":[]}}\n");
+            java.nio.file.Files.writeString(dir.resolve(d.name + ".json"), "{\"cost\":" + gameCost + ",\"width\":" + w + ",\"height\":" + h + ",\"ports\":{\"items\":{" + in + "},\"liquids\":{},\"products\":{" + out + "},\"node\":[" + g[0] + "," + g[1] + "],\"excess\":null,\"byproducts\":[],\"seeds\":[]}}\n");
         } catch (java.io.IOException e) { throw new RuntimeException(e); }
     }
 
