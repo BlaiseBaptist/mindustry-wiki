@@ -49,6 +49,7 @@ pub struct Kinds {
     pub out: Vec<[[Set; 4]; 5]>,
     /// bits of gates and sorters, of belts, of plastanium, of spans without a link
     pub instant: Set,
+    pub unload: Set,
     pub belts: Set,
     pub plast: Set,
     pub ends: Set,
@@ -217,7 +218,7 @@ fn kinds(r: &Recipe, cells: &[(i32, i32)], side: &[[At; 4]], j: usize) -> Kinds 
     })))).collect();
     Kinds {
         takes, out,
-        instant: set(&|x| x.instant()), belts: set(&|x| x.belt()), plast: set(&|x| matches!(x, Plast(_))),
+        instant: set(&|x| x.instant()), unload: set(&|x| matches!(x, Unloader(_))), belts: set(&|x| x.belt()), plast: set(&|x| matches!(x, Plast(_))),
         ends: set(&|x| matches!(x, Span(_, NONE))), spans: set(&|x| matches!(x, Span(..))),
         lifts: (0..n as u8).map(|i| set(&|x| x == Unloader(i) || x == Unloader(NONE))).collect(),
         to: (0..cells.len()).map(|m| set(&|x| matches!(x, Span(_, to) if to as usize == m))).collect(),

@@ -7,7 +7,7 @@ use std::cell::Cell as Mem;
 pub const NO: u8 = 255;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum K { Open, OpenOut, Node, Belt, Tray, Junction, Bridge, Phase, Sorter, Over, Under, Hub, Unloader, Machine, Void }
+pub enum K { Open, OpenOut, Node, Belt, Tray, Junction, Bridge, Phase, Gate, Hub, Unloader, Machine, Void }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -20,7 +20,20 @@ pub enum Event {
     /// does `from` link to the end `to`?
     Link { from: u8, to: u8, phase: bool },
     Outlet(u8),
+    /// the types with these codes (`code`) go another way than the rest of the cell's
+    Divide { cell: u8, codes: u32 },
 }
+
+/// Types that are followed together until they differ: gates and sorters, unloaders, titanium and armored conveyors.
+pub fn code(t: T) -> u32 {
+    let of = |i: u8| if i == NONE { 6 } else { i as u32 };
+    match t { T::Gate(u) => 1 << u as u32, T::Sorter(i, inv) => 1 << (2 + of(i) + 7 * inv as u32), T::Unloader(i) => 1 << of(i), T::Belt(v, _) => 1 << v, _ => 0 }
+}
+const OVER: u32 = 1;
+const UNDER: u32 = 2;
+/// Codes of the sorters that let this item go straight on.
+fn straight(item: u8) -> u32 { let own = 1u32 << (2 + item); own | (0x7F << 9) & !(own << 7) }
+
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Dock { Move, Load, Unload }
@@ -32,9 +45,10 @@ pub struct Info {
     pub y: i32,
     pub size: i32,
     pub rot: u8,
-    /// belts: 0 plain, 1 titanium, 2 armored; sorters: 1 inverted
+    /// belts: 0 plain, 1 titanium, 2 armored; open tiles: items that an unloader here could take
     pub v: u8,
-    pub item: u8,
+    /// `code` of what it may be
+    pub mask: u32,
     slot: usize,
     near: [u8; 4],
     pub nb: Vec<u8>,
@@ -53,7 +67,7 @@ pub struct Info {
     there: bool,
 }
 impl Info {
-    fn instant(&self) -> bool { matches!(self.k, K::Sorter | K::Over | K::Under) }
+    fn instant(&self) -> bool { self.k == K::Gate }
     fn rotates(&self) -> bool { matches!(self.k, K::Belt | K::Tray) }
 }
 
@@ -100,11 +114,13 @@ pub struct Setup<'a> {
     /// shuffles neighbours and unloader counters if not 0
     pub seed: u64,
     /// linked phase inlets get an outside phase conveyor
-    pub beam: bool,
+    /** for tests: belts never leave the list of updates, so that unused tiles have no effect at all */ pub awake: bool, pub beam: bool,
 }
 
 #[derive(Clone)]
 pub struct World {
+    awake: bool,
+
     pub now: u32,
     float: bool,
     n: usize,
@@ -151,7 +167,7 @@ fn touching(p: &Info, q: &Info) -> Option<usize> {
 }
 
 fn blank(k: K, x: i32, y: i32, size: i32, cell: u8) -> Info {
-    Info { k, x, y, size, rot: 0, v: 0, item: NONE, slot: 0, near: [NO; 4], nb: vec![], aligned: NO, to: NO, to_side: 4, incoming: [false; 4], dock: Dock::Move, cell, refuse: 0, maybe: vec![], order: true, there: false }
+    Info { k, x, y, size, rot: 0, v: 0, mask: 0, slot: 0, near: [NO; 4], nb: vec![], aligned: NO, to: NO, to_side: 4, incoming: [false; 4], dock: Dock::Move, cell, refuse: 0, maybe: vec![], order: true, there: false }
 }
 
 /// Of plastanium conveyor r at cell c: may the tile ahead be one that takes its stacks?
@@ -172,7 +188,7 @@ impl World {
         let nd = g.dists.len();
         let mut info: Vec<Info> = Vec::with_capacity(48);
         let mut at_cell = [NO; 64];
-        let known = |c: usize| (s.dom[c].count_ones() == 1).then(|| g.kinds[c].t[s.dom[c].trailing_zeros() as usize]);
+        let known = |c: usize| group(&g.kinds[c], s.dom[c]);
         for &i in s.order {
             let i = i as usize;
             if i < nm { let mut p = blank(K::Machine, g.machines[i].0, g.machines[i].1, r.size, i as u8); p.v = 0; info.push(p); continue; }
@@ -180,18 +196,24 @@ impl World {
             let c = i - nm - nd;
             let (x, y) = g.cells[c];
             let mut p = blank(K::Open, x, y, 1, c as u8);
-            match known(c) {
-                None => { if s.dom[c] & g.kinds[c].empty == 0 { p.there = true; } for side in 0..4 { for b in 0..2 { if takers(g, s.dom, c, side, b == 1) == 0 { p.refuse |= 1 << (2 * side + b); } } } }
-                Some(T::Empty) => continue,
-                Some(T::Node) => { p.k = K::Node; p.order = false; }
-                Some(T::Belt(v, d)) => { p.k = K::Belt; (p.v, p.rot) = (v, d); }
-                Some(T::Plast(d)) => { p.k = K::Tray; p.rot = d; }
-                Some(T::Junction) => p.k = K::Junction,
-                Some(T::Router) => p.k = K::Hub,
-                Some(T::Gate(u)) => { p.k = if u { K::Under } else { K::Over }; p.order = false; }
-                Some(T::Sorter(i, inv)) => { p.k = K::Sorter; (p.item, p.v) = (i, inv as u8); p.order = false; }
-                Some(T::Unloader(i)) => { p.k = K::Unloader; p.item = i; }
-                Some(T::Span(k, to)) => { p.k = if k { K::Phase } else { K::Bridge }; p.to = to; }
+            let ty = match group(&g.kinds[c], s.dom[c]) { Some(t) => t, None => {
+                if s.dom[c] & g.kinds[c].empty == 0 { p.there = true; }
+                for side in 0..4 { for b in 0..2 { if takers(g, s.dom, c, side, b == 1) == 0 { p.refuse |= 1 << (2 * side + b); } } }
+                at_cell[c] = info.len() as u8;
+                info.push(p);
+                continue;
+            } };
+            if ty.belt() || ty.instant() || matches!(ty, T::Unloader(_)) { p.mask = one(s.dom[c]).fold(0, |a, b| a | code(g.kinds[c].t[b.trailing_zeros() as usize])); }
+            match ty {
+                T::Empty => continue,
+                T::Node => { p.k = K::Node; p.order = false; }
+                T::Belt(v, d) => { p.k = K::Belt; (p.v, p.rot) = (v, d); }
+                T::Plast(d) => { p.k = K::Tray; p.rot = d; }
+                T::Junction => p.k = K::Junction,
+                T::Router => p.k = K::Hub,
+                T::Gate(_) | T::Sorter(..) => { p.k = K::Gate; p.order = false; }
+                T::Unloader(_) => p.k = K::Unloader,
+                T::Span(k, to) => { p.k = if k { K::Phase } else { K::Bridge }; p.to = to; }
             }
             at_cell[c] = info.len() as u8;
             info.push(p);
@@ -237,6 +259,7 @@ impl World {
                 let q = step(p, side, 1);
                 let mut b = blank(K::Belt, q.0, q.1, 1, NO);
                 (b.v, b.rot) = (if k == K::Belt { v } else { 1 }, back);
+                b.mask = 1 << b.v;
                 info.push(b);
                 (info.len() - 1, step(p, side, 2))
             };
@@ -248,8 +271,8 @@ impl World {
             let faces = if c >= 100 { None } else {
                 match known(c as usize) {
                     Some(T::Belt(_, d)) => if d == side { Some(()) } else { continue },
-                    // an open tile that turns out to be a belt starts the run again
-                    None => continue,
+                    // nothing leaves an open tile; it only counts as a way out for an unloader that it may be
+                    None => { let q = step(p, side, 1); let mut b = blank(K::OpenOut, q.0, q.1, 1, o as u8); b.order = false; info.push(b); continue; }
                     Some(T::Empty | T::Node) => continue,
                     _ => None,
                 }
@@ -275,7 +298,7 @@ impl World {
         let mut w = World {
             now: 0, float: s.float, n: r.n(), cap: r.cap, time: r.time, need: r.need, product: r.product, amount: r.amount, first: r.first,
             belts: vec![], ovens: vec![], hubs: vec![], lanes: vec![], spans: vec![], flips: vec![], lifters: vec![], trays: vec![],
-            sold: [0; MAXI], feeds, order: (0..n as u8).filter(|&i| info[i as usize].order).collect(), cursor: 0, warm: !r.power, event: Mem::new(None), info,
+            sold: [0; MAXI], feeds, order: (0..n as u8).filter(|&i| info[i as usize].order).collect(), cursor: 0, warm: !r.power, event: Mem::new(None), awake: s.awake, info,
         };
         for i in 0..n {
             let p = &w.info[i];
@@ -285,7 +308,7 @@ impl World {
                 K::Hub => { w.hubs.push(Hub { item: NO, from: NO, age: 0, cycles: [0; MAXI] }); w.hubs.len() }
                 K::Junction => { w.lanes.push(Default::default()); w.lanes.len() }
                 K::Bridge | K::Phase => { w.spans.push(Span { items: [0; MAXI], take: 0, buf: [(0, 0); 14], n: 0, counter: 0, had: false, cdump: 0 }); w.spans.len() }
-                K::Sorter | K::Over | K::Under => { w.flips.push(0); w.flips.len() }
+                K::Gate => { w.flips.push(0); w.flips.len() }
                 K::Unloader => {
                     let used = |rng: &mut Rng| if s.seed == 0 { 0 } else { match rng.below(10) { 0..=4 => rng.below(4) as u32, 5..=7 => rng.below(1000) as u32, _ => i32::MAX as u32 - 1 - rng.below(60) as u32 } };
                     let q = p.nb.iter().map(|&who| Partner { who, used: used(&mut rng), load: 0.0, gives: false, takes: false }).collect();
@@ -326,7 +349,11 @@ impl World {
                 let into = (self.side(me, src) + 2) % 4;
                 let turn = into.abs_diff(p.rot as usize);
                 let from = &self.info[src as usize];
-                (turn == 0 && b.minitem >= 0.4 || turn % 2 == 1 && b.minitem > 0.7) && !(from.rotates() && p.near[p.rot as usize] == src) && (p.v != 2 || from.k == K::Belt || turn == 0)
+                if !(turn == 0 && b.minitem >= 0.4 || turn % 2 == 1 && b.minitem > 0.7) || from.rotates() && p.near[p.rot as usize] == src { return false; }
+                if p.mask & 4 == 0 || from.k == K::Belt || turn == 0 { return true; }
+                // an armored conveyor refuses
+                if p.mask != 4 { self.touch(Event::Divide { cell: p.cell, codes: 4 }); }
+                false
             }
             K::Machine => self.need[item as usize] > 0 && self.ovens[p.slot].items[item as usize] < self.cap,
             K::Hub => self.hubs[p.slot].item == NO,
@@ -347,7 +374,7 @@ impl World {
                 if from.k == p.k && from.to == me { return true; }
                 p.to != NO && self.side(me, src) != p.to_side as usize
             }
-            K::Sorter | K::Over | K::Under => self.target(me, src, item).is_some_and(|(to, _)| self.accepts(to, me, item)),
+            K::Gate => self.target(me, src, item).is_some_and(|(to, _)| self.accepts(to, me, item)),
             K::Tray => {
                 let t = &self.trays[p.slot];
                 let all = t.items.iter().sum::<u32>();
@@ -370,25 +397,31 @@ impl World {
             // an open tile may be a gate: `accepts` will ask, and then it is known
             q.instant()
         };
-        let split = |first: u8, second: u8, bit: u8| {
-            let ok = |b: u8| !blocked(b) && self.accepts(b, me, item);
-            match (ok(first), ok(second)) {
-                (true, false) => Some((first, 0)),
-                (false, true) => Some((second, 0)),
-                (false, false) => None,
-                _ => Some((if self.flips[p.slot] & bit == 0 { first } else { second }, bit)),
-            }
+        let ok = |b: u8| !blocked(b) && self.accepts(b, me, item);
+        let (ahead, over, under) = (p.mask & straight(item), p.mask & OVER != 0, p.mask & UNDER != 0);
+        let across = p.mask & !(3 | straight(item));
+        // what each kind would do; the bit is that of the side of entry for all of them
+        let front_ok = (ahead != 0 || over || under) && ok(front);
+        let (left, right) = (p.near[(side + 3) % 4], p.near[(side + 1) % 4]);
+        let sides = (across != 0 || under || over && !front_ok).then(|| (ok(left), ok(right)));
+        let bit = 1u8 << side;
+        let split = |first: u8, a: bool, second: u8, b: bool| match (a, b) {
+            (true, false) => Some((first, 0)),
+            (false, true) => Some((second, 0)),
+            (false, false) => None,
+            _ => Some((if self.flips[p.slot] & bit == 0 { first } else { second }, bit)),
         };
-        if p.k == K::Sorter {
-            let d = (side + 2) % 4;
-            if (item == p.item) != (p.v == 1) { return if blocked(front) { None } else { Some((front, 0)) }; }
-            split(p.near[(d + 3) % 4], p.near[(d + 1) % 4], 1 << d)
-        } else {
-            let forward = !blocked(front) && self.accepts(front, me, item);
-            let under = p.k == K::Under;
-            if forward && !under { return Some((front, 0)); }
-            split(p.near[(side + 3) % 4], p.near[(side + 1) % 4], 1 << side).or(if forward { Some((front, 0)) } else { None })
+        let straight_on = if front_ok { Some((front, 0)) } else { None };
+        // gates try the sides in the other order than sorters
+        let gate = sides.and_then(|(l, r)| split(left, l, right, r));
+        let sort = sides.and_then(|(l, r)| split(right, r, left, l));
+        let (mut goes, mut codes) = (None, 0);
+        for (c, to) in [(ahead, straight_on), (across, sort), (if over { OVER } else { 0 }, straight_on.or(gate)), (if under { UNDER } else { 0 }, gate.or(straight_on))] {
+            if c == 0 { continue; }
+            match goes { None => { goes = Some(to); codes = c; } Some(g) => if g == to { codes |= c; } }
         }
+        if codes != p.mask { self.touch(Event::Divide { cell: p.cell, codes }); }
+        goes.unwrap()
     }
 
     fn hand(&mut self, me: u8, src: u8, item: u8) {
@@ -412,7 +445,7 @@ impl World {
             K::Hub => { let h = &mut self.hubs[slot]; (h.item, h.from, h.age) = (item, src, 0); }
             K::Junction => { let d = (self.side(me, src) + 2) % 4; let now = self.now; let l = &mut self.lanes[slot][d]; l.q[l.n] = (item, now); l.n += 1; }
             K::Bridge | K::Phase => self.spans[slot].items[item as usize] += 1,
-            K::Sorter | K::Over | K::Under => if let Some((to, bit)) = self.target(me, src, item) { self.flips[slot] ^= bit; self.hand(to, me, item); },
+            K::Gate => if let Some((to, bit)) = self.target(me, src, item) { self.flips[slot] ^= bit; self.hand(to, me, item); },
             K::Tray => { let t = &mut self.trays[slot]; t.full = true; t.items[item as usize] += 1; t.last = item; }
             K::Void => self.sold[item as usize] += 1,
             // only after an event: the run is over anyway
@@ -483,7 +516,7 @@ impl World {
         b.minitem = 1.0;
         b.mid = 0;
         if b.len == 0 {
-            b.nap += 1;
+            b.nap += !self.awake as u32;
             if b.nap >= 60 { b.sleeping = true; self.remove(); }
             return;
         }
@@ -545,10 +578,11 @@ impl World {
         h.age = (h.age + 1).min(8);
         let (item, from, age, start) = (h.item, h.from, h.age, h.cycles[h.item as usize] as usize);
         let n = self.info[me as usize].nb.len();
-        let gate = from != NO && self.info[from as usize].k == K::Over;
+        let gate = if from != NO && self.info[from as usize].k == K::Gate { self.info[from as usize].mask } else { 0 };
         for i in 0..n {
             let to = self.info[me as usize].nb[(i + start) % n];
-            if to == from && gate || !self.accepts(to, me, item) { continue; }
+            if to == from && gate == OVER || !self.accepts(to, me, item) { continue; }
+            if to == from && gate & OVER != 0 { self.touch(Event::Divide { cell: self.info[from as usize].cell, codes: OVER }); }
             let q = &self.info[to as usize];
             if age >= 8 || !(q.k == K::Hub || q.instant()) {
                 self.hubs[s].cycles[item as usize] = ((start + i + 1) % n) as u8;
@@ -657,8 +691,23 @@ impl World {
             }
             distinct
         };
-        let set = self.info[me as usize].item;
-        let item = if set != NONE { possible(self, set).then_some(set) } else { let (last, n) = (self.lifters[s].last, self.n as u8); (1..=n).map(|i| (last + i) % n).find(|&i| possible(self, i)) };
+        let mask = self.info[me as usize].mask;
+        let mut item = None;
+        let mut done = 0u32;
+        if mask & 1 << 6 != 0 { let (last, n) = (self.lifters[s].last, self.n as u8); item = (1..=n).map(|i| (last + i) % n).find(|&i| possible(self, i)); done = 1 << 6; }
+        if mask != done {
+            // those with a setting
+            let mut codes = done;
+            for i in 0..self.n as u8 {
+                if mask >> i & 1 == 0 { continue; }
+                let own = possible(self, i).then_some(i);
+                if codes == 0 { item = own; }
+                if own == item { codes |= 1 << i; }
+            }
+            if codes != mask { let cell = self.info[me as usize].cell; self.touch(Event::Divide { cell, codes }); return; }
+            // `possible` leaves what it found out about the last item
+            if let Some(i) = item { possible(self, i); }
+        }
         let mut moved = false;
         if let Some(item) = item {
             self.lifters[s].last = item;
@@ -736,6 +785,30 @@ impl World {
         out.extend(self.order.iter().map(|&i| i as u32));
         for f in &self.feeds { out.extend([f.level, f.owed]); }
     }
+}
+
+pub fn one(s: Set) -> impl Iterator<Item = Set> { let mut s = s; std::iter::from_fn(move || { if s == 0 { None } else { let b = s & s.wrapping_neg(); s ^= b; Some(b) } }) }
+
+/// A type of `dom` if they can all be run as one.
+pub fn group(k: &Kinds, dom: Set) -> Option<T> {
+    let t = k.t[dom.trailing_zeros() as usize];
+    let whole = dom & (dom - 1) == 0 || dom & !k.instant == 0 || dom & !k.unload == 0
+        || matches!(t, T::Belt(1, d) if one(dom).all(|b| matches!(k.t[b.trailing_zeros() as usize], T::Belt(1 | 2, e) if e == d)));
+    whole.then_some(t)
+}
+/// `set` divided into such groups.
+pub fn groups(k: &Kinds, set: Set) -> Vec<Set> {
+    let mut v = vec![];
+    let mut left = set;
+    for part in [set & k.instant, set & k.unload] { if part != 0 { v.push(part); left &= !part; } }
+    while left != 0 {
+        let b = left & left.wrapping_neg();
+        let mut s = b;
+        if let T::Belt(1, d) = k.t[b.trailing_zeros() as usize] { for c in one(left) { if k.t[c.trailing_zeros() as usize] == T::Belt(2, d) { s |= c; } } }
+        v.push(s);
+        left &= !s;
+    }
+    v
 }
 
 /// Types of a cell that are spans of this kind.

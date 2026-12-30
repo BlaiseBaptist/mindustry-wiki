@@ -4,7 +4,7 @@
 use crate::{geo::*, recipe::*, world::*};
 
 #[derive(Clone, Debug)]
-pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u8, pub worst: (u64, u64) }
+pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u8, pub worst: (u64, u64), /** its share of the whole search */ pub share: f64 }
 
 /// What is asked of a print: more than `over` / 4 or at least `least` / 4 machines' worth of product.
 pub struct Ask { pub k: u32, /** quarters of a machine; 0: anything above k - 1 machines */ pub quarters: u32, pub ticks: u32, pub stages: Vec<Vec<Come>> }
@@ -33,8 +33,6 @@ impl Ask {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum End { Event(Event), Leak, Slow, Good(u64, u64), Unsettled }
-
-fn one(s: Set) -> impl Iterator<Item = Set> { let mut s = s; std::iter::from_fn(move || { if s == 0 { None } else { let b = s & s.wrapping_neg(); s ^= b; Some(b) } }) }
 
 pub fn known(g: &Geo, p: &Part, c: usize) -> Option<T> { (p.dom[c].count_ones() == 1).then(|| g.kinds[c].t[p.dom[c].trailing_zeros() as usize]) }
 
@@ -98,26 +96,26 @@ pub fn starts(r: &Recipe, g: &Geo, geo: u32, a: &Ask) -> Vec<Part> {
             let k = &g.kinds[c as usize];
             dom[c as usize] &= (k.takes[side as usize][1] | k.ends) & k.t.iter().enumerate().filter(|(_, x)| x.carries() >= use_).fold(0, |a, (i, _)| a | 1 << i);
         }
-        let mut p = Part { geo, ports: v, dom, yes: 0, no: 0, stage: 0, worst: (1, 0) };
+        let mut p = Part { geo, ports: v, dom, yes: 0, no: 0, stage: 0, worst: (1, 0), share: 0.0 };
         if ok && alive(r, g, a.k, &mut p) { out.push(p); }
     }
     out
 }
 
-pub struct Runner<'a> { pub r: &'a Recipe, pub gs: &'a [Geo], pub a: &'a Ask, pub order: u64, key: Vec<u32>, saved: Vec<u32>, pub ticks: u64 }
+pub struct Runner<'a> { pub r: &'a Recipe, pub gs: &'a [Geo], pub a: &'a Ask, pub order: u64, key: Vec<u32>, saved: Vec<u32>, pub ticks: u64, rng: Rng, verify: usize, pub dead: u64 }
 impl<'a> Runner<'a> {
-    pub fn new(r: &'a Recipe, gs: &'a [Geo], a: &'a Ask, order: u64) -> Self { Runner { r, gs, a, order, key: vec![], saved: vec![], ticks: 0 } }
+    pub fn new(r: &'a Recipe, gs: &'a [Geo], a: &'a Ask, order: u64) -> Self { Runner { r, gs, a, order, key: vec![], saved: vec![], ticks: 0, rng: Rng(99), verify: std::env::var("VERIFY").map_or(0, |x| x.parse().unwrap()), dead: 0 } }
     pub fn order_of(g: &Geo, order: u64) -> Vec<u8> {
         let mut v: Vec<u8> = (0..(g.machines.len() + g.dists.len() + g.cells.len()) as u8).collect();
         if order == 1 { v.reverse(); } else if order > 1 { Rng(order).shuffle(&mut v); }
         v
     }
     /// Choices that can't wait for the run.
-    fn first(&self, p: &Part, out: &mut Vec<Part>) -> bool {
+    fn first(&mut self, p: &Part, out: &mut Vec<Part>) -> bool {
         let g = &self.gs[p.geo as usize];
         for &o in &p.ports {
             let c = g.outer[o as usize].0 as usize;
-            if c >= 100 || p.dom[c].count_ones() == 1 { continue; }
+            if c >= 100 || group(&g.kinds[c], p.dom[c]).is_some() { continue; }
             // what stands outside depends on whether it is a belt, or a bridge without a link
             let own = p.dom[c] & (g.kinds[c].belts | g.kinds[c].ends);
             if own != 0 { self.split(p, c, own, out); return true; }
@@ -129,21 +127,22 @@ impl<'a> Runner<'a> {
         false
     }
     /// Each type of `single` by itself, the others together.
-    fn split(&self, p: &Part, c: usize, single: Set, out: &mut Vec<Part>) {
+    fn split(&mut self, p: &Part, c: usize, single: Set, out: &mut Vec<Part>) {
         let g = &self.gs[p.geo as usize];
         let rest = p.dom[c] & !single;
-        assert!(p.dom[c] & single != 0 && p.dom[c].count_ones() > 1, "a split that divides nothing: cell {c} {:?} single {single:b} {:?}", p, g.cells);
-        for s in one(p.dom[c] & single).chain((rest != 0).then_some(rest)) {
+        assert!(p.dom[c] & single != 0 && (rest != 0 || group(&g.kinds[c], p.dom[c]).is_none()), "a split that divides nothing: cell {c} {:?} single {single:b} {:?}", p, g.cells);
+        for s in groups(&g.kinds[c], p.dom[c] & single).into_iter().chain((rest != 0).then_some(rest)) {
             let mut q = p.clone();
             q.dom[c] = s;
-            if alive(self.r, g, self.a.k, &mut q) { out.push(q); }
+            let whole = (self.verify > 0).then(|| q.clone());
+            if alive(self.r, g, self.a.k, &mut q) { out.push(q); } else if let Some(q) = whole { self.dead(&q); }
         }
     }
     /// Runs one supply. Good: the product sold in so many ticks of the state that repeats.
     pub fn run(&mut self, p: &Part, stage: usize) -> End {
         let g = &self.gs[p.geo as usize];
         let order = Self::order_of(g, self.order);
-        let mut w = World::new(self.r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float: false, seed: 0, beam: false });
+        let mut w = World::new(self.r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float: false, seed: 0, awake: self.verify > 0, beam: false });
         for (f, c) in w.feeds.iter_mut().zip(&self.a.stages[stage]) { f.come = *c; }
         let end = self.follow(&mut w);
         self.ticks += w.now as u64;
@@ -168,13 +167,55 @@ impl<'a> Runner<'a> {
         }
         End::Unsettled
     }
+    /// A print that reach alone ruled out has to fail when it runs.
+    fn dead(&mut self, p: &Part) {
+        let g = &self.gs[p.geo as usize];
+        'some: for _ in 0..self.verify {
+            let mut q = p.clone();
+            for c in 0..g.cells.len() { let v: Vec<Set> = one(q.dom[c]).collect(); q.dom[c] = v[self.rng.below(v.len())]; }
+            let t: Vec<T> = (0..g.cells.len()).map(|c| known(g, &q, c).unwrap()).collect();
+            // without power, or with a link to nothing, it is no print
+            if self.r.power && !t.contains(&T::Node) { continue; }
+            for x in t.iter().enumerate() { if let (c, T::Span(k, to)) = (x.0, *x.1) { if to != NONE {
+                if !matches!(t[to as usize], T::Span(q, back) if q == k && back as usize != c) || k && !t.contains(&T::Node) { continue 'some; }
+            } } }
+            for o in 0..g.outer.len() { if (p.yes | p.no) >> o & 1 == 0 { if self.rng.below(2) == 0 { q.yes |= 1 << o } else { q.no |= 1 << o } } }
+            let e = self.run(&q, 0);
+            self.dead += 1;
+            assert!(!matches!(e, End::Good(..)), "ruled out {p:?}\nprint {q:?} {e:?}\ncells {:?} types {t:?} machines {:?}", g.cells, g.machines);
+        }
+    }
+    /// Any print that the part stands for has to end as the part did.
+    fn check(&mut self, p: &Part, end: End) {
+        if matches!(end, End::Event(_) | End::Unsettled) { return; }
+        let g = &self.gs[p.geo as usize];
+        for _ in 0..self.verify {
+            let mut q = p.clone();
+            let mut fits = true;
+            for c in 0..g.cells.len() {
+                let v: Vec<Set> = one(q.dom[c]).collect();
+                if v.is_empty() { fits = false; break; }
+                q.dom[c] = v[self.rng.below(v.len())];
+                // only for what links leave open
+                let (r, k) = (self.r, self.a.k);
+                if !alive(r, g, k, &mut q) { fits = false; break; }
+            }
+            if !fits { continue; }
+            for o in 0..g.outer.len() { if (p.yes | p.no) >> o & 1 == 0 { if self.rng.below(2) == 0 { q.yes |= 1 << o } else { q.no |= 1 << o } } }
+            let e = self.run(&q, p.stage as usize);
+            let same = match (end, e) { (End::Good(a, b), End::Good(c, d)) => a * d == b * c, (a, b) => a == b };
+            assert!(same, "part {p:?} {end:?}\nprint {q:?} {e:?}\ncells {:?} types {:?}", g.cells, (0..g.cells.len()).map(|c| known(g, &q, c).unwrap()).collect::<Vec<_>>());
+        }
+    }
     /// One step of the search. Some: the part has passed every supply, or a run did not settle.
     pub fn step(&mut self, p: Part, out: &mut Vec<Part>, fails: &mut [u64; 4]) -> Option<(Part, bool)> {
         if self.first(&p, out) { return None; }
         let mut p = p;
         let mut sure = true;
         while (p.stage as usize) < self.a.stages.len() {
-            match self.run(&p, p.stage as usize) {
+            let end = self.run(&p, p.stage as usize);
+            if self.verify > 0 { self.check(&p, end); }
+            match end {
                 End::Leak => { fails[0] += 1; return None; }
                 End::Slow => { fails[1] += 1; return None; }
                 End::Unsettled => { fails[2] += 1; sure = false; }
@@ -185,6 +226,7 @@ impl<'a> Runner<'a> {
                         Event::Ask { cell, side, belt } => { let c = cell as usize; let t = if side == 4 { p.dom[c] } else { takers(g, &p.dom, c, side as usize, belt) }; self.split(&p, c, t, out); }
                         Event::Exist { cell } => { let c = cell as usize; self.split(&p, c, g.kinds[c].empty, out); }
                         Event::Act { cell, items } => { let c = cell as usize; let t = (0..self.r.n()).filter(|i| items >> i & 1 == 1).fold(0, |a, i| a | g.kinds[c].lifts[i]); self.split(&p, c, t, out); }
+                        Event::Divide { cell, codes } => { let c = cell as usize; let t = one(p.dom[c]).filter(|b| code(g.kinds[c].t[b.trailing_zeros() as usize]) & codes != 0).fold(0, |a, b| a | b); self.split(&p, c, t, out); }
                         Event::Link { from, to, phase } => { let c = from as usize; let t = links(&g.kinds[c], phase, to as usize); self.split(&p, c, t, out); }
                         Event::Outlet(o) => for yes in [true, false] { let mut q = p.clone(); if yes { q.yes |= 1 << o } else { q.no |= 1 << o } if yes || alive(self.r, g, self.a.k, &mut q) { out.push(q); } },
                     }

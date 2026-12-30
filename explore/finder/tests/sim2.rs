@@ -44,7 +44,7 @@ fn same_as_sim2() {
         n += 1;
         let order = Runner::order_of(g, rng.next() | 2);
         let float = n % 2 == 0;
-        let mut w = World::new(&r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float, seed: 0, beam: true });
+        let mut w = World::new(&r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float, seed: 0, awake: false, beam: true });
         let text = print::json(&r, g, &p, &order, "x", 1.5);
         let mut q = sim2::print::Print::parse(&text).expect(&text);
         for i in &mut q.inlets { i.rate = 60.0; }

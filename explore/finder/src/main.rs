@@ -10,7 +10,7 @@ use std::time::Instant;
 
 fn number(v: &str, d: u64) -> u64 { std::env::var(v).map_or(d, |x| x.parse().unwrap()) }
 
-pub struct Found { pub geos: Vec<geo::Geo>, pub parts: Vec<(Part, bool)>, pub starts: usize, pub nodes: u64, pub ticks: u64, pub fails: [u64; 4], pub complete: bool, pub seconds: f64 }
+pub struct Found { pub geos: Vec<geo::Geo>, pub parts: Vec<(Part, bool)>, pub starts: usize, pub nodes: u64, pub ticks: u64, pub fails: [u64; 4], pub complete: bool, pub seconds: f64, /** how much of the tree was seen, each division counted in equal parts */ pub share: f64 }
 
 /// Every print of m machines in the box that passes the runs of `a`.
 fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, order: u64, threads: usize, limit: f64) -> Found {
@@ -24,15 +24,16 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, order: u64, threads: us
     jobs.sort_by(|a, b| (a.geo, &a.ports).cmp(&(b.geo, &b.ports)));
     world::Rng(7).shuffle(&mut jobs);
     let starts = jobs.len();
+    for j in &mut jobs { j.share = 1.0 / starts as f64; }
     let pool = Mutex::new(jobs);
     let (idle, cut) = (AtomicUsize::new(0), AtomicBool::new(false));
     let (nodes, ticks) = (AtomicU64::new(0), AtomicU64::new(0));
-    let found = Mutex::new((vec![], [0u64; 4]));
+    let found = Mutex::new((vec![], [0u64; 4], 0.0f64));
     let most = number("MOST", 2_000_000) as usize;
     std::thread::scope(|s| for _ in 0..threads { s.spawn(|| {
         let mut run = Runner::new(r, &geos, a, order);
         let mut stack: Vec<Part> = vec![];
-        let (mut fails, mut n, mut waits, mut mine) = ([0; 4], 0u64, false, vec![]);
+        let (mut fails, mut n, mut waits, mut mine, mut done) = ([0; 4], 0u64, false, vec![], 0.0f64);
         loop {
             let Some(p) = stack.pop().or_else(|| pool.lock().unwrap().pop()) else {
                 if !waits { idle.fetch_add(1, Relaxed); waits = true; }
@@ -44,17 +45,22 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, order: u64, threads: us
             n += 1;
             if n % 1024 == 0 && start.elapsed().as_secs_f64() > limit || mine.len() > most { cut.store(true, Relaxed); }
             if cut.load(Relaxed) { stack.clear(); pool.lock().unwrap().clear(); continue; }
+            let (share, before) = (p.share, stack.len());
             if let Some(x) = run.step(p, &mut stack, &mut fails) { mine.push(x); }
+            let new = stack.len() - before;
+            if new == 0 { done += share; } else { for q in &mut stack[before..] { q.share = share / new as f64; } }
             if stack.len() > 1 && idle.load(Relaxed) > 0 { let k = stack.len() / 2; pool.lock().unwrap().extend(stack.drain(..k)); }
         }
         nodes.fetch_add(n, Relaxed);
         ticks.fetch_add(run.ticks, Relaxed);
+        if run.dead > 0 { println!("# {} prints without a way ran and failed", run.dead); }
         let mut f = found.lock().unwrap();
         f.0.append(&mut mine);
+        f.2 += done;
         for i in 0..4 { f.1[i] += fails[i]; }
     }); });
-    let (parts, fails) = found.into_inner().unwrap();
-    Found { geos, parts, starts, nodes: nodes.into_inner(), ticks: ticks.into_inner(), fails, complete: !cut.into_inner(), seconds: start.elapsed().as_secs_f64() }
+    let (parts, fails, share) = found.into_inner().unwrap();
+    Found { geos, parts, starts, nodes: nodes.into_inner(), ticks: ticks.into_inner(), fails, complete: !cut.into_inner(), seconds: start.elapsed().as_secs_f64(), share }
 }
 
 fn text(g: &geo::Geo, p: &Part) -> String {
@@ -81,7 +87,8 @@ fn main() {
                 let f = search(&r, m, w, h, &ask, number("ORDER", 0), threads, number("SECONDS", 1 << 40) as f64);
                 if m > k && f.geos.is_empty() { break; }
                 let open = f.parts.iter().filter(|x| !x.1).count();
-                println!("{}\t{k}\t{w}x{h}\t{}\t{m}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{open}\t{}\t{:.1}", r.name, w * h, ask.quarters, number("ORDER", 0), f.geos.len(), f.starts, f.nodes, f.fails[0], f.fails[1], f.parts.len() - open, if f.complete { "complete" } else { "cut" }, f.seconds);
+                println!("{}\t{k}\t{w}x{h}\t{}\t{m}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{open}\t{}\t{:.1}\t{}", r.name, w * h, ask.quarters, number("ORDER", 0), f.geos.len(), f.starts, f.nodes, f.fails[0], f.fails[1], f.parts.len() - open, if f.complete { "complete".to_string() } else { format!("cut at {:.4}", f.share) }, f.seconds, f.ticks / 1_000_000);
+                if std::env::var("COUNT").is_ok() { println!("# stands for {}", f.parts.iter().map(|(p, _)| p.dom.iter().map(|d| d.count_ones() as u128).product::<u128>() << (f.geos[p.geo as usize].outer.len() as u32 - (p.yes | p.no).count_ones())).sum::<u128>()); };
                 for (p, sure) in f.parts.iter().take(number("SHOW", 0) as usize) { println!("#   {} {:?} {}", if *sure { "good" } else { "open" }, p.worst, text(&f.geos[p.geo as usize], p)); }
                 use std::io::Write; std::io::stdout().flush().unwrap();
             } }
