@@ -10,7 +10,7 @@ use std::time::Instant;
 
 fn number(v: &str, d: u64) -> u64 { std::env::var(v).map_or(d, |x| x.parse().unwrap()) }
 
-pub struct Found { pub geos: Vec<geo::Geo>, pub parts: Vec<(Part, bool)>, pub starts: usize, pub nodes: u64, pub ticks: u64, pub fails: [u64; 4], pub complete: bool, pub seconds: f64, /** how much of the tree was seen, each division counted in equal parts */ pub share: f64, /** the cheapest print that passed */ pub best: Option<(u32, Part)>, /** passed, but its cheapest print has no node in range or fails when it runs by itself */ pub doubt: Vec<Part> }
+pub struct Found { pub geos: Vec<geo::Geo>, pub parts: Vec<(Part, bool)>, pub starts: usize, pub nodes: u64, pub ticks: u64, pub fails: [u64; 4], pub complete: bool, pub seconds: f64, /** how much of the tree was seen, each division counted in equal parts */ pub share: f64, /** the cheapest print that passed */ pub best: Option<(u32, Part)>, /** passed, but its cheapest print has no node in range or fails when it runs by itself */ pub doubt: Vec<Part>, /** `best` is the print of an earlier row: nothing is cheaper */ pub known: bool }
 
 /// Every print of m machines in the box that passes the runs of `a`.
 /// With `cheap` only the cheapest, and nothing that costs `below` or more.
@@ -89,7 +89,7 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
     let c = bound.into_inner();
     let mut parts = parts;
     if cheap { let b = AtomicU32::new(c); let run = Runner::new(r, &geos, a, &b); parts.retain(|p| run.least(&p.0) < c); doubt.retain(|p| run.least(p) < c); }
-    Found { best, doubt, geos, parts, starts, nodes: nodes.into_inner(), ticks: ticks.into_inner(), fails, complete: !cut.into_inner(), seconds: start.elapsed().as_secs_f64(), share }
+    Found { best, doubt, known: false, geos, parts, starts, nodes: nodes.into_inner(), ticks: ticks.into_inner(), fails, complete: !cut.into_inner(), seconds: start.elapsed().as_secs_f64(), share }
 }
 
 fn text(g: &geo::Geo, p: &Part) -> String {
@@ -141,7 +141,7 @@ fn loads(r: &Recipe, g: &geo::Geo, p: &Part, k: u32, threads: usize) -> Vec<u32>
         let part = i * PARTS / 20;
         let a = Ask::new(r, i.div_ceil(20), part, false, 40000, 0, 24);
         let mut run = Runner::new(r, &gs, &a, &bound);
-        if run.carries(&p, part) && run.passes(&p) && attack(&mut run, &p, &[part], &Effort { beams: number("BEAMS", 200) / 20, width: 12, ways: 6, depth: 20 }, i as u64, &|| false).is_none() { ok.lock().unwrap().push(i); }
+        if run.carries(&p, part) && run.passes(&p) && attack(&mut run, &p, &[part], &Effort { beams: number("BEAMS", 200) / 40, width: 12, ways: 6, depth: 20 }, i as u64, &|| false).is_none() { ok.lock().unwrap().push(i); }
     }); });
     let mut v = ok.into_inner().unwrap();
     v.sort();
@@ -154,12 +154,16 @@ fn ranges(v: &[u32]) -> String {
     out.iter().map(|&(a, b)| if a == b { format!("{:.2}", a as f64 / 20.0) } else { format!("{:.2}-{:.2}", a as f64 / 20.0, b as f64 / 20.0) }).collect::<Vec<_>>().join(" ")
 }
 
+/// Cost, machines and print.
+type Winner = (u32, usize, geo::Geo, Part);
+
+/// `known`: a print that does what is asked; then only cheaper ones are looked for.
 /// The cheapest print of the box for what is asked, over all numbers of machines in `ms`; a winner that a long attack
 /// breaks starts the search again with that supply. Prints the rows.
-fn solve(r: &Recipe, k: u32, w: i32, h: i32, a: &Ask, ms: &[usize], threads: usize, limit: f64) -> bool {
+fn solve(r: &Recipe, k: u32, w: i32, h: i32, a: &Ask, ms: &[usize], known: Option<&Winner>, threads: usize, limit: f64) -> Option<Winner> {
     let start = Instant::now();
     loop {
-        let mut below = number("BELOW", u32::MAX as u64) as u32;
+        let mut below = known.map_or(number("BELOW", u32::MAX as u64) as u32, |x| x.0);
         let mut all = vec![];
         for &m in ms {
             let f = search(r, m, w, h, a, true, below, threads, limit);
@@ -169,8 +173,14 @@ fn solve(r: &Recipe, k: u32, w: i32, h: i32, a: &Ask, ms: &[usize], threads: usi
         let best = all.iter().filter_map(|(_, f)| f.best.as_ref().map(|b| (b.0, &f.geos[b.1.geo as usize], &b.1))).min_by_key(|b| b.0);
         if std::env::var("LOUD").is_ok() { eprintln!("{:.1}s stages {} best {:?}", start.elapsed().as_secs_f64(), a.stages.read().unwrap().len(), best.map(|b| (b.0, text(b.1, b.2)))); }
         if let Some((_, g, p)) = best { if let Some(st) = safe(r, g, p, a, number("BEAMS", 200), threads) { a.stages.write().unwrap().push(Arc::new(st)); if start.elapsed().as_secs_f64() < 3.0 * limit { continue; } println!("#   the print below is broken by a long attack; no time to go on"); } }
-        for (m, f) in &all { row(r, k, *m, w, h, a, f); show(r, k, w, h, a, f, threads); }
-        return best.is_some();
+        let best = best.map(|(c, g, p)| (c, g.machines.len(), g.clone(), p.clone()));
+        for (m, f) in &mut all {
+            // the known one if nothing is cheaper
+            if best.is_none() { if let Some(x) = known.filter(|x| x.1 == *m) { f.known = true; f.geos = vec![x.2.clone()]; f.best = Some((x.0, Part { geo: 0, ..x.3.clone() })); } }
+            row(r, k, *m, w, h, a, f);
+            show(r, k, w, h, a, f, threads);
+        }
+        return best.or(known.cloned());
     }
 }
 
@@ -180,16 +190,17 @@ fn show(r: &Recipe, k: u32, w: i32, h: i32, a: &Ask, f: &Found, threads: usize) 
     for p in f.doubt.iter().take(n) { println!("#   doubt {}", text(&f.geos[p.geo as usize], p)); }
     let Some((c, p)) = &f.best else { return };
     let g = &f.geos[p.geo as usize];
-    println!("#   cheapest {c}: {}", text(g, p));
+    println!("#   cheapest {c}: {}", if f.known { "the print of an earlier row for all loads up to its own".to_string() } else { text(g, p) });
     if a.part == 0 { return; }
     // for smaller requests too the attack has been at every load; else each print is tried once at all loads
-    if !a.upto {
+    if !a.upto && !f.known {
         static KNOWN: Mutex<Vec<(String, String)>> = Mutex::new(vec![]);
         let name = format!("{} {}", r.name, text(g, p));
         let old = KNOWN.lock().unwrap().iter().find(|x| x.0 == name).map(|x| x.1.clone());
         let v = old.unwrap_or_else(|| { let v = ranges(&loads(r, g, p, k, threads)); KNOWN.lock().unwrap().push((name, v.clone())); v });
         println!("#   keeps loads {v}");
     }
+    if f.known { return; }
     if let Ok(d) = std::env::var("OUT") {
         let name = format!("{}-k{k}-{w}x{h}-{}{:.2}", r.name, if a.upto { "to" } else { "at" }, a.part as f64 / PARTS as f64);
         std::fs::create_dir_all(&d).unwrap();
@@ -214,7 +225,7 @@ fn main() {
             let (k, w, h) = (n(2) as u32, n(3), n(4));
             let ask = Ask::new(&r, k, number("LOAD", 0) as u32 * PARTS / 20, number("UPTO", 0) == 1, ticks, number("ORDER", 0), hard);
             let ms = most(&r, k, w, h);
-            if number("CHEAP", 1) == 1 && ask.part > 0 { solve(&r, k, w, h, &ask, &ms, threads, limit); return; }
+            if number("CHEAP", 1) == 1 && ask.part > 0 { solve(&r, k, w, h, &ask, &ms, None, threads, limit); return; }
             for m in ms {
                 let f = search(&r, m, w, h, &ask, number("CHEAP", 1) == 1, u32::MAX, threads, limit);
                 row(&r, k, m, w, h, &ask, &f);
@@ -240,11 +251,15 @@ fn main() {
                     }
                     if try_.is_empty() { continue; }
                     let mut scripts = vec![];
+                    let mut last: Option<Winner> = None;
                     for &(upto, part) in &left {
                         let a = Ask::new(&r, k, part, upto, ticks, 0, hard);
                         // what broke prints before breaks them here too
                         if upto { a.stages.write().unwrap().extend(scripts.iter().filter(|s: &&Arc<Stage>| s.part <= part).cloned()); }
-                        if solve(&r, k, w, h, &a, &try_, threads, limit) { found.push((upto, part)); }
+                        // a print for all loads to L also does for L alone and for all to less; one for L alone only for that
+                        let x = solve(&r, k, w, h, &a, &try_, last.as_ref(), threads, limit);
+                        if x.is_some() { found.push((upto, part)); }
+                        if upto { last = x; }
                         if upto { scripts = a.stages.read().unwrap().iter().filter(|s| s.script.is_some()).cloned().collect(); }
                     }
                 }

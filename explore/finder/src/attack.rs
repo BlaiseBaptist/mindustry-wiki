@@ -61,6 +61,10 @@ pub fn attack(run_: &mut Runner, p: &Part, parts: &[u32], e: &Effort, seed: u64,
                 let mixes = (0..1u32 << feeds).filter(|&m| m == one || d == e.depth && feeds < 4).map(|m| vec![Leg { ticks: 20, habits: (0..feeds).map(|k| if m >> k & 1 == 1 { Habit::Flood } else { Habit::Late }).collect() }]);
                 let again = (1..=4.min(legs.len())).filter(|_| d == e.depth).map(|n| legs[legs.len() - n..].to_vec());
                 for round in mixes.chain(again) {
+                    // rounds of a multiple of 20 ticks, the clocks that a state doesn't hold
+                    let mut round = round;
+                    let over = round.iter().map(|l| l.ticks).sum::<u32>() % 20;
+                    if over > 0 { round.last_mut().unwrap().ticks += 20 - over; }
                     // a short run finds candidates; the exact run decides
                     let mut v = w.clone();
                     let long: u32 = round.iter().map(|l| l.ticks).sum();

@@ -1,0 +1,38 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	open	cheapest	result	seconds
+silicon	2	3x3	9	2	any	1.5000	0	0	0	0	0	0	0	-	none	0.0
+silicon	2	5x2	10	2	any	1.5000	2	0	0	0	0	0	0	-	none	0.0
+silicon	2	6x2	12	2	any	1.5000	4	32	8747	832	96	0	0	-	some pass the flood	0.0
+silicon	2	6x2	12	2	to 2.00	3.0000	4	32	54878	3620	1104	0	0	127	complete	1.6
+#   cheapest 127: machines [(0, 0), (4, 0)] dists [] in (2, 0)S,(3, 0)S out (3, 1)N | (2, 0)=Sorter(1, true) (3, 0)=Sorter(1, false) (2, 1)=Node (3, 1)=Belt(0, 1)
+silicon	2	6x2	12	2	at 2.00	3.0000	1	32	14670	118	477	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	6x2	12	2	to 1.75	2.6250	1	32	14670	118	477	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	6x2	12	2	at 1.75	2.6250	1	32	14670	118	477	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	6x2	12	2	to 1.50	2.2500	1	32	14670	118	477	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	6x2	12	2	at 1.50	2.2500	1	32	14670	118	477	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	6x2	12	2	to 1.25	1.8750	1	32	18990	194	525	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	6x2	12	2	at 1.25	1.8750	1	32	18990	194	525	0	0	127	complete	0.0
+#   cheapest 127: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	any	1.5000	2	30	19317	2623	1105	0	0	-	some pass the flood	0.0
+silicon	2	4x3	12	2	to 2.00	3.0000	2	30	111266	13219	7054	0	0	128	complete	1.6
+#   cheapest 128: machines [(0, 0), (2, 1)] dists [] in (2, 0)S,(3, 0)E out (1, 2)N | (2, 0)=Gate(true) (3, 0)=Junction (0, 2)=Node (1, 2)=Belt(0, 1)
+silicon	2	4x3	12	2	at 2.00	3.0000	1	30	33437	1222	1714	0	0	128	complete	0.2
+#   cheapest 128: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	to 1.75	2.6250	1	30	33436	1222	1714	0	0	128	complete	0.1
+#   cheapest 128: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	at 1.75	2.6250	1	30	33436	1222	1714	0	0	128	complete	0.1
+#   cheapest 128: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	to 1.50	2.2500	1	30	33436	1222	1714	0	0	128	complete	0.1
+#   cheapest 128: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	at 1.50	2.2500	1	30	33437	1222	1714	0	0	128	complete	0.2
+#   cheapest 128: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	to 1.25	1.8750	1	30	41004	1440	1863	0	0	128	complete	0.1
+#   cheapest 128: the print of an earlier row for all loads up to its own
+silicon	2	4x3	12	2	at 1.25	1.8750	2	30	40251	1437	1809	0	0	126	complete	1.2
+#   cheapest 126: machines [(0, 0), (2, 1)] dists [] in (2, 0)S,(3, 0)E out (1, 2)N | (2, 0)=Gate(true) (3, 0)=Belt(0, 2) (0, 2)=Node (1, 2)=Belt(0, 1)
+#   keeps loads 1.10-1.30
