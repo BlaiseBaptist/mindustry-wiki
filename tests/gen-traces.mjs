@@ -1,14 +1,16 @@
 // Opt-in: node --test tests/gen-traces.mjs
 // Runs small prints of every recipe in model/GenRecipes.bend in the real game (dumper/BlockTrace.java) and
 // in model/GenBlocks.bend, and compares what every block holds after every tick: items, craft progress,
-// belts, turns, timers, the update order, and what leaves. Needs bend, Java and v160.9's
+// belts, turns, timers, the update order, and what leaves. Prints with a liquid (model/GenWetRecipes.bend) have their
+// pipes only in the game, with a full liquid source behind them.  Needs bend, Java and v160.9's
 // server-release.jar (in vendor/, or in the folder MINDUSTRY_VENDOR names); skipped without them.
 //   ONLY=text   just the cases with this in their name
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
 import { test } from 'node:test';
+import { promisify } from 'node:util';
 
 const facts = JSON.parse(readFileSync(new URL('../explore/facts/facts.json', import.meta.url), 'utf8'));
 const crafter = Object.fromEntries(facts.crafters.map(c => [c.name, c]));
@@ -24,7 +26,11 @@ const CHAINS = {
   silicon_from_scrap: ['silicon-smelter', 'pulverizer'], metaglass_from_scrap: ['kiln', 'pulverizer'], pyratite_from_scrap: ['pyratite-mixer', 'pulverizer'],
   phase_from_scrap: ['phase-weaver', 'pulverizer'], surge_from_coal: ['surge-smelter', 'silicon-smelter'], blast_from_coal: ['blast-mixer', 'pyratite-mixer']
 };
-const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0].item;
+// Recipes with a liquid from outside: the maker and the liquid.
+const WETS = {
+  graphite_with_water: ['multi-press', 'water'], plastanium: ['plastanium-compressor', 'oil'], coal_from_oil: ['coal-centrifuge', 'oil'], spores: ['cultivator', 'water']
+};
+const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe] || WETS[recipe][0]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0].item;
 const SIDE = ['east', 'north', 'west', 'south'];
 const BLOCKS = {
   conveyor: 'Conveyor', 'titanium-conveyor': 'Titanium', 'power-node': 'Node', 'power-node-large': 'Large', unloader: 'Unloader', router: 'Router',
@@ -106,6 +112,29 @@ function cases() {
     print('an unset unloader between', 1, 1.2, [b('unloader', 1 + u, 1)]);
     print('a router between', 1, 1.2, [b('router', 1 + u, 1)]);
   }
+  // The liquid comes down through two pipes above the maker, or for plastanium also through one (2x4).
+  for (const [recipe, [maker, liquid]] of Object.entries(WETS)) {
+    const c = crafter[maker], s = c.size, b = (block, x, y, rot = 0, more = {}) => ({ block, x, y, rot, ...more });
+    const own = [1 + Math.floor((s - 1) / 2), 1 + Math.floor((s - 1) / 2)], goal = c.outputItems[0].item;
+    const ways = {
+      conduits: [b('conduit', 1, 2 + s, 3), b('conduit', 1, 1 + s, 3)], 'pulse and plated conduit': [b('pulse-conduit', 1, 2 + s, 3), b('plated-conduit', 1, 1 + s, 3)],
+      'a junction and a liquid router': [b('liquid-junction', 1, 2 + s), b('liquid-router', 1, 1 + s)],
+      'bridge conduits': [b('bridge-conduit', 1, 2 + s, 0, { to: [1, 1 + s] }), b('bridge-conduit', 1, 1 + s)]
+    };
+    for (const [way, pipes] of Object.entries(ways)) for (const [out, prox] of [['a belt', 'placed'], ['a belt', 'reversed'], ['an unloader and a belt', 'placed'], ['an unloader and a belt', 'reversed']]) for (const k of c.inputItems.length ? [0.6, 1.2] : [1]) {
+      const feeds = c.inputItems.map((i, j) => ({ item: i.item, x: 0, y: 1 + j, rate: Math.round(k * 60000 * i.amount / c.craftTimeTicks) / 1000 }));
+      const unloader = out === 'a belt' ? [] : [b('unloader', s, 0, 0, { item: goal }), b('conveyor', s + 1, 0)];
+      list.push({
+        name: `${recipe}: ${way}, ${out} out, ${k} of the full rate, neighbors ${prox}`, recipe, ticks: TICKS, prox,
+        design: {
+          tiles: [...feeds.map(f => b('titanium-conveyor', f.x, f.y)), b(maker, 1, 1), b('conveyor', 1 + s, 1), ...unloader, b('power-node', 2, 1 + s, 0, { links: [own] })],
+          pipes: [...pipes, b('liquid-source', 1, 3 + s, 0, { liquid })],
+          start: [{ x: own[0], y: own[1], items: {}, liquid }],
+          inlets: feeds.map(f => ({ ...f, from: 'west' })), outlets: [{ x: 1 + s, y: 1, side: 'east' }, ...(unloader.length ? [{ x: s + 1, y: 0, side: 'east' }] : [])], nodes: [[2, 1 + s]]
+        }
+      });
+    }
+  }
   return list.filter(c => c.name.includes(process.env.ONLY || ''));
 }
 
@@ -119,8 +148,17 @@ function missing() {
 const RUN = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 300000, maxBuffer: 1 << 29 };
 
 function gameRuns(list, dir) {
-  execFileSync('javac', ['-nowarn', '-cp', jar, '-d', dir, 'dumper/BlockTrace.java'], RUN);
-  writeFileSync(dir + '/cases.json', JSON.stringify(list));
+  // With two more things in a design: the liquid of a source, and a block that is full of one at the start.
+  let source = readFileSync('dumper/BlockTrace.java', 'utf8');
+  const change = (from, to) => { assert.equal(source.split(from).length, 2, from); source = source.replace(from, to); };
+  change('if (t.has("item")) config', 'if (t.has("liquid")) config = Vars.content.liquid(t.getString("liquid"));\n            else if (t.has("item")) config');
+  change('for (JsonValue n : st.get("items"))', 'if (st.has("liquid")) b.liquids.add(Vars.content.liquid(st.getString("liquid")), b.block.liquidCapacity);\n            for (JsonValue n : st.get("items"))');
+  // The planner drops sandbox blocks such as the liquid source unless the rules allow them.
+  change('var plans = new Schematics()', 'Vars.state.rules.infiniteResources = true; var plans = new Schematics()');
+  change('for (var p : plans) if (p.config != null)', 'Vars.state.rules.infiniteResources = false; for (var p : plans) if (p.config != null)');
+  writeFileSync(dir + '/BlockTrace.java', source);
+  execFileSync('javac', ['-nowarn', '-cp', jar, '-d', dir, dir + '/BlockTrace.java'], RUN);
+  writeFileSync(dir + '/cases.json', JSON.stringify(list.map(c => ({ ...c, design: { ...c.design, tiles: [...c.design.tiles, ...(c.design.pipes || [])] } }))));
   const out = execFileSync('java', ['--enable-native-access=ALL-UNNAMED', `-Dbundle=${vendor}/assets/bundles/bundle`, '-cp', [dir, jar].join(delimiter),
     'BlockTrace', dir + '/cases.json'], RUN);
   return out.split('\n').filter(l => l.startsWith('CASE ')).map(l => JSON.parse(l.slice(5)));
@@ -131,6 +169,7 @@ import ../../model/Blocks.bend as B
 import ../../model/Game.bend as Game
 import ../../model/GenBlocks.bend as G
 import ../../model/GenRecipes.bend as Rs
+import ../../model/GenWetRecipes.bend as Wet
 import ../../model/Machine.bend as M
 import ../../model/Ports.bend as P
 import ../../model/Rate.bend as R
@@ -190,6 +229,13 @@ def state(x: G.Live) -> String:
     case G.Live{m, G.State{cs, o, levels, clock, warm, fault}}:
       cells(cs) ++ " " ++ nats(o) ++ " " ++ Nat.show(M.ones(fault))
 
+# With power from the first tick, as in the game. The model turns it on after that tick; only a maker
+# that needs no items can tell.
+def hot(x: G.Live) -> G.Live:
+  match x:
+    case G.Live{m, G.State{cs, o, levels, clock, warm, fault}}:
+      G.Live{m, G.State{cs, o, levels, clock, True{}, fault}}
+
 def trace(n: Nat, +x: G.Live) -> IO(Unit):
   match n:
     case 0n:
@@ -204,23 +250,34 @@ def main() -> IO(Unit):
   do IO<Unit>:
 `;
 
+const from = recipe => WETS[recipe] ? 'Wet' : 'Rs';
 const ROT = ['East', 'North', 'West', 'South'];
 function bendDesign(c) {
   const names = itemsOf(c.recipe), at = i => names.indexOf(i), link = ([x, y]) => `Game.Link{${x}n, ${y}n}`;
   const makers = makersOf(c.recipe), inside = makers.length > 1 ? '_in_' + c.recipe : '';
-  const tiles = c.design.tiles.map(t => `G.Tile{${makers.includes(t.block) ? `G.Factory{Rs.${t.block.replaceAll('-', '_')}${inside}()}` : `G.${BLOCKS[t.block]}{}`}, ${t.x}n, ${t.y}n, Game.${ROT[t.rot]}{}, ${
+  const tiles = c.design.tiles.map(t => `G.Tile{${makers.includes(t.block) ? `G.Factory{${from(c.recipe)}.${t.block.replaceAll('-', '_')}${inside}()}` : `G.${BLOCKS[t.block]}{}`}, ${t.x}n, ${t.y}n, Game.${ROT[t.rot]}{}, ${
     t.item ? `Some{${at(t.item)}n}` : 'None{}'}, ${t.to ? `Some{${link(t.to)}}` : 'None{}'}, [${(t.links || []).map(link).join(', ')}]}`);
   const inlets = c.design.inlets.map(i => `G.Inlet{${i.x}n, ${i.y}n, Game.${ROT[SIDE.indexOf(i.from)]}{}, ${at(i.item)}n, R.Rate{${Math.round(i.rate * 1000)}n, 999n}}`);
   const outlets = c.design.outlets.map(o => `P.Outlet{${o.x}n, ${o.y}n, Game.${ROT[SIDE.indexOf(o.side)]}{}}`);
   return `G.Design{G.Layout{20n, 20n, [${tiles.join(', ')}]}, [${inlets.join(', ')}], [${outlets.join(', ')}], [${c.design.nodes.map(link).join(', ')}]}`;
 }
+// The buildings that are only in the game, by index, and a building's neighbors without them.
+const inert = (c, t) => new Set(t.builds.flatMap((b, i) => (c.design.pipes || []).some(p => p.x === b[2] && p.y === b[3]) ? [i] : []));
+const nearOf = (b, not) => b[5].filter(i => !not.has(i));
 // Neighbors in reverse: the last one left each time.
-const luck = (c, t) => c.prox === 'placed' ? 'B.no_luck()' : `B.Luck{[${t.builds.map(b => `B.Row{[${b[5].map((_, i, a) => `${a.length - 1 - i}n`).join(', ')}]}`).join(', ')}], []}`;
+const luck = (c, t, not = inert(c, t)) => c.prox === 'placed' ? 'B.no_luck()' : `B.Luck{[${t.builds.filter((_, i) => !not.has(i)).map(b => `B.Row{[${nearOf(b, not).map((_, i, a) => `${a.length - 1 - i}n`).join(', ')}]}`).join(', ')}], []}`;
 
-function bendRuns(list, traces, dir) {
-  const jobs = list.map((c, i) => `    trace(${c.ticks}n, G.init(G.Job{Rs.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}}))`);
-  writeFileSync(dir + '/run.bend', BEND_SIDE + jobs.join('\n') + '\n');
-  const lines = execFileSync(bend, [dir + '/run.bend'], RUN).trimEnd().split('\n');
+/** In four parts at the same time. */
+async function bendRuns(list, traces, dir) {
+  const size = Math.ceil(list.length / 4), parts = [];
+  for (let i = 0; i < list.length; i += size) parts.push(bendPart(list.slice(i, i + size), traces.slice(i, i + size), `${dir}/run${i}.bend`));
+  return (await Promise.all(parts)).flat();
+}
+
+async function bendPart(list, traces, file) {
+  const jobs = list.map((c, i) => `    trace(${c.ticks}n, ${WETS[c.recipe] ? 'hot' : ''}(G.init(G.Job{${from(c.recipe)}.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}})))`);
+  writeFileSync(file, BEND_SIDE + jobs.join('\n') + '\n');
+  const lines = (await promisify(execFile)(bend, [file], RUN)).stdout.trimEnd().split('\n');
   const runs = list.map(c => lines.splice(0, c.ticks));
   assert.equal(lines.length, 0);
   return runs;
@@ -235,7 +292,14 @@ function gameLines(c, t) {
   // Where the model's tiles are among the game's buildings.
   const spot = c.design.tiles.map(p => t.builds.findIndex(b => b[2] === p.x && b[3] === p.y));
   const place = new Map(spot.map((s, i) => [s, i]));
-  const now = structuredClone(t.start.state);
+  const now = structuredClone(t.start.state), not = inert(c, t);
+  // The next neighbor in turn that is in the model too, counted among those.
+  const turn = (b, k) => {
+    const all = t.builds[b][5];
+    if (!nearOf(t.builds[b], not).length) return k;
+    while (not.has(all[k % all.length])) k++;
+    return all.slice(0, k % all.length).filter(i => !not.has(i)).length;
+  };
   let order = t.start.order;
   return t.ticks.map(tick => {
     for (const [i, fields] of Object.entries(tick.state || {})) now[i] = { ...now[i], ...fields };
@@ -244,7 +308,7 @@ function gameLines(c, t) {
     const cells = spot.map((b, i) => {
       const s = now[b] || {}, block = c.design.tiles[i].block;
       if (s.belt) return `B/${s.belt.map(([k, y]) => `${names.indexOf(k)}@${Math.fround(y)}`).join()}/${Math.fround(s.minitem)}`;
-      if ('progress' in s) return `C/${held(s)}/${Math.fround(s.progress)}/${s.cdump}`;
+      if ('progress' in s) return `C/${held(s)}/${Math.fround(s.progress)}/${turn(b, s.cdump)}`;
       if ('cycles' in s) return `R/${s.lastItem ? names.indexOf(s.lastItem) : '-'}/${names.map(k => s.cycles[k] || 0).join()}`;
       if ('incoming' in s) return `S/${held(s)}/${s.cdump}`;
       if ('timer' in s) return `U/${Math.fround(s.timer)}/${s.rotations ? names.indexOf(ITEMS[s.rotations]) : '?'}`;
@@ -256,7 +320,7 @@ function gameLines(c, t) {
 }
 
 function modelLines(c, t, lines) {
-  const near = c.design.tiles.map(p => t.builds.find(b => b[2] === p.x && b[3] === p.y)[5].length);
+  const near = c.design.tiles.map(p => nearOf(t.builds.find(b => b[2] === p.x && b[3] === p.y), inert(c, t)).length);
   // 1f / craftTime is a whole number of 2^-29, or of 2^-30.
   const bits = c.design.tiles.map(p => crafter[p.block] && Math.fround(1 / crafter[p.block].craftTimeTicks) * 2 ** 29 % 1 ? 30 : 29);
   return lines.map(line => {
@@ -276,11 +340,11 @@ function modelLines(c, t, lines) {
 
 const alike = (game, model) => game === model || (game.includes('/?') && new RegExp('^' + game.replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/\/\\?\?/g, '/\\d+') + '$').test(model));
 
-test('model/GenBlocks.bend does what the game does', { skip: missing() }, t => {
+test('model/GenBlocks.bend does what the game does', { skip: missing() }, async t => {
   mkdirSync('build', { recursive: true });
   const dir = mkdtempSync('build/gen-traces-'), list = cases();
   try {
-    const traces = gameRuns(list, dir), runs = bendRuns(list, traces, dir);
+    const traces = gameRuns(list, dir), runs = await bendRuns(list, traces, dir);
     const bad = [];
     let sold = 0, faults = 0;
     list.forEach((c, i) => {

@@ -78,11 +78,34 @@ A recipe may have more than one maker. `CHAINS` in `recipes.py` lists such recip
 - `GenCopies` and `GenBest` take such prints as they are. In `GenBest`, `one` is the speed of the maker of the goal; a size limit may count the others too.
 - `tests/model/gen-chain.bend` has a 3x3 print of a kiln and a pulverizer.
 
+## Liquids
+
+`GenLiquids.bend` has the law for makers that drink a liquid from outside, `GenWetRecipes.bend` four such recipes (multi-press, plastanium compressor, coal centrifuge, cultivator) with what they drink, and `GenWet.bend` the laws about it. `GenBlocks` knows nothing of liquids. A print is an item design, its pipes and one source for each liquid: `Wet{dry, pipes, sources}`.
+
+`GenLiquids.works(o, w, n)` is `GenLaw.works` for the item design together with `plumbed`, which a computation settles:
+
+- The pipes stand on free tiles, bridges link to bridges of their kind within range, and all ports look out of the box around everything.
+- Each source is at a pipe on the edge that takes it (as for items, not at a maker), and the liquid gets from there to every maker that drinks it. No open conduit ends on an empty tile.
+- A source brings at least what is used, at most the copy's share of the budget, and at most 600 a second (`PIPE_MAX_EXTERNAL` of the planner).
+
+What this takes for granted, and doesn't prove about the game:
+
+- A maker that is reached always has enough. The game moves liquids in 32-bit floats. At exactly the rate that is used a tank can run dry and slow its maker down now and then, so test a print in `explore/sim2` of session sims, with a little more than it uses.
+- Every maker that drinks has to be reached, also one that would stand idle. So a limit from this law says nothing about prints with a maker left dry.
+- A phase conduit has its power.
+
+To prove a best print with a liquid:
+
+1. Prove `Up.AnyUp` for the item design alone, as for any recipe.
+2. `Laid` (`r => {==}`), `Core` and `Placed` are computations, see `tests/model/gen-wet.bend`. A budget of liquid is the argument `water`.
+3. For the limit either use `dry_floor`: what no item print beats, no print with pipes beats, since pipes only make the box bigger. Or prove `GenWet.Size`, where the pipes count, and use `floor`.
+4. `GenWet.best_print` puts it together. Total cost isn't there yet.
+
 ## Tested, not proved
 
 `node --test tests/gen-clock.mjs` checks the two groups again and runs a press, a kiln and a kiln with a pulverizer at full speed.
 
-`node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes with one maker and 8 of each of the six with two in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
+`node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes with one maker and 8 of each of the six with two, and 96 with pipes, in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
 
 ## Silicon
 
@@ -96,4 +119,4 @@ tick. Designs with a large power node are not covered: `Blocks` can't say them.
 
 - The generator: the best answer for any request (`RuleGenerate` for any recipe).
 - Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 10 smelters or 15 kilns needs this.
-- Liquids.
+- Recipes whose goal is a liquid (cryofluid, slag, oil), makers that give a liquid to another maker of the print, and separators, which draw what they make at random.

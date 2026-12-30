@@ -6,7 +6,11 @@ model/GenUp.bend
 model/GenSame.bend
 model/GenCopies.bend
 model/GenBest.bend
+model/GenLiquids.bend
+model/GenWetRecipes.bend
+model/GenWet.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend
 tests/model/gen-best.bend
 tests/model/gen-chain.bend
+tests/model/gen-wet.bend
