@@ -40,14 +40,14 @@ def heads(l: M.Load, k: Nat, +speed: U32) -> Bool:
     case M.Three{a, p, b, q, c, r}:
       H.raw(a) && soon(k, speed, p)
 
-def roomy(l: M.Load, low: U32) -> Bool:
+def roomy(l: M.Load, +low: U32) -> Bool:
   match l:
     case M.Empty{}:
-      U32.is_le(M.gap(), low)
+      M.open(low, False{}) && M.open(low, True{})
     case o:
       True{}
 
-def belt_eye(y: Eye, load: M.Load, low: U32, nap: Nat) -> Bool:
+def belt_eye(y: Eye, load: M.Load, +low: U32, nap: Nat) -> Bool:
   match y:
     case Turn{}:
       False{}
@@ -65,7 +65,7 @@ def stock_eye(y: Eye, turn: Nat) -> Bool:
 
 def eye(+y: Eye, c: Maybe<&2, B.Cell>) -> Bool:
   match c:
-    case Some{B.Belt{load, low, nap}}:
+    case Some{B.Belt{load, +low, nap}}:
       belt_eye(y, load, low, nap)
     case Some{B.Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
       stock_eye(y, turn)
