@@ -26,3 +26,5 @@ pyratite	3	6x3	18	3	to 3.00	2.2500	3	654	31164656	3028309	993462	33	0	0	298	cut 
 #   cheapest 298: machines [(0, 0), (4, 0), (2, 1)] dists [] in (2, 0)S,(5, 2)E,(5, 2)N out (1, 2)N (4, 2)N | (2, 0)=Sorter(3, true) (3, 0)=Unloader(255) (0, 2)=Node (1, 2)=Belt(0, 1) (4, 2)=Belt(0, 1) (5, 2)=Sorter(1, false)
 pyratite	3	6x3	18	3	at 3.00	2.2500	1	654	27623269	2508117	881858	6	0	0	298	cut at 0.4524	120.0
 #   cheapest 298: the print of an earlier row for all loads up to its own
+pyratite	3	6x3	18	3	to 2.75	2.0625	1	654	31076718	2788253	985397	6	0	0	298	cut at 0.5130	120.0
+#   cheapest 298: the print of an earlier row for all loads up to its own
