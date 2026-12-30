@@ -369,12 +369,12 @@ def join(a: +List<Nat>, +b: +List<Nat>) -> +List<Nat>:
     case Con{x, r}:
       x <> join(r, b)
 
-def again(n: Nat) -> +List<Nat>:
+def again(+a: +List<Nat>, n: Nat) -> +List<Nat>:
   match n:
     case 0n:
       Nil{}
     case 1n+m:
-      join(comes(dry()), again(m))
+      join(a, again(a, m))
 
 def ends_join(a: +List<Nat>, +b: +List<Nat>, +m: Mill.Mill, +s: Mill.Work) -> {ends(m, join(a, b), s) == ends(m, b, ends(m, a, s)) : Mill.Work}:
   match a:
@@ -408,33 +408,38 @@ def held_join(a: +List<Nat>, +b: +List<Nat>, +m: Mill.Mill, +s: Mill.Work, h: M.
 def round() -> {ends(crusher(0n), comes(dry()), with(3n, 30n, 2n)) == with(3n, 30n, 2n) : Mill.Work}:
   path_ends(crusher(0n), dry(), with(3n, 30n, 2n), dry_path())
 
+def in_all() -> {given(dry()) == 4n : Nat}:
+  {==}
+
 def four() -> {made(comes(dry()), crusher(0n), with(3n, 30n, 2n)) == 4n : Nat}:
-  path_made(crusher(0n), dry(), with(3n, 30n, 2n), dry_path())
+  Equal.trans(Nat, made(comes(dry()), crusher(0n), with(3n, 30n, 2n)), given(dry()), 4n, path_made(crusher(0n), dry(), with(3n, 30n, 2n), dry_path()), in_all())
 
 def in_time() -> M.Yes(held(comes(dry()), crusher(0n), with(3n, 30n, 2n))):
   path_held(crusher(0n), dry(), with(3n, 30n, 2n), dry_path())
 
-def again_one(+k: Nat, p: M.Both(M.Yes(held(again(k), crusher(0n), with(3n, 30n, 2n))), {made(again(k), crusher(0n), with(3n, 30n, 2n)) == Nat.mul(k, 4n) : Nat})) ->
-    M.Both(M.Yes(held(again(1n+k), crusher(0n), with(3n, 30n, 2n))), {made(again(1n+k), crusher(0n), with(3n, 30n, 2n)) == Nat.mul(1n+k, 4n) : Nat}):
-  (h, e) = p
-  +s = with(3n, 30n, 2n)
-  (held_join(comes(dry()), again(k), crusher(0n), s, in_time(),
-      (%Equal.sym(Mill.Work, ends(crusher(0n), comes(dry()), s), s, round()) : M.Yes(held(again(k), crusher(0n), _)); h)),
-    (%Equal.sym(Nat, made(join(comes(dry()), again(k)), crusher(0n), s), Nat.add(made(comes(dry()), crusher(0n), s), made(again(k), crusher(0n), ends(crusher(0n), comes(dry()), s))), made_join(comes(dry()), again(k), crusher(0n), s)) :
-        {_ == Nat.mul(1n+k, 4n) : Nat};
-      %Equal.sym(Mill.Work, ends(crusher(0n), comes(dry()), s), s, round()) : {Nat.add(made(comes(dry()), crusher(0n), s), made(again(k), crusher(0n), _)) == Nat.mul(1n+k, 4n) : Nat};
-      %Equal.sym(Nat, made(comes(dry()), crusher(0n), s), 4n, four()) : {Nat.add(_, made(again(k), crusher(0n), s)) == Nat.mul(1n+k, 4n) : Nat};
-      %Equal.sym(Nat, made(again(k), crusher(0n), s), Nat.mul(k, 4n), e) : {Nat.add(4n, _) == Nat.mul(1n+k, 4n) : Nat};
+# A round a that leads back to s and makes j, n times over.
+def round_and(+a: +List<Nat>, +b: +List<Nat>, +m: Mill.Mill, +s: Mill.Work, +j: Nat, +t: Nat, +e: {ends(m, a, s) == s : Mill.Work}, h: M.Yes(held(a, m, s)), g: {made(a, m, s) == j : Nat},
+  p: M.Both(M.Yes(held(b, m, s)), {made(b, m, s) == t : Nat})) -> M.Both(M.Yes(held(join(a, b), m, s)), {made(join(a, b), m, s) == Nat.add(j, t) : Nat}):
+  (k, u) = p
+  (held_join(a, b, m, s, h, (%Equal.sym(Mill.Work, ends(m, a, s), s, e) : M.Yes(held(b, m, _)); k)),
+    (%Equal.sym(Nat, made(join(a, b), m, s), Nat.add(made(a, m, s), made(b, m, ends(m, a, s))), made_join(a, b, m, s)) : {_ == Nat.add(j, t) : Nat};
+      %Equal.sym(Mill.Work, ends(m, a, s), s, e) : {Nat.add(made(a, m, s), made(b, m, _)) == Nat.add(j, t) : Nat};
+      %Equal.sym(Nat, made(a, m, s), j, g) : {Nat.add(_, made(b, m, s)) == Nat.add(j, t) : Nat};
+      %Equal.sym(Nat, made(b, m, s), t, u) : {Nat.add(j, _) == Nat.add(j, t) : Nat};
       {==}))
 
-# n droughts of 50 ticks each: the link is never too late, and 4 n products are
-# made where 5 n were due. No constant covers that.
-def loses(n: Nat) -> M.Both(M.Yes(held(again(n), crusher(0n), with(3n, 30n, 2n))), {made(again(n), crusher(0n), with(3n, 30n, 2n)) == Nat.mul(n, 4n) : Nat}):
+def rounds(+a: +List<Nat>, +m: Mill.Mill, +s: Mill.Work, +j: Nat, +e: {ends(m, a, s) == s : Mill.Work}, +h: M.Yes(held(a, m, s)), +g: {made(a, m, s) == j : Nat}, n: Nat) ->
+    M.Both(M.Yes(held(again(a, n), m, s)), {made(again(a, n), m, s) == Nat.mul(n, j) : Nat}):
   match n:
     case 0n:
       ({==}, {==})
     case 1n++k:
-      again_one(k, loses(k))
+      round_and(a, again(a, k), m, s, j, Nat.mul(k, j), e, h, g, rounds(a, m, s, j, e, h, g, k))
+
+# n droughts of 50 ticks each: the link is never too late, and 4 n products are
+# made where 5 n were due. No constant covers that.
+def loses(n: Nat) -> M.Both(M.Yes(held(again(comes(dry()), n), crusher(0n), with(3n, 30n, 2n))), {made(again(comes(dry()), n), crusher(0n), with(3n, 30n, 2n)) == Nat.mul(n, 4n) : Nat}):
+  rounds(comes(dry()), crusher(0n), with(3n, 30n, 2n), 4n, round(), in_time(), four(), n)
 
 # What is made doesn't depend on what is asked or owed.
 def kept(s: Mill.Work) -> Nat:
@@ -467,6 +472,6 @@ def made_same(bs: +List<Nat>, +a: Nat, +b: Nat, +x: +List<Stock.Slot>, +k: Nat, 
 
 # At full load, one product asked every 10 ticks: after n droughts, 50 n ticks, only
 # 4 n are made.
-def loses_rate(+n: Nat) -> {made(again(n), crusher(1n), with(3n, 30n, 2n)) == Nat.mul(n, 4n) : Nat}:
-  Equal.trans(Nat, made(again(n), crusher(1n), with(3n, 30n, 2n)), made(again(n), crusher(0n), with(3n, 30n, 2n)), Nat.mul(n, 4n),
-    made_same(again(n), 1n, 0n, slots(with(3n, 30n, 2n)), 0n, 0n, 0n, 0n, 0n), M.snd(M.Yes(held(again(n), crusher(0n), with(3n, 30n, 2n))), {made(again(n), crusher(0n), with(3n, 30n, 2n)) == Nat.mul(n, 4n) : Nat}, loses(n)))
+def loses_rate(+n: Nat) -> {made(again(comes(dry()), n), crusher(1n), with(3n, 30n, 2n)) == Nat.mul(n, 4n) : Nat}:
+  Equal.trans(Nat, made(again(comes(dry()), n), crusher(1n), with(3n, 30n, 2n)), made(again(comes(dry()), n), crusher(0n), with(3n, 30n, 2n)), Nat.mul(n, 4n),
+    made_same(again(comes(dry()), n), 1n, 0n, slots(with(3n, 30n, 2n)), 0n, 0n, 0n, 0n, 0n), M.snd(M.Yes(held(again(comes(dry()), n), crusher(0n), with(3n, 30n, 2n))), {made(again(comes(dry()), n), crusher(0n), with(3n, 30n, 2n)) == Nat.mul(n, 4n) : Nat}, loses(n)))

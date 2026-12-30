@@ -1,4 +1,4 @@
-NOT FINISHED: work in progress, saved before a usage limit. One file isn't verified by the kernel, and fixtures, the list of chains and long game runs are missing.
+NOT FINISHED: work in progress, saved before a usage limit. Fixtures, the list of chains and long game runs are missing.
 
 ## Proved (`--verdict` printed ALL PROOFS CHECK on the final text)
 - `model/LinkLaw.bend` `join`: if the upper print is late by at most l however the room below comes and goes, and the lower one reaches its aim for
@@ -10,12 +10,11 @@ NOT FINISHED: work in progress, saved before a usage limit. One file isn't verif
 - `model/LinkSize.bend` `nine`, `eight`, `eight_more`: tiles of one box, for either node size: silicon and metaglass above 1.5/s 9, metaglass up to 1.5/s 8,
   pyratite 8. Hypotheses: 4 crafter tiles, the pulverizers, a node, one side a port (`Holds`). More copies are ruled out by reasoning only.
 - `model/LinkEven.bend`, `LinkPrint.bend` `works_even`: a print that meets Rule.works is late by at most one constant in every stretch.
+- `model/LinkNot.bend`: `not_on_time`: a pulverizer with scrap on time gives its first sand later than AnySupply.Fair allows, so "the output of a proved
+  print is an arrival pattern the next accepts" is false as it stands. `loses`, `loses_rate`: a crafter whose supply is late by more than its store covers
+  makes 4 n where 5 n are due after n rounds, though the supply is never later than 3 items. (A crafter of 10 ticks with a store of 3.)
 
 These chain proofs are about crafters that touch (rules in LinkCraft). They are NOT about prints of Blocks: ports, gates and belts are not in them.
-
-## Not verified
-- `model/LinkNot.bend`: `--check-only` passes, `--verdict` runs out of memory. The part up to `not_on_time` (naive joining is false) passes `--verdict`
-  when cut out; the part on droughts (`round`, `four`, `loses`, `loses_rate`) doesn't yet.
 
 ## Tested in the real game (6 to 8 supplies of 60 to 90 s each; not proved)
 Designs in `explore/chains/best.txt`, today's from `explore/chains/measure.mjs`:
@@ -30,7 +29,6 @@ Designs in `explore/chains/best.txt`, today's from `explore/chains/measure.mjs`:
 Costs are the finder's count. The older designs in hand.txt had 40 runs of 1200 s; these haven't.
 
 ## Next
-1. LinkNot: find which definition after `join` exhausts the kernel (`explore/chains/scratch/cut.py` cuts the file), give it smaller steps.
-2. Run best.txt for 1200 s x 40 seeds; make fixtures (.b64 and ports) and check them with dumper/Sim.java.
-3. List the Serpulo chains the calculator offers and their layouts; define in Bend when a chain print is best.
-4. A small test in tests/model/, `explore/chains/verify.txt`, last verdicts, the final call.
+1. Run best.txt for 1200 s x 40 seeds; make fixtures (.b64 and ports) and check them with dumper/Sim.java.
+2. List the Serpulo chains the calculator offers and their layouts; define in Bend when a chain print is best.
+3. A small test in tests/model/, `explore/chains/verify.txt`, last verdicts, the final call.
