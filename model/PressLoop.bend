@@ -12,7 +12,7 @@ import ./PressClock.bend as C
 import ./PressOrder.bend as O
 import ./PressSums.bend as S
 import ./PressCraft.bend as Cr
-import ./PressIn.bend as P.In
+import ./PressIn.bend as Bi
 import ./PressOne.bend as P
 import ./PressOut.bend as Ou
 import ./PressTurns.bend as U
@@ -51,7 +51,7 @@ def in_turn(+t: M.Timing, +o: P.Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat
   (five_, ((st, pw), ((rid, dry), lv))) = h
   +five = {five_ : U.Five(1n <> rest, done, P.nap1(r, n1), P.nap2(u, n2), n3, f0, f1, f2)}
   +one = {T.first({f1 == 1n : Nat}, U.Five(rest, 1n <> done, 0n, P.nap2(u, n2), n3, f0, 0n, f2), U.five_had1(rest, done, P.nap1(r, n1), P.nap2(u, n2), n3, f0, f1, f2, 0n, {==}, five)) : {f1 == 1n : Nat}}
-  P.In.in_at(r, t, o, tk, s, f3, al, o1, gp, v, k, g, l, base, was, a, p, turn, low1, n1, u, low2, n2, n3, sold, left, wait, d, eo, f0, f2, e, rest, done, m, gear,
+  Bi.in_at(r, t, o, tk, s, f3, al, o1, gp, v, k, g, l, base, was, a, p, turn, low1, n1, u, low2, n2, n3, sold, left, wait, d, eo, f0, f2, e, rest, done, m, gear,
     (%one : U.Five(1n <> rest, done, P.nap1(r, n1), P.nap2(u, n2), n3, f0, _, f2); five),
     (%one : S.Stock(k, g, l, a, left, d, P.len(r), e, f0, _); st), pw, rid, (%one : P.Dry(r, _, l); dry), lv, few)
 
@@ -68,7 +68,9 @@ def turn_on(+t: M.Timing, +o: P.Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat
   (+todo, more3) = more2
   (+done, more4) = more3
   (its, both) = more4
-  (+good, +few) = both
+  (good_, few_) = both
+  +good = {good_ : P.Good(t, o1, v, k, g, l, base, was, x, y, todo, done)}
+  +few = {few_ : P.Few(m, y, todo)}
   %Equal.sym(G.Work, w, P.work(x, todo, done), its) : Ended(t, o, tk, s, f3, al, o1, gp, v, k, g, l, base, was, G.run(m, P.parts(t, o, s, f3, al), tk, _))
   then(x, y, todo, done, good, few)
 
