@@ -33,7 +33,8 @@ QUICK (6) and BEAMS (200) for the adversary, SHOW, OUT (folder for prints), BELO
 `needs`: K machines. `load`: `any` is every request that needs K machines (above K-1), `to L` a print for every request up to L machines'
 worth, `at L` for that request alone. `rate`: product a second at that load. `result`: `none` means the box was searched
 completely and has no such print; `complete` that it was searched completely and `cheapest` is the lowest cost; `cut at x` that time ran out.
-`slow`, `leak`: parts ruled out by an exact run. `behind`: ruled out by a long run that didn't repeat. `open`: not decided.
+`slow`, `leak`: parts ruled out by an exact run. `behind`: ruled out by a long run that didn't repeat. `open`: parts below the cheapest cost that nothing
+decided; with a number there `cheapest` is only the cheapest known.
 `seconds`: with 4 threads on 4 cores.
 
 **All of this is computed, not proved.** What a row leaves out:
