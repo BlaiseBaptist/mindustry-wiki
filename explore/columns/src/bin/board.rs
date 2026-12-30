@@ -168,6 +168,27 @@ impl Env {
 #[derive(Clone, Copy)]
 enum Cut { Kind(usize, usize), Port(usize, usize, u8) }
 impl Cut { fn tree(self, a: Tree, b: Tree) -> Tree { match self { Cut::Kind(j, t) => Tree::Cut(j, t, Box::new(a), Box::new(b)), Cut::Port(j, d, m) => Tree::Port(j, d, m, Box::new(a), Box::new(b)) } } }
+// ---- Printing for Bend ----
+const R4: [&str; 4] = ["Game.East{}", "Game.North{}", "Game.West{}", "Game.South{}"]; const IT: [&str; 3] = ["B.Coal{}", "B.Sand{}", "B.Sil{}"];
+fn tf(b: bool) -> &'static str { if b { "True{}" } else { "False{}" } }
+fn set3(s: u8) -> String { format!("{}, {}, {}", tf(s & 1 != 0), tf(s & 2 != 0), tf(s & 4 != 0)) }
+impl Env {
+    fn b_kind(&self, j: usize, k: K) -> String { match k { Belt(r) => format!("B.Belt{{{}}}", R4[r as usize]), Arm(r) => format!("B.Arm{{{}}}", R4[r as usize]), Sort(s) => format!("B.Sort{{{}}}", set3(s)), Unl(s) => format!("B.Unl{{{}}}", set3(s)),
+        Link(t) => format!("B.Link{{{}n, {}}}", t, R4[toward(&self.f, j, t as usize)]), k => format!("B.{k:?}{{}}") } }
+    fn b_mask(&self, s: &St) -> String { let v: Vec<String> = (0..6).map(|j| { let ks: Vec<String> = self.kinds(j, s.c[j]).into_iter().map(|k| self.b_kind(j, k)).collect();
+        let ps: Vec<String> = (0..4).map(|d| { let v: Vec<&str> = ["B.Shut{}", "B.In{B.Coal{}}", "B.In{B.Sand{}}", "B.Way{}"].into_iter().enumerate().filter(|(i, _)| s.p[j][d] >> i & 1 == 1).map(|x| x.1).collect(); format!("[{}]", v.join(", ")) }).collect();
+        format!("B.Mask{{[{}], {}}}", ks.join(", "), ps.join(", ")) }).collect(); format!("[{}]", v.join(",\n    ")) }
+    fn b_test(&self, t: Test) -> String { match t { Test::Is(Inert) => "B.Dead{}".into(), Test::Is(Hub) => "B.Hubs{}".into(), Test::Is(Cross) => "B.Crosses{}".into(), Test::Is(Gate) => "B.Overs{}".into(), Test::Is(End) => "B.Ends{}".into(), Test::Is(Tray) => "B.Trays{}".into(),
+        Test::Is(Arm(r)) => format!("B.Armed{{{}}}", R4[r as usize]), Test::Is(Link(k)) => format!("B.To{{{k}n}}"), Test::Is(_) => "B.Frees{}".into(), Test::Points(r) => format!("B.Points{{{}}}", R4[r as usize]), Test::Passes(i) => format!("B.Passes{{{}}}", IT[i as usize]), Test::Lets(i) => format!("B.Lets{{{}}}", IT[i as usize]), t => format!("B.{t:?}{{}}") } }
+    fn b_tree(&self, t: &Tree, rest: &mut dyn Iterator<Item = usize>, o: &mut String) { match t {
+        Tree::Leaf(Leaf::Out(i, w)) => { let v: Vec<String> = w.iter().map(|&(j, a)| format!("B.At{{{j}n, {}, {}n}}", R4[a % 4], a / 4)).collect(); o.push_str(&format!("B.Leak{{{}, [{}]}}", IT[*i], v.join(", "))) }
+        Tree::Leaf(Leaf::Unfed(i, q)) => o.push_str(&format!("B.Starve{{{}, {q}n}}", IT[*i])), Tree::Leaf(Leaf::Stuck(q)) => o.push_str(&format!("B.Starve{{B.Sil{{}}, {q}n}}")), Tree::Leaf(Leaf::Full) => o.push_str("B.Full{}"),
+        Tree::Left => o.push_str(&format!("B.Rest{{{}n}}", rest.next().unwrap())),
+        Tree::Cut(j, t, a, b) => { o.push_str(&format!("B.Cut{{{j}n, {}, ", self.b_test(self.tests[*t]))); self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') }
+        Tree::Port(j, d, m, a, b) => { let (q, sw) = match m { 1 => ("B.Shuts{}", false), 2 => ("B.Of{B.Coal{}}", false), 4 => ("B.Of{B.Sand{}}", false), 8 => ("B.Outs{}", false), _ => ("B.Ins{}", false) }; let _ = sw;
+            o.push_str(&format!("B.Gap{{{j}n, {}, {q}, ", R4[*d])); self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') } } }
+    fn b_foot(&self) -> String { let v: Vec<String> = self.f.side.iter().map(|s| format!("B.Sides{{{}}}", s.iter().map(|x| match x { S::Out => "B.Rim{}".to_string(), S::Oven(q) => format!("B.Fire{{{q}n}}"), S::Cell(a) => format!("B.By{{{a}n}}") }).collect::<Vec<_>>().join(", "))).collect(); format!("[{}]", v.join(",\n    ")) }
+}
 fn count(t: &Tree, n: &mut [u64; 6]) { match t { Tree::Leaf(l) => n[match l { Leaf::Out(..) => 0, Leaf::Unfed(..) => 1, Leaf::Stuck(_) => 2, Leaf::Full => 3 }] += 1, Tree::Left => n[4] += 1, Tree::Cut(_, _, a, b) | Tree::Port(_, _, _, a, b) => { n[5] += 1; count(a, n); count(b, n) } } }
 fn main() {
     let a: Vec<String> = std::env::args().collect(); let t0 = Instant::now();
@@ -178,16 +199,18 @@ fn main() {
     let mut st = St { c: [0; 6], p: [[15; 4]; 6] };
     for j in 0..6 { st.c[j] = ((1u64 << e.f.opt[j].len()) - 1) as u32; for d in 0..4 { if e.f.side[j][d] != S::Out { st.p[j][d] = 1 } } }
     let ons: Vec<u8> = match &a[1][..] { "A" => vec![3, 12], "B" => vec![3], _ => vec![3, 48] };
-    let mut total = [0u64; 6]; let mut sides = vec![]; let mut trees = vec![];
+    let mut total = [0u64; 6]; let mut sides = vec![]; let mut trees = vec![]; let mut boxes: Vec<Vec<usize>> = vec![];
     for &on in &ons {
         let mut l = vec![]; let t = e.solve(st, on, &mut l); let mut n = [0; 6]; count(&t, &mut n);
         let class = |c: u32, j: usize| e.kinds(j, c).iter().fold(0u8, |m, k| m | match k { Link(t) => if *t as usize / 2 == j / 2 { 16 } else { 1 }, End => 2, Unl(7) => 4, _ => 8 });
         let mut g: Vec<((u8, u8), St)> = vec![]; let js: Vec<usize> = (0..6).filter(|j| on >> j & 1 == 1).collect();
         println!("tiles {on}: {n:?}, {} left over; {:?}", l.len(), t0.elapsed());
+        let mut nums = vec![];
         for s in l { let c = (class(s.c[js[0]], js[0]), class(s.c[js[1]], js[1]));
+            nums.push(g.iter().position(|x| x.0 == c).unwrap_or(g.len()));
             if let Some(x) = g.iter_mut().find(|x| x.0 == c) { for j in 0..6 { x.1.c[j] |= s.c[j]; for d in 0..4 { x.1.p[j][d] |= s.p[j][d] } } } else { g.push((c, s)) } }
         for x in &g { println!("    {:?} {}", x.0, e.show(&x.1, on)) }
-        for i in 0..6 { total[i] += n[i] } sides.push((on, g)); trees.push((st, t));
+        for i in 0..6 { total[i] += n[i] } sides.push((on, g)); trees.push((st, t)); boxes.push(nums);
     }
     let mut starts: Vec<St> = sides[0].1.iter().map(|x| x.1).collect();
     if sides.len() == 2 { let on = sides[1].0; starts = starts.iter().flat_map(|x| sides[1].1.iter().map(move |y| { let mut s = *x; for j in 0..6 { if on >> j & 1 == 1 { s.c[j] = y.1.c[j]; s.p[j] = y.1.p[j] } } s })).collect() }
@@ -197,4 +220,11 @@ fn main() {
     for i in 0..6 { total[i] += n[i] }
     COUNT.store(true, Relaxed); let k: Vec<u64> = trees.iter().map(|(s, t)| e.work(t, s)).collect();
     println!("both: {n:?} of {} starts; in all {total:?} (out, unfed, stuck, full, left, cuts), {} tests {:?}; {:?}", starts.len(), k.iter().sum::<u64>(), &k[..ons.len()], t0.elapsed());
+    if let Some(dir) = a.get(2) {
+        // FOOT, FULL, one TREE a line with the number of its start; BOX: the boxes of each stage
+        let mut o = format!("FOOT\n{}\nFULL\n{}\n", e.b_foot(), e.b_mask(&st));
+        for (n, (on, g)) in sides.iter().enumerate() { let mut t = String::new(); e.b_tree(&trees[n].1, &mut boxes[n].iter().copied(), &mut t); o += &format!("STAGE {n} {on}\n{t}\n"); for x in g { o += &format!("BOX\n{}\n", e.b_mask(&x.1)) } }
+        for (s, t) in &trees[ons.len()..] { let mut x = String::new(); e.b_tree(t, &mut std::iter::empty(), &mut x); o += &format!("START\n{}\nTREE\n{x}\n", e.b_mask(s)) }
+        std::fs::write(dir, o).unwrap();
+    }
 }
