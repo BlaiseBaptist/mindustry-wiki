@@ -171,14 +171,16 @@ fn main() {
                     o.clock = [0, 1 << 24, 1 << 25, 1 << 26, 12_345_678][n as usize % 5] - if n % 3 == 0 { 700 } else { 0 };
                     o.clock = o.clock.max(0);
                 }
+                let mut good = ticks.unwrap_or(1500);
                 if stocked && World::new(&site, &o).is_ok() {
                     // How much of this is about work that gets done.
                     let mut w = cases::stocked(&site, World::new(&site, &o).unwrap(), n);
-                    (0..ticks.unwrap_or(1500)).for_each(|_| w.tick());
+                    // Up to where blocks burn, if they do.
+                    good = (0..ticks.unwrap_or(1500)).take_while(|_| { w.tick(); !w.burning() && w.spilled()[1] == 0.0 }).count() as u64;
                     crafts += w.crafts().iter().sum::<u64>();
                 }
                 let name = format!("fuzz-{n}{}", if wide { "-wide" } else { "" });
-                let ticks = ticks.unwrap_or(1500);
+                let ticks = good;
                 if stocked {
                     match World::new(&site, &o) {
                         Ok(w) => print!("{}", cases::write_world(&name, &site, cases::stocked(&site, w, n), &o, ticks)),

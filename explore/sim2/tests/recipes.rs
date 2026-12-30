@@ -43,16 +43,23 @@ fn star(block: Block) -> Print {
         tiles.push(text(x, y, rot, "titanium-conveyor"));
         inlets.push(format!(r#"{{"item":"{}","x":{x},"y":{y},"from":"{}","rate":{}}}"#, NAMES[item as usize], sides[[0, 1, 2, 3][rot]], count as f64 * r.speed()));
     }
+    if let Some((liquid, _)) = r.drinks {
+        // A fifth more than it uses: its tank never runs low then.
+        let (x, y, rot) = rest.remove(0);
+        tiles.push(text(x, y, rot, "conduit"));
+        inlets.push(format!(r#"{{"item":"{}","x":{x},"y":{y},"from":"{}","rate":{}}}"#, NAMES[liquid as usize], sides[rot], 1.2 * r.takes_in(liquid)));
+    }
     let (x, y, rot) = rest.pop().unwrap();
-    tiles.push(text(x, y, (rot + 2) % 4, "titanium-conveyor"));
+    tiles.push(text(x, y, (rot + 2) % 4, if r.pours.is_some() { "conduit" } else { "titanium-conveyor" }));
     if r.power > 0.0 {
         let (x, y, _) = rest.remove(0);
         tiles.push(format!(r#"{{"block":"power-node","x":{x},"y":{y},"rot":0,"links":[[0,0]]}}"#));
     }
-    let want = r.gives(r.makes[0].0) as f64 * r.speed();
+    let want = r.gives_out(r.makes.first().map_or_else(|| r.pours.unwrap().0, |m| m.0));
     Print::parse(&format!(r#"{{"name":"star","tiles":[{}],"inlets":[{}],"outlets":[{{"x":{x},"y":{y},"side":"south"}}],"want":{want}}}"#, tiles.join(","), inlets.join(","))).unwrap()
 }
-const ALL: [Block; 8] = [Block::Press, Block::Kiln, Block::PyratiteMixer, Block::BlastMixer, Block::Pulverizer, Block::Weaver, Block::SurgeSmelter, Block::Crucible];
+const ALL: [Block; 15] = [Block::MultiPress, Block::Compressor, Block::CryofluidMixer, Block::Melter, Block::SporePress, Block::Centrifuge, Block::Cultivator,
+    Block::Press, Block::Kiln, Block::PyratiteMixer, Block::BlastMixer, Block::Pulverizer, Block::Weaver, Block::SurgeSmelter, Block::Crucible];
 
 fn options(timing: Timing, supply: f64) -> Options {
     Options { timing, feed: FeedCount::Pattern, exact_clock: true, supply, ..Options::default() }
@@ -97,12 +104,13 @@ fn exact_check_tells_good_from_bad() {
             let (mut site, _) = p.site(&o).unwrap();
             let w = World::new(&site, &o).unwrap();
             let flows = w.apart().unwrap();
-            let item = block.recipe().unwrap().takes.last().unwrap().0;
+            let v = split::vent(&w, &flows, None, 1_000_000).unwrap();
+            assert!(v.iter().all(|v| v.most < v.full), "{} {v:?}", block.name());
+            // Of the liquids nothing is asked here: they are there.
+            let Some(&(item, _)) = block.recipe().unwrap().takes.last() else { continue };
             site.feeds.retain(|x| x.item == item);
             let line = split::Line::new(&World::new(&site, &o).unwrap(), item, 200_000).unwrap();
             assert_eq!(split::decide(&line, None).unwrap().rounds.is_some(), good, "{} {supply}", block.name());
-            let v = split::vent(&w, &flows, None, 1_000_000).unwrap();
-            assert!(v[0].most < v[0].full, "{} {v:?}", block.name());
         }
     }
 }
@@ -113,9 +121,14 @@ fn searches_know_every_recipe() {
     std::thread::scope(|s| for block in ALL {
         s.spawn(move || {
             let p = star(block);
-            assert!(p.forever(&Options::default(), 1_000_000).unwrap().full(), "{}", block.name());
+            let f = p.forever(&Options::default(), 1_000_000).unwrap();
+            assert!(f.full(), "{} {f:?}", block.name());
+            assert_eq!(p.measure(&Options::default(), 600).unwrap().status, "ok", "{}", block.name());
             let few = adversary::Effort { beams: 20, ..adversary::Effort::default() };
             for (supply, good) in [(1.0, true), (0.9, false)] {
+                if !good && block.recipe().unwrap().takes.is_empty() {
+                    continue;
+                }
                 let w = p.world(&options(Timing::Nominal, supply)).unwrap();
                 assert_eq!(adversary::search(|_| w.clone(), few, 1).failure.is_none(), good, "{} {supply}", block.name());
             }

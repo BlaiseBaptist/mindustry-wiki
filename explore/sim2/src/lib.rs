@@ -17,6 +17,7 @@ pub mod print;
 pub mod recipes;
 pub mod split;
 mod stack;
+mod fluid;
 mod world;
 
 pub use world::*;
@@ -40,13 +41,20 @@ pub const BLAST: u8 = 14;
 pub const PYRATITE: u8 = 15;
 /// How many items there are.
 pub const ITEMS: usize = 16;
+/// Liquids have the numbers after the items, in the game's order.
+pub const LIQUIDS: usize = 4;
+pub const STUFF: usize = ITEMS + LIQUIDS;
+pub const WATER: u8 = 16;
+pub const SLAG: u8 = 17;
+pub const OIL: u8 = 18;
+pub const CRYOFLUID: u8 = 19;
 /// An item that never occurs in a print of smelters alone.
 pub const OTHER: u8 = COPPER;
 pub const NO_ITEM: u8 = 255;
 /// Items by the game's id (content/Items.java, 16 to 100).
 pub const ORDER: [u8; ITEMS] = [COPPER, LEAD, METAGLASS, GRAPHITE, SAND, COAL, TITANIUM, THORIUM, SCRAP, SILICON, PLASTANIUM, PHASE, SURGE, SPORE, BLAST, PYRATITE];
 /// Their names in the game, by our number.
-pub const NAMES: [&str; ITEMS] = ["sand", "coal", "silicon", "copper", "lead", "metaglass", "graphite", "titanium", "thorium", "scrap", "plastanium", "phase-fabric", "surge-alloy", "spore-pod", "blast-compound", "pyratite"];
+pub const NAMES: [&str; STUFF] = ["sand", "coal", "silicon", "copper", "lead", "metaglass", "graphite", "titanium", "thorium", "scrap", "plastanium", "phase-fabric", "surge-alloy", "spore-pod", "blast-compound", "pyratite", "water", "slag", "oil", "cryofluid"];
 
 /// East, north, west, south.
 pub const D4: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
@@ -62,6 +70,15 @@ pub enum Block {
     Weaver,
     SurgeSmelter,
     Crucible,
+    MultiPress,
+    /// Plastanium compressor.
+    Compressor,
+    CryofluidMixer,
+    Melter,
+    SporePress,
+    /// Coal centrifuge.
+    Centrifuge,
+    Cultivator,
     Conveyor,
     Titanium,
     Armored,
@@ -82,8 +99,19 @@ pub enum Block {
     Vault,
     Node,
     LargeNode,
-    /// The test's own item sink. Not part of a print.
+    Conduit,
+    PulseConduit,
+    PlatedConduit,
+    LiquidRouter,
+    LiquidContainer,
+    LiquidTank,
+    LiquidJunction,
+    BridgeConduit,
+    PhaseConduit,
+    WaterExtractor,
+    /// The test's own item sink, and the one for liquids. Not part of a print.
     Void,
+    Drain,
 }
 use Block::*;
 
@@ -92,14 +120,18 @@ use Block::*;
 macro_rules! crafter {
     () => {
         Block::Smelter | Block::Press | Block::Kiln | Block::PyratiteMixer | Block::BlastMixer | Block::Pulverizer | Block::Weaver | Block::SurgeSmelter | Block::Crucible
+        | Block::MultiPress | Block::Compressor | Block::CryofluidMixer | Block::Melter | Block::SporePress | Block::Centrifuge | Block::Cultivator
     };
 }
 
 impl Block {
-    pub const ALL: [Block; 29] = [
+    pub const ALL: [Block; 47] = [
         Smelter, Press, Kiln, PyratiteMixer, BlastMixer, Pulverizer, Weaver, SurgeSmelter, Crucible,
+        MultiPress, Compressor, CryofluidMixer, Melter, SporePress, Centrifuge, Cultivator,
         Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
-        Distributor, Overflow, Underflow, Unloader, MassDriver, Container, Vault, Node, LargeNode, Void,
+        Distributor, Overflow, Underflow, Unloader, MassDriver, Container, Vault, Node, LargeNode,
+        Conduit, PulseConduit, PlatedConduit, LiquidRouter, LiquidContainer, LiquidTank, LiquidJunction, BridgeConduit, PhaseConduit, WaterExtractor,
+        Void, Drain,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -112,6 +144,13 @@ impl Block {
             Weaver => "phase-weaver",
             SurgeSmelter => "surge-smelter",
             Crucible => "silicon-crucible",
+            MultiPress => "multi-press",
+            Compressor => "plastanium-compressor",
+            CryofluidMixer => "cryofluid-mixer",
+            Melter => "melter",
+            SporePress => "spore-press",
+            Centrifuge => "coal-centrifuge",
+            Cultivator => "cultivator",
             Conveyor => "conveyor",
             Titanium => "titanium-conveyor",
             Armored => "armored-conveyor",
@@ -131,7 +170,18 @@ impl Block {
             Vault => "vault",
             Node => "power-node",
             LargeNode => "power-node-large",
+            Conduit => "conduit",
+            PulseConduit => "pulse-conduit",
+            PlatedConduit => "plated-conduit",
+            LiquidRouter => "liquid-router",
+            LiquidContainer => "liquid-container",
+            LiquidTank => "liquid-tank",
+            LiquidJunction => "liquid-junction",
+            BridgeConduit => "bridge-conduit",
+            PhaseConduit => "phase-conduit",
+            WaterExtractor => "water-extractor",
             Void => "item-void",
+            Drain => "liquid-void",
         }
     }
     pub fn parse(name: &str) -> Option<Block> {
@@ -140,7 +190,8 @@ impl Block {
     pub fn size(self) -> i32 {
         match self {
             Smelter | Press | Kiln | PyratiteMixer | BlastMixer | Weaver | Distributor | Container | LargeNode => 2,
-            SurgeSmelter | Crucible | MassDriver | Vault => 3,
+            Compressor | CryofluidMixer | SporePress | Centrifuge | Cultivator | LiquidContainer | WaterExtractor => 2,
+            MultiPress | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
             _ => 1,
         }
     }
@@ -156,6 +207,13 @@ impl Block {
             Weaver => 325,
             SurgeSmelter => 230,
             Crucible => 295,
+            MultiPress => 275,
+            Compressor => 335,
+            CryofluidMixer => 165,
+            Melter => 110,
+            SporePress => 65,
+            Centrifuge => 90,
+            Cultivator => 60,
             Conveyor => 1,
             Titanium | Armored | Plastanium | Junction | Router => 3,
             Bridge => 12,
@@ -169,7 +227,16 @@ impl Block {
             Vault => 375, // 250 titanium, 125 thorium
             Node => 8,
             LargeNode => 18,
-            Void => 0,
+            Conduit => 1,
+            PulseConduit => 3,
+            PlatedConduit => 4,
+            LiquidRouter => 6,
+            LiquidContainer => 25,
+            LiquidTank => 70,
+            LiquidJunction | BridgeConduit => 12,
+            PhaseConduit => 42,
+            WaterExtractor => 120,
+            Void | Drain => 0,
         }
     }
     /// `instanceof Conveyor`: plastanium is not one.
@@ -178,14 +245,14 @@ impl Block {
     }
     /// `block.rotate`
     pub fn rotates(self) -> bool {
-        self.is_belt() || self == Plastanium
+        self.is_belt() || self == Plastanium || self.is_conduit()
     }
     /// `block.instantTransfer`: passes items on within the call, holds none.
     pub fn instant(self) -> bool {
         matches!(self, Sorter | InvertedSorter | Overflow | Underflow)
     }
     pub fn uses_power(self) -> bool {
-        matches!(self, Phase | MassDriver) || self.recipe().is_some_and(|r| r.power > 0.0)
+        matches!(self, Phase | MassDriver | PhaseConduit | WaterExtractor) || self.recipe().is_some_and(|r| r.power > 0.0)
     }
     pub fn recipe(self) -> Option<&'static recipes::Recipe> {
         Some(match self {
@@ -198,6 +265,13 @@ impl Block {
             Weaver => &recipes::WEAVER,
             SurgeSmelter => &recipes::SURGE_SMELTER,
             Crucible => &recipes::CRUCIBLE,
+            MultiPress => &recipes::MULTI_PRESS,
+            Compressor => &recipes::COMPRESSOR,
+            CryofluidMixer => &recipes::CRYOFLUID_MIXER,
+            Melter => &recipes::MELTER,
+            SporePress => &recipes::SPORE_PRESS,
+            Centrifuge => &recipes::CENTRIFUGE,
+            Cultivator => &recipes::CULTIVATOR,
             _ => return None,
         })
     }
@@ -217,11 +291,34 @@ impl Block {
     }
     /// Whether the block has a place in the game's update list. The others only react.
     pub fn updates(self) -> bool {
-        !self.instant() && !self.is_node() && !self.stores()
+        !self.instant() && !self.is_node() && !self.stores() && self != LiquidJunction
+    }
+    /// `instanceof Conduit`
+    pub fn is_conduit(self) -> bool {
+        matches!(self, Conduit | PulseConduit | PlatedConduit)
+    }
+    /// Blocks that carry liquids and no items.
+    pub fn is_pipe(self) -> bool {
+        self.is_conduit() || matches!(self, LiquidRouter | LiquidContainer | LiquidTank | LiquidJunction | BridgeConduit | PhaseConduit)
+    }
+    /// `liquidCapacity` and `liquidPressure`, if it holds any.
+    pub fn tank(self) -> Option<(f32, f32)> {
+        Some(match self {
+            Conduit => (20.0, 1.0),
+            PulseConduit => (40.0, 1.025),
+            PlatedConduit => (50.0, 1.025),
+            LiquidRouter => (120.0, 1.0),
+            LiquidContainer => (700.0, 1.0),
+            LiquidTank => (1800.0, 1.0),
+            BridgeConduit | PhaseConduit => (100.0, 1.0),
+            WaterExtractor => (40.0, 1.0),
+            Drain => (10000.0, 1.0),
+            _ => return self.recipe().filter(|r| r.tank > 0.0).map(|r| (r.tank, 1.0)),
+        })
     }
     /// `block.outputsItems()`, which only decides how plastanium conveyors connect.
     pub fn outputs_items(self) -> bool {
-        !matches!(self, Node | LargeNode | Container | Vault | Void)
+        !matches!(self, Node | LargeNode | Container | Vault | Void | WaterExtractor | Drain) && !self.is_pipe() && self.recipe().is_none_or(|r| r.outputs_items())
     }
     /// `block.itemCapacity`
     pub fn capacity(self) -> u32 {
@@ -292,7 +389,7 @@ pub struct Options {
     /// Multiplies every inlet rate.
     pub supply: f64,
     /// The same for single items.
-    pub extra: [f64; ITEMS],
+    pub extra: [f64; STUFF],
     pub counters: Counters,
     /// `Time.time` before the first tick. It is a 32-bit float: from 2^24 ticks (78 hours) on it only
     /// counts in twos, from 2^25 in fours, and timers get coarser. `Nominal` has an exact clock.
@@ -316,7 +413,7 @@ impl Default for Options {
             neighbors: Neighbors::Placed,
             via: Via::Direct,
             supply: 1.0,
-            extra: [1.0; ITEMS],
+            extra: [1.0; STUFF],
             counters: Counters::Zero,
             clock: 0,
             power_first: false,

@@ -206,7 +206,12 @@ pub fn drift(w: World, limit: u64, budget: u64, past_leaks: bool) -> Drift {
         }
         // How many more rounds go the same way.
         let mut rounds = (limit.saturating_sub(r.time())) / round;
-        let roots: Vec<usize> = r.w.roots().iter().zip(&o).map(|(x, o)| o.number[&x.to_bits()]).collect();
+        // With too little of a liquid a craft goes by other steps: nothing is skipped then.
+        let roots: Option<Vec<usize>> = r.w.roots().iter().zip(&o).map(|(x, o)| o.number.get(&x.to_bits()).copied()).collect();
+        let Some(roots) = roots else {
+            seen.clear();
+            continue;
+        };
         let crafts: Vec<u64> = r.w.crafts().iter().zip(&crafts).map(|(a, b)| a - b).collect();
         for ((&i, &c), o) in roots.iter().zip(&crafts).zip(&o) {
             if c > 0 {

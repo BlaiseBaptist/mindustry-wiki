@@ -162,7 +162,7 @@ fn block_traces() {
         for (i, f) in obj(start.get("state").unwrap()) {
             fields[i.parse::<usize>().unwrap()].extend(obj(f).iter().map(|(k, v)| (k.as_str(), v)));
         }
-        let (mut fed, mut out) = (vec![0u64; inlets.len()], vec![[0u64; ITEMS]; voids.len()]);
+        let (mut fed, mut out) = (vec![0u64; inlets.len()], vec![[0u64; STUFF]; voids.len()]);
         for (tick, k) in t.get("ticks").unwrap().arr().unwrap().iter().enumerate() {
             let now = tick + 1;
             w.tick();

@@ -54,7 +54,7 @@ impl Print {
         let mut p = Print { name: json.get("name").and_then(Json::str).unwrap_or("").into(), ..Print::default() };
         for t in list("tiles") {
             let name = t.get("block").and_then(Json::str).ok_or("a tile without a block")?;
-            let block = Block::parse(name).filter(|b| *b != Block::Void).ok_or(format!("unsupported block {name}"))?;
+            let block = Block::parse(name).filter(|b| !matches!(b, Block::Void | Block::Drain)).ok_or(format!("unsupported block {name}"))?;
             let points = |k: &str| t.get(k).and_then(Json::arr).map(|a| a.iter().filter_map(Json::point).collect());
             let outside = matches!(t.get("outside"), Some(Json::Bool(true)));
             (if outside { &mut p.outside } else { &mut p.tiles }).push(Place {
@@ -70,7 +70,7 @@ impl Print {
         for i in list("inlets") {
             let item = item_id(i.get("item").and_then(Json::str).ok_or("an inlet without an item")?);
             let rate = i.get("rate").and_then(Json::num).ok_or("an inlet without a rate")?;
-            if !p.tiles.iter().any(|t| t.block.recipe().is_some_and(|r| r.needs(item) > 0)) {
+            if !p.tiles.iter().any(|t| t.block.recipe().is_some_and(|r| r.takes_in(item) > 0.0)) {
                 return Err(format!("nothing in the print uses the {} of an inlet", item_name(item)));
             }
             p.inlets.push(Inlet { item, x: int(i, "x")?, y: int(i, "y")?, from: side(i, "from")?, rate });
@@ -111,7 +111,7 @@ impl Print {
     /// How much of that a second all its crafters can make.
     pub fn most(&self) -> f64 {
         let items = self.products();
-        let rate = |b: Block| b.recipe().map_or(0.0, |r| items.iter().map(|&i| r.gives(i) as f64 * 60.0 / r.time as f64).sum());
+        let rate = |b: Block| b.recipe().map_or(0.0, |r| items.iter().map(|&i| r.gives_out(i)).sum());
         self.tiles.iter().map(|t| rate(t.block)).sum()
     }
     pub fn crafters(&self) -> usize {
@@ -175,7 +175,11 @@ impl Print {
         for i in &self.inlets {
             let t = self.port("inlet", i.x, i.y, i.from)?;
             let (tile, back) = (&site.places[t].clone(), (i.from + 2) % 4);
-            let belt = tile.block.is_belt();
+            let liquid = i.item >= ITEMS as u8;
+            if liquid != tile.block.is_pipe() {
+                return Err(format!("inlet {},{} brings {} to a {}", i.x, i.y, item_name(i.item), tile.block.name()));
+            }
+            let belt = tile.block.is_belt() || tile.block.is_conduit();
             if belt && tile.rot == i.from {
                 return Err(format!("inlet {},{} is fed head-on", i.x, i.y));
             }
@@ -186,7 +190,7 @@ impl Print {
                 site.places.len() - 1
             };
             let bare = tile.to.is_none();
-            if tile.block == Block::Bridge && bare || tile.block == Block::Phase && (bare || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
+            if matches!(tile.block, Block::Bridge | Block::BridgeConduit | Block::PhaseConduit) && bare || tile.block == Block::Phase && (bare || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
                 // An outside end two tiles away, with power of its own, as in Blocks.entry_of: an end without a link takes
                 // items from a linked end only, at any rate.
                 end = step(end, i.from, 2);
@@ -197,7 +201,7 @@ impl Print {
             } else {
                 if !belt || tile.rot != back {
                     end = step(end, i.from, 1);
-                    let block = if belt && options.via == Via::Direct { tile.block } else { Block::Titanium };
+                    let block = if liquid { Block::PulseConduit } else if belt && options.via == Via::Direct { tile.block } else { Block::Titanium };
                     entry = push(&mut site, Place::new(block, end.0, end.1, back));
                 }
                 if options.via == Via::Belt {
@@ -211,7 +215,7 @@ impl Print {
                             break;
                         }
                         end = step(end, i.from, 1);
-                        entry = push(&mut site, Place::new(Block::Titanium, end.0, end.1, back));
+                        entry = push(&mut site, Place::new(if liquid { Block::PulseConduit } else { Block::Titanium }, end.0, end.1, back));
                     }
                 }
             }
@@ -222,15 +226,17 @@ impl Print {
             let t = self.port("outlet", o.x, o.y, o.side)?;
             let (mut from, mut p) = (t, step((o.x, o.y), o.side, 1));
             let block = site.places[t].block;
-            if !(block.is_belt() && site.places[t].rot == o.side) {
-                if block.is_belt() {
+            let liquid = block.is_pipe();
+            let belt = block.is_belt() || block.is_conduit();
+            if !(belt && site.places[t].rot == o.side) {
+                if belt {
                     return Err(format!("outlet {},{} does not face {}", o.x, o.y, SIDES[o.side]));
                 }
-                site.places.push(Place::new(Block::Conveyor, p.0, p.1, o.side));
+                site.places.push(Place::new(if liquid { Block::PulseConduit } else { Block::Conveyor }, p.0, p.1, o.side));
                 from = site.places.len() - 1;
                 p = step(p, o.side, 1);
             }
-            voids.push((from, p, o.side));
+            voids.push((from, p, o.side, liquid));
         }
         let mut items: Vec<u8> = vec![];
         for f in &feeds {
@@ -240,11 +246,11 @@ impl Print {
         }
         for &item in &items {
             for &(_, entry, (x, y), rot, rate) in feeds.iter().filter(|f| f.0 == item) {
-                site.places.push(Place::new(Block::Conveyor, x, y, rot));
+                site.places.push(Place::new(if item >= ITEMS as u8 { Block::Conduit } else { Block::Conveyor }, x, y, rot));
                 site.feeds.push(Feed { entry, back: site.places.len() - 1, item, rate });
             }
         }
-        for &(from, (x, y), rot) in &voids {
+        for &(from, (x, y), rot, liquid) in &voids {
             for (i, q) in site.places.iter().enumerate() {
                 let near = (0..4).any(|d| {
                     let (u, v) = step((x, y), d, 1);
@@ -252,11 +258,12 @@ impl Print {
                     (q.x..q.x + s).contains(&u) && (q.y..q.y + s).contains(&v)
                 });
                 let faces = step((q.x, q.y), q.rot, 1) == (x, y);
-                if near && i != from && !q.block.is_node() && q.block != Block::Void && (faces || !q.block.is_belt()) {
+                let gives = if liquid { q.block.is_pipe() || q.block == Block::WaterExtractor || q.block.recipe().is_some_and(|r| r.pours.is_some()) } else { !q.block.is_node() && !q.block.is_pipe() && q.block != Block::WaterExtractor };
+                if near && i != from && gives && !matches!(q.block, Block::Void | Block::Drain) && (faces || !q.block.rotates()) {
                     notes.push(format!("{} at {},{} also delivers into the outlet sink at {x},{y}", q.block.name(), q.x, q.y));
                 }
             }
-            site.places.push(Place::new(Block::Void, x, y, rot));
+            site.places.push(Place::new(if liquid { Block::Drain } else { Block::Void }, x, y, rot));
         }
         // A node outside doesn't count.
         if self.tiles.iter().any(|t| t.block.uses_power()) && !self.tiles.iter().any(|t| t.block.is_node()) {
@@ -315,11 +322,11 @@ impl Print {
         let (mut at, mut wrong) = (None, false);
         for t in 0..ticks {
             if t == half {
-                at = Some((w.voids().to_vec(), w.fed(), w.crafts(), w.idle()));
+                at = Some((w.voids(), w.fed(), w.crafts(), w.idle()));
             }
             w.tick();
             if !wrong {
-                for (f, feed) in site.feeds.iter().enumerate() {
+                for (f, feed) in site.feeds.iter().enumerate().filter(|f| f.1.item < ITEMS as u8) {
                     let held = w.holds(feed.entry);
                     if (0..ITEMS).any(|i| i != feed.item as usize && held[i] > 0) {
                         problems.push(format!("another item on the belt of feed {f} at tick {}", w.now));
@@ -327,7 +334,15 @@ impl Print {
                     }
                 }
                 if w.leaked() > 0 {
-                    problems.push(format!("an outlet carried {} at tick {}", (0..ITEMS as u8).find(|i| !w.products().contains(i) && w.delivered(*i) > 0).map_or("nothing", item_name), w.now));
+                    problems.push(format!("an outlet carried {} at tick {}", (0..STUFF as u8).find(|i| !w.products().contains(i) && w.delivered(*i) > 0).map_or("nothing", item_name), w.now));
+                    wrong = true;
+                }
+                if w.spilled() != [0.0; LIQUIDS] {
+                    problems.push(format!("liquid runs out of an open conduit at tick {}", w.now));
+                    wrong = true;
+                }
+                if w.burning() {
+                    problems.push(format!("slag meets oil at tick {}: the blocks burn", w.now));
                     wrong = true;
                 }
             }
@@ -342,7 +357,7 @@ impl Print {
         let smelters = w.crafts().iter().zip(&crafts).map(|(a, b)| (a - b) as f64 / window).collect();
         for (i, on) in w.powered().iter().enumerate() {
             if !on {
-                problems.push(format!("smelter {i} has no power"));
+                problems.push(format!("{} {i} has no power", if self.tiles.iter().all(|t| !t.block.crafts() || t.block == Block::Smelter) { "smelter" } else { "crafter" }));
             }
         }
         let jam = outlets.iter().any(|&o| o == 0.0) || inlets.iter().any(|i| i.2 == 0.0);
@@ -406,7 +421,7 @@ pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
                 full: w.crafts().iter().zip(&totals.1).zip(&times).all(|((a, b), t)| (a - b) * *t as u64 == ticks),
                 crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
                 fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
-                made: w.crafts().iter().zip(&totals.1).zip(&gives).map(|((a, b), g)| (a - b) * g).sum(),
+                made: if w.products().iter().all(|&i| i >= ITEMS as u8) { w.made() - totals.3 } else { w.crafts().iter().zip(&totals.1).zip(&gives).map(|((a, b), g)| (a - b) * g).sum() },
                 silicon: w.made() - totals.3,
                 foreign: w.leaked() > 0,
             });

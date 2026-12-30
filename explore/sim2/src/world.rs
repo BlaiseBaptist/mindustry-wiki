@@ -79,14 +79,16 @@ pub struct Site {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Info {
-    block: Block,
-    rot: usize,
+pub(crate) struct Info {
+    pub block: Block,
+    pub rot: usize,
     /// Index into the state list of the block's kind.
-    slot: usize,
+    pub slot: usize,
+    /// Its liquids, or `NO`.
+    pub tank: usize,
     /// `nearby(dir)`, for 1x1 blocks.
-    near: [usize; 4],
-    powered: bool,
+    pub near: [usize; 4],
+    pub powered: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -287,6 +289,8 @@ struct Source {
     bring: bool,
     /// Items brought so far, those a full backlog turned away included.
     brought: u64,
+    /// Of a liquid: how much went in.
+    poured: f64,
 }
 /// Exact feeds count in units of 1/60,000,000 item, but for rates such as 4/3.
 const WHOLE: u64 = 60_000_000;
@@ -300,6 +304,13 @@ fn a_tick(rate: f64) -> (u64, u64) {
     (num / part, den / part)
 }
 
+/// What an exact feed counts up a tick, and what it counts as an item.
+pub fn exact_feed(rate: f64) -> (u64, u64) {
+    let (num, den) = a_tick(rate);
+    let whole = if WHOLE % den == 0 { WHOLE } else { den };
+    (num * (whole / den), whole)
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     /// Ticks so far.
@@ -307,15 +318,22 @@ pub struct World {
     /// The first 20 pauses after tick `SETTLED`: the tick and which smelter stood still.
     pub pauses: Vec<(i64, usize)>,
     /// `Time.time`, always whole.
-    clock: i64,
+    pub(crate) clock: i64,
     base: i64,
     timing: Timing,
     feed: FeedCount,
-    info: Arc<Vec<Info>>,
+    pub(crate) info: Arc<Vec<Info>>,
+    /// Lower left tile and size of each.
+    pub(crate) rects: Arc<Vec<(i32, i32, i32)>>,
+    pub(crate) tanks: Vec<fluid::Tank>,
+    /// What each sink for liquids took.
+    pub(crate) drained: Vec<[f64; LIQUIDS]>,
+    pub(crate) spilled: [f64; LIQUIDS],
+    pub(crate) burning: bool,
     kinds: Kinds,
     /// What the print is there to make.
     product: Kinds,
-    near: Arc<Vec<Vec<usize>>>,
+    pub(crate) near: Arc<Vec<Vec<usize>>>,
     belts: Vec<Belt>,
     ovens: Vec<Oven>,
     hubs: Vec<Hub>,
@@ -337,9 +355,9 @@ pub struct World {
     exact_clock: bool,
     /// By building; empty if none are followed.
     shadows: Vec<Option<Box<Shadow>>>,
-    order: Vec<usize>,
-    cursor: isize,
-    power_on: bool,
+    pub(crate) order: Vec<usize>,
+    pub(crate) cursor: isize,
+    pub(crate) power_on: bool,
     unit: u32,
     unload: u32,
     /// Only for `split::vent`: the smelters that finish a craft now, whatever they hold, and with which neighbor each
@@ -512,6 +530,11 @@ impl World {
             timing: options.timing,
             feed: options.feed,
             info: Arc::new(vec![]),
+            rects: Arc::new(places.iter().map(|p| (p.x, p.y, p.block.size())).collect()),
+            tanks: vec![],
+            drained: vec![],
+            spilled: [0.0; LIQUIDS],
+            burning: false,
             kinds: Kinds { ids: ORDER, len: 0 },
             product: Kinds { ids: ORDER, len: 0 },
             near: Arc::new(near),
@@ -547,7 +570,7 @@ impl World {
         w.product = World::product(site);
         let mut info = vec![];
         for (i, p) in places.iter().enumerate() {
-            let mut sides = [NO; 4];
+            let (mut sides, mut links) = ([NO; 4], None);
             if p.block.size() == 1 {
                 for &j in &w.near[i] {
                     sides[touching(p, &places[j]).unwrap()] = j;
@@ -573,7 +596,7 @@ impl World {
                 }
                 crafter!() => {
                     let recipe = p.block.recipe().unwrap();
-                    let last = recipe.makes.iter().any(|m| w.product.all().contains(&m.0));
+                    let last = w.product.all().iter().any(|&i| recipe.gives_out(i) > 0.0);
                     w.ovens.push(Oven { recipe, last, items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
                     w.ovens.len() - 1
                 }
@@ -585,11 +608,11 @@ impl World {
                     w.crosses.push(Cross::default());
                     w.crosses.len() - 1
                 }
-                Block::Bridge | Block::Phase => {
+                Block::Bridge | Block::Phase | Block::BridgeConduit | Block::PhaseConduit => {
                     let link = |i: usize| -> Option<(usize, usize)> {
                         let a = &places[i];
                         let (x, y) = a.to?;
-                        let range = if a.block == Block::Bridge { 4 } else { 12 };
+                        let range = if matches!(a.block, Block::Bridge | Block::BridgeConduit) { 4 } else { 12 };
                         let (dx, dy) = (x - a.x, y - a.y);
                         if (dx != 0 && dy != 0) || dx.abs() > range || dy.abs() > range {
                             return None;
@@ -611,6 +634,9 @@ impl World {
                         }
                     }
                     let (to, to_side) = link(i).unwrap_or((NO, 4));
+                    if p.block.is_pipe() {
+                        links = Some((to, to_side));
+                    } else {
                     w.spans.push(Span {
                         phase: p.block == Block::Phase,
                         items: [0; ITEMS],
@@ -624,7 +650,8 @@ impl World {
                         had_link: false,
                         cdump: 0,
                     });
-                    w.spans.len() - 1
+                    }
+                    w.spans.len().wrapping_sub(1)
                 }
                 Block::Sorter | Block::InvertedSorter | Block::Overflow | Block::Underflow => {
                     w.gates.push(Gate { item: p.item.unwrap_or(NO_ITEM), flips: p.rot });
@@ -691,31 +718,42 @@ impl World {
                     w.stores.push([0; ITEMS]);
                     w.stores.len() - 1
                 }
-                Block::Node | Block::LargeNode => 0,
-                Block::Void => {
+                Block::Void | Block::Drain => {
                     w.voids.push([0; ITEMS]);
+                    w.drained.push([0.0; LIQUIDS]);
                     w.voids.len() - 1
                 }
+                _ => 0,
             };
-            info.push(Info { block: p.block, rot: p.rot, slot, near: sides, powered: on[i] });
+            let mut tank = NO;
+            if let Some((cap, pressure)) = p.block.tank() {
+                let mut t = fluid::Tank::new(cap, pressure);
+                if let Some(l) = links {
+                    (t.to, t.to_side) = l;
+                }
+                tank = w.tanks.len();
+                w.tanks.push(t);
+            }
+            info.push(Info { block: p.block, rot: p.rot, slot, tank, near: sides, powered: on[i] });
         }
         w.info = Arc::new(info);
         for f in &site.feeds {
             let rate = options.rate(f.item, f.rate);
             let (num, den) = a_tick(rate);
-            let whole = if WHOLE % den == 0 { WHOLE } else { den };
+            let (micro, whole) = exact_feed(rate);
             w.sources.push(Source {
                 entry: f.entry,
                 back: f.back,
                 item: f.item,
                 want: rate as f32 * 1.0 / 60.0,
                 acc: 0.0,
-                micro: num * (whole / den),
+                micro,
                 whole,
                 exact: 0,
                 fed: 0,
-                num: num as u32,
+                num: if f.item < ITEMS as u8 { num as u32 } else { 0 },
                 den: den as u32,
+                poured: 0.0,
                 stock: 0,
                 debt: 0,
                 bring: false,
@@ -759,7 +797,12 @@ impl World {
         if all.is_empty() {
             all.push(SILICON);
         }
-        World::list(|i| all.contains(&i))
+        let mut k = World::list(|i| all.contains(&i));
+        for i in all.into_iter().filter(|&i| i >= ITEMS as u8) {
+            k.ids[k.len] = i;
+            k.len += 1;
+        }
+        k
     }
     /// The items that can occur, in the game's order: `state` and `key` list these.
     pub fn items(&self) -> &[u8] {
@@ -802,7 +845,8 @@ impl World {
         let info = &self.info[me];
         let from = self.info[src].block;
         match info.block {
-            Block::Node | Block::LargeNode | Block::Unloader => false,
+            Block::Node | Block::LargeNode | Block::Unloader | Block::WaterExtractor | Block::Drain => false,
+            block if block.is_pipe() => false,
             // Another crafter only gives what it makes; everything else may bring anything.
             crafter!() => from.recipe().is_none_or(|r| r.makes.iter().any(|m| info.block.recipe().unwrap().needs(m.0) > 0)),
             Block::Conveyor | Block::Titanium | Block::Armored => {
@@ -886,7 +930,7 @@ impl World {
                 total(&d.items) < 120 && d.range
             }
             Block::Void => true,
-            Block::Unloader | Block::Node | Block::LargeNode => false,
+            _ => false,
         }
     }
 
@@ -975,7 +1019,7 @@ impl World {
             }
             Block::MassDriver => self.drivers[info.slot].items[item as usize] += 1,
             Block::Void => self.voids[info.slot][item as usize] += 1,
-            Block::Unloader | Block::Node | Block::LargeNode => unreachable!(),
+            _ => unreachable!(),
         }
     }
 
@@ -1071,6 +1115,17 @@ impl World {
         }
         for k in 0..self.sources.len() {
             let (entry, back, item) = (self.sources[k].entry, self.sources[k].back, self.sources[k].item);
+            if item >= ITEMS as u8 {
+                // As if a conduit behind it were always full, but for the rate.
+                let l = item as usize - ITEMS;
+                let t = &self.tanks[self.info[entry].tank];
+                let flow = self.sources[k].want.min(t.cap - t.amount[l]);
+                if flow > 0.0 && self.drinks(entry, back, l) {
+                    self.pour(entry, l, flow);
+                    self.sources[k].poured += flow as f64;
+                }
+                continue;
+            }
             match self.feed {
                 FeedCount::Float => {
                     self.sources[k].acc += self.sources[k].want;
@@ -1126,6 +1181,10 @@ impl World {
                 Block::Unloader => self.lifter(me, slot),
                 Block::Plastanium => self.tray(me, slot),
                 Block::MassDriver => self.driver(me, slot),
+                Block::Conduit | Block::PulseConduit | Block::PlatedConduit => self.conduit(me),
+                Block::LiquidRouter | Block::LiquidContainer | Block::LiquidTank => self.dump_liquid(me, self.tanks[self.info[me].tank].current, 2.0),
+                Block::BridgeConduit | Block::PhaseConduit => self.liquid_bridge(me),
+                Block::WaterExtractor => self.extractor(me),
                 _ => {}
             }
             self.cursor += 1;
@@ -1192,10 +1251,15 @@ impl World {
             && r.makes.iter().all(|&(i, n)| o.items[i as usize] + n <= r.capacity);
         let float = self.timing == Timing::Float;
         let whole = if float { 1.0 } else { r.time as f32 };
-        if runs {
-            o.progress += if float { 1f32 / r.time as f32 } else { 1.0 };
+        let (mut work, mut room) = (runs as u32 as f32, 1f32);
+        if runs && self.info[me].tank != NO {
+            (work, room) = World::flow(r, &mut self.tanks[self.info[me].tank]);
+        }
+        if work > 0.0 {
+            o.progress += if float { 1f32 / r.time as f32 * work * room } else { work * room };
             o.adds += 1;
-        } else {
+        }
+        if work * room < 1.0 {
             o.idle += 1;
             if o.last && self.now > SETTLED && self.pauses.len() < 20 {
                 self.pauses.push((self.now, s));
@@ -1242,6 +1306,34 @@ impl World {
                 }
             }
         }
+        if let Some((l, _)) = r.pours {
+            self.dump_liquid(me, l as usize - ITEMS, 2.0);
+        }
+    }
+
+    /// The liquids of a crafter that has items and power: uses and makes them, and says how fast it works: its
+    /// efficiency, and what is left of that for want of room.
+    /// `updateConsumption` and `updateTile`.
+    fn flow(r: &Recipe, t: &mut fluid::Tank) -> (f32, f32) {
+        if r.pours.is_some_and(|(l, _)| t.amount[l as usize - ITEMS] >= t.cap - 0.001) {
+            return (0.0, 1.0);
+        }
+        let (mut work, mut part) = (1f32, 1f32);
+        if let Some((l, n)) = r.drinks {
+            let l = l as usize - ITEMS;
+            work = (t.amount[l] / n).min(1.0);
+            if work <= 0.0 {
+                return (0.0, 1.0);
+            }
+            t.remove(l, n * work);
+        }
+        if let Some((l, n)) = r.pours {
+            let l = l as usize - ITEMS;
+            let room = t.cap - t.amount[l];
+            part = (room / (n * work)).max(0.0).min(1.0);
+            t.add(l, (n * (work * part)).min(room));
+        }
+        (work, part)
     }
 
     /// A crafter as `split::vent` has it: it makes things when told to, and offers them as the game does.
@@ -1705,8 +1797,11 @@ impl World {
 
     // ---- What tests and searches read ----
 
-    /// Units of `item` that all voids together took.
+    /// Units of an item or liquid that all sinks together took, whole ones.
     pub fn delivered(&self, item: u8) -> u64 {
+        if item >= ITEMS as u8 {
+            return self.drained.iter().map(|v| v[item as usize - ITEMS]).sum::<f64>() as u64;
+        }
         self.voids.iter().map(|v| v[item as usize]).sum()
     }
     /// How much of what it is there to make has left.
@@ -1715,11 +1810,11 @@ impl World {
     }
     /// How much of anything else has left.
     pub fn leaked(&self) -> u64 {
-        self.voids.iter().flatten().sum::<u64>() - self.made()
+        (0..STUFF as u8).filter(|i| !self.product.all().contains(i)).map(|i| self.delivered(i)).sum()
     }
-    /// Per void, in placement order, by item.
-    pub fn voids(&self) -> &[[u64; ITEMS]] {
-        &self.voids
+    /// Per sink, in placement order, by item and liquid.
+    pub fn voids(&self) -> Vec<[u64; STUFF]> {
+        self.voids.iter().zip(&self.drained).map(|(v, d)| std::array::from_fn(|i| if i < ITEMS { v[i] } else { d[i - ITEMS] as u64 })).collect()
     }
     /// Another update order from now on.
     pub fn shuffle(&mut self, seed: u64) {
@@ -1744,7 +1839,7 @@ impl World {
 
     /// Belts and other blocks that hold items and move, without smelters and sinks.
     pub(crate) fn movers(&self) -> Vec<usize> {
-        (0..self.info.len()).filter(|&b| self.info[b].block.updates() && !matches!(self.info[b].block, crafter!() | Block::Void | Block::Unloader)).collect()
+        (0..self.info.len()).filter(|&b| self.info[b].block.updates() && !matches!(self.info[b].block, crafter!() | Block::Void | Block::Unloader | Block::Drain | Block::WaterExtractor) && !self.info[b].block.is_pipe()).collect()
     }
     /// Empties the smelters, and forgets what only the update order would use.
     pub(crate) fn still(&mut self) {
@@ -1867,14 +1962,15 @@ impl World {
     /// What can go where: block, from where, item.
     pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
         let all = self.recipes();
-        let product = split::one(all.iter().map(|r| (r.makes[0].0, r.makes.len()))).filter(|p| p.1 == 1 && self.product.all() == [p.0]);
+        // Liquids are left out: they are taken to be there all the time.
+        let product = split::one(all.iter().map(|r| (r.makes.first().map_or(NO_ITEM, |m| m.0), r.makes.len()))).filter(|p| p.1 == 0 || p.1 == 1 && self.product.all() == [p.0]);
         let Some((product, _)) = product.filter(|p| all.iter().all(|r| r.needs(p.0) == 0)) else {
             return Err("only for crafters that all make the same item, and use none of it".into());
         };
-        let mut flows: Vec<(usize, usize, u8)> = self.sources.iter().map(|s| (s.entry, s.back, s.item)).collect();
+        let mut flows: Vec<(usize, usize, u8)> = self.sources.iter().filter(|s| s.item < ITEMS as u8).map(|s| (s.entry, s.back, s.item)).collect();
         for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block.crafts()) {
             debug_assert!(info.powered || !info.block.uses_power());
-            flows.extend(self.near[b].iter().filter(|&&n| !self.info[n].block.crafts() && self.may_take(n, b)).map(|&n| (n, b, product)));
+            flows.extend(self.near[b].iter().filter(|&&n| !self.info[n].block.crafts() && self.may_take(n, b)).filter(|_| product != NO_ITEM).map(|&n| (n, b, product)));
         }
         for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block == Block::Unloader) {
             let l = &self.lifters[info.slot];
@@ -1942,11 +2038,11 @@ impl World {
     }
     /// The feeds with a choice in the next tick.
     pub fn free(&self) -> u32 {
-        self.sources.iter().enumerate().filter(|(_, s)| s.debt + s.num < s.den).map(|(k, _)| 1 << k).sum()
+        self.sources.iter().enumerate().filter(|(_, s)| s.item < ITEMS as u8 && s.debt + s.num < s.den).map(|(k, _)| 1 << k).sum()
     }
     /// Per feed, in the order they were given.
     pub fn fed(&self) -> Vec<u64> {
-        self.sources.iter().map(|s| s.fed).collect()
+        self.sources.iter().map(|s| if s.item < ITEMS as u8 { s.fed } else { s.poured as u64 }).collect()
     }
     /// Finished crafts per smelter, in placement order.
     pub fn crafts(&self) -> Vec<u64> {
@@ -1959,6 +2055,9 @@ impl World {
             return Err("only for a print with one kind of crafter at the end".into());
         };
         let gives: u64 = self.product.all().iter().map(|&i| r.gives(i) as u64).sum();
+        if gives == 0 {
+            return Err("only for a print that makes items".into());
+        }
         let (ask, of) = a_tick(rate);
         let den = gives * of;
         let num = (last.len() as u64 * den).checked_sub(ask * r.time as u64).ok_or("more than it can make")?;
@@ -2078,7 +2177,7 @@ impl World {
                 crafter!() => {
                     let o = &self.ovens[s];
                     out.extend(kinds.of(&o.items));
-                    out.extend([if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, age(o.dumped, 5)]);
+                    out.extend([if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, if o.recipe.makes.is_empty() { 0 } else { age(o.dumped, 5) }]);
                 }
                 Block::Router | Block::Distributor => {
                     let h = &self.hubs[s];
@@ -2135,8 +2234,21 @@ impl World {
                     out.extend(d.queue.iter().map(|&q| id(q)));
                 }
                 Block::Container | Block::Vault => out.extend(kinds.of(&self.stores[s])),
+                Block::Drain | Block::Node | Block::LargeNode | Block::LiquidJunction => {}
                 Block::Void if !key => out.extend(kinds.all().iter().map(|&i| self.voids[s][i as usize] as u32)),
                 _ => {}
+            }
+            if info.tank != NO && info.block != Block::Drain {
+                let t = &self.tanks[info.tank];
+                out.extend(t.amount.iter().map(|a| a.to_bits()));
+                out.push(t.current as u32);
+                if info.block.is_conduit() {
+                    out.push(t.nap);
+                } else if matches!(info.block, Block::BridgeConduit | Block::PhaseConduit) && !key {
+                    out.push(t.warmup.to_bits());
+                } else if matches!(info.block, Block::BridgeConduit | Block::PhaseConduit) {
+                    out.extend([t.warmup.to_bits(), t.had_link as u32]);
+                }
             }
             if let Some(ends) = &mut ends {
                 ends.push(out.len());
@@ -2165,7 +2277,7 @@ impl World {
                 out.extend(kinds.of(&b.items));
             }
         }
-        for s in &self.sources {
+        for s in self.sources.iter().filter(|s| s.item < ITEMS as u8) {
             match self.feed {
                 FeedCount::Float => out.push(s.acc.to_bits()),
                 FeedCount::Exact => out.extend([(s.exact >> 32) as u32, s.exact as u32]),

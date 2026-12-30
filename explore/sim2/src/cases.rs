@@ -65,7 +65,16 @@ pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64,
         writeln!(s, "G\t{g}").unwrap();
     }
     for f in &site.feeds {
-        writeln!(s, "F\t{}\t{}\t{}\t{}", f.entry, f.back, sim2::print::item_name(f.item), o.rate(f.item, f.rate)).unwrap();
+        writeln!(s, "F\t{}\t{}\t{}\t{}\t{}\t{}", f.entry, f.back, sim2::print::item_name(f.item), o.rate(f.item, f.rate), exact_feed(o.rate(f.item, f.rate)).0, exact_feed(o.rate(f.item, f.rate)).1).unwrap();
+    }
+    if site.places.iter().any(|p| p.block.tank().is_some()) {
+        writeln!(s, "L").unwrap();
+        for b in 0..site.places.len() {
+            let (all, now) = (w.liquids(b), w.current(b));
+            for l in (0..LIQUIDS).filter(|&l| l != now).chain([now]).filter(|&l| all[l] > 0.0) {
+                writeln!(s, "Q\t{b}\t{}\t{}", NAMES[ITEMS + l], all[l].to_bits() as i32).unwrap();
+            }
+        }
     }
     for (k, a) in arrivals.iter().enumerate() {
         writeln!(s, "P\t{k}\t{}", a.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(",")).unwrap();
@@ -92,6 +101,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut near: Vec<Vec<usize>> = vec![];
     let mut used = vec![];
     let mut stock = vec![];
+    let mut liquids = vec![];
     let mut arrivals: Vec<Vec<u64>> = vec![];
     let mut mine = false;
     for line in text.lines() {
@@ -123,6 +133,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             }
             "N" => near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
             "U" => used.push((int(f[1]) as usize, f[2].split(',').filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())),
+            "Q" => liquids.push((int(f[1]) as usize, sim2::print::item_id(f[2]), f32::from_bits(int(f[3]) as u32))),
             "S" => stock.push((int(f[1]) as usize, sim2::print::item_id(f[2]), int(f[3]) as u32)),
             "P" => arrivals.push(f[2].split(',').filter_map(|n| n.parse().ok()).collect()),
             "G" => site.grid.push(int(f[1]) as usize),
@@ -138,6 +149,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut w = World::with_neighbors(&site, &o, near).unwrap();
     used.iter().for_each(|(b, u)| w.set_used(*b, u));
     stock.iter().for_each(|&(b, i, n)| w.put(b, i, n));
+    liquids.iter().for_each(|&(b, l, n)| w.fill(b, l, n));
     for t in 1..=t {
         arrivals.iter().enumerate().for_each(|(k, a)| w.bring(k, a.binary_search(&t).is_ok()));
         w.tick();
@@ -178,12 +190,22 @@ pub fn random(seed: u64, wide: bool) -> Site {
 pub fn stocked(site: &Site, mut w: World, seed: u64) -> World {
     let mut d = Dice(seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0x5EED);
     let items = w.items().to_vec();
+    let liquids: Vec<u8> = site.places.iter().filter_map(|p| p.block.recipe()).flat_map(|r| [r.drinks, r.pours]).flatten().map(|x| x.0).collect();
     for (b, p) in site.places.iter().enumerate() {
         let list: Vec<u8> = match p.block.recipe() {
             Some(r) => r.takes.iter().chain(r.makes).map(|x| x.0).collect(),
             None if p.block.stores() => items.clone(),
-            None => continue,
+            None => vec![],
         };
+        if let Some((cap, _)) = p.block.tank().filter(|_| p.block != Block::Drain && d.chance(60)) {
+            let r = p.block.recipe();
+            let l = match r.and_then(|r| r.drinks.or(r.pours)) {
+                Some((l, _)) => l,
+                None if p.block == Block::WaterExtractor || liquids.is_empty() => WATER,
+                None => d.pick(&liquids),
+            };
+            w.fill(b, l, cap * (1 + d.below(64)) as f32 / 64.0);
+        }
         for i in list {
             if d.chance(60) {
                 let most = p.block.capacity() as i32;
@@ -203,6 +225,10 @@ pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
         outs.extend(r.makes.iter().map(|t| t.0));
     }
     outs.retain(|i| !ins.contains(i));
+    let liquids: Vec<u8> = crafters.iter().filter_map(|b| b.recipe()).flat_map(|r| [r.drinks, r.pours]).flatten().map(|x| x.0).collect();
+    if ins.is_empty() {
+        ins.push(SAND); // something for the belts
+    }
     let every: Vec<u8> = ins.iter().chain(&outs).copied().collect();
     let plain = crafters == [Block::Smelter];
     use Block::*;
@@ -215,6 +241,10 @@ pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
     if !plain {
         all.push(Container);
         all.push(Vault);
+    }
+    if !liquids.is_empty() {
+        kinds.extend([Conduit, PulseConduit, Conduit]);
+        all.extend([Conduit, PulseConduit, PlatedConduit, LiquidRouter, LiquidContainer, LiquidTank, LiquidJunction, LiquidJunction, BridgeConduit, PhaseConduit, WaterExtractor, LiquidRouter]);
     }
     // Every third print is about smelters that share through unloaders.
     let sharing = seed % 3 == 0;
@@ -294,11 +324,13 @@ pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
         let others: Vec<(i32, i32)> = site.places.iter().filter(|q| match p.block {
             Bridge => q.block == Bridge && (q.x == p.x || q.y == p.y) && (q.x - p.x).abs() + (q.y - p.y).abs() <= 5,
             Phase => q.block == Phase && (q.x == p.x || q.y == p.y),
+            BridgeConduit => q.block == BridgeConduit && (q.x == p.x || q.y == p.y) && (q.x - p.x).abs() + (q.y - p.y).abs() <= 5,
+            PhaseConduit => q.block == PhaseConduit && (q.x == p.x || q.y == p.y),
             MassDriver => q.block == MassDriver && (q.x, q.y) != (p.x, p.y),
             Node | LargeNode => q.block.uses_power() || q.block.is_node(),
             _ => false,
         }).map(|q| (q.x, q.y)).collect();
-        if matches!(p.block, Bridge | Phase | MassDriver) && !others.is_empty() && d.chance(75) {
+        if matches!(p.block, Bridge | Phase | MassDriver | BridgeConduit | PhaseConduit) && !others.is_empty() && d.chance(75) {
             site.places[i].to = Some(d.pick(&others));
         }
         if p.block.is_node() {
@@ -324,6 +356,18 @@ pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
         let item = if d.chance(8) && !outs.is_empty() { outs[0] } else { ins[i % ins.len()] };
         backs.push((entry, item, Place::new(Conveyor, x - D4[r].0, y - D4[r].1, r)));
     }
+    if !liquids.is_empty() {
+        for (i, (x, y, r)) in open.by_ref().take(2 + d.below(4) as usize).enumerate() {
+            let entry = site.places.len();
+            site.places.push(Place::new(d.pick(&[Conduit, PulseConduit, PlatedConduit]), x, y, r));
+            let liquid = if d.chance(4) { WATER + d.below(4) as u8 } else { liquids[i % liquids.len()] };
+            backs.push((entry, liquid, Place::new(Conduit, x - D4[r].0, y - D4[r].1, r)));
+        }
+        for (x, y, r) in open.by_ref().take(1 + d.below(3) as usize) {
+            site.places.push(Place::new(d.pick(&[Conduit, PulseConduit]), x, y, (r + 2) % 4));
+            backs.push((usize::MAX, 0, Place::new(Drain, x - D4[r].0, y - D4[r].1, 0)));
+        }
+    }
     for (x, y, r) in open.take(sinks) {
         if d.chance(50) {
             site.places.push(Place::new(d.pick(&[Conveyor, Titanium]), x, y, (r + 2) % 4));
@@ -346,7 +390,7 @@ pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
     for (entry, item, p) in backs {
         site.places.push(p);
         if entry != usize::MAX {
-            let rate = d.pick(&[0.5, 1.5, 1.5, 3.0, 3.0, 5.4, 6.0, 9.0, 15.0]);
+            let rate = if item >= ITEMS as u8 { d.pick(&[0.7, 3.0, 6.0, 12.0, 15.0, 30.0, 100.0]) } else { d.pick(&[0.5, 1.5, 1.5, 3.0, 3.0, 5.4, 6.0, 9.0, 15.0]) };
             site.feeds.push(Feed { entry, back: site.places.len() - 1, item, rate });
         }
     }

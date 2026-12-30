@@ -15,10 +15,15 @@ pub struct Recipe {
     pub capacity: u16,
     /// `consumePower`, a tick; 0 needs none.
     pub power: f32,
+    /// A liquid it uses or makes all the time while it works, and how much a tick.
+    pub drinks: Option<(u8, f32)>,
+    pub pours: Option<(u8, f32)>,
+    /// `liquidCapacity`; 0 without liquids.
+    pub tank: f32,
 }
 
 const fn recipe(takes: &'static [(u8, u16)], makes: &'static [(u8, u16)], time: u32, capacity: u16, power: f32) -> Recipe {
-    Recipe { takes, makes, time, capacity, power }
+    Recipe { takes, makes, time, capacity, power, drinks: None, pours: None, tank: 0.0 }
 }
 
 pub static SMELTER: Recipe = recipe(&[(SAND, 2), (COAL, 1)], &[(SILICON, 1)], 40, 10, 0.5); // 1070
@@ -32,6 +37,15 @@ pub static SURGE_SMELTER: Recipe = recipe(&[(COPPER, 3), (LEAD, 4), (TITANIUM, 2
 /// An AttributeCrafter: on heat vents and hot rock it is faster and makes more. This is one on cold ground.
 pub static CRUCIBLE: Recipe = recipe(&[(COAL, 4), (SAND, 6), (PYRATITE, 1)], &[(SILICON, 8)], 90, 30, 4.0); // 1086
 
+pub static MULTI_PRESS: Recipe = Recipe { drinks: Some((WATER, 0.1)), tank: 60.0, ..recipe(&[(COAL, 3)], &[(GRAPHITE, 2)], 30, 20, 1.8) }; // 1053
+pub static COMPRESSOR: Recipe = Recipe { drinks: Some((OIL, 0.25)), tank: 60.0, ..recipe(&[(TITANIUM, 2)], &[(PLASTANIUM, 1)], 60, 10, 3.0) }; // 1120
+pub static CRYOFLUID_MIXER: Recipe = Recipe { drinks: Some((WATER, 12.0 / 60.0)), pours: Some((CRYOFLUID, 12.0 / 60.0)), tank: 36.0, ..recipe(&[(TITANIUM, 1)], &[], 120, 10, 1.0) }; // 1170
+pub static MELTER: Recipe = Recipe { pours: Some((SLAG, 12.0 / 60.0)), tank: 10.0, ..recipe(&[(SCRAP, 1)], &[], 10, 10, 1.0) }; // 1220
+pub static SPORE_PRESS: Recipe = Recipe { pours: Some((OIL, 18.0 / 60.0)), tank: 60.0, ..recipe(&[(SPORE, 1)], &[], 20, 10, 0.7) }; // 1271
+pub static CENTRIFUGE: Recipe = Recipe { drinks: Some((OIL, 0.1)), tank: 60.0, ..recipe(&[], &[(COAL, 1)], 30, 10, 0.7) }; // 1313
+/// Faster on moss and the like; this is one on plain ground.
+pub static CULTIVATOR: Recipe = Recipe { drinks: Some((WATER, 18.0 / 60.0)), tank: 80.0, ..recipe(&[], &[(SPORE, 1)], 100, 10, 80.0 / 60.0) }; // 2952
+
 impl Recipe {
     /// Crafts a second at full speed.
     pub fn speed(&self) -> f64 {
@@ -44,12 +58,28 @@ impl Recipe {
     pub fn gives(&self, item: u8) -> u16 {
         self.makes.iter().find(|t| t.0 == item).map_or(0, |t| t.1)
     }
+    /// How much of an item or liquid it uses and makes a second.
+    pub fn takes_in(&self, x: u8) -> f64 {
+        self.needs(x) as f64 * self.speed() + self.drinks.filter(|d| d.0 == x).map_or(0.0, |d| a_second(d.1))
+    }
+    pub fn gives_out(&self, x: u8) -> f64 {
+        self.gives(x) as f64 * self.speed() + self.pours.filter(|d| d.0 == x).map_or(0.0, |d| a_second(d.1))
+    }
+    /// `outputsItems()`
+    pub fn outputs_items(&self) -> bool {
+        !self.makes.is_empty()
+    }
+}
+
+/// Without the float's rounding.
+fn a_second(tick: f32) -> f64 {
+    (tick as f64 * 60e4).round() / 1e4
 }
 
 /// What a set of crafters is there for: what one makes and none takes. All they make if they take all of it.
 pub fn products(blocks: impl Iterator<Item = Block> + Clone) -> Vec<u8> {
     let all = blocks.filter_map(|b| b.recipe());
-    let made = ORDER.iter().copied().filter(|&i| all.clone().any(|r| r.gives(i) > 0)).collect::<Vec<u8>>();
-    let ends: Vec<u8> = made.iter().copied().filter(|&i| all.clone().all(|r| r.needs(i) == 0)).collect();
+    let made = ORDER.into_iter().chain(WATER..STUFF as u8).filter(|&i| all.clone().any(|r| r.gives_out(i) > 0.0)).collect::<Vec<u8>>();
+    let ends: Vec<u8> = made.iter().copied().filter(|&i| all.clone().all(|r| r.takes_in(i) == 0.0)).collect();
     if ends.is_empty() { made } else { ends }
 }

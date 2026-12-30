@@ -493,6 +493,9 @@ pub struct Vent {
 pub fn vent(w: &World, flows: &[(usize, usize, u8)], pull: Option<Pull>, limit: usize) -> Result<Vec<Vent>, String> {
     let smelters = w.smelters();
     let product = w.products()[0];
+    if product >= ITEMS as u8 {
+        return Ok(vec![]);
+    }
     let recipes = w.recipes();
     let within = pull.map_or(1, |p| p.within as i64);
     let mut group: Vec<usize> = (0..w.neighbors().len()).collect();

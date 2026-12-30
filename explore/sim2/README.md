@@ -19,6 +19,7 @@ remainders that ever occur (every other craft takes exactly its time):
 
 | time | crafters | longest or shortest, how often |
 | --- | --- | --- |
+| 10 | melter | 9 ticks, once in 838,861 |
 | 20 | spore press | 19 ticks, once in 419,430 |
 | 30 | kiln, multi-press, coal centrifuge | **29 ticks**, once in 93,207 |
 | 35 | separator | always 35 |
@@ -27,9 +28,18 @@ remainders that ever occur (every other craft takes exactly its time):
 | 75 | surge smelter | 76 ticks, once in 21,437 |
 | 80 | pyratite and blast mixer | 81 ticks, once in 20,971 |
 | 90 | press, crucible | **89 ticks**, once in 8,473 |
-| 120 | phase weaver | 121 ticks, once in 13,981 |
+| 100 | cultivator | 101 ticks, once in 16,777 |
+| 120 | phase weaver, cryofluid mixer | 121 ticks, once in 13,981 |
 
 So a press can use coal slightly faster than 2 in 90 ticks: a law that says "at most one craft in 90 ticks" is false for it.
+
+**Liquids**: "water", "slag", "oil" and "cryofluid" are items of an inlet too, with the rate in units a second, and an outlet at a
+conduit, liquid router, tank or bridge conduit is one for a liquid. The supply stands behind an outside conduit and gives up to its rate as
+long as there is room. Give a little more than the crafters use: at exactly the rate a tank runs down to nothing, and then the game's
+float arithmetic makes a crafter slightly slower than full speed now and then. A tick in which a crafter works at less than full speed counts as one it stood still. Open
+conduits spill (`World::spilled`), and slag that meets oil burns blocks (`World::burning`); both make a print fail. `split` and `apart` leave
+liquids out: they take them to be there all the time, so check that with `run` or `adversary`. Not in: pumps and the oil extractor, which need a certain
+floor, and crafters on floors that make them faster.
 
 **Hostile supply**: `adversary`, `split` and `drift` take every crafter. `split` needs a print whose crafters all make the same item
 and use none of it, with one item on each line. For the crafters above that take a tick less now and then it answers for one that never
@@ -56,5 +66,13 @@ update order after every tick.
 | silicon smelter | 480 | 720,000 | 900 | 0 |
 | pulverizer, smelter and surge smelter together | 480 | 720,000 | 4,576 | 0 |
 | press, kiln, pyratite and blast mixer together | 480 | 720,000 | 1,885 | 0 |
+| multi-press | 360 | 540,000 | 452 | 0 |
+| melter | 600 | 241,687 | 1,639 | 0 |
+| cryofluid mixer, spore press and melter together | 598 | 300,644 | 1,053 | 0 |
+| plastanium compressor and spore press together | 600 | 883,958 | 1,833 | 0 |
+| coal centrifuge and cultivator together | 360 | 540,000 | 1,931 | 0 |
+| multi-press and cultivator together | 360 | 535,684 | 864 | 0 |
 
-These also have containers, vaults and large power nodes in them.
+The last six have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
+them, and compare every amount of liquid bit by bit. They stop where slag gets out: its puddles set blocks on fire at random. The others
+also have containers, vaults and large power nodes in them.

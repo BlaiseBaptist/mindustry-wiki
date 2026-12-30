@@ -11,11 +11,14 @@ import mindustry.gen.*;
 import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.world.*;
+import mindustry.world.meta.BlockGroup;
 import mindustry.world.blocks.distribution.*;
 import mindustry.world.blocks.distribution.Conveyor.ConveyorBuild;
+import mindustry.world.blocks.liquid.*;
 import mindustry.world.blocks.power.PowerNode;
+import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild;
-import mindustry.world.blocks.sandbox.ItemVoid;
+import mindustry.world.blocks.sandbox.*;
 import mindustry.world.blocks.storage.StorageBlock;
 import mindustry.world.blocks.storage.Unloader;
 import mindustry.world.modules.ItemModule;
@@ -38,6 +41,9 @@ public class Compare implements ApplicationListener {
     final List<String[]> specs = new ArrayList<>();
     final List<String[]> feeds = new ArrayList<>();
     final List<String[]> stock = new ArrayList<>();
+    final List<String[]> tanks = new ArrayList<>();
+    /** Whether the case has blocks with liquids. */
+    boolean wet;
     final List<String> near = new ArrayList<>();
     final List<Integer> grid = new ArrayList<>();
     final Map<Building, Integer> index = new IdentityHashMap<>();
@@ -83,6 +89,8 @@ public class Compare implements ApplicationListener {
                     case "B" -> now.specs.add(f);
                     case "I" -> now.kinds = Arrays.stream(f[1].split(",")).map(n -> Vars.content.item(n)).toArray(Item[]::new);
                     case "S" -> now.stock.add(f);
+                    case "L" -> now.wet = true;
+                    case "Q" -> now.tanks.add(f);
                     case "N" -> now.near.add(f[1]);
                     case "U" -> now.used.put(Integer.parseInt(f[1]), f[2].split(","));
                     case "G" -> now.grid.add(Integer.parseInt(f[1]));
@@ -162,19 +170,22 @@ public class Compare implements ApplicationListener {
             }
         }
         for (String[] f : stock) builds.get(Integer.parseInt(f[1])).items.add(Vars.content.item(f[2]), Integer.parseInt(f[3]));
+        for (String[] f : tanks) builds.get(Integer.parseInt(f[1])).liquids.add(Vars.content.liquid(f[2]), Float.intBitsToFloat(Integer.parseInt(f[3])));
         int n = feeds.size();
         Building[] entry = new Building[n], back = new Building[n];
         Item[] item = new Item[n];
+        Liquid[] liquid = new Liquid[n];
         float[] acc = new float[n], want = new float[n];
         long[] exact = new long[n], micro = new long[n];
         int[] stock = new int[n], due = new int[n];
-        final long whole = 60_000_000;
+        long[] whole = new long[n];
         for (int i = 0; i < n; i++) {
             String[] f = feeds.get(i);
             entry[i] = builds.get(Integer.parseInt(f[1])); back[i] = builds.get(Integer.parseInt(f[2]));
             item[i] = Vars.content.item(f[3]);
+            liquid[i] = item[i] == null ? Vars.content.liquid(f[3]) : null;
             double rate = Double.parseDouble(f[4]);
-            want[i] = (float)rate * 1f / 60f; micro[i] = Math.round(rate * 1e6);
+            want[i] = (float)rate * 1f / 60f; micro[i] = Long.parseLong(f[5]); whole[i] = Long.parseLong(f[6]);
         }
         var out = new IntSeq();
         var ends = new IntSeq();
@@ -184,15 +195,18 @@ public class Compare implements ApplicationListener {
             Time.update(); Vars.state.tick += 1;
             if (Time.time != (float)(double)(clock + t) || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
             for (int i = 0; i < n; i++) {
-                if (!arrivals.isEmpty()) {
+                if (liquid[i] != null) {
+                    float flow = Math.min(want[i], entry[i].block.liquidCapacity - entry[i].liquids.get(liquid[i]));
+                    if (flow > 0f && entry[i].acceptLiquid(back[i], liquid[i])) entry[i].handleLiquid(back[i], liquid[i], flow);
+                } else if (!arrivals.isEmpty()) {
                     int[] a = arrivals.get(i);
                     if (due[i] < a.length && a[due[i]] == t) { stock[i]++; due[i]++; }
                     while (stock[i] >= 1 && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); stock[i]--; }
                     stock[i] = Math.min(5, stock[i]);
                 } else if (exactFeed) {
                     exact[i] += micro[i];
-                    while (exact[i] >= whole && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole; }
-                    exact[i] = Math.min(5 * whole, exact[i]);
+                    while (exact[i] >= whole[i] && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole[i]; }
+                    exact[i] = Math.min(5 * whole[i], exact[i]);
                 } else {
                     acc[i] += want[i];
                     while (acc[i] >= 1f && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); acc[i] -= 1f; }
@@ -208,7 +222,7 @@ public class Compare implements ApplicationListener {
 
             out.clear(); ends.clear();
             state(out, ends);
-            for (int i = 0; i < n; i++) if (!arrivals.isEmpty()) out.add(stock[i]); else if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
+            for (int i = 0; i < n; i++) if (liquid[i] != null) continue; else if (!arrivals.isEmpty()) out.add(stock[i]); else if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
             for (int i = 0; i < out.size; i++) { h = (h ^ out.items[i]) * 0x01000193; h ^= h >>> 15; }
             if (t % every == 0 || t == ticks) {
                 if (h != (int)Long.parseLong(hashes.substring(k, k + 8), 16)) {
@@ -239,6 +253,7 @@ public class Compare implements ApplicationListener {
     /** Our numbers of the items, as in lib.rs. */
     static final String[] NAMES = {"sand", "coal", "silicon", "copper", "lead", "metaglass", "graphite", "titanium", "thorium", "scrap", "plastanium", "phase-fabric", "surge-alloy", "spore-pod", "blast-compound", "pyratite"};
     static int[] ids;
+    static Liquid[] liquids() { return new Liquid[]{Liquids.water, Liquids.slag, Liquids.oil, Liquids.cryofluid}; }
     /** The items a case is about, by the game's id. */
     Item[] kinds;
     static int id(Item it) {
@@ -276,13 +291,15 @@ public class Compare implements ApplicationListener {
 
     void state(IntSeq out, IntSeq ends) {
         for (Building b : builds) {
-            if (b instanceof ConveyorBuild c) {
+            if (b.block.group == BlockGroup.liquids) {
+                // No items.
+            } else if (b instanceof ConveyorBuild c) {
                 out.add(c.len);
                 for (int i = 0; i < c.len; i++) out.add(id(c.ids[i]), bits(c.ys[i]));
                 out.add(bits(c.minitem), c.mid, (int)(float)(Float)get(Building.class, "sleepTime", b));
             } else if (b instanceof GenericCrafterBuild g) {
                 items(out, b);
-                out.add(bits(g.progress), b.cdump, (int)Math.min(5, b.timer.getTime(0)));
+                out.add(bits(g.progress), b.cdump, ((GenericCrafter)b.block).outputItems == null ? 0 : (int)Math.min(5, b.timer.getTime(0)));
             } else if (b instanceof Router.RouterBuild r) {
                 if (r.lastItem == null) out.add(-1);
                 else out.add(id(r.lastItem), id(r.lastInput.build), (int)(Math.min(r.time, 1f) * 8));
@@ -328,6 +345,12 @@ public class Compare implements ApplicationListener {
                 for (Item i : kinds) out.add(c[id(i)]);
             } else if (b instanceof StorageBlock.StorageBuild) {
                 items(out, b);
+            }
+            if (wet && b.block.hasLiquids && b.liquids != null && !(b.block instanceof LiquidVoid) && !(b.block instanceof LiquidJunction)) {
+                for (Liquid l : liquids()) out.add(bits(b.liquids.get(l)));
+                out.add(b.liquids.current().id);
+                if (b instanceof Conduit.ConduitBuild) out.add((int)(float)(Float)get(Building.class, "sleepTime", b));
+                else if (b instanceof LiquidBridge.LiquidBridgeBuild x) out.add(bits(x.warmup));
             }
             ends.add(out.size);
         }
