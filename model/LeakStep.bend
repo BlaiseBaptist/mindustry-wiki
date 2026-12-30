@@ -31,13 +31,20 @@ def clear(+fix: Bool, p: Maybe<&2, B.Part>, +x: Nat, +parts: +List<B.Part>) -> B
     case o:
       True{}
 
-# An unloader in this cell doesn't have x in its list.
-def apart(c: B.Cell, +x: Nat) -> Bool:
+def lifter(p: Maybe<&2, B.Part>) -> Bool:
+  match p:
+    case Some{B.Lifter{set, unit, full}}:
+      True{}
+    case o:
+      False{}
+
+# An unloader's cell without x in its list.
+def shuns(c: Maybe<&2, B.Cell>, +x: Nat) -> Bool:
   match c:
-    case B.Lift{timer, last, ps}:
+    case Some{B.Lift{timer, last, ps}}:
       V.strange(ps, x)
     case o:
-      True{}
+      False{}
 
 def moved(r: B.Moved) -> B.Work:
   V.moved_of(r)
@@ -48,7 +55,7 @@ def of_relv(r: B.Moved, +fix: Bool, +x: Nat, +w: B.Work, h: V.RelV(fix, x, w, r)
       h
 
 def update_rel(part: Maybe<&2, B.Part>, c: B.Cell, +fix: Bool, +x: Nat, +parts: +List<B.Part>, +op: Yes(V.open(fix, parts, x)), +t: B.Tick, +i: Nat, +w: B.Work,
-  +h: Yes(clear(fix, part, x, parts)), +s: Yes(apart(c, x))) -> V.Rel(fix, x, w, V.moved_of(B.update(part, c, parts, t, i, w))):
+  +h: Yes(clear(fix, part, x, parts)), +s: Yes(Bool.not(lifter(part)) || shuns(Some{c}, x))) -> V.Rel(fix, x, w, V.moved_of(B.update(part, c, parts, t, i, w))):
   match part:
     case None{}:
       V.rel_refl(fix, x, w)
@@ -202,14 +209,6 @@ def update_rel(part: Maybe<&2, B.Part>, c: B.Cell, +fix: Bool, +x: Nat, +parts: 
       V.rel_refl(fix, x, w)
     case Some{B.Fixed{}}:
       V.rel_refl(fix, x, w)
-
-# Whether this is an unloader at work.
-def lifting(part: Maybe<&2, B.Part>, c: B.Cell) -> Bool:
-  match part c:
-    case Some{B.Lifter{set, unit, full}} B.Lift{timer, last, ps}:
-      True{}
-    case _ _:
-      False{}
 
 def clear_no(p: Maybe<&2, B.Part>, +x: Nat, +parts: +List<B.Part>) -> Yes(clear(False{}, p, x, parts)):
   match p:
@@ -512,13 +511,6 @@ def then_drop(+x: Nat, +w: B.Work, +v: B.Work, +u: B.Work, +r: V.RelD(x, w, v), 
   (e, p) = s
   (drop_same(V.cell(B.cells_of(w), x), V.cell(B.cells_of(v), x), V.cell(B.cells_of(u), x), e, reld_drop(x, w, v, r)), passed_trans(x, w, v, u, dropped_passed(x, w, v, r), p))
 
-def apart_m(c: Maybe<&2, B.Cell>, +x: Nat) -> Bool:
-  match c:
-    case None{}:
-      True{}
-    case Some{d}:
-      apart(d, x)
-
 def stays_true(b: Bool, +c: Bool, e: Yes(c)) -> V.Stays(b, c):
   match b:
     case True{}:
@@ -534,7 +526,7 @@ def missing_other(+fix: Bool, +x: Nat, +i: Nat, +part: Maybe<&2, B.Part>, +parts
 
 # A visit to another block that x is out of reach of.
 def visit_rel(c: Maybe<&2, B.Cell>, +part: Maybe<&2, B.Part>, +fix: Bool, +x: Nat, +parts: +List<B.Part>, +op: Yes(V.open(fix, parts, x)), +t: B.Tick, +i: Nat, +w: B.Work,
-  +e: No(Nat.is_eq(i, x)), +h: Yes(clear(fix, part, x, parts)), +s: Yes(apart_m(c, x))) -> Other(fix, x, w, B.visit(c, part, parts, t, i, w)):
+  +e: No(Nat.is_eq(i, x)), +h: Yes(clear(fix, part, x, parts)), +s: Yes(Bool.not(lifter(part)) || shuns(c, x))) -> Other(fix, x, w, B.visit(c, part, parts, t, i, w)):
   match c:
     case None{}:
       missing_other(fix, x, i, part, parts, t, w, e)
