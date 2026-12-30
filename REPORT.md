@@ -57,4 +57,4 @@ Crossed.bend is copied unchanged from claude/bend-crossed 843de7e. Nothing here 
 The table's 2x6 stays right in score and copies. Whether to name the 126 print from 30/19 to 2 is a decision for the owner of the table.
 ## Verdicts seen on the final text (`bend FILE --verdict`), each exactly ALL PROOFS CHECK
 
-model: LoadsClosed, Choked, Crossed, Cramped (41 s), Cheapest (1m54), Edges (8m47). tests/model: cheapest (1m34), edges (quick check passed, full verdict still running).
+model: LoadsClosed, Choked, Crossed, Cramped (41 s), Cheapest (1m54), Edges (8m47). tests/model: cheapest (1m34), edges (full verdict still running; an earlier text of this test ran out of fuel).
