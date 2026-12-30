@@ -14,11 +14,17 @@ import ./LastTreesA1.bend as R1
 def tss() -> +List<+List<B.Tree>>:
   [R0.row0(), R0.row1(), R1.row2(), R1.row3()]
 
+def tss_is() -> {[R0.row0(), R0.row1(), R1.row2(), R1.row3()] == tss() : +List<+List<B.Tree>>}:
+  {==}
+
+def as_is() -> {[T.a0(), T.a1(), T.a2(), T.a3()] == T.as() : +List<+List<B.Mask>>}:
+  {==}
+
 def tss_ok() -> M.Yes(B.rows(tss(), T.foot(), T.as(), T.bs())):
+  %tss_is() : M.Yes(B.rows(_, T.foot(), T.as(), T.bs()))
+  %as_is() : M.Yes(B.rows([R0.row0(), R0.row1(), R1.row2(), R1.row3()], T.foot(), _, T.bs()))
   C.rows_ok(R0.row0(), [R0.row1(), R1.row2(), R1.row3()], T.foot(), T.a0(), [T.a1(), T.a2(), T.a3()], T.bs(), R0.row0_ok(), C.rows_ok(R0.row1(), [R1.row2(), R1.row3()], T.foot(), T.a1(), [T.a2(), T.a3()], T.bs(), R0.row1_ok(), C.rows_ok(R1.row2(), [R1.row3()], T.foot(), T.a2(), [T.a3()], T.bs(), R1.row2_ok(), C.rows_ok(R1.row3(), [], T.foot(), T.a3(), [], T.bs(), R1.row3_ok(), {==}))))
 
-def plan() -> C.Plan:
-  C.Plan{T.foot(), T.full(), T1.one(), T.as(), T1.two(), T.bs(), tss()}
-
-def plan_ok() -> C.Shut(plan()):
-  (T1.one_ok(), (T1.two_ok(), tss_ok()))
+# Coal, sand and silicon reach and leave all four smelters, and one tile is idle: then coal or sand gets out.
+def closed(+vs: +List<C.View>, +fit: C.Fits(vs, T.full()), +node: M.Yes(C.idle(vs)), w1: C.Works(T.foot(), vs), w2: C.Works(T.foot(), vs), w3: C.Works(T.foot(), vs)) -> C.Leaky(T.foot(), vs):
+  C.three_sound(T.foot(), T.full(), T1.one(), T.as(), T1.two(), T.bs(), tss(), T1.one_ok(), T1.two_ok(), tss_ok(), vs, fit, node, w1, w2, w3)

@@ -12,7 +12,8 @@ import ./Game.bend as Game
 # ---- Kinds ----
 
 # Inert: a node, nothing, or a block that never passes anything on. Tray: a plastanium conveyor that faces
-# one or is faced by one. End: a bridge or phase conveyor without a link. Link: with one, to tile k, dir d.
+# one or is faced by one. End: a bridge or phase conveyor without a link. Link: with one, to tile k, dir d
+# (to its own tile if it links to the bridge outside that feeds it: what it takes goes nowhere).
 # Sort: which items go straight on (coal, sand, silicon); the others turn. Unl: which items it draws.
 type K is Data:
   Inert{}
@@ -229,6 +230,7 @@ type Q is Data:
   To{k: Nat}
   From{k: Nat, d: Game.Rot}
   Points{r: Game.Rot}
+  Aims{r: Game.Rot}
   Armed{r: Game.Rot}
   Live{}
   Dead{}
@@ -385,6 +387,13 @@ def points(k: K, r: Game.Rot) -> Bool:
     case o:
       False{}
 
+def aims(k: K, r: Game.Rot) -> Bool:
+  match k:
+    case Link{u, q}:
+      rot(q, r)
+    case o:
+      False{}
+
 def armed(k: K, r: Game.Rot) -> Bool:
   match k:
     case Arm{q}:
@@ -419,6 +428,8 @@ def ask(q: Q, +k: K) -> Bool:
       from(k, t, d)
     case Points{r}:
       points(k, r)
+    case Aims{r}:
+      aims(k, r)
     case Armed{r}:
       armed(k, r)
     case Live{}:

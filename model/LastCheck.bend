@@ -1742,6 +1742,10 @@ def plan_sound(p: Plan, +vs: +List<View>, +shut: Shut(p), +fit: Fits(vs, all_of(
       (+a, (+b, c)) = shut
       next_round(f, as, bs, tss, vs, c, node, w3, check_sound(one, f, full, as, vs, fit, a, w1, node), check_sound(two, f, full, bs, vs, fit, b, w2, node))
 
+def three_sound(+f: +List<B.Sides>, +full: +List<B.Mask>, +one: B.Tree, +as: +List<+List<B.Mask>>, +two: B.Tree, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +a: M.Yes(B.check(one, f, full, as)), +b: M.Yes(B.check(two, f, full, bs)), +c: M.Yes(B.rows(tss, f, as, bs)),
+    +vs: +List<View>, +fit: Fits(vs, full), +node: M.Yes(idle(vs)), w1: Works(f, vs), w2: Works(f, vs), w3: Works(f, vs)) -> Leaky(f, vs):
+  next_round(f, as, bs, tss, vs, c, node, w3, check_sound(one, f, full, as, vs, fit, a, w1, node), check_sound(two, f, full, bs, vs, fit, b, w2, node))
+
 # ---- A large tree in parts (for the printed files) ----
 
 def cut_ok(+j: Nat, +q: B.Q, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.cut(ms, j, q, True{}) : +List<B.Mask>}, ey: {y == B.cut(ms, j, q, False{}) : +List<B.Mask>},

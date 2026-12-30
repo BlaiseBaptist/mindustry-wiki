@@ -64,6 +64,7 @@ def ask(q, k):
     if qn in many: return kn in many[qn]
     if qn == "Frees": return kn == "Unl" and "False" not in ka
     if qn == "Points": return kn in ("Belt", "Arm") and ka == qa
+    if qn == "Aims": return kn == "Link" and ka.split(", ")[1] == qa
     if qn == "Armed": return kn == "Arm" and ka == qa
     if qn == "To": return kn == "Link" and ka.split(",")[0] == qa
     if qn in ("Lets", "Passes"): return kn == ("Unl" if qn == "Lets" else "Sort") and "True" in ka.split(",")[ITEMS.index(qa)]
@@ -97,7 +98,7 @@ open(out + ".bend", "w").write(o)
 o = head + f"from_T\n\n# The trees for one drawing of four smelters: the first rounds.\n".replace("from_T", f"import ./LastTrees{name}.bend as T") + note
 for y, t, b in (("one", t1, "T.as()"), ("two", t2, "T.bs()")):
     z, x, q = laws(y + "_", parse(t)[0], "T.foot()", "T.full()", b, masks(full))
-    o += z + d(y, "B.Tree", x) + f"\ndef {y}_ok() -> M.Yes(B.check({x}, T.foot(), T.full(), {b})):\n  {q}\n"
+    o += z + d(y, "B.Tree", x) + f"\ndef {y}_is() -> {{{x} == {y}() : B.Tree}}:\n  {{==}}\n\ndef {y}_ok() -> M.Yes(B.check({y}(), T.foot(), T.full(), {b})):\n  %{y}_is() : M.Yes(B.check(_, T.foot(), T.full(), {b}))\n  {q}\n"
 open(out + "One.bend", "w").write(o)
 n = len(Bs); files = []
 for k in range(0, len(A), per):
@@ -110,7 +111,9 @@ for k in range(0, len(A), per):
         for j in reversed(range(n)):
             p = f"C.row_ok({ts[j]}, [{', '.join(ts[j + 1:])}], T.foot(), T.a{i}(), T.b{j}(), [{', '.join(f'T.b{m}()' for m in range(j + 1, n))}], r{i}_{j}m(), r{i}_{j}e(), {q[j]}, {p})"
         x += d(f"row{i}", "+List<B.Tree>", "[" + ", ".join(ts) + "]")
-        x += f"\ndef row{i}_ok() -> M.Yes(B.row([{', '.join(ts)}], T.foot(), T.a{i}(), [{', '.join(f'T.b{m}()' for m in range(n))}])):\n  {p}\n"
+        bl = f"[{', '.join(f'T.b{m}()' for m in range(n))}]"
+        x += f"\ndef row{i}_is() -> {{[{', '.join(ts)}] == row{i}() : +List<B.Tree>}}:\n  {{==}}\n\ndef row{i}_bs() -> {{{bl} == T.bs() : {BS}}}:\n  {{==}}\n"
+        x += f"\ndef row{i}_ok() -> M.Yes(B.row(row{i}(), T.foot(), T.a{i}(), T.bs())):\n  %row{i}_is() : M.Yes(B.row(_, T.foot(), T.a{i}(), T.bs()))\n  %row{i}_bs() : M.Yes(B.row([{', '.join(ts)}], T.foot(), T.a{i}(), _))\n  {p}\n"
         files.append(k // per)
     open(f"{out}{k // per}.bend", "w").write(x)
 fs = sorted(set(files))
@@ -120,8 +123,9 @@ x += d("tss", "+List<+List<B.Tree>>", "[" + ", ".join(r) + "]")
 p = "{==}"
 for i in reversed(range(len(r))):
     p = f"C.rows_ok({r[i]}, [{', '.join(r[i + 1:])}], T.foot(), T.a{i}(), [{', '.join(f'T.a{j}()' for j in range(i + 1, len(r)))}], T.bs(), R{files[i]}.row{i}_ok(), {p})"
-x += f"\ndef tss_ok() -> M.Yes(B.rows(tss(), T.foot(), T.as(), T.bs())):\n  {p}\n"
-x += d("plan", "C.Plan", "C.Plan{T.foot(), T.full(), T1.one(), T.as(), T1.two(), T.bs(), tss()}")
-x += "\ndef plan_ok() -> C.Shut(plan()):\n  (T1.one_ok(), (T1.two_ok(), tss_ok()))\n"
+al = f"[{', '.join(f'T.a{j}()' for j in range(len(r)))}]"
+x += f"\ndef tss_is() -> {{[{', '.join(r)}] == tss() : +List<+List<B.Tree>>}}:\n  {{==}}\n\ndef as_is() -> {{{al} == T.as() : {BS}}}:\n  {{==}}\n"
+x += f"\ndef tss_ok() -> M.Yes(B.rows(tss(), T.foot(), T.as(), T.bs())):\n  %tss_is() : M.Yes(B.rows(_, T.foot(), T.as(), T.bs()))\n  %as_is() : M.Yes(B.rows([{', '.join(r)}], T.foot(), _, T.bs()))\n  {p}\n"
+x += "\n# Coal, sand and silicon reach and leave all four smelters, and one tile is idle: then coal or sand gets out.\ndef closed(+vs: +List<C.View>, +fit: C.Fits(vs, T.full()), +node: M.Yes(C.idle(vs)), w1: C.Works(T.foot(), vs), w2: C.Works(T.foot(), vs), w3: C.Works(T.foot(), vs)) -> C.Leaky(T.foot(), vs):\n  C.three_sound(T.foot(), T.full(), T1.one(), T.as(), T1.two(), T.bs(), tss(), T1.one_ok(), T1.two_ok(), tss_ok(), vs, fit, node, w1, w2, w3)\n"
 open(out + "All.bend", "w").write(x)
 print(name, len(A), len(Bs), "files", len(fs))

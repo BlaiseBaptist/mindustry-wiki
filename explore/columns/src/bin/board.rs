@@ -7,7 +7,7 @@
 //! A stop is a tile, a direction and how many gates were passed, as in Chain.Stop.
 use std::{sync::atomic::{AtomicU64, AtomicBool, Ordering::Relaxed}, sync::Mutex, time::Instant};
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
-pub enum K { Inert, Hub, Cross, Gate, Tray, End, Belt(u8), Arm(u8), Sort(u8), Unl(u8), Link(u8) }
+pub enum K { Inert, Hub, Cross, Gate, Tray, End, Belt(u8), Arm(u8), Sort(u8), Unl(u8), Link(u8, u8) }
 use K::*;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum S { Out, Oven(u8), Cell(u8) }
@@ -25,9 +25,11 @@ fn foot(ov: [i32; 4], w: i32) -> Foot {
     // near[q]: the tiles that touch smelter q, with the side of the tile
     let near = (0..4u8).map(|q| (0..6).flat_map(|j| (0..4).map(move |d| (j, d))).filter(|&(j, d)| side[j][d] == S::Oven(q)).collect()).collect();
     let opt = (0..6).map(|j| { let mut v = vec![Inert, Hub, Cross, Gate, Tray, End]; for r in 0..4 { v.extend([Belt(r), Arm(r)]) } for s in 0..8 { v.push(Sort(s)) } for s in [1, 2, 4, 7] { v.push(Unl(s)) }
-        for k in 0..6 { if k != j && (pos[j].0 == pos[k].0 || pos[j].1 == pos[k].1) { v.push(Link(k as u8)) } } v }).collect();
+        for k in 0..6 { for d in 0..4 { if LINE.load(Relaxed) == 0 || k == j || k != j && (pos[j].0 == pos[k].0 || pos[j].1 == pos[k].1) && d as usize == toward2(&pos, j, k) { v.push(Link(k as u8, d)) } } } v }).collect();
     Foot { pos, side, near, opt }
 }
+fn toward2(pos: &[(i32, i32)], a: usize, b: usize) -> usize { let (p, q) = (pos[a], pos[b]); if q.0 > p.0 { 0 } else if q.1 > p.1 { 1 } else if q.0 < p.0 { 2 } else { 3 } }
+static LINE: AtomicU64 = AtomicU64::new(0);
 fn back(d: usize) -> usize { (d + 2) % 4 }
 fn turn(d: usize, e: usize) -> bool { e == (d + 1) % 4 || e == (d + 3) % 4 }
 fn toward(f: &Foot, a: usize, b: usize) -> usize { let (p, q) = (f.pos[a], f.pos[b]); if q.0 > p.0 { 0 } else if q.1 > p.1 { 1 } else if q.0 < p.0 { 2 } else { 3 } }
@@ -36,7 +38,7 @@ fn gives(k: K, d: usize, e: usize, i: usize) -> bool { match k {
     Hub | Tray | Unl(_) | End => true, Cross => e == d, Gate => e == d || turn(d, e), Sort(s) => if s >> i & 1 == 1 { e == d } else { turn(d, e) }, Belt(r) | Arm(r) => e == r as usize, _ => false } }
 /// The kind on tile j takes an item that moves in direction d. belt: from a conveyor. port: from an inlet.
 fn takes(f: &Foot, j: usize, k: K, d: usize, belt: bool, port: bool) -> bool { match k {
-    Hub | Tray | Cross | Gate | Sort(_) => true, Belt(r) => r as usize != back(d), Arm(r) => r as usize == d || belt && r as usize != back(d), End => port, Link(t) => port || toward(f, j, t as usize) != back(d), _ => false } }
+    Hub | Tray | Cross | Gate | Sort(_) => true, Belt(r) => r as usize != back(d), Arm(r) => r as usize == d || belt && r as usize != back(d), End => port, Link(_, r) => port || r as usize != back(d), _ => false } }
 /// 4 * deep + direction.
 type At = usize;
 /// Where kind k holds an item that moved in direction d with n gates passed; 12 if too deep.
@@ -44,29 +46,29 @@ fn arrive(k: K, d: usize, n: usize) -> At { match k { Gate | Sort(_) => if n < 2
 fn stands(k: K, a: At) -> bool { match k { Gate | Sort(_) => true, Cross => a < 4, _ => a == 0 } }
 fn is_belt(k: K) -> bool { matches!(k, Belt(_) | Arm(_)) }
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct St { c: [u32; 6], p: [[u8; 4]; 6] }
+struct St { c: [u64; 6], p: [[u8; 4]; 6] }
 #[derive(Clone, Debug)]
 enum Leaf { Out(usize, Vec<(usize, At)>), Unfed(usize, usize), Stuck(usize), Full }
 #[derive(Clone, Debug)]
 enum Tree { Leaf(Leaf), Cut(usize, usize, Box<Tree>, Box<Tree>), Port(usize, usize, u8, Box<Tree>, Box<Tree>), Left }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Test { Is(K), Gates, Sorts, Unls, Links, Spans, Belts, Tracks, Points(u8), Passes(u8), Lets(u8) }
-fn test(t: Test, k: K) -> bool { match t {
-    Test::Is(x) => k == x, Test::Gates => matches!(k, Gate | Sort(_)), Test::Sorts => matches!(k, Sort(_)), Test::Unls => matches!(k, Unl(_)), Test::Links => matches!(k, Link(_)), Test::Spans => matches!(k, Link(_) | End),
+enum Test { Is(K), Gates, Sorts, Unls, Links, Spans, Belts, Tracks, Points(u8), Passes(u8), Lets(u8), To(u8), Aims(u8) }
+fn test(t: Test, k: K) -> bool { match t { Test::To(j) => matches!(k, Link(i, _) if i == j), Test::Aims(r) => matches!(k, Link(_, q) if q == r),
+    Test::Is(x) => k == x, Test::Gates => matches!(k, Gate | Sort(_)), Test::Sorts => matches!(k, Sort(_)), Test::Unls => matches!(k, Unl(_)), Test::Links => matches!(k, Link(..)), Test::Spans => matches!(k, Link(..) | End),
     Test::Belts => is_belt(k), Test::Tracks => is_belt(k) || k == Tray, Test::Points(r) => matches!(k, Belt(q) | Arm(q) if q == r), Test::Passes(i) => matches!(k, Sort(s) if s >> i & 1 == 1), Test::Lets(i) => matches!(k, Unl(s) if s >> i & 1 == 1) } }
 #[derive(Default)]
-struct Tab { give: [[[u32; 4]; 12]; 3], take: [[[u32; 12]; 3]; 4], port: [[u32; 12]; 4], lets: [u32; 3], tray: u32, inert: u32, span: u32, link: [u32; 6], here: [u32; 12], sure: [[[[u32; 12]; 2]; 3]; 4], belt: u32, end: u32, cut: Vec<u32> }
+struct Tab { give: [[[u64; 4]; 12]; 3], take: [[[u64; 12]; 3]; 4], port: [[u64; 12]; 4], lets: [u64; 3], tray: u64, inert: u64, span: u64, link: [u64; 6], aim: [u64; 4], here: [u64; 12], sure: [[[[u64; 12]; 2]; 3]; 4], belt: u64, end: u64, cut: Vec<u64> }
 struct Env { f: Foot, tests: Vec<Test>, t: Vec<Tab> }
 static WORK: AtomicU64 = AtomicU64::new(0); static OPEN: AtomicU64 = AtomicU64::new(0); static COUNT: AtomicBool = AtomicBool::new(false);
-fn any(c: u32, m: u32) -> bool { if COUNT.load(Relaxed) { WORK.fetch_add(c.count_ones() as u64, Relaxed); } c & m != 0 }
-fn all(c: u32, m: u32) -> bool { c & !m == 0 }
+fn any(c: u64, m: u64) -> bool { if COUNT.load(Relaxed) { WORK.fetch_add(c.count_ones() as u64, Relaxed); } c & m != 0 }
+fn all(c: u64, m: u64) -> bool { c & !m == 0 }
 impl Env {
     fn new(f: Foot, tests: Vec<Test>) -> Env {
-        let t = (0..6).map(|j| { let set = |g: &dyn Fn(K) -> bool| f.opt[j].iter().enumerate().filter(|(_, &x)| g(x)).fold(0u32, |a, (i, _)| a | 1 << i); let mut t = Tab::default();
+        let t = (0..6).map(|j| { let set = |g: &dyn Fn(K) -> bool| f.opt[j].iter().enumerate().filter(|(_, &x)| g(x)).fold(0u64, |a, (i, _)| a | 1u64 << i); let mut t = Tab::default();
             for i in 0..3 { t.lets[i] = set(&|k| matches!(k, Unl(s) if s >> i & 1 == 1)); for a in 0..12 { for e in 0..4 { t.give[i][a][e] = set(&|k| stands(k, a) && gives(k, a % 4, e, i)) } } }
             for b in 0..4 { for a in 0..12 { t.port[b][a] = set(&|k| takes(&f, j, k, b, true, true) && arrive(k, b, 0) == a);
                 for n in 0..3 { t.take[b][n][a] = set(&|k| takes(&f, j, k, b, true, false) && arrive(k, b, n) == a); for l in 0..2 { t.sure[b][n][l][a] = set(&|k| takes(&f, j, k, b, l == 1, false) && arrive(k, b, n) == a) } } } }
-            t.tray = set(&|k| k == Tray); t.inert = set(&|k| k == Inert); t.end = set(&|k| k == End); t.span = set(&|k| matches!(k, End | Link(_))); t.belt = set(&is_belt); for k in 0..6 { t.link[k] = set(&|x| x == Link(k as u8)) } for a in 0..12 { t.here[a] = set(&|k| stands(k, a)) }
+            t.tray = set(&|k| k == Tray); t.inert = set(&|k| k == Inert); t.end = set(&|k| k == End); t.span = set(&|k| matches!(k, End | Link(..))); t.belt = set(&is_belt); for r in 0..4 { t.aim[r] = set(&|x| matches!(x, Link(_, q) if q == r as u8)) } for k in 0..6 { t.link[k] = set(&|x| matches!(x, Link(t, _) if t == k as u8)) } for a in 0..12 { t.here[a] = set(&|k| stands(k, a)) }
             t.cut = tests.iter().map(|&q| set(&|k| test(q, k))).collect(); t }).collect();
         Env { f, tests, t }
     }
@@ -117,7 +119,7 @@ impl Env {
             let (j, at) = l[n].0; let t = &self.t[j]; let c = s.c[j];
             for e in 0..4 {
                 // an end gives nothing to the side a link comes from
-                let held = c & t.end != 0 && (0..6).any(|a| a != j && s.c[a] & self.t[a].link[j] != 0 && toward(f, j, a) == e);
+                let held = c & t.end != 0 && (0..6).any(|a| a != j && s.c[a] & self.t[a].link[j] & self.t[a].aim[back(e)] != 0);
                 if held || !all(c, t.give[i][at][e]) { continue }
                 match f.side[j][e] { S::Oven(_) => {}
                     S::Out => if s.p[j][e] == 8 { let mut r = vec![]; let mut a = n; loop { r.push(l[a].0); if a < start { break } a = l[a].1 } r.reverse(); return Some(r) },
@@ -136,7 +138,7 @@ impl Env {
     }
     fn cuts(&self, s: &St, on: u8) -> Vec<(Cut, St, St)> {
         let mut v = vec![];
-        for j in (0..6).filter(|j| on >> j & 1 == 1) { let mut got: Vec<u32> = vec![];
+        for j in (0..6).filter(|j| on >> j & 1 == 1) { let mut got: Vec<u64> = vec![];
             for (n, &m) in self.t[j].cut.iter().enumerate() { let (a, b) = (s.c[j] & m, s.c[j] & !m); if a == 0 || b == 0 || got.contains(&a) || got.contains(&b) { continue } got.push(a);
                 let (mut x, mut y) = (*s, *s); x.c[j] = a; y.c[j] = b; v.push((Cut::Kind(j, n), x, y)) }
             for d in 0..4 { if self.f.side[j][d] == S::Out { for m in [1u8, 2, 4, 8, 6] { let (a, b) = (s.p[j][d] & m, s.p[j][d] & !m); if a != 0 && b != 0 { let (mut x, mut y) = (*s, *s); x.p[j][d] = a; y.p[j][d] = b; v.push((Cut::Port(j, d, m), x, y)) } } } } }
@@ -156,7 +158,7 @@ impl Env {
         let best = open.into_iter().map(|(c, a, b)| { let (x, y) = (score(&a), score(&b)); (if x.0 + y.0 == 0.0 { 0.0 } else { x.1 * y.1 + 0.1 * (x.1 + y.1) }, c, a, b) }).max_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
         match best { Some((v, c, a, b)) if v > 0.0 || on == 63 => { let x = self.solve(a, on, left); let y = self.solve(b, on, left); c.tree(x, y) } _ => { if on == 63 && OPEN.fetch_add(1, Relaxed) < 20 { println!("OPEN {}", self.show(&s, on)) } left.push(s); Tree::Left } }
     }
-    fn kinds(&self, j: usize, c: u32) -> Vec<K> { self.f.opt[j].iter().enumerate().filter(|(i, _)| c >> i & 1 == 1).map(|x| *x.1).collect() }
+    fn kinds(&self, j: usize, c: u64) -> Vec<K> { self.f.opt[j].iter().enumerate().filter(|(i, _)| c >> i & 1 == 1).map(|x| *x.1).collect() }
     fn show(&self, s: &St, on: u8) -> String { (0..6).filter(|j| on >> j & 1 == 1).map(|j| format!("{:?} {:?}", self.kinds(j, s.c[j]), (0..4).filter(|&d| self.f.side[j][d] == S::Out).map(|d| s.p[j][d]).collect::<Vec<_>>())).collect::<Vec<_>>().join(" | ") }
     /// What the checker does over a tree, in tests of one kind.
     fn work(&self, t: &Tree, s: &St) -> u64 { match t {
@@ -174,12 +176,12 @@ fn tf(b: bool) -> &'static str { if b { "True{}" } else { "False{}" } }
 fn set3(s: u8) -> String { format!("{}, {}, {}", tf(s & 1 != 0), tf(s & 2 != 0), tf(s & 4 != 0)) }
 impl Env {
     fn b_kind(&self, j: usize, k: K) -> String { match k { Belt(r) => format!("B.Belt{{{}}}", R4[r as usize]), Arm(r) => format!("B.Arm{{{}}}", R4[r as usize]), Sort(s) => format!("B.Sort{{{}}}", set3(s)), Unl(s) => format!("B.Unl{{{}}}", set3(s)),
-        Link(t) => format!("B.Link{{{}n, {}}}", t, R4[toward(&self.f, j, t as usize)]), k => format!("B.{k:?}{{}}") } }
+        Link(t, r) => format!("B.Link{{{}n, {}}}", t, R4[r as usize]), k => format!("B.{k:?}{{}}") } }
     fn b_mask(&self, s: &St) -> String { let v: Vec<String> = (0..6).map(|j| { let ks: Vec<String> = self.kinds(j, s.c[j]).into_iter().map(|k| self.b_kind(j, k)).collect();
         let ps: Vec<String> = (0..4).map(|d| { let v: Vec<&str> = ["B.Shut{}", "B.In{B.Coal{}}", "B.In{B.Sand{}}", "B.Way{}"].into_iter().enumerate().filter(|(i, _)| s.p[j][d] >> i & 1 == 1).map(|x| x.1).collect(); format!("[{}]", v.join(", ")) }).collect();
         format!("B.Mask{{[{}], {}}}", ks.join(", "), ps.join(", ")) }).collect(); format!("[{}]", v.join(",\n    ")) }
     fn b_test(&self, t: Test) -> String { match t { Test::Is(Inert) => "B.Dead{}".into(), Test::Is(Hub) => "B.Hubs{}".into(), Test::Is(Cross) => "B.Crosses{}".into(), Test::Is(Gate) => "B.Overs{}".into(), Test::Is(End) => "B.Ends{}".into(), Test::Is(Tray) => "B.Trays{}".into(),
-        Test::Is(Arm(r)) => format!("B.Armed{{{}}}", R4[r as usize]), Test::Is(Link(k)) => format!("B.To{{{k}n}}"), Test::Is(_) => "B.Frees{}".into(), Test::Points(r) => format!("B.Points{{{}}}", R4[r as usize]), Test::Passes(i) => format!("B.Passes{{{}}}", IT[i as usize]), Test::Lets(i) => format!("B.Lets{{{}}}", IT[i as usize]), t => format!("B.{t:?}{{}}") } }
+        Test::Is(Arm(r)) => format!("B.Armed{{{}}}", R4[r as usize]), Test::To(k) => format!("B.To{{{k}n}}"), Test::Aims(r) => format!("B.Aims{{{}}}", R4[r as usize]), Test::Is(_) => "B.Frees{}".into(), Test::Points(r) => format!("B.Points{{{}}}", R4[r as usize]), Test::Passes(i) => format!("B.Passes{{{}}}", IT[i as usize]), Test::Lets(i) => format!("B.Lets{{{}}}", IT[i as usize]), t => format!("B.{t:?}{{}}") } }
     fn b_tree(&self, t: &Tree, rest: &mut dyn Iterator<Item = usize>, o: &mut String) { match t {
         Tree::Leaf(Leaf::Out(i, w)) => { let v: Vec<String> = w.iter().map(|&(j, a)| format!("B.At{{{j}n, {}, {}n}}", R4[a % 4], a / 4)).collect(); o.push_str(&format!("B.Leak{{{}, [{}]}}", IT[*i], v.join(", "))) }
         Tree::Leaf(Leaf::Unfed(i, q)) => o.push_str(&format!("B.Starve{{{}, {q}n}}", IT[*i])), Tree::Leaf(Leaf::Stuck(q)) => o.push_str(&format!("B.Starve{{B.Sil{{}}, {q}n}}")), Tree::Leaf(Leaf::Full) => o.push_str("B.Full{}"),
@@ -192,17 +194,18 @@ impl Env {
 fn count(t: &Tree, n: &mut [u64; 6]) { match t { Tree::Leaf(l) => n[match l { Leaf::Out(..) => 0, Leaf::Unfed(..) => 1, Leaf::Stuck(_) => 2, Leaf::Full => 3 }] += 1, Tree::Left => n[4] += 1, Tree::Cut(_, _, a, b) | Tree::Port(_, _, _, a, b) => { n[5] += 1; count(a, n); count(b, n) } } }
 fn main() {
     let a: Vec<String> = std::env::args().collect(); let t0 = Instant::now();
+    LINE.store(if std::env::var("FREE").is_ok() { 0 } else { 1 }, Relaxed); // FREE=1: links between any two tiles, in any direction (does not close)
     let f = foot(match &a[1][..] { "A" => [0, 3, 5, 8], "B" => [0, 3, 5, 9], _ => [0, 3, 6, 9] }, 11);
     let mut tests = vec![Test::Is(Inert), Test::Is(Hub), Test::Is(Cross), Test::Is(Gate), Test::Gates, Test::Sorts, Test::Unls, Test::Is(End), Test::Links, Test::Spans, Test::Belts, Test::Is(Tray), Test::Tracks];
-    for r in 0..4 { tests.push(Test::Points(r)) } for i in 0..3 { tests.push(Test::Passes(i)); tests.push(Test::Lets(i)) } for r in 0..4 { tests.push(Test::Is(Arm(r))) } for k in 0..6 { tests.push(Test::Is(Link(k))) } tests.push(Test::Is(Unl(7)));
+    for r in 0..4 { tests.push(Test::Points(r)) } for i in 0..3 { tests.push(Test::Passes(i)); tests.push(Test::Lets(i)) } for r in 0..4 { tests.push(Test::Is(Arm(r))); tests.push(Test::Aims(r)) } for k in 0..6 { tests.push(Test::To(k)) } tests.push(Test::Is(Unl(7)));
     let e = Env::new(f, tests); let _ = &e.tests;
     let mut st = St { c: [0; 6], p: [[15; 4]; 6] };
-    for j in 0..6 { st.c[j] = ((1u64 << e.f.opt[j].len()) - 1) as u32; for d in 0..4 { if e.f.side[j][d] != S::Out { st.p[j][d] = 1 } } }
+    for j in 0..6 { st.c[j] = ((1u64 << e.f.opt[j].len()) - 1); for d in 0..4 { if e.f.side[j][d] != S::Out { st.p[j][d] = 1 } } }
     let ons: Vec<u8> = match &a[1][..] { "A" => vec![3, 12], "B" => vec![3], _ => vec![3, 48] };
     let mut total = [0u64; 6]; let mut sides = vec![]; let mut trees = vec![]; let mut boxes: Vec<Vec<usize>> = vec![];
     for &on in &ons {
         let mut l = vec![]; let t = e.solve(st, on, &mut l); let mut n = [0; 6]; count(&t, &mut n);
-        let class = |c: u32, j: usize| e.kinds(j, c).iter().fold(0u8, |m, k| m | match k { Link(t) => if *t as usize / 2 == j / 2 { 16 } else { 1 }, End => 2, Unl(7) => 4, _ => 8 });
+        let class = |c: u64, j: usize| e.kinds(j, c).iter().fold(0u8, |m, k| m | match k { Link(t, _) => if *t as usize / 2 == j / 2 { 16 } else { 1 }, End => 2, Unl(7) => 4, _ => 8 });
         let mut g: Vec<((u8, u8), St)> = vec![]; let js: Vec<usize> = (0..6).filter(|j| on >> j & 1 == 1).collect();
         println!("tiles {on}: {n:?}, {} left over; {:?}", l.len(), t0.elapsed());
         let mut nums = vec![];
