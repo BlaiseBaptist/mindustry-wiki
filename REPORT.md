@@ -3,14 +3,13 @@ NOT FINISHED. `Last` is proved for every design that fails a computable test (`L
 Session last (branch claude/bend2-last). New: model/LastFrame.bend, model/Last.bend, tests/model/last.bend, tests/model/last_run.bend,
 explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
 
-## In progress: part (b), a law for every tile order in place of the run (`family_fails`)
-Family(d) (model/LastSplit.bend): an inlet and a trail of blocks to an outlet, each handing its first item on, all within 39 ticks.
-Verdict seen (ALL PROOFS CHECK): LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (`days`: from a quiet start the
-print is at fault 1 + 60 ticks after the 39). LastStart (a fresh print of any tiles is such a quiet start) has passed only `--check-only`.
-LastFamily.bend: `family_fails(q, d, n, Family(d), Needs_four(q, n), L.works(q, d, n)) -> Empty`, no open argument, passed only
-`--check-only` with cut-down copies of Last and Chain so far; its real check is running. Next step: that verdict, a test with a shuffled
-candidate, then `last_holds`, which also needs `covered` from search and rest. Computed only: 208 of the 328 run-only candidates have
-such a trail. Sources that generate these files: explore/last/gen/trail/.
+## Proved: part (b), a law for every tile order in place of the run (model/LastFamily.bend)
+    family_fails(q, d, n, fam: LastSplit.Family(d), four: Last.Needs_four(q, n), w: L.works(q, d, n)) -> Empty      no open argument
+Family(d): an inlet and a trail of blocks to an outlet, each handing its first item on, all within 39 ticks (SEAM.md says how to use it).
+Any design, tile order and inlet rates. Files: LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (39 ticks),
+LastStart (the start of any print), LastFamily. Verdict seen for each: ALL PROOFS CHECK. Generators: explore/last/gen/trail/.
+Computed only: 208 of the 328 run-only candidates have such a trail.
+Next step: `last_holds`. It needs `covered` from search and rest; the underflow gate beside an end (rest counts 472 cases) has no law.
 
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
