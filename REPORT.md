@@ -40,8 +40,8 @@ A run per design and tile order is too much for the kernel.
 ## Files and verdicts
 Copied unchanged from claude/bend2-cost ca560b8: Cramped, Cheapest, Choked, Loads, LoadsClosed. No existing file changed.
 ALL PROOFS CHECK (`--verdict`) seen on: model/CheapParts, model/CheapTest, model/Cheap. The five copies were not all run again here.
-tests/model/cheap.bend: not checked by the kernel yet: the kernel ran out of fuel in the `spill` part, so the `parted` part after it wasn't reached. `--check-only` passes.
+tests/model/cheap.bend: ALL PROOFS CHECK too (`spill_fails`, `parted_fails`: two prints refuted for every request over 1.5 and up to 3).
 explore/cheap/stops.bend: only `--check-only` passed; the full verdict ran out of fuel.
 
 ## Work in progress
-I was waiting for the verdict of tests/model/cheap.bend (runs written out in stages by explore/cheap/stages.py). Next step: that test, then 2.
+Testing an exact definition of "stuck" (`cheap 8 fast jam`), before proving that one step keeps it. Next step: 2.
