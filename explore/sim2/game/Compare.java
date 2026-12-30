@@ -187,6 +187,7 @@ public class Compare implements ApplicationListener {
             var b = (UnitBlock.UnitBuild)builds.get(Integer.parseInt(f[1]));
             if (!f[2].equals("-")) b.configureAny(Vars.content.unit(f[2]));
             b.progress = Float.intBitsToFloat(Integer.parseInt(f[3]));
+            if (!f[4].equals("-")) b.payload = new mindustry.world.blocks.payloads.UnitPayload(Vars.content.unit(f[4]).create(b.team));
         }
         for (String[] f : charges) ((OverdriveProjector.OverdriveBuild)builds.get(Integer.parseInt(f[1]))).charge = Float.intBitsToFloat(Integer.parseInt(f[2]));
         for (String[] f : tanks) builds.get(Integer.parseInt(f[1])).liquids.add(Vars.content.liquid(f[2]), Float.intBitsToFloat(Integer.parseInt(f[3])));

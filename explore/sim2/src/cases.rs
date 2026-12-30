@@ -83,7 +83,7 @@ pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64,
     }
     for (b, p) in site.places.iter().enumerate() {
         if let Some(progress) = w.progress(b) {
-            writeln!(s, "V\t{b}\t{}\t{}", p.unit.map_or("-", |u| units::UNITS[u as usize]), progress.to_bits()).unwrap();
+            writeln!(s, "V\t{b}\t{}\t{}\t{}", p.unit.map_or("-", |u| units::UNITS[u as usize]), progress.to_bits(), w.inside(b).map_or("-", |u| units::UNITS[u as usize])).unwrap();
         }
     }
     for (b, charge) in w.charges() {
@@ -153,7 +153,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             "R" => seeds.push((int(f[1]) as usize, int(f[2]))),
             "V" => {
                 site.places[int(f[1]) as usize].unit = units::unit_id(f[2]);
-                progress.push((int(f[1]) as usize, f32::from_bits(int(f[3]) as u32)));
+                progress.push((int(f[1]) as usize, f32::from_bits(int(f[3]) as u32), units::unit_id(f[4])));
             }
             "O" => charges.push((int(f[1]) as usize, f32::from_bits(int(f[2]) as u32))),
             "S" => stock.push((int(f[1]) as usize, sim2::print::item_id(f[2]), int(f[3]) as u32)),
@@ -171,7 +171,12 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut w = World::with_neighbors(&site, &o, near).unwrap();
     used.iter().for_each(|(b, u)| w.set_used(*b, u));
     stock.iter().for_each(|&(b, i, n)| w.put(b, i, n));
-    progress.iter().for_each(|&(b, p)| w.advance(b, p));
+    for &(b, p, unit) in &progress {
+        w.advance(b, p);
+        if let Some(u) = unit {
+            w.insert(b, u);
+        }
+    }
     charges.iter().for_each(|&(b, c)| w.recharge(b, c));
     seeds.iter().for_each(|&(b, seed)| w.reseed(b, seed));
     liquids.iter().for_each(|&(b, l, n)| w.fill(b, l, n));
@@ -227,6 +232,11 @@ pub fn stocked(site: &Site, mut w: World, seed: u64) -> World {
         if let Some(plan) = p.block.plant().and_then(|k| k.plan(p.unit)).filter(|_| d.chance(85)) {
             w.advance(b, plan.time - d.below(250) as f32);
         }
+        if let Some(k) = p.block.plant().filter(|k| !k.factory()) {
+            if d.chance(60) {
+                w.insert(b, 5 * d.below(7) as u8 + k.step + d.chance(25) as u8);
+            }
+        }
         if let Some((cap, _)) = p.block.tank().filter(|_| p.block != Block::Drain && d.chance(60)) {
             let r = p.block.recipe();
             let l = match r.and_then(|r| r.drinks.or(r.pours)).or(p.block.drinks()) {
@@ -249,6 +259,8 @@ pub fn stocked(site: &Site, mut w: World, seed: u64) -> World {
 /// The same with these crafters, and with what they use and make.
 pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
     let plants: Vec<Block> = crafters.iter().copied().filter(|b| b.plant().is_some()).collect();
+    // The size of these comes from the machines, so wide ones have to differ in the seed.
+    let seed = if wide && !plants.is_empty() { seed + (1 << 40) } else { seed };
     let recipes = crafters.iter().filter_map(|b| b.recipe());
     let (mut ins, mut outs): (Vec<u8>, Vec<u8>) = (vec![], vec![]);
     for r in recipes {

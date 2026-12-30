@@ -274,6 +274,13 @@ impl World {
     pub fn advance(&mut self, b: usize, progress: f32) {
         self.shops[self.info[b].slot].progress = progress;
     }
+    /// Puts a new unit into an empty machine.
+    pub fn insert(&mut self, b: usize, unit: u8) {
+        self.shops[self.info[b].slot].unit = unit;
+    }
+    pub fn inside(&self, b: usize) -> Option<u8> {
+        self.info[b].block.plant().map(|_| self.shops[self.info[b].slot].unit).filter(|&u| u != NO_UNIT)
+    }
     pub fn progress(&self, b: usize) -> Option<f32> {
         self.info[b].block.plant().map(|_| self.shops[self.info[b].slot].progress)
     }

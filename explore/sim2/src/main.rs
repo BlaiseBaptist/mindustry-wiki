@@ -23,6 +23,7 @@
 //! --ask R (adversary: only R silicon a second is asked for, and coal and sand come for that; default: all smelters work),
 //! --only ITEM (split),
 //! --of BLOCK,BLOCK (fuzz: these crafters instead of smelters), --stocked (fuzz: with items in them at the start),
+//! --steps N (fuzz: stocked prints only, in which a unit leaves that was upgraded N times or more),
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
 use sim2::print::{self, item_name, Print};
@@ -43,6 +44,7 @@ fn main() {
     let (mut one, mut fast, mut past) = (None, false, false);
     let (mut ask, mut only) = (None, None);
     let (mut of, mut stocked) = (vec![Block::Smelter], false);
+    let mut steps = 0;
     let mut files = vec![];
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -81,6 +83,7 @@ fn main() {
             "--ask" => ask = Some(value().parse::<f64>().unwrap_or_else(|_| die("bad --ask"))),
             "--only" => only = Some(value()),
             "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts() || b.booster().is_some() || b.plant().is_some()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
+            "--steps" => steps = number(&value()) as usize,
             "--stocked" => stocked = true,
             "--fast" => fast = true,
             "--past-leaks" => past = true,
@@ -161,7 +164,7 @@ fn main() {
             }
         }
         "fuzz" => {
-            let (mut crafts, mut units) = (0, 0);
+            let (mut crafts, mut units) = (0, [0; 5]);
             for n in seed..seed + count {
                 let site = cases::random_of(n, wide, &of);
                 if mix {
@@ -179,8 +182,11 @@ fn main() {
                     let mut w = cases::stocked(&site, World::new(&site, &o).unwrap(), n);
                     // Up to where blocks burn, if they do.
                     good = (0..ticks.unwrap_or(1500)).take_while(|_| { w.tick(); !w.burning() && w.spilled()[1] == 0.0 }).count() as u64;
+                    if steps > 0 && w.units().iter().enumerate().all(|(i, &n)| i % 5 < steps || n == 0) {
+                        continue;
+                    }
                     crafts += w.crafts().iter().sum::<u64>();
-                    units += w.units().iter().sum::<u64>();
+                    w.units().iter().enumerate().for_each(|(i, n)| units[i % 5] += n);
                 }
                 let name = format!("fuzz-{n}{}", if wide { "-wide" } else { "" });
                 let ticks = good;
@@ -194,7 +200,7 @@ fn main() {
                 }
             }
             if stocked {
-                eprintln!("CRAFTS {crafts}\nUNITS {units}");
+                eprintln!("CRAFTS {crafts}\nUNITS {} by step {units:?}", units.iter().sum::<u64>());
             }
         }
         "show" => print!("{}", cases::show(&std::fs::read_to_string(&files[0]).unwrap(), &files[1], number(&files[2]))),
