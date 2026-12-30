@@ -1,0 +1,41 @@
+NOT FINISHED: `AnyUp` for five smelters isn't proved. An easier 28-tile print is found, placed and tested; its invariant is open, and I stopped there.
+
+# Five smelters in 28 tiles for every arrival pattern (branch claude/bend2-five, from t3/finish-bend-proof bbeffe1)
+
+There is no counterexample and no proof that the claim is out of reach. What is missing is work: the invariant and everything after it.
+
+## Proved in Bend (each verdict seen on the final text: ALL PROOFS CHECK)
+- model/FiveSmelters.bend, for the print five(), a 7x4 of 28 tiles and cost 494 (explore/five/candidates/k5-7x4-16.json), no open argument:
+  `good : Tb.Good(5n, five())`, `core : Tb.Core(150n, 5n, five())`, `ports : KeepUp.TwoPorts(five())`.
+- tests/model/fivesmelters.bend uses them.
+- Copied unchanged, verdicts seen again here: Arrive, Craft, Drift, Enter, Luck, Moves, Order, Oven, Stock (claude/bend2-three 5a1cb2b),
+  FourUp (908dd2a), TwoAny (claude/bend2-two f83dfab).
+Not proved: `AnyUp.AnyUp(five(), Tb.rate(150n))`. No file here states it as a law.
+
+## Only computed or tested
+- Search for easy 28-tile prints (explore/five/easy, results/). With no unset unloader: 7x4 and 14x2 searched in full, none works.
+  With at most one smelter out of sand's reach for each unset unloader (EASY=5): 7x4 in full, 37 work; 14x2 in full, none.
+  "Work" here is the quick test at the full rate. The search without such a limit (EASY=2) was not run.
+- The table's 7x4 and candidate 159, the print here before, have an unloader that only just breaks even in tools/fine.rs, so I left them.
+- `sim2 adversary` on candidates 16 and 18, both timings, 24 beams, 24 random orders of 1327104 (16) and 110592 (18): no failure, at most
+  997 smelter-ticks lost (results/adversary-16-18.txt). Not all orders were tried.
+- tools/lines.rs, hostile runs in both timings: the smelters were never further behind than the coal, or the sand, in the print is worth.
+- explore/five/smt/coal.py: Z3 on a coarse model of the coal half, not compared with sim2. It assumes that a smelter lacks sand only while the
+  smelters are at most 1000 ticks behind. The line that covers a blocked coal inlet (JB), the count of all coal, and the bound for a
+  smelter without coal are kept by every event. Three cases of the helping lines JS and JC still break (results/coal-lines.txt).
+
+## Missing, in this order
+1. The three open cases of the coal lines. INVARIANT.md, last section, says what each lacks and what was tried.
+2. The same for sand, with P (it alternates E and g), H before L, 6 for A and 8 for R. Nothing is done but the measurements. It must also give
+   the bound 1000 that the coal half assumes.
+3. Silicon: that no smelter fills up with it. 6 and w carry R's and H's; not looked at beyond the simulator.
+4. A comparison of the model's rules with sim2, before any of it is written in Bend.
+5. The Bend proof, along ThreeRuns, ThreeFeed, ThreeIn, ThreeDebt.credit_on, ThreePour, ThreeDusk, ThreeTick, ThreeRide and ThreeAny of
+   claude/bend2-three. It needs the unloader laws of FourUp and the phase conveyor laws of claude/bend2-four 6a89b12 (not copied yet).
+
+## Where things are
+- explore/five/INVARIANT.md: the print with its parts named, the counts, what was measured, what Z3 says.
+- explore/five/smt: coal.py checks the lines (under a second), tune.py searches the constants (`python3 tune.py 50`). Needs z3-solver.
+- explore/five/tools: programs for sim2's src/bin. They use `stock_of` and `progress_of`, two readers to add to sim2's world.rs: items waiting
+  at an inlet, and each smelter's craft progress.
+- candidates/k5-7x4-18.json is the same print with a belt in place of the unloader w, cost 440, two less than the table's 442.

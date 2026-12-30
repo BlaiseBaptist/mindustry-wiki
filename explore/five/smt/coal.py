@@ -24,7 +24,10 @@ def mx(*a):
     m=a[0]
     for x in a[1:]: m=If(x>m,x,m)
     return m
-C=dict(Lmax=1580,Bs=1200,GS=185,GB=970,GR=1330,GA=1250,GL=1222,G2=1405)
+C=dict(br=0,cap=37,c8=3,GC=1110,Lmax=1259,GS=270,GB=970,GA=1094,GL=900,G2=1067,BE=243,BR=127,Bs=1000)  # the best set of tune.py
+import os
+for kv in os.environ.get('SET','').split():
+    k,v=kv.split('='); C[k]=int(v)
 FAR=['a','r','e']
 # L: how far the work is behind (it may be negative). Each line: L <= its value. The value holds between any two updates of a tick, so it
 # has the gains that the updates still to come in this tick are sure to bring.
@@ -35,14 +38,22 @@ def lines(s):
     out={}
     out['V']=c(X)-p(X)+40*N+s['d']
     out['max']=C['Lmax']+todo(X)
-    out['JS']=C['GS']+c(X)-p(X)-5*lam+5*b
+    rest=And(n==3,s['t1']==0)  # the first item lies at the end: L and H were full
+    out['JS']=C['GS']+c(X)-p(X)-5*lam+5*b+If(rest,C['br'],0)
     out['JB']=C['GB']+c(FAR)-p(FAR)+2*(17-s['k6'])+3*(11-s['k8'])+2*g6+3*g8
-    out['JR']=C['GR']+c('re')-p('re')+3*(11-s['k8'])+3*g8+todo('lha')
     out['JA']=C['GA']+4*(c('a')-p('a'))+9*(17-s['k6'])+9*g6-3*(1-s['fa'])
-    out['JL']=C['GL']+c('l')-p('l')+40*N+s['d']
-    out['J2']=C['G2']+c('l')-p('l')-5*lam+5*b
+    cap=C['cap']; y=lambda k:40*s[k]-s['p'+k]; mn=lambda k: If(y(k)<cap,y(k),cap)
+    out['JC']=C['GC']+mn('h')+mn('r')+mn('e')+C['c8']*(11-s['k8'])+C['c8']*g8+(1-s['fl'])+If(s['a']>=1,1-s['fa'],0)+sum(If(y(k)>cap,1-s['f'+k],0) for k in 'hre')
+    out['JL']=C['GL']+y('l')+40*N+s['d']
+    out['J2']=C['G2']+y('l')-5*lam+5*b
     return out
-def inv(s): return And(rng(s),*[s['L']<=v for v in lines(s).values()])
+# how level the smelters are: these don't speak of L. 6 moves nothing out of h, r and a together, 8 takes from the fullest of h, r, e.
+def facts(s):
+    y=lambda k:40*s[k]-s['p'+k]; f={}; k=11-s['k8']; g=1-s['f8']
+    f['BE']=y('e')-y('h')-y('r')-y('a')<=C['BE']+3*k+3*g-sum(1-s['f'+x] for x in 'hra')
+    f['BR']=y('r')-y('h')<=C['BR']+k+g-(1-s['fh'])
+    return f
+def inv(s): return And(rng(s),*[s['L']<=v for v in lines(s).values()],*facts(s).values())
 def same(s,t,but): return And([t[k]==s[k] for k in s if k not in but])
 def events(s,t):
     ev={}
@@ -74,25 +85,30 @@ def events(s,t):
     still=And(*[t[k]==s[k] for k in X])
     six=If(And(s['a']<10,Or(s['h']>=1,s['r']>=1)),Or(And(s['h']>=s['r'],s['h']>=1,mv('h','a')),And(s['r']>=s['h'],s['r']>=1,mv('r','a'))),
         If(s['h']>s['r'],mv('h','r'),If(s['r']>s['h'],mv('r','h'),still)))
-    ev['six']=And(s['f6']==0,t['f6']==1,Or(turn,s['k6']>1),If(turn,And(t['k6']==17,six),And(t['k6']==s['k6']-1,still)),same(s,t,['f6','k6']+X))
+    ev['six']=And(Implies(turn,s['k6']<=12),s['f6']==0,t['f6']==1,Or(turn,s['k6']>1),If(turn,And(t['k6']==17,six),And(t['k6']==s['k6']-1,still)),same(s,t,['f6','k6']+X))
     T=['h','r','e']; opts=[]
     for g in T:
         for k in T:
             if g!=k: opts.append(And(s[g]>s[k],*[s[g]>=s[z] for z in T],*[s[k]<=s[z] for z in T],mv(g,k)))
     eq=And(s['h']==s['r'],s['r']==s['e'])
-    ev['eight']=And(s['f8']==0,t['f8']==1,Or(turn,s['k8']>1),If(turn,And(t['k8']==11,If(eq,still,Or(opts))),And(t['k8']==s['k8']-1,still)),same(s,t,['f8','k8']+X))
+    ev['eight']=And(Implies(turn,s['k8']<=6),s['f8']==0,t['f8']==1,Or(turn,s['k8']>1),If(turn,And(t['k8']==11,If(eq,still,Or(opts))),And(t['k8']==s['k8']-1,still)),same(s,t,['f8','k8']+X))
     return ev
+def one(name):
+    s,t=st(''),st("'"); q=lines(t); pre=inv(s); ev=events(s,t)[name]; txt=[]
+    if name.startswith('idle'): goals=[('most',True)]
+    else: goals=[(ln,t['L']>v) for ln,v in q.items()]+[('range',Not(rng(t)))]+[(k,Not(v)) for k,v in facts(t).items()]
+    for ln,g in goals:
+        S=Solver(); S.set('timeout',20000); S.add(pre,ev,g); r=S.check()
+        if r==unsat: continue
+        txt.append('%-6s breaks %-5s: %s'%(name,ln,r))
+        if r==sat:
+            m=S.model(); f=lambda d:' '.join('%s=%s'%(k,m.eval(v)) for k,v in d.items() if k[0]!='f' or k[:1]!='f')
+            txt.append('    '+f(s)); txt.append('    flags '+''.join(k[1] for k in s if k[0]=='f' and str(m.eval(s[k]))=='1')+' then '+' '.join('%s=%s'%(k,m.eval(t[k])) for k in s if str(m.eval(t[k]))!=str(m.eval(s[k])) and k[0]!='f'))
+            txt.append('    lines '+f(lines(s)))
+    return '\n'.join(txt) or name+': holds'
 def main():
-    s,t=st(''),st("'"); q=lines(t); pre=inv(s)
-    for name,ev in events(s,t).items():
-        if name.startswith('idle'):
-            S=Solver(); S.set('timeout',60000); S.add(pre,ev); r=S.check(); print('%-8s stands still with L near the most: %s'%(name,r))
-            if r==sat: m=S.model(); print('   ',{k:m.eval(s[k]) for k in s if k[0]!='f'},{k:m.eval(v) for k,v in lines(s).items()})
-            continue
-        for ln,v in list(q.items())+[('range',None)]:
-            S=Solver(); S.set('timeout',30000); S.add(pre,ev,Not(rng(t)) if v is None else t['L']>v)
-            t0=time.time(); r=S.check()
-            if r!=unsat:
-                print('%-6s breaks %-5s: %s'%(name,ln,r))
-                if r==sat: m=S.model(); print('    before',{k:m.eval(s[k]) for k in s}); print('    after ',{k:m.eval(t[k]) for k in s if str(m.eval(t[k]))!=str(m.eval(s[k]))}); print('    lines ',{k:m.eval(v) for k,v in lines(s).items()},'->',{k:m.eval(v) for k,v in q.items()})
+    from multiprocessing import Pool
+    s,t=st(''),st("'")
+    with Pool(3) as P:
+        for x in P.imap(one,list(events(s,t))): print(x)
 if __name__=='__main__': main()

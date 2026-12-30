@@ -1,0 +1,23 @@
+tick: holds
+l: holds
+idle l: holds
+h: holds
+idle h: holds
+a: holds
+idle a: holds
+r: holds
+idle r: holds
+e: holds
+idle e: holds
+belt   breaks JS   : sat
+    l=10 h=10 a=0 r=0 e=0 pl=39 ph=0 pa=0 pr=0 pe=0 w=3 d=39 n=3 t1=0 t2=6 t3=13 k6=1 k8=1 L=1032
+    flags a then t2=5 t3=12
+    lines V=1040 max=1263 JS=1036 JB=1037 JA=1247 JC=1182 JL=1540 J2=1433
+six    breaks JC   : sat
+    l=10 h=0 a=9 r=1 e=8 pl=0 ph=0 pa=0 pr=2 pe=8 w=0 d=39 n=0 t1=0 t2=0 t3=0 k6=2 k8=11 L=1149
+    flags lae then a=10 r=0 k6=17
+    lines V=1149 max=1261 JS=1320 JB=1715 JA=2678 JC=1188 JL=1339 J2=1407
+eight  breaks JC   : sat
+    l=10 h=1 a=10 r=1 e=2 pl=0 ph=39 pa=0 pr=0 pe=39 w=4 d=0 n=3 t1=1 t2=6 t3=11 k6=1 k8=6 L=1152
+    flags a then r=2 e=1 k8=11
+    lines V=1162 max=1263 JS=1152 JB=1503 JA=2847 JC=1206 JL=1580 J2=1467

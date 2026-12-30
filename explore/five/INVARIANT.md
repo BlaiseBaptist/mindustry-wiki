@@ -60,3 +60,17 @@ either item. L+ was at most 1003. With a full supply side (Q) L+ was at least 25
 35 coal, 56 sand. So Lmax about 1200 (30 coal, 60 sand) should do. Then coal has much room: with L = H = 10 and 8 on the way it
 is enough to look at A + R + E <= 4, where 6 and 8 both have something to do.
 Order of stock, by the rules of the unloaders: r > h: 6 takes from R, not from H, and 8 lowers r - h at each coal turn.
+
+## The coal lines, checked by Z3 (smt/coal.py, constants from smt/tune.py; result in results/coal-lines.txt)
+smt/coal.py is a coarse model of the coal half, written by hand and not compared with sim2: any arrivals, any order of updates in a tick,
+a smelter may lack sand only while L <= 1000 (assumed: it is what the sand half has to give), a coal turn of 6 at least every 17
+ticks and of 8 at least every 11, never two within 5. y = 40 * coal - progress. For each event and each line: is the line kept?
+Kept by every event: V, JB (coal of A, R, E and the credit of 6 and 8: this covers the jam), JA, JL, J2, L <= Lmax, and
+how level the smelters are (BE: E against H, R, A; BR: R against H). A smelter that stands still for coal has L <= Lmax - 5.
+Not kept, three cases:
+- JS when the belt is stuck (L = H = 10, first item at the end): a few units short. GS = 279 with GB = 928 cures it, but then
+  JB fails at 6 and 8 with H at 7, L about 1170. So the two constants pull against each other.
+- JC when 6 takes the last coal of R (or H) for A while A holds 6 to 9 and E is full: up to 40 short. H gets coal from the belt every
+  5 to 9 ticks then, which JC doesn't count. A line over L, H, R, A with the belt's credit was tried: 8 breaks it when it moves H to E.
+- JC when 8 serves one of two smelters with the same number of items and the other one's craft is nearly done: up to 33 short. JC gives
+  credit for three low smelters even if one is low; a ghost that counts the low ones since the last turn should do.
