@@ -3,7 +3,7 @@ b=open('/root/w/gen/board.py').read()
 if 'def raw(args)' in b:
     a=b.index('# raw\n'); e=b.index('# ---- The state in the proof')
     b=b[:a]+"S+='''"+b[e:]
-    b=b.replace("import ./FourSmelters.bend as Four\n","").replace("import ./KeepUp.bend as K\n","")
+    b=b.replace("import ./FourPrint.bend as Four\n","").replace("import ./KeepUp.bend as K\n","")
     open('/root/w/gen/board.py','w').write(b)
 F=open('/home/user/mindustry-wiki/model/FourBoard.bend').read()
 m=F[F.index('def site() ->'):]; m=m[m.index('[')+1:m.index(']\n\n')]
@@ -21,7 +21,7 @@ pt={0:'F.oven(t, NE)',1:'F.oven(t, NE)',2:'F.oven(t, NE)',3:'F.oven(t, NE)',4:'F
 S='''import Base
 import ./Blocks.bend as B
 import ./FourBoard.bend as F
-import ./FourSmelters.bend as Four
+import ./FourPrint.bend as Four
 import ./Game.bend as Game
 import ./KeepUp.bend as K
 import ./Luck.bend as Lu

@@ -1,7 +1,7 @@
 import Base
 import ./Blocks.bend as B
 import ./FourBoard.bend as F
-import ./FourSmelters.bend as Four
+import ./FourPrint.bend as Four
 import ./Game.bend as Game
 import ./KeepUp.bend as K
 import ./Luck.bend as Lu
