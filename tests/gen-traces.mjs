@@ -1,0 +1,268 @@
+// Opt-in: node --test tests/gen-traces.mjs
+// Runs small prints of every recipe in model/GenRecipes.bend in the real game (dumper/BlockTrace.java) and
+// in model/GenBlocks.bend, and compares what every block holds after every tick: items, craft progress,
+// belts, turns, timers, the update order, and what leaves. Needs bend, Java and v160.9's
+// server-release.jar (in vendor/, or in the folder MINDUSTRY_VENDOR names); skipped without them.
+//   ONLY=text   just the cases with this in their name
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, resolve } from 'node:path';
+import { test } from 'node:test';
+
+const facts = JSON.parse(readFileSync(new URL('../explore/facts/facts.json', import.meta.url), 'utf8'));
+const crafter = Object.fromEntries(facts.crafters.map(c => [c.name, c]));
+const ITEMS = ['copper', 'lead', 'metaglass', 'graphite', 'sand', 'coal', 'titanium', 'thorium', 'scrap', 'silicon', 'plastanium',
+  'phase-fabric', 'surge-alloy', 'spore-pod', 'blast-compound', 'pyratite'];
+// The recipe's name in GenRecipes.bend, and its maker there and in the game.
+const RECIPES = {
+  silicon: 'silicon-smelter', graphite: 'graphite-press', metaglass: 'kiln', pyratite: 'pyratite-mixer', blast_compound: 'blast-mixer',
+  sand: 'pulverizer', phase_fabric: 'phase-weaver', surge_alloy: 'surge-smelter', crucible_silicon: 'silicon-crucible'
+};
+const SIDE = ['east', 'north', 'west', 'south'];
+const BLOCKS = {
+  conveyor: 'Conveyor', 'titanium-conveyor': 'Titanium', 'power-node': 'Node', 'power-node-large': 'Large', unloader: 'Unloader', router: 'Router',
+  sorter: 'Sorter', 'inverted-sorter': 'Inverted', 'bridge-conveyor': 'Bridge', 'overflow-gate': 'Overflow', distributor: 'Distributor'
+};
+
+function itemsOf(recipe) {
+  const c = crafter[RECIPES[recipe]];
+  return [...c.inputItems, ...c.outputItems].map(i => i.item).sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b));
+}
+
+function cases() {
+  const list = [], TICKS = 900;
+  for (const [recipe, maker] of Object.entries(RECIPES)) {
+    const c = crafter[maker], s = c.size, goal = c.outputItems[0].item, needs = c.inputItems.map(i => i.item);
+    const b = (block, x, y, rot = 0, more = {}) => ({ block, x, y, rot, ...more });
+    const powered = c.powerPerTick > 0;
+    // Items a second at full speed, and somewhat more or less than that.
+    const rate = (item, k) => Math.round(1000 * k * 60 * c.inputItems.find(i => i.item === item).amount / c.craftTimeTicks) / 1000;
+    const add = (name, tiles, inlets, outlets, prox = 'placed') => list.push({
+      name: `${recipe}: ${name}`, recipe, ticks: TICKS, prox,
+      design: { tiles, inlets, outlets, nodes: tiles.filter(t => t.block.startsWith('power-node')).map(t => [t.x, t.y]).slice(0, 1) }
+    });
+    const node = (x, y, ...links) => powered ? [b('power-node', x, y, 0, { links })] : [];
+    const large = (x, y, ...links) => powered ? [b('power-node-large', x, y, 0, { links })] : [];
+    const mid = Math.floor((s - 1) / 2), own = (x, y) => [x + mid, y + mid];
+    const inlet = (item, x, y, side, k) => ({ item, x, y, from: SIDE[side], rate: rate(item, k) });
+    const out = (x, y, side = 0) => ({ x, y, side: SIDE[side] });
+    const fast = 'titanium-conveyor';
+    // An inlet brings one item on a belt of its own. Here each has a belt that leads into the maker, whose
+    // lower left tile is x, y: from the west, then from the south.
+    const spots = (x, y) => needs.map((item, i) => i < s ? [item, x - 1, y + i, 0, 2] : [item, x + i - s, y - 1, 1, 3]);
+    const belts = (x, y) => spots(x, y).map(([, a, c, rot]) => b(fast, a, c, rot));
+    const ins = (x, y, k) => spots(x, y).map(([item, a, c, , side]) => inlet(item, a, c, side, k));
+    // Or all are merged on one belt in the row y = 1 that ends at x = 3.
+    const joins = [[0, 1, 0, 2], [1, 2, 3, 1], [1, 0, 1, 3], [2, 2, 3, 1]];
+    const mix = [b(fast, 1, 1), b(fast, 2, 1), b(fast, 3, 1), ...needs.map((_, i) => b(fast, joins[i][0], joins[i][1], joins[i][2]))];
+    const mixed = k => needs.map((item, i) => inlet(item, joins[i][0], joins[i][1], joins[i][3], k));
+    for (const k of [0.6, 1]) add(`own belts in, ${k} of the full rate`,
+      [...belts(1, 1), b(maker, 1, 1), b('conveyor', 1 + s, 1), ...node(1 + s, 2, own(1, 1))], ins(1, 1, k), [out(1 + s, 1)]);
+    for (const prox of ['placed', 'reversed']) add(`a set unloader and a belt out, neighbors ${prox}`,
+      [b(maker, 1, 1), ...belts(1, 1), b('unloader', 1 + s, 1, 0, { item: goal }), b(fast, 2 + s, 1), b('conveyor', 1, 1 + s, 1), ...large(12, 9, own(1, 1))],
+      ins(1, 1, 1.2), [out(2 + s, 1), out(1, 1 + s, 1)], prox);
+    add('two makers with an unset unloader between them',
+      [...belts(1, 1), b(maker, 1, 1), b('unloader', 1 + s, 1), b(maker, 2 + s, 1), b('conveyor', 2 + 2 * s, 1), ...node(1 + s, 1 + s, own(1, 1), own(2 + s, 1))],
+      ins(1, 1, 1.5), [out(2 + 2 * s, 1)]);
+    add('a mixed belt', [...mix, b(maker, 4, 1), b('conveyor', 4 + s, 1), ...node(4, 1 + s, own(4, 1))], mixed(0.8), [out(4 + s, 1)]);
+    for (const prox of ['placed', 'reversed']) for (const block of ['router', 'distributor']) {
+      const w = block === 'router' ? 1 : 2;
+      add(`${block} from a mixed belt, sorter out, neighbors ${prox}`,
+        [...mix, b(block, 4, 1), b(maker, 4 + w, 1), b('sorter', 4 + w + s, 1, 0, { item: goal }), b('conveyor', 5 + w + s, 1), ...node(4 + w + s, 2, own(4 + w, 1))], mixed(0.9), [out(5 + w + s, 1)], prox);
+    }
+    add('a bridge from a mixed belt', [...mix, b('bridge-conveyor', 4, 1, 0, { to: [7, 1] }), b('bridge-conveyor', 7, 1), b(maker, 8, 1), b('conveyor', 8 + s, 1), ...node(8, 1 + s, own(8, 1))],
+      mixed(0.8), [out(8 + s, 1)]);
+  }
+  return list.filter(c => c.name.includes(process.env.ONLY || ''));
+}
+
+const vendor = resolve(process.env.MINDUSTRY_VENDOR || 'vendor'), jar = vendor + '/server-release.jar', bend = process.env.BEND || 'bend';
+function missing() {
+  if (!existsSync(jar)) return `no ${jar}; set MINDUSTRY_VENDOR to the folder that has it`;
+  if (spawnSync('javac', ['-version']).status !== 0 || spawnSync('java', ['-version']).status !== 0) return 'no working java and javac on PATH';
+  if (spawnSync(bend, ['--help']).status !== 0) return 'no bend on PATH';
+  return false;
+}
+const RUN = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 300000, maxBuffer: 1 << 29 };
+
+function gameRuns(list, dir) {
+  execFileSync('javac', ['-nowarn', '-cp', jar, '-d', dir, 'dumper/BlockTrace.java'], RUN);
+  writeFileSync(dir + '/cases.json', JSON.stringify(list));
+  const out = execFileSync('java', ['--enable-native-access=ALL-UNNAMED', `-Dbundle=${vendor}/assets/bundles/bundle`, '-cp', [dir, jar].join(delimiter),
+    'BlockTrace', dir + '/cases.json'], RUN);
+  return out.split('\n').filter(l => l.startsWith('CASE ')).map(l => JSON.parse(l.slice(5)));
+}
+
+const BEND_SIDE = `import Base
+import ../../model/Blocks.bend as B
+import ../../model/Game.bend as Game
+import ../../model/GenBlocks.bend as G
+import ../../model/GenRecipes.bend as Rs
+import ../../model/Machine.bend as M
+import ../../model/Ports.bend as P
+import ../../model/Rate.bend as R
+
+def nats(xs: +List<Nat>) -> String:
+  match xs:
+    case Nil{}:
+      ""
+    case Con{x, r}:
+      Nat.show(x) ++ "," ++ nats(r)
+
+def thing(i: Nat, p: U32) -> String:
+  Nat.show(i) ++ "@" ++ U32.show(p) ++ ","
+
+def load(l: G.Load) -> String:
+  match l:
+    case G.Empty{}:
+      ""
+    case G.One{a, p}:
+      thing(a, p)
+    case G.Two{a, p, b, q}:
+      thing(a, p) ++ thing(b, q)
+    case G.Three{a, p, b, q, c, r}:
+      thing(a, p) ++ thing(b, q) ++ thing(c, r)
+
+def some(i: Maybe<&2, Nat>) -> String:
+  match i:
+    case None{}:
+      "-"
+    case Some{k}:
+      Nat.show(k)
+
+def cell(c: G.Cell) -> String:
+  match c:
+    case G.Belt{l, low, nap}:
+      "B/" ++ load(l) ++ "/" ++ U32.show(low)
+    case G.Craft{k, held, p, turn}:
+      "C/" ++ nats(held) ++ "/" ++ U32.show(p) ++ "/" ++ Nat.show(turn)
+    case G.Held{item, from, gate, age, turns}:
+      "R/" ++ some(item) ++ "/" ++ nats(turns)
+    case G.Stock{held, take, turn, buffer, count, had}:
+      "S/" ++ nats(held) ++ "/" ++ Nat.show(turn)
+    case G.Lift{timer, last, partners}:
+      "U/" ++ U32.show(timer) ++ "/" ++ Nat.show(last)
+    case o:
+      "-"
+
+def cells(cs: +List<G.Cell>) -> String:
+  match cs:
+    case Nil{}:
+      ""
+    case Con{c, r}:
+      cell(c) ++ ";" ++ cells(r)
+
+def state(x: G.Live) -> String:
+  match x:
+    case G.Live{m, G.State{cs, o, levels, clock, warm, fault}}:
+      cells(cs) ++ " " ++ nats(o) ++ " " ++ Nat.show(M.ones(fault))
+
+def trace(n: Nat, +x: G.Live) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      +y = G.step(x)
+      do IO<Unit>:
+        IO.print(Nat.show(G.report(x)) ++ " " ++ state(y))
+        trace(p, y)
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+`;
+
+const ROT = ['East', 'North', 'West', 'South'];
+function bendDesign(c) {
+  const names = itemsOf(c.recipe), at = i => names.indexOf(i), link = ([x, y]) => `Game.Link{${x}n, ${y}n}`;
+  const maker = RECIPES[c.recipe];
+  const tiles = c.design.tiles.map(t => `G.Tile{${t.block === maker ? `G.Factory{Rs.${maker.replaceAll('-', '_')}()}` : `G.${BLOCKS[t.block]}{}`}, ${t.x}n, ${t.y}n, Game.${ROT[t.rot]}{}, ${
+    t.item ? `Some{${at(t.item)}n}` : 'None{}'}, ${t.to ? `Some{${link(t.to)}}` : 'None{}'}, [${(t.links || []).map(link).join(', ')}]}`);
+  const inlets = c.design.inlets.map(i => `G.Inlet{${i.x}n, ${i.y}n, Game.${ROT[SIDE.indexOf(i.from)]}{}, ${at(i.item)}n, R.Rate{${Math.round(i.rate * 1000)}n, 999n}}`);
+  const outlets = c.design.outlets.map(o => `P.Outlet{${o.x}n, ${o.y}n, Game.${ROT[SIDE.indexOf(o.side)]}{}}`);
+  return `G.Design{G.Layout{20n, 20n, [${tiles.join(', ')}]}, [${inlets.join(', ')}], [${outlets.join(', ')}], [${c.design.nodes.map(link).join(', ')}]}`;
+}
+// Neighbors in reverse: the last one left each time.
+const luck = (c, t) => c.prox === 'placed' ? 'B.no_luck()' : `B.Luck{[${t.builds.map(b => `B.Row{[${b[5].map((_, i, a) => `${a.length - 1 - i}n`).join(', ')}]}`).join(', ')}], []}`;
+
+function bendRuns(list, traces, dir) {
+  const jobs = list.map((c, i) => `    trace(${c.ticks}n, G.init(G.Job{Rs.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}}))`);
+  writeFileSync(dir + '/run.bend', BEND_SIDE + jobs.join('\n') + '\n');
+  const lines = execFileSync(bend, [dir + '/run.bend'], RUN).trimEnd().split('\n');
+  const runs = list.map(c => lines.splice(0, c.ticks));
+  assert.equal(lines.length, 0);
+  return runs;
+}
+
+const f32 = (u, bits) => Math.fround(u / 2 ** bits);
+const nums = s => s.split(',').filter(Boolean).map(Number);
+
+/** The game's state of the print after each tick, in the words of the model's. */
+function gameLines(c, t) {
+  const n = c.design.tiles.length, names = itemsOf(c.recipe);
+  // Where the model's tiles are among the game's buildings.
+  const spot = c.design.tiles.map(p => t.builds.findIndex(b => b[2] === p.x && b[3] === p.y));
+  const place = new Map(spot.map((s, i) => [s, i]));
+  const now = structuredClone(t.start.state);
+  let order = t.start.order;
+  return t.ticks.map(tick => {
+    for (const [i, fields] of Object.entries(tick.state || {})) now[i] = { ...now[i], ...fields };
+    order = tick.order || order;
+    const held = s => names.map(i => s.items?.[i] || 0).join();
+    const cells = spot.map((b, i) => {
+      const s = now[b] || {}, block = c.design.tiles[i].block;
+      if (s.belt) return `B/${s.belt.map(([k, y]) => `${names.indexOf(k)}@${Math.fround(y)}`).join()}/${Math.fround(s.minitem)}`;
+      if ('progress' in s) return `C/${held(s)}/${Math.fround(s.progress)}/${s.cdump}`;
+      if ('cycles' in s) return `R/${s.lastItem ? names.indexOf(s.lastItem) : '-'}/${names.map(k => s.cycles[k] || 0).join()}`;
+      if ('incoming' in s) return `S/${held(s)}/${s.cdump}`;
+      if ('timer' in s) return `U/${Math.fround(s.timer)}/${s.rotations ? names.indexOf(ITEMS[s.rotations]) : '?'}`;
+      return '-';
+    });
+    return `${(tick.out || []).filter(o => o[1] === names[names.indexOf(crafter[RECIPES[c.recipe]].outputItems[0].item)]).length} ${cells.join(';')} ${
+      order.filter(b => place.has(b)).map(b => place.get(b)).join()} ${(tick.out || []).some(o => o[1] !== crafter[RECIPES[c.recipe]].outputItems[0].item) ? 1 : 0}`;
+  });
+}
+
+function modelLines(c, t, lines) {
+  const whole = { 29: 29, 30: 30 }, near = c.design.tiles.map(p => t.builds.find(b => b[2] === p.x && b[3] === p.y)[5].length);
+  const bits = [40, 30, 60].includes(crafter[RECIPES[c.recipe]].craftTimeTicks) || RECIPES[c.recipe] === 'surge-smelter' ? whole[29] : whole[30];
+  return lines.map(line => {
+    const [sold, cells, order, fault] = line.split(' ');
+    const list = cells.split(';').slice(0, c.design.tiles.length).map((s, i) => {
+      const f = s.split('/'), turn = x => near[i] ? x % near[i] : x;
+      if (f[0] === 'B') return `B/${f[1].split(',').filter(Boolean).map(x => { const [k, y] = x.split('@'); return `${k}@${f32(+y, 29)}`; }).join()}/${f32(+f[2], 29)}`;
+      if (f[0] === 'C') return `C/${nums(f[1]).join()}/${f32(+f[2], bits)}/${turn(+f[3])}`;
+      if (f[0] === 'R') return `R/${f[1]}/${nums(f[2]).map(turn).join()}`;
+      if (f[0] === 'S') return `S/${nums(f[1]).join()}/${turn(+f[2])}`;
+      if (f[0] === 'U') return `U/${f32(+f[1], 21)}/${f[2]}`;
+      return '-';
+    });
+    return `${sold} ${list.join(';')} ${nums(order).filter(i => i < c.design.tiles.length).join()} ${fault}`;
+  });
+}
+
+const alike = (game, model) => game === model || (game.includes('/?') && new RegExp('^' + game.replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/\/\\?\?/g, '/\\d+') + '$').test(model));
+
+test('model/GenBlocks.bend does what the game does', { skip: missing() }, t => {
+  mkdirSync('build', { recursive: true });
+  const dir = mkdtempSync('build/gen-traces-'), list = cases();
+  try {
+    const traces = gameRuns(list, dir), runs = bendRuns(list, traces, dir);
+    const bad = [];
+    let sold = 0, faults = 0;
+    list.forEach((c, i) => {
+      const game = gameLines(c, traces[i]), model = modelLines(c, traces[i], runs[i]);
+      // Once something else leaves, the model has failed for good and stops counting.
+      const end = game.findIndex(l => l.endsWith(' 1')), upto = end < 0 ? game.length : end;
+      if (end >= 0) { faults++; if (!model[end].endsWith(' 1')) bad.push(`${c.name}: no fault at tick ${end + 1}`); }
+      const k = game.slice(0, upto).findIndex((l, j) => !alike(l, model[j]));
+      if (k >= 0) bad.push(`${c.name}: tick ${k + 1}\n  game  ${game[k]}\n  model ${model[k]}`);
+      sold += model.slice(0, upto).reduce((a, l) => a + +l.split(' ')[0], 0);
+      if (process.env.SHOW) console.log(c.name, 'sold', model.slice(0, upto).reduce((a, l) => a + +l.split(' ')[0], 0), end < 0 ? '' : `fault at ${end + 1}`);
+    });
+    t.diagnostic(`${list.length} prints, ${sold} products, ${faults} with a fault`);
+    assert.equal(bad.length, 0, bad.length + ' differ\n' + bad.slice(0, 6).join('\n'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -1,0 +1,5 @@
+model/GenBlocks.bend
+model/GenRecipes.bend
+model/GenLaw.bend
+model/GenUp.bend
+tests/model/gen.bend
