@@ -134,7 +134,7 @@ for n, t in re.findall(r'^#: (\w+) = (.*)$', src, re.M):
 src = re.sub(r'^#: .*\n', '', src, flags=re.M)
 words = dict(re.findall(r'^#= (\w+) = (.*)$', src, re.M))
 src = re.sub(r'^#= .*\n', '', src, flags=re.M)
-for _ in range(4):
+for _ in range(8):
     src = re.sub(r'\$(\w+)', lambda m: words[m[1]], src)
 uses = re.findall(r'^#use (\w+): (.*)$', src, re.M)
 src = re.sub(r'^#use .*\n', '', src, flags=re.M)
