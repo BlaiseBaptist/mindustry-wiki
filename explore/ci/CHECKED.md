@@ -7,4 +7,9 @@ Not finished. Only a file listed here with ALL PROOFS CHECK was seen to pass `be
 - model/RuleNamed.bend (the best print up to 3 a second): ALL PROOFS CHECK
 - model/RuleCertain3.bend as on this branch (the 6x3 for 3 to 4.5 a second, with the open arguments it has here): ALL PROOFS CHECK
 
-Still to come: model/RuleClosed.bend (the main result), and all branches together. The first run of all files together was killed partway and gives no result.
+From claude/bend2-core4 4b4cc28, all their imports as on that branch:
+
+- model/RuleClosed.bend (the main result, with everything it uses: 161 files): ALL PROOFS CHECK, 317 s, 11.3 GB
+- model/RuleLeak.bend, model/RuleCertain5.bend: ALL PROOFS CHECK
+
+Still to come: all branches together. The first run of all files together was killed partway and gives no result.
