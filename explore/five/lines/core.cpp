@@ -59,11 +59,11 @@ void succ0(const St&s,vector<Ev>&out,int lam){
 }
 void succ(const St&s,vector<Ev>&out,int lam){size_t i=out.size();succ0(s,out,lam);for(;i<out.size();i++)out[i].t[Lg]+=out[i].gain;}
 // ---- features. Names in feats.py, in the same order
-static int R6(const St&s,int k){int d=k==1?(s[i6]==0?1:s[i6]==2?2:3):(s[i6]==2?1:s[i6]==1?2:3);return 60*d-s[T6];}   // timer units until 6 is sure to have come to the item
-static int R8(const St&s,int k){int d=k==1?(s[i8]==1?2:s[i8]==2?2:1):(s[i8]==0?2:1);return 60*d-s[T8];}
+static int R6(const St&s,int k){int d=k==1?(s[i6]==0?1:s[i6]==2?2:3):(s[i6]==2?1:s[i6]==1?2:3);return 61*d-1-s[T6];}   // timer units until 6 is sure to have come to the item
+static int R8(const St&s,int k){int d=k==1?(s[i8]==1?2:s[i8]==2?2:1):(s[i8]==0?2:1);return 61*d-1-s[T8];}
 // Pb: what the belt surely gives against 5 a tick: the least, just before a coming item enters, of 40 for each item before it - 5 for each tick until then
-static int Pb(const St&s){int N=s[n],E[4]={0,s[e1],s[e2],s[e3]},m=1<<20;for(int i=1;i<=N;i++)m=min(m,40*(i-1)-5*max(1,E[i]));
-  int w=max(late(s)-6,N==3?max(1,s[e1])+1:1);int k=40*N-5*(w+12);if(s[wc]==0)k=min(k,40*N+s[dc]-105);return min(m,k);}
+static int Pb(const St&s){int N=s[n],E[4]={0,s[e1],s[e2],s[e3]},m=1<<20,x=1-s[fk];for(int i=1;i<=N;i++)m=min(m,40*(i-1)-5*(max(1,E[i])-x));
+  int w=max(late(s)-6-x,N==3?max(1,s[e1])+1-x:1);w=max(w,1);int k=40*N-5*(w+12);if(s[wc]==0)k=min(k,40*N+s[dc]-105);return min(m,k);}
 int feats(const St&s,double*f){int m=0;
   for(int x=0;x<5;x++)f[m++]=40*s[cl+x]-s[pl+x];
   for(int x=0;x<5;x++)f[m++]=20*s[sl+x]-s[pl+x];
@@ -73,8 +73,11 @@ int feats(const St&s,double*f){int m=0;
   f[m++]=20*s[o];f[m++]=20*s[q];f[m++]=20*s[ws];f[m++]=s[ds];f[m++]=s[b];f[m++]=s[u];
   f[m++]=R6(s,1)/11.;f[m++]=R6(s,0)/11.;f[m++]=R8(s,1)/11.;f[m++]=R8(s,0)/11.;f[m++]=s[v];f[m++]=Pb(s);
   for(int x=0;x<5;x++)f[m++]=min(40*s[cl+x]-s[pl+x],360);
-  for(int x=0;x<5;x++)f[m++]=min(20*s[sl+x]-s[pl+x],160);
+  for(int x=0;x<5;x++)f[m++]=min(40*s[cl+x]-s[pl+x],200);for(int x=0;x<5;x++)f[m++]=min(20*s[sl+x]-s[pl+x],160);
   for(int x=0;x<5;x++)f[m++]=min(20*s[sl+x]-s[pl+x],20);
+  for(int k=0;k<2;k++){int W=k?20:40,c0=k?sl:cl;int y[3]={W*s[c0+1]-s[ph]-1+s[fh],W*s[c0+3]-s[pr]-1+s[fr],W*s[c0+4]-s[pe]-1+s[fe]};int big=y[2]-max(y[0],y[1]);sort(y,y+3); // h r e in order of stock after the work of this tick
+    f[m++]=y[0];for(int c=1;c<=3;c++)f[m++]=min(y[0],W*c);f[m++]=y[1];for(int c=1;c<=4;c++)f[m++]=min(y[1],W*c);f[m++]=min(y[1],0);f[m++]=big;}
+  f[m++]=s[ca]==10;f[m++]=s[sa]==10;f[m++]=s[T6]/11.;f[m++]=s[T8]/11.;f[m++]=s[n]?min(5,s[e1]):5;for(int x=0;x<5;x++)f[m++]=s[pl+x];for(int c=240;c<=320;c+=40)for(int x=0;x<5;x++)f[m++]=min(40*s[cl+x]-s[pl+x],c);
   for(int i=fl;i<V;i++)f[m++]=1-s[i];
   f[m++]=1; return m;}
 struct Rng{uint64_t x;uint64_t next(){x+=0x9E3779B97F4A7C15ull;uint64_t z=x;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return z^(z>>31);}int below(int k){return next()%k;}};
@@ -87,10 +90,12 @@ static void rnd(St&s,Rng&r){for(int i=cl;i<=se;i++)s[i]=r.below(3)?r.below(11):(
   s[T6]=r.below(61);s[T8]=r.below(61);s[i6]=r.below(3);s[i8]=r.below(2);s[v]=r.below(2);s[Lg]=r.below(1200);int a=r.below(3);for(int i=fl;i<V;i++)s[i]=a==0?1:a==1?0:r.below(2);fix(s);}
 static double val(const double*A,int nl,int nf,const double*f,int*arg=0){double m=1e18;for(int j=0;j<nl;j++){double y=0;for(int i=0;i<nf;i++)y+=A[j*nf+i]*f[i];if(y<m){m=y;if(arg)*arg=j;}}return m;}
 // facts: lines without L that every state keeps (value >= 0): a state that breaks one is skipped
-static double worst(const double*A,int nl,int nf,const double*G,int ng,const St&s,vector<Ev>&ev,int lam,Ev&best){double f[128],g[128];feats(s,f);if(ng&&val(G,ng,nf,f)<0)return -1e9+val(G,ng,nf,f);double p=val(A,nl,nf,f);ev.clear();succ(s,ev,lam);double w=-1e9;
-  for(auto&e:ev){feats(e.t,g);double d=nl?p+e.gain-val(A,nl,nf,g):-1e9;if(ng){double y=-val(G,ng,nf,g);if(y>d)d=y;}if(d>w){w=d;best=e;}}return w;}
+unsigned chk=~0u;double Msand=1e9,Mcoal=1e9; // a smelter can lack sand (coal) only while L <= Msand (Mcoal)
+static double worst(const double*A,int nl,int nf,const double*G,int ng,const St&s,vector<Ev>&ev,int lam,Ev&best){double f[256],g[128];feats(s,f);if(ng&&val(G,ng,nf,f)<0)return -1e9+val(G,ng,nf,f);double p=val(A,nl,nf,f);ev.clear();succ(s,ev,lam);double w=-1e9;
+  for(auto&e:ev){feats(e.t,g);double d=-1e9,p0=p;if(e.kind>=1&&e.kind<=5&&e.gain==0){int x=e.kind-1;double lim=max(s[sl+x]<2?Msand:-1e9,s[cl+x]<1?Mcoal:-1e9);p0=min(p,lim);}for(int j=0;j<nl;j++)if(chk>>j&1){double y=p0+e.gain-val(A+j*nf,1,nf,g);if(y>d)d=y;}if(ng){double y=-val(G,ng,nf,g);if(y>d)d=y;}if(d>w){w=d;best=e;}}return w;}
 extern "C"{
-int nfeat(){St s;memset(&s,0,sizeof s);double f[128];return feats(s,f);}
+void only(unsigned m){chk=m;} void assume(double a,double b){Msand=a;Mcoal=b;}  // attack looks only at breaks of these lines
+int nfeat(){St s;memset(&s,0,sizeof s);double f[256];return feats(s,f);}
 void feat(const int*x,double*f){St s;memcpy(s.x,x,sizeof s.x);feats(s,f);}
 int succs(const int*x,int lam,int*out,int cap){St s;memcpy(s.x,x,sizeof s.x);vector<Ev>e;succ(s,e,lam);int k=0;for(auto&y:e)if(k<cap){memcpy(out+k*(V+2),y.t.x,sizeof s.x);out[k*(V+2)+V]=y.kind;out[k*(V+2)+V+1]=y.gain;k++;}return k;}
 void random_state(uint64_t seed,int*x){Rng r{seed};St s;rnd(s,r);memcpy(x,s.x,sizeof s.x);}

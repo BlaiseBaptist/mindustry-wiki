@@ -5,9 +5,9 @@
 #include <thread>
 #include <mutex>
 #include <chrono>
-static const int NF=112; struct Leg{int len;double w[NF];int order[10];};
+static const int NF=160; struct Leg{int len;double w[NF];int order[10];};
 struct Best{double y=-1e18;St s;int L,k;};
-static double run(const vector<Leg>&P,Rng r,Best&B){St s;memset(&s,0,sizeof s);for(int i=fl;i<V;i++)s[i]=1;s[b]=r.below(2);s[u]=r.below(2);s[i6]=r.below(3);s[i8]=r.below(3);int L=0;vector<Ev>ev,all;double f[128];double best=-1e18;
+static double run(const vector<Leg>&P,Rng r,Best&B){St s;memset(&s,0,sizeof s);for(int i=fl;i<V;i++)s[i]=1;s[b]=r.below(2);s[u]=r.below(2);s[i6]=r.below(3);s[i8]=r.below(3);int L=0;vector<Ev>ev,all;double f[256];double best=-1e18;
   for(auto&g:P)for(int t=0;t<g.len;t++)for(int e=0;e<11;e++){ev.clear();if(e==0)succ(s,ev,5);else{int F=g.order[e-1];all.clear();succ(s,all,5);for(auto&x:all)if(x.t[fl+F]==1)ev.push_back(x);}
       int bi=0;double bw=-1e18;if(ev.size()>1)for(int i=0;i<(int)ev.size();i++){feats(ev[i].t,f);double y=0;for(int k=0;k<NF-1;k++)if(g.w[k]!=0)y+=g.w[k]*f[k];y+=1e-3*r.below(1000);if(y>bw){bw=y;bi=i;}}
       int k=ev[bi].kind;bool idle=k>=1&&k<=5&&ev[bi].gain==0;auto yc=[&](int x){return 40*s[cl+x]-s[pl+x];};auto ys=[&](int x){return 20*s[sl+x]-s[pl+x];};

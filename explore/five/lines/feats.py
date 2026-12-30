@@ -3,9 +3,9 @@ import ctypes, os, numpy as np, model as m
 from z3 import If, And, IntVal
 X=m.X
 def belt(s):  # as Pb in core.cpp
-    n=s['n']; one=lambda e: m.mx(1,e); w=m.mx(m.late(s)-6,If(n==3,one(s['e1'])+1,1)); k=40*n-5*(w+12); t=40*n+s['dc']-105
-    a=[If(And(s['wc']==0,t<k),t,k)]+[If(n>=i,40*(i-1)-5*one(s['e%d'%i]),1000) for i in (1,2,3)]; r=a[0]
-    for x in a[1:]: r=If(x<r,x,r)
+    n=s['n']; x=1-s['fk']; one=lambda e: m.mx(1,e); w=m.mx(m.late(s)-6-x,If(n==3,one(s['e1'])+1-x,1),1); k=40*n-5*(w+12); t=40*n+s['dc']-105
+    a=[If(And(s['wc']==0,t<k),t,k)]+[If(n>=i,40*(i-1)-5*(one(s['e%d'%i])-x),1000) for i in (1,2,3)]; r=a[0]
+    for y in a[1:]: r=If(y<r,y,r)
     return r
 def terms(s):
     f=[]; mn=lambda a,b:If(a<b,a,b)
@@ -14,13 +14,17 @@ def terms(s):
     f+=[('C%s<%d'%(x,40*c),mn(yc[x],40*c)) for c in (1,2,3) for x in X]+[('S%s<%d'%(x,40*c),mn(ys[x],40*c)) for c in (1,2,3) for x in X]
     f+=[('belt',40*s['n']),('waitC',40*s['wc']),('debtC',s['dc']),('late',m.late(s)),('lead',If(s['n']>=1,s['e1'],13))]
     f+=[('O',20*s['o']),('P',20*s['q']),('waitS',20*s['ws']),('debtS',s['ds']),('b',s['b']),('u',s['u'])]
-    i,T=s['i6'],s['T6']; f+=[('R6c',60*If(i==0,1,If(i==2,2,3))-T),('R6s',60*If(i==2,1,If(i==1,2,3))-T)]
-    i,T=s['i8'],s['T8']; f+=[('R8c',60*If(i==0,1,2)-T),('R8s',60*If(i==0,2,1)-T),('v',s['v'])]+[('Pb',belt(s))]
-    f+=[('C%s<360'%x,mn(yc[x],360)) for x in X]+[('S%s<160'%x,mn(ys[x],160)) for x in X]+[('S%s<20'%x,mn(ys[x],20)) for x in X]
+    i,T=s['i6'],s['T6']; f+=[('R6c',61*If(i==0,1,If(i==2,2,3))-1-T),('R6s',61*If(i==2,1,If(i==1,2,3))-1-T)]
+    i,T=s['i8'],s['T8']; f+=[('R8c',61*If(i==0,1,2)-1-T),('R8s',61*If(i==0,2,1)-1-T),('v',s['v'])]+[('Pb',belt(s))]
+    f+=[('C%s<360'%x,mn(yc[x],360)) for x in X]+[('C%s<200'%x,mn(yc[x],200)) for x in X]+[('S%s<160'%x,mn(ys[x],160)) for x in X]+[('S%s<20'%x,mn(ys[x],20)) for x in X]
+    for k,W,y in (('c',40,yc),('s',20,ys)):
+        a,b,c=[y[x]-1+s['f'+x] for x in 'hre']; lo=mn(a,mn(b,c)); hi=m.mx(a,b,c); mid=a+b+c-lo-hi
+        f+=[('m1'+k,lo)]+[('m1%s<%d'%(k,W*i),mn(lo,W*i)) for i in (1,2,3)]+[('m2'+k,mid)]+[('m2%s<%d'%(k,W*i),mn(mid,W*i)) for i in (1,2,3,4)]+[('m2%s<0'%k,mn(mid,0)),('e-hr'+k,c-m.mx(a,b))]
+    f+=[('fullac',If(s['ca']==10,1,0)),('fullas',If(s['sa']==10,1,0)),('T6',s['T6']),('T8',s['T8']),('gap',If(s['n']>=1,mn(s['e1'],5),5))]+[('p'+x,s['p'+x]) for x in X]+[('C%s<%d'%(x,c),mn(yc[x],c)) for c in (240,280,320) for x in X]
     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
     return f
 _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}
-SCALE=np.array([1/11. if a[0]=='R' else 1. for a in NAMES])   # core.cpp gives R.. in ticks, terms() in elevenths
+SCALE=np.array([1/11. if a[0]=='R' or a in ('T6','T8') else 1. for a in NAMES])   # core.cpp gives R.. in ticks, terms() in elevenths
 V=len(m.VARS)
 lib=ctypes.CDLL(os.environ.get('CORE','/tmp/claude-0/s/884342284361/scratchpad/lines/core.so')); assert lib.nfeat()==NF
 _i=np.ctypeslib.ndpointer(np.int32,flags='C'); _d=np.ctypeslib.ndpointer(np.float64,flags='C')
@@ -33,6 +37,8 @@ def attack(A,G,seed,tries,steps,eps,seeds,lam=5,cap=4000):
     out=np.zeros((cap,2*V+2),np.int32); am=np.zeros(cap); A=np.ascontiguousarray(A,float); G=np.ascontiguousarray(G if len(G) else np.zeros((1,NF)),float)
     sd=np.ascontiguousarray(seeds if len(seeds) else np.zeros((1,V)),np.int32)
     k=lib.attack(A,len(A),NF,G,0 if not np.any(G) else len(G),seed,tries,steps,eps,sd,len(seeds),lam,out,am,cap); return out[:k],am[:k]
+def only(k): lib.only(ctypes.c_uint(k))
+def assume(sand,coal=1e9): lib.assume(ctypes.c_double(sand),ctypes.c_double(coal))
 def line(**kw): a=np.zeros(NF); [a.__setitem__(IX[k],v) for k,v in kw.items()]; return a
 def of(d): a=np.zeros(NF); [a.__setitem__(IX[k],v) for k,v in d.items()]; return a
 def show(a,eps=1e-6): return ' '.join('%s%g*%s'%('+' if c>0 else '-',abs(round(c,3)),n) for n,c in zip(NAMES,a) if abs(c)>eps)
