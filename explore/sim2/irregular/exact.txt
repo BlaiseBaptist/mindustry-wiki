@@ -19,3 +19,8 @@ tests/fixtures/banks/tricks/k3-6x3.json: sand: never behind for good, at most 9 
 tests/fixtures/banks/tricks/k3-6x3.json: silicon of smelters [1]: at most 1 wait: 4171 states in 2 orders
 tests/fixtures/banks/tricks/k3-6x3.json: silicon of smelters [0, 2]: at most 2 wait: 610550 states in 24 orders
 tests/fixtures/banks/tricks/k3-6x3.json: PASS, exact
+tests/fixtures/banks/tricks/k3-6x3-cost185.json: coal: never behind for good, at most 6 rounds: line 10232 states in 1 belt orders, with smelters 122236179, after a full backlog 81164564, 25595482 of them starved
+tests/fixtures/banks/tricks/k3-6x3-cost185.json: sand: never behind for good, at most 7 rounds: line 5398 states in 1 belt orders, with smelters 57805926, after a full backlog 54904705, 12594835 of them starved
+tests/fixtures/banks/tricks/k3-6x3-cost185.json: silicon of smelters [0]: at most 1 wait: 4171 states in 2 orders
+tests/fixtures/banks/tricks/k3-6x3-cost185.json: silicon of smelters [1, 2]: at most 3 wait: 120959 states in 6 orders
+tests/fixtures/banks/tricks/k3-6x3-cost185.json: PASS, exact
