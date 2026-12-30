@@ -1,3 +1,17 @@
+NOT FINISHED: the second task (five smelters) is in work. The first task, three smelters, is FINISHED; its report follows below.
+
+## Five smelters, FiveBelt.five(), 7x4, cost 440 (in work)
+- Aim: AnyUp.AnyUp(FiveBelt.five(), Tb.rate(150n)) in model/FiveAny.bend. Not there yet, and neither is model/FiveLines.bend of claude/bend2-five.
+- ALL PROOFS CHECK seen: print and start (FiveBelt, FiveBoard, FiveStart), turns of 6 and 8 (FiveTurns), silicon on numbers (FiveSilicon), and the visits
+  of the smelters (FiveOven), silicon belts (FiveShip), coal belt (FiveCoal), phase end (FiveEnd), outside conveyor (FiveLink), and unloader 6
+  (FivePull, FiveLift, FiveSix, FiveSixOre, FiveSixGo, FiveSixSi). For unloader 8 only its neighbours (FiveEight).
+- NOT CHECKED: model/FiveEightGo.bend, what 8 does with an ore. It is written by explore/three/gen/eight5.py; the last run stopped at a bracket in `lowest`.
+- Next: get FiveEightGo through; join the parts to one law for a visit of 6 and one of 8; the empty belts 17 and 18 and the sinks 19 to 21; the belt right
+  of the node, so that R never holds silicon; the feeds; then the tick and the join with FiveLines. Details in explore/three/FIVE.md.
+- Tools: explore/three/tools (v.sh prints a verdict, bis.py and bis2.py find the law that fails); their paths are those of the machine used.
+
+# Three smelters
+
 FINISHED: the 18-tile print with three smelters keeps up at every rate up to 4.5 silicon a second, for every arrival pattern, with no open argument.
 
 Branch claude/bend2-three, from t3/finish-bend-proof bbeffe1. The print is ThreeGood.three(): the 6x3 of cost 192 of claude/bend-three
