@@ -46,6 +46,12 @@ Not in the law: cost as a tie-break, batteries and diodes. NODES.md argues, with
   A search there needs only these places. The old law has no proved floor from six on, so there is none here.
 - The swap of a large node for four small ones isn't in Bend. It would give all boxes up to 8x4, 7x5, 7x6 at once.
 
+## Where this stands
+
+All files are in their final text and pass --check-only. Being done: the kernel verdicts, one file at a time (explore/largenode/verdicts.sh).
+Next: run it for LargeRoom, LargeBest, LargeBest45 and the test if they aren't listed below, fill in the list, change the first line, make the final call.
+If LargeBest45 runs out of memory, split it and RuleCertain45 into one file for 6x4 and one for 7x4.
+
 ## Verdicts seen (`bend FILE --verdict`, each on the final text)
 
 ALL PROOFS CHECK: LargeNode, LargeScan, LargeFloor, RuleCertain45. Still running: LargeRoom, LargeBest, LargeBest45, tests/model/largenode.
