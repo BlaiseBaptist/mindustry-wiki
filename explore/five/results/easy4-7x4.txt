@@ -1,0 +1,1 @@
+k=5 7x4 area 28 extra 8: 1027 geometries, 13666 of 13666 port choices, 351577 static solutions, 1004885 runs, 0 work (0 of them not with one node), complete in 143s; fails {"flood leak": 308540, "flood slow": 27254, "flood starved": 669091}
