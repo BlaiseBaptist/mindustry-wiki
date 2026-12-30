@@ -1,0 +1,5 @@
+worth k8-6x9.json, seed 1, 45 s each, Nominal timing, supply 0.3 to 1, short runs of 20,000 and long ones of 300,000 ticks; shortfalls are sand, coal in items
+C 33 R 24: 293 short, 103 long runs: shortfall short [1.25, 0.53], long [1.15, 0.53]; lacks at the cap [69, 0]
+C 35 R 24: 259 short, 90 long runs: shortfall short [1.40, 0.60], long [1.10, 0.60]; lacks at the cap [0, 0]
+C 36 R 22: 241 short, 84 long runs: shortfall short [2.15, 0.60], long [1.25, 0.60]; lacks at the cap [0, 0]
+C 37 R 20: 294 short, 105 long runs: shortfall short [2.38, 0.60], long [2.38, 0.60]; lacks at the cap [0, 0]

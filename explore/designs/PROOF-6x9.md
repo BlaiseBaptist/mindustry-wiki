@@ -10,20 +10,26 @@ it. That fails here. The belts take time, so an inlet can turn sand away while a
    number of items. Tested (`anneal/src/bin/halves.rs`): at most 2.4 sand or 1.2 coal too little, which is 12 ticks of use,
    and the same in runs of 20,000 and of 400,000 ticks. Sand moves only in column 2 and coal only in column 3, so the two
    can be treated apart.
-2. **At full supply an end that has been full never runs dry.** Tested (`anneal/src/bin/rounds.rs`, 1,137 runs of 60,000
-   ticks, both timings, other neighbor orders): after the first full backlog the end held at least 7 sand or 8 coal, and no
-   smelter lacked that item again. So step 1 would hold for good from there on. The runs start with a flood and then switch
-   between floods and the least that is guaranteed; other ways to a first full backlog are covered only by the hostile runs.
-   Why it should be so: to empty the end, 20 items more must leave than come in, and they can only go to the smelters.
-3. **Before the first full backlog nothing is lost**, so what the smelters did and what is in the print add up to what came.
+2. **A worth that covers every rate.** For one item, counted in items: F1 and F2 are what the smelters and belts of each half
+   hold, less the part of a craft that is done. S is what the end, the phase conveyor outside and the backlog hold, and what
+   the supply is behind. With C = 35 and R = 24:
 
-So the invariant would be: either nothing was turned away yet, and the books balance; or the end holds at least 7 (8), and
-each half is at most 12 ticks behind. Going from the first to the second needs a bound on what the smelters hold when the end
-first fills up; that isn't worked out.
+       worth = min(F1, C) + min(F2, C) + min(R, S + (F1 - C)+ + (F2 - C)+)
 
-Below full supply step 2 is false: 8 smelters use more than comes in, so the end does run dry (seen at 0.5 to 0.95 of the
-supply). There the books must count what the smelters do beyond the request. AnyUp asks for all rates, so this has to be
-solved too, and it is the larger gap.
+   In each tick worth rises by at least asked - done, or it is at its cap 2 C + R, but for a fixed number of items. At the cap no
+   smelter lacks the item. Tested (`anneal/src/bin/worth.rs`, Nominal timing only, supply 0.3 to 1): the fixed number is at most
+   1.4 sand and 0.6 coal, no more in runs of 300,000 ticks than in runs of 20,000, and no lack in 55 million ticks at the cap.
+   With C = 33 there were lacks, so C can't be much lower.
+
+   Why: if the end is empty, S and the overhang are under R, so worth is all there is of the item, and nothing is turned away.
+   If the end holds items, step 1 lets each half that is under C gain 4 smelters' use less what it does, and that covers
+   asked - done. A half at C has all it needs and works fully. An item is turned away only with S at 25, over R.
+
+3. **From worth to the law.** A tick does less than asked only if a smelter lacks an item, so that item's worth is under its cap
+   and grows by what is missing. This is the shape of the 6x4's supply facts (`held + asked <= held' + done, or held' is over
+   LACK`), so FourSums, Supply and what follows should carry over with worth in place of `held`. Not checked.
+
+At full supply alone more is true: an end that has been full never runs dry (`rounds.rs`, 1,137 runs). Below it that is false.
 
 In Bend, step 1 is new work: two armored belts and four gates for each item. Drift.bend and FourBelt.bend have the belt's
 clock, but for outlets. Tick, order and smelters are as in the Four* files, for 8 smelters in place of 4.

@@ -29,13 +29,15 @@ Branch claude/bend2-designs, from ebbe1f3. "Tested" is a search that found no fa
 
 ## In progress
 
-- Hostile runs of the 6x9 (seeds, lower rates, tiles reversed): results/k8-6x9-hostile.txt holds those done so far.
-- Searches for ten smelters without an unloader (anneal/mid.sh, 7x9, 6x11, 13x5) and with some (anneal/open.sh). No pass yet.
+- Hostile runs of the 6x9 are done: 30 searches, 1.5 to 12/s, both timings, also with the tiles reversed: no failure.
+  Rows 8 and 9 of Table and the 10x6: no failure in either timing with 400 beams at full rate, tiles in the file's order.
+- Ten smelters without an unloader in 7x9, 6x11, 13x5 (anneal/mid.sh, three seeds each): none found. Boxes with unloaders
+  (anneal/open.sh) had one short run each, and 11x5, 8x7, 9x6 for ten were not finished.
   tried/k8-9x5-cost833.json passed only a short Nominal test; Float ran out of time.
 - `sim2 split` can't decide the 6x9: "two items reach smelters in one tick".
 
 ## Next
 
-- explore/designs/PROOF-6x9.md: a way to prove that the 6x9 keeps up, two of its facts tested (results/k8-6x9-halves.txt,
-  k8-6x9-rounds.txt). Open: rates below full supply, and the step from the first full backlog on. Then the Bend work.
+- explore/designs/PROOF-6x9.md: a way to prove that the 6x9 keeps up at every rate, with a potential that passed random runs
+  (results/k8-6x9-worth.txt, Nominal timing only). Next: the same in Float, then in Bend the belt fact of step 1.
 - explore/designs/anneal needs explore/sim2 of claude/bend2-check (a51e78f).
