@@ -50,3 +50,9 @@ give, by a rough estimate 200. The rise measured at coal 900 was 76 to 158. That
    with the stock counts as facts before each event; no lag. 2. The stages. 3. All of it in Z3, sim2, LINES.md, then model/FiveLines.bend.
 Take care of: 6 passes A over once when H or R is empty of the item (v = 0), which costs A one more turn; a smelter with 1 sand stands idle.
 Longer hunts (idle, settle: more seeds, more ticks, slow supply) should come before a long proof.
+
+## The sand region: first results (region.cpp, region2.cpp; *-result.txt)
+A region needs no L: a few conditions on the sand of h, r, e, a and the timers, kept by every event while the print holds sigma of sand. The first
+search gave empty regions (it asked for more than a smelter holds); now thousands of settled states from hostile runs must lie inside.
+region.cpp, sigma 700: all 5550 settled states inside, but 50 of 300 climbs still break it: 2 at a tick, up to 15 at a move of 6. Not a region yet.
+region2.cpp: each of h, r, e is high, or has enough for its real wait for 8, those served first included. See region2-result.txt.
