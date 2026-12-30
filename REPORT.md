@@ -25,21 +25,20 @@ that tell coal from sand), `Spills` (a fault at full supply), `Stops` (allowed a
 | over 3/2, to 11/7 | 126 | 19,328 | 32: overflow gate with coal, sand on the conveyor behind it |
 Random orders are samples, not all orders. That designs without a path are always `Unfed` was not tested over all of them. The turned boxes were not run below 2.
 - 4,336 of the 6,224 have a path out for coal or sand, and every one faults. The other 1,888 stall or starve.
-- A router passes at most 7.5 items a second. In 2,144 designs one router carries 4 items for each silicon: too much for any request over 2.
-  In 5,528 it carries at least 3: too much over 2.5. This needs no tile order. It is arithmetic on the design, not a proved law.
+- A dead end: a router doesn't limit these prints to 7.5 items a second. It waits 8 ticks only before a router, sorter or gate
+  (`Blocks.hub_send`); to a smelter or belt it hands on at once. An earlier version of this report said otherwise.
 
 ## Missing, and where to pick it up
 1. `Evidence` for paths out: session last builds that law for any tile order (LastLead, LastQuiet). It would be one more kind of `Proof`.
-2. The router's limit as a law: Handover's marks with a weight for each place and item instead of `worth`, paid for by the router's 8 ticks.
-3. The 1,888 without a path out, where 2 doesn't reach: a law for jams in any tile order.
-4. From a design to a finite list: the checked case tree of claude/bend2-columns (LastBoard, LastCheck), for 6x2 and 4x3.
+2. The 1,888 without a path out: a law for jams in any tile order. Most have a router that gets both coal and sand.
+3. From a design to a finite list: the checked case tree of claude/bend2-columns (LastBoard, LastCheck), for 6x2 and 4x3.
 A run per design and tile order is too much for the kernel.
 
 ## Files and verdicts
 Copied unchanged from claude/bend2-cost ca560b8: Cramped, Cheapest, Choked, Loads, LoadsClosed. No existing file changed.
 ALL PROOFS CHECK (`--verdict`) seen on: model/CheapParts, model/CheapTest, model/Cheap. The five copies were not all run again here.
-tests/model/cheap.bend: its verdict on the final text is still running, so it doesn't count as checked yet; two earlier forms ran out of fuel.
+tests/model/cheap.bend: not checked by the kernel yet: `spill_shown` ran out of fuel; `parted_fails` alone got through.
 explore/cheap/stops.bend: only `--check-only` passed; the full verdict ran out of fuel.
 
 ## Work in progress
-I was waiting for the verdict of tests/model/cheap.bend (runs written out in stages by explore/cheap/stages.py). Next step: read it, then start on 2.
+I was waiting for the verdict of tests/model/cheap.bend (runs written out in stages by explore/cheap/stages.py). Next step: that test, then 2.
