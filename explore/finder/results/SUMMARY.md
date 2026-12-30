@@ -142,7 +142,7 @@ Seconds are for all searches of the box, on 4 cores.
 | 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 9x2 | 18 | completely | 241 | 241 | 241 | 241 | 241 | 241 | 241 | 241 | 88.9 |
-| 6x3 | 18 | completely |  |  |  |  |  |  |  |  | 0.5 |
+| 6x3 | 18 | completely | 185 | 185 | 185 | 185 | 185 | 185 | 185 | 185 | 68.7 |
 
 ## surge, 1 machine
 
@@ -150,3 +150,11 @@ Seconds are for all searches of the box, on 4 cores.
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 4x3 | 12 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 5x3 | 15 | completely | 243 | 243 | 243 | 243 | 243 | 243 | 243 | 243 | 15.3 |
+
+## surge, 2 machines
+
+| box | tiles | searched | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5x4 | 20 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 7x3 | 21 | completely | none |  |  |  |  |  |  |  | 0.0 |
+| 8x3 | 24 | completely |  |  |  |  |  |  |  |  | 3.0 |

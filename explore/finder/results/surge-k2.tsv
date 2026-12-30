@@ -1,0 +1,4 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+surge	2	5x4	20	2	any	0.8000	0	0	0	0	0	0	0	0	-	none	0.0
+surge	2	7x3	21	2	any	0.8000	2	0	0	0	0	0	0	0	-	none	0.0
+surge	2	8x3	24	2	any	0.8000	6	1680	797516	77459	20041	0	0	0	-	some pass the flood	3.0
