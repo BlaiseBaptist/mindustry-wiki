@@ -351,7 +351,7 @@ def no_silicon(m: E8.Near, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +u: Na
     case E8.E{{}}:
       {{==}}
     case E8.P{{}}:
-      {{==}}
+      shut(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n), B.Stock{{F.k_n(F.z_p(z)), 0n, 1n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), Nil{{}}, 0n, False{{}}}})
 
 def silicon_named(+t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +p: B.Partner, n: E8.Named(p), +tk: M.Yes(B.takes_of(U.look({P_}, {CE}, 8n, M.Silicon{{}}, p)))) -> Empty:
   (+i, n1) = n
