@@ -171,7 +171,7 @@ def ord_less(+f: Nat, +done: +List<Nat>, +todo: +List<Nat>, +u0: Nat, +u1: Nat, 
     @lin{{{{ e + (e + 0) + o2 <= f ||| e + (e + 0) + o <= f :: hf ||| o2 <= o :: k ||| e := Tu.tally(todo, Tu.Each{{}}) }}}})))))))
 
 '''
-COMP = ['o','l','sa','co','k','u','w','h','e','m','n','d']
+COMP = ['vo','vl','vs','vc','vk','vu','vw','vh','ve','vm','vn','vd']
 def split(ind='  ', plus=()):
     s, prev = '', 'inv'
     for j, n in enumerate(COMP[:-1]):
@@ -179,7 +179,7 @@ def split(ind='  ', plus=()):
         s += f"{ind}({'+' if n in plus else ''}{n}, {'+' if nx in plus else ''}{nx}) = {prev}\n"; prev = nx
     return s
 def pack(**k):
-    s = k.get('d', 'd')
+    s = k.get('vd', 'vd')
     for n in reversed(COMP[:-1]): s = f'({k.get(n, n)}, {s})'
     return s
 US = {0: 'u0', 1: 'u1', 3: 'u3', 5: 'u5', 6: 'u6'}
@@ -191,7 +191,7 @@ AW = lambda **k: ', '.join(f"Or.awake(nap({k.get(n, n)}))" for n in 'SOLC')
 for i in (2, 4, 10):
     out += f'''def vis_{i}({CTX}, +f: Nat, {SD}, inv: {inv('1n+f', todo=f'{i}n <> todo')}) -> {RES(vis(i))}:
 {split()}  (St{{{S_(done=f'{i}n <> done')}}}, (Se.still_{i}({arg(ENV)}, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold),
-    {pack(o=f'Or.ord_go({i}n, f, done, todo, {ordargs()}, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), o, {{==}}, {{==}}, {{==}}, {{==}}, {{==}}, {{==}})')}))
+    {pack(vo=f'Or.ord_go({i}n, f, done, todo, {ordargs()}, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), vo, {{==}}, {{==}}, {{==}}, {{==}}, {{==}}, {{==}})')}))
 
 '''
 # ---- supply belts ----
@@ -203,10 +203,10 @@ for i, X in ((7, 'x'), (8, 'y'), (9, 'z')):
   match cc:
     case True{{}}:
 {split('      ')}      (St{{{S_(**{X: T_, 'todo': 'M.swap(todo)'})}}}, (Se.sleep_{i}({arg(ENV)}, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, g),
-        {pack(o=f"Or.ord_nap({i}n, f, done, todo, {ordargs()}, {ordargs()}, {AW()}, {AW()}, {NAPS()}, Or.slept(nap(O)), {NAPS(**{X: T_})}, Or.slept(nap(O)), o, " + '{==}, ' * 11 + lin(su(1) + ' <= 1 + (' + su(0) + ')', f'nw <= 1 :: slept_most(Nat.is_eq({T_}, 60n))') + ', A.le_succ(Or.slept(nap(O))))')}))
+        {pack(vo=f"Or.ord_nap({i}n, f, done, todo, {ordargs()}, {ordargs()}, {AW()}, {AW()}, {NAPS()}, Or.slept(nap(O)), {NAPS(**{X: T_})}, Or.slept(nap(O)), vo, " + '{==}, ' * 11 + lin(su(1) + ' <= 1 + (' + su(0) + ')', f'nw <= 1 :: slept_most(Nat.is_eq({T_}, 60n))') + ', A.le_succ(Or.slept(nap(O))))')}))
     case False{{}}:
 {split('      ')}      (St{{{S_(**{X: T_, 'done': f'{i}n <> done'})}}}, (Se.idle_{i}({arg(ENV)}, a, s, c, p, tn, S, O, L, C, x, y, z, done, todo, sold, g),
-        {pack(o=f"ord_less(f, {i}n <> done, todo, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), {NAPS(**{X: T_})}, Or.slept(nap(O)), Or.ord_go({i}n, f, done, todo, {ordargs()}, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), o, " + ', '.join(['{==}'] * 6) + '), ' + lin(su(1) + ' <= ' + su(0), f'nw <= 0 :: ones_of(Nat.is_eq({T_}, 60n), False{{}}, g, 0n, {{==}})') + ', A.le_refl(Or.slept(nap(O))))')}))
+        {pack(vo=f"ord_less(f, {i}n <> done, todo, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), {NAPS(**{X: T_})}, Or.slept(nap(O)), Or.ord_go({i}n, f, done, todo, {ordargs()}, {ordargs()}, {AW()}, {NAPS()}, Or.slept(nap(O)), vo, " + ', '.join(['{==}'] * 6) + '), ' + lin(su(1) + ' <= ' + su(0), f'nw <= 0 :: ones_of(Nat.is_eq({T_}, 60n), False{{}}, g, 0n, {{==}})') + ', A.le_refl(Or.slept(nap(O))))')}))
 
 def vis_{i}({CTX}, +f: Nat, {SD}, inv: {inv('1n+f', todo=f'{i}n <> todo')}) -> {RES(vis(i))}:
   vis_{i}.at(Nat.is_eq({T_}, 60n), {CTXA}, f, {SA}, inv, {{==}})
