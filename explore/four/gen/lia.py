@@ -28,8 +28,11 @@ def call(s,name):
 def head(s):
     m=re.match(r'^([\w.]+)\(',s)
     if m and close(s,m.end()-1)==len(s)-1: return m.group(1),split(s[m.end():-1])
+RED={'F.had_of(F.Cold{})':'False{}','F.had_of(F.Rest{})':'True{}','F.had_of(F.Go{})':'True{}'}
 def subst(body,env):
-    return re.sub(r'(?<![\w.])([A-Za-z_]\w*)(?![\w({.])',lambda m: env.get(m.group(1),m.group(1)),body)
+    x=re.sub(r'(?<![\w.])([A-Za-z_]\w*)(?![\w({.])',lambda m: env.get(m.group(1),m.group(1)),body)
+    for k,v in RED.items(): x=x.replace(k,v)
+    return x
 class Lin:
     def __init__(s,c=0,d=None): s.c=c; s.d=d or {}
     def add(a,b):
@@ -151,7 +154,11 @@ def prove(goal,facts):
         x=prove(a[0],facts)
         if x: return f'Inl{{{x}}}'
         y=prove(a[1],facts); return y and f'Inr{{{y}}}'
-    if k=='le': return solve(a,facts)
+    if k=='le':
+        x=solve(a,facts)
+        if x: return x
+        x=solve(('1n','0n'),facts+[('le',['1n+'+a[1],a[0]],'hh')])
+        return x and f'{NOT}({a[0]}, {a[1]}, Nat.is_le({a[0]}, {a[1]}), {{==}}, +hh => A.false_true({x}))'
     if k=='eq':
         x=solve(a,facts); y=x and solve((a[1],a[0]),facts); return y and f'A.le_antisym({a[0]}, {a[1]}, {x}, {y})'
     m=re.match(r'^\{(.*) == (.*) : [^{}]*\}$',a[0],re.S)
@@ -159,6 +166,13 @@ def prove(goal,facts):
         if k2=='op' and norm(a2[0])==norm(a[0]): return v
     if m and norm(m.group(1))==norm(m.group(2)): return '{==}'
     return None
+NOT='not_over'
+NOTDEF='''def not_over(+x: Nat, +n: Nat, b: Bool, +e: {Nat.is_le(x, n) == b : Bool}, k: @+h:T.Le(1n+n, x) -> Empty) -> T.Le(x, n):
+  match b:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd(T.Le(x, n), k(A.succ_le_of_lt(n, x, A.lt_of_le_false(x, n, e))))'''
 class Fail(Exception): pass
 def flat(t,v):
     """the pieces of a conjunction, as (type, proof)"""
