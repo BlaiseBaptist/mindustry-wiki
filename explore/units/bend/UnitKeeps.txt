@@ -177,3 +177,443 @@ def begins(l: U.Lane, +came: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat,
     case U.Lane{+early, +a, +room, U.Side{+stock, +b}, +level}:
       (+fit, +s) = r
       first_half(U.takes(b, Nat.add(M.ones(came), level)), early, came, rn, p, t, m, g, a, room, stock, b, level, {==}, lag, fit, s, owe)
+
+# ---- The second half ----
+
+def back(+a: Nat, +k: Nat, +h: Le(k, a)) -> {Nat.add(k, Nat.sub(a, k)) == a : Nat}:
+  A.add_sub_of_le(k, a, h)
+
+def used_go(+a: Nat, +u: Nat, +stock: Nat, +n: Nat, +rest: Nat, +e: {Nat.add(a, rest) == stock : Nat}) ->
+    {Nat.add(u, Nat.add(stock, n)) == Nat.add(Nat.add(a, u), Nat.add(rest, n)) : Nat}:
+  %e : {Nat.add(u, Nat.add(_, n)) == Nat.add(Nat.add(a, u), Nat.add(rest, n)) : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.add(a, rest), n), Nat.add(a, Nat.add(rest, n)), A.add_assoc(a, rest, n)) :
+    {Nat.add(u, _) == Nat.add(Nat.add(a, u), Nat.add(rest, n)) : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.add(a, u), Nat.add(rest, n)), Nat.add(a, Nat.add(u, Nat.add(rest, n))), A.add_assoc(a, u, Nat.add(rest, n))) :
+    {Nat.add(u, Nat.add(a, Nat.add(rest, n))) == _ : Nat}
+  A.add_left_comm(u, a, Nat.add(rest, n))
+
+# The factory takes the items for a unit, and one more unit is finished.
+def used_held(+a: Nat, +m: Nat, +stock: Nat, +n: Nat, +some: Le(a, stock)) ->
+    {Nat.add(Nat.mul(a, m), Nat.add(stock, n)) == Nat.add(Nat.mul(a, 1n+m), Nat.add(Nat.sub(stock, a), n)) : Nat}:
+  %Equal.sym(Nat, Nat.mul(a, 1n+m), Nat.add(a, Nat.mul(a, m)), A.mul_succ(a, m)) :
+    {Nat.add(Nat.mul(a, m), Nat.add(stock, n)) == Nat.add(_, Nat.add(Nat.sub(stock, a), n)) : Nat}
+  used_go(a, Nat.mul(a, m), stock, n, Nat.sub(stock, a), back(stock, a, some))
+
+def Has(made: Bool, a: Nat, stock: Nat) -> Data:
+  match made:
+    case True{}:
+      Le(a, stock)
+    case False{}:
+      Unit
+
+def rested(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +room: Nat, +level: Nat, s: U.Side, +fit: K.Fit(Nat.mul(rn, a), 1n+p, a, room), +h: Moved(rn, p, t, m, g, a, level, s)) ->
+    Rest(rn, p, 1n+t, m, g, U.Lane{False{}, a, room, s, level}):
+  match s:
+    case U.Side{+stock, +b}:
+      (fit, (%Equal.sym(Nat, Nat.mul(Nat.mul(rn, a), 1n+t), Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), A.mul_succ(Nat.mul(rn, a), t)) :
+          K.Safe(Nat.mul(rn, a), 1n+p, a, _, g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b)
+        h))
+
+# made: Lag holds for the units that are finished then.
+def ends_go(made: Bool, early: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +room: Nat, +stock: Nat, +b: U.Belt, +level: Nat,
+  +lag: Lag(rn, p, t, Nat.add(M.ones(made), m)), +some: Has(made, a, stock), +mid: Mid(rn, p, t, m, g, U.Lane{early, a, room, U.Side{stock, b}, level})) ->
+    Rest(rn, p, 1n+t, Nat.add(M.ones(made), m), g, U.end(made, U.Lane{early, a, room, U.Side{stock, b}, level})):
+  match made early:
+    case True{} True{}:
+      (+fit, +s) = mid
+      (fit, (%Equal.sym(Nat, Nat.mul(Nat.mul(rn, a), 1n+t), Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), A.mul_succ(Nat.mul(rn, a), t)) :
+          K.Safe(Nat.mul(rn, a), 1n+p, a, _, g, Nat.add(Nat.mul(a, 1n+m), Nat.add(Nat.sub(stock, a), U.count(b))), level, b)
+        %used_held(a, m, stock, U.count(b), some) :
+          K.Safe(Nat.mul(rn, a), 1n+p, a, Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), g, _, level, b)
+        s))
+    case True{} False{}:
+      (+fit, +s) = mid
+      rested(rn, p, t, 1n+m, g, a, room, level, U.moved(U.goes(room, Nat.sub(stock, a), b), Nat.sub(stock, a), b), fit,
+        moved_mid(rn, p, t, 1n+m, g, a, room, Nat.sub(stock, a), b, level, lag, fit,
+          (%used_held(a, m, stock, U.count(b), some) :
+             K.Open(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, _, level, b)
+           s)))
+    case False{} True{}:
+      (+fit, +s) = mid
+      (fit, (%Equal.sym(Nat, Nat.mul(Nat.mul(rn, a), 1n+t), Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), A.mul_succ(Nat.mul(rn, a), t)) :
+          K.Safe(Nat.mul(rn, a), 1n+p, a, _, g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b)
+        s))
+    case False{} False{}:
+      (+fit, +s) = mid
+      rested(rn, p, t, m, g, a, room, level, U.moved(U.goes(room, stock, b), stock, b), fit, moved_mid(rn, p, t, m, g, a, room, stock, b, level, lag, fit, s))
+
+def Holds(made: Bool, l: U.Lane) -> Data:
+  match made:
+    case True{}:
+      M.Yes(U.has(l))
+    case False{}:
+      Unit
+
+def has_of(made: Bool, +early: Bool, +a: Nat, +room: Nat, +stock: Nat, +b: U.Belt, +level: Nat, +h: Holds(made, U.Lane{early, a, room, U.Side{stock, b}, level})) -> Has(made, a, stock):
+  match made:
+    case True{}:
+      h
+    case False{}:
+      Unit{}
+
+def ends(l: U.Lane, +made: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +lag: Lag(rn, p, t, Nat.add(M.ones(made), m)), +some: Holds(made, l), +mid: Mid(rn, p, t, m, g, l)) ->
+    Rest(rn, p, 1n+t, Nat.add(M.ones(made), m), g, U.end(made, l)):
+  match l:
+    case U.Lane{+early, +a, +room, U.Side{+stock, +b}, +level}:
+      ends_go(made, early, rn, p, t, m, g, a, room, stock, b, level, lag, has_of(made, early, a, room, stock, b, level, some), mid)
+
+# ---- A starved factory ----
+
+def three(b: U.Belt) -> LE{[U.count(b)] <= 3}:
+  match b:
+    case U.B0{}:
+      {==}
+    case U.B1{p}:
+      {==}
+    case U.B2{p, q}:
+      {==}
+    case U.B3{p, q, r}:
+      {==}
+
+def lacks(l: U.Lane, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +no: {U.has(l) == False{} : Bool}, +mid: Mid(rn, p, t, m, g, l)) -> Short(rn, p, t, m):
+  match l:
+    case U.Lane{True{}, +a, +room, U.Side{+stock, +b}, +level}:
+      (+fit, +s) = mid
+      (r0, f1) = fit
+      (+four, two) = f1
+      (s0, r1) = s
+      (s1, r2) = r1
+      (s2, +serve) = r2
+      +low = {A.succ_le_of_lt(stock, a, A.lt_of_le_false(a, stock, no)) : LE{1 + stock <= a}}
+      +z = {K.starved(Nat.mul(rn, a), 1n+p, a, Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), 0n, K.wait(b), Nat.mul(a, m), stock, U.count(b), serve, low, three(b)) :
+        LE{[Nat.mul(rn, a)] + [Nat.mul(Nat.mul(rn, a), t)] <= [Nat.mul(1n+p, Nat.mul(a, m))] + 2 * [Nat.mul(1n+p, a)]}}
+      short(rn, p, t, m, a, four, LIN{[Nat.mul(Nat.mul(rn, a), t)] <= [Nat.mul(1n+p, Nat.mul(a, m))] + 2 * [Nat.mul(1n+p, a)]
+        | z : [Nat.mul(rn, a)] + [Nat.mul(Nat.mul(rn, a), t)] <= [Nat.mul(1n+p, Nat.mul(a, m))] + 2 * [Nat.mul(1n+p, a)]})
+    case U.Lane{False{}, +a, +room, U.Side{+stock, +b}, +level}:
+      (+fit, +s) = mid
+      (r0, f1) = fit
+      (+four, two) = f1
+      (s0, r1) = s
+      (s1, r2) = r1
+      (s2, +serve) = r2
+      +low = {A.succ_le_of_lt(stock, a, A.lt_of_le_false(a, stock, no)) : LE{1 + stock <= a}}
+      short(rn, p, t, m, a, four, K.starved(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), K.more(U.gap(b), Nat.mul(rn, a)), K.wait(b), Nat.mul(a, m), stock, U.count(b), serve, low, three(b)))
+
+# ---- All inlets ----
+
+def hd(gl: +List<Nat>) -> Nat:
+  match gl:
+    case Nil{}:
+      0n
+    case Con{g, r}:
+      g
+
+def tl(gl: +List<Nat>) -> +List<Nat>:
+  match gl:
+    case Nil{}:
+      Nil{}
+    case Con{g, r}:
+      r
+
+def Rests(ls: +List<U.Lane>, +gl: +List<Nat>, +rn: Nat, +p: Nat, +t: Nat, +m: Nat) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{l, r}:
+      M.Both(Rest(rn, p, t, m, hd(gl), l), Rests(r, tl(gl), rn, p, t, m))
+
+def Mids(ls: +List<U.Lane>, +gl: +List<Nat>, +rn: Nat, +p: Nat, +t: Nat, +m: Nat) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{l, r}:
+      M.Both(Mid(rn, p, t, m, hd(gl), l), Mids(r, tl(gl), rn, p, t, m))
+
+# What the inlets owe after a tick, ls being the inlets in the middle of it, and that none owes a whole item.
+def nexts(ls: +List<U.Lane>, +cs: +List<Bool>, +gl: +List<Nat>, +rn: Nat, +p: Nat) -> +List<Nat>:
+  match ls:
+    case Nil{}:
+      Nil{}
+    case Con{l, r}:
+      owes(p, rn, hd(gl), S.head_bool(cs), l) <> nexts(r, S.tail_bool(cs), tl(gl), rn, p)
+
+def Small(ls: +List<U.Lane>, +cs: +List<Bool>, +gl: +List<Nat>, +rn: Nat, +p: Nat) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{l, r}:
+      M.Both(Le(owes(p, rn, hd(gl), S.head_bool(cs), l), p), Small(r, S.tail_bool(cs), tl(gl), rn, p))
+
+def begins_all(ls: +List<U.Lane>, +cs: +List<Bool>, +gl: +List<Nat>, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +lag: Lag(rn, p, t, m), +r: Rests(ls, gl, rn, p, t, m),
+  +o: Small(U.begin_all(ls, cs), cs, gl, rn, p)) -> Mids(U.begin_all(ls, cs), nexts(U.begin_all(ls, cs), cs, gl, rn, p), rn, p, t, m):
+  match ls:
+    case Nil{}:
+      Unit{}
+    case Con{+l, +rest}:
+      (+r1, +r2) = r
+      (+o1, +o2) = o
+      (begins(l, S.head_bool(cs), rn, p, t, m, hd(gl), lag, r1, o1), begins_all(rest, S.tail_bool(cs), tl(gl), rn, p, t, m, lag, r2, o2))
+
+def AllHold(made: Bool, ls: +List<U.Lane>) -> Data:
+  match made:
+    case True{}:
+      M.Yes(U.stocked(ls))
+    case False{}:
+      Unit
+
+def hold_first(made: Bool, +l: U.Lane, +r: +List<U.Lane>, +h: AllHold(made, l <> r)) -> Holds(made, l):
+  match made:
+    case True{}:
+      M.left(U.has(l), U.stocked(r), h)
+    case False{}:
+      Unit{}
+
+def hold_rest(made: Bool, +l: U.Lane, +r: +List<U.Lane>, +h: AllHold(made, l <> r)) -> AllHold(made, r):
+  match made:
+    case True{}:
+      M.right(U.has(l), U.stocked(r), h)
+    case False{}:
+      Unit{}
+
+def ends_all(ls: +List<U.Lane>, +gl: +List<Nat>, +made: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +lag: Lag(rn, p, t, Nat.add(M.ones(made), m)), +some: AllHold(made, ls),
+  +r: Mids(ls, gl, rn, p, t, m)) -> Rests(U.end_all(ls, made), gl, rn, p, 1n+t, Nat.add(M.ones(made), m)):
+  match ls:
+    case Nil{}:
+      Unit{}
+    case Con{+l, +rest}:
+      (+r1, +r2) = r
+      (ends(l, made, rn, p, t, m, hd(gl), lag, hold_first(made, l, rest, some), r1), ends_all(rest, tl(gl), made, rn, p, t, m, lag, hold_rest(made, l, rest, some), r2))
+
+def lacks_go(c: Bool, +l: U.Lane, +rest: +List<U.Lane>, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +e: {U.has(l) == c : Bool}, +no: {(U.has(l) && U.stocked(rest)) == False{} : Bool},
+  +one: Mid(rn, p, t, m, g, l), more: @+e:{U.stocked(rest) == False{} : Bool} -> Short(rn, p, t, m)) -> Short(rn, p, t, m):
+  match c:
+    case False{}:
+      lacks(l, rn, p, t, m, g, e, one)
+    case True{}:
+      more((%e : {(_ && U.stocked(rest)) == False{} : Bool}; no))
+
+def lacks_some(ls: +List<U.Lane>, +gl: +List<Nat>, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +no: {U.stocked(ls) == False{} : Bool}, +r: Mids(ls, gl, rn, p, t, m)) -> Short(rn, p, t, m):
+  match ls:
+    case Nil{}:
+      Empty.absurd(Short(rn, p, t, m), A.true_false(no))
+    case Con{+l, +rest}:
+      (+r1, +r2) = r
+      lacks_go(U.has(l), l, rest, rn, p, t, m, hd(gl), {==}, no, r1, +e => lacks_some(rest, tl(gl), rn, p, t, m, e, r2))
+
+# ---- The factory ----
+
+# gone: the units that have left. One more is finished while a unit moves out.
+def finished(+time: Nat, +phase: Nat, +gone: Nat) -> Nat:
+  Nat.add(M.ones(Nat.is_le(time, phase)), gone)
+
+# In 1 / (1 + p) of a unit: behind by at most two units, a tick, and the work on the unit in hand.
+def Slow(+rn: Nat, +p: Nat, +t: Nat, +gone: Nat, +phase: Nat) -> Data:
+  LE{[Nat.mul(rn, t)] <= [Nat.mul(1n+p, gone)] + [Nat.mul(rn, phase)] + 2 * [1n+p] + rn}
+
+def Inv(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, x: U.Print) -> Data:
+  match x:
+    case U.Print{+phase, ls}:
+      M.Both(LE{1 + phase <= [Nat.add(18n, time)]}, M.Both(Slow(rn, p, t, gone, phase), Rests(ls, gl, rn, p, t, finished(time, phase, gone))))
+
+def more_gone(+d: Nat, +old: Bool, +gone: Nat) -> LE{[Nat.mul(d, gone)] <= [Nat.mul(d, Nat.add(M.ones(old), gone))]}:
+  A.mul_le_mul_l(d, gone, Nat.add(M.ones(old), gone), A.le_add_l(M.ones(old), gone))
+
+def lag_sum(+x: Nat, +y: Nat, +y2: Nat, +w: Nat, +w2: Nat, +d: Nat, +rn: Nat, +s: LE{x <= y + w + 2 * d + rn}, +a: LE{w <= w2}, +b: LE{w2 <= d}, +c: LE{y <= y2}) ->
+    LE{x <= y2 + 3 * d + rn}:
+  LIN{x <= y2 + 3 * d + rn | s : x <= y + w + 2 * d + rn | a : w <= w2 | b : w2 <= d | c : y <= y2}
+
+# The work on one unit is worth no more than the unit.
+def slow_lag(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +phase: Nat, +m: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
+  +low: LE{1 + phase <= [Nat.add(18n, time)]}, +s: Slow(rn, p, t, gone, phase), +le: LE{[Nat.mul(1n+p, gone)] <= [Nat.mul(1n+p, m)]}) -> Lag(rn, p, t, m):
+  +w = {A.mul_le_mul_l(rn, phase, Nat.add(18n, time), LIN{phase <= [Nat.add(18n, time)] | low : 1 + phase <= [Nat.add(18n, time)]}) :
+    LE{[Nat.mul(rn, phase)] <= [Nat.mul(rn, Nat.add(18n, time))]}}
+  lag_sum(Nat.mul(rn, t), Nat.mul(1n+p, gone), Nat.mul(1n+p, m), Nat.mul(rn, phase), Nat.mul(rn, Nat.add(18n, time)), 1n+p, rn, s, w, reach, le)
+
+# One tick of the factory, by what it does. ls: the inlets in the middle of the tick.
+def Turned(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +works: Bool, +leaves: Bool, +made: Bool, +phase: Nat, +ls: +List<U.Lane>) -> Data:
+  Inv(rn, p, time, 1n+t, Nat.add(M.ones(leaves), gone), gl, U.Print{U.turned(works, leaves, phase), U.end_all(ls, made)})
+
+def same_sum(+x: Nat, +y: Nat, +w: Nat, +d: Nat, +rn: Nat, +h: LE{x <= y + 2 * d}) -> LE{rn + x <= y + w + 2 * d + rn}:
+  LIN{rn + x <= y + w + 2 * d + rn | h : x <= y + 2 * d}
+
+def next_sum(+x: Nat, +y: Nat, +w: Nat, +d: Nat, +rn: Nat, +h: LE{x <= y + w + 2 * d + rn}) -> LE{rn + x <= y + (rn + w) + 2 * d + rn}:
+  LIN{rn + x <= y + (rn + w) + 2 * d + rn | h : x <= y + w + 2 * d + rn}
+
+def left_sum(+x: Nat, +y: Nat, +w: Nat, +z: Nat, +d: Nat, +rn: Nat, +h: LE{x <= y + w + 2 * d + rn}, +g: LE{rn + w <= d}) -> LE{rn + x <= d + y + z + 2 * d + rn}:
+  LIN{rn + x <= d + y + z + 2 * d + rn | h : x <= y + w + 2 * d + rn | g : rn + w <= d}
+
+def no_left(a: Bool, b: Bool, e: {(a || b) == False{} : Bool}) -> {a == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, A.true_false(e))
+    case False{}:
+      {==}
+
+def no_right(a: Bool, b: Bool, e: {(a || b) == False{} : Bool}) -> {b == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({b == False{} : Bool}, A.true_false(e))
+    case False{}:
+      e
+
+def above(+n: Nat) -> {Nat.is_le(1n+n, n) == False{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+k:
+      above(k)
+
+def not_yet(time: Nat, +some: LE{1 <= time}) -> {Nat.is_le(time, 0n) == False{} : Bool}:
+  match time:
+    case 0n:
+      Empty.absurd({True{} == False{} : Bool}, A.false_true(some))
+    case 1n+k:
+      {==}
+
+# phase + 1 isn't time, so both are on the same side of it.
+def same_side(time: Nat, +phase: Nat, +no: {Nat.is_eq(1n+phase, time) == False{} : Bool}) -> {Nat.is_le(time, phase) == Nat.is_le(time, 1n+phase) : Bool}:
+  match time phase:
+    case 0n _:
+      A.zero_le(phase)
+    case 1n 0n:
+      Empty.absurd({False{} == True{} : Bool}, A.true_false(no))
+    case 2n+b 0n:
+      {==}
+    case 1n+a 1n+b:
+      same_side(a, b, no)
+
+def next_low(+a: Nat, +b: Nat, +le: Le(a, b), +no: {Nat.is_eq(a, b) == False{} : Bool}) -> Le(1n+a, b):
+  match a b:
+    case 0n 0n:
+      Empty.absurd(Le(1n, 0n), A.true_false(no))
+    case 0n 1n+k:
+      A.zero_le(k)
+    case 1n+j 0n:
+      le
+    case 1n+j 1n+k:
+      next_low(j, k, le, no)
+
+def slow_same(+rn: Nat, +p: Nat, +t: Nat, +gone: Nat, +phase: Nat, +h: Short(rn, p, t, gone)) -> Slow(rn, p, 1n+t, gone, phase):
+  %Equal.sym(Nat, Nat.mul(rn, 1n+t), Nat.add(rn, Nat.mul(rn, t)), A.mul_succ(rn, t)) :
+    LE{_ <= [Nat.mul(1n+p, gone)] + [Nat.mul(rn, phase)] + 2 * [1n+p] + rn}
+  same_sum(Nat.mul(rn, t), Nat.mul(1n+p, gone), Nat.mul(rn, phase), 1n+p, rn, h)
+
+def slow_next(+rn: Nat, +p: Nat, +t: Nat, +gone: Nat, +phase: Nat, +h: Slow(rn, p, t, gone, phase)) -> Slow(rn, p, 1n+t, gone, 1n+phase):
+  %Equal.sym(Nat, Nat.mul(rn, 1n+t), Nat.add(rn, Nat.mul(rn, t)), A.mul_succ(rn, t)) :
+    LE{_ <= [Nat.mul(1n+p, gone)] + [Nat.mul(rn, 1n+phase)] + 2 * [1n+p] + rn}
+  %Equal.sym(Nat, Nat.mul(rn, 1n+phase), Nat.add(rn, Nat.mul(rn, phase)), A.mul_succ(rn, phase)) :
+    LE{rn + [Nat.mul(rn, t)] <= [Nat.mul(1n+p, gone)] + _ + 2 * [1n+p] + rn}
+  next_sum(Nat.mul(rn, t), Nat.mul(1n+p, gone), Nat.mul(rn, phase), 1n+p, rn, h)
+
+def slow_left(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +phase: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]}, +h: Slow(rn, p, t, gone, phase),
+  +e: {1n+phase == Nat.add(18n, time) : Nat}) -> Slow(rn, p, 1n+t, 1n+gone, 0n):
+  +w = {(%A.mul_succ(rn, phase) : Le(_, 1n+p)
+      %Equal.sym(Nat, 1n+phase, Nat.add(18n, time), e) : Le(Nat.mul(rn, _), 1n+p)
+      reach) : LE{rn + [Nat.mul(rn, phase)] <= [1n+p]}}
+  %Equal.sym(Nat, Nat.mul(rn, 1n+t), Nat.add(rn, Nat.mul(rn, t)), A.mul_succ(rn, t)) :
+    LE{_ <= [Nat.mul(1n+p, 1n+gone)] + [Nat.mul(rn, 0n)] + 2 * [1n+p] + rn}
+  %Equal.sym(Nat, Nat.mul(1n+p, 1n+gone), Nat.add(1n+p, Nat.mul(1n+p, gone)), A.mul_succ(1n+p, gone)) :
+    LE{rn + [Nat.mul(rn, t)] <= _ + [Nat.mul(rn, 0n)] + 2 * [1n+p] + rn}
+  left_sum(Nat.mul(rn, t), Nat.mul(1n+p, gone), Nat.mul(rn, phase), Nat.mul(rn, 0n), 1n+p, rn, h, w)
+
+# Nothing to do: an item is missing.
+def turn_starved(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +phase: Nat, +ls: +List<U.Lane>, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
+  +low: LE{1 + phase <= [Nat.add(18n, time)]}, +s: Slow(rn, p, t, gone, phase), +mid: Mids(ls, gl, rn, p, t, finished(time, phase, gone)),
+  +no: {(Nat.is_le(time, phase) || U.stocked(ls)) == False{} : Bool}) -> Turned(rn, p, time, t, gone, gl, False{}, False{}, False{}, phase, ls):
+  +new = {no_left(Nat.is_le(time, phase), U.stocked(ls), no) : {Nat.is_le(time, phase) == False{} : Bool}}
+  +sh = {(%new : Short(rn, p, t, Nat.add(M.ones(_), gone)); lacks_some(ls, gl, rn, p, t, finished(time, phase, gone), no_right(Nat.is_le(time, phase), U.stocked(ls), no), mid)) : Short(rn, p, t, gone)}
+  (low, (slow_same(rn, p, t, gone, phase, sh),
+    ends_all(ls, gl, False{}, rn, p, t, finished(time, phase, gone), slow_lag(rn, p, time, t, gone, phase, finished(time, phase, gone), reach, low, s, more_gone(1n+p, Nat.is_le(time, phase), gone)), Unit{}, mid)))
+
+# It works on, and no unit is ready or leaves in this tick.
+def turn_on(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +phase: Nat, +ls: +List<U.Lane>, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
+  +low: LE{1 + phase <= [Nat.add(18n, time)]}, +s: Slow(rn, p, t, gone, phase), +mid: Mids(ls, gl, rn, p, t, finished(time, phase, gone)),
+  +nm: {Nat.is_eq(1n+phase, time) == False{} : Bool}, +nl: {Nat.is_eq(1n+phase, Nat.add(18n, time)) == False{} : Bool}) -> Turned(rn, p, time, t, gone, gl, True{}, False{}, False{}, phase, ls):
+  (next_low(1n+phase, Nat.add(18n, time), low, nl), (slow_next(rn, p, t, gone, phase, s),
+    (%same_side(time, phase, nm) : Rests(U.end_all(ls, False{}), gl, rn, p, 1n+t, Nat.add(M.ones(_), gone))
+     ends_all(ls, gl, False{}, rn, p, t, finished(time, phase, gone), slow_lag(rn, p, time, t, gone, phase, finished(time, phase, gone), reach, low, s, more_gone(1n+p, Nat.is_le(time, phase), gone)), Unit{}, mid))))
+
+# The unit is ready: its items are taken.
+def turn_made(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +phase: Nat, +ls: +List<U.Lane>, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
+  +low: LE{1 + phase <= [Nat.add(18n, time)]}, +s: Slow(rn, p, t, gone, phase), +mid: Mids(ls, gl, rn, p, t, finished(time, phase, gone)),
+  +e: {1n+phase == time : Nat}, +yes: M.Yes(Nat.is_le(time, phase) || U.stocked(ls))) -> Turned(rn, p, time, t, gone, gl, True{}, False{}, True{}, phase, ls):
+  +new = {(%e : {Nat.is_le(_, phase) == False{} : Bool}; above(phase)) : {Nat.is_le(time, phase) == False{} : Bool}}
+  +mid2 = {(%new : Mids(ls, gl, rn, p, t, Nat.add(M.ones(_), gone)); mid) : Mids(ls, gl, rn, p, t, gone)}
+  +full = {(%new : M.Yes(_ || U.stocked(ls)); yes) : M.Yes(U.stocked(ls))}
+  +le = {(%e : M.Yes(Nat.is_le(_, 1n+phase)); A.le_refl(1n+phase)) : M.Yes(Nat.is_le(time, 1n+phase))}
+  ((%e : LE{2 + phase <= [Nat.add(18n, _)]}; LIN{2 + phase <= 18 + (1 + phase)}), (slow_next(rn, p, t, gone, phase, s),
+    (%Equal.sym(Bool, Nat.is_le(time, 1n+phase), True{}, le) : Rests(U.end_all(ls, True{}), gl, rn, p, 1n+t, Nat.add(M.ones(_), gone))
+     ends_all(ls, gl, True{}, rn, p, t, gone, slow_lag(rn, p, time, t, gone, phase, 1n+gone, reach, low, s, more_gone(1n+p, True{}, gone)), full, mid2))))
+
+# The unit leaves.
+def turn_left(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +phase: Nat, +ls: +List<U.Lane>, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
+  +some: LE{1 <= time}, +low: LE{1 + phase <= [Nat.add(18n, time)]}, +s: Slow(rn, p, t, gone, phase), +mid: Mids(ls, gl, rn, p, t, finished(time, phase, gone)),
+  +e: {1n+phase == Nat.add(18n, time) : Nat}) -> Turned(rn, p, time, t, gone, gl, True{}, True{}, False{}, phase, ls):
+  +le = {LIN{time <= phase | A.le_of_eq(Nat.add(18n, time), 1n+phase, Equal.sym(Nat, 1n+phase, Nat.add(18n, time), e)) : 18 + time <= 1 + phase} : Le(time, phase)}
+  +mid2 = {(%le : Mids(ls, gl, rn, p, t, Nat.add(M.ones(_), gone)); mid) : Mids(ls, gl, rn, p, t, 1n+gone)}
+  +none = {not_yet(time, some) : {Nat.is_le(time, 0n) == False{} : Bool}}
+  (LIN{1 <= 18 + time}, (slow_left(rn, p, time, t, gone, phase, reach, s, e),
+    (%Equal.sym(Bool, Nat.is_le(time, 0n), False{}, none) : Rests(U.end_all(ls, False{}), gl, rn, p, 1n+t, Nat.add(M.ones(_), 1n+gone))
+     ends_all(ls, gl, False{}, rn, p, t, 1n+gone, slow_lag(rn, p, time, t, gone, phase, 1n+gone, reach, low, s, more_gone(1n+p, True{}, gone)), Unit{}, mid2))))
+
+def turn(works: Bool, made: Bool, leaves: Bool, +rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +phase: Nat, +ls: +List<U.Lane>,
+  +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]}, +some: LE{1 <= time}, +low: LE{1 + phase <= [Nat.add(18n, time)]}, +s: Slow(rn, p, t, gone, phase),
+  +mid: Mids(ls, gl, rn, p, t, finished(time, phase, gone)), +ew: {(Nat.is_le(time, phase) || U.stocked(ls)) == works : Bool},
+  +em: {Nat.is_eq(1n+phase, time) == made : Bool}, +el: {Nat.is_eq(1n+phase, Nat.add(18n, time)) == leaves : Bool}) ->
+    Turned(rn, p, time, t, gone, gl, works, works && leaves, works && made, phase, ls):
+  match works made leaves:
+    case False{} _ _:
+      turn_starved(rn, p, time, t, gone, gl, phase, ls, reach, low, s, mid, ew)
+    case True{} True{} True{}:
+      Empty.absurd(Turned(rn, p, time, t, gone, gl, True{}, True{}, True{}, phase, ls), A.false_true(LIN{1 <= 0
+        | A.le_of_eq(1n+phase, time, A.eq_of_is_eq(1n+phase, time, em)) : 1 + phase <= time
+        | A.le_of_eq(Nat.add(18n, time), 1n+phase, Equal.sym(Nat, 1n+phase, Nat.add(18n, time), A.eq_of_is_eq(1n+phase, Nat.add(18n, time), el))) : 18 + time <= 1 + phase}))
+    case True{} True{} False{}:
+      turn_made(rn, p, time, t, gone, gl, phase, ls, reach, low, s, mid, A.eq_of_is_eq(1n+phase, time, em), ew)
+    case True{} False{} True{}:
+      turn_left(rn, p, time, t, gone, gl, phase, ls, reach, some, low, s, mid, A.eq_of_is_eq(1n+phase, Nat.add(18n, time), el))
+    case True{} False{} False{}:
+      turn_on(rn, p, time, t, gone, gl, phase, ls, reach, low, s, mid, em, el)
+
+# ---- Any number of ticks ----
+
+# No inlet ever owes a whole item.
+def Fed(w: +List<S.Haul>, +gl: +List<Nat>, x: U.Print, +rn: Nat, +p: Nat, +time: Nat) -> Data:
+  match w x:
+    case Nil{} _:
+      Unit
+    case Con{+h, rest} U.Print{+phase, +ls}:
+      M.Both(Small(U.begin_all(ls, S.brings_of(h)), S.brings_of(h), gl, rn, p),
+        Fed(rest, nexts(U.begin_all(ls, S.brings_of(h)), S.brings_of(h), gl, rn, p), U.step(time, h, U.Print{phase, ls}), rn, p, time))
+
+def tick(+rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +h: S.Haul, +phase: Nat, +ls: +List<U.Lane>,
+  +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]}, +some: LE{1 <= time}, +i: Inv(rn, p, time, t, gone, gl, U.Print{phase, ls}),
+  +o: Small(U.begin_all(ls, S.brings_of(h)), S.brings_of(h), gl, rn, p)) ->
+    Inv(rn, p, time, 1n+t, Nat.add(U.out(time, h, U.Print{phase, ls}), gone), nexts(U.begin_all(ls, S.brings_of(h)), S.brings_of(h), gl, rn, p), U.step(time, h, U.Print{phase, ls})):
+  (+low, r1) = i
+  (+s, +rests) = r1
+  turn(U.works(time, phase, U.begin_all(ls, S.brings_of(h))), Nat.is_eq(1n+phase, time), Nat.is_eq(1n+phase, Nat.add(18n, time)), rn, p, time, t, gone,
+    nexts(U.begin_all(ls, S.brings_of(h)), S.brings_of(h), gl, rn, p), phase, U.begin_all(ls, S.brings_of(h)), reach, some, low, s,
+    begins_all(ls, S.brings_of(h), gl, rn, p, t, finished(time, phase, gone),
+      slow_lag(rn, p, time, t, gone, phase, finished(time, phase, gone), reach, low, s, more_gone(1n+p, Nat.is_le(time, phase), gone)), rests, o),
+    {==}, {==}, {==})
+
+def swap_gone(+a: Nat, +b: Nat, +c: Nat) -> {Nat.add(a, Nat.add(b, c)) == Nat.add(Nat.add(b, a), c) : Nat}:
+  Equal.trans(Nat, Nat.add(a, Nat.add(b, c)), Nat.add(b, Nat.add(a, c)), Nat.add(Nat.add(b, a), c), A.add_left_comm(a, b, c),
+    Equal.sym(Nat, Nat.add(Nat.add(b, a), c), Nat.add(b, Nat.add(a, c)), A.add_assoc(b, a, c)))
+
+# Never more than three units and a tick behind.
+def behind(w: +List<S.Haul>, +rn: Nat, +p: Nat, +time: Nat, +t: Nat, +gone: Nat, +gl: +List<Nat>, +x: U.Print,
+  +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]}, +some: LE{1 <= time}, +i: Inv(rn, p, time, t, gone, gl, x), +f: Fed(w, gl, x, rn, p, time)) ->
+    Lag(rn, p, Nat.add(S.ticks(w), t), Nat.add(U.left(w, time, x), gone)):
+  match w x:
+    case Nil{} U.Print{+phase, ls}:
+      (+low, r1) = i
+      (+s, rests) = r1
+      slow_lag(rn, p, time, t, gone, phase, gone, reach, low, s, A.le_refl(Nat.mul(1n+p, gone)))
+    case Con{+h, +rest} U.Print{+phase, +ls}:
+      (+o, +more) = f
+      %A.add_succ(S.ticks(rest), t) : Lag(rn, p, _, Nat.add(Nat.add(U.out(time, h, U.Print{phase, ls}), U.left(rest, time, U.step(time, h, U.Print{phase, ls}))), gone))
+      %swap_gone(U.left(rest, time, U.step(time, h, U.Print{phase, ls})), U.out(time, h, U.Print{phase, ls}), gone) : Lag(rn, p, Nat.add(S.ticks(rest), 1n+t), _)
+      behind(rest, rn, p, time, 1n+t, Nat.add(U.out(time, h, U.Print{phase, ls}), gone), nexts(U.begin_all(ls, S.brings_of(h)), S.brings_of(h), gl, rn, p),
+        U.step(time, h, U.Print{phase, ls}), reach, some, tick(rn, p, time, t, gone, gl, h, phase, ls, reach, some, i, o), more)
