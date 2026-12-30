@@ -16,3 +16,6 @@ surge	2	8x3	24	2	at 1.50	1.2000	1	1680	45215782	443197	391102	28	0	0	530	cut at 
 #   cheapest 530: the print of an earlier row for all loads up to its own
 surge	2	8x3	24	2	to 1.25	1.0000	1	1680	39770337	426022	365746	32	0	0	530	cut at 0.3747	120.0
 #   cheapest 530: the print of an earlier row for all loads up to its own
+surge	2	8x3	24	2	at 1.25	1.0000	1	1680	46078863	471453	404624	32	0	0	530	cut at 0.4241	120.0
+#   cheapest 530: the print of an earlier row for all loads up to its own
+surge	2	6x4	24	2	any	0.8000	2	1680	307775	18557	5920	0	0	0	-	some pass the flood	1.1
