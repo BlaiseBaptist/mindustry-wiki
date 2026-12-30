@@ -41,8 +41,8 @@ public class Compare implements ApplicationListener {
     final Map<Building, int[]> sunk = new IdentityHashMap<>();
     String name, hashes;
     int ticks, every;
-    boolean exactFeed, powerFirst;
-    long clock;
+    boolean exactFeed, powerFirst, uneven;
+    long clock, seed;
     final Map<Integer, String[]> used = new HashMap<>();
 
     public static void main(String[] a) {
@@ -73,6 +73,7 @@ public class Compare implements ApplicationListener {
                     case "CASE" -> {
                         now = new Compare();
                         now.name = f[1]; now.ticks = Integer.parseInt(f[2]); now.every = Integer.parseInt(f[3]); now.exactFeed = f[4].equals("exact");
+                        now.uneven = f[4].startsWith("uneven:"); if (now.uneven) now.seed = Long.parseUnsignedLong(f[4].substring(7));
                         now.clock = Long.parseLong(f[5]); now.powerFirst = f[6].equals("first");
                     }
                     case "B" -> now.specs.add(f);
@@ -95,6 +96,14 @@ public class Compare implements ApplicationListener {
     static Point2 point(String s) {
         int c = s.indexOf(':');
         return new Point2(Integer.parseInt(s.substring(0, c)), Integer.parseInt(s.substring(c + 1)));
+    }
+
+    /** The first number of splitmix64 from this seed, below n: Rng in src/lib.rs. */
+    static int below(long seed, int n) {
+        long z = seed + 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return (int)Long.remainderUnsigned(z ^ (z >>> 31), n);
     }
 
     boolean run() throws Exception {
@@ -157,6 +166,7 @@ public class Compare implements ApplicationListener {
         Building[] entry = new Building[n], back = new Building[n];
         Item[] item = new Item[n];
         float[] acc = new float[n], want = new float[n];
+        int[] level = new int[n];
         long[] exact = new long[n], micro = new long[n];
         final long whole = 60_000_000;
         for (int i = 0; i < n; i++) {
@@ -174,7 +184,18 @@ public class Compare implements ApplicationListener {
             Time.update(); Vars.state.tick += 1;
             if (Time.time != (float)(double)(clock + t) || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
             for (int i = 0; i < n; i++) {
-                if (exactFeed) {
+                if (uneven) {
+                    // Items that come by chance, and at least what the rate owes: Uneven in src/world.rs.
+                    long at = seed ^ (long)t << 20 ^ (long)i << 8;
+                    int mood = below(seed ^ (long)(t >> 8) << 32 ^ 77 ^ i, 5);
+                    boolean extra = mood == 2 ? below(at, 20) == 0 : mood == 3 ? below(at, 3) == 0 : mood == 4;
+                    long owed = exact[i] + micro[i];
+                    boolean came = extra || owed >= whole;
+                    exact[i] = came ? Math.max(0, owed - whole) : owed;
+                    if (came) level[i]++;
+                    while (level[i] > 0 && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); level[i]--; }
+                    if (level[i] >= 5) { level[i] = 5; exact[i] = 0; }
+                } else if (exactFeed) {
                     exact[i] += micro[i];
                     while (exact[i] >= whole && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole; }
                     exact[i] = Math.min(5 * whole, exact[i]);
@@ -193,7 +214,7 @@ public class Compare implements ApplicationListener {
 
             out.clear(); ends.clear();
             state(out, ends);
-            for (int i = 0; i < n; i++) if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
+            for (int i = 0; i < n; i++) if (uneven) { out.add((int)(exact[i] >>> 32), (int)exact[i]); out.add(level[i], t); } else if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
             for (int i = 0; i < out.size; i++) { h = (h ^ out.items[i]) * 0x01000193; h ^= h >>> 15; }
             if (t % every == 0 || t == ticks) {
                 if (h != (int)Long.parseLong(hashes.substring(k, k + 8), 16)) {

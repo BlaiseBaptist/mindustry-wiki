@@ -30,7 +30,7 @@ pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u6
     assert_eq!(o.timing, Timing::Float, "the game has float timing");
     let every = stride(ticks);
     let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
-        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
+        match o.feed { FeedCount::Float => "float".into(), FeedCount::Exact => "exact".into(), FeedCount::Uneven(n) => format!("uneven:{n}") }, o.clock, if o.power_first { "first" } else { "last" });
     for p in &site.places {
         let point = |(x, y): (i32, i32)| format!("{x}:{y}");
         let links = match &p.links {
@@ -81,6 +81,9 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             mine = f[1] == name;
             if mine && f[4] == "float" {
                 o.feed = FeedCount::Float;
+            }
+            if let (true, Some(n)) = (mine, f[4].strip_prefix("uneven:")) {
+                o.feed = FeedCount::Uneven(n.parse().unwrap());
             }
             if mine {
                 (o.clock, o.power_first) = (f[5].parse().unwrap(), f[6] == "first");
