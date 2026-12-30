@@ -1,0 +1,188 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Chain.bend as C
+import ./Final.bend as F
+import ./Flow.bend as W
+import ./Game.bend as Game
+import ./Handover.bend as H
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./NoCross.bend as N
+import ./Place.bend as Pl
+import ./PortFacts.bend as PF
+import ./Ports.bend as P
+import ./Rate.bend as Rate
+import ./Rooms3.bend as R3
+import ./SharedSize.bend as S
+import ./Timing.bend as T
+import ./Top.bend as Top
+import ./Yield.bend as Y
+
+# The size limits of NoCross.bend from less than Flow.NoLeak. The small boxes these limits are about
+# leave little room beside the leaking unloader: every other smelter it touches has three neighbours at
+# most, itself included, but for smelters and nodes. NoLeak is asked for only for such prints (NoTight).
+
+# ---- On the drawing ----
+
+def or_if(a: Bool, b: Bool, f: W.Yes(Bool.not(a)) -> W.Yes(b), d: W.Yes(a) | W.Yes(Bool.not(a))) -> W.Yes(a || b):
+  match d:
+    case Inl{x}:
+      PF.or_l(a, b, x)
+    case Inr{x}:
+      PF.or_r(a, b, f(x))
+
+# Every smelter of ts beside cell c, but for the one at s, has three free cells around it at most.
+def narrow(ts: +List<S.Cell>, +s: S.Cell, +c: S.Cell, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{+t, r}:
+      (S.same(t, s) || (Bool.not(S.has(S.ring(t), c)) || Nat.is_le(S.len(S.frees(S.ring(t), w, h, ss, v)), 3n))) && narrow(r, s, c, w, h, ss, v)
+
+def narrow_at(ts: +List<S.Cell>, +s: S.Cell, +c: S.Cell, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell, +t: S.Cell, +y: W.Yes(S.has(ts, t)), +n: W.Yes(Bool.not(S.same(t, s))), +r: W.Yes(S.has(S.ring(t), c)), +x: W.Yes(narrow(ts, s, c, w, h, ss, v))) ->
+    W.Yes(Nat.is_le(S.len(S.frees(S.ring(t), w, h, ss, v)), 3n)):
+  match ts:
+    case Nil{}:
+      Empty.absurd(W.Yes(Nat.is_le(S.len(S.frees(S.ring(t), w, h, ss, v)), 3n)), A.false_true(y))
+    case Con{+b, +m}:
+      +z = {S.same(b, s) || (Bool.not(S.has(S.ring(b), c)) || Nat.is_le(S.len(S.frees(S.ring(b), w, h, ss, v)), 3n)) : Bool}
+      S.either(S.same(b, t), S.has(m, t), W.Yes(Nat.is_le(S.len(S.frees(S.ring(t), w, h, ss, v)), 3n)), y,
+        +e => S.second(S.has(S.ring(t), c), Nat.is_le(S.len(S.frees(S.ring(t), w, h, ss, v)), 3n), PF.or_no(S.same(t, s), Bool.not(S.has(S.ring(t), c)) || Nat.is_le(S.len(S.frees(S.ring(t), w, h, ss, v)), 3n), n,
+          (%S.same_eq(b, t, e) : W.Yes(S.same(_, s) || (Bool.not(S.has(S.ring(_), c)) || Nat.is_le(S.len(S.frees(S.ring(_), w, h, ss, v)), 3n))) Pl.and_l(z, narrow(m, s, c, w, h, ss, v), x))), r),
+        +e => narrow_at(m, s, c, w, h, ss, v, t, e, n, r, Pl.and_r(z, narrow(m, s, c, w, h, ss, v), x)))
+
+# As Flow.settled, but a leak that isn't narrow counts as settled too: there are none in the boxes.
+def settled(fs: +List<S.Cell>, +s: S.Cell, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell) -> Bool:
+  match fs:
+    case Nil{}:
+      False{}
+    case Con{+c, Nil{}}:
+      S.some(S.frees(S.around(c), w, h, ss, v)) || ((Nat.is_le(2n, W.outer_sides(w, h, c)) && W.beside(ss, s, c)) || Bool.not(narrow(ss, s, c, w, h, ss, v)))
+    case Con{c, Con{d, r}}:
+      True{}
+
+# ---- On the tiles ----
+
+# Every smelter of qs, from place j on, that touches tk, but for the one at place i, has at most three
+# neighbours but for smelters and nodes.
+def lean(qs: +List<B.Tile>, +us: +List<B.Tile>, +j: Nat, +n: Nat, +i: Nat, +tk: B.Tile) -> Bool:
+  match qs:
+    case Nil{}:
+      True{}
+    case Con{+q, r}:
+      (Nat.is_eq(j, i) || (Bool.not(PF.sm(q) && W.meets(tk, q)) || Nat.is_le(W.ways(us, 0n, n, q), 3n))) && lean(r, us, 1n+j, n, i, tk)
+
+# A leaking unloader, as in Flow.Leaky, with lean smelters beside it.
+def Tight(-tiles: +List<B.Tile>, -ins: +List<P.Inlet>, -os: +List<P.Outlet>) -> Type:
+  &i: Nat -> (&ti: B.Tile -> (&k: Nat -> (&tk: B.Tile -> (((W.TileAt(B.shift(tiles), i, ti) & W.Yes(PF.sm(ti))) & ((W.TileAt(B.shift(tiles), k, tk) & W.Yes(W.alone($G, 0n, $N, ti, k))) & W.Leaks(tiles, ins, os, tk))) &
+    W.Yes(lean(B.shift(tiles), $G, 0n, $N, i, tk))))))
+
+def lean3($K0, +j: Nat, +t: B.Tile, +ej: W.TileAt(B.shift(tiles), j, t), +n: W.Yes(Bool.not(Nat.is_eq(j, i))), +u: Nat, +w: Nat, +e: W.Yes(W.edge_of(t, u, w)), +eu: {u == Nat.add(S.base_x(tiles), cx) : Nat}, +ew: {w == Nat.add(S.base_y(tiles), cy) : Nat},
+    +d: S.Cell, +y: W.Yes(S.has(S.drawing(tiles), d)), +z: W.Yes(S.corner(t, S.base_x(tiles), S.base_y(tiles), d))) -> W.Yes(Nat.is_le(W.ways($G, 0n, $N, t), 3n)):
+  A.le_trans(W.ways($G, 0n, $N, t), S.len(S.frees(S.ring(d), $BX, $DR, v)), 3n, W.ways_len(tiles, ins, os, v, a, ok, nv, j, t, ej, d, z),
+    narrow_at($DR, S.Cell{g, l}, S.Cell{cx, cy}, $BX, $DR, v, d, y, W.one_corner(tiles, ins, os, @2, j, t, ej, d, z, n), W.ring_two(tiles, cx, cy, t, d, z, u, w, e, eu, ew), na))
+
+def lean2($K0, +j: Nat, +t: B.Tile, +ej: W.TileAt(B.shift(tiles), j, t), +n: W.Yes(Bool.not(Nat.is_eq(j, i))), +u: Nat, +w: Nat, +e: W.Yes(W.edge_of(t, u, w)), b: {u == Nat.add(S.base_x(tiles), cx) : Nat} & {w == Nat.add(S.base_y(tiles), cy) : Nat},
+    d: W.Cornered($DR, t, S.base_x(tiles), S.base_y(tiles))) -> W.Yes(Nat.is_le(W.ways($G, 0n, $N, t), 3n)):
+  (+eu, +ew) = b
+  (+x, d1) = d
+  (+y, +z) = d1
+  lean3(@K0, j, t, ej, n, u, w, e, eu, ew, x, y, z)
+
+def lean1($K0, +j: Nat, +t: B.Tile, +ej: W.TileAt(B.shift(tiles), j, t), +s: W.Yes(PF.sm(t)), +n: W.Yes(Bool.not(Nat.is_eq(j, i))), h: W.Beside(tk, t)) -> W.Yes(Nat.is_le(W.ways($G, 0n, $N, t), 3n)):
+  (+u, h1) = h
+  (+w, h2) = h1
+  (+c, +e) = h2
+  lean2(@K0, j, t, ej, n, u, w, e, W.at_one(tiles, ins, os, @2, @K, u, w, c), W.drawn_tile(tiles, j, t, ej, s))
+
+def lean_all(qs: +List<B.Tile>, $K0, +j: Nat, +e: {H.skip(j, B.shift(tiles)) == qs : +List<B.Tile>}) -> W.Yes(lean(qs, $G, j, $N, i, tk)):
+  match qs:
+    case Nil{}:
+      {==}
+    case Con{+q, +r}:
+      +x = {Bool.not(PF.sm(q) && W.meets(tk, q)) || Nat.is_le(W.ways($G, 0n, $N, q), 3n) : Bool}
+      Pl.and_i(Nat.is_eq(j, i) || x, lean(r, $G, 1n+j, $N, i, tk),
+        or_if(Nat.is_eq(j, i), x, +n => W.imp_or(PF.sm(q) && W.meets(tk, q), Nat.is_le(W.ways($G, 0n, $N, q), 3n),
+          +z => lean1(@K0, j, q, W.head_tile(j, q, r, B.shift(tiles), e), Pl.and_l(PF.sm(q), W.meets(tk, q), z), n, W.beside_of(tk, q, Pl.and_r(PF.sm(q), W.meets(tk, q), z))), Pl.decide(PF.sm(q) && W.meets(tk, q))), Pl.decide(Nat.is_eq(j, i))),
+        lean_all(r, @K0, 1n+j, W.tail_tiles(j, q, r, B.shift(tiles), e)))
+
+def tight_made($P, $2, +na: W.Yes(narrow($DR, S.Cell{g, l}, S.Cell{cx, cy}, $BX, $DR, v)), f: W.Found(tiles, ins, os, cx, cy)) -> Tight(tiles, ins, os):
+  (+k, f1) = f
+  (+tk, f2) = f1
+  (+ek, f3) = f2
+  (+pk, f4) = f3
+  (+ck, lk) = f4
+  (i, (ti, (k, (tk, (((ei, si), ((ek, W.alone_all($G, tiles, ins, os, @2, @K, 0n, {==})), lk)), lean_all(B.shift(tiles), @K0, 0n, {==}))))))
+
+
+def one_kept($CH, +nq: W.Yes(Bool.not($OB)), x: W.Yes($NA) | W.Yes(Bool.not($NA))) -> W.Bits(Tight(tiles, ins, os), $OB || Bool.not($NA)):
+  match x:
+    case Inl{+na}:
+      Inl{tight_made(tiles, ins, os, @2, na, N.found(tiles, ins, os, @2, wo, @W3, nq, @TR, @HK))}
+    case Inr{+na}:
+      Inr{PF.or_r($OB, Bool.not($NA), na)}
+
+def one_left($CH, x: W.Yes($OB) | W.Yes(Bool.not($OB))) -> W.Bits(Tight(tiles, ins, os), $OB || Bool.not($NA)):
+  match x:
+    case Inl{z}:
+      Inr{PF.or_l($OB, Bool.not($NA), z)}
+    case Inr{+nq}:
+      one_kept(tiles, ins, os, @2, wo, @W3, @TR, @HK, nq, Pl.decide($NA))
+
+@NC one_free some_free settle_from settle_i
+
+# ---- Every smelter ----
+
+@FLOW all_settled
+
+@NC settle_1 settle_all
+
+# ---- What is left open ----
+
+def Tighten(d: B.Design) -> Type:
+  match d:
+    case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
+      Tight(tiles, ins, os)
+
+# Flow.NoLeak for lean prints only.
+def NoTight() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> W.Yes(Nat.is_lt(0n, n)) -> W.All_needed(q, d, n) -> L.works(q, d, n) -> Tighten(d) -> Empty
+
+def loosen(-tiles: +List<B.Tile>, -ins: +List<P.Inlet>, -os: +List<P.Outlet>, x: Tight(tiles, ins, os)) -> W.Leaky(tiles, ins, os):
+  (i, x1) = x
+  (ti, x2) = x1
+  (k, x3) = x2
+  (tk, x4) = x3
+  (y, z) = x4
+  (i, (ti, (k, (tk, y))))
+
+def loose(d: B.Design, x: Tighten(d)) -> W.Leaking(d):
+  match d:
+    case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
+      loosen(tiles, ins, os, x)
+
+# So it is the weaker one.
+def no_tight(leak: W.NoLeak()) -> NoTight():
+  q => +d => n => a => b => c => w => x => leak(q, d, n, a, b, c, w, loose(d, x))
+
+# ---- The boxes ----
+
+@FLOW good_two none_two shut shut_boxes shut_all open_box none_two_at here_box shut_at shut_for shut_in box_shut
+
+@NC left_in left_node left_for
+
+# ---- The limits ----
+
+@NC end_with small_area exact_go exact sized limit_go
+
+def tight_3() -> W.Yes(shut_all(W.spare_3(), 13n, S.upto(3n, 15n), Nil{})):
+  {==}
+
+def tight_4() -> W.Yes(shut_all(W.spare_4(), 13n, S.upto(5n, 19n), S.left_22())):
+  {==}
+
+def tight_5() -> W.Yes(shut_all(W.spare_5(), 13n, [24n, 26n], Nil{})):
+  {==}
+
+@NC from_three from_four left_five from_five
