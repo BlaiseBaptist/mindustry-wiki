@@ -55,5 +55,5 @@ So ours asks for less and says less about files. LAWS.bend `generate` itself is 
 explore/search/backlog.py: 20,000 random inlets of 100 ticks each, no case against the backlog rule.
 
 ## Verdicts seen: `bend FILE --verdict` printed exactly ALL PROOFS CHECK on the final text
-model/RuleHome.bend, model/FourAny.bend.
-Still running: model/RuleGenerate.bend, tests/model/rulehome.bend, tests/model/rulegenerate.bend (quick check passes).
+model/RuleHome.bend, model/FourAny.bend, model/RuleGenerate.bend, tests/model/rulehome.bend,
+tests/model/rulegenerate.bend.
