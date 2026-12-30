@@ -1875,7 +1875,7 @@ def same_rows(n: Nat, +j: Nat) -> +List<B.Row>:
       B.Row{[j]} <> same_rows(m, j)
 
 def spills(+d: B.Design, +l: B.Luck) -> Bool:
-  faulted(C.run(~B.Live, ~B.step, 512n, B.init(B.Job{filled(d), M.Nominal{}, l})))
+  faulted(C.run(~B.Live, ~B.step, 1024n, B.init(B.Job{filled(d), M.Nominal{}, l})))
 
 def spills_by(js: Nat, +d: B.Design) -> Bool:
   match js:
@@ -1885,7 +1885,7 @@ def spills_by(js: Nat, +d: B.Design) -> Bool:
       spills(d, B.Luck{same_rows(List.length(&2, B.Tile, B.tiles_of(d)), j), Nil{}}) || spills_by(j, d)
 
 def spills_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +l: B.Luck, +y: M.Yes(spills(d, l)), w: L.works(q, d, n)) -> Empty:
-  fault_ends(B.init(B.Job{filled(d), M.Nominal{}, l}), Rate.per_tick(T.wanted_of(q)), n, 512n, H.wanted_tick(T.wanted_of(q), needs_wanted(q, n, four)), y, full_kept(q, d, n, l, w))
+  fault_ends(B.init(B.Job{filled(d), M.Nominal{}, l}), Rate.per_tick(T.wanted_of(q)), n, 1024n, H.wanted_tick(T.wanted_of(q), needs_wanted(q, n, four)), y, full_kept(q, d, n, l, w))
 
 def either(a: Bool, -b: Bool, -W: Type, w: W, e: M.Yes(a || b), f: M.Yes(a) -> W -> Empty, g: M.Yes(b) -> W -> Empty) -> Empty:
   match a:
