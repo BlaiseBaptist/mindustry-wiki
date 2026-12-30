@@ -1,4 +1,4 @@
-{"name": "solar-2-3x1", "width": 3, "height": 1, "cost": 0, 
+{"name": "solar-2-3x1", "width": 3, "height": 1, "cost": 44, 
 "tiles": [
  {"block": "solar-panel", "x": 0, "y": 0, "rot": 0},
  {"block": "solar-panel", "x": 1, "y": 0, "rot": 0},

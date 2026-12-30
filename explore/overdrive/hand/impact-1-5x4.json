@@ -1,4 +1,4 @@
-{"name": "impact-1-5x4", "width": 5, "height": 4, "cost": 0, 
+{"name": "impact-1-5x4", "width": 5, "height": 4, "cost": 1812, 
 "tiles": [
  {"block": "impact-reactor", "x": 0, "y": 0, "rot": 0},
  {"block": "conduit", "x": 4, "y": 0, "rot": 2},

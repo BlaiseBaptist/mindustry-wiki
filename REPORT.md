@@ -14,7 +14,7 @@ Session overdrive: overdriven machines, and prints that make their own power. Mi
   generators, unloaders that take fuel out again.
 
 **Tested**: model/POWER.md, all rules with file and line; the simulator matches the game on every number of every tick
-(3,488 cases, 2.7 million ticks). The rules of Lasting.bend beside 5 million generator ticks: no difference.
+(3,465 cases, 2.7 million ticks). The rules of Lasting.bend beside 5 million generator ticks: no difference.
 
 **Computed so far** (passed 12 hard tests; still to be repeated harder and run in the game, not optimal for certain):
 - Silicon, overdriven, tiles at rate (plain tiles): 3.34/s 12 (18), 4.47 16 (18), 6.71 24 (28), 7.23 24 (28), 8.95 32 (35),

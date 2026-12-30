@@ -1,4 +1,4 @@
-{"name": "solar-large-2-7x3", "width": 7, "height": 3, "cost": 0, 
+{"name": "solar-large-2-7x3", "width": 7, "height": 3, "cost": 298, 
 "tiles": [
  {"block": "solar-panel-large", "x": 0, "y": 0, "rot": 0},
  {"block": "power-node", "x": 3, "y": 0, "rot": 0},

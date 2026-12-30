@@ -1,4 +1,4 @@
-{"name": "thorium-1-4x3", "width": 4, "height": 3, "cost": 0, 
+{"name": "thorium-1-4x3", "width": 4, "height": 3, "cost": 862, 
 "tiles": [
  {"block": "thorium-reactor", "x": 0, "y": 0, "rot": 0},
  {"block": "conduit", "x": 3, "y": 0, "rot": 2},
