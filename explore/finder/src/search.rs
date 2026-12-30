@@ -2,23 +2,50 @@
 //! question that its types answer differently; then the tile's types are divided. A run that ends badly before that
 //! ends badly for everything the open tiles can become.
 use crate::{geo::*, recipe::*, world::*};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 #[derive(Clone, Debug)]
 pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u8, pub worst: (u64, u64), /** its share of the whole search */ pub share: f64 }
 
-/// What is asked of a print: more than `over` / 4 or at least `least` / 4 machines' worth of product.
-pub struct Ask { pub k: u32, /** quarters of a machine; 0: anything above k - 1 machines */ pub quarters: u32, pub ticks: u32, pub stages: Vec<Vec<Come>> }
+/// One run that a print has to pass.
+#[derive(Clone, Debug)]
+pub struct Stage { pub comes: Vec<Come>, /** see `Runner::order_of` */ pub order: u64, pub float: bool, /** of the neighbours' order and the unloaders' counters; 0: as built */ pub seed: u64, pub beam: bool }
+
+/// What is asked of a print: more than k - 1 machines' worth of product (`quarters` 0), or `quarters` / 4 of a machine's.
+pub struct Ask { pub k: u32, pub quarters: u32, pub ticks: u32, pub stages: Vec<Stage> }
+
+/// The supplies to try at a guarantee of `quarters` / 4 machines: all late, one early and the rest late, one late and the rest early, and rough ones.
+pub fn supplies(r: &Recipe, quarters: u32, rough: u32) -> Vec<Vec<Come>> {
+    let n = r.inputs.len();
+    let g: Vec<(u32, u32)> = r.inputs.iter().map(|&i| (r.need[i as usize] * quarters, 4 * r.time)).collect();
+    let late: Vec<Come> = g.iter().map(|&(a, b)| Come::Late(a, b)).collect();
+    let mut v = vec![late.clone()];
+    if n > 1 {
+        for i in 0..n { let mut x = late.clone(); x[i] = Come::Flood; v.push(x); }
+        if n > 2 { for i in 0..n { let mut x = vec![Come::Flood; n]; x[i] = late[i]; v.push(x); } }
+    }
+    for s in 0..rough { v.push(g.iter().enumerate().map(|(i, &(a, b))| match (s + i as u32) % 5 { 4 => Come::Flood, 3 => late[i], _ => Come::Rough(a, b, s * 7 + i as u32) }).collect()); }
+    v
+}
 
 impl Ask {
-    pub fn new(r: &Recipe, k: u32, quarters: u32, ticks: u32) -> Ask {
+    /// hard: how many rough supplies, each with an order, counters and timing of its own.
+    pub fn new(r: &Recipe, k: u32, quarters: u32, ticks: u32, order: u64, hard: u32) -> Ask {
         let n = r.inputs.len();
-        let mut stages = vec![vec![Come::Flood; n]];
+        let plain = |comes: Vec<Come>| Stage { comes, order, float: false, seed: 0, beam: false };
+        let mut stages = vec![plain(vec![Come::Flood; n])];
         if quarters > 0 {
-            let late: Vec<Come> = r.inputs.iter().map(|&i| Come::Late(r.need[i as usize] * quarters, 4 * r.time)).collect();
-            stages.push(late.clone());
-            if n > 1 {
-                for i in 0..n { let mut v = late.clone(); v[i] = Come::Flood; stages.push(v); }
-                if n > 2 { for i in 0..n { let mut v = vec![Come::Flood; n]; v[i] = late[i]; stages.push(v); } }
+            let all = supplies(r, quarters, hard);
+            let easy = all.len() - hard as usize;
+            stages.extend(all[..easy].iter().cloned().map(plain));
+            if hard > 0 {
+                // the flood and the late supplies again with other orders and the game's rounding
+                for (i, o) in [(0u64, 1u64), (1, 2), (2, 3), (3, 5)] {
+                    let float = i % 2 == 0;
+                    stages.push(Stage { comes: vec![Come::Flood; n], order: o, float, seed: i, beam: i % 2 == 1 });
+                    for (j, c) in all[..easy].iter().enumerate() { stages.push(Stage { comes: c.clone(), order: o + 4 * j as u64, float: float ^ (j % 2 == 1), seed: i * 9 + j as u64, beam: j % 2 == 0 }); }
+                }
+                for (j, c) in all[easy..].iter().enumerate() { stages.push(Stage { comes: c.clone(), order: 40 + j as u64 / 2, float: j % 2 == 1, seed: 100 + j as u64, beam: j % 3 == 0 }); }
             }
         }
         Ask { k, quarters, ticks, stages }
@@ -32,7 +59,7 @@ impl Ask {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum End { Event(Event), Leak, Slow, Good(u64, u64), Unsettled }
+pub enum End { Event(Event), Leak, Slow, Good(u64, u64), /** no exact repeat, but short of the rate over a long time */ Behind, /** no exact repeat; kept the rate over a long time */ Kept, Unsettled }
 
 pub fn known(g: &Geo, p: &Part, c: usize) -> Option<T> { (p.dom[c].count_ones() == 1).then(|| g.kinds[c].t[p.dom[c].trailing_zeros() as usize]) }
 
@@ -102,9 +129,9 @@ pub fn starts(r: &Recipe, g: &Geo, geo: u32, a: &Ask) -> Vec<Part> {
     out
 }
 
-pub struct Runner<'a> { pub r: &'a Recipe, pub gs: &'a [Geo], pub a: &'a Ask, pub order: u64, key: Vec<u32>, saved: Vec<u32>, pub ticks: u64, rng: Rng, verify: usize, pub dead: u64 }
+pub struct Runner<'a> { pub r: &'a Recipe, pub gs: &'a [Geo], pub a: &'a Ask, /** no print that costs this or more */ pub bound: &'a AtomicU32, key: Vec<u32>, saved: Vec<u32>, pub ticks: u64, rng: Rng, verify: usize, pub dead: u64 }
 impl<'a> Runner<'a> {
-    pub fn new(r: &'a Recipe, gs: &'a [Geo], a: &'a Ask, order: u64) -> Self { Runner { r, gs, a, order, key: vec![], saved: vec![], ticks: 0, rng: Rng(99), verify: std::env::var("VERIFY").map_or(0, |x| x.parse().unwrap()), dead: 0 } }
+    pub fn new(r: &'a Recipe, gs: &'a [Geo], a: &'a Ask, bound: &'a AtomicU32) -> Self { Runner { r, gs, a, bound, key: vec![], saved: vec![], ticks: 0, rng: Rng(99), verify: std::env::var("VERIFY").map_or(0, |x| x.parse().unwrap()), dead: 0 } }
     pub fn order_of(g: &Geo, order: u64) -> Vec<u8> {
         let mut v: Vec<u8> = (0..(g.machines.len() + g.dists.len() + g.cells.len()) as u8).collect();
         if order == 1 { v.reverse(); } else if order > 1 { Rng(order).shuffle(&mut v); }
@@ -141,9 +168,10 @@ impl<'a> Runner<'a> {
     /// Runs one supply. Good: the product sold in so many ticks of the state that repeats.
     pub fn run(&mut self, p: &Part, stage: usize) -> End {
         let g = &self.gs[p.geo as usize];
-        let order = Self::order_of(g, self.order);
-        let mut w = World::new(self.r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float: false, seed: 0, awake: self.verify > 0, beam: false });
-        for (f, c) in w.feeds.iter_mut().zip(&self.a.stages[stage]) { f.come = *c; }
+        let st = &self.a.stages[stage];
+        let order = Self::order_of(g, st.order);
+        let mut w = World::new(self.r, g, &Setup { ports: &p.ports, dom: &p.dom, yes: p.yes, no: p.no, order: &order, float: st.float, seed: st.seed, awake: self.verify > 0, beam: st.beam });
+        for (f, c) in w.feeds.iter_mut().zip(&st.comes) { f.come = *c; }
         let end = self.follow(&mut w);
         self.ticks += w.now as u64;
         end
@@ -151,21 +179,31 @@ impl<'a> Runner<'a> {
     pub fn follow(&mut self, w: &mut World) -> End {
         let product = self.r.product as usize;
         let n = self.r.n();
-        let (mut next, mut at, mut sold) = (20u32, 0u32, 0u64);
+        // under Float the machines' work counts, else what is delivered
+        let amount = self.r.amount as u64;
+        let made = |w: &World| if w.float { w.each().iter().sum::<u64>() * amount } else { w.sold[product] };
+        let rough = w.feeds.iter().any(|f| matches!(f.come, Come::Rough(..)));
+        let step = if rough { PERIOD } else { 20 };
+        let most = if rough { self.a.ticks.max(40 * PERIOD) } else { self.a.ticks };
+        let (mut next, mut at, mut sold) = (step, 0u32, 0u64);
         w.key(&mut self.saved);
-        while w.now < self.a.ticks {
+        let mut half = 0;
+        while w.now < most {
             w.tick();
+            if w.now == most / 2 { half = made(w); }
             if let Some(e) = w.event.get() { return End::Event(e); }
             if (0..n).any(|i| i != product && w.sold[i] > 0) { return End::Leak; }
-            if w.now % 20 != 0 { continue; }
+            if w.now % step != 0 { continue; }
             w.key(&mut self.key);
             if self.key == self.saved {
-                let (s, t) = (w.sold[product] - sold, (w.now - at) as u64);
+                let (s, t) = (made(w) - sold, (w.now - at) as u64);
                 return if self.a.enough(self.r, s, t) { End::Good(s, t) } else { End::Slow };
             }
-            if w.now >= next { std::mem::swap(&mut self.key, &mut self.saved); at = w.now; sold = w.sold[product]; next = w.now * 2; }
+            if w.now >= next { std::mem::swap(&mut self.key, &mut self.saved); at = w.now; sold = made(w); next = w.now * 2; }
         }
-        End::Unsettled
+        // a machine's store of slack for each machine
+        let slack = 12 * amount * w.each().len() as u64;
+        if self.a.quarters == 0 { End::Unsettled } else if self.a.enough(self.r, made(w) - half + slack, (most - most / 2) as u64) { End::Kept } else { End::Behind }
     }
     /// A print that reach alone ruled out has to fail when it runs.
     fn dead(&mut self, p: &Part) {
@@ -187,7 +225,7 @@ impl<'a> Runner<'a> {
     }
     /// Any print that the part stands for has to end as the part did.
     fn check(&mut self, p: &Part, end: End) {
-        if matches!(end, End::Event(_) | End::Unsettled) { return; }
+        if matches!(end, End::Event(_) | End::Unsettled | End::Kept | End::Behind) { return; }
         let g = &self.gs[p.geo as usize];
         for _ in 0..self.verify {
             let mut q = p.clone();
@@ -207,8 +245,26 @@ impl<'a> Runner<'a> {
             assert!(same, "part {p:?} {end:?}\nprint {q:?} {e:?}\ncells {:?} types {:?}", g.cells, (0..g.cells.len()).map(|c| known(g, &q, c).unwrap()).collect::<Vec<_>>());
         }
     }
+    /// No print that the part stands for costs less.
+    pub fn least(&self, p: &Part) -> u32 {
+        let g = &self.gs[p.geo as usize];
+        let mut sum = self.r.cost * g.machines.len() as u32 + 8 * g.dists.len() as u32;
+        let (mut node, mut more) = (!self.r.power, 8);
+        for c in 0..g.cells.len() {
+            let k = &g.kinds[c];
+            // k.t is sorted by cost
+            let own = k.costs[p.dom[c].trailing_zeros() as usize];
+            sum += own;
+            if p.dom[c] == k.node { node = true; }
+            if p.dom[c] & k.node != 0 { more = more.min(8 - own.min(8)); }
+        }
+        sum + if node { 0 } else { more }
+    }
+    /// Does a finished print pass every run?
+    pub fn passes(&mut self, p: &Part) -> bool { (0..self.a.stages.len()).all(|i| { let e = self.run(p, i); let ok = matches!(e, End::Good(..) | End::Kept); if !ok && std::env::var("WHY").is_ok() { println!("# {i} {:?} {e:?}", self.a.stages[i]); } ok }) }
     /// One step of the search. Some: the part has passed every supply, or a run did not settle.
     pub fn step(&mut self, p: Part, out: &mut Vec<Part>, fails: &mut [u64; 4]) -> Option<(Part, bool)> {
+        if self.least(&p) >= self.bound.load(Relaxed) { return None; }
         if self.first(&p, out) { return None; }
         let mut p = p;
         let mut sure = true;
@@ -218,7 +274,9 @@ impl<'a> Runner<'a> {
             match end {
                 End::Leak => { fails[0] += 1; return None; }
                 End::Slow => { fails[1] += 1; return None; }
-                End::Unsettled => { fails[2] += 1; sure = false; }
+                End::Behind => { fails[2] += 1; return None; }
+                End::Kept => {}
+                End::Unsettled => { fails[3] += 1; sure = false; }
                 End::Good(s, t) => if s * p.worst.1 < p.worst.0 * t || p.worst.1 == 0 { p.worst = (s, t); },
                 End::Event(e) => {
                     let g = &self.gs[p.geo as usize];

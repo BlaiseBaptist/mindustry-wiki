@@ -42,7 +42,9 @@ pub type Set = u128;
 /// Of one free tile: its types and, as bits over them, how they behave.
 #[derive(Clone, Default)]
 pub struct Kinds {
+    /// cheapest first
     pub t: Vec<T>,
+    pub costs: Vec<u32>,
     /// from the side it is asked, by a belt or not
     pub takes: [[Set; 2]; 4],
     /// handing on: item, direction of travel (4: held), direction out
@@ -191,6 +193,7 @@ fn kinds(r: &Recipe, cells: &[(i32, i32)], side: &[[At; 4]], j: usize) -> Kinds 
     // An armored conveyor differs from a titanium one only in what it refuses at its sides, so it needs a neighbour there.
     t.retain(|x| match *x { Belt(2, d) => [1, 3].iter().any(|e| side[j][((d + e) % 4) as usize] != At::Out), _ => true });
     assert!(t.len() <= 128, "too many types");
+    t.sort_by_key(|x| x.cost());
     let set = |f: &dyn Fn(T) -> bool| t.iter().enumerate().filter(|(_, x)| f(**x)).fold(0 as Set, |a, (i, _)| a | 1 << i);
     let toward = |to: u8| dir(cells[j], cells[to as usize]);
     let takes = std::array::from_fn(|s| std::array::from_fn(|b| set(&|x| {
@@ -217,6 +220,7 @@ fn kinds(r: &Recipe, cells: &[(i32, i32)], side: &[[At; 4]], j: usize) -> Kinds 
         }
     })))).collect();
     Kinds {
+        costs: t.iter().map(|x| x.cost()).collect(),
         takes, out,
         instant: set(&|x| x.instant()), unload: set(&|x| matches!(x, Unloader(_))), belts: set(&|x| x.belt()), plast: set(&|x| matches!(x, Plast(_))),
         ends: set(&|x| matches!(x, Span(_, NONE))), spans: set(&|x| matches!(x, Span(..))),

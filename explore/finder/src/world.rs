@@ -97,7 +97,11 @@ pub enum Come {
     Late(u32, u32),
     /// evenly
     Even(u32, u32),
+    /// at random, the same again every `PERIOD` ticks, but never owing an item: seed, chance of 16 for each stretch
+    Rough(u32, u32, u32),
 }
+/// A multiple of 20 and 4, the clocks that the key doesn't hold.
+pub const PERIOD: u32 = 960;
 #[derive(Clone, Debug)]
 pub struct Feed { pub entry: u8, pub back: u8, pub item: u8, pub come: Come, pub level: u32, pub owed: u32, pub fed: u64 }
 
@@ -122,14 +126,13 @@ pub struct World {
     awake: bool,
 
     pub now: u32,
-    float: bool,
+    pub float: bool,
     n: usize,
     cap: u32,
     time: u32,
     need: [u32; MAXI],
     product: u8,
     amount: u32,
-    first: u8,
     pub info: Vec<Info>,
     belts: Vec<Belt>,
     ovens: Vec<Oven>,
@@ -296,7 +299,7 @@ impl World {
         if s.seed > 0 { for p in &mut info { rng.shuffle(&mut p.nb); } }
         if info.iter().any(|p| p.k == K::Tray) { docks(&mut info); }
         let mut w = World {
-            now: 0, float: s.float, n: r.n(), cap: r.cap, time: r.time, need: r.need, product: r.product, amount: r.amount, first: r.first,
+            now: 0, float: s.float, n: r.n(), cap: r.cap, time: r.time, need: r.need, product: r.product, amount: r.amount,
             belts: vec![], ovens: vec![], hubs: vec![], lanes: vec![], spans: vec![], flips: vec![], lifters: vec![], trays: vec![],
             sold: [0; MAXI], feeds, order: (0..n as u8).filter(|&i| info[i as usize].order).collect(), cursor: 0, warm: !r.power, event: Mem::new(None), awake: s.awake, info,
         };
@@ -476,7 +479,7 @@ impl World {
             let f = &self.feeds[i];
             let (entry, back, item) = (f.entry, f.back, f.item);
             let came = comes(i, f);
-            if let Come::Late(n, d) | Come::Even(n, d) = f.come { let f = &mut self.feeds[i]; f.owed += n; if came { f.owed = f.owed.saturating_sub(d); } }
+            if let Come::Late(n, d) | Come::Even(n, d) | Come::Rough(n, d, _) = f.come { let f = &mut self.feeds[i]; f.owed += n; if came { f.owed = f.owed.saturating_sub(d); } }
             if came { self.feeds[i].level += 1; }
             while self.feeds[i].level > 0 && self.give(entry, back, item) { self.feeds[i].level -= 1; self.feeds[i].fed += 1; }
             self.feeds[i].level = self.feeds[i].level.min(5);
@@ -500,11 +503,22 @@ impl World {
             self.cursor += 1;
         }
         // Full: five items wait after the tick, and nothing is owed (AnySupply).
-        for f in &mut self.feeds { if f.level == 5 && matches!(f.come, Come::Late(..)) { f.owed = 0; } }
+        for f in &mut self.feeds { if f.level == 5 && matches!(f.come, Come::Late(..) | Come::Rough(..)) { f.owed = 0; } }
         self.warm = true;
     }
     pub fn tick(&mut self) {
-        self.tick_with(&|_, f| match f.come { Come::Flood => true, Come::Late(n, d) | Come::Even(n, d) => f.owed + n >= d });
+        // the count of ticks before this one, within the period
+        let now = self.now % PERIOD;
+        self.tick_with(&|_, f| match f.come {
+            Come::Flood => true,
+            Come::Late(n, d) | Come::Even(n, d) => f.owed + n >= d,
+            Come::Rough(n, d, seed) => f.owed + n >= d || {
+                // stretches of 8 to 120 ticks, each with its own density
+                let span = [8, 20, 48, 120][seed as usize % 4];
+                let chance = [0, 0, 1, 3, 8, 16][Rng((seed as u64) << 32 | (now / span) as u64).below(6)];
+                (Rng((seed as u64) << 32 | 1 << 31 | now as u64).below(16)) < chance
+            },
+        });
     }
 
     fn belt(&mut self, me: u8, s: usize) {
@@ -678,7 +692,7 @@ impl World {
         let (unit, whole) = if self.float { (1 << 21, ((60f32 / 11f32) * 2097152f32) as u32) } else { (11, 60) };
         self.lifters[s].timer += unit;
         if self.lifters[s].timer < whole { return; }
-        let mut possible = |w: &mut World, item: u8| {
+        let possible = |w: &mut World, item: u8| {
             if !w.lifters[s].p.iter().any(|p| w.gives(p.who, item)) { return false; }
             let (mut giver, mut taker, mut distinct) = (false, false, false);
             for k in 0..w.lifters[s].p.len() {
