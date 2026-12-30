@@ -20,6 +20,7 @@ def layout():
     if box == 'two': return 6, 2, [(0, 0), (4, 0)], None
     if box != 'leak':
         w, h = map(int, box.split('x'))
+        if (w // 2) * (h // 2) < k or w * h - 4 * k - ('node' not in more) < 3: sys.exit(f'{sys.argv[2]}: no room for {k} smelters, a node and three ports')
         while True:
             sm = []
             for _ in range(60):

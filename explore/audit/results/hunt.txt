@@ -1,0 +1,10 @@
+leak smelters 6 want 7.55 seed 6 prints 40000 {'wrong item': 15484, 'leak': 1261, 'jammed': 22403, 'unpowered': 790, 'cannot be built': 62} most without a problem 3.000/s kept up once 0
+8x2 smelters 3 want 4.4 seed 1 prints 30000 {'wrong item': 18356, 'jammed': 10571, 'leak': 814, 'cannot be built': 189, 'short': 70} most without a problem 2.200/s kept up once 0
+4x4 smelters 3 want 4.4 seed 1 prints 30000 {'wrong item': 18673, 'jammed': 9874, 'leak': 1072, 'cannot be built': 114, 'short': 267} most without a problem 3.000/s kept up once 0
+4x4 smelters 3 want 4.4 seed 1 prints 30000 {'wrong item': 14521, 'unpowered': 14430, 'leak': 865, 'cannot be built': 184} most without a problem 0.000/s kept up once 0
+8x2+node 3 20000 1 4.4: 8x2 smelters 3 want 4.4 seed 1 prints 20000 {'wrong item': 9707, 'jammed': 9453, 'short': 353, 'leak': 393, 'cannot be built': 94} most without a problem 3.000/s kept up once 0
+8x2+node+in 3 20000 1 4.4: 8x2 smelters 3 want 4.4 seed 1 prints 20000 {'wrong item': 12048, 'jammed': 7271, 'leak': 525, 'short': 50, 'cannot be built': 106} most without a problem 3.000/s kept up once 0
+4x4+node+in 3 20000 1 4.4: 4x4 smelters 3 want 4.4 seed 1 prints 20000 {'wrong item': 12286, 'unpowered': 6886, 'leak': 729, 'cannot be built': 99} most without a problem 0.000/s kept up once 0
+5x4 4 20000 1 5.9: 5x4 smelters 4 want 5.9 seed 1 prints 20000 {'wrong item': 9747, 'jammed': 9130, 'leak': 749, 'short': 230, 'cannot be built': 144} most without a problem 3.000/s kept up once 0
+11x2+in 4 20000 1 5.9: 11x2 smelters 4 want 5.9 seed 1 prints 20000 {'wrong item': 10226, 'unpowered': 4967, 'jammed': 4224, 'leak': 507, 'cannot be built': 68, 'short': 8} most without a problem 2.933/s kept up once 0
+5x4+in 4 20000 1 5.9: 5x4 smelters 4 want 5.9 seed 1 prints 20000 {'wrong item': 11364, 'jammed': 7716, 'leak': 832, 'cannot be built': 70, 'short': 18} most without a problem 3.000/s kept up once 0

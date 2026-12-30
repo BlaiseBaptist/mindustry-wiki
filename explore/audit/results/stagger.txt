@@ -1,0 +1,46 @@
+k1-4x2 over 20 ticks
+     25 1.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k1-4x2 over 600 ticks
+     25 1.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k1-4x2-more over 20 ticks
+     25 1.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k1-4x2-more over 600 ticks
+     25 1.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k2-2x6-cost127 over 20 ticks
+     25 3.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k2-2x6-cost127 over 600 ticks
+     25 3.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k2-2x6-cost127-more over 20 ticks
+     25 3.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k2-2x6-cost127-more over 600 ticks
+     25 3.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k3-6x3-cost192 over 20 ticks
+     25 4.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k3-6x3-cost192 over 600 ticks
+     25 4.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k3-6x3-cost192-more over 20 ticks
+     25 4.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k3-6x3-cost192-more over 600 ticks
+     25 4.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k4-6x4-cost310 over 20 ticks
+     25 6.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k4-6x4-cost310 over 600 ticks
+     25 6.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k4-6x4-cost310-more over 20 ticks
+     25 6.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k4-6x4-cost310-more over 600 ticks
+     25 6.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+DONE
+k3-cost185 over 20 ticks
+     25 4.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k3-cost185 over 600 ticks
+     25 4.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k4-cost277 over 20 ticks
+     25 6.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k4-cost277 over 600 ticks
+     25 6.0000 silicon/s in the second half; coal out 0, sand out 0 in all
+k5 over 20 ticks
+     25 7.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+k5 over 600 ticks
+     25 7.5000 silicon/s in the second half; coal out 0, sand out 0 in all
+DONE
