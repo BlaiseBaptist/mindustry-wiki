@@ -3,7 +3,10 @@
 //! EASY: 0 no unloader; 1 each unloader touches two smelters at most and no gate or sorter; 2 no limit;
 //! 3 smelters and unloaders form a forest for coal and for sand: no smelter can be reached on two ways,
 //! every belt and bridge gets one item only, no router, junction, distributor or plastanium;
-//! 4 every block, but an unloader must be set to an item.
+//! 4 every block, but an unloader must be set to an item;
+//! 5 every block, but no unset unloader has to do more than it always can (a third of its moves for each item): the
+//! smelters that sand can't reach without unloaders are at most one for each unset unloader and three for each one set
+//! to sand; for coal two and seven.
 //! Every print of K smelters in a W x H box under P1-P12 and the corrected ports, by exhaustion:
 //! tiling x inert cells (node or empty) x ports x block types and settings, pruned by
 //! reachability (flood), then simulated by explore/sim2. README.md, "New blocks", says why each
@@ -409,6 +412,14 @@ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
         if matches!(t[j], Span(..)) { f.push(p.0, 4, 0) } else { f.enter(p.0, (p.1 + 2) % 4, 0, true) }
         f.run();
         if f.smelters != all { return None; }
+        if easy() == 5 {
+            let mut d = Flood::new(g, t, item, ports);
+            d.still = true;
+            if matches!(t[j], Span(..)) { d.push(p.0, 4, 0) } else { d.enter(p.0, (p.1 + 2) % 4, 0, true) }
+            d.run();
+            let can: u32 = t.iter().map(|x| match x { Wild => 7, Unloader(3) => if item == SAND { 1 } else { 2 }, Unloader(i) if *i == item => if item == SAND { 3 } else { 7 }, _ => 0 }).sum();
+            if all.count_ones() - d.smelters.count_ones() > can { return None; }
+        }
         mark(&f, &mut used);
         mark(&f, &mut seen[item as usize]);
     }
