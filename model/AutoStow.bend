@@ -111,7 +111,7 @@ def five_stow(+xs: +List<Sp.Spot>, +j: Nat, item: M.Item, +m: Nat, +fresh: Bool,
 # spot, that has its turn.
 def Stows(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +i: Nat, +x0: Sp.Spot, +item: M.Item, +m: Nat, +n: Nat, +top: Nat, +o: Nat, +g: Nat, +extra: Nat, +out: B.Work) -> Data:
   Sigma<&2, &2, +List<Sp.Spot>, +ys => M.Both(Pu.Stand(e, v, ys, out), M.Both({Co.five(ys, item, m) == Co.more_worth(40n, Co.five(xs, item, m)) : Co.Five},
-    M.Both({List.get(&2, Sp.Spot, ys, i) == Some{x0} : Maybe<&2, Sp.Spot>}, M.Both(Ta.Outlets(Pl.p_outs(S.h_p(e)), ys, o, Nat.add(Nat.mul(40n, Nat.mul(5n, g)), extra)), Pu.Fuel(1n+n, top, out)))))>
+    M.Both({List.get(&2, Sp.Spot, ys, i) == Some{x0} : Maybe<&2, Sp.Spot>}, M.Both(T.Le(1n, Ta.open_in(ys, o)), M.Both(Ta.Outlets(Pl.p_outs(S.h_p(e)), ys, o, Nat.add(Nat.mul(40n, Nat.mul(5n, g)), extra)), Pu.Fuel(1n+n, top, out))))))>
 
 def melt_kept(q: Bool, +xs: +List<Sp.Spot>, +k: Nat, +i: Nat, +x: Sp.Spot, +x0: Sp.Spot, +y: Sp.Spot, +is0: {Nat.is_eq(k, i) == q : Bool}, +mx: M.No(Pl.is_melt(Some{x})), +no: M.Yes(Pl.is_melt(Some{x0})),
   +gx: {List.get(&2, Sp.Spot, xs, k) == Some{x} : Maybe<&2, Sp.Spot>}, +g0: {List.get(&2, Sp.Spot, xs, i) == Some{x0} : Maybe<&2, Sp.Spot>}) -> {List.get(&2, Sp.Spot, List.set(&2, Sp.Spot, xs, k, y), i) == Some{x0} : Maybe<&2, Sp.Spot>}:
@@ -149,7 +149,9 @@ def stow_ends(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +i: Nat, +x0:
   +y = {De.drop_to(quick, side, in, g, fresh, due, s, c) : Sp.Spot}
   (List.set(&2, Sp.Spot, xs, o, y), (sd, (five_stow(xs, o, item, m, fresh, quick, side, due, s, fr, du, Nat.add(s, Nat.mul(5n, g)), gx, one),
     (melt_kept(Nat.is_eq(o, i), xs, o, i, Sp.Drain{fresh, quick, side, due, s}, x0, y, {==}, {==}, me, gx, g0),
-      (Ou.outlets_on(Pl.p_outs(S.h_p(e)), xs, o, Nat.mul(5n, g), extra, fresh, quick, side, due, s, fr, quick, side, du, gx, round_some(g, gs), ou), ff)))))
+      ((%Equal.sym(Nat, Ta.open_in(List.set(&2, Sp.Spot, xs, o, y), o), Nat.add(s, Nat.mul(5n, g)), Ta.open_at(xs, o, Sp.Drain{fresh, quick, side, due, s}, y, gx)) : T.Le(1n, _)
+        A.le_trans(1n, Nat.mul(5n, g), Nat.add(s, Nat.mul(5n, g)), round_some(g, gs), A.le_add_l(s, Nat.mul(5n, g)))),
+        (Ou.outlets_on(Pl.p_outs(S.h_p(e)), xs, o, Nat.mul(5n, g), extra, fresh, quick, side, due, s, fr, quick, side, du, gx, round_some(g, gs), ou), ff))))))
 
 def stow_seen(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +i: Nat, +x0: Sp.Spot, +item: M.Item, +m: Nat, +n: Nat, +top: Nat, +o: Nat, +g: Nat, +quick: Bool, +side: Bool, +extra: Nat, +z: Pu.Sizes, +gears: Pu.Gears(S.h_r(e), z), +w: B.Work, +t: B.Tick, +dir: Game.Rot, +f: B.From, +p: B.Part, +c: B.Cell, +fresh: Bool, +due: Dr.Due, +s: Nat, +in: Bool, +g0: {List.get(&2, Sp.Spot, xs, i) == Some{x0} : Maybe<&2, Sp.Spot>}, +me: M.Yes(Pl.is_melt(Some{x0})), +gs: T.Le(1n, g), +st: Pu.Stand(e, v, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, o, extra), +fu: Pu.Fuel(n, top, w),
   +gx: {List.get(&2, Sp.Spot, xs, o) == Some{Sp.Drain{fresh, quick, side, due, s}} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), o) == Some{p} : Maybe<&2, B.Part>}, +gc: {List.get(&2, B.Cell, B.cells_of(w), o) == Some{c} : Maybe<&2, B.Cell>},
@@ -212,3 +214,64 @@ def stow_door(to: Maybe<&2, Nat>, +e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.
           M.right(Nat.is_eq(k, o), Pl.fits(g, quick, side, Pl.door_way(Mo.Door{Some{k}, dir, f, part})), pa)), (%ko : M.Yes(Mo.taker(part, List.get(&2, B.Cell, B.cells_of(w), _), dir, f, M.Silicon{}))
           tk), drained(xs, o, quick, side, (%Equal.sym(+List<Sp.Spot>, Pl.kinds_of(xs), Pl.p_kinds(S.h_p(e)), Go.stand_kinds(e, v, xs, w, st)) : M.Yes(sort_of(List.get(&2, Sp.Spot, _, o), quick, side))
           so)))
+
+# ---- Whatever door the silicon takes ----
+
+def stow_new(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +i: Nat, +x0: Sp.Spot, +item: M.Item, +m: Nat, +n: Nat, +top: Nat, +o: Nat, +g: Nat, +quick: Bool, +side: Bool, +extra: Nat, +z: Pu.Sizes, +gears: Pu.Gears(S.h_r(e), z), +w: B.Work, +t: B.Tick, +ds: +List<B.Cell>, d: Mo.Door, +g0: {List.get(&2, Sp.Spot, xs, i) == Some{x0} : Maybe<&2, Sp.Spot>}, +me: M.Yes(Pl.is_melt(Some{x0})), +gs: T.Le(1n, g), +st: Pu.Stand(e, v, xs, Mo.recell(w, ds)), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, o, extra), +fu: Pu.Fuel(n, top, Mo.recell(w, ds)), +so: M.Yes(sort_of(List.get(&2, Sp.Spot, Pl.p_kinds(S.h_p(e)), o), quick, side)),
+  +re: Mo.Real(S.h_parts(e), [d]), +tk: M.Yes(Mo.takes(B.cells_of(Mo.recell(w, ds)), M.Silicon{}, d)), +pa: M.Yes(Pl.passes(Pl.Drops{o, g, quick, side}, d))) -> Stows(e, v, xs, i, x0, item, m, n, top, o, g, extra, Mo.land(d, M.Silicon{}, t, Mo.recell(w, ds))):
+  match d:
+    case Mo.Door{+to, +dir, +f, +part}:
+      +h1 = {M.fst(Mo.Here(S.h_parts(e), to, part), Unit, re) : Mo.Here(S.h_parts(e), to, part)}
+      +he = {M.fst({B.part_at(S.h_parts(e), to) == part : Maybe<&2, B.Part>}, M.Yes(Mo.plain(part)), h1) : {B.part_at(S.h_parts(e), to) == part : Maybe<&2, B.Part>}}
+      stow_door(to, e, v, xs, i, x0, item, m, n, top, o, g, quick, side, extra, z, gears, Mo.recell(w, ds), t, dir, f, part, g0, me, gs, st, ou, fu, he, so,
+        Go.not_dead(D.dead_part(part, dir, f, M.Silicon{}), B.is_place(to, o) && Pl.fits(g, quick, side, Pl.door_way(Mo.Door{to, dir, f, part})), pa,
+          q => A.true_false(Equal.trans(Bool, True{}, Mo.taker(part, B.cell_at(B.cells_of(Mo.recell(w, ds)), to), dir, f, M.Silicon{}), False{}, Equal.sym(Bool, Mo.taker(part, B.cell_at(B.cells_of(Mo.recell(w, ds)), to), dir, f, M.Silicon{}), True{}, tk), D.dead_shut(part, B.cell_at(B.cells_of(Mo.recell(w, ds)), to), dir, f, M.Silicon{}, q)))), tk)
+
+def stows_go(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +i: Nat, +x0: Sp.Spot, +item: M.Item, +m: Nat, +n: Nat, +top: Nat, +o: Nat, +g: Nat, +quick: Bool, +side: Bool, +extra: Nat, +z: Pu.Sizes, +gears: Pu.Gears(S.h_r(e), z), +w: B.Work, +t: B.Tick, +ds: +List<B.Cell>, +out: B.Work, +d: Mo.Door, +g0: {List.get(&2, Sp.Spot, xs, i) == Some{x0} : Maybe<&2, Sp.Spot>}, +me: M.Yes(Pl.is_melt(Some{x0})), +gs: T.Le(1n, g), +st: Pu.Stand(e, v, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, o, extra), +fu: Pu.Fuel(n, top, w), +so: M.Yes(sort_of(List.get(&2, Sp.Spot, Pl.p_kinds(S.h_p(e)), o), quick, side)),
+  +fl: Mo.Flipped(S.h_parts(e), B.cells_of(w), ds), +tk: M.Yes(Mo.takes(B.cells_of(w), M.Silicon{}, d)), +eq: {out == Mo.land(d, M.Silicon{}, t, Mo.recell(w, ds)) : B.Work}, both: M.Both(Mo.Real(S.h_parts(e), [d]), M.Yes(Pl.passes(Pl.Drops{o, g, quick, side}, d)))) -> Stows(e, v, xs, i, x0, item, m, n, top, o, g, extra, out):
+  (+r1, +pa) = both
+  %Equal.sym(B.Work, out, Mo.land(d, M.Silicon{}, t, Mo.recell(w, ds)), eq) : Stows(e, v, xs, i, x0, item, m, n, top, o, g, extra, _)
+  stow_new(e, v, xs, i, x0, item, m, n, top, o, g, quick, side, extra, z, gears, w, t, ds, d, g0, me, gs, Fu.stand_flip(e, v, xs, w, ds, fl, st), ou, Fu.fuel_flip(n, top, S.h_parts(e), w, ds, fl, fu), so, r1,
+    (%Equal.sym(+List<B.Cell>, B.cells_of(Mo.recell(w, ds)), ds, Mo.cells_new(w, ds)) : M.Yes(Mo.takes(_, M.Silicon{}, d))
+      Go.door_in(d, S.h_parts(e), B.cells_of(w), ds, M.Silicon{}, fl, r1, tk)), pa)
+
+law stows_is:
+  for +e: S.Hall
+  for +v: Maybe<&2, Nat>
+  for +xs: +List<Sp.Spot>
+  for +i: Nat
+  for +x0: Sp.Spot
+  for +item: M.Item
+  for +m: Nat
+  for +n: Nat
+  for +top: Nat
+  for +o: Nat
+  for +g: Nat
+  for +quick: Bool
+  for +side: Bool
+  for +extra: Nat
+  for +z: Pu.Sizes
+  for +gears: Pu.Gears(S.h_r(e), z)
+  for +w: B.Work
+  for +t: B.Tick
+  for +es: +List<Mo.Door>
+  for +out: B.Work
+  for +g0: {List.get(&2, Sp.Spot, xs, i) == Some{x0} : Maybe<&2, Sp.Spot>}
+  for +me: M.Yes(Pl.is_melt(Some{x0}))
+  for +gs: T.Le(1n, g)
+  for +st: Pu.Stand(e, v, xs, w)
+  for +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, o, extra)
+  for +fu: Pu.Fuel(n, top, w)
+  for +so: M.Yes(sort_of(List.get(&2, Sp.Spot, Pl.p_kinds(S.h_p(e)), o), quick, side))
+  for +re: Mo.Real(S.h_parts(e), es)
+  for +ev: M.Yes(Pl.every(Pl.Drops{o, g, quick, side}, es))
+  for l: Mo.Landing(S.h_parts(e), t, M.Silicon{}, es, w, out)
+  Stows(e, v, xs, i, x0, item, m, n, top, o, g, extra, out)
+
+def stows_is(e, v, xs, i, x0, item, m, n, top, o, g, quick, side, extra, z, gears, w, t, es, out, g0, me, gs, st, ou, fu, so, re, ev, l):
+  (+ds, l1) = l
+  (+d, l2) = l1
+  (+fl, l3) = l2
+  (in, l4) = l3
+  (tk, eq) = l4
+  stows_go(e, v, xs, i, x0, item, m, n, top, o, g, quick, side, extra, z, gears, w, t, ds, out, d, g0, me, gs, st, ou, fu, so, fl, tk, eq, Go.in_both(Pl.Drops{o, g, quick, side}, S.h_parts(e), es, d, re, ev, in))
