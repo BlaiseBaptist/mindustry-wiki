@@ -1,4 +1,4 @@
-"""Turns the output of `board A|B|C FILE` into model/LastTrees<A|B|C>*.bend.   python3 emit.py A FILE [rows per file]"""
+"""Turns the output of `board A|B|C FILE` into model/LastTrees<A|B|C>*.bend.  python3 emit.py A FILE [rows per file]"""
 import sys, re, os
 name, src = sys.argv[1], sys.argv[2]
 per = int(sys.argv[3]) if len(sys.argv) > 3 else 1
@@ -15,32 +15,113 @@ assert len(trees) == len(A) * len(Bs)
 out = os.path.join(os.path.dirname(__file__), "../../model/LastTrees" + name)
 head = "import Base\nimport ./Game.bend as Game\nimport ./LastBoard.bend as B\nimport ./LastCheck.bend as C\nimport ./Machine.bend as M\n"
 note = "# Printed by explore/columns/emit.py; the kernel checks it.\n"
-o = head + "\n# The trees for one drawing of four smelters: the first rounds.\n" + note
+
+# The kernel checks a tree of at most SIZE leaves in one go. A larger one is a cut over two with their own laws.
+SIZE = 40
+def parse(s, i=0):
+    """a tree as (text) or (kind, j, x, q, a, b)"""
+    if s.startswith(("B.Cut{", "B.Gap{"), i):
+        k = s[i + 2:i + 5]; i += 6; f = []; b = i; d = 0
+        want = 2 if k == "Cut" else 3
+        while len(f) < want:
+            c = s[i]
+            if c == "{": d += 1
+            if c == "}": d -= 1
+            if c == "," and d == 0: f.append(s[b:i].strip()); b = i + 1
+            i += 1
+        a, i = parse(s, i + 1); assert s[i:i + 2] == ", "; c, i = parse(s, i + 2); assert s[i] == "}"
+        return (k, f, a, c), i + 1
+    b = i; d = 0
+    while True:
+        if s[i] in "{[": d += 1
+        if s[i] in "}]":
+            d -= 1
+            if d == 0: return s[b:i + 1], i + 1
+        i += 1
+def size(t): return 1 if isinstance(t, str) else size(t[2]) + size(t[3])
+def text(t): return t if isinstance(t, str) else f"B.{t[0]}{{{', '.join(t[1])}, {text(t[2])}, {text(t[3])}}}"
+def split(s):
+    """the parts of a text list"""
+    s = s.strip(); assert s[0] == "[" and s[-1] == "]"; r = []; b = 1; n = 0
+    for i, c in enumerate(s):
+        if c in "{[": n += 1
+        if c in "}]": n -= 1
+        if (c == "," and n == 1) or (n == 0): r.append(s[b:i].strip()); b = i + 1
+    return [x for x in r if x]
+def masks(s):
+    r = []
+    for m in split(s):
+        x = split("[" + m[7:-1] + "]"); r.append([split(y) for y in x])
+    return r
+def show(ms): return "[" + ",\n    ".join("B.Mask{" + ", ".join("[" + ", ".join(x) + "]" for x in m) + "}" for m in ms) + "]"
+ITEMS = ["B.Coal{}", "B.Sand{}", "B.Sil{}"]
+def ask(q, k):
+    """LastBoard.ask on texts, for the questions a tree cuts by"""
+    qn, qa = re.match(r"B\.(\w+)\{(.*)\}$", q).groups(); kn, ka = re.match(r"B\.(\w+)\{(.*)\}$", k).groups()
+    one = {"Dead": "Inert", "Hubs": "Hub", "Crosses": "Cross", "Overs": "Gate", "Ends": "End", "Trays": "Tray", "Links": "Link", "Sorts": "Sort", "Unls": "Unl"}
+    if qn in one: return kn == one[qn]
+    many = {"Gates": ("Gate", "Sort"), "Spans": ("Link", "End"), "Belts": ("Belt", "Arm"), "Tracks": ("Tray", "Belt", "Arm")}
+    if qn in many: return kn in many[qn]
+    if qn == "Frees": return kn == "Unl" and "False" not in ka
+    if qn == "Points": return kn in ("Belt", "Arm") and ka == qa
+    if qn == "Armed": return kn == "Arm" and ka == qa
+    if qn == "To": return kn == "Link" and ka.split(",")[0] == qa
+    if qn in ("Lets", "Passes"): return kn == ("Unl" if qn == "Lets" else "Sort") and "True" in ka.split(",")[ITEMS.index(qa)]
+    raise Exception(q)
+def ask_port(q, p):
+    if q == "B.Ins{}": return p.startswith("B.In{")
+    return p == {"B.Shuts{}": "B.Shut{}", "B.Outs{}": "B.Way{}"}.get(q, q.replace("B.Of{", "B.In{"))
+def cut(ms, k, f, yes):
+    ms = [list(m) for m in ms]; j = int(f[0][:-1])
+    if k == "Cut": ms[j][0] = [x for x in ms[j][0] if ask(f[1], x) == yes]
+    else:
+        x = 1 + ["Game.East{}", "Game.North{}", "Game.West{}", "Game.South{}"].index(f[1]); ms[j][x] = [p for p in ms[j][x] if ask_port(f[2], p) == yes]
+    return ms
+def laws(n, t, foot, ms, bs, v):
+    """defs for the tree t, their laws, its short text and the text of its proof; ms: the name of its masks, v: what they are"""
+    if size(t) <= SIZE: return d(n, "B.Tree", text(t)) + f"\ndef {n}_ok() -> M.Yes(B.check({n}(), {foot}, {ms}, {bs})):\n  {{==}}\n", n + "()", n + "_ok()"
+    k, f, a, b = t; fn = k.lower(); o = ""; c = []; ps = []
+    for z, u, yes in (("x", a, True), ("y", b, False)):
+        w = cut(v, k, f, yes); o1, c1, p1 = laws(n + z, u, foot, f"{n}{z}m()", bs, w); c.append(c1); ps.append(p1)
+        o += d(f"{n}{z}m", "+List<B.Mask>", show(w)) + f"\ndef {n}{z}e() -> {{{n}{z}m() == B.{fn}({ms}, {', '.join(f)}, {yes}{{}}) : +List<B.Mask>}}:\n  {{==}}\n" + o1
+    x = f"B.{k}{{{', '.join(f)}, {c[0]}, {c[1]}}}"
+    o += f"\ndef {n}_ok() -> M.Yes(B.check({x}, {foot}, {ms}, {bs})):\n  C.{fn}_ok({', '.join(f)}, {c[0]}, {c[1]}, {foot}, {ms}, {bs}, {n}xm(), {n}ym(), {n}xe(), {n}ye(), {ps[0]}, {ps[1]})\n"
+    return o, x, n + "_ok()"
 def d(n, ty, v): return f"\ndef {n}() -> {ty}:\n  {v}\n"
+o = head + "\n# One drawing of four smelters: its sides, all kinds and ports, and the boxes that the first rounds leave.\n" + note
 MS, BS = "+List<B.Mask>", "+List<+List<B.Mask>>"
 o += d("foot", "+List<B.Sides>", foot) + d("full", MS, full)
 o += "".join(d(f"a{i}", MS, b) for i, b in enumerate(A)) + "".join(d(f"b{i}", MS, b) for i, b in enumerate(Bs))
 o += d("as", BS, "[" + ", ".join(f"a{i}()" for i in range(len(A))) + "]") + d("bs", BS, "[" + ", ".join(f"b{i}()" for i in range(len(Bs))) + "]")
-o += d("one", "B.Tree", t1) + d("two", "B.Tree", t2)
-o += "\ndef one_ok() -> M.Yes(B.check(one(), foot(), full(), as())):\n  {==}\n\ndef two_ok() -> M.Yes(B.check(two(), foot(), full(), bs())):\n  {==}\n"
 open(out + ".bend", "w").write(o)
+o = head + f"from_T\n\n# The trees for one drawing of four smelters: the first rounds.\n".replace("from_T", f"import ./LastTrees{name}.bend as T") + note
+for y, t, b in (("one", t1, "T.as()"), ("two", t2, "T.bs()")):
+    z, x, q = laws(y + "_", parse(t)[0], "T.foot()", "T.full()", b, masks(full))
+    o += z + d(y, "B.Tree", x) + f"\ndef {y}_ok() -> M.Yes(B.check({x}, T.foot(), T.full(), {b})):\n  {q}\n"
+open(out + "One.bend", "w").write(o)
 n = len(Bs); files = []
 for k in range(0, len(A), per):
     x = head + f"import ./LastTrees{name}.bend as T\n\n# The trees for one drawing of four smelters: a pair of boxes each.\n" + note
     for i in range(k, min(k + per, len(A))):
-        x += f"\ndef row{i}() -> +List<B.Tree>:\n  [" + ",\n    ".join(trees[i * n:(i + 1) * n]) + f"]\n\ndef row{i}_ok() -> M.Yes(B.row(row{i}(), T.foot(), T.a{i}(), T.bs())):\n  {{==}}\n"
+        p = "{==}"; ts = []; q = []
+        for j in range(n):
+            y = f"r{i}_{j}"; w = masks(A[i])[:2] + masks(Bs[j])[2:]; o1, c1, p1 = laws(y, parse(trees[i * n + j])[0], "T.foot()", y + "m()", "Nil{}", w); ts.append(c1); q.append(p1)
+            x += d(y + "m", MS, show(w)) + f"\ndef {y}e() -> {{{y}m() == B.meld(T.a{i}(), T.b{j}()) : +List<B.Mask>}}:\n  {{==}}\n" + o1
+        for j in reversed(range(n)):
+            p = f"C.row_ok({ts[j]}, [{', '.join(ts[j + 1:])}], T.foot(), T.a{i}(), T.b{j}(), [{', '.join(f'T.b{m}()' for m in range(j + 1, n))}], r{i}_{j}m(), r{i}_{j}e(), {q[j]}, {p})"
+        x += d(f"row{i}", "+List<B.Tree>", "[" + ", ".join(ts) + "]")
+        x += f"\ndef row{i}_ok() -> M.Yes(B.row([{', '.join(ts)}], T.foot(), T.a{i}(), [{', '.join(f'T.b{m}()' for m in range(n))}])):\n  {p}\n"
         files.append(k // per)
     open(f"{out}{k // per}.bend", "w").write(x)
 fs = sorted(set(files))
-x = head + f"import ./LastTrees{name}.bend as T\n" + "".join(f"import ./LastTrees{name}{f}.bend as T{f}\n" for f in fs) + "\n# All trees for one drawing of four smelters.\n" + note
-r = [f"T{f}.row{i}()" for i, f in enumerate(files)]
+x = head + f"import ./LastTrees{name}.bend as T\nimport ./LastTrees{name}One.bend as T1\n" + "".join(f"import ./LastTrees{name}{f}.bend as R{f}\n" for f in fs) + "\n# All trees for one drawing of four smelters.\n" + note
+r = [f"R{f}.row{i}()" for i, f in enumerate(files)]
 x += d("tss", "+List<+List<B.Tree>>", "[" + ", ".join(r) + "]")
-rest = lambda i: f"B.rows([{', '.join(r[i:])}], T.foot(), [{', '.join(f'T.a{j}()' for j in range(i, len(r)))}], T.bs())"
 p = "{==}"
 for i in reversed(range(len(r))):
-    p = f"M.joined(B.row({r[i]}, T.foot(), T.a{i}(), T.bs()), {rest(i + 1)}, T{files[i]}.row{i}_ok(), {p})"
+    p = f"C.rows_ok({r[i]}, [{', '.join(r[i + 1:])}], T.foot(), T.a{i}(), [{', '.join(f'T.a{j}()' for j in range(i + 1, len(r)))}], T.bs(), R{files[i]}.row{i}_ok(), {p})"
 x += f"\ndef tss_ok() -> M.Yes(B.rows(tss(), T.foot(), T.as(), T.bs())):\n  {p}\n"
-x += d("plan", "C.Plan", "C.Plan{T.foot(), T.full(), T.one(), T.as(), T.two(), T.bs(), tss()}")
-x += "\ndef plan_ok() -> C.Shut(plan()):\n  (T.one_ok(), (T.two_ok(), tss_ok()))\n"
+x += d("plan", "C.Plan", "C.Plan{T.foot(), T.full(), T1.one(), T.as(), T1.two(), T.bs(), tss()}")
+x += "\ndef plan_ok() -> C.Shut(plan()):\n  (T1.one_ok(), (T1.two_ok(), tss_ok()))\n"
 open(out + "All.bend", "w").write(x)
 print(name, len(A), len(Bs), "files", len(fs))

@@ -1741,3 +1741,24 @@ def plan_sound(p: Plan, +vs: +List<View>, +shut: Shut(p), +fit: Fits(vs, all_of(
     case Plan{+f, +full, +one, +as, +two, +bs, +tss}:
       (+a, (+b, c)) = shut
       next_round(f, as, bs, tss, vs, c, node, w3, check_sound(one, f, full, as, vs, fit, a, w1, node), check_sound(two, f, full, bs, vs, fit, b, w2, node))
+
+# ---- A large tree in parts (for the printed files) ----
+
+def cut_ok(+j: Nat, +q: B.Q, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.cut(ms, j, q, True{}) : +List<B.Mask>}, ey: {y == B.cut(ms, j, q, False{}) : +List<B.Mask>},
+    ha: M.Yes(B.check(a, f, x, bs)), hb: M.Yes(B.check(b, f, y, bs))) -> M.Yes(B.check(B.Cut{j, q, a, b}, f, ms, bs)):
+  M.joined(B.check(a, f, B.cut(ms, j, q, True{}), bs), B.check(b, f, B.cut(ms, j, q, False{}), bs), (%ex : M.Yes(B.check(a, f, _, bs))
+    ha), (%ey : M.Yes(B.check(b, f, _, bs))
+    hb))
+
+def gap_ok(+j: Nat, +r: Game.Rot, +q: B.R, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.gap(ms, j, r, q, True{}) : +List<B.Mask>}, ey: {y == B.gap(ms, j, r, q, False{}) : +List<B.Mask>},
+    ha: M.Yes(B.check(a, f, x, bs)), hb: M.Yes(B.check(b, f, y, bs))) -> M.Yes(B.check(B.Gap{j, r, q, a, b}, f, ms, bs)):
+  M.joined(B.check(a, f, B.gap(ms, j, r, q, True{}), bs), B.check(b, f, B.gap(ms, j, r, q, False{}), bs), (%ex : M.Yes(B.check(a, f, _, bs))
+    ha), (%ey : M.Yes(B.check(b, f, _, bs))
+    hb))
+
+def row_ok(+t: B.Tree, +ts: +List<B.Tree>, +f: +List<B.Sides>, +a: +List<B.Mask>, +b: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, e: {x == B.meld(a, b) : +List<B.Mask>}, h: M.Yes(B.check(t, f, x, Nil{})), r: M.Yes(B.row(ts, f, a, bs))) -> M.Yes(B.row(t <> ts, f, a, b <> bs)):
+  M.joined(B.check(t, f, B.meld(a, b), Nil{}), B.row(ts, f, a, bs), (%e : M.Yes(B.check(t, f, _, Nil{}))
+    h), r)
+
+def rows_ok(+ts: +List<B.Tree>, +tss: +List<+List<B.Tree>>, +f: +List<B.Sides>, +a: +List<B.Mask>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, h: M.Yes(B.row(ts, f, a, bs)), r: M.Yes(B.rows(tss, f, as, bs))) -> M.Yes(B.rows(ts <> tss, f, a <> as, bs)):
+  M.joined(B.row(ts, f, a, bs), B.rows(tss, f, as, bs), h, r)
