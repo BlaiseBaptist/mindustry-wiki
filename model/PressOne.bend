@@ -165,13 +165,13 @@ def Leaving(+o1: U32, +v: Nat, u: Out, +eo: Nat, +wait: Nat, +f0: Nat, +f2: Nat)
     case O1{+x}:
       M.Both(M.Both(In(x), D.Near(o1, x, Nat.mul(eo, v))), M.Both(T.Le(1n, eo), T.Le(Nat.add(eo, f0), Nat.add(wait, f2))))
 
-def Made(+t: M.Timing, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +a: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +n: Nat, +e: Nat, +f0: Nat, +f1: Nat, +s: Nat) -> Data:
+def Made(+t: M.Timing, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +was: Nat, +a: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +n: Nat, +e: Nat, +f0: Nat, +f1: Nat, +s: Nat) -> Data:
   M.Both(S.Stock(k, g, l, a, left, d, n, e, f0, f1), M.Both(S.Paid(k, base, left, d, s), C.Wound(t, left, wait, p)))
 
-def Good(+t: M.Timing, +o1: U32, +v: Nat, +k: Nat, +g: Nat, +l: Nat, +base: Nat, x: St, y: Gh, +todo: +List<Nat>, +done: +List<Nat>) -> Data:
+def Good(+t: M.Timing, +o1: U32, +v: Nat, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +was: Nat, x: St, y: Gh, +todo: +List<Nat>, +done: +List<Nat>) -> Data:
   match x y:
     case St{+a, +p, +turn, +r, +low1, +n1, +u, +low2, +n2, +n3, +sold} Gh{+left, +wait, +d, +e, +eo, +f0, +f1, +f2}:
-      M.Both(U.Five(todo, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), M.Both(Made(t, k, g, l, base, a, p, left, wait, d, len(r), e, f0, f1, Nat.add(out(u), sold)),
+      M.Both(U.Five(todo, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), M.Both(Made(t, k, g, l, base, was, a, p, left, wait, d, len(r), e, f0, f1, Nat.add(out(u), Nat.add(sold, was))),
         M.Both(M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), Leaving(o1, v, u, eo, wait, f0, f2))))
 
 def f0_of(y: Gh) -> Nat:
@@ -184,8 +184,8 @@ def Few(+m: Nat, y: Gh, +todo: +List<Nat>) -> Data:
   T.Le(Nat.add(M.len(todo), f0_of(y)), m)
 
 # w is such a state.
-def Fine(+t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +m: Nat, +w: G.Work) -> Type:
-  &x:St -> &y:Gh -> &todo:+List<Nat> -> &done:+List<Nat> -> {w == work(x, todo, done) : G.Work} & M.Both(Good(t, o1, v, k, g, l, base, x, y, todo, done), Few(m, y, todo))
+def Fine(+t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +was: Nat, +m: Nat, +w: G.Work) -> Type:
+  &x:St -> &y:Gh -> &todo:+List<Nat> -> &done:+List<Nat> -> {w == work(x, todo, done) : G.Work} & M.Both(Good(t, o1, v, k, g, l, base, was, x, y, todo, done), Few(m, y, todo))
 
 # A belt's step, and that 29 of them are enough.
 def Gear(+s: U32, +o1: U32, +gp: U32, +v: Nat) -> Data:

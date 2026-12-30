@@ -19,8 +19,8 @@ import ./Timing.bend as T
 #use P: Order2 T12 T21 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
 #= Env = +t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat
 #= env = t, o, tk, s, f3, al, o1, gp, v, k
-#= Sup = +g: Nat, +l: Nat, +base: Nat
-#= sup = g, l, base
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sup = g, l, base, was
 #= Parts = parts(t, o, s, f3, al)
 #= Rest1 = +u: Out, +low2: U32, +n2: Nat, +n3: Nat
 #= Ghost = +left: Nat, +wait: Nat, +d: Nat
@@ -40,12 +40,12 @@ import ./Timing.bend as T
 #= mid = p, turn, low1, n1, u, low2, n2, n3, sold
 #= Cnt = +left: Nat, +wait: Nat, +d: Nat, +eo: Nat, +f0: Nat, +f2: Nat
 #= cnt = left, wait, d, eo, f0, f2
-#= Side = Aside(t, o1, v, k, base, p, left, wait, d, u, eo, f0, f2, n2, n3, sold, rest, done, m)
+#= Side = Aside(t, o1, v, k, base, was, p, left, wait, d, u, eo, f0, f2, n2, n3, sold, rest, done, m)
 
 # What the belt in doesn't change, after its turn.
-def Aside(+t: M.Timing, +o1: U32, +v: Nat, +k: Nat, +base: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +u: Out, +eo: Nat, +f0: Nat, +f2: Nat,
+def Aside(+t: M.Timing, +o1: U32, +v: Nat, +k: Nat, +base: Nat, +was: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +u: Out, +eo: Nat, +f0: Nat, +f2: Nat,
   +n2: Nat, +n3: Nat, +sold: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat) -> Data:
-  M.Both(U.Five(rest, 1n <> done, 0n, nap2(u, n2), n3, f0, 0n, f2), M.Both(M.Both(S.Paid(k, base, left, d, Nat.add(out(u), sold)), C.Wound(t, left, wait, p)),
+  M.Both(U.Five(rest, 1n <> done, 0n, nap2(u, n2), n3, f0, 0n, f2), M.Both(M.Both(S.Paid(k, base, left, d, Nat.add(out(u), Nat.add(sold, was))), C.Wound(t, left, wait, p)),
     M.Both(Leaving(o1, v, u, eo, wait, f0, f2), T.Le(Nat.add(M.len(rest), f0), m))))
 
 def gift(yes: Bool, w: G.Work) -> Maybe<&2, G.Work>:
@@ -245,7 +245,7 @@ def lead_gone($Env, $Sup, $AskG, +x: U32, +e: Nat, +n: Nat, +gear: Gear(s, o1, g
 #= Dozing = St{a, p, turn, R0{}, low1, new, u, low2, n2, n3, sold}
 #= Empty1 = G.Work{cells(a, p, turn, R0{}, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
 def dry_nod(c: Bool, +new: Nat, $Env, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Sup, $Mid, $Cnt, +e: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat,
-  +five: U.Five(1n <> rest, done, n1, nap2(u, n2), n3, f0, 1n, f2), +st: S.Stock(k, g, l, a, left, d, 0n, e, f0, 0n), pw: M.Both(S.Paid(k, base, left, d, Nat.add(out(u), sold)), C.Wound(t, left, wait, p)),
+  +five: U.Five(1n <> rest, done, n1, nap2(u, n2), n3, f0, 1n, f2), +st: S.Stock(k, g, l, a, left, d, 0n, e, f0, 0n), pw: M.Both(S.Paid(k, base, left, d, Nat.add(out(u), Nat.add(sold, was))), C.Wound(t, left, wait, p)),
   +e29: {e == 29n : Nat}, lv: Leaving(o1, v, u, eo, wait, f0, f2), +few: T.Le(Nat.add(M.len(rest), f0), m)) -> Fine($env, $sup, m, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 1n, $Empty1)):
   match c:
     case True{}:
@@ -262,7 +262,7 @@ def dozed(+n: Nat) -> Nat:
 #= GhOne = Gh{left, wait, d, e, eo, f0, 1n, f2}
 
 def in_at(r: Ride, $Env, $Sup, $Mid, $Cnt, +e: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat, +gear: Gear(s, o1, gp, v), +five: U.Five(1n <> rest, done, nap1(r, n1), nap2(u, n2), n3, f0, 1n, f2),
-  +st: S.Stock(k, g, l, a, left, d, len(r), e, f0, 1n), +pw: M.Both(S.Paid(k, base, left, d, Nat.add(out(u), sold)), C.Wound(t, left, wait, p)), +rid: Riding(o1, v, r, e), +dry: Dry(r, 1n, l), +lv: Leaving(o1, v, u, eo, wait, f0, f2),
+  +st: S.Stock(k, g, l, a, left, d, len(r), e, f0, 1n), +pw: M.Both(S.Paid(k, base, left, d, Nat.add(out(u), Nat.add(sold, was))), C.Wound(t, left, wait, p)), +rid: Riding(o1, v, r, e), +dry: Dry(r, 1n, l), +lv: Leaving(o1, v, u, eo, wait, f0, f2),
   +few: T.Le(Nat.add(M.len(rest), f0), m)) -> Fine($env, $sup, m, $Visit):
   match r:
     case R0{}:

@@ -20,8 +20,8 @@ import ./Timing.bend as T
 #use P: Order2 T12 T21 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
 #= Env = +t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat
 #= env = t, o, tk, s, f3, al, o1, gp, v, k
-#= Sup = +g: Nat, +l: Nat, +base: Nat
-#= sup = g, l, base
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sup = g, l, base, was
 #= Parts = parts(t, o, s, f3, al)
 #= Rest1 = +u: Out, +low2: U32, +n2: Nat, +n3: Nat
 #= Ghost = +left: Nat, +wait: Nat, +d: Nat
@@ -39,15 +39,15 @@ import ./Timing.bend as T
 #= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
 
 #= Rest0 = +u: Out, +low2: U32, +n2: Nat
-#= Base0 = +g: Nat, +l: Nat, +base: Nat, +r: Ride, +low1: U32, +n1: Nat, +n3: Nat, +sold: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f1: Nat, +f2: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= Base0 = +g: Nat, +l: Nat, +base: Nat, +was: Nat, +r: Ride, +low1: U32, +n1: Nat, +n3: Nat, +sold: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f1: Nat, +f2: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
 #= HeatArgs = +b: Nat, +p: U32, +turn: Nat, $Rest0, $Base
 #= UnloadO = G.unload($Parts, tk, 0n, sides(o), turn, G.only(0n, None{}), $OldO)
 #= UnloadX = G.unload($Parts, tk, 0n, sides(o), turn, G.only(0n, None{}), $OldX)
 #= OldO = G.Work{cells(2n+b, p, turn, r, low1, n1, O0{}, low2, n2, n3), done, rest, sold, False{}, False{}}
 #= OldX = G.Work{cells(2n+b, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
 #= LaidO = G.Work{cells(2n+b, p, turn, r, low1, n1, O1{0}, M.one(), 0n, n3), done, M.wake(Nat.is_eq(n2, 60n), 2n, rest), sold, False{}, False{}}
-#= Base = +g: Nat, +l: Nat, +base: Nat, +r: Ride, +low1: U32, +n1: Nat, +n3: Nat, +sold: Nat, +left: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f1: Nat, +f2: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
-#= bas = g, l, base, r, low1, n1, n3, sold, left, wait, d, e, eo, f1, f2, rest, done, m
+#= Base = +g: Nat, +l: Nat, +base: Nat, +was: Nat, +r: Ride, +low1: U32, +n1: Nat, +n3: Nat, +sold: Nat, +left: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f1: Nat, +f2: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= bas = g, l, base, was, r, low1, n1, n3, sold, left, wait, d, e, eo, f1, f2, rest, done, m
 #= Old = G.Work{cells(a0, p0, t0, r, low1, n1, u0, l0, m0, n3), done, rest, sold, False{}, False{}}
 #= WorkA = G.Work{cells(a0, p0, t0, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
 
@@ -64,11 +64,11 @@ def dump_same(f: Bool, $Env, +a: Nat, +p: U32, +turn: Nat, +w: G.Work) ->
 
 # After its turn the press is a new state.
 def press_ends($Env, +a0: Nat, +p0: U32, +t0: Nat, +a: Nat, +p: U32, +turn: Nat, $Rest0, $Base,
-  five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), made: Made(t, k, g, l, base, a, p, left, wait, d, len(r), e, 0n, f1, Nat.add(out(u), sold)),
+  five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), made: Made(t, k, g, l, base, was, a, p, left, wait, d, len(r), e, 0n, f1, Nat.add(out(u), Nat.add(sold, was))),
   rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), lv: Leaving(o1, v, u, eo, wait, 0n, f2), few: T.Le(Nat.add(M.len(rest), 0n), m)) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, a], p, turn}, $WorkA}))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, a], p, turn}, $WorkA}))):
   %Equal.sym(G.Moved, $Dumped G.Moved{G.Craft{press(), [0n, a], p, turn}, $WorkA}), G.Moved{G.Craft{press(), [0n, a], p, turn}, $WorkA}, dump_same(B.fire_of(tk), $env, a, p, turn, $WorkA)) :
-    Fine($env, g, l, base, m, G.settle(0n, _))
+    Fine($env, g, l, base, was, m, G.settle(0n, _))
   (St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}, (Gh{left, wait, d, e, eo, 0n, f1, f2}, (rest, (0n <> done, ({==}, ((five, (made, (rid, lv))), few))))))
 
 # ---- Where the graphite goes ----
@@ -198,32 +198,32 @@ def blocked(wait: Nat, +t: M.Timing, +left: Nat, +p: U32, +eo: Nat, +f2: Nat, +s
 
 #= Heat = $Dumped G.heat(c, press(), [0n, 2n+b], C.stepped(t, p), C.full(t), turn, $Parts, tk, 0n, sides(o),
 #= WorkB = G.Work{cells(2n+b, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
-#= HypB = +five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), +st: S.Stock(k, g, l, 2n+b, left, d, len(r), e, 1n, f1), +paid: S.Paid(k, base, left, d, Nat.add(out(u), sold)), +wound: C.Wound(t, left, wait, p), +rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), +lv: Leaving(o1, v, u, eo, wait, 1n, f2), +few: T.Le(Nat.add(M.len(rest), 1n), m)
+#= HypB = +five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), +st: S.Stock(k, g, l, 2n+b, left, d, len(r), e, 1n, f1), +paid: S.Paid(k, base, left, d, Nat.add(out(u), Nat.add(sold, was))), +wound: C.Wound(t, left, wait, p), +rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), +lv: Leaving(o1, v, u, eo, wait, 1n, f2), +few: T.Le(Nat.add(M.len(rest), 1n), m)
 #= hypb = five, st, paid, wound, rid, lv, few
 
 def no_left(+k: Nat, +g: Nat, +l: Nat, +a: Nat, +d: Nat, +n: Nat, +e: Nat, +f0: Nat, +f1: Nat, st: S.Stock(k, g, l, a, 0n, d, n, e, f0, f1)) -> Empty:
   ((x, y), z) = st
   M.clash(y)
 
-def goes_on_by($Env, +b: Nat, +p: U32, +turn: Nat, $Rest0, +g: Nat, +l: Nat, +base: Nat, +r: Ride, +low1: U32, +n1: Nat, +n3: Nat, +sold: Nat, +c: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f1: Nat, +f2: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat,
-  five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), paid: S.Paid(k, base, 1n+c, d, Nat.add(out(u), sold)), rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), lv: Leaving(o1, v, u, eo, wait, 1n, f2), few: T.Le(Nat.add(M.len(rest), 1n), m),
+def goes_on_by($Env, +b: Nat, +p: U32, +turn: Nat, $Rest0, +g: Nat, +l: Nat, +base: Nat, +was: Nat, +r: Ride, +low1: U32, +n1: Nat, +n3: Nat, +sold: Nat, +c: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f1: Nat, +f2: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat,
+  five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), paid: S.Paid(k, base, 1n+c, d, Nat.add(out(u), Nat.add(sold, was))), rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), lv: Leaving(o1, v, u, eo, wait, 1n, f2), few: T.Le(Nat.add(M.len(rest), 1n), m),
   wound: C.Wound(t, c, A.pred(wait), C.cut(C.stepped(t, p))), did: S.Worked(k, g, l, 2n+b, c, d, len(r), e, f1, Nat.mul(1n, k))) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, 2n+b], C.cut(C.stepped(t, p)), turn}, $WorkB}))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, 2n+b], C.cut(C.stepped(t, p)), turn}, $WorkB}))):
   (+y, both) = did
   (less, st) = both
-  press_ends($env, 2n+b, p, turn, 2n+b, C.cut(C.stepped(t, p)), turn, u, low2, n2, g, l, base, r, low1, n1, n3, sold, c, A.pred(wait), y, e, eo, f1, f2, rest, done, m,
-    five, (st, (S.paid_work(k, base, c, d, y, Nat.add(out(u), sold), less, paid), wound)), rid, leaving_on(u, o1, v, eo, wait, f2, lv), fewer(M.len(rest), m, few))
+  press_ends($env, 2n+b, p, turn, 2n+b, C.cut(C.stepped(t, p)), turn, u, low2, n2, g, l, base, was, r, low1, n1, n3, sold, c, A.pred(wait), y, e, eo, f1, f2, rest, done, m,
+    five, (st, (S.paid_work(k, base, c, d, y, Nat.add(out(u), Nat.add(sold, was)), less, paid), wound)), rid, leaving_on(u, o1, v, eo, wait, f2, lv), fewer(M.len(rest), m, few))
 
 # A tick of it.
 def goes_on(left: Nat, $Env, +b: Nat, +p: U32, +turn: Nat, $Rest0, $Base0,
   +on: M.Yes(U32.is_lt(C.stepped(t, p), C.full(t))), $HypB) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, 2n+b], C.cut(C.stepped(t, p)), turn}, $WorkB}))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, 2n+b], C.cut(C.stepped(t, p)), turn}, $WorkB}))):
   match left:
     case 0n:
-      Empty.absurd(Fine($env, g, l, base, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, 2n+b], C.cut(C.stepped(t, p)), turn}, $WorkB}))), no_left(k, g, l, 2n+b, d, len(r), e, 1n, f1, st))
+      Empty.absurd(Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, 2n+b], C.cut(C.stepped(t, p)), turn}, $WorkB}))), no_left(k, g, l, 2n+b, d, len(r), e, 1n, f1, st))
     case 1n++c:
       +both = {C.wound_on(t, c, wait, p, wound, on) : M.Both(T.Le(1n, c), C.Wound(t, c, A.pred(wait), C.cut(C.stepped(t, p))))}
-      goes_on_by($env, b, p, turn, u, low2, n2, g, l, base, r, low1, n1, n3, sold, c, wait, d, e, eo, f1, f2, rest, done, m, five, paid, rid, lv, few,
+      goes_on_by($env, b, p, turn, u, low2, n2, g, l, base, was, r, low1, n1, n3, sold, c, wait, d, e, eo, f1, f2, rest, done, m, five, paid, rid, lv, few,
         T.second(T.Le(1n, c), C.Wound(t, c, A.pred(wait), C.cut(C.stepped(t, p))), both),
         S.stock_work(k, g, l, b, c, d, len(r), e, f1, T.first(T.Le(1n, c), C.Wound(t, c, A.pred(wait), C.cut(C.stepped(t, p))), both), st))
 
@@ -234,46 +234,46 @@ def goes_on(left: Nat, $Env, +b: Nat, +p: U32, +turn: Nat, $Rest0, $Base0,
 #= Unload = G.unload($Parts, tk, 0n, sides(o), turn, G.only(0n, None{}), $OldU)
 
 def over_by($Env, +b: Nat, +p: U32, +turn: Nat, +low2: U32, +n2: Nat, $Base, +gear: Gear(s, o1, gp, v),
-  +five: U.Five(rest, 0n <> done, nap1(r, n1), n2, n3, 0n, f1, f2), paid: S.Paid(k, base, left, d, sold), +wound: C.Wound(t, 90n, 40n, $Fresh), rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), +few: T.Le(Nat.add(M.len(rest), 1n), m),
+  +five: U.Five(rest, 0n <> done, nap1(r, n1), n2, n3, 0n, f1, f2), paid: S.Paid(k, base, left, d, Nat.add(sold, was)), +wound: C.Wound(t, 90n, 40n, $Fresh), rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), +few: T.Le(Nat.add(M.len(rest), 1n), m),
   did: S.Worked(k, g, l, b, 90n, d, len(r), e, f1, Nat.mul(left, k))) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, b], $Fresh, next_turn(o)}, G.Work{cells(2n+b, p, turn, r, low1, n1, O1{0}, M.one(), 0n, n3), done, M.wake(Nat.is_eq(n2, 60n), 2n, rest), sold, False{}, False{}}}))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.Moved{G.Craft{press(), [0n, b], $Fresh, next_turn(o)}, G.Work{cells(2n+b, p, turn, r, low1, n1, O1{0}, M.one(), 0n, n3), done, M.wake(Nat.is_eq(n2, 60n), 2n, rest), sold, False{}, False{}}}))):
   (+y, both) = did
   (less, st) = both
   +todo = {M.wake(Nat.is_eq(n2, 60n), 2n, rest) : +List<Nat>}
-  press_ends($env, 2n+b, p, turn, b, $Fresh, next_turn(o), O1{0}, M.one(), 0n, g, l, base, r, low1, n1, n3, sold, 90n, 40n, y, e, 29n, f1, L.count(todo, 2n), todo, done, m,
-    U.five_woke2(rest, 0n <> done, nap1(r, n1), n2, n3, 0n, f1, f2, five), (st, (S.paid_over(k, base, left, d, y, sold, less, paid), wound)), rid,
+  press_ends($env, 2n+b, p, turn, b, $Fresh, next_turn(o), O1{0}, M.one(), 0n, g, l, base, was, r, low1, n1, n3, sold, 90n, 40n, y, e, 29n, f1, L.count(todo, 2n), todo, done, m,
+    U.five_woke2(rest, 0n <> done, nap1(r, n1), n2, n3, 0n, f1, f2, five), (st, (S.paid_over(k, base, left, d, y, Nat.add(sold, was), less, paid), wound)), rid,
     ((D.k10(), anywhere(s, o1, gp, v, 0, gear)), ({==}, out_time(L.count(todo, 2n)))), woken_few(Nat.is_eq(n2, 60n), rest, m, few))
 
 def craft_over(u: Out, $Env, +b: Nat, +p: U32, +turn: Nat, +low2: U32, +n2: Nat, $Base, +gear: Gear(s, o1, gp, v), +ends: M.No(U32.is_lt(C.stepped(t, p), C.full(t))), +most: T.Le(f2, 1n), $HypB) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Dumped G.crafted($Unload, press(), [0n, b], $Fresh, turn, $OldU)))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.crafted($Unload, press(), [0n, b], $Fresh, turn, $OldU)))):
   match u:
     case O0{}:
       %Equal.sym(Maybe<&2, G.Sent>, $UnloadO, Some{G.Sent{next_turn(o), 0n, $LaidO}}, goes_out(t, o, tk, s, f3, al, 2n+b, p, turn, r, low1, n1, low2, n2, n3, sold, rest, done, turn)) :
-        Fine($env, g, l, base, m, G.settle(0n, $Dumped G.crafted(_, press(), [0n, b], $Fresh, turn, $OldO))))
+        Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.crafted(_, press(), [0n, b], $Fresh, turn, $OldO))))
       over_by($env, b, p, turn, low2, n2, $bas, gear, five, paid, C.wound_over(t, left, wait, p, wound, ends), rid, few, S.stock_over(k, g, l, b, left, d, len(r), e, f1, st))
     case O1{+x}:
       (near, (some, room)) = lv
-      Empty.absurd(Fine($env, g, l, base, m, G.settle(0n, $Dumped G.crafted($UnloadX, press(), [0n, b], $Fresh, turn, $OldX)))), blocked(wait, t, left, p, eo, f2, some, most, room, wound, ends))
+      Empty.absurd(Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.crafted($UnloadX, press(), [0n, b], $Fresh, turn, $OldX)))), blocked(wait, t, left, p, eo, f2, some, most, room, wound, ends))
 
 # ---- The press's turn ----
 
 def heats(c: Bool, $Env, $HeatArgs, +ec: {U32.is_lt(C.stepped(t, p), C.full(t)) == c : Bool}, +gear: Gear(s, o1, gp, v), +most: T.Le(f2, 1n), $HypB) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Heat $WorkB)))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Heat $WorkB)))):
   match c:
     case True{}:
-      goes_on(left, $env, b, p, turn, u, low2, n2, g, l, base, r, low1, n1, n3, sold, wait, d, e, eo, f1, f2, rest, done, m, ec, $hypb)
+      goes_on(left, $env, b, p, turn, u, low2, n2, g, l, base, was, r, low1, n1, n3, sold, wait, d, e, eo, f1, f2, rest, done, m, ec, $hypb)
     case False{}:
-      %Equal.sym(Nat, Nat.sub(b, 0n), b, sub_zero(b)) : Fine($env, g, l, base, m, G.settle(0n, $Dumped G.crafted($Unload, press(), [0n, _], $Fresh, turn, $OldU))))
+      %Equal.sym(Nat, Nat.sub(b, 0n), b, sub_zero(b)) : Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.crafted($Unload, press(), [0n, _], $Fresh, turn, $OldU))))
       craft_over(u, $env, b, p, turn, low2, n2, $bas, gear, ec, most, $hypb)
 
 #= Cook = $Dumped G.cook(c, press(), [0n, 2n+b], p, turn, C.gain(t), C.full(t), $Parts, tk, 0n, sides(o),
 def cooks(c: Bool, $Env, +ec: {c == True{} : Bool}, $HeatArgs, +gear: Gear(s, o1, gp, v), +most: T.Le(f2, 1n), $HypB) ->
-    Fine($env, g, l, base, m, G.settle(0n, $Cook $WorkB)))):
+    Fine($env, g, l, base, was, m, G.settle(0n, $Cook $WorkB)))):
   match c:
     case True{}:
       heats(U32.is_lt(C.stepped(t, p), C.full(t)), $env, b, p, turn, u, low2, n2, $bas, {==}, gear, most, $hypb)
     case False{}:
-      Empty.absurd(Fine($env, g, l, base, m, G.settle(0n, $Dumped G.cook(False{}, press(), [0n, 2n+b], p, turn, C.gain(t), C.full(t), $Parts, tk, 0n, sides(o), $WorkB)))), A.false_true(ec))
+      Empty.absurd(Fine($env, g, l, base, was, m, G.settle(0n, $Dumped G.cook(False{}, press(), [0n, 2n+b], p, turn, C.gain(t), C.full(t), $Parts, tk, 0n, sides(o), $WorkB)))), A.false_true(ec))
 
 def two_there(b: Nat) -> {(Nat.is_le(2n, 2n+b) && True{}) == True{} : Bool}:
   match b:
@@ -283,9 +283,9 @@ def two_there(b: Nat) -> {(Nat.is_le(2n, 2n+b) && True{}) == True{} : Bool}:
       {==}
 
 #= Few1 = +few: T.Le(Nat.add(M.len(rest), 1n), m)
-#= HypA = +five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), +st: S.Stock(k, g, l, a, left, d, len(r), e, 1n, f1), +paid: S.Paid(k, base, left, d, Nat.add(out(u), sold)), +wound: C.Wound(t, left, wait, p), +rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), +lv: Leaving(o1, v, u, eo, wait, 1n, f2), +few: T.Le(Nat.add(M.len(rest), 1n), m)
+#= HypA = +five: U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), +st: S.Stock(k, g, l, a, left, d, len(r), e, 1n, f1), +paid: S.Paid(k, base, left, d, Nat.add(out(u), Nat.add(sold, was))), +wound: C.Wound(t, left, wait, p), +rid: M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), +lv: Leaving(o1, v, u, eo, wait, 1n, f2), +few: T.Le(Nat.add(M.len(rest), 1n), m)
 def press_turn(a: Nat, $Env, +p: U32, +turn: Nat, $Rest0, $Base, +gear: Gear(s, o1, gp, v), +most: T.Le(f2, 1n), $HypA) ->
-    Fine($env, g, l, base, m, G.visit(Some{G.Craft{press(), [0n, a], p, turn}}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), sides(o)}}, $Parts, tk, 0n, G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}})):
+    Fine($env, g, l, base, was, m, G.visit(Some{G.Craft{press(), [0n, a], p, turn}}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), sides(o)}}, $Parts, tk, 0n, G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}})):
   match a:
     case 0n:
       press_ends($env, 0n, p, turn, 0n, p, turn, u, low2, n2, $bas, five, (S.stock_wait(k, g, l, 0n, left, d, len(r), e, 1n, f1, {==}, st), (paid, wound)), rid, leaving_idle(u, o1, v, eo, wait, f2, lv), fewer(M.len(rest), m, few))

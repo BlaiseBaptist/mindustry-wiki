@@ -19,8 +19,8 @@ import ./Timing.bend as T
 #use P: Order2 T12 T21 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
 #= Env = +t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat
 #= env = t, o, tk, s, f3, al, o1, gp, v, k
-#= Sup = +g: Nat, +l: Nat, +base: Nat
-#= sup = g, l, base
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sup = g, l, base, was
 #= Parts = parts(t, o, s, f3, al)
 #= Rest1 = +u: Out, +low2: U32, +n2: Nat, +n3: Nat
 #= Ghost = +left: Nat, +wait: Nat, +d: Nat
@@ -37,12 +37,12 @@ import ./Timing.bend as T
 #= StX = St{a, p, turn, r, low1, n1, O1{x}, low2, n2, n3, sold}
 #= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
 
-def sink_turn($Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, $St1, $Gh1, 4n <> rest, done), few: Few(1n+m, $Gh1, 4n <> rest)) ->
+def sink_turn($Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, was, $St1, $Gh1, 4n <> rest, done), few: Few(1n+m, $Gh1, 4n <> rest)) ->
     Fine($env, $sup, m, G.visit(Some{G.Still{}}, Some{G.Sink{0n}}, $Parts, tk, 4n, $Now)):
   (five, more) = h
   ($St1, ($Gh1, (rest, (4n <> done, ({==}, ((U.five_had4(rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, five), more), few))))))
 
-def far_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, $St1, $Gh1, 3n <> rest, done), few: Few(1n+m, $Gh1, 3n <> rest)) ->
+def far_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, was, $St1, $Gh1, 3n <> rest, done), few: Few(1n+m, $Gh1, 3n <> rest)) ->
     Fine($env, $sup, m, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 3n, $Now)):
   match c:
     case True{}:
@@ -55,7 +55,7 @@ def far_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $S
 def dozed(+n: Nat) -> Nat:
   M.doze(Nat.is_lt(n, 60n), n)
 
-def far_turn($Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, $St1, $Gh1, 3n <> rest, done), few: Few(1n+m, $Gh1, 3n <> rest)) ->
+def far_turn($Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, was, $St1, $Gh1, 3n <> rest, done), few: Few(1n+m, $Gh1, 3n <> rest)) ->
     Fine($env, $sup, m, G.visit(Some{G.Belt{G.Empty{}, M.one(), n3}}, Some{G.Track{s, False{}, Game.West{}, f3, al}}, $Parts, tk, 3n, $Now)):
   far_nod(Nat.is_eq(dozed(n3), 60n), dozed(n3), {==}, $env, $sup, a, p, turn, r, low1, n1, u, low2, n2, n3, sold, left, wait, d, e, eo, f0, f1, f2, rest, done, m, h, few)
 
@@ -68,7 +68,7 @@ def leave_sum(+eo: Nat, +f0: Nat, +wait: Nat, +f2: Nat, +one: T.Le(1n, eo), +h: 
 #= FieldsO = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
 #= StO = St{a, p, turn, r, low1, n1, O0{}, low2, n2, n3, sold}
 
-def empty_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $FieldsO, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, $StO, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
+def empty_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $FieldsO, $Ghosts, $Lists, h: Good(t, o1, v, k, g, l, base, was, $StO, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
     Fine($env, $sup, m, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 2n, G.Work{cells(a, p, turn, r, low1, n1, O0{}, low2, n2, n3), done, rest, sold, False{}, False{}})):
   match c:
     case True{}:
@@ -81,7 +81,7 @@ def empty_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, 
 #= StX = St{a, p, turn, r, low1, n1, O1{x}, low2, n2, n3, sold}
 #= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
 
-def out_go(c: Bool, +x: U32, $Env, +ec: {U32.is_le(M.one(), M.lead(x, s, M.one())) == c : Bool}, $Sup, $FieldsO, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: Good(t, o1, v, k, g, l, base, $StX, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
+def out_go(c: Bool, +x: U32, $Env, +ec: {U32.is_le(M.one(), M.lead(x, s, M.one())) == c : Bool}, $Sup, $FieldsO, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: Good(t, o1, v, k, g, l, base, was, $StX, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
     Fine($env, $sup, m, G.settle(2n, G.one.go(G.exits(c, $Parts, tk, $ride2, 0n, $NowX), 0n, M.lead(x, s, M.one()), $NowX))):
   match c:
     case True{}:
@@ -96,7 +96,7 @@ def out_go(c: Bool, +x: U32, $Env, +ec: {U32.is_le(M.one(), M.lead(x, s, M.one()
         (made, (rid, ((in_lead(x, s), near), (D.still_to_go(A.pred(eo), o1, M.lead(x, s, M.one()), v, D.speed_one(o1, gp, s, v, 12n, gear_speed(s, o1, gp, v, gear)), near, ec),
           leave_sum(eo, f0, wait, f2, some, room, T.first({f2 == 1n : Nat}, U.Five(rest, 2n <> done, nap1(r, n1), 0n, n3, f0, f1, 0n), both))))))), few))))))
 
-def out_turn(u: Out, $Env, $Sup, $FieldsO, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: Good(t, o1, v, k, g, l, base, St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
+def out_turn(u: Out, $Env, $Sup, $FieldsO, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: Good(t, o1, v, k, g, l, base, was, St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
     Fine($env, $sup, m, G.visit(Some{belt2(u, low2, n2)}, Some{G.Track{s, False{}, Game.East{}, Some{4n}, False{}}}, $Parts, tk, 2n, G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}})):
   match u:
     case O0{}:
