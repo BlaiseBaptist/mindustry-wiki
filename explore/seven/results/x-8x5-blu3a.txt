@@ -1,0 +1,7 @@
+coal (3,4)v sand (2,4)v
+  F  F  P  g  g  g  G  G  
+  F  F  D  D  E  E  G  G  
+  Ui U* D  D  E  E  U* Ui 
+  A  A  g  B  B  U* C  C  
+  A  A  g  B  B  .  C  C  
+8x5 K7 blu3a: 240 of 240 tilings done, 760956747 nodes, 79989 coal+sand nets, 1 found in 1 tilings, 54s
