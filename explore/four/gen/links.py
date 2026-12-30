@@ -35,6 +35,10 @@ def unseen(s: Bool, +h: {M.ones(s) == 0n : Nat}) -> {s == False{} : Bool}:
     case True{}:
       Empty.absurd({True{} == False{} : Bool}, A.false_true(A.le_of_eq(1n, 0n, h)))
 
+def now_is(+c: Nat, +k: Nat, +now: Bool, +ec: {c == k : Nat}, +en: {now == Nat.is_le(2n, c) : Bool}) -> {now == Nat.is_le(2n, k) : Bool}:
+  %ec : {now == Nat.is_le(2n, _) : Bool}
+  en
+
 # Not on the tick it sends.
 def Waits(b: F.Beat) -> Data:
   match b:
@@ -83,6 +87,11 @@ for o,Oc,i,t,seat,srcw in (('coal','En.Coal{}',11,'x',6,'p'),('sand','En.Sand{}'
     gmot=lambda w:f'Ff.Holds(e, n, B.settle({i}n, {w}))'
     hold=lambda Z_,f: f'({Z_}, (rest, ((%Equal.sym(F.Beat, Ff.e_b(e), {{B}}, eb) : {{B.settle({i}n, {{R}}) == F.work_at(_, {Z_}, rest) : B.Work}}\n        {{==}}), (gear, ({f}, {fuel_same()})))))'
     def hd(Z_,f,Bt,R): return f'({Z_}, (rest, ((%Equal.sym(F.Beat, Ff.e_b(e), {Bt}, eb) : {{B.settle({i}n, {R}) == F.work_at(_, {Z_}, rest) : B.Work}}\n        {{==}}), (gear, ({f}, {fuel_same()})))))'
+    LV=lambda now,c,w: f'Li.links({now}, {Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), {c}, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, {w})'
+    NOW=lambda B_,N,T: f'%Equal.sym(Bool, now, {T}, (%ec : {{now == {T} : Bool}}\n        en)) : '
+    def opens(B_,N,T): return f"""      %Equal.sym(Bool, now, {T}, now_is(c, {N}, now, ec, en)) : {gmot(LV('_','c',f'F.work_at(F.{B_}{{}}, z, rest)'))}
+      %Equal.sym(Nat, c, {N}, ec) : {gmot(LV(T,'_',f'F.work_at(F.{B_}{{}}, z, rest)'))}
+"""
     raw(f'''# ---- The outside conveyor of {o} ----
 
 def seen_{t}(+t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.Z, +rest: +List<Nat>) ->
@@ -117,7 +126,7 @@ def sends_{t}({pre}, +eb: {{Ff.e_b(e) == F.Go{{}} : F.Beat}}, +r: B.Moved, x: Li
   (+tk, y) = x
   sent_or_{t}({PA}, eb, r, tk, y)
 
-def beat_{t}({pre}, b: F.Beat, +eb: {{Ff.e_b(e) == b : F.Beat}}) -> {gmot(links("turns(b)","Ff.plan(e)","Ff.e_k(e)","F.work_at(b, z, rest)"))}:
+def beat_{t}({pre}, b: F.Beat, +eb: {{Ff.e_b(e) == b : F.Beat}}, +c: Nat, +now: Bool, +ec: {{c == turns(b) : Nat}}, +en: {{now == Nat.is_le(2n, c) : Bool}}) -> {gmot(LV("now","c","F.work_at(b, z, rest)"))}:
   match b:
 ''')
     x=OUT.pop()
@@ -142,18 +151,17 @@ def beat_{t}({pre}, b: F.Beat, +eb: {{Ff.e_b(e) == b : F.Beat}}) -> {gmot(links(
         R=f"B.Moved{{{STK(f'F.k_n({K})',f'F.k_take({K})',N)}, F.work_at(F.{b}{{}}, z, rest)}}"
         lk=f'Li.links(False{{}}, {Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), {N}, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, F.work_at(F.{b}{{}}, z, rest))'
         x+=f'''    case F.{b}{{}}:
-      %Equal.sym(B.Moved, {lk}, {R}, Li.waits({Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), {N}, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, F.work_at(F.{b}{{}}, z, rest))) : {gmot("_")}
+{opens(b,N,'False{}')}      %Equal.sym(B.Moved, {lk}, {R}, Li.waits({Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), {N}, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, F.work_at(F.{b}{{}}, z, rest))) : {gmot("_")}
       {hd(Z0.replace("tk,",f"F.k_take({K}),"),f"waited_{t}({PA}, F.k_take({K}), (%Equal.sym(F.Beat, Ff.e_b(e), F.{b}{{}}, eb) : Waits(_){chr(10)}        Unit{{}}))",f"F.{b}{{}}",R)}
 '''
     lk=f'Li.links(True{{}}, {Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), 2n, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, F.work_at(F.Go{{}}, z, rest))'
     TN=CNT(f"F.k_seen({K})","Ff.e_b(e)","Ff.e_k(e)")
     x+=f'''    case F.Go{{}}:
-      sends_{t}({PA}, eb, {lk}, Li.sends_is({Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), 2n, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, F.work_at(F.Go{{}}, z, rest), F.valves(Ff.e_t(e), Ff.e_l(e), F.Go{{}}, z)))
+{opens('Go','2n','True{}')}      sends_{t}({PA}, eb, {lk}, Li.sends_is({Oc}, F.k_n({K}), F.k_take({K}), F.k_turn({K}), 2n, Ff.plan(e), Ff.e_k(e), {i}n, {to}n, Game.North{{}}, F.work_at(F.Go{{}}, z, rest), F.valves(Ff.e_t(e), Ff.e_l(e), F.Go{{}}, z)))
 
 def turn_{t}({pre}) -> Ff.Holds(e, n, Or.next(Ff.plan(e), Ff.e_k(e), F.work_at(Ff.e_b(e), z, {H}))):
   %Equal.sym(B.Work, Or.next(Ff.plan(e), Ff.e_k(e), F.work_at(Ff.e_b(e), z, {H})), B.settle({i}n, {links(TN,"Ff.plan(e)","Ff.e_k(e)",W0)}), seen_{t}(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest)) : Ff.Holds(e, n, _)
-  %Equal.sym(Nat, {TN}, turns(Ff.e_b(e)), turns_is(F.k_seen({K}), Ff.e_b(e), B.warm_of(Ff.e_k(e)), new_{t}({PA}), Ff.gear_warm(e, gear))) : {gmot(links("_","Ff.plan(e)","Ff.e_k(e)",W0))}
-  beat_{t}({PA}, Ff.e_b(e), {{==}})
+  beat_{t}({PA}, Ff.e_b(e), {{==}}, {TN}, Nat.is_le(2n, {TN}), turns_is(F.k_seen({K}), Ff.e_b(e), B.warm_of(Ff.e_k(e)), new_{t}({PA}), Ff.gear_warm(e, gear)), {{==}})
 
 '''
     OUT.append(x)

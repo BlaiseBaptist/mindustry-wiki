@@ -37,6 +37,9 @@ def h_rest(h: Here) -> +List<Nat>:
     case Here{e, z, rest}:
       rest
 
+def set_here(+e: Ff.Env, +z: F.Z, +rest: +List<Nat>) -> Here:
+  Here{e, z, rest}
+
 # The board after the belt let go of all but n items.
 def sale(+h: Here, +sd: Nat, +g1: B.Sides, +g2: B.Sides) -> B.Work:
   F.work_at(Ff.e_b(h_e(h)), F.with_sold(sd, F.with_flips(g1, g2, h_z(h))), h_rest(h))
@@ -50,10 +53,11 @@ def sold_valves(+m: Nat, +h: Here, +n: Nat, +w: B.Work, x: Sold(m, h, n, w)) -> 
   F.valves(Ff.e_t(h_e(h)), Ff.e_l(h_e(h)), Ff.e_b(h_e(h)), F.with_sold(sd, F.with_flips(g1, g2, h_z(h))))
 ''')
 lemma('one_sold','sd n t: Nat',[('h','{Nat.add(sd, 1n+n) == t : Nat}')],'{Nat.add(1n+sd, n) == t : Nat}')
+lemma('zero_of','a: Nat',[('h','T.Le(a, 0n)')],'{a == 0n : Nat}')
 lemma('fall_or','a b: Nat',[('h','T.Le(a, A.pred(b))')],'St.OneOf(T.Le(1n+a, b), {a == 0n : Nat})') if False else raw('''def fall_or(+a: Nat, b: Nat, +h: T.Le(a, A.pred(b))) -> St.OneOf(T.Le(1n+a, b), {a == 0n : Nat}):
   match b:
     case 0n:
-      Inr{A.le_antisymm(a, 0n, h, A.zero_le(a))}
+      Inr{zero_of(a, h)}
     case 1n+k:
       Inl{h}''')
 lemma('up_one','a b: Nat',[('h','T.Le(a, b)')],'T.Le(a, 1n+b)')
@@ -93,7 +97,7 @@ for i,h,hn,Hf,Rot,sink,j in ((8,'west','h1','West','West',15,0),(9,'east','h2','
     site=f'Fm.belt_site(Ff.e_t(e), Ff.e_l(e), F.{Hf}{{}}, Ff.e_k(e))'
     lane=ff('lw' if j==0 else 'le',H); ln='lw' if j==0 else 'le'
     ROLL=lambda ld,np,ps,k,w: f'B.roll({ld}, {np}, 43003360, M.one(), {ps}, {k}, B.Lane{{{i}n, Some{{{sink}n}}, Game.{Rot}{{}}}}, {w})'
-    H0='Here{e, z, rest}'
+    H0='set_here(e, z, rest)'
     LEFT=lambda r: f'Dr.Left(~Here, ~h => n => w => Sold(Dr.many(F.s_due(F.z_{hn}(h_z(h)))), h, n, w), ~h => site_{h}(h), {H0}, Ff.e_o(e), Ff.e_v(e), 5n, 12n, A.pred(Dr.rear(F.s_due({S0}))), {r})'
     LEFT=lambda r: f'Dr.Left(~Here, ~h => n => w => Sold_{h}(h, n, w), ~h => site_{h}(h), {H0}, Ff.e_o(e), Ff.e_v(e), 5n, 12n, A.pred(Dr.rear(F.s_due({S0}))), {r})'
     s1='F.Strip{load, low, nap, d}'
@@ -104,7 +108,7 @@ for i,h,hn,Hf,Rot,sink,j in ((8,'west','h1','West','West',15,0),(9,'east','h2','
 
 def site_{h}(h: Here) -> Dr.Site:
   +y = h
-  Fm.belt_site(Ff.e_t(h_e(y)), Ff.e_l(h_e(y)), F.{Hf}{{}}, Ff.e_k(h_e(y)))
+  Dr.Site{{Ff.plan(h_e(y)), Ff.e_k(h_e(y)), {i}n, Some{{{sink}n}}, Game.{Rot}{{}}, M.Silicon{{}}}}
 
 def Sold_{h}(+h: Here, +n: Nat, +w: B.Work) -> Data:
   Sold(Dr.many(F.s_due(F.z_{hn}(h_z(h)))), h, n, w)
@@ -158,7 +162,12 @@ def open_{h}({pre}, {par}, +w: B.Work, i: Sold_{h}({H0}, Dr.many(d), w), x: Eith
       x))
 
 def split_{h}({pre}, +load: M.Load, +low: U32, +nap: Nat, +w: B.Work, x: {LEFT("B.Moved{B.Belt{load, low, nap}, w}")}) -> Ff.Holds(e, n, B.settle({i}n, B.Moved{{B.Belt{{load, low, nap}}, w}})):
-  (+d, (+row, (+lw, (+nz, (i, (+top, x6)))))) = x
+  (+d, x1) = x
+  (row, x2) = x1
+  (lw, x3) = x2
+  (nz, x4) = x3
+  (i, x5) = x4
+  (top, x6) = x5
   %belt_set({i}n, load, low, nap, w) : Ff.Holds(e, n, _)
   open_{h}({PA}, load, low, nap, d, row, lw, nz, top, w, i, x6)
 
