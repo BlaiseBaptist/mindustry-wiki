@@ -36,7 +36,8 @@ and the thorium and impact reactor; hand-made prints for them are in tests/fixtu
 ## Silicon, overdriven
 
 p = projector, pp = projector with phase fabric, d = dome. Rate: what lasts, for the dome less the silicon it uses.
-Plain: best known print or prints that reach this rate. Not run in the game with all these final tests, only 4 each.
+Plain: best known print or prints that reach this rate.
+All eight also ran in the real game, 6 hard tests of 6,000 ticks each, without a difference to the simulator.
 
 | Machines | Rate/s | Print | Tiles | Plain score |
 |---|--:|---|--:|--:|

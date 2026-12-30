@@ -14,7 +14,7 @@ Session overdrive: overdriven machines, and prints that make their own power. Mi
   generators, unloaders that take fuel out again.
 
 **Tested**: model/POWER.md, all rules with file and line; the simulator matches the game on every number of every tick
-(3,465 cases, 2.7 million ticks). The rules of Lasting.bend beside 5 million generator ticks: no difference.
+(3,703 runs, 4.2 million ticks). The rules of Lasting.bend beside 5 million generator ticks: no difference.
 
 **Computed so far** (48 hard tests passed; not optimal for certain; tables in explore/overdrive/RESULTS.md):
 - Silicon, overdriven, tiles at rate (plain tiles): 3.34/s 12 (18), 4.47 16 (18), 6.69 18 (28), 6.71 24 (28), 7.23 24 (28), 8.95 32 (35),
@@ -25,6 +25,7 @@ Session overdrive: overdriven machines, and prints that make their own power. Mi
 - tests/fixtures/banks/graphite/k3-8x2 (claude/bend2-graphite) and metaglass/k2-3x4 (claude/bend2-metaglass) jam for ever, in the game
   too, when supply comes in lumps with short pauses: a machine puts its product on the empty input belt.
 
-**Next**: `python3 jobs.py work/jobs/X.txt LOG` in explore/overdrive for j2b (steam, differential, more combustion), j3p, j4 (silicon
-5 and 6 smelters, dome with 3), j3c (graphite, metaglass, pyratite overdriven); logs so far in work/logs, prints in work/found (copy
-to found/). Then `report.py` for the final tests and fixtures, game runs with `export`, RESULTS.md with the tables, verify, final call.
+**Next**: the search of overdriven graphite, metaglass and pyratite (work/jobs/j3c.txt) is running, then more silicon (j4.txt). In
+explore/overdrive: `python3 jobs.py work/jobs/j3c.txt LOG` (copy work/found to found first), then `report.py BINARY
+../../tests/fixtures/overdrive 48 24000 'graphite|metaglass|pyratite'`, `export` and game/run.sh for the game, the table in
+RESULTS.md, this report, the final call.
