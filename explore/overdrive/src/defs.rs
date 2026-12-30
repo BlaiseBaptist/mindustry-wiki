@@ -58,6 +58,9 @@ pub struct Def {
     pub pressure: f32,
 }
 impl Def {
+    /// How much of its power a burner makes with this item, and how long the item burns.
+    pub fn worth(&self, item: usize) -> f32 { self.fuel.map_or(1.0, |f| f[item]) }
+    pub fn burns(&self, item: usize) -> f32 { self.burn * if self.has_longer { self.longer[item] } else { 1.0 } }
     pub fn is_belt(&self) -> bool { self.kind == Belt }
     pub fn instant(&self) -> bool { matches!(self.kind, Sorter | Inverted | Overflow | Underflow) }
     pub fn rotates(&self) -> bool { matches!(self.kind, Belt | Conduit) }

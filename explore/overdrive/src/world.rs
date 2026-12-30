@@ -48,6 +48,8 @@ pub struct Site {
     pub feeds: Vec<Feed>,
     /// Buildings the endless outside grid is joined to.
     pub grid: Vec<usize>,
+    /// Pairs joined by a far away link.
+    pub joined: Vec<(usize, usize)>,
     /// What each booster's charge starts with (random in the game).
     pub charge: f32,
 }
@@ -204,6 +206,10 @@ pub fn graphs(site: &Site, near: &[Vec<usize>]) -> Vec<Vec<usize>> {
     let grid = &site.grid;
     for w in grid.windows(2) {
         let (a, b) = (root(&mut group, w[0]), root(&mut group, w[1]));
+        group[a] = b;
+    }
+    for &(a, b) in &site.joined {
+        let (a, b) = (root(&mut group, a), root(&mut group, b));
         group[a] = b;
     }
     let mut out: Vec<Vec<usize>> = vec![vec![]; n];

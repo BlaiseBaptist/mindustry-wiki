@@ -25,7 +25,7 @@ import java.util.*;
 /** Runs the cases that `overdrive fuzz` and `overdrive cases` write in the real game and compares the
  *  state after every tick: time scales, power, items, liquids, progress and belts. args: file... */
 public class Compare implements ApplicationListener {
-    static final int O = 45;
+    static final int O = 65;
     static String[] args;
     static Compare now;
     static ItemVoid counter;
@@ -44,6 +44,7 @@ public class Compare implements ApplicationListener {
     final List<String[]> specs = new ArrayList<>(), feeds = new ArrayList<>(), puts = new ArrayList<>();
     final List<String> near = new ArrayList<>();
     final List<Integer> grid = new ArrayList<>();
+    final List<String[]> joined = new ArrayList<>();
     final Map<Building, int[]> sunk = new IdentityHashMap<>();
     String name, hashes;
     int ticks, every;
@@ -78,6 +79,7 @@ public class Compare implements ApplicationListener {
                     case "B" -> now.specs.add(f);
                     case "N" -> now.near.add(f[1]);
                     case "G" -> now.grid.add(Integer.parseInt(f[1]));
+                    case "J" -> now.joined.add(f);
                     case "F" -> now.feeds.add(f);
                     case "I", "L", "S" -> now.puts.add(f);
                     case "H" -> { now.hashes = f[1]; total += now.ticks; if (now.run()) same++; else differ++; }
@@ -94,7 +96,7 @@ public class Compare implements ApplicationListener {
         Groups.clear();
         Vars.state.teams = new Teams();
         Time.clear(); Time.setInternalTime(0); Time.delta = 1f; Vars.state.tick = 0;
-        Vars.world.loadGenerator(130, 130, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, mindustry.content.Blocks.stone, mindustry.content.Blocks.air, mindustry.content.Blocks.air))));
+        Vars.world.loadGenerator(170, 170, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, mindustry.content.Blocks.stone, mindustry.content.Blocks.air, mindustry.content.Blocks.air))));
         Vars.state.rules = new Rules();
         Vars.state.rules.waves = false;
         Vars.state.rules.fire = false;
@@ -120,6 +122,7 @@ public class Compare implements ApplicationListener {
             }
         }
         for (int i = 1; i < grid.size(); i++) builds.get(grid.get(i)).power.graph.addGraph(builds.get(grid.get(0)).power.graph);
+        for (String[] f : joined) builds.get(Integer.parseInt(f[1])).power.graph.addGraph(builds.get(Integer.parseInt(f[2])).power.graph);
         // The sums of a graph are taken in this order.
         var seen = new HashSet<PowerGraph>();
         for (Building b : builds) if (b.power != null && seen.add(b.power.graph)) for (var list : List.of(b.power.graph.producers, b.power.graph.consumers, b.power.graph.batteries)) {

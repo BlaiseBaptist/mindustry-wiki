@@ -39,6 +39,7 @@ pub fn write(name: &str, site: &Site, s: &Start, ticks: u64) -> Result<String, S
     }
     for n in &s.near { writeln!(t, "N\t{}", n.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")).unwrap() }
     for g in &site.grid { writeln!(t, "G\t{g}").unwrap() }
+    for (a, b) in &site.joined { writeln!(t, "J\t{a}\t{b}").unwrap() }
     for (b, i, n) in &s.items { writeln!(t, "I\t{b}\t{i}\t{n}").unwrap() }
     for (b, i, n) in &s.liquids { writeln!(t, "L\t{b}\t{i}\t{n}").unwrap() }
     for (b, n) in &s.status { writeln!(t, "S\t{b}\t{n}").unwrap() }
@@ -80,6 +81,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             }
             "N" => s.near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
             "G" => site.grid.push(int(f[1]) as usize),
+            "J" => site.joined.push((int(f[1]) as usize, int(f[2]) as usize)),
             "I" => s.items.push((int(f[1]) as usize, int(f[2]) as usize, int(f[3]) as u32)),
             "L" => s.liquids.push((int(f[1]) as usize, int(f[2]) as usize, f[3].parse().unwrap())),
             "S" => s.status.push((int(f[1]) as usize, f[2].parse().unwrap())),
