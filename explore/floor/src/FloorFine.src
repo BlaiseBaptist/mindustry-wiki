@@ -139,12 +139,17 @@ def clock_at(n: Nat, +p: U32, +ticks: Nat, +whole: U32, h: Yes(among(n, p)), +y:
         z => clock_at(m, p, ticks, whole, z, R.and_r(a, clock_go(m, ticks, whole), y)))
 
 # The machine's own speed is one step a tick, for as many steps as a craft has.
+# What stands outside takes what the machine makes.
 def timed(p: Maybe<&2, G.Part>, +k: Orb) -> Bool:
   match p:
     case Some{G.Oven{powered, late, gain, full, near}}:
       match k:
         case Orb{goal, count, ticks, whole}:
           Bool.and(U32.is_eq(gain, 1), U32.is_eq(full, U32.from_nat(ticks)))
+    case Some{G.Sink{want}}:
+      match k:
+        case Orb{goal, count, ticks, whole}:
+          Nat.is_eq(want, goal)
     case o:
       True{}
 
