@@ -49,10 +49,13 @@ for d, and much more power. A print is "better" by score only. (a, b] = more tha
 | 3 + p | 6.71 | 6x4 | 24 | 512 | 28.0 | overdriven |
 | 2 + d | 7.23 | 8x3 | 24 | 838 | 28.0 | overdriven |
 | 4 + p | 8.95 | 8x4 | 32 | 653 | 35.0 | overdriven |
-| 3 + pp | 10.03 | 7x4 | 28 | 615 | 40.0 | overdriven |
+| 3 + pp | 10.03 | 9x3 | 27 | 695 | 40.0 | overdriven |
+| 3 + d | 10.94 | 9x4 | 36 | 953 | 45.0 | overdriven |
+| 5 + p | 11.19 | 10x4 | 40 | 785 | 45.0 | overdriven |
+| 4 + pp | 13.38 | 9x5 | 45 | 824 | 50.0 | overdriven |
 | 4 + d | 14.65 | 7x5 | 35 | 1184 | 67.2 (2 x 28) | overdriven |
 
-Overdriven is better for rates in: (3.00, 4.48], (4.50, 7.23], (7.50, 14.65]; not looked at above 14.65.
+Overdriven is better for rates in: (3.00, 4.48], (4.50, 14.65]; not looked at above 14.65.
 
 **graphite**
 

@@ -177,7 +177,7 @@ time scale, boost, heat, charge, status, progress, items, liquids, belts, bridge
 | 16 overdriven silicon prints, 4 hard tests each, 6,000 ticks | 64 | 384,000 | none |
 | 31 prints with generators and reactors, 3 hard tests each, 4,000 ticks | 93 | 372,000 | none |
 | the 33 fixtures in tests/fixtures/power, 6 hard tests each, 6,000 ticks | 198 | 1,188,000 | none |
-| the 8 fixtures in tests/fixtures/overdrive, 6 hard tests each, 6,000 ticks | 48 | 288,000 | none |
+| prints in tests/fixtures/overdrive (one of them since replaced by a smaller one), 6 hard tests each, 6,000 ticks | 204 | 1,224,000 | none |
 
 The first line's prints hold, among others, 1,758 projectors, 781 domes, 1,566 combustion, 182 steam, 66 differential and 192 RTG generators,
 942 solar panels, 54 thorium and 21 impact reactors, 760 batteries, 7,003 power nodes. Earlier rounds found mistakes, all fixed since.
