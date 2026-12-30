@@ -39,6 +39,12 @@ t2 on r, from t3 on a. The lag can rise only while t < t3, by at most the number
 idle, so L doesn't rise. That needs only (1) a region that keeps itself while the stocks are at least 700 and 750, in which nobody lacks anything,
 without any L in it, and (2) that each stage is reached in time. L <= Lambda + the rise (170 measured, 280 allowed).
 
+Correction for slow supply (SLOW=1, settle-low.txt). Sand 700 settles just as fast. Coal 750 does NOT: L and A can hold 400 each while H, R and E stay
+near 0 for more than 100 ticks (h still at -39 after 120 ticks), as the belt gives to L first. With coal 950 h, r and e are at 29 or more from tick 40 on;
+850 is unclear (the least values met there are higher than at 950, so the search missed some). So sigma for coal must be about 950, or the clock
+must not count ticks of slow supply. With 950 the allowed rise is only about 1042 + (coal in A, R, E) - 950, plus what the credits of empty A, R, E
+give, by a rough estimate 200. The rise measured at coal 900 was 76 to 158. That is tight: this is the open question of the plan.
+
 ## Next
 1. The region that keeps itself: level lines between h, r, e with the timers of 6 and 8, a on top of them (H and R never empty). Use the attack
    with the stock counts as facts before each event; no lag. 2. The stages. 3. All of it in Z3, sim2, LINES.md, then model/FiveLines.bend.
