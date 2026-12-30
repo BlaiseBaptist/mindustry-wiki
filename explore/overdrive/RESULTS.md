@@ -101,5 +101,5 @@ Overdriven is better for rates in: (1.50, 3.71]; not looked at above 3.71.
 - Overdrive would change the silicon answer if it were allowed, from just above 3/s on, and even with a projector alone
   (4x4 at 4.47/s against 18, 6x4 at 6.71/s against 28, 8x4 at 8.95/s against 35).
 - Graphite, metaglass and pyratite are the same: up to two plain machines nothing overdriven is better, soon after it is.
-- One machine with a projector alone is never better: it only equals two plain ones.
+- One machine with a projector alone only equals two plain ones (graphite, metaglass, pyratite; not looked at for silicon).
 - No print was found for 3 overdriven pyratite mixers; that is where the search stopped, not a limit.
