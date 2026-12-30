@@ -16,7 +16,7 @@ NOT FINISHED: work in progress, saved before a usage limit. Fixtures, the list o
 
 These chain proofs are about crafters that touch (rules in LinkCraft). They are NOT about prints of Blocks: ports, gates and belts are not in them.
 
-## Tested in the real game (6 to 8 supplies of 60 to 90 s each; not proved)
+## Tested in the real game (40 supplies and build orders of 1200 s each, no failure; not proved)
 Designs in `explore/chains/best.txt`, today's from `explore/chains/measure.mjs`:
 | chain | today | found |
 | --- | --- | --- |
@@ -24,11 +24,12 @@ Designs in `explore/chains/best.txt`, today's from `explore/chains/measure.mjs`:
 | metaglass 1.5 | not measured (1/s: 3x5) | 4x2, cost 187 |
 | metaglass 2 | 4x5, cost 451 | 3x3, cost 246 |
 | pyratite 0.75 | 3x6, cost 297 | 4x2, cost 145 |
-| silicon 3 | 5x8, cost 961 | 6x3, cost 358 |
-| pyratite 1.5 | 4x8, cost 847 | 5x3, cost 282 |
-Costs are the finder's count. The older designs in hand.txt had 40 runs of 1200 s; these haven't.
+| metaglass 3 | not measured | 5x3, cost 372 |
+| metaglass 4 | not measured | 4x4, cost 432 |
+Costs are the finder's count. Two machines of silicon (6x3) and pyratite (5x3): every candidate passed short tests and failed for some build order
+in long ones (1 of 30 to 40), so there is no result for them yet; the 4x4 for pyratite hasn't had the long test.
 
 ## Next
-1. Run best.txt for 1200 s x 40 seeds; make fixtures (.b64 and ports) and check them with dumper/Sim.java.
+1. Two machines of silicon and pyratite: search bigger boxes with the long test. Make fixtures (.b64 and ports) and check them with dumper/Sim.java.
 2. List the Serpulo chains the calculator offers and their layouts; define in Bend when a chain print is best.
 3. A small test in tests/model/, `explore/chains/verify.txt`, last verdicts, the final call.
