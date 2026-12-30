@@ -30,7 +30,7 @@ pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u6
     assert_eq!(o.timing, Timing::Float, "the game has float timing");
     let every = stride(ticks);
     let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
-        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
+        match o.feed { FeedCount::Float => "float", FeedCount::Exact => "exact", FeedCount::Uneven(_) => "pattern" }, o.clock, if o.power_first { "first" } else { "last" });
     for p in &site.places {
         let point = |(x, y): (i32, i32)| format!("{x}:{y}");
         let links = match &p.links {
@@ -55,17 +55,23 @@ pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u6
     for f in &site.feeds {
         writeln!(s, "F\t{}\t{}\t{}\t{}", f.entry, f.back, sim2::print::item_name(f.item), o.rate(f.item, f.rate)).unwrap();
     }
-    s += "H\t";
+    let mut hashes = String::from("H\t");
     let (mut h, mut state) = (0x811c9dc5, vec![]);
+    // With an uneven supply, the ticks in which each feed brings an item.
+    let mut came: Vec<Vec<String>> = vec![vec![]; site.feeds.len()];
     for t in 1..=ticks {
         w.tick();
+        came.iter_mut().enumerate().filter(|(k, _)| w.came(*k)).for_each(|(_, c)| c.push(t.to_string()));
         w.state(&mut state);
         h = fold(h, &state);
         if t % every == 0 || t == ticks {
-            write!(s, "{h:08x}").unwrap();
+            write!(hashes, "{h:08x}").unwrap();
         }
     }
-    s + "\n"
+    if matches!(o.feed, FeedCount::Uneven(_)) {
+        came.iter().enumerate().for_each(|(k, c)| writeln!(s, "P\t{k}\t{}", c.join(",")).unwrap());
+    }
+    s + &hashes + "\n"
 }
 
 /// The state of one case after tick `t`, in the format of Compare.java.
@@ -146,12 +152,14 @@ pub fn random(seed: u64, wide: bool) -> Site {
     let mut d = Dice(seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0xD1B54A32D192ED03);
     let (w, h) = if wide { (7 + d.below(9), 3 + d.below(5)) } else { (3 + d.below(4), 3 + d.below(4)) };
     // Each print uses a few kinds, so that they meet often.
-    let mut kinds = vec![Smelter, Conveyor, Titanium];
+    // Half the prints are about mixers.
+    let craft = if seed % 2 == 0 { Mixer } else { Smelter };
+    let mut kinds = vec![craft, Conveyor, Titanium];
     let all = [Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router, Distributor, Overflow, Underflow, Unloader];
     // Every third print is about smelters that share through unloaders.
     let sharing = seed % 3 == 0;
     if sharing {
-        kinds.extend([Smelter, Smelter, Smelter, Unloader, Unloader, Unloader, Unloader, Unloader]);
+        kinds.extend([craft, craft, craft, Unloader, Unloader, Unloader, Unloader, Unloader]);
     }
     for _ in 0..if sharing { d.below(2) } else { 2 + d.below(4) } {
         let k = d.pick(&all);
@@ -195,7 +203,7 @@ pub fn random(seed: u64, wide: bool) -> Site {
         let s = block.size();
         let mut p = Place::new(block, d.below(w - s + 1), d.below(h - s + 1), if block.rotates() || d.chance(20) { d.below(4) as usize } else { 0 });
         if matches!(block, Sorter | InvertedSorter | Unloader) && d.chance(90) {
-            p.item = Some(d.pick(&[SAND, COAL, SILICON, SAND, COAL, if block == Unloader { COAL } else { OTHER }]));
+            p.item = Some(d.pick(&[SAND, COAL, SILICON, SAND, COAL, LEAD, PYRATITE, if block == Unloader { COAL } else { OTHER }]));
         }
         place(&mut site, p);
     }
@@ -248,7 +256,7 @@ pub fn random(seed: u64, wide: bool) -> Site {
     for (i, (x, y, r)) in open.by_ref().take(feeds).enumerate() {
         let entry = site.places.len();
         site.places.push(Place::new(d.pick(&[Conveyor, Titanium, Titanium, Armored]), x, y, r));
-        let item = if d.chance(8) { SILICON } else if i % 2 == 0 { SAND } else { COAL };
+        let item = if d.chance(8) { SILICON } else { [SAND, COAL, LEAD][i as usize % 3] };
         backs.push((entry, item, Place::new(Conveyor, x - D4[r].0, y - D4[r].1, r)));
     }
     for (x, y, r) in open.take(sinks) {
@@ -266,7 +274,7 @@ pub fn random(seed: u64, wide: bool) -> Site {
             }
             let (x, y) = (site.places[i].x, site.places[i].y);
             if d.chance(60) {
-                backs.push((i, d.pick(&[SAND, COAL, SILICON]), Place::new(Conveyor, x + 1, y - 1, 1)));
+                backs.push((i, d.pick(&[SAND, COAL, SILICON, LEAD, PYRATITE]), Place::new(Conveyor, x + 1, y - 1, 1)));
             }
         }
     }

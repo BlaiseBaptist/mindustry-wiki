@@ -36,10 +36,10 @@ fn core(w: &World, site: &Site, before: &(u64, Vec<u64>)) -> String {
         if p.block.is_belt() {
             let n = g[0] as usize;
             let items: Vec<String> =
-                (0..n).rev().map(|i| format!("{}{:08x}", b"acs"[g[1 + 2 * i] as usize] as char, g[2 + 2 * i])).collect();
+                (0..n).rev().map(|i| format!("{}{:08x}", b" acs"[g[1 + 2 * i] as usize] as char, g[2 + 2 * i])).collect();
             s += &format!("B{}/{:08x}/{} ", items.join(","), g[2 * n + 1], g[2 * n + 3]);
         } else if p.block == Block::Smelter {
-            s += &format!("S{}/{}/{}/{:08x}/{}/{} ", g[1], g[0], g[2], g[3], g[4], g[5]);
+            s += &format!("S{}/{}/{}/{:08x}/{}/{} ", g[COAL as usize], g[SAND as usize], g[SILICON as usize], g[KINDS], g[KINDS + 1], g[KINDS + 2]);
         }
     }
     let order = groups.last().unwrap();

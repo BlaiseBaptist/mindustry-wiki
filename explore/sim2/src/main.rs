@@ -8,9 +8,11 @@
 //! sim2 cases [options] design.json...    write cases for game/Compare.java
 //! sim2 fuzz [options]                    the same for random prints (--seed, --count)
 //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
+//! sim2 uneven [options] design.json...   --count runs of --ticks N (default 1e6), each with another uneven supply,
+//!                                        order, start of the counters and timing: how much time is lost?
 //! sim2 speed [options] design.json...    ticks a second
-//! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact, --via direct|belt,
-//! --supply F, --coal F, --sand F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
+//! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact|SEED (uneven), --via direct|belt,
+//! --supply F, --coal F, --sand F, --lead F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
 //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
 //! --fast (titanium conveyors for the plain ones outside the print, which take its silicon away),
 //! --past-leaks (drift goes on after coal or sand got out, to find what repeats),
@@ -44,9 +46,16 @@ fn main() {
             "--count" => count = number(&value()),
             "--supply" => o.supply = value().parse().unwrap_or_else(|_| die("bad --supply")),
             "--coal" => o.extra[COAL as usize] = value().parse().unwrap_or_else(|_| die("bad --coal")),
+            "--lead" => o.extra[LEAD as usize] = value().parse().unwrap_or_else(|_| die("bad --lead")),
             "--sand" => o.extra[SAND as usize] = value().parse().unwrap_or_else(|_| die("bad --sand")),
             "--timing" => o.timing = if value() == "nominal" { Timing::Nominal } else { Timing::Float },
-            "--feed" => o.feed = if value() == "float" { FeedCount::Float } else { FeedCount::Exact },
+            "--feed" => {
+                o.feed = match value().as_str() {
+                    "float" => FeedCount::Float,
+                    "exact" => FeedCount::Exact,
+                    n => FeedCount::Uneven(number(n)),
+                }
+            }
             "--via" => o.via = if value() == "belt" { Via::Belt } else { Via::Direct },
             "--neighbors" => o.neighbors = order(&value()),
             "--tiles" => tiles = order(&value()),
@@ -70,7 +79,7 @@ fn main() {
         }
     }
     match command.as_str() {
-        "run" | "forever" | "speed" | "orders" | "drift" => {
+        "run" | "forever" | "uneven" | "speed" | "orders" | "drift" => {
             let mut bad = false;
             for f in &files {
                 let result = load(f).map(|p| {
@@ -83,6 +92,7 @@ fn main() {
                     "drift" => drifts(f, &p, &o, ticks.unwrap_or(1_000_000_000), limit as usize, past),
                     "orders" => orders(f, &p, &o, seconds, ticks.unwrap_or(4_000_000), limit, count),
                     "run" => run(f, &p, &o, seconds, json, &one),
+                    "uneven" => uneven(f, &p, &o, ticks.unwrap_or(1_000_000), seed, count),
                     "speed" => speed(&p, &o, ticks.unwrap_or(5_000_000)),
                     _ => forever(f, &p, &o, ticks.unwrap_or(4_000_000)),
                 });
@@ -193,11 +203,60 @@ fn forever(f: &str, p: &Print, o: &Options, limit: u64) -> Result<bool, String> 
     Ok(r.full())
 }
 
+/// The most ticks the crafters stood still, together, by the time a quarter, half and all of the run was over.
+/// If a print keeps up, some constant bounds this however long it runs.
+fn uneven(f: &str, p: &Print, o: &Options, ticks: u64, seed: u64, count: u64) -> Result<bool, String> {
+    use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Mutex};
+    let next = AtomicU64::new(seed);
+    let worst = Mutex::new(([(0, 0); 3], None, 0));
+    p.world(o)?;
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            s.spawn(|| loop {
+                let n = next.fetch_add(1, Relaxed);
+                if n >= seed + count {
+                    break;
+                }
+                let o = Options {
+                    feed: FeedCount::Uneven(n),
+                    neighbors: Neighbors::Shuffled(n),
+                    counters: Counters::Random(n),
+                    timing: if n % 2 == 0 { Timing::Float } else { Timing::Nominal },
+                    via: if n % 4 < 2 { Via::Direct } else { Via::Belt },
+                    ..o.clone()
+                };
+                let p = if n % 8 < 4 { p.reordered(Neighbors::Shuffled(n)) } else { p.clone() };
+                let mut w = p.world(&o).unwrap();
+                let mut lost = [0; 3];
+                for t in 1..=ticks {
+                    w.tick();
+                    for (k, part) in [4, 2, 1].into_iter().enumerate() {
+                        if t == ticks / part {
+                            lost[k] = w.idle().iter().sum();
+                        }
+                    }
+                }
+                let mut worst = worst.lock().unwrap();
+                for k in 0..3 {
+                    worst.0[k] = worst.0[k].max((lost[k], n));
+                }
+                worst.2 = worst.2.max(lost[2] - lost[1]);
+                if w.leaked() > 0 && worst.1.is_none() {
+                    worst.1 = Some(n);
+                }
+            });
+        }
+    });
+    let (lost, leak, late) = worst.into_inner().unwrap();
+    println!("{f}: {count} uneven runs of {ticks} ticks: most ticks lost (run) {:?} after a quarter, half, all; at most {late} in the second half{}", lost, leak.map_or(String::new(), |n| format!("; LEAK in run {n}")));
+    Ok(leak.is_none())
+}
+
 fn speed(p: &Print, o: &Options, ticks: u64) -> Result<bool, String> {
     let mut w = p.world(o)?;
     let t = std::time::Instant::now();
     (0..ticks).for_each(|_| w.tick());
-    println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.delivered(SILICON));
+    println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.product());
     Ok(true)
 }
 
@@ -252,7 +311,7 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize, past: bool) 
     let (runs, left) = drift::sweep(&all, ticks, 200_000_000, runs, past)?;
     let left: u128 = left.iter().map(|p| p.count()).sum();
     println!("{f}: {} orders in {} runs, {left} left open, supply {} coal {} sand {} {:?}{}, clock {}", all.count(), runs.len(),
-        o.supply, o.extra[1], o.extra[0], o.via, if p.outside.iter().all(|t| t.block != Block::Conveyor) { "" } else { ", plain belts outside" }, if o.clock == 0 { "exact".into() } else { format!("from {}", o.clock) });
+        o.supply, o.extra[COAL as usize], o.extra[SAND as usize], o.via, if p.outside.iter().all(|t| t.block != Block::Conveyor) { "" } else { ", plain belts outside" }, if o.clock == 0 { "exact".into() } else { format!("from {}", o.clock) });
     // Verdict: how often, the first, most ticks lost, most in the second half, least length, last pause
     let mut seen = BTreeMap::<String, (u128, usize, u64, u64, u64, u64)>::new();
     for (part, d) in &runs {

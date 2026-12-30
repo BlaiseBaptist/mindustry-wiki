@@ -19,10 +19,14 @@ mod world;
 pub use world::*;
 
 /// Items, in the game's id order. `OTHER` is any item that never occurs in a print.
-pub const SAND: u8 = 0;
-pub const COAL: u8 = 1;
-pub const SILICON: u8 = 2;
-pub const OTHER: u8 = 3;
+pub const LEAD: u8 = 0;
+pub const SAND: u8 = 1;
+pub const COAL: u8 = 2;
+pub const SILICON: u8 = 3;
+pub const PYRATITE: u8 = 4;
+pub const OTHER: u8 = 5;
+/// How many items the game may move here, without `OTHER`.
+pub const KINDS: usize = 5;
 pub const NO_ITEM: u8 = 255;
 
 /// East, north, west, south.
@@ -31,6 +35,7 @@ pub const D4: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Block {
     Smelter,
+    Mixer,
     Conveyor,
     Titanium,
     Armored,
@@ -47,19 +52,22 @@ pub enum Block {
     Unloader,
     MassDriver,
     Node,
+    BigNode,
     /// The test's own item sink. Not part of a print.
     Void,
 }
 use Block::*;
 
 impl Block {
-    pub const ALL: [Block; 18] = [
-        Smelter, Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
+    pub const ALL: [Block; 20] = [
+        Smelter, Mixer, BigNode, Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
         Distributor, Overflow, Underflow, Unloader, MassDriver, Node, Void,
     ];
     pub fn name(self) -> &'static str {
         match self {
             Smelter => "silicon-smelter",
+            Mixer => "pyratite-mixer",
+            BigNode => "power-node-large",
             Conveyor => "conveyor",
             Titanium => "titanium-conveyor",
             Armored => "armored-conveyor",
@@ -84,7 +92,7 @@ impl Block {
     }
     pub fn size(self) -> i32 {
         match self {
-            Smelter | Distributor => 2,
+            Smelter | Mixer | Distributor | BigNode => 2,
             MassDriver => 3,
             _ => 1,
         }
@@ -93,6 +101,8 @@ impl Block {
     pub fn cost(self) -> u32 {
         match self {
             Smelter => 55,
+            Mixer => 75,
+            BigNode => 18,
             Conveyor => 1,
             Titanium | Armored | Plastanium | Junction | Router => 3,
             Bridge => 12,
@@ -105,6 +115,24 @@ impl Block {
             Node => 8,
             Void => 0,
         }
+    }
+    /// A `GenericCrafter`; `recipe` says what it makes.
+    pub fn crafts(self) -> bool {
+        matches!(self, Smelter | Mixer)
+    }
+    pub fn recipe(self) -> &'static Recipe {
+        match self {
+            Smelter => &SILICON_SMELTER,
+            Mixer => &PYRATITE_MIXER,
+            _ => panic!("{} makes nothing", self.name()),
+        }
+    }
+    pub fn is_node(self) -> bool {
+        matches!(self, Node | BigNode)
+    }
+    /// A power node's range in tiles, and its most links.
+    pub fn laser(self) -> (i32, usize) {
+        if self == BigNode { (15, 15) } else { (6, 10) }
     }
     /// `instanceof Conveyor`: plastanium is not one.
     pub fn is_belt(self) -> bool {
@@ -119,15 +147,15 @@ impl Block {
         matches!(self, Sorter | InvertedSorter | Overflow | Underflow)
     }
     pub fn uses_power(self) -> bool {
-        matches!(self, Smelter | Phase | MassDriver)
+        self.crafts() || matches!(self, Phase | MassDriver)
     }
     /// Whether the block has a place in the game's update list. The others only react.
     pub fn updates(self) -> bool {
-        !self.instant() && self != Node
+        !self.instant() && !self.is_node()
     }
     /// `block.outputsItems()`, which only decides how plastanium conveyors connect.
     pub fn outputs_items(self) -> bool {
-        !matches!(self, Node | Void)
+        !matches!(self, Node | BigNode | Void)
     }
     /// `block.itemCapacity`
     pub fn capacity(self) -> u32 {
@@ -141,11 +169,30 @@ impl Block {
     }
 }
 
+/// What a crafter uses and makes, from explore/facts/facts.json.
+pub struct Recipe {
+    pub uses: [u32; KINDS],
+    pub makes: u8,
+    /// `craftTime` in ticks.
+    pub ticks: u32,
+}
+const SILICON_SMELTER: Recipe = Recipe { uses: [0, 2, 1, 0, 0], makes: SILICON, ticks: 40 };
+const PYRATITE_MIXER: Recipe = Recipe { uses: [2, 2, 1, 0, 0], makes: PYRATITE, ticks: 80 };
+impl Recipe {
+    pub fn takes(&self, item: u8) -> bool {
+        self.uses.get(item as usize).is_some_and(|&n| n > 0)
+    }
+    /// Crafts a second.
+    pub fn rate(&self) -> f64 {
+        60.0 / self.ticks as f64
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Timing {
     /// The game's float rounding: 1/40 per craft tick, 60/11 per unloader step.
     Float,
-    /// Exactly 40 ticks a craft and 11 unloader steps in 60 ticks. States repeat, so `forever` works.
+    /// Exactly `craftTime` ticks a craft and 11 unloader steps in 60 ticks. States repeat, so `forever` works.
     Nominal,
 }
 
@@ -155,6 +202,10 @@ pub enum FeedCount {
     Float,
     /// The exact rate, to 1e-6 items/s.
     Exact,
+    /// Any arrivals the law of model/AnySupply.bend allows, chosen at random: an inlet brings one item
+    /// or none in a tick, late, early, in floods or in between, but in every stretch in which its
+    /// backlog (5 items at most) isn't full at least the rate, rounded down.
+    Uneven(u64),
 }
 
 /// The order of each building's neighbors. The game orders those placed before it by identity
@@ -192,8 +243,8 @@ pub struct Options {
     pub via: Via,
     /// Multiplies every inlet rate.
     pub supply: f64,
-    /// The same for sand and coal alone.
-    pub extra: [f64; 2],
+    /// The same for each item alone.
+    pub extra: [f64; KINDS],
     pub counters: Counters,
     /// `Time.time` before the first tick. It is a 32-bit float: from 2^24 ticks (78 hours) on it only
     /// counts in twos, from 2^25 in fours, and timers get coarser. `Nominal` has an exact clock.
@@ -217,7 +268,7 @@ impl Default for Options {
             neighbors: Neighbors::Placed,
             via: Via::Direct,
             supply: 1.0,
-            extra: [1.0; 2],
+            extra: [1.0; KINDS],
             counters: Counters::Zero,
             clock: 0,
             power_first: false,

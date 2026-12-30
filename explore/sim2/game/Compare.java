@@ -13,6 +13,7 @@ import mindustry.ui.*;
 import mindustry.world.*;
 import mindustry.world.blocks.distribution.*;
 import mindustry.world.blocks.distribution.Conveyor.ConveyorBuild;
+import mindustry.world.blocks.power.PowerNode;
 import mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild;
 import mindustry.world.blocks.sandbox.ItemVoid;
 import mindustry.world.blocks.storage.Unloader;
@@ -44,6 +45,8 @@ public class Compare implements ApplicationListener {
     boolean exactFeed, powerFirst;
     long clock;
     final Map<Integer, String[]> used = new HashMap<>();
+    /** By feed, the ticks in which it brings an item, instead of a rate. */
+    final Map<Integer, int[]> arrivals = new HashMap<>();
 
     public static void main(String[] a) {
         args = a;
@@ -59,9 +62,10 @@ public class Compare implements ApplicationListener {
             Vars.loadLocales = false; Vars.headless = true; Vars.loadSettings(); Vars.init();
             Core.bundle = I18NBundle.createEmptyBundle();
             UI.loadColors(); Fonts.loadContentIconsHeadless(); Vars.content.createBaseContent(); Vars.content.createModContent(); Vars.content.init();
+            KINDS = new Item[]{Items.lead, Items.sand, Items.coal, Items.silicon, Items.pyratite};
             counter = new ItemVoid("sim2-counter") {{
                 buildType = () -> new ItemVoidBuild() {
-                    @Override public void handleItem(Building source, Item it) { now.sunk.computeIfAbsent(this, k -> new int[4])[Compare.id(it)]++; }
+                    @Override public void handleItem(Building source, Item it) { now.sunk.computeIfAbsent(this, k -> new int[KINDS.length + 1])[Compare.id(it)]++; }
                 };
             }};
             counter.init();
@@ -80,6 +84,7 @@ public class Compare implements ApplicationListener {
                     case "U" -> now.used.put(Integer.parseInt(f[1]), f[2].split(","));
                     case "G" -> now.grid.add(Integer.parseInt(f[1]));
                     case "F" -> now.feeds.add(f);
+                    case "P" -> now.arrivals.put(Integer.parseInt(f[1]), f[2].isEmpty() ? new int[0] : Arrays.stream(f[2].split(",")).mapToInt(Integer::parseInt).toArray());
                     case "H" -> {
                         now.hashes = f[1];
                         total += now.ticks;
@@ -134,7 +139,7 @@ public class Compare implements ApplicationListener {
         far.setBlock(Blocks.powerSource, team, 0);
         for (int g : grid) {
             Building b = builds.get(g);
-            if (b.block == Blocks.powerNode && b.power.links.size >= 10) continue;
+            if (b.block instanceof PowerNode p && b.power.links.size >= p.maxNodes) continue;
             b.power.graph.addGraph(far.build.power.graph);
         }
         for (int i = 0; i < builds.size(); i++) {
@@ -158,6 +163,7 @@ public class Compare implements ApplicationListener {
         Item[] item = new Item[n];
         float[] acc = new float[n], want = new float[n];
         long[] exact = new long[n], micro = new long[n];
+        int[] stock = new int[n], due = new int[n];
         final long whole = 60_000_000;
         for (int i = 0; i < n; i++) {
             String[] f = feeds.get(i);
@@ -174,7 +180,12 @@ public class Compare implements ApplicationListener {
             Time.update(); Vars.state.tick += 1;
             if (Time.time != (float)(double)(clock + t) || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
             for (int i = 0; i < n; i++) {
-                if (exactFeed) {
+                if (!arrivals.isEmpty()) {
+                    int[] a = arrivals.get(i);
+                    if (due[i] < a.length && a[due[i]] == t) { stock[i]++; due[i]++; }
+                    while (stock[i] >= 1 && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); stock[i]--; }
+                    stock[i] = Math.min(5, stock[i]);
+                } else if (exactFeed) {
                     exact[i] += micro[i];
                     while (exact[i] >= whole && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole; }
                     exact[i] = Math.min(5 * whole, exact[i]);
@@ -193,7 +204,7 @@ public class Compare implements ApplicationListener {
 
             out.clear(); ends.clear();
             state(out, ends);
-            for (int i = 0; i < n; i++) if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
+            for (int i = 0; i < n; i++) if (!arrivals.isEmpty()) out.add(stock[i]); else if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
             for (int i = 0; i < out.size; i++) { h = (h ^ out.items[i]) * 0x01000193; h ^= h >>> 15; }
             if (t % every == 0 || t == ticks) {
                 if (h != (int)Long.parseLong(hashes.substring(k, k + 8), 16)) {
@@ -221,7 +232,13 @@ public class Compare implements ApplicationListener {
         return s.toString();
     }
 
-    static int id(Item it) { return it == null ? -1 : it == Items.sand ? 0 : it == Items.coal ? 1 : it == Items.silicon ? 2 : 3; }
+    /** The items a print may hold, in the simulator's order. */
+    static Item[] KINDS;
+    static int id(Item it) {
+        if (it == null) return -1;
+        for (int i = 0; i < KINDS.length; i++) if (KINDS[i] == it) return i;
+        return KINDS.length;
+    }
     int id(Building b) { return b == null ? -1 : index.getOrDefault(b, -2); }
     static Object get(Class<?> c, String field, Object of) {
         try {
@@ -238,10 +255,11 @@ public class Compare implements ApplicationListener {
     static final Map<String, Field> FIELDS = new HashMap<>();
     static int bits(float f) { return Float.floatToRawIntBits(f); }
     static int age(float since, int cap) { return (int)Math.min(cap, Time.time - since); }
-    static void items(IntSeq out, Building b) { out.add(b.items.get(Items.sand), b.items.get(Items.coal), b.items.get(Items.silicon)); }
+    static void items(IntSeq out, Building b) { for (Item i : KINDS) out.add(b.items.get(i)); }
     static int take(ItemModule m) {
         int r = (Integer)get(ItemModule.class, "takeRotation", m);
-        return r <= Items.sand.id ? 0 : r <= Items.coal.id ? 1 : r <= Items.silicon.id ? 2 : 0;
+        for (int i = 0; i < KINDS.length; i++) if (r <= KINDS[i].id) return i;
+        return 0;
     }
 
     void state(IntSeq out, IntSeq ends) {
@@ -257,7 +275,7 @@ public class Compare implements ApplicationListener {
                 if (r.lastItem == null) out.add(-1);
                 else out.add(id(r.lastItem), id(r.lastInput.build), (int)(Math.min(r.time, 1f) * 8));
                 byte[] c = (byte[])get(Router.RouterBuild.class, "cycles", r);
-                out.add(c[Items.sand.id], c[Items.coal.id], c[Items.silicon.id]);
+                for (Item i : KINDS) out.add(c[i.id]);
             } else if (b instanceof Junction.JunctionBuild j) {
                 for (int d = 0; d < 4; d++) {
                     out.add(j.buffer.indexes[d]);
@@ -281,8 +299,8 @@ public class Compare implements ApplicationListener {
                 out.add(b.rotation);
             } else if (b instanceof Unloader.UnloaderBuild u) {
                 out.add(u.possibleBlocks.size < 2 ? 0 : bits(u.unloadTimer));
-                // It starts at item 0, from where the next is sand, as after silicon.
-                if (u.sortItem == null) out.add(u.rotations == 0 ? 2 : id(Vars.content.item(u.rotations)));
+                // It starts at item 0, from where the next is lead, as after pyratite.
+                if (u.sortItem == null) out.add(u.rotations == 0 ? KINDS.length - 1 : id(Vars.content.item(u.rotations)));
                 for (var p : u.possibleBlocks) out.add(id((Building)get(Unloader.ContainerStat.class, "building", p)), (Integer)get(Unloader.ContainerStat.class, "lastUsed", p));
             } else if (b instanceof StackConveyor.StackConveyorBuild s) {
                 out.add(s.state, s.link == -1 ? 0 : 1, bits(s.cooldown), id(s.lastItem));
@@ -294,8 +312,8 @@ public class Compare implements ApplicationListener {
                 out.add(d.waitingShooters.size);
                 for (Building w : d.waitingShooters) out.add(id(w));
             } else if (b.block == counter) {
-                int[] c = sunk.getOrDefault(b, new int[4]);
-                out.add(c[0], c[1], c[2]);
+                int[] c = sunk.getOrDefault(b, new int[KINDS.length + 1]);
+                for (int i = 0; i < KINDS.length; i++) out.add(c[i]);
             }
             ends.add(out.size);
         }

@@ -26,9 +26,9 @@ fn bits(j: &Json) -> u32 {
 fn index(j: &Json) -> u32 {
     j.num().map_or(u32::MAX, |n| n as u32)
 }
-/// sand, coal, silicon
-fn counts(j: &Json) -> [u32; 3] {
-    let mut n = [0; 3];
+/// By item, without `OTHER`.
+fn counts(j: &Json) -> [u32; KINDS] {
+    let mut n = [0; KINDS];
     obj(j).iter().for_each(|(k, v)| n[item_id(k) as usize] = num(v) as u32);
     n
 }
@@ -47,7 +47,7 @@ fn wanted(block: Block, f: &BTreeMap<&str, &Json>, now: f64, w: &World, me: usiz
             }
             v.extend([bits(f["minitem"]), num(f["mid"]) as u32, num(f["sleep"]) as u32]);
         }
-        Block::Smelter => {
+        Block::Smelter | Block::Mixer => {
             v.extend(counts(f["items"]));
             v.extend([bits(f["progress"]), num(f["cdump"]) as u32, num(f["dumpTimer"]).min(5.0) as u32]);
         }
@@ -68,9 +68,9 @@ fn wanted(block: Block, f: &BTreeMap<&str, &Json>, now: f64, w: &World, me: usiz
         Block::Bridge | Block::Phase => {
             v.extend(counts(f["items"]));
             // The turn among items isn't recorded.
-            v.extend([w.state_groups()[me][3], num(f["cdump"]) as u32]);
+            v.extend([w.state_groups()[me][KINDS], num(f["cdump"]) as u32]);
             if block == Block::Phase {
-                v.extend([num(f["counter"]) as u32, w.state_groups()[me][6]]);
+                v.extend([num(f["counter"]) as u32, w.state_groups()[me][KINDS + 3]]);
             } else {
                 let buffer = f["buffer"].arr().unwrap();
                 v.extend([num(f["acceptTimer"]).min(4.0) as u32, buffer.len() as u32]);
@@ -83,8 +83,9 @@ fn wanted(block: Block, f: &BTreeMap<&str, &Json>, now: f64, w: &World, me: usiz
             let mine = w.state_groups()[me].len();
             let possible = f["possible"].arr().unwrap();
             if mine % 2 == 0 {
-                // An unset one: 4 is sand, 5 coal, 9 silicon, and it starts before sand.
-                v.push(match num(f["rotations"]) as u32 { 4 => 0, 5 => 1, 0 | 9 => 2, n => panic!("item {n}") });
+                // An unset one starts before the first item, as after the last. These games had 4 sand, 5 coal and 9
+                // silicon only.
+                v.push(match num(f["rotations"]) as u32 { 4 => SAND, 5 => COAL, 9 => SILICON, 0 => PYRATITE, n => panic!("item {n}") } as u32);
             }
             for (p, q) in possible.iter().map(|p| p.arr().unwrap()).zip(w.partners(me)) {
                 v.extend([num(&p[0]) as u32, num(&p[1]) as u32]);
@@ -103,7 +104,7 @@ fn wanted(block: Block, f: &BTreeMap<&str, &Json>, now: f64, w: &World, me: usiz
             v.extend([mode as u32, bits(f["angle"]), bits(f["reload"]), num(f["cdump"]) as u32, waiting.len() as u32]);
             v.extend(waiting.iter().map(|&n| n as u32));
         }
-        Block::Node | Block::Void => {}
+        Block::Node | Block::BigNode | Block::Void => {}
     }
     v
 }
@@ -162,7 +163,7 @@ fn block_traces() {
         for (i, f) in obj(start.get("state").unwrap()) {
             fields[i.parse::<usize>().unwrap()].extend(obj(f).iter().map(|(k, v)| (k.as_str(), v)));
         }
-        let (mut fed, mut out) = (vec![0u64; inlets.len()], vec![[0u64; 4]; voids.len()]);
+        let (mut fed, mut out) = (vec![0u64; inlets.len()], vec![[0u64; KINDS + 1]; voids.len()]);
         for (tick, k) in t.get("ticks").unwrap().arr().unwrap().iter().enumerate() {
             let now = tick + 1;
             w.tick();

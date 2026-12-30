@@ -3,7 +3,7 @@ use crate::*;
 use std::collections::VecDeque;
 
 pub const NO: usize = usize::MAX;
-const ITEMS: usize = 4;
+const ITEMS: usize = KINDS + 1;
 
 /// A building to place. `x`, `y` is the lower left tile.
 #[derive(Clone, Debug, PartialEq)]
@@ -242,6 +242,52 @@ struct Source {
     micro: u64,
     exact: u64,
     fed: u64,
+    /// Of `FeedCount::Uneven`: how far behind the rate it may still fall, and what it is up to.
+    debt: u64,
+    came: bool,
+    mood: Mood,
+    left: u64,
+    dice: u64,
+}
+/// How an uneven inlet brings its items for a while.
+#[derive(Clone, Copy, Debug)]
+enum Mood {
+    /// As little as it may.
+    Late,
+    Flood,
+    /// With this chance in 256 a tick.
+    Some(u64),
+    /// Never more waiting than this.
+    Upto(u64),
+}
+impl Source {
+    fn uneven(&mut self) {
+        let mut rng = Rng(self.dice);
+        if self.left == 0 {
+            self.left = 1 + [20, 200, 2000][rng.below(3)] * (rng.below(256) as u64 + 1) / 64;
+            self.mood = match rng.below(6) {
+                0 | 1 => Mood::Late,
+                2 | 3 => Mood::Flood,
+                4 => Mood::Some(rng.below(256) as u64),
+                _ => Mood::Upto(1 + rng.below(4) as u64),
+            };
+        }
+        self.left -= 1;
+        self.debt += self.micro;
+        let due = self.debt >= WHOLE;
+        self.came = due
+            || match self.mood {
+                Mood::Late => false,
+                Mood::Flood => true,
+                Mood::Some(p) => (rng.below(256) as u64) < p,
+                Mood::Upto(n) => self.exact < n * WHOLE,
+            };
+        self.dice = rng.0;
+        if self.came {
+            self.debt = if due { self.debt - WHOLE } else { 0 };
+            self.exact += WHOLE;
+        }
+    }
 }
 /// Exact feeds count in units of 1/60,000,000 item.
 const WHOLE: u64 = 60_000_000;
@@ -298,19 +344,20 @@ fn touching(p: &Place, q: &Place) -> Option<usize> {
     }
 }
 
-/// `linkValid` of a node: the target's edge is less than 6 tiles from the node's center.
+/// `linkValid` of a node: the target's edge is less than its range from the node's center.
 fn laser(node: &Place, other: &Place) -> bool {
+    let range = node.block.laser().0;
     // In half tiles, relative to the node's center.
     let (cx, cy) = (2 * node.x + node.block.size(), 2 * node.y + node.block.size());
     let gap = |c: i32, lo: i32| (2 * lo - c).max(c - 2 * (lo + other.block.size())).max(0);
     let (dx, dy) = (gap(cx, other.x), gap(cy, other.y));
-    dx * dx + dy * dy < 144
+    dx * dx + dy * dy < 4 * range * range
 }
 
 /// Which buildings have power, after the nodes' configurations are applied in placement order.
 fn power(site: &Site, near: &[Vec<usize>]) -> Vec<bool> {
     let places = &site.places;
-    let has = |i: usize| places[i].block.uses_power() || places[i].block == Block::Node;
+    let has = |i: usize| places[i].block.uses_power() || places[i].block.is_node();
     let mut links: Vec<Vec<usize>> = vec![vec![]; places.len()];
     let toggle = |links: &mut Vec<Vec<usize>>, a: usize, b: Option<usize>, own: bool| {
         let Some(b) = b else { return };
@@ -318,10 +365,10 @@ fn power(site: &Site, near: &[Vec<usize>]) -> Vec<bool> {
             links[a].retain(|&x| x != b);
             links[b].retain(|&x| x != a);
         } else {
-            let node = places[b].block == Block::Node;
+            let node = places[b].block.is_node();
             let reach = laser(&places[a], &places[b]) || node && laser(&places[b], &places[a]);
-            let room = !node || links[b].len() < 10 || links[b].contains(&a);
-            if a != b && has(b) && reach && room && links[a].len() < 10 {
+            let room = !node || links[b].len() < places[b].block.laser().1 || links[b].contains(&a);
+            if a != b && has(b) && reach && room && links[a].len() < places[a].block.laser().1 {
                 if !links[a].contains(&b) {
                     links[a].push(b);
                 }
@@ -332,7 +379,7 @@ fn power(site: &Site, near: &[Vec<usize>]) -> Vec<bool> {
         }
     };
     for (i, p) in places.iter().enumerate() {
-        let (Block::Node, Some(targets)) = (p.block, &p.links) else { continue };
+        let (true, Some(targets)) = (p.block.is_node(), &p.links) else { continue };
         for old in links[i].clone() {
             toggle(&mut links, i, Some(old), true);
         }
@@ -349,26 +396,26 @@ fn power(site: &Site, near: &[Vec<usize>]) -> Vec<bool> {
     let mut on = vec![false; places.len()];
     // The grid's own link needs a free slot on its node.
     let mut queue: Vec<usize> =
-        site.grid.iter().copied().filter(|&g| places[g].block != Block::Node || links[g].len() < 10).collect();
+        site.grid.iter().copied().filter(|&g| !places[g].block.is_node() || links[g].len() < places[g].block.laser().1).collect();
     while let Some(i) = queue.pop() {
         if std::mem::replace(&mut on[i], true) {
             continue;
         }
         queue.extend(links[i].iter().filter(|&&j| !on[j]));
-        let node = places[i].block == Block::Node;
+        let node = places[i].block.is_node();
         // Two users that touch don't share power; a node and anything it touches do.
-        queue.extend(near[i].iter().filter(|&&j| !on[j] && has(j) && (node || places[j].block == Block::Node)));
+        queue.extend(near[i].iter().filter(|&&j| !on[j] && has(j) && (node || places[j].block.is_node())));
     }
     on
 }
 
 /// The game's item id order after `takeRotation`, and the next rotation.
 fn take(items: &mut [u32; ITEMS], rotation: &mut usize) -> Option<u8> {
-    for i in 0..3 {
-        let k = (i + *rotation) % 3;
+    for i in 0..KINDS {
+        let k = (i + *rotation) % KINDS;
         if items[k] > 0 {
             items[k] -= 1;
-            *rotation = (k + 1) % 3;
+            *rotation = (k + 1) % KINDS;
             return Some(k as u8);
         }
     }
@@ -483,7 +530,7 @@ impl World {
                     });
                     w.belts.len() - 1
                 }
-                Block::Smelter => {
+                Block::Smelter | Block::Mixer => {
                     w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
                     w.ovens.len() - 1
                 }
@@ -545,7 +592,7 @@ impl World {
                         .iter()
                         .map(|&who| Partner { who, used: 0, load: 0.0, gives: false, takes: false })
                         .collect();
-                    w.lifters.push(Lifter { item: p.item, timer: 0, short: u32::MAX, over: u32::MAX, cut: false, last: SILICON, partners });
+                    w.lifters.push(Lifter { item: p.item, timer: 0, short: u32::MAX, over: u32::MAX, cut: false, last: PYRATITE, partners });
                     w.lifters.len() - 1
                 }
                 Block::Plastanium => {
@@ -597,7 +644,7 @@ impl World {
                     w.drivers.push(d);
                     w.drivers.len() - 1
                 }
-                Block::Node => 0,
+                Block::Node | Block::BigNode => 0,
                 Block::Void => {
                     w.voids.push([0; ITEMS]);
                     w.voids.len() - 1
@@ -616,6 +663,11 @@ impl World {
                 micro: (rate * 1e6).round() as u64,
                 exact: 0,
                 fed: 0,
+                debt: 0,
+                came: false,
+                mood: Mood::Late,
+                left: 0,
+                dice: if let FeedCount::Uneven(seed) = options.feed { Rng(seed.wrapping_mul(1000) + w.sources.len() as u64).next() } else { 0 },
             });
         }
         if let Counters::Random(seed) = options.counters {
@@ -645,7 +697,7 @@ impl World {
     pub fn put(&mut self, b: usize, item: u8, n: u32) {
         let info = self.info[b];
         match info.block {
-            Block::Smelter => self.ovens[info.slot].items[item as usize] += n,
+            Block::Smelter | Block::Mixer => self.ovens[info.slot].items[item as usize] += n,
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += n,
             Block::MassDriver => self.drivers[info.slot].items[item as usize] += n,
             _ => panic!("{} has no plain storage", info.block.name()),
@@ -663,8 +715,8 @@ impl World {
         let info = &self.info[me];
         let from = self.info[src].block;
         match info.block {
-            Block::Node | Block::Unloader => false,
-            Block::Smelter => from != Block::Smelter,
+            Block::Node | Block::BigNode | Block::Unloader => false,
+            Block::Smelter | Block::Mixer => !from.crafts(),
             Block::Conveyor | Block::Titanium | Block::Armored => {
                 let turn = ((self.side(me, src) + 2) % 4).abs_diff(info.rot);
                 turn != 2
@@ -705,7 +757,7 @@ impl World {
                     && !(from.rotates() && info.near[info.rot] == src)
                     && (!b.armored || from.is_belt() || turn == 0)
             }
-            Block::Smelter => item <= COAL && self.ovens[info.slot].items[item as usize] < 10,
+            Block::Smelter | Block::Mixer => info.block.recipe().takes(item) && self.ovens[info.slot].items[item as usize] < 10,
             Block::Router | Block::Distributor => self.hubs[info.slot].item == NO_ITEM,
             Block::Junction => {
                 let dir = (self.side(me, src) + 2) % 4;
@@ -738,7 +790,7 @@ impl World {
                 total(&d.items) < 120 && d.range
             }
             Block::Void => true,
-            Block::Unloader | Block::Node => false,
+            Block::Unloader | Block::Node | Block::BigNode => false,
         }
     }
 
@@ -802,7 +854,7 @@ impl World {
                 b.ids[at] = item;
                 b.ys[at] = if behind { 0.0 } else { 0.5 };
             }
-            Block::Smelter => self.ovens[info.slot].items[item as usize] += 1,
+            Block::Smelter | Block::Mixer => self.ovens[info.slot].items[item as usize] += 1,
             Block::Router | Block::Distributor => {
                 let h = &mut self.hubs[info.slot];
                 (h.item, h.from, h.age) = (item, src, 0);
@@ -826,7 +878,7 @@ impl World {
             }
             Block::MassDriver => self.drivers[info.slot].items[item as usize] += 1,
             Block::Void => self.voids[info.slot][item as usize] += 1,
-            Block::Unloader | Block::Node => unreachable!(),
+            Block::Unloader | Block::Node | Block::BigNode => unreachable!(),
         }
     }
 
@@ -921,13 +973,20 @@ impl World {
                     }
                     self.sources[k].acc = self.sources[k].acc.min(5.0);
                 }
-                FeedCount::Exact => {
-                    self.sources[k].exact += self.sources[k].micro;
+                FeedCount::Exact | FeedCount::Uneven(_) => {
+                    if self.feed == FeedCount::Exact {
+                        self.sources[k].exact += self.sources[k].micro;
+                    } else {
+                        self.sources[k].uneven();
+                    }
                     while self.sources[k].exact >= WHOLE && self.give(entry, back, item) {
                         self.sources[k].exact -= WHOLE;
                         self.sources[k].fed += 1;
                     }
-                    self.sources[k].exact = self.sources[k].exact.min(5 * WHOLE);
+                    if self.sources[k].exact >= 5 * WHOLE {
+                        self.sources[k].exact = 5 * WHOLE;
+                        self.sources[k].debt = 0;
+                    }
                 }
             }
         }
@@ -937,7 +996,7 @@ impl World {
             let slot = self.info[me].slot;
             match self.info[me].block {
                 Block::Conveyor | Block::Titanium | Block::Armored => self.belt(me, slot),
-                Block::Smelter => self.oven(me, slot),
+                Block::Smelter | Block::Mixer => self.oven(me, slot),
                 Block::Router | Block::Distributor => self.hub(me, slot),
                 Block::Junction => self.cross(me, slot),
                 Block::Bridge => self.bridge(me, slot),
@@ -1001,15 +1060,16 @@ impl World {
 
     /// `GenericCrafterBuild.update`
     fn oven(&mut self, me: usize, s: usize) {
+        let r = self.info[me].block.recipe();
+        let made = r.makes as usize;
         let o = &mut self.ovens[s];
         let runs = self.power_on
             && self.info[me].powered
-            && o.items[COAL as usize] >= 1
-            && o.items[SAND as usize] >= 2
-            && o.items[SILICON as usize] < 10;
-        let whole = if self.timing == Timing::Float { 1.0 } else { 40.0 };
+            && r.uses.iter().zip(&o.items).all(|(n, held)| held >= n)
+            && o.items[made] < 10;
+        let whole = if self.timing == Timing::Float { 1.0 } else { r.ticks as f32 };
         if runs {
-            o.progress += if self.timing == Timing::Float { 1f32 / 40f32 } else { 1.0 };
+            o.progress += if self.timing == Timing::Float { 1f32 / r.ticks as f32 } else { 1.0 };
             o.adds += 1;
         } else {
             o.idle += 1;
@@ -1018,19 +1078,19 @@ impl World {
             }
         }
         if o.progress >= whole {
-            o.items[COAL as usize] -= 1;
-            o.items[SAND as usize] -= 2;
+            r.uses.iter().zip(&mut o.items).for_each(|(n, held)| *held -= n);
             o.crafts += 1;
             // offload
-            let one = [0, 0, 1, 0];
-            let (next, gone) = self.dump(me, self.ovens[s].cdump, &one, SILICON, [true; 4]);
+            let mut one = [0; ITEMS];
+            one[made] = 1;
+            let (next, gone) = self.dump(me, self.ovens[s].cdump, &one, r.makes, [true; 4]);
             let o = &mut self.ovens[s];
             o.cdump = next;
             if gone == NO_ITEM {
-                o.items[SILICON as usize] += 1;
+                o.items[made] += 1;
             }
             o.progress %= whole;
-            if o.adds != 40 {
+            if o.adds != r.ticks {
                 self.slips.push(s);
             }
             (o.root, o.adds) = (o.progress, 0);
@@ -1038,12 +1098,12 @@ impl World {
         // dumpOutputs
         if self.clock - self.ovens[s].dumped >= 5 {
             self.ovens[s].dumped = self.clock;
-            if self.ovens[s].items[SILICON as usize] > 0 {
+            if self.ovens[s].items[made] > 0 {
                 let items = self.ovens[s].items;
-                let (next, gone) = self.dump(me, self.ovens[s].cdump, &items, SILICON, [true; 4]);
+                let (next, gone) = self.dump(me, self.ovens[s].cdump, &items, r.makes, [true; 4]);
                 self.ovens[s].cdump = next;
                 if gone != NO_ITEM {
-                    self.ovens[s].items[SILICON as usize] -= 1;
+                    self.ovens[s].items[made] -= 1;
                 }
             }
         }
@@ -1173,7 +1233,7 @@ impl World {
                 let b = &self.belts[info.slot];
                 b.ids[..b.len].iter().filter(|&&i| i == item).count() as u32
             }
-            Block::Smelter => self.ovens[info.slot].items[item as usize],
+            Block::Smelter | Block::Mixer => self.ovens[info.slot].items[item as usize],
             Block::Router | Block::Distributor => (self.hubs[info.slot].item == item) as u32,
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize],
             Block::Plastanium => self.trays[info.slot].items[item as usize],
@@ -1187,7 +1247,7 @@ impl World {
     fn gives(&self, b: usize, item: u8) -> bool {
         let info = &self.info[b];
         match info.block {
-            Block::Smelter => self.ovens[info.slot].items[item as usize] > 0,
+            Block::Smelter | Block::Mixer => self.ovens[info.slot].items[item as usize] > 0,
             Block::Plastanium => {
                 let t = &self.trays[info.slot];
                 t.dock != Dock::Load && t.items[item as usize] > 0
@@ -1250,7 +1310,7 @@ impl World {
             Some(item) => possible(self, item).then_some(item),
             None => {
                 let last = self.lifters[s].last;
-                (1..=3).map(|i| (last + i) % 3).find(|&item| possible(self, item))
+                (1..=KINDS as u8).map(|i| (last + i) % KINDS as u8).find(|&item| possible(self, item))
             }
         };
         let mut moved = false;
@@ -1297,7 +1357,7 @@ impl World {
     fn lift(&mut self, b: usize, item: u8) {
         let info = self.info[b];
         match info.block {
-            Block::Smelter => self.ovens[info.slot].items[item as usize] -= 1,
+            Block::Smelter | Block::Mixer => self.ovens[info.slot].items[item as usize] -= 1,
             Block::Plastanium => {
                 let t = &mut self.trays[info.slot];
                 t.items[item as usize] -= 1;
@@ -1477,6 +1537,24 @@ impl World {
     pub fn delivered(&self, item: u8) -> u64 {
         self.voids.iter().map(|v| v[item as usize]).sum()
     }
+    /// The item the print makes, by its first crafter.
+    pub fn makes(&self) -> usize {
+        self.info.iter().find(|i| i.block.crafts()).map_or(SILICON as usize, |i| i.block.recipe().makes as usize)
+    }
+    pub(crate) fn recipe_ticks(&self) -> u64 {
+        self.info.iter().find(|i| i.block.crafts()).map_or(40, |i| i.block.recipe().ticks as u64)
+    }
+    /// Products that left, and anything else that did.
+    pub fn product(&self) -> u64 {
+        self.delivered(self.makes() as u8)
+    }
+    pub fn leaked(&self) -> u64 {
+        self.voids.iter().flatten().sum::<u64>() - self.product()
+    }
+    /// Whether feed `k` brought an item in the last tick, if it is uneven.
+    pub fn came(&self, k: usize) -> bool {
+        self.sources[k].came
+    }
     /// Per void, in placement order, by item.
     pub fn voids(&self) -> &[[u64; ITEMS]] {
         &self.voids
@@ -1495,7 +1573,7 @@ impl World {
         self.ovens.iter().map(|o| o.idle).collect()
     }
     pub fn powered(&self) -> Vec<bool> {
-        self.info.iter().filter(|i| i.block == Block::Smelter).map(|i| i.powered).collect()
+        self.info.iter().filter(|i| i.block.crafts()).map(|i| i.powered).collect()
     }
     /// Counts of items by kind in a building.
     pub fn holds(&self, b: usize) -> [u32; ITEMS] {
@@ -1506,7 +1584,7 @@ impl World {
                 let b = &self.belts[info.slot];
                 b.ids[..b.len].iter().for_each(|&i| out[i as usize] += 1);
             }
-            Block::Smelter => out = self.ovens[info.slot].items,
+            Block::Smelter | Block::Mixer => out = self.ovens[info.slot].items,
             Block::Router | Block::Distributor if self.hubs[info.slot].item != NO_ITEM => {
                 out[self.hubs[info.slot].item as usize] = 1
             }
@@ -1588,9 +1666,10 @@ impl World {
                     }
                     out.extend([b.minitem.to_bits(), b.mid as u32, b.nap]);
                 }
-                Block::Smelter => {
+                Block::Smelter | Block::Mixer => {
                     let o = &self.ovens[s];
-                    out.extend([o.items[0], o.items[1], o.items[2], if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, age(o.dumped, 5)]);
+                    out.extend(&o.items[..KINDS]);
+                    out.extend([if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, age(o.dumped, 5)]);
                 }
                 Block::Router | Block::Distributor => {
                     let h = &self.hubs[s];
@@ -1599,7 +1678,7 @@ impl World {
                     } else {
                         out.extend([h.item as u32, id(h.from), h.age]);
                     }
-                    out.extend(h.cycles[..3].iter().map(|&c| c as u32));
+                    out.extend(h.cycles[..KINDS].iter().map(|&c| c as u32));
                 }
                 Block::Junction => {
                     for lane in &self.crosses[s].lanes {
@@ -1609,7 +1688,8 @@ impl World {
                 }
                 Block::Bridge | Block::Phase => {
                     let b = &self.spans[s];
-                    out.extend([b.items[0], b.items[1], b.items[2], b.take as u32, b.cdump as u32]);
+                    out.extend(&b.items[..KINDS]);
+                    out.extend([b.take as u32, b.cdump as u32]);
                     if b.phase {
                         out.extend([b.counter, b.had_link as u32]);
                     } else {
@@ -1635,15 +1715,17 @@ impl World {
                 Block::Plastanium => {
                     let t = &self.trays[s];
                     out.extend([t.dock as u32, t.full as u32, t.cooldown.to_bits(), t.last as i8 as u32]);
-                    out.extend([t.items[0], t.items[1], t.items[2], t.cdump as u32]);
+                    out.extend(&t.items[..KINDS]);
+                    out.push(t.cdump as u32);
                 }
                 Block::MassDriver => {
                     let d = &self.drivers[s];
-                    out.extend([d.items[0], d.items[1], d.items[2], d.aim as u32, d.turned.to_bits(), d.reload.to_bits()]);
+                    out.extend(&d.items[..KINDS]);
+                    out.extend([d.aim as u32, d.turned.to_bits(), d.reload.to_bits()]);
                     out.extend([d.cdump as u32, d.queue.len() as u32]);
                     out.extend(d.queue.iter().map(|&q| id(q)));
                 }
-                Block::Void if !key => out.extend(self.voids[s][..3].iter().map(|&n| n as u32)),
+                Block::Void if !key => out.extend(self.voids[s][..KINDS].iter().map(|&n| n as u32)),
                 _ => {}
             }
             if let Some(ends) = &mut ends {
@@ -1662,19 +1744,21 @@ impl World {
             for s in self.shadows.iter().flatten() {
                 for a in &s.alts {
                     out.push(a.way as u32);
-                    out.extend(a.turns[..3].iter().map(|&t| t as u32));
+                    out.extend(a.turns[..KINDS].iter().map(|&t| t as u32));
                     for p in &a.partners {
                         out.extend([id(p.who), a.partners.iter().filter(|q| q.used < p.used).count() as u32]);
                     }
                 }
             }
             for b in self.bolts.iter().chain(&self.leaving) {
-                out.extend([(b.at - self.now) as u32, id(b.from), id(b.to), b.items[0], b.items[1], b.items[2]]);
+                out.extend([(b.at - self.now) as u32, id(b.from), id(b.to)]);
+                out.extend(&b.items[..KINDS]);
             }
         }
         for s in &self.sources {
             match self.feed {
                 FeedCount::Float => out.push(s.acc.to_bits()),
+                FeedCount::Uneven(_) => out.push((s.exact / WHOLE) as u32),
                 FeedCount::Exact => out.extend([(s.exact >> 32) as u32, s.exact as u32]),
             }
         }

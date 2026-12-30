@@ -35,14 +35,16 @@ const SIDES: [&str; 4] = ["east", "north", "west", "south"];
 
 pub fn item_id(name: &str) -> u8 {
     match name {
+        "lead" => LEAD,
         "sand" => SAND,
         "coal" => COAL,
         "silicon" => SILICON,
+        "pyratite" => PYRATITE,
         _ => OTHER,
     }
 }
 pub fn item_name(item: u8) -> &'static str {
-    ["sand", "coal", "silicon", "copper"][item as usize]
+    ["lead", "sand", "coal", "silicon", "pyratite", "copper"][item as usize]
 }
 
 impl Print {
@@ -73,8 +75,8 @@ impl Print {
         for i in list("inlets") {
             let item = item_id(i.get("item").and_then(Json::str).ok_or("an inlet without an item")?);
             let rate = i.get("rate").and_then(Json::num).ok_or("an inlet without a rate")?;
-            if item > COAL {
-                return Err("an inlet must bring coal or sand".into());
+            if item == OTHER {
+                return Err("an inlet of an unknown item".into());
             }
             p.inlets.push(Inlet { item, x: int(i, "x")?, y: int(i, "y")?, from: side(i, "from")?, rate });
         }
@@ -82,7 +84,7 @@ impl Print {
             p.outlets.push(Outlet { x: int(o, "x")?, y: int(o, "y")?, side: side(o, "side")? });
         }
         p.nodes = list("nodes").iter().filter_map(Json::point).collect();
-        p.want = json.get("want").and_then(Json::num).unwrap_or(1.5 * p.smelters() as f64);
+        p.want = json.get("want").and_then(Json::num).unwrap_or_else(|| p.tiles.iter().filter(|t| t.block.crafts()).map(|t| t.block.recipe().rate()).sum());
         Ok(p)
     }
 
@@ -105,7 +107,7 @@ impl Print {
     }
 
     pub fn smelters(&self) -> usize {
-        self.tiles.iter().filter(|t| t.block == Block::Smelter).count()
+        self.tiles.iter().filter(|t| t.block.crafts()).count()
     }
     /// Width and height of the tight box.
     pub fn size(&self) -> (i32, i32) {
@@ -134,7 +136,7 @@ impl Print {
         if t >= self.tiles.len() {
             return Ok(t);
         }
-        if matches!(self.tiles[t].block, Block::Smelter | Block::Node) {
+        if self.tiles[t].block.crafts() || self.tiles[t].block.is_node() {
             return Err(format!("{what} {x},{y} is a {}, not a distribution block", self.tiles[t].block.name()));
         }
         let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap(), self.tiles.iter().map(|t| t.y).min().unwrap());
@@ -175,7 +177,7 @@ impl Print {
                 site.places.push(p);
                 site.places.len() - 1
             };
-            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
+            if tile.block == Block::Phase && (tile.to.is_none() || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
                 // An outside phase conveyor two tiles away, with power of its own.
                 end = step(end, i.from, 2);
                 let mut p = Place::new(Block::Phase, end.0, end.1, back);
@@ -240,15 +242,15 @@ impl Print {
                     (q.x..q.x + s).contains(&u) && (q.y..q.y + s).contains(&v)
                 });
                 let faces = step((q.x, q.y), q.rot, 1) == (x, y);
-                if near && i != from && q.block != Block::Node && q.block != Block::Void && (faces || !q.block.is_belt()) {
+                if near && i != from && !q.block.is_node() && q.block != Block::Void && (faces || !q.block.is_belt()) {
                     notes.push(format!("{} at {},{} also delivers into the outlet sink at {x},{y}", q.block.name(), q.x, q.y));
                 }
             }
             site.places.push(Place::new(Block::Void, x, y, rot));
         }
         let node = match self.nodes.first() {
-            Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block == Block::Node),
-            None => self.tiles.iter().position(|t| t.block == Block::Node),
+            Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block.is_node()),
+            None => self.tiles.iter().position(|t| t.block.is_node()),
         };
         site.grid.insert(0, node.ok_or("no power node for the grid")?);
         Ok((site, notes))
@@ -301,20 +303,20 @@ impl Print {
             if !wrong {
                 for (f, feed) in site.feeds.iter().enumerate() {
                     let held = w.holds(feed.entry);
-                    if (0..4).any(|i| i != feed.item as usize && held[i] > 0) {
+                    if (0..held.len()).any(|i| i != feed.item as usize && held[i] > 0) {
                         problems.push(format!("another item on the belt of feed {f} at tick {}", w.now));
                         wrong = true;
                     }
                 }
-                if w.delivered(SAND) + w.delivered(COAL) > 0 {
-                    problems.push(format!("an outlet carried coal or sand at tick {}", w.now));
+                if w.leaked() > 0 {
+                    problems.push(format!("an outlet carried an input at tick {}", w.now));
                     wrong = true;
                 }
             }
         }
         let (voids, fed, crafts, idle) = at.unwrap();
         let idle = w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
-        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[2] - b[2]) as f64 / window).collect();
+        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[w.makes()] - b[w.makes()]) as f64 / window).collect();
         let rate: f64 = outlets.iter().sum();
         let inlets: Vec<_> = (0..fed.len())
             .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
@@ -359,7 +361,7 @@ impl Print {
         let mut p = self.clone();
         // Without a named node the grid would join another one.
         if p.nodes.is_empty() {
-            p.nodes = self.tiles.iter().filter(|t| t.block == Block::Node).map(|t| (t.x, t.y)).take(1).collect();
+            p.nodes = self.tiles.iter().filter(|t| t.block.is_node()).map(|t| (t.x, t.y)).take(1).collect();
         }
         shuffle(&mut p.tiles, order, &mut Rng(match order {
             Neighbors::Shuffled(seed) => seed,
@@ -373,6 +375,7 @@ impl Print {
 pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
     // Brent: compare with a saved state, which moves on at powers of two.
     let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
+    let craft = w.recipe_ticks();
     let mut totals = (0, w.crafts(), w.fed(), 0);
     for t in 0..limit {
         w.tick();
@@ -380,17 +383,18 @@ pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
         if key == saved {
             let ticks = t + 1 - totals.0;
             return Ok(Forever {
+                craft,
                 start: totals.0,
                 ticks,
                 crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
                 fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
-                silicon: w.delivered(SILICON) - totals.3,
-                foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
+                silicon: w.product() - totals.3,
+                foreign: w.leaked() > 0,
             });
         }
         if t + 1 == next {
             std::mem::swap(&mut saved, &mut key);
-            totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
+            totals = (t + 1, w.crafts(), w.fed(), w.product());
             next *= 2;
         }
     }
@@ -400,6 +404,8 @@ pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
 /// A cycle: from tick `start` on, every `ticks` ticks repeat with these totals.
 #[derive(Clone, Debug)]
 pub struct Forever {
+    /// Ticks a craft takes.
+    pub craft: u64,
     pub start: u64,
     pub ticks: u64,
     pub crafts: Vec<u64>,
@@ -411,6 +417,6 @@ pub struct Forever {
 impl Forever {
     /// Every smelter crafts without a pause for ever, all its silicon leaves, and nothing else does.
     pub fn full(&self) -> bool {
-        !self.foreign && self.crafts.iter().all(|c| c * 40 == self.ticks) && self.silicon == self.crafts.iter().sum::<u64>()
+        !self.foreign && self.crafts.iter().all(|c| c * self.craft == self.ticks) && self.silicon == self.crafts.iter().sum::<u64>()
     }
 }
