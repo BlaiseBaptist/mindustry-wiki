@@ -599,7 +599,7 @@ def behind(s: Side, +ms: +List<Mask>, +i: Item, +j: Nat, +d: Game.Rot, +n: Nat, 
     case By{+a}:
       four_if(any(Take{b, 0n, d, n}, kinds(ms, j)), kinds(ms, a), a, i, 0n, b, four_if(any(Take{b, 1n, d, n}, kinds(ms, j)), kinds(ms, a), a, i, 1n, b,
         four_if(any(Take{b, 2n, d, n}, kinds(ms, j)), kinds(ms, a), a, i, 2n, b,
-        put(east(d, n) && any(Trays{}, kinds(ms, a)), At{a, Game.East{}, 0n}, rest))))
+        put(zero(n) && any(Trays{}, kinds(ms, a)), At{a, Game.East{}, 0n}, rest))))
 
 # Tiles that may link to tile j, from tile a on.
 def linkers(ms: +List<Mask>, +a: Nat, +j: Nat, rest: +List<Stop>) -> +List<Stop>:
@@ -659,11 +659,15 @@ def into_if(yes: Bool, +ks: +List<K>, +a: Nat, +b: Game.Rot, +n: Nat, rest: +Lis
     case False{}:
       rest
 
+# A stack handed to tile a: a gate, a sorter or a junction may send it on in any direction.
+def strew(+yes: Bool, +a: Nat, rest: +List<Stop>) -> +List<Stop>:
+  put(yes, At{a, Game.East{}, 0n}, put(yes, At{a, Game.North{}, 0n}, put(yes, At{a, Game.West{}, 0n}, put(yes, At{a, Game.South{}, 0n}, rest))))
+
 # Out of tile j to its side b.
 def beyond(s: Side, +ms: +List<Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, rest: +List<Stop>) -> +List<Stop>:
   match s:
     case By{+a}:
-      into_if(any(Give{Sil{}, d, n, b}, kinds(ms, j)), kinds(ms, a), a, b, n, put(east(d, n) && any(Trays{}, kinds(ms, j)), At{a, Game.East{}, 0n}, rest))
+      into_if(any(Give{Sil{}, d, n, b}, kinds(ms, j)), kinds(ms, a), a, b, n, strew(east(d, n) && any(Trays{}, kinds(ms, j)), a, rest))
     case o:
       rest
 

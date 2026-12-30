@@ -608,21 +608,21 @@ def behind_skip(s: B.Side, +ms: +List<B.Mask>, +i: B.Item, +j: Nat, +d: Game.Rot
     case B.Fire{+q}:
       put_skip(B.east(d, n) && B.any(B.Lets{i}, B.kinds(ms, j)), B.Oven{q}, rest, t, h)
     case B.By{+a}:
-      four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), t, four_if_skip(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), t, four_if_skip(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest), t, put_skip(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest, t, h))))
+      four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), t, four_if_skip(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), t, four_if_skip(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest), t, put_skip(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest, t, h))))
 
 def behind_near(+ms: +List<B.Mask>, +i: B.Item, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, -rest: +List<B.Stop>, +a: Nat, +e: Game.Rot, m: Nat, l: M.Yes(Nat.is_lt(m, 3n)), y: M.Yes(B.any(B.Take{b, m, d, n}, B.kinds(ms, j))), h: M.Yes(B.any(B.Give{i, e, m, b}, B.kinds(ms, a)))) -> M.Yes(B.mem(B.behind(B.By{a}, ms, i, j, d, n, b, rest), B.At{a, e, m})):
   match m:
     case 0n:
-      four_if_at(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), e, y, h)
+      four_if_at(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), e, y, h)
     case 1n:
-      four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), B.At{a, e, 1n}, four_if_at(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), e, y, h))
+      four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), B.At{a, e, 1n}, four_if_at(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), e, y, h))
     case 2n:
-      four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), B.At{a, e, 2n}, four_if_skip(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), B.At{a, e, 2n}, four_if_at(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest), e, y, h)))
+      four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), B.At{a, e, 2n}, four_if_skip(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), B.At{a, e, 2n}, four_if_at(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest), e, y, h)))
     case 3n+m:
       Empty.absurd(M.Yes(B.mem(B.behind(B.By{a}, ms, i, j, d, n, b, rest), B.At{a, e, 3n+m})), none_below(m, l))
 
-def behind_tray(+ms: +List<B.Mask>, +i: B.Item, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, -rest: +List<B.Stop>, +a: Nat, x: M.Yes(B.east(d, n)), y: M.Yes(B.any(B.Trays{}, B.kinds(ms, a)))) -> M.Yes(B.mem(B.behind(B.By{a}, ms, i, j, d, n, b, rest), B.At{a, Game.East{}, 0n})):
-  four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), B.At{a, Game.East{}, 0n}, four_if_skip(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), B.At{a, Game.East{}, 0n}, four_if_skip(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest), B.At{a, Game.East{}, 0n}, put_here(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest, M.joined(B.east(d, n), B.any(B.Trays{}, B.kinds(ms, a)), x, y)))))
+def behind_tray(+ms: +List<B.Mask>, +i: B.Item, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, -rest: +List<B.Stop>, +a: Nat, x: M.Yes(B.zero(n)), y: M.Yes(B.any(B.Trays{}, B.kinds(ms, a)))) -> M.Yes(B.mem(B.behind(B.By{a}, ms, i, j, d, n, b, rest), B.At{a, Game.East{}, 0n})):
+  four_if_skip(B.any(B.Take{b, 0n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 0n, b, B.four_if(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest))), B.At{a, Game.East{}, 0n}, four_if_skip(B.any(B.Take{b, 1n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 1n, b, B.four_if(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest)), B.At{a, Game.East{}, 0n}, four_if_skip(B.any(B.Take{b, 2n, d, n}, B.kinds(ms, j)), B.kinds(ms, a), a, i, 2n, b, B.put(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest), B.At{a, Game.East{}, 0n}, put_here(B.zero(n) && B.any(B.Trays{}, B.kinds(ms, a)), B.At{a, Game.East{}, 0n}, rest, M.joined(B.zero(n), B.any(B.Trays{}, B.kinds(ms, a)), x, y)))))
 
 def behind_oven(+ms: +List<B.Mask>, +i: B.Item, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, -rest: +List<B.Stop>, +q: Nat, x: M.Yes(B.east(d, n)), y: M.Yes(B.any(B.Lets{i}, B.kinds(ms, j)))) -> M.Yes(B.mem(B.behind(B.Fire{q}, ms, i, j, d, n, b, rest), B.Oven{q})):
   put_here(B.east(d, n) && B.any(B.Lets{i}, B.kinds(ms, j)), B.Oven{q}, rest, M.joined(B.east(d, n), B.any(B.Lets{i}, B.kinds(ms, j)), x, y))
@@ -842,6 +842,20 @@ def takers_at(f: +List<B.Sides>, +ms: +List<B.Mask>, +a: Nat, +q: Nat, k: Nat, x
     case Con{B.Sides{+e1, +n1, +w1, +s1}, +r} 1n++m x:
       taker_skip(B.is_fire(e1, q), B.kinds(ms, a), a, Game.West{}, B.taker(B.is_fire(n1, q), B.kinds(ms, a), a, Game.South{}, B.taker(B.is_fire(w1, q), B.kinds(ms, a), a, Game.East{}, B.taker(B.is_fire(s1, q), B.kinds(ms, a), a, Game.North{}, B.takers(r, ms, 1n+a, q)))), t, taker_skip(B.is_fire(n1, q), B.kinds(ms, a), a, Game.South{}, B.taker(B.is_fire(w1, q), B.kinds(ms, a), a, Game.East{}, B.taker(B.is_fire(s1, q), B.kinds(ms, a), a, Game.North{}, B.takers(r, ms, 1n+a, q))), t, taker_skip(B.is_fire(w1, q), B.kinds(ms, a), a, Game.East{}, B.taker(B.is_fire(s1, q), B.kinds(ms, a), a, Game.North{}, B.takers(r, ms, 1n+a, q)), t, taker_skip(B.is_fire(s1, q), B.kinds(ms, a), a, Game.North{}, B.takers(r, ms, 1n+a, q), t, takers_at(r, ms, 1n+a, q, m, x, c, t, Equal.trans(Nat, c, 1n+Nat.add(m, a), Nat.add(m, 1n+a), e, Equal.sym(Nat, Nat.add(m, 1n+a), 1n+Nat.add(m, a), A.add_succ(m, a))), s, h)))))
 
+def strew_skip(+yes: Bool, +a: Nat, +rest: +List<B.Stop>, +t: B.Stop, h: M.Yes(B.mem(rest, t))) -> M.Yes(B.mem(B.strew(yes, a, rest), t)):
+  put_skip(yes, B.At{a, Game.East{}, 0n}, B.put(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest))), t, put_skip(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest)), t, put_skip(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest), t, put_skip(yes, B.At{a, Game.South{}, 0n}, rest, t, h))))
+
+def strew_here(+yes: Bool, +a: Nat, +rest: +List<B.Stop>, e: Game.Rot, +h: M.Yes(yes)) -> M.Yes(B.mem(B.strew(yes, a, rest), B.At{a, e, 0n})):
+  match e:
+    case Game.East{}:
+      put_here(yes, B.At{a, Game.East{}, 0n}, B.put(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest))), h)
+    case Game.North{}:
+      put_skip(yes, B.At{a, Game.East{}, 0n}, B.put(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest))), B.At{a, Game.North{}, 0n}, put_here(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest)), h))
+    case Game.West{}:
+      put_skip(yes, B.At{a, Game.East{}, 0n}, B.put(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest))), B.At{a, Game.West{}, 0n}, put_skip(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest)), B.At{a, Game.West{}, 0n}, put_here(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest), h)))
+    case Game.South{}:
+      put_skip(yes, B.At{a, Game.East{}, 0n}, B.put(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest))), B.At{a, Game.South{}, 0n}, put_skip(yes, B.At{a, Game.North{}, 0n}, B.put(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest)), B.At{a, Game.South{}, 0n}, put_skip(yes, B.At{a, Game.West{}, 0n}, B.put(yes, B.At{a, Game.South{}, 0n}, rest), B.At{a, Game.South{}, 0n}, put_here(yes, B.At{a, Game.South{}, 0n}, rest, h))))
+
 def beyond_skip(s: B.Side, +ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, +rest: +List<B.Stop>, +t: B.Stop, h: M.Yes(B.mem(rest, t))) -> M.Yes(B.mem(B.beyond(s, ms, j, d, n, b, rest), t)):
   match s:
     case B.Rim{}:
@@ -849,13 +863,13 @@ def beyond_skip(s: B.Side, +ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +
     case B.Fire{q}:
       h
     case B.By{+a}:
-      into_if_skip(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), B.At{a, Game.East{}, 0n}, rest), t, put_skip(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), B.At{a, Game.East{}, 0n}, rest, t, h))
+      into_if_skip(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.strew(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest), t, strew_skip(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest, t, h))
 
 def beyond_near(+ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, +rest: +List<B.Stop>, +a: Nat, +e: Game.Rot, +m: Nat, y: M.Yes(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j))), t: Three(b, n, e, m), h: M.Yes(B.any(B.Take{b, n, e, m}, B.kinds(ms, a)))) -> M.Yes(B.mem(B.beyond(B.By{a}, ms, j, d, n, b, rest), B.At{a, e, m})):
-  into_if_at(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), B.At{a, Game.East{}, 0n}, rest), e, m, y, t, h)
+  into_if_at(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.strew(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest), e, m, y, t, h)
 
-def beyond_tray(+ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, +rest: +List<B.Stop>, +a: Nat, x: M.Yes(B.east(d, n)), y: M.Yes(B.any(B.Trays{}, B.kinds(ms, j)))) -> M.Yes(B.mem(B.beyond(B.By{a}, ms, j, d, n, b, rest), B.At{a, Game.East{}, 0n})):
-  into_if_skip(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.put(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), B.At{a, Game.East{}, 0n}, rest), B.At{a, Game.East{}, 0n}, put_here(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), B.At{a, Game.East{}, 0n}, rest, M.joined(B.east(d, n), B.any(B.Trays{}, B.kinds(ms, j)), x, y)))
+def beyond_tray(+ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, +rest: +List<B.Stop>, +a: Nat, +e: Game.Rot, x: M.Yes(B.east(d, n)), y: M.Yes(B.any(B.Trays{}, B.kinds(ms, j)))) -> M.Yes(B.mem(B.beyond(B.By{a}, ms, j, d, n, b, rest), B.At{a, e, 0n})):
+  into_if_skip(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.strew(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest), B.At{a, e, 0n}, strew_here(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest, e, M.joined(B.east(d, n), B.any(B.Trays{}, B.kinds(ms, j)), x, y)))
 
 def after_side(+f: +List<B.Sides>, +ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, x: Game.Rot, +t: B.Stop, h: @+r:+List<B.Stop> -> M.Yes(B.mem(B.beyond(B.side(f, j, x), ms, j, d, n, x, r), t))) -> M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), t)):
   match x:
@@ -879,7 +893,7 @@ def Near(+f: +List<B.Sides>, +vs: +List<View>, +i: B.Item, +j: Nat, +d: Game.Rot
 
 # A plastanium conveyor gives its stack to a block at its side.
 def Slide(+f: +List<B.Sides>, +vs: +List<View>, +j: Nat, +d: Game.Rot, +n: Nat, +k: Nat, +e: Game.Rot, +m: Nat) -> Type:
-  &y:Game.Rot -> ({B.side(f, k, y) == B.By{j} : B.Side} & ({B.side(f, j, B.back(y)) == B.By{k} : B.Side} & (M.Yes(B.east(d, n)) & (M.Yes(B.east(e, m)) & M.Yes(tile(vs, j, B.Trays{}))))))
+  &y:Game.Rot -> ({B.side(f, k, y) == B.By{j} : B.Side} & ({B.side(f, j, B.back(y)) == B.By{k} : B.Side} & (M.Yes(B.east(d, n)) & (M.Yes(B.zero(m)) & M.Yes(tile(vs, j, B.Trays{}))))))
 
 def Jump(+vs: +List<View>, +j: Nat, +d: Game.Rot, +n: Nat, +k: Nat, +e: Game.Rot, +m: Nat) -> Type:
   M.Yes(B.east(d, n)) & (M.Yes(B.east(e, m)) & (M.Yes(tile(vs, j, B.To{k})) & M.Yes(tile(vs, k, B.Spans{}))))
@@ -964,6 +978,13 @@ def Walk(xs: +List<B.Stop>, +a: B.Stop, +i: B.Item, +f: +List<B.Sides>, +vs: +Li
 
 # ---- The lists of next stops miss none ----
 
+def zero_of(m: Nat, h: M.Yes(B.zero(m))) -> {0n == m : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+k:
+      Empty.absurd({0n == 1n+k : Nat}, M.clash(h))
+
 def came_hop(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +i: B.Item, +j: Nat, +d: Game.Rot, +n: Nat, +k: Nat, +e: Game.Rot, +m: Nat, h: Hop(f, vs, i, j, d, n, k, e, m)) -> M.Yes(B.mem(B.before(f, ms, i, B.At{k, e, m}), B.At{j, d, n})):
   match h:
     case Inl{(+y, (+s, (r, (+g, t))))}:
@@ -987,10 +1008,9 @@ def goes_hop(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fit
       after_side(f, ms, j, d, n, B.back(y), B.At{k, e, m}, rest => (%Equal.sym(B.Side, B.side(f, j, B.back(y)), B.By{k}, r) : M.Yes(B.mem(B.beyond(_, ms, j, d, n, B.back(y), rest), B.At{k, e, m}))
         beyond_near(ms, j, d, n, B.back(y), rest, k, e, m, any_at(vs, ms, j, B.Give{B.Sil{}, d, n, B.back(y)}, fit, g), tile_three(vs, k, B.back(y), n, e, m, t), any_at(vs, ms, k, B.Take{B.back(y), n, e, m}, fit, t))))
     case Inr{Inl{(+y, (s, (+r, (+u, (+v, t)))))}}:
-      %east_dir(e, m, v) : M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), B.At{k, _, m}))
-      %east_zero(e, m, v) : M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), B.At{k, Game.East{}, _}))
-      after_side(f, ms, j, d, n, B.back(y), B.At{k, Game.East{}, 0n}, rest => (%Equal.sym(B.Side, B.side(f, j, B.back(y)), B.By{k}, r) : M.Yes(B.mem(B.beyond(_, ms, j, d, n, B.back(y), rest), B.At{k, Game.East{}, 0n}))
-        beyond_tray(ms, j, d, n, B.back(y), rest, k, u, any_at(vs, ms, j, B.Trays{}, fit, t))))
+      %zero_of(m, v) : M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), B.At{k, e, _}))
+      after_side(f, ms, j, d, n, B.back(y), B.At{k, e, 0n}, rest => (%Equal.sym(B.Side, B.side(f, j, B.back(y)), B.By{k}, r) : M.Yes(B.mem(B.beyond(_, ms, j, d, n, B.back(y), rest), B.At{k, e, 0n}))
+        beyond_tray(ms, j, d, n, B.back(y), rest, k, e, u, any_at(vs, ms, j, B.Trays{}, fit, t))))
     case Inr{Inr{(+u, (+v, (+t, p)))}}:
       %east_dir(e, m, v) : M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), B.At{k, _, m}))
       %east_zero(e, m, v) : M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), B.At{k, Game.East{}, _}))

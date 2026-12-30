@@ -4,6 +4,7 @@
 //! Left out against main.rs, to the weaker side: the kind and the range of a link, which way a plastanium conveyor
 //! points, and that an armored conveyor takes from the side only from conveyors.
 //! Tray is a plastanium conveyor that faces one or is faced by one; any other carries nothing and counts as Inert.
+//! A stack that it hands to a gate, a sorter or a junction may leave there in any direction.
 //! A stop is a tile, a direction and how many gates were passed, as in Chain.Stop.
 use std::{sync::atomic::{AtomicU64, AtomicBool, Ordering::Relaxed}, sync::Mutex, time::Instant};
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -85,7 +86,7 @@ impl Env {
                 S::Oven(p) => if at == 0 && ov >> p & 1 == 0 && any(c, t.lets[i]) { ov |= 1 << p; ovens.push((6 + p as usize, 0)) },
                 S::Cell(a) => { let a = a as usize;
                     for n in 0..3 { if any(c, t.take[b][n][at]) { for d in 0..4 { if any(s.c[a], self.t[a].give[i][4 * n + d][b]) { put(a, 4 * n + d) } } } }
-                    if at == 0 && any(s.c[a], self.t[a].tray) && any(c, !t.inert) { put(a, 0) } } } }
+                    if at < 4 && any(s.c[a], self.t[a].tray) && any(c, t.here[at] & !t.inert) { put(a, 0) } } } }
             if at == 0 && any(c, t.span) { for a in 0..6 { if a != j && any(s.c[a], self.t[a].link[j]) { put(a, 0) } } }
             todo.extend(ovens);
         }
@@ -102,7 +103,7 @@ impl Env {
                 S::Out => if s.p[j][e] >> 3 & 1 == 1 && any(c, t.give[2][at][e]) { return false },
                 S::Cell(a) => { let a = a as usize;
                     if any(c, t.give[2][at][e]) { for x in 0..12 { if any(s.c[a], self.t[a].take[e][at / 4][x]) { put!(a, x) } } }
-                    if at == 0 && any(c, t.tray) { put!(a, 0) } } } }
+                    if at == 0 && any(c, t.tray) { for x in 0..4 { put!(a, x) } } } } }
             if at == 0 { for a in 0..6 { if a != j && any(c, t.link[a]) { put!(a, 0) } } }
         }
         true
