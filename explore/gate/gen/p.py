@@ -1,5 +1,5 @@
 from zed import *
-LN={'out':dict(v='e_v',c=5,j=12,base=8,i=6,k=2,u=36,vv='z_v6',ll='z_l6',vn='v6',lnn='l6'),'side':dict(v='e_u',c=12,j=28,base=17,i=10,k=1,u=34,vv='z_v10',ll='z_l10',vn='v10',lnn='l10')}
+from g import LN
 out='''
 # ---- What a smelter's update does to the facts ----
 
@@ -10,22 +10,10 @@ def Honest(t: M.Timing, +x: Nat, +y: Nat) -> Data:
     case M.Nominal{}:
       T.Le(x, y)
 
-# Belt 6 or 10 was visited or got an item: n came.
-def gets(n: Nat, v: Bool) -> Bool:
-  match n:
-    case 0n:
-      v
-    case 1n+k:
-      True{}
+def forty(+m: Nat, +h: T.Le(m, 0n)) -> T.Le(Nat.mul(40n, m), 0n):
+  A.mul_le_mul_l(40n, m, 0n, h)
 
-def lays(n: Nat, l: Nat) -> Nat:
-  match n:
-    case 0n:
-      l
-    case 1n+k:
-      0n
-
-def few(+u: Nat, m: Nat, +le: T.Le(30n, u), +h: T.Le(Nat.mul(u, m), 88n)) -> T.Le(m, 2n):
+def few(m: Nat, +h: T.Le(Nat.mul(40n, m), 144n)) -> T.Le(m, 3n):
   match m:
     case 0n:
       {==}
@@ -33,25 +21,27 @@ def few(+u: Nat, m: Nat, +le: T.Le(30n, u), +h: T.Le(Nat.mul(u, m), 88n)) -> T.L
       {==}
     case 2n:
       {==}
-    case 3n++r:
-      Empty.absurd(T.Le(3n+r, 2n), A.false_true(A.le_trans(90n, Nat.mul(u, 3n), 88n, A.mul_le_mul_r(30n, u, 3n, le), A.le_trans(Nat.mul(u, 3n), Nat.mul(u, 3n+r), 88n, A.mul_le_mul_l(u, 3n, 3n+r, A.zero_le(r)), h))))
+    case 3n:
+      {==}
+    case 4n++r:
+      Empty.absurd(T.Le(4n+r, 3n), A.false_true(A.le_trans(160n, Nat.mul(40n, 4n+r), 144n, A.mul_le_mul_l(40n, 4n, 4n+r, A.zero_le(r)), h)))
 
-def heavy_c(+x: Nat, +l: Nat, +h: T.Le(x, 23n), +k: T.Le(l, 117n)) -> T.Le(Nat.add(Nat.mul(40n, x), l), 1037n):
-  A.add_le_add(Nat.mul(40n, x), 920n, l, 117n, A.mul_le_mul_l(40n, x, 23n, h), k)
+def heavy_c(+x: Nat, +l: Nat, +h: T.Le(x, 13n), +k: T.Le(l, 78n)) -> T.Le(Nat.add(Nat.mul(40n, x), l), 598n):
+  A.add_le_add(Nat.mul(40n, x), 520n, l, 78n, A.mul_le_mul_l(40n, x, 13n, h), k)
 
-def heavy_s(+x: Nat, +l: Nat, +h: T.Le(x, 24n), +k: T.Le(l, 117n)) -> T.Le(Nat.add(Nat.mul(20n, x), l), 597n):
-  A.add_le_add(Nat.mul(20n, x), 480n, l, 117n, A.mul_le_mul_l(20n, x, 24n, h), k)
+def heavy_s(+x: Nat, +l: Nat, +h: T.Le(x, 14n), +k: T.Le(l, 78n)) -> T.Le(Nat.add(Nat.mul(20n, x), l), 358n):
+  A.add_le_add(Nat.mul(20n, x), 280n, l, 78n, A.mul_le_mul_l(20n, x, 14n, h), k)
 
-def cold(warm: Bool, +m: Nat, +cx: Nat, +e: {Bool.and(warm, Nat.is_lt(m, 10n)) == False{} : Bool}, +le: T.Le(m, 2n), w: St.OneOf({warm == True{} : Bool}, T.Le(cx, 1037n))) -> T.Le(cx, 1037n):
+def cold(warm: Bool, +m: Nat, +cx: Nat, +e: {Bool.and(warm, Nat.is_lt(m, 10n)) == False{} : Bool}, +le: T.Le(m, 3n), w: St.OneOf({warm == True{} : Bool}, T.Le(cx, 598n))) -> T.Le(cx, 598n):
   match warm w:
     case False{} Inl{x}:
-      Empty.absurd(T.Le(cx, 1037n), A.false_true(x))
+      Empty.absurd(T.Le(cx, 598n), A.false_true(x))
     case False{} Inr{x}:
       x
     case True{} Inr{x}:
       x
     case True{} Inl{x}:
-      Empty.absurd(T.Le(cx, 1037n), A.false_true(A.le_trans(10n, m, 2n, A.le_of_lt_false(m, 10n, e), le)))
+      Empty.absurd(T.Le(cx, 598n), A.false_true(A.le_trans(10n, m, 3n, A.le_of_lt_false(m, 10n, e), le)))
 
 def unseen(b: Bool, +x: Nat, +h: {Nat.add(1n+x, M.ones(b)) == 1n : Nat}) -> {b == False{} : Bool}:
   match b:
@@ -92,48 +82,14 @@ def bare_row(+o: U32, +v: Nat, +c: Nat, +it: M.Item, d: Dr.Due, load: M.Load, r:
     case Dr.D3{e, f, h} l:
       Empty.absurd({l == M.Empty{} : M.Load}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 0n), 3n, 0n, none)))
 
-def draw_on(+e: Env, +p: Nat, +full: Nat, +a: Nat, +h: Nat, +y: Nat, +y2: Nat, +s: Strip, +ah: Nat, +ah2: Nat, +le: T.Le(y, y2), +at: T.Le(ah, ah2), x: Drawing(e, p, full, a, h, y, s, ah)) -> Drawing(e, p, full, a, h, y2, s, ah2):
+def draw_on(+e: Env, +p: Nat, +full: Nat, +a: Nat, +h: Nat, +y: Nat, +y2: Nat, +d: Nat, +s: Strip, +ah: Nat, +ah2: Nat, +le: T.Le(y, y2), +at: T.Le(ah, ah2), x: Drawing(e, p, full, a, h, y, d, s, ah)) -> Drawing(e, p, full, a, h, y2, d, s, ah2):
   match x:
     case Inl{z}:
       (g, low) = z
-      Inl{(St.line_grows(e_m(e), e_owed(e), Nat.mul(e_m(e), p), p, full, a, h, y, 7n, Dr.rear(s_due(s)), y2, le, g), low)}
+      Inl{(St.line_grows(e_m(e), e_owed(e), Nat.mul(e_m(e), p), p, full, a, h, y, d, Dr.rear(s_due(s)), y2, le, g), low)}
     case Inr{z}:
       (g, some) = z
-      Inr{(St.line_grows(e_m(e), e_owed(e), Nat.mul(e_m(e), p), p, full, a, h, y, 8n, Dr.rear(s_due(s)), y2, le, g), A.le_trans(1n, ah, ah2, some, at))}
-
-def timer_on(fire: Bool, seen: Bool, +made: Nat, +v: Bool, n: Nat, +r: Nat, +r2: Nat, +same: St.OneOf({r2 == r : Nat}, T.Le(1n, n)), x: Timer(fire, seen, made, v, r)) -> Timer(fire, seen, made, gets(n, v), r2):
-  match fire seen n same:
-    case True{} True{} 1n++k +y:
-      Inr{Inl{{==}}}
-    case True{} True{} 0n Inl{y}:
-      %Equal.sym(Nat, r2, r, y) : Timer(True{}, True{}, made, v, _)
-      x
-    case True{} True{} 0n Inr{y}:
-      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.false_true(y))
-    case True{} False{} +k +y:
-      Unit{}
-    case False{} True{} +k +y:
-      Unit{}
-    case False{} False{} +k +y:
-      Unit{}
-
-def timer_new(fire: Bool, +made: Nat, +v: Bool, n: Nat, +r: Nat, +r2: Nat, +same: St.OneOf({r2 == r : Nat}, T.Le(1n, n)), x: St.OneOf({fire == False{} : Bool}, St.OneOf({made == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, r))))) -> Timer(fire, True{}, made, gets(n, v), r2):
-  match fire n same x:
-    case False{} +k +y +w:
-      Unit{}
-    case True{} 1n++k +y +w:
-      Inr{Inl{{==}}}
-    case True{} 0n +y Inl{w}:
-      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.true_false(w))
-    case True{} 0n +y Inr{Inl{w}}:
-      Inl{w}
-    case True{} 0n +y Inr{Inr{Inl{w}}}:
-      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.false_true(w))
-    case True{} 0n Inl{y} Inr{Inr{Inr{w}}}:
-      %Equal.sym(Nat, r2, r, y) : Timer(True{}, True{}, made, v, _)
-      Inr{Inr{w}}
-    case True{} 0n Inr{y} Inr{Inr{Inr{w}}}:
-      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.false_true(y))
+      Inr{(St.line_grows(e_m(e), e_owed(e), Nat.mul(e_m(e), p), p, full, a, h, y, 1n+d, Dr.rear(s_due(s)), y2, le, g), A.le_trans(1n, ah, ah2, some, at))}
 
 def kept_on(t: M.Timing, +h0: Nat, +did: Nat, +left: Nat, +si: Nat, +did2: Nat, +left2: Nat, +si2: Nat, +fin: Nat, +a: Honest(t, Nat.add(did2, left2), Nat.add(Nat.add(did, left), Nat.mul(40n, fin))), +b: T.Le(Nat.add(si, fin), si2),
   +x: Kept(t, h0, did, left, si)) -> Kept(t, h0, did2, left2, si2):
@@ -142,7 +98,7 @@ def kept_on(t: M.Timing, +h0: Nat, +did: Nat, +left: Nat, +si: Nat, +did2: Nat, 
       Unit{}
     case M.Nominal{}:
       +m = {A.mul_le_mul_l(40n, Nat.add(si, fin), si2, b) : T.Le(Nat.mul(40n, Nat.add(si, fin)), Nat.mul(40n, si2))}
-      '''+L('h0+(did2+left2) <= 40*(si2)+117',[('h0+(did+left) <= 40*(si)+117','x'),('did2+left2 <= (did+left)+40*(fin)','a'),('40*(si+fin) <= 40*(si2)','m')],{})+'''
+      '''+L('h0+(did2+left2) <= 40*(si2)+78',[('h0+(did+left) <= 40*(si)+78','x'),('did2+left2 <= (did+left)+40*(fin)','a'),('40*(si+fin) <= 40*(si2)','m')],{})+'''
 
 def honest_le(t: M.Timing, +x: Nat, +y: Nat, +x2: Nat, +y2: Nat, +a: T.Le(Nat.add(x2, y), Nat.add(x, y2)), +h: Honest(t, x, y)) -> Honest(t, x2, y2):
   match t:
@@ -155,13 +111,114 @@ def honest_le(t: M.Timing, +x: Nat, +y: Nat, +x2: Nat, +y2: Nat, +a: T.Le(Nat.ad
 out=out.replace('''A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 1n), 1n+Nat.add(x, 1n), 1n, (%A.add_comm(x, 1n) : {1n+_ == 1n : Nat}
         nope(x, 1n+Nat.add(x, 1n), h)))))''','''A.false_true(A.le_trans(2n, 2n+x, 1n, A.zero_le(x), (%A.add_comm(x, 1n) : T.Le(1n+_, 1n)
         A.le_of_eq(1n+Nat.add(x, 1n), 1n, h)))))''')
+
+MADE=lambda a,b: f'Nat.add(Nat.mul(40n, {a}), Nat.mul(80n, {b}))'
+WT=lambda m,r: f'St.OneOf({{{m} == 0n : Nat}}, T.Le(9n, Nat.add({r}, Nat.add(ov, lg))))'
+out+="""# ---- The outlet's belt after a smelter ----
+
+def soft(fire: Bool, seen: Bool, +made: Nat, +v: Bool, +lag: Nat, +room: Nat, x: Wait(fire, seen, made, v, lag, room)) -> St.OneOf({made == 0n : Nat}, T.Le(9n, Nat.add(room, Nat.add(M.ones(v), lag)))):
+  match fire seen x:
+    case True{} True{} Inl{y}:
+      Inl{y}
+    case True{} True{} Inr{y}:
+      Inr{"""+L('9 <= r+(v+l)',[('9 <= r+v','y')],dict(r='room',v='M.ones(v)',l='lag'))+"""}
+    case True{} False{} y:
+      y
+    case False{} True{} y:
+      y
+    case False{} False{} y:
+      y
+
+def more_two(+a: Nat, +b: Nat, +x: Nat, +y: T.Le(9n, Nat.add(a, x)), +le: T.Le(a, b)) -> T.Le(9n, Nat.add(b, x)):
+  A.le_trans(9n, Nat.add(a, x), Nat.add(b, x), y, A.add_le_add_r(a, b, x, le))
+
+def one_wait(+made: Nat, +a: Nat, +b: Nat, +x: Nat, +le: T.Le(a, b), y: St.OneOf({made == 0n : Nat}, T.Le(9n, Nat.add(a, x)))) -> St.OneOf({made == 0n : Nat}, T.Le(9n, Nat.add(b, x))):
+  match y:
+    case Inl{z}:
+      Inl{z}
+    case Inr{+z}:
+      Inr{more_two(a, b, x, z, le)}
+
+def wait_on(fire: Bool, seen: Bool, +made: Nat, +v: Bool, +lag: Nat, +a: Nat, +b: Nat, +le: T.Le(a, b), x: Wait(fire, seen, made, v, lag, a)) -> Wait(fire, seen, made, v, lag, b):
+  match fire seen:
+    case True{} True{}:
+      one_wait(made, a, b, M.ones(v), le, x)
+    case True{} False{}:
+      one_wait(made, a, b, Nat.add(M.ones(v), lag), le, x)
+    case False{} True{}:
+      one_wait(made, a, b, Nat.add(M.ones(v), lag), le, x)
+    case False{} False{}:
+      one_wait(made, a, b, Nat.add(M.ones(v), lag), le, x)
+
+def far_wait(fire: Bool, +made: Nat, +v: Bool, +lag: Nat, +b: Nat, +far: T.Le(9n, b)) -> Wait(fire, True{}, made, v, lag, b):
+  match fire:
+    case True{}:
+      Inr{A.le_trans(9n, b, Nat.add(b, M.ones(v)), far, A.le_add_r(b, M.ones(v)))}
+    case False{}:
+      Inr{A.le_trans(9n, b, Nat.add(b, Nat.add(M.ones(v), lag)), far, A.le_add_r(b, Nat.add(M.ones(v), lag)))}
+
+def none_wait(fire: Bool, +made: Nat, +v: Bool, +lag: Nat, +b: Nat, +no: {made == 0n : Nat}) -> Wait(fire, True{}, made, v, lag, b):
+  match fire:
+    case True{}:
+      Inl{no}
+    case False{}:
+      Inl{no}
+
+def less_none(m: Nat, +k: Nat, +le: T.Le(m, k), +no: {k == 0n : Nat}) -> {m == 0n : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+r:
+      Empty.absurd({1n+r == 0n : Nat}, A.false_true((%no : T.Le(1n+r, _)
+        le)))
+
+def old_wait(+made: Nat, +m: Nat, +x: Nat, +a: Nat, +b: Nat, +up: T.Le(a, b), +le: T.Le(m, made), y: St.OneOf({made == 0n : Nat}, T.Le(9n, Nat.add(a, x)))) -> St.OneOf({m == 0n : Nat}, T.Le(9n, Nat.add(b, x))):
+  match y:
+    case Inl{z}:
+      Inl{less_none(m, made, le, z)}
+    case Inr{+z}:
+      Inr{more_two(a, b, x, z, up)}
+
+# Why silicon waits after a visit: it did before, or the belt has a while to go.
+def Why(+fire: Bool, +made: Nat, +m: Nat, +far: Nat) -> Data:
+  St.OneOf(M.Both({fire == False{} : Bool}, T.Le(m, made)), St.OneOf({m == 0n : Nat}, T.Le(9n, far)))
+
+def wait_new(fire: Bool, +made: Nat, +m: Nat, +v: Bool, +lag: Nat, +a: Nat, +b: Nat, +up: T.Le(a, b), +was: St.OneOf({made == 0n : Nat}, T.Le(9n, Nat.add(a, Nat.add(M.ones(v), lag)))), x: Why(fire, made, m, b)) -> Wait(fire, True{}, m, v, lag, b):
+  match fire x:
+    case False{} Inl{y}:
+      (e, le) = y
+      old_wait(made, m, Nat.add(M.ones(v), lag), a, b, up, le, was)
+    case True{} Inl{y}:
+      (e, le) = y
+      Empty.absurd(Wait(True{}, True{}, m, v, lag, b), A.true_false(e))
+    case True{} Inr{Inl{y}}:
+      none_wait(True{}, m, v, lag, b, y)
+    case False{} Inr{Inl{y}}:
+      none_wait(False{}, m, v, lag, b, y)
+    case True{} Inr{Inr{y}}:
+      far_wait(True{}, m, v, lag, b, y)
+    case False{} Inr{Inr{y}}:
+      far_wait(False{}, m, v, lag, b, y)
+
+def once_on(+v: Bool, b: Bool, +ah: Nat, +ah2: Nat, +room: Nat, +at: {ah2 == Nat.add(ah, M.ones(b)) : Nat}, +no: {b == False{} : Bool}, x: St.OneOf({v == False{} : Bool}, St.OneOf({ah == 0n : Nat}, T.Le(10n, room)))) -> St.OneOf({v == False{} : Bool}, St.OneOf({ah2 == 0n : Nat}, T.Le(10n, room))):
+  match b x:
+    case False{} Inl{y}:
+      Inl{y}
+    case False{} Inr{Inl{y}}:
+      Inr{Inl{Equal.trans(Nat, ah2, Nat.add(ah, 0n), 0n, at, Equal.trans(Nat, Nat.add(ah, 0n), ah, 0n, A.add_zero(ah), y))}}
+    case False{} Inr{Inr{y}}:
+      Inr{Inr{y}}
+    case True{} y:
+      Empty.absurd(St.OneOf({v == False{} : Bool}, St.OneOf({ah2 == 0n : Nat}, T.Le(10n, room))), A.true_false(no))
+
+"""
 for ln,D in LN.items():
-    N=ln.capitalize(); c,j,base,i,k,u=D['c'],D['j'],D['base'],D['i'],D['k'],D['u']
-    PG=f'+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool'; PA='+o: U32, +v: Nat, +n: Nat, +s0: Strip, +s: Strip, +woke: Bool'
+    N=ln.capitalize(); c,j,base,j2=D['c'],D['j'],D['base'],D['j2']; w8=40 if ln=='a' else 80
+    PG=f'+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool'
     GR=f'{N}Grew(o, v, n, s0, s, woke)'
     ES='M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)'; EW='M.snd({s == s0 : Strip}, {woke == False{} : Bool}, gr)'
     AR='o, v, 1n+m, s0, s, woke, gr'; low=N.lower()+'new'
-    out+=f'''def {ln}_lane_on({PG}, +la: Lane(o, v, {c}n, {j}n, M.Silicon{{}}, s0), +gr: {GR}) -> Lane(o, v, {c}n, {j}n, M.Silicon{{}}, s):
+    out+=f"""def {ln}_lane_on({PG}, +la: Lane(o, v, {c}n, {j}n, M.Silicon{{}}, s0), +gr: {GR}) -> Lane(o, v, {c}n, {j}n, M.Silicon{{}}, s):
   match n:
     case 0n:
       %Equal.sym(Strip, s, s0, {ES}) : Lane(o, v, {c}n, {j}n, M.Silicon{{}}, _)
@@ -188,59 +245,62 @@ def {ln}_nap_on({PG}, +gr: {GR}) -> {{Nat.add(nods(s_nap(s)), M.ones(woke)) == n
       %Equal.sym(Bool, woke, Nat.is_eq(s_nap(s0), 60n), {low}_woke({AR})) : {{M.ones(_) == nods(s_nap(s0)) : Nat}}
       {{==}}
 
-def {ln}_same({PG}, +gr: {GR}) -> St.OneOf({{Dr.rear(s_due(s)) == Dr.rear(s_due(s0)) : Nat}}, T.Le(1n, n)):
+def {ln}_more({PG}, +gr: {GR}) -> T.Le(s_room(s0), s_room(s)):
   match n:
     case 0n:
-      Inl{{Equal.cong(Strip, Nat, w => Dr.rear(s_due(w)), s, s0, {ES})}}
+      %Equal.sym(Strip, s, s0, {ES}) : T.Le(s_room(s0), s_room(_))
+      A.le_refl(s_room(s0))
     case 1n++m:
-      Inr{{A.zero_le(m)}}
+      {low}_more({AR})
 
-'''
-    OUT=lambda s,v,l,m,sp,ah: f'Outlet(e, {k}n, {s}, {v}, {l}, Nat.mul({u}n, {m}), {sp}, {ah})'
-    oo=lambda f: f'outlet_{f}(e, {k}n, s0, v, l, Nat.mul({u}n, m), sp, ah, old)'
-    vars_=dict(r2='Dr.rear(s_due(s))',r='Dr.rear(s_due(s0))',ov='M.ones(v)',lg='e_lag(e)')
-    def potn(rh):
-        return L(f'{k}*(r2)+({u}*(m2)+{k}*(1)) <= sp2+{k}*(0)',[(rh,'g'),(f'{u}*(m2+(1+w)) <= {u}*(m+fin)','flow'),('sp+40*(fin) <= sp2','grow'),(f'{k}*(r)+({u}*(m)+{k}*(ov)) <= sp+{k}*(l)',oo('pot')),('l <= lg',oo('lag')),('lg <= 4','four')],vars_)
-    out+=f'''def {ln}_pot(+e: Env, +w: Nat, +s0: Strip, +s: Strip, +v: Bool, +l: Nat, +m: Nat, +sp: Nat, +ah: Nat, +m2: Nat, +sp2: Nat, +fin: Nat, +four: T.Le(e_lag(e), 4n),
-  +flow: T.Le(Nat.mul({u}n, Nat.add(m2, 1n+w)), Nat.mul({u}n, Nat.add(m, fin))), +grow: T.Le(Nat.add(sp, Nat.mul(40n, fin)), sp2), +old: {OUT('s0','v','l','m','sp','ah')},
-  rear: St.OneOf(T.Le(Dr.rear(s_due(s)), Nat.add({base}n, Nat.mul({c}n, 1n+w))), T.Le(Dr.rear(s_due(s)), Nat.add(Dr.rear(s_due(s0)), Nat.mul({c}n, 1n+w))))) ->
-    T.Le(Nat.add(Nat.mul({k}n, Dr.rear(s_due(s))), Nat.add(Nat.mul({u}n, m2), Nat.mul({k}n, 1n))), Nat.add(sp2, Nat.mul({k}n, 0n))):
-  match rear:
-    case Inl{{+g}}:
-      {potn(f'r2 <= {base}+{c}*(1+w)')}
-    case Inr{{+g}}:
-      {potn(f'r2 <= r+{c}*(1+w)')}
-
-def {ln}_outlet(+e: Env, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +v: Bool, +l: Nat, +m: Nat, +sp: Nat, +ah: Nat, +m2: Nat, +sp2: Nat, +ah2: Nat, +fin: Nat, +gr: {N}Grew(e_o(e), {D['v']}(e), n, s0, s, woke), +four: T.Le(e_lag(e), 4n),
-  +flow: T.Le(Nat.mul({u}n, Nat.add(m2, n)), Nat.mul({u}n, Nat.add(m, fin))), +grow: T.Le(Nat.add(sp, Nat.mul(40n, fin)), sp2), +at: T.Le(ah, ah2), +old: {OUT('s0','v','l','m','sp','ah')}) -> {OUT('s','gets(n, v)','lays(n, l)','m2','sp2','ah2')}:
+def {ln}_gives({PG}, +gr: {GR}, +some: T.Le(1n, n)) -> T.Le(9n, s_room(s)):
   match n:
     case 0n:
-      %Equal.sym(Strip, s, s0, {ES}) : {OUT('_','v','l','m2','sp2','ah2')}
-      ({oo('low')}, ({L(f'{k}*(r)+({u}*(m2)+{k}*(ov)) <= sp2+{k}*(l)',[(f'{u}*(m2+0) <= {u}*(m+fin)','flow'),('sp+40*(fin) <= sp2','grow'),(f'{k}*(r)+({u}*(m)+{k}*(ov)) <= sp+{k}*(l)',oo('pot'))],vars_)},
-        (phase_on(v, l, Dr.many(s_due(s0)), ah, ah2, at, {oo('phase')}), {oo('lag')})))
+      Empty.absurd(T.Le(9n, s_room(s)), A.false_true(some))
+    case 1n++m:
+      A.le_trans(9n, {1+j2}n, s_room(s), {{==}}, {low}_far({AR}))
+
+"""
+    ma,mb,mo=('m','mb','mb') if ln=='a' else ('ma','m','ma')
+    HELD2=f'40*({ma})+80*({mb})'; H2=MADE(ma,mb)
+    old=('3*(r)+((40*(ma)+80*(mb))+3*(ov)) <= sp+24','pot')
+    fl=(f'{w8}*(m+(1+w)) <= {w8}*(m{ln}+fin)','flow'); gw=(f'sp+{w8}*(fin) <= sp2','grow')
+    GOAL=f'3*(r2)+(({HELD2})+3*(ov)) <= sp2+24'
+    P1=f'+w: Nat, +r2: Nat, +r: Nat, +ov: Nat, +lg: Nat, +ma: Nat, +mb: Nat, +m: Nat, +sp: Nat, +sp2: Nat, +fin: Nat, +flow: T.Le(Nat.mul({w8}n, Nat.add(m, 1n+w)), Nat.mul({w8}n, Nat.add(m{ln}, fin))), +grow: T.Le(Nat.add(sp, Nat.mul({w8}n, fin)), sp2),\n  +pot: T.Le(Nat.add(Nat.mul(3n, r), Nat.add({MADE("ma","mb")}, Nat.mul(3n, ov))), Nat.add(sp, 24n)), +o1: T.Le(ov, 1n), +l5: T.Le(lg, 5n)'
+    PA1='w, r2, r, ov, lg, ma, mb, m, sp, sp2, fin, flow, grow, pot, o1, l5'
+    RG=f'T.Le(Nat.add(Nat.mul(3n, r2), Nat.add({H2}, Nat.mul(3n, ov))), Nat.add(sp2, 24n))'
+    FR=(f'r2 <= {base}+12*(1+w)','g')
+    out+=f"""def {ln}_pot_late({P1}, +g: T.Le(r2, Nat.add({base}n, Nat.mul(12n, 1n+w))), +wt: T.Le(9n, Nat.add(r, Nat.add(ov, lg)))) -> {RG}:
+  {L(GOAL,[FR,fl,gw,old,('9 <= r+(ov+lg)','wt'),('ov <= 1','o1'),('lg <= 5','l5')],{})}
+
+def {ln}_pot_new({P1}, +g: T.Le(r2, Nat.add({base}n, Nat.mul(12n, 1n+w))), +na: T.Le(Nat.mul(40n, ma), 0n), +nb: T.Le(Nat.mul(80n, mb), 0n)) -> {RG}:
+  {L(GOAL,[FR,fl,gw,(f'40*(ma) <= 0','na'),(f'80*(mb) <= 0','nb'),('ov <= 1','o1')],{})}
+
+def {ln}_pot({P1}, wa: {WT('ma','r')}, wb: {WT('mb','r')}, rear: St.OneOf(T.Le(r2, Nat.add({base}n, Nat.mul(12n, 1n+w))), T.Le(r2, Nat.add(r, Nat.mul(12n, 1n+w))))) -> {RG}:
+  match wa wb rear:
+    case Inl{{+x}} Inl{{+y}} Inl{{+g}}:
+      {ln}_pot_new({PA1}, g, A.mul_le_mul_l(40n, ma, 0n, A.le_of_eq(ma, 0n, x)), A.mul_le_mul_l(80n, mb, 0n, A.le_of_eq(mb, 0n, y)))
+    case Inr{{+x}} y Inl{{+g}}:
+      {ln}_pot_late({PA1}, g, x)
+    case Inl{{+x}} Inr{{+y}} Inl{{+g}}:
+      {ln}_pot_late({PA1}, g, y)
+    case x y Inr{{+g}}:
+      {L(GOAL,[('r2 <= r+12*(1+w)','g'),fl,gw,old],{})}
+
+"""
+    H1=MADE('ma','mb')
+    OUT=lambda s,h,sp,ah: f'Outlet({s}, v, {h}, {sp}, {ah}, pa)'
+    oo=lambda f: f'outlet_{f}(s0, v, {H1}, sp, ah, pa, old)'
+    AR2='o, u, 1n+w, s0, s, woke, gr'
+    out+=f"""def {ln}_outlet(+o: U32, +u: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +v: Bool, +lg: Nat, +ma: Nat, +mb: Nat, +sp: Nat, +ah: Nat, +pa: Nat, +m: Nat, +sp2: Nat, +ah2: Nat, +fin: Nat, +gr: {N}Grew(o, u, n, s0, s, woke), +l5: T.Le(lg, 5n),
+  +flow: T.Le(Nat.mul({w8}n, Nat.add(m, n)), Nat.mul({w8}n, Nat.add(m{ln}, fin))), +grow: T.Le(Nat.add(sp, Nat.mul({w8}n, fin)), sp2), +at: {{ah2 == Nat.add(ah, M.ones(woke)) : Nat}}, +wa: {WT('ma','s_room(s0)').replace('ov,','M.ones(v),')}, +wb: {WT('mb','s_room(s0)').replace('ov,','M.ones(v),')}, +old: {OUT('s0',H1,'sp','ah')}) -> {OUT('s',H2,'sp2','ah2')}:
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, {ES}) : {OUT('_',H2,'sp2','ah2')}
+      ({oo('fit')}, ({oo('low')}, ({L(f'3*(r)+(({HELD2})+3*(ov)) <= sp2+24',[(f'{w8}*(m+0) <= {w8}*(m{ln}+fin)','flow'),gw,(old[0],oo('pot'))],dict(r='s_room(s0)',ov='M.ones(v)'))}, ({oo('past')}, once_on(v, woke, ah, ah2, s_room(s0), at, {EW}, {oo('once')})))))
     case 1n++w:
-      (Inl{{({ln}_come(Dr.many(s_due(s)), Dr.many(s_due(s0)), w, {low}_many({AR.replace('o, v, 1n+m',"e_o(e), "+D['v']+"(e), 1n+w")})), {low}_far({AR.replace('o, v, 1n+m',"e_o(e), "+D['v']+"(e), 1n+w")}))}},
-        ({ln}_pot(e, w, s0, s, v, l, m, sp, ah, m2, sp2, fin, four, flow, grow, old, {low}_rear({AR.replace('o, v, 1n+m',"e_o(e), "+D['v']+"(e), 1n+w")})), ({{==}}, A.zero_le(e_lag(e)))))
+      ({low}_fit({AR2}), (Inl{{A.le_trans(9n, {1+j2}n, s_room(s), {{==}}, {low}_far({AR2}))}}, ({ln}_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, {oo('pot')}, T.bit_le(v), l5, wa, wb, {low}_rear({AR2})),
+        ({oo('past')}, Inr{{Inr{{A.le_trans(10n, {1+j2}n, s_room(s), {{==}}, {low}_far({AR2}))}}}}))))
 
-'''
-COME='''def {ln}_come(+x: Nat, +y: Nat, +w: Nat, +e: {{x == Nat.add(y, 1n+w) : Nat}}) -> T.Le(1n, x):
-  '''
-for ln in LN:
-    out=out.replace(f'def {ln}_pot(',COME.format(ln=ln)+L('1 <= x',[('y+(1+w) <= x','A.le_of_eq(Nat.add(y, 1n+w), x, Equal.sym(Nat, x, Nat.add(y, 1n+w), e))')],{})+f'\n\ndef {ln}_pot(',1)
-out=out.replace('def out_come(','''def phase_on(v: Bool, +l: Nat, +many: Nat, +ah: Nat, +ah2: Nat, +at: T.Le(ah, ah2), x: Phase(v, l, many, ah)) -> Phase(v, l, many, ah2):
-  match v:
-    case True{}:
-      x
-    case False{}:
-      phase_late(l, many, ah, ah2, at, x)
-
-def out_come(''',1).replace('def phase_on(','''def phase_late(+l: Nat, +many: Nat, +ah: Nat, +ah2: Nat, +at: T.Le(ah, ah2), x: St.OneOf({many == 0n : Nat}, M.Both({l == 0n : Nat}, T.Le(1n, ah)))) -> St.OneOf({many == 0n : Nat}, M.Both({l == 0n : Nat}, T.Le(1n, ah2))):
-  match x:
-    case Inl{y}:
-      Inl{y}
-    case Inr{y}:
-      (z, some) = y
-      Inr{(z, A.le_trans(1n, ah, ah2, some, at))}
-
-def phase_on(''',1)
-open('p.bend','w').write(out)
+"""
+if __name__=='__main__': open('p.bend','w').write(out)

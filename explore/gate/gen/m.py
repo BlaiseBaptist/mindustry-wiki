@@ -88,38 +88,29 @@ o3['out']=L('k+(1+n) <= pm+fin',[('(1+k)+n <= pm+fin','books_out(t, p, ready, n,
 o3['all']=L('pm+fin <= k+(1+n)',[('pm+fin <= (1+k)+n','books_all(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b)')],en)
 out+=f'''def books_more({P.replace('+m: Nat','+k: Nat')}, +b: Books({A_.replace(', m, q',', 1n+k, q')})) -> Books({A2}):
   '''+fact({f:v.replace(', m, q',', 1n+k, q') for f,v in o3.items()})+'\n\n'
-CTR=[('B.Still{}'),('B.Belt{+b1, +b2, +b3}')]
-import re,subprocess
-src=open('../../../model/Blocks.bend').read()
-blk=src[src.index('type Cell is Data:'):].split('\n\n')[0]
-ctrs=[]
-for ln in blk.split('\n')[1:]:
-    ln=ln.strip()
-    m=re.match(r'(\w+)\{(.*)\}$',ln)
-    if m and m[1]!='Smelt':
-        k=len([x for x in m[2].split(':')])-1
-        ctrs.append(f"B.{m[1]}{{{', '.join('+q%d'%i for i in range(k))}}}")
+CTRL=ctrs('Smelt')
 vs4=[('n','Nat'),('lf','Nat'),('did','Nat'),('fin','Nat')]
-for q,ln in (('a','out'),('b','out'),('c','side')):
-    N=ln.capitalize(); idx=POT[q]; Q=q.upper()
+for q in POT:
+    N=Q=q.upper(); idx=POT[q]
     TT='e_t(h_e(h))'
     PO=f'z_{q}(h_z(h))'
     OW=f'~Here, ~e => n => w => {N}Went(e, n, w), ~e => {q}_oven(e)'
     OV2=OW+f', ~+e => +n => +w => +h => {q}_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => {q}_pass(e, n, w, v, h, l)'
     PRE='+h: Here, +p: Pot, +ready: Bool'
     BK=lambda a='a',s='s',m='m',qq='q',n='n': f'Books({TT}, p, ready, {n}, lf, did, fin, {a}, {s}, {m}, {qq})'
-    bad=lambda extra: ''.join(f"    case B.Moved{{{c}, +w}}{extra}:\n      Empty.absurd(ZZZ, x)\n" for c in ctrs)
+    bad=lambda extra: ''.join(f"    case B.Moved{{{c}, +w}}{extra}:\n      Empty.absurd(ZZZ, x)\n" for c in CTRL)
+    EV=lambda m='m',n='n',w='w',pp='p': f'St.OneOf(T.Le({m}, p_made({pp})), St.OneOf(T.Le(1n, {n}), Ov.Stuck({q}_oven(h), {w})))'
     out+=f'''def {Q}Cooked({PRE}, r: B.Moved) -> Data:
   match r:
     case B.Moved{{B.Smelt{{+a, +s, +m, +q, +turn}}, +w}}:
-      {sigma(vs4,f'M.Both({BK()}, {N}Went(h, n, w))')}
+      {sigma(vs4,f'M.Both({BK()}, M.Both({N}Went(h, n, w), {EV()}))')}
     case o:
       Empty
 
 def {Q}Done({PRE}, +fire: Bool, r: B.Moved) -> Data:
   match r:
     case B.Moved{{B.Smelt{{+a, +s, +m, +q, +turn}}, +w}}:
-      {sigma(vs4,f'M.Both({BK()}, M.Both({N}Went(h, n, w), St.OneOf({{fire == False{{}} : Bool}}, St.OneOf({{m == 0n : Nat}}, St.OneOf(T.Le(1n, n), Ov.Stuck({q}_oven(h), w))))))')}
+      {sigma(vs4,f'M.Both({BK()}, M.Both({N}Went(h, n, w), St.OneOf(M.Both({{fire == False{{}} : Bool}}, T.Le(m, p_made(p))), St.OneOf({{m == 0n : Nat}}, St.OneOf(T.Le(1n, n), Ov.Stuck({q}_oven(h), w))))))')}
     case o:
       Empty
 
@@ -147,7 +138,7 @@ def {Q}Done({PRE}, +fire: Bool, r: B.Moved) -> Data:
   %Equal.sym(Nat, s, y, es) : {GO('x','y','x','_','m','q')}
   %Equal.sym(Nat, m, k, em) : {GO('x','y','x','y','_','q')}
   %Equal.sym(U32, q, g, eq) : {GO('x','y','x','y','k','_')}
-  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, {TT}, ready, c, why), i)))))
+  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, {TT}, ready, c, why), (i, Inl{{A.le_refl(k)}}))))))
 
 '''
     STP=f'M.rounded((g + {G} : U32))'
@@ -162,19 +153,19 @@ def {Q}Done({PRE}, +fire: Bool, r: B.Moved) -> Data:
   %Equal.sym(Nat, s, 2n+y, es) : {GO('1n+x','2n+y','1n+x','_','m','q')}
   %Equal.sym(Nat, m, k, em) : {GO('1n+x','2n+y','1n+x','2n+y','_','q')}
   %Equal.sym(U32, q, {ONQ}, eq) : {GO('1n+x','2n+y','1n+x','2n+y','k','_')}
-  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, {TT}, ready, {ONQ}, Cr.craft_on({TT}, l, g, c, lt)), i)))))
+  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, {TT}, ready, {ONQ}, Cr.craft_on({TT}, l, g, c, lt)), (i, Inl{{A.le_refl(k)}}))))))
 
 def {q}_sent({VQ}, +o: Cr.Ended({TT}, l, g, q), r: Ov.Kept({OW}, h, k, 0n, m, w)) -> {GO('1n+x','2n+y','x','y','m','q')}:
   match r:
     case Inl{{z}}:
       (em, i) = z
       %Equal.sym(Nat, m, k, em) : {GO('1n+x','2n+y','x','y','_','q')}
-      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), i)))))
+      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inl{{A.le_refl(k)}}))))))
     case Inr{{z}}:
       (em, z1) = z
       (i, dry) = z1
       %Equal.sym(Nat, m, 1n+k, em) : {GO('1n+x','2n+y','x','y','_','q')}
-      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), i)))))
+      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inr{{Inr{{dry}}}}))))))
 
 def {q}_ended({VQ}, x0: {{U32.is_lt({STP}, {F}) == False{{}} : Bool}} & ({{a == x : Nat}} & ({{s == y : Nat}} & ({{q == {OVQ} : U32}} & Ov.Kept({OW}, h, k, 0n, m, w))))) -> {GO('1n+x','2n+y','a','s','m','q')}:
   (lt, x1) = x0
@@ -207,58 +198,84 @@ def {q}_cooked(+h: Here, +ready: Bool, {VP}, +c: Cr.Craft({TT}, l, g), r: B.Move
       {q}_lacked({AQ}, z)
     case B.Moved{{B.Smelt{{+a, +s, +m, +q, +turn}}, +w}} Inr{{z}}:
       {q}_works({AQ}, z)
-'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Cooked(h, {PVAR}, ready, B.Moved{{{c.replace('+','')}, w}}), z)\n" for c in ctrs)+'\n'
+'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Cooked(h, {PVAR}, ready, B.Moved{{{c.replace('+','')}, w}}), z)\n" for c in CTRL)+'\n'
     # the timer
     DN=lambda a,s,m,qq,f='fire': f'{Q}Done(h, p, ready, {f}, {nx(a,s,m,qq)})'
     VD=f'+h: Here, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat'
     AD='h, p, ready, turn, w, a, s, m, q, n, lf, did, fin'
-    out+=f'''def {q}_offers({VD}, fire: Bool, m0: Nat, +b: {BK(m='m0')}, x: Ov.Offers({OW}, h, fire, m0, n, m, w)) -> {DN('a','s','m','q')}:
-  match fire m0 x:
-    case True{{}} 1n++k Inl{{z}}:
+    out+=f'''def {q}_offers({VD}, m0: Nat, +b: {BK(m='m0')}, x: Ov.Offers({OW}, h, True{{}}, m0, n, m, w)) -> {DN('a','s','m','q','True{}')}:
+  match m0 x:
+    case 1n++k Inl{{z}}:
       (em, i) = z
       %Equal.sym(Nat, m, k, em) : {DN('a','s','_','q','True{}')}
       (1n+n, (lf, (did, (fin, (books_more({TT}, p, ready, n, lf, did, fin, a, s, k, q, b), (i, Inr{{Inr{{Inl{{A.zero_le(n)}}}}}}))))))
-    case True{{}} 1n++k Inr{{z}}:
+    case 1n++k Inr{{z}}:
       (em, z1) = z
       (i, dry) = z1
       %Equal.sym(Nat, m, 1n+k, em) : {DN('a','s','_','q','True{}')}
       (n, (lf, (did, (fin, (b, (i, Inr{{Inr{{Inr{{dry}}}}}}))))))
-    case True{{}} 0n z:
+    case 0n z:
       (em, i) = z
       %Equal.sym(Nat, m, 0n, em) : {DN('a','s','_','q','True{}')}
       (n, (lf, (did, (fin, (b, (i, Inr{{Inl{{{{==}}}}}}))))))
-    case False{{}} +k z:
-      (em, i) = z
-      %Equal.sym(Nat, m, k, em) : {DN('a','s','_','q','False{}')}
-      (n, (lf, (did, (fin, (b, (i, Inl{{{{==}}}}))))))
 
-def {q}_timed(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: {BK(m='m0')}, r: B.Moved, x0: Ov.Timed({OW}, h, fire, a, s, m0, q, n, r)) -> {Q}Done(h, p, ready, fire, r):
+def {q}_timed(+h: Here, +p: Pot, +ready: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: {BK(m='m0')}, r: B.Moved, x0: Ov.Timed({OW}, h, True{{}}, a, s, m0, q, n, r)) -> {Q}Done(h, p, ready, True{{}}, r):
   match r x0:
     case B.Moved{{B.Smelt{{+a1, +s1, +m, +q1, +turn}}, +w}} z:
       (ea, z1) = z
       (es, z2) = z1
       (eq, i) = z2
-      %Equal.sym(Nat, a1, a, ea) : {DN('_','s1','m','q1')}
-      %Equal.sym(Nat, s1, s, es) : {DN('a','_','m','q1')}
-      %Equal.sym(U32, q1, q, eq) : {DN('a','s','m','_')}
-      {q}_offers({AD}, fire, m0, b, i)
-'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Done(h, p, ready, fire, B.Moved{{{c.replace('+','')}, w}}), z)\n" for c in ctrs)+'\n'
+      %Equal.sym(Nat, a1, a, ea) : {DN('_','s1','m','q1','True{}')}
+      %Equal.sym(Nat, s1, s, es) : {DN('a','_','m','q1','True{}')}
+      %Equal.sym(U32, q1, q, eq) : {DN('a','s','m','_','True{}')}
+      {q}_offers({AD}, m0, b, i)
+'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Done(h, p, ready, True{{}}, B.Moved{{{c.replace('+','')}, w}}), z)\n" for c in CTRL)+'\n'
     OA=f'Ov.parts_of({q}_oven(h)), Ov.tick_of({q}_oven(h)), Ov.me_of({q}_oven(h)), Ov.near_of({q}_oven(h))'
     CK1=f'{Q}Cooked(h, p, ready, B.Moved{{B.Smelt{{a, s, m, q, turn}}, w}})'
-    out+=f'''def {q}_tock(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: {CK1}) -> {Q}Done(h, p, ready, fire, B.dump(fire, {OA}, B.Moved{{B.Smelt{{a, s, m, q, turn}}, w}})):
+    out+=f'''def {q}_tock(+h: Here, +p: Pot, +ready: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: {CK1}) -> {Q}Done(h, p, ready, True{{}}, B.dump(True{{}}, {OA}, B.Moved{{B.Smelt{{a, s, m, q, turn}}, w}})):
   (+n, x1) = x0
   (+lf, x2) = x1
   (+did, x3) = x2
   (+fin, x4) = x3
-  (b, i) = x4
-  {q}_timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, B.dump(fire, {OA}, B.Moved{{B.Smelt{{a, s, m, q, turn}}, w}}),
-    Ov.dump_is({OV2}, h, fire, a, s, m, q, turn, n, w, i))
+  (b, x5) = x4
+  (i, ev) = x5
+  {q}_timed(h, p, ready, a, s, m, q, n, lf, did, fin, b, B.dump(True{{}}, {OA}, B.Moved{{B.Smelt{{a, s, m, q, turn}}, w}}),
+    Ov.dump_is({OV2}, h, True{{}}, a, s, m, q, turn, n, w, i))
 
-def {q}_tick(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved, x0: {Q}Cooked(h, p, ready, r)) -> {Q}Done(h, p, ready, fire, B.dump(fire, {OA}, r)):
+def {q}_why(+h: Here, +p: Pot, +n: Nat, +m: Nat, +w: B.Work, ev: {EV()}) -> St.OneOf(M.Both({{False{{}} == False{{}} : Bool}}, T.Le(m, p_made(p))), St.OneOf({{m == 0n : Nat}}, St.OneOf(T.Le(1n, n), Ov.Stuck({q}_oven(h), w)))):
+  match ev:
+    case Inl{{x}}:
+      Inl{{({{==}}, x)}}
+    case Inr{{x}}:
+      Inr{{Inr{{x}}}}
+
+def {q}_calm(+h: Here, +p: Pot, +ready: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: {CK1}) -> {DN('a','s','m','q','False{}')}:
+  (+n, x1) = x0
+  (+lf, x2) = x1
+  (+did, x3) = x2
+  (+fin, x4) = x3
+  (b, x5) = x4
+  (i, ev) = x5
+  (n, (lf, (did, (fin, (b, (i, {q}_why(h, p, n, m, w, ev)))))))
+
+def {q}_idle(+h: Here, +p: Pot, +ready: Bool, r: B.Moved, x0: {Q}Cooked(h, p, ready, r)) -> {Q}Done(h, p, ready, False{{}}, r):
   match r x0:
     case B.Moved{{B.Smelt{{+a, +s, +m, +q, +turn}}, +w}} z:
-      {q}_tock(h, p, ready, fire, a, s, m, q, turn, w, z)
-'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Done(h, p, ready, fire, B.dump(fire, {OA}, B.Moved{{{c.replace('+','')}, w}})), z)\n" for c in ctrs)+'\n'
+      {q}_calm(h, p, ready, a, s, m, q, turn, w, z)
+'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Done(h, p, ready, False{{}}, B.Moved{{{c.replace('+','')}, w}}), z)\n" for c in CTRL)+f'''
+def {q}_ring(+h: Here, +p: Pot, +ready: Bool, r: B.Moved, x0: {Q}Cooked(h, p, ready, r)) -> {Q}Done(h, p, ready, True{{}}, B.dump(True{{}}, {OA}, r)):
+  match r x0:
+    case B.Moved{{B.Smelt{{+a, +s, +m, +q, +turn}}, +w}} z:
+      {q}_tock(h, p, ready, a, s, m, q, turn, w, z)
+'''+''.join(f"    case B.Moved{{{c}, +w}} z:\n      Empty.absurd({Q}Done(h, p, ready, True{{}}, B.dump(True{{}}, {OA}, B.Moved{{{c.replace('+','')}, w}})), z)\n" for c in CTRL)+f'''
+def {q}_tick(+h: Here, +p: Pot, +ready: Bool, fire: Bool, r: B.Moved, x0: {Q}Cooked(h, p, ready, r)) -> {Q}Done(h, p, ready, fire, B.dump(fire, {OA}, r)):
+  match fire:
+    case False{{}}:
+      {q}_idle(h, p, ready, r, x0)
+    case True{{}}:
+      {q}_ring(h, p, ready, r, x0)
+
+'''
     out+=f'''def {q}_burns(+h: Here, +ready: Bool, +fire: Bool, {VP}, +c: Cr.Craft({TT}, l, g), +w: B.Work, +i: {N}Went(h, 0n, w)) ->
     {Q}Done(h, {PVAR}, ready, fire, B.dump(fire, {OA}, B.cook(ready, x, y, k, g, u, {G}, {F}, {OA}, w))):
   {q}_tick(h, {PVAR}, ready, fire, B.cook(ready, x, y, k, g, u, {G}, {F}, {OA}, w),
