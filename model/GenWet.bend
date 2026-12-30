@@ -1,5 +1,6 @@
 import Base
 import ./AnySupply.bend as S
+import ../Objective.bend as Obj
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Every.bend as E
@@ -300,3 +301,71 @@ def best_print(p, top, o, core, still, wet, claim, n, want, fit, water, enough, 
   (Best.copies_pos(n, L.wanted_of(W.request_of(o)), top, want, enough), (copies_work(p, top, o, core, still, wet, claim, n, want, fit, water, enough),
     %Equal.sym(Nat, area(design_of(o, p, n)), print_area(p), order_area(o, p, n)) : Floor(o, F.Plan{_, n})
     lower_floor(o, F.Plan{print_area(p), n}, limit, low, floor)))
+
+# ---- Cost ----
+
+def pipes_cost(ps: +List<W.Pipes>) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{W.Laid{k, x, y, rot, to}, r}:
+      Nat.add(W.pipe_cost(k), pipes_cost(r))
+
+def cost(w: W.Wet) -> Nat:
+  match w:
+    case W.Wet{d, ps, ss}:
+      Nat.add(Best.cost(d), pipes_cost(ps))
+
+# A rival with the same score and copies has the same area, so what cost still
+# needs is the least cost of a print of that one area.
+
+def Cheapest(+q: W.Order, +a: Nat, +n: Nat, +c: Nat) -> Type:
+  @+e:W.Wet -> W.works(q, e, n) -> {area(e) == a : Nat} -> Yes(Nat.is_le(c, cost(e)))
+
+def cost_go(+q: W.Order, +a: Nat, +n: Nat, +c: Nat, +e: W.Wet, +k: Nat, +pn: Yes(Nat.is_lt(0n, n)), cheap: Cheapest(q, a, n, c),
+  w: W.works(q, e, k), h: F.Beats(F.Plan{a, n}, F.Plan{area(e), k})) ->
+    Obj.no_worse(a, n, Nat.mul(n, c), area(e), k, Nat.mul(k, cost(e))):
+  match h:
+    case Inl{lt}:
+      Inl{lt}
+    case Inr{(+eq, few)}:
+      match few:
+        case Inl{lt}:
+          Inr{(eq, Inl{lt})}
+        case Inr{(+same, z)}:
+          +ea = {F.same_area(a, area(e), n, pn, (%Equal.sym(Nat, n, k, same) : {Obj.weight(a, n, _) == Obj.weight(area(e), _, n) : Nat}; eq)) : {a == area(e) : Nat}}
+          Inr{(eq, Inr{(same,
+            (%same : Yes(Nat.is_le(Nat.mul(n, c), Nat.mul(_, cost(e))))
+             A.mul_le_mul_l(n, c, cost(e),
+               cheap(e, (%Equal.sym(Nat, n, k, same) : W.works(q, e, _); w), Equal.sym(Nat, a, area(e), ea)))))})}
+
+def cost_if(b: Bool, +q: W.Order, +a: Nat, +n: Nat, +c: Nat, +e: W.Wet, +k: Nat, +pn: Yes(Nat.is_lt(0n, n)), +pk: Yes(Nat.is_lt(0n, k)),
+  cheap: Cheapest(q, a, n, c), floor: Floor(q, F.Plan{a, n}), w: W.works(q, e, k), +t: {F.wins(F.Plan{a, n}, F.Plan{area(e), k}) == b : Bool}) ->
+    Obj.no_worse(a, n, Nat.mul(n, c), area(e), k, Nat.mul(k, cost(e))):
+  match b:
+    case True{}:
+      cost_go(q, a, n, c, e, k, pn, cheap, w, F.wins_true(F.Plan{a, n}, F.Plan{area(e), k}, t))
+    case False{}:
+      Empty.absurd(Obj.no_worse(a, n, Nat.mul(n, c), area(e), k, Nat.mul(k, cost(e))),
+        F.second(F.Beats(F.Plan{area(e), k}, F.Plan{a, n}), F.Beats(F.Plan{a, n}, F.Plan{area(e), k}) -> Empty,
+          F.wins_false(F.Plan{a, n}, F.Plan{area(e), k}, t))(floor(e, k, pk, w)))
+
+# The whole order: score, then copies, then total cost.
+def Least(+q: W.Order, +d: W.Wet, +n: Nat) -> Type:
+  @+e:W.Wet -> @+k:Nat -> @+pk:Yes(Nat.is_lt(0n, k)) -> W.works(q, e, k) ->
+    Obj.no_worse(area(d), n, Nat.mul(n, cost(d)), area(e), k, Nat.mul(k, cost(e)))
+
+law best_cost:
+  for +q: W.Order
+  for +d: W.Wet
+  for +n: Nat
+  for +pn: Yes(Nat.is_lt(0n, n))
+  for floor: Floor(q, F.Plan{area(d), n})
+  for cheap: Cheapest(q, area(d), n, cost(d))
+  Least(q, d, n)
+
+def best_cost(q, d, n, pn, floor, cheap):
+  e => k => +pk => w =>
+    +e2 = e
+    +k2 = k
+    cost_if(F.wins(F.Plan{area(d), n}, F.Plan{area(e2), k2}), q, area(d), n, cost(d), e2, k2, pn, pk, cheap, floor, w, {==})

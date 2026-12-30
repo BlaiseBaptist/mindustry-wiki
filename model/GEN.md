@@ -68,6 +68,10 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 `recipes.py` sets the toils from this. To leave out a toil never makes the law easier: without toils it asks for the delivery under Float.
 
+## Requests that nothing serves
+
+`GenGenerate.bend`: a request for more than its budgets allow (`nothing_unfit`) or for nothing (`nothing_idle`, for recipes with an input) is served by no design. `verdict` puts that together with a session's `best_print`: every request is served by nothing, or it has its best print. It takes the best print of the fitting requests as an argument. What RuleGenerate does beyond that for silicon, find the best print from any working one by a search, isn't there for other recipes.
+
 ## Several kinds of maker in a print
 
 A recipe may have more than one maker. `CHAINS` in `recipes.py` lists such recipes: the first maker makes the goal, what the others make is made inside the print. To add one, add a line there and run it. The makers are then named `kiln_in_metaglass_from_scrap` and so on, since their items are places in this recipe's list.
@@ -99,7 +103,7 @@ To prove a best print with a liquid:
 1. Prove `Up.AnyUp` for the item design alone, as for any recipe.
 2. `Laid` (`r => {==}`), `Core` and `Placed` are computations, see `tests/model/gen-wet.bend`. A budget of liquid is the argument `water`.
 3. For the limit either use `dry_floor`: what no item print beats, no print with pipes beats, since pipes only make the box bigger. Or prove `GenWet.Size`, where the pipes count, and use `floor`.
-4. `GenWet.best_print` puts it together. Total cost isn't there yet.
+4. `GenWet.best_print` puts it together, `best_cost` adds the total cost, with the pipes' cost in it.
 
 ## Tested, not proved
 

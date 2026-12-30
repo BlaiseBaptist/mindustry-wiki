@@ -20,7 +20,7 @@ def tile(b: G.Block, x: Nat, y: Nat, rot: Game.Rot, links: +List<Game.Link>) -> 
 
 # Plastanium in 2x4. Titanium comes in below, plastanium leaves below, oil comes in above.
 def plast() -> Wet.Print:
-  Wet.Print{Up.Print{8n, 344n, G.Design{G.Layout{2n, 4n, [tile(G.Factory{Rs.plastanium_compressor()}, 0n, 1n, Game.East{}, []),
+  Wet.Print{Up.Print{8n, 345n, G.Design{G.Layout{2n, 4n, [tile(G.Factory{Rs.plastanium_compressor()}, 0n, 1n, Game.East{}, []),
       tile(G.Conveyor{}, 0n, 0n, Game.North{}, []), tile(G.Conveyor{}, 1n, 0n, Game.East{}, []), tile(G.Node{}, 1n, 3n, Game.East{}, [Game.Link{0n, 1n}])]},
     [G.Inlet{0n, 0n, Game.South{}, 0n, R.Rate{2n, 0n}}], [P.Outlet{1n, 0n, Game.East{}}], [Game.Link{1n, 3n}]}},
     [W.Laid{W.Conduit{}, 0n, 3n, Game.South{}, None{}}], [W.Source{0n, 3n, Game.North{}, R.Rate{15n, 0n}}]}
@@ -40,6 +40,10 @@ def plast_area() -> {Wet.print_area(plast()) == 8n : Nat}:
 # One plastanium a second from 2 titanium and 15 oil.
 def order() -> W.Order:
   W.Order{L.Request{Rs.plastanium(), R.Rate{1n, 0n}, [R.Rate{2n, 0n}, R.Rate{0n, 0n}]}, Rs.plastanium_drinks(), [R.Rate{15n, 0n}]}
+
+# The compressor 335, the node 8, two conveyors and a conduit.
+def plast_cost() -> {Wet.cost(Wet.design_of(order(), plast(), 1n)) == 346n : Nat}:
+  {==}
 
 def plast_best(claim: Up.AnyUp(Rs.plastanium(), Wet.dry_print(plast()), R.Rate{1n, 0n}), floor: Wet.Floor(order(), F.Plan{8n, 1n})) ->
     Wet.Best(order(), Wet.design_of(order(), plast(), 1n), 1n):

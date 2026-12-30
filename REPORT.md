@@ -1,10 +1,11 @@
-NOT FINISHED: the law for any recipe is there for items and power, with one or several kinds of maker in a print. Prints that drink a liquid from outside are there too. The generator is missing. This is an interim report.
+NOT FINISHED: the law for any recipe is there for items and power, with one or several kinds of maker in a print. Prints that drink a liquid from outside are there too. The generator's search is missing. This is an interim report.
 
 Proved (ALL PROOFS CHECK seen on the final text of each file):
 - GenSame.to_general and from_general: for silicon the general law and Rule.works say the same, both ways. No open argument. It covers designs that Blocks can express, so none with a large node.
 - GenCopies.copies_work: a print that keeps up at every rate up to top meets the official law in enough copies. Open argument: the claim Up.AnyUp about the print. One inlet for each item from outside.
 - GenBest.floor, floor_rooms, best_print, best_for, best_cost: the best print from that claim and a size limit. Open arguments: Up.AnyUp, Size, and Rooms or Cheapest where used.
-- GenWet.dry_floor, floor, copies_work, best_print: the same for prints that drink a liquid from outside (law in GenLiquids, recipes in GenWetRecipes). Open arguments: Up.AnyUp for the item part, and Size or a floor. The law takes a maker that the pipes reach to have enough at all times; GEN.md lists what that leaves out.
+- GenGenerate.works_fits, nothing_unfit, nothing_idle: a request beyond its budgets, or for nothing, is served by no design (the last for recipes with an input from outside). No open argument. verdict: every request has its best print or is served by nothing. Open argument: solve, the best print of the requests that fit.
+- GenWet.dry_floor, floor, copies_work, best_print, best_cost: the same for prints that drink a liquid from outside (law in GenLiquids, recipes in GenWetRecipes). Open arguments: Up.AnyUp for the item part, and Size or a floor, and Cheapest for the cost. The law takes a maker that the pipes reach to have enough at all times; GEN.md lists what that leaves out.
 - tests/model/gen-wet.bend, gen.bend, gen-copies.bend, gen-best.bend and gen-chain.bend check too.
 
 Tested, not proved:
@@ -12,7 +13,7 @@ Tested, not proved:
 - tests/gen-clock.mjs: which makers have crafts longer than craftTime, and that a press, a kiln and a kiln with a pulverizer keep up.
 - GEN.md says why the toils of the late makers are enough in a print with several kinds of maker. That is an argument, not a proof.
 
-Next step: the generator, in a new file model/GenGenerate.bend: Never for idle and unfit requests, then the best from one working answer. After that several inlets for one item in GenCopies, total cost in GenWet, recipes whose goal is a liquid, separators.
+Missing: the search of the generator. RuleHome.best_of_all finds the best silicon print from any working one; it rests on Home, Every and AnySupply, about 17,000 lines about silicon designs, and isn't there for other recipes. Without it a best print needs a size limit. Also missing: several inlets for one item in GenCopies, recipes whose goal is a liquid, separators. Next step: several inlets for one item in GenCopies (GenUp.Enough and total_one are what assumes one).
 
 Mistakes in the text of explore/facts/FACTS.md (facts.json is right): a junction costs copper 3, not 2; the crucible has boostScale and outputScale 0.15; the disassembler's weights are 2, 1, 1, 1.
 

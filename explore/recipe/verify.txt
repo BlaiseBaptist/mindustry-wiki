@@ -6,6 +6,7 @@ model/GenUp.bend
 model/GenSame.bend
 model/GenCopies.bend
 model/GenBest.bend
+model/GenGenerate.bend
 model/GenLiquids.bend
 model/GenWetRecipes.bend
 model/GenWet.bend
