@@ -95,5 +95,5 @@ tick. Designs with a large power node are not covered: `Blocks` can't say them.
 ## Still to come
 
 - The generator: the best answer for any request (`RuleGenerate` for any recipe).
-- Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 15 smelters or kilns needs this.
+- Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 10 smelters or 15 kilns needs this.
 - Liquids.
