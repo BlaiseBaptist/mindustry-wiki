@@ -8,6 +8,7 @@ import ./PasteFour.bend as X
 import ./PasteEnd.bend as En
 import ./PasteGame.bend as G
 import ./PasteOrder.bend as Or
+import ./PasteStands.bend as Sd
 import ./PasteStar.bend as St
 import ./Rate.bend as Rate
 import ./Rule.bend as Rule
@@ -30,7 +31,7 @@ def all_placed() -> {Pl.settled(Pl.survivors(X.four_tiles())) == X.four_tiles() 
 def written(+rs: +List<B.Row>) -> {G.rewired(X.four_tiles(), 0n, X.four_tiles(), rs) == An.relit(X.four_tiles(), B.row_at(rs, 10n)) : +List<B.Tile>}:
   {==}
 
-def with_these(+rs: +List<B.Row>, +q: Rate.Request, +n: Nat, +c: Rate.Rate, +s: Rate.Rate, d: En.Done(rs, X.four_tiles(), 10n), k: Rule.works(q, X.four_with(X.four_tiles(), c, s), n)) -> Rule.works(q, X.four_with(G.rewired(X.four_tiles(), 0n, X.four_tiles(), rs), c, s), n):
+def with_these(+rs: +List<B.Row>, +q: Rate.Request, +n: Nat, +c: Rate.Rate, +s: Rate.Rate, d: En.Done(rs, X.four_tiles(), 10n), k: Rule.works(q, X.four_with(X.four_tiles(), c, s), n)) -> Rule.works(q, B.Design{B.Layout{6n, 4n, G.rewired(X.four_tiles(), 0n, X.four_tiles(), rs)}, X.four_ins(c, s), X.four_outs(), X.four_grid()}, n):
   (+xs, two) = d
   (+e, +ok) = two
   %Equal.sym(+List<B.Row>, rs, St.star(11n, 10n, xs), e) : Rule.works(q, X.four_with(G.rewired(X.four_tiles(), 0n, X.four_tiles(), _), c, s), n)
@@ -51,5 +52,6 @@ law four_pasted:
   Rule.works(q, B.Design{G.stands(order, ties, B.Layout{6n, 4n, X.four_tiles()}), X.four_ins(c, s), X.four_outs(), X.four_grid()}, n)
 
 def four_pasted(q, n, c, s, order, ties, ti, r, k):
-  %Equal.sym(+List<B.Tile>, Pl.settled(Pl.survivors(X.four_tiles())), X.four_tiles(), all_placed()) : Rule.works(q, X.four_with(G.relinked(order, ties, _), c, s), n)
+  %Equal.sym(B.Layout, G.stands(order, ties, B.Layout{6n, 4n, X.four_tiles()}), B.Layout{6n, 4n, G.rewired(X.four_tiles(), 0n, X.four_tiles(), G.links_made(order, ties, X.four_tiles()))}, Sd.stands_is(order, ties, 6n, 4n, X.four_tiles(), all_placed())) :
+    Rule.works(q, B.Design{_, X.four_ins(c, s), X.four_outs(), X.four_grid()}, n)
   with_these(G.links_made(order, ties, X.four_tiles()), q, n, c, s, the_end(order, ties, ti, r), k)

@@ -8,6 +8,7 @@ import ./PasteThree.bend as X
 import ./PasteEnd.bend as En
 import ./PasteGame.bend as G
 import ./PasteOrder.bend as Or
+import ./PasteStands.bend as Sd
 import ./PasteStar.bend as St
 import ./Rate.bend as Rate
 import ./Rule.bend as Rule
@@ -30,7 +31,7 @@ def all_placed() -> {Pl.settled(Pl.survivors(X.three_tiles())) == X.three_tiles(
 def written(+rs: +List<B.Row>) -> {G.rewired(X.three_tiles(), 0n, X.three_tiles(), rs) == An.relit(X.three_tiles(), B.row_at(rs, 5n)) : +List<B.Tile>}:
   {==}
 
-def with_these(+rs: +List<B.Row>, +q: Rate.Request, +n: Nat, +c: Rate.Rate, +s: Rate.Rate, d: En.Done(rs, X.three_tiles(), 5n), k: Rule.works(q, X.three_with(X.three_tiles(), c, s), n)) -> Rule.works(q, X.three_with(G.rewired(X.three_tiles(), 0n, X.three_tiles(), rs), c, s), n):
+def with_these(+rs: +List<B.Row>, +q: Rate.Request, +n: Nat, +c: Rate.Rate, +s: Rate.Rate, d: En.Done(rs, X.three_tiles(), 5n), k: Rule.works(q, X.three_with(X.three_tiles(), c, s), n)) -> Rule.works(q, B.Design{B.Layout{6n, 3n, G.rewired(X.three_tiles(), 0n, X.three_tiles(), rs)}, X.three_ins(c, s), X.three_outs(), X.three_grid()}, n):
   (+xs, two) = d
   (+e, +ok) = two
   %Equal.sym(+List<B.Row>, rs, St.star(8n, 5n, xs), e) : Rule.works(q, X.three_with(G.rewired(X.three_tiles(), 0n, X.three_tiles(), _), c, s), n)
@@ -51,5 +52,6 @@ law three_pasted:
   Rule.works(q, B.Design{G.stands(order, ties, B.Layout{6n, 3n, X.three_tiles()}), X.three_ins(c, s), X.three_outs(), X.three_grid()}, n)
 
 def three_pasted(q, n, c, s, order, ties, ti, r, k):
-  %Equal.sym(+List<B.Tile>, Pl.settled(Pl.survivors(X.three_tiles())), X.three_tiles(), all_placed()) : Rule.works(q, X.three_with(G.relinked(order, ties, _), c, s), n)
+  %Equal.sym(B.Layout, G.stands(order, ties, B.Layout{6n, 3n, X.three_tiles()}), B.Layout{6n, 3n, G.rewired(X.three_tiles(), 0n, X.three_tiles(), G.links_made(order, ties, X.three_tiles()))}, Sd.stands_is(order, ties, 6n, 3n, X.three_tiles(), all_placed())) :
+    Rule.works(q, B.Design{_, X.three_ins(c, s), X.three_outs(), X.three_grid()}, n)
   with_these(G.links_made(order, ties, X.three_tiles()), q, n, c, s, the_end(order, ties, ti, r), k)
