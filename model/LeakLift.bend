@@ -171,12 +171,38 @@ def act_out(c: Maybe<&2, B.Chosen>, +x: Nat, +parts: +List<B.Part>, +t: B.Tick, 
       +so = {B.sort(B.bump(ss), Nil{}) : +List<B.Stat>}
       move_out(B.first_taker(so), B.last_giver(so), x, parts, t, item, so, timer, now, me, w, d)
 
+# The two numbers of its timer as machine words. The kernel gets these as
+# equations, for it runs out of fuel comparing the values inside larger claims.
+def val_60() -> {T.val(60) == 60n : Nat}:
+  {==}
+
+def val_11() -> {T.val(11) == 11n : Nat}:
+  {==}
+
+def low_of_60() -> No(T.tall32(60)):
+  {==}
+
+def low_of_11() -> No(T.tall32(11)):
+  {==}
+
+def right_as(+x: Nat, +a: Nat, +b: Nat, +e: {a == b : Nat}, +h: T.Le(x, a)) -> T.Le(x, b):
+  %e : T.Le(x, _)
+  h
+
+def left_as(+x: Nat, +a: Nat, +b: Nat, +e: {a == b : Nat}, +h: T.Le(a, x)) -> T.Le(b, x):
+  %e : T.Le(_, x)
+  h
+
+def sum_as(+x: Nat, +y: Nat, +a: Nat, +b: Nat, +e: {a == b : Nat}, +h: T.Le(x, Nat.add(y, a))) -> T.Le(x, Nat.add(b, y)):
+  %e : T.Le(x, Nat.add(_, y))
+  %A.add_comm(y, a) : T.Le(x, _)
+  h
+
 def low_60(+t: U32, +h: T.Le(T.val(t), 60n)) -> No(T.tall32(t)):
-  T.small(t, 60, T.val_le(t, 60, h), {==})
+  T.small(t, 60, T.val_le(t, 60, right_as(T.val(t), 60n, T.val(60), Equal.sym(Nat, T.val(60), 60n, val_60()), h)), low_of_60())
 
 def now_most(+timer: U32, +h: T.Le(T.val(timer), 60n)) -> T.Le(T.val((timer + 11 : U32)), 11n+T.val(timer)):
-  %A.add_comm(T.val(timer), 11n) : T.Le(T.val((timer + 11 : U32)), _)
-  T.add_most(timer, 11, low_60(timer, h), {==})
+  sum_as(T.val((timer + 11 : U32)), T.val(timer), T.val(11), 11n, val_11(), T.add_most(timer, 11, low_60(timer, h), low_of_11()))
 
 def lower_l(+a: U32, +b: U32) -> T.Le(T.val(M.lower(a, b)), T.val(a)):
   T.le_val(M.lower(a, b), a, T.lower_le(a, b, U32.is_lt(b, a), {==}))
@@ -188,14 +214,18 @@ def lower_r_go(c: Bool, +a: U32, +b: U32, +e: {U32.is_lt(b, a) == c : Bool}) -> 
     case False{}:
       T.nlt_val(b, a, e)
 
+def due_diff(+d: Nat, +now: Nat, +old: Nat, +sixty: Nat, +e: {sixty == 60n : Nat}, +s: T.Le(Nat.add(d, sixty), now), +n: T.Le(now, 11n+old), +h: T.Le(old, 60n)) -> T.Le(d, 11n):
+  T.lin(T.Claim{T.V{0n}, T.K{11n}}, [T.Claim{T.Plus{T.V{0n}, T.K{60n}}, T.V{1n}}, T.Claim{T.V{1n}, T.Plus{T.K{11n}, T.V{2n}}}, T.Claim{T.V{2n}, T.K{60n}}],
+    [d, now, old], ((%e : T.Le(Nat.add(d, _), now)
+      s), (n, (h, Unit{}))), {==})
+
 def due_ok(+timer: U32, +h: T.Le(T.val(timer), 60n), +e: No(U32.is_lt((timer + 11 : U32), 60))) -> Due(timer, (timer + 11 : U32)):
   +now = {(timer + 11 : U32) : U32}
   +n = {now_most(timer, h) : T.Le(T.val(now), 11n+T.val(timer))}
-  +big = {T.nlt_val(now, 60, e) : T.Le(60n, T.val(now))}
-  ((A.le_trans(60n, T.val(now), 11n+T.val(timer), big, n),
-    T.lin(T.Claim{T.V{0n}, T.K{11n}}, [T.Claim{T.Plus{T.V{0n}, T.K{60n}}, T.V{1n}}, T.Claim{T.V{1n}, T.Plus{T.K{11n}, T.V{2n}}}, T.Claim{T.V{2n}, T.K{60n}}],
-      [T.val((now - 60 : U32)), T.val(now), T.val(timer)], (T.sub_val(now, 60, big), (n, (h, Unit{}))), {==})),
-   (A.le_trans(T.val(M.lower(now, 60)), T.val(now), 11n+T.val(timer), lower_l(now, 60), n), lower_r_go(U32.is_lt(60, now), now, 60, {==})))
+  +big = {T.nlt_val(now, 60, e) : T.Le(T.val(60), T.val(now))}
+  ((A.le_trans(60n, T.val(now), 11n+T.val(timer), left_as(T.val(now), T.val(60), 60n, val_60(), big), n),
+    due_diff(T.val((now - 60 : U32)), T.val(now), T.val(timer), T.val(60), val_60(), T.sub_val(now, 60, big), n, h)),
+   (A.le_trans(T.val(M.lower(now, 60)), T.val(now), 11n+T.val(timer), lower_l(now, 60), n), right_as(T.val(M.lower(now, 60)), T.val(60), 60n, val_60(), lower_r_go(U32.is_lt(60, now), now, 60, {==}))))
 
 def lifting_out(few: Bool, wait: Bool, +x: Nat, +parts: +List<B.Part>, +t: B.Tick, +set: Maybe<&2, M.Item>, +timer: U32, +last: M.Item, +ps: +List<B.Partner>, +me: Nat, +w: B.Work,
   +h: T.Le(T.val(timer), 60n), +e: {U32.is_lt((timer + 11 : U32), 60) == wait : Bool}) ->
@@ -204,6 +234,6 @@ def lifting_out(few: Bool, wait: Bool, +x: Nat, +parts: +List<B.Part>, +t: B.Tic
     case True{} wait:
       (False{}, (V.rel_refl(False{}, x, w), (A.le_add_l(11n, T.val(timer)), h)))
     case False{} True{}:
-      (False{}, (V.rel_refl(False{}, x, w), (now_most(timer, h), A.le_trans(T.val((timer + 11 : U32)), 1n+T.val((timer + 11 : U32)), 60n, A.le_succ(T.val((timer + 11 : U32))), T.lt_val((timer + 11 : U32), 60, e)))))
+      (False{}, (V.rel_refl(False{}, x, w), (now_most(timer, h), A.le_trans(T.val((timer + 11 : U32)), 1n+T.val((timer + 11 : U32)), 60n, A.le_succ(T.val((timer + 11 : U32))), right_as(1n+T.val((timer + 11 : U32)), T.val(60), 60n, val_60(), T.lt_val((timer + 11 : U32), 60, e))))))
     case False{} False{}:
       act_out(B.choose(set, last, ps, parts, B.cells_of(w), me), x, parts, t, timer, (timer + 11 : U32), last, ps, me, w, due_ok(timer, h, e))
