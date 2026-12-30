@@ -10,6 +10,8 @@ Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the text in this branc
 
 - `model/GateRuns.bend`: `loop_is`: from the facts after the feeds to the facts at the end of a tick's update loop (`Holds(e, fuel, w) -> Over(e, B.run(..))`), for every timing and luck. Written by `explore/gate/tools/run.sh`.
 
+- `model/GateStart.bend`: the print compiles to the plant and the first state that GateRuns works with, for every timing, luck and supply.
+
 Only tested: the invariant, on random hostile supplies (`explore/gate/src`), in a slightly older wording.
 
 Next step: port enter, enters, docks, dawn, pour, dusk, tick, ride in `explore/gate/gen` (still the text for three smelters) and write GateAny with `AnyFrom(two(), least(), most())`.
