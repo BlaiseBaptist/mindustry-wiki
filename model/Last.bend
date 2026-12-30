@@ -11,6 +11,10 @@ import ./Ports.bend as P
 import ./Rate.bend as Rate
 import ./Service.bend as Service
 import ./Timing.bend as T
+import ./Final.bend as F
+import ../Inventory.bend as I
+import ./SharedSize.bend as S
+import ./Yield.bend as Y
 
 # Why four needed smelters don't fit in 11 x 2: coal or sand gets out.
 #
@@ -588,10 +592,6 @@ def no_silicon(s: Nat, +q: H.Kinds, +coal: Nat, +sand: Nat, +h: M.Yes(H.store_ok
       Empty.absurd({1n+p == 0n : Nat}, M.clash(Equal.trans(Bool, False{}, H.allow(q, M.Silicon{}), True{}, Equal.sym(Bool, H.allow(q, M.Silicon{}), False{}, n),
         M.right(b, H.allow(q, M.Silicon{}), M.right(a, b && H.allow(q, M.Silicon{}), h)))))
 
-# What one update does while nothing went wrong.
-def Good(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +w: B.Work, +i: Nat, +u: B.Work) -> Data:
-  M.Both(H.Turn(parts, ms, w, H.due_at(parts, ms, i), u), M.Both(M.Yes(W.placed(False{}, W.Turn{}, e, u)), M.Yes(W.placed(False{}, W.Room{}, o, u))))
-
 
 # ---- Bad stays bad through a pass ----
 
@@ -934,3 +934,965 @@ def bad_faults(n: Nat, +k: Nat, +parts: +List<B.Part>, +o: Nat, +v: Nat, +speed:
     case 1n++p:
       +s => +h => after_with(B.tick(B.Plant{parts, feeds}, s), B.Plant{parts, feeds}, Nat.add(p, 1n+k), k, speed, o,
         nextly_badly(k, speed, o, B.step(B.Live{B.Plant{parts, feeds}, s}), lead_step(k, parts, o, v, speed, armored, rot, eo, ev, feeds, s, h)), bad_faults(p, k, parts, o, v, speed, armored, rot, eo, ev, feeds))
+
+# ---- While nothing goes wrong ----
+
+def no_true(b: Bool, +c: Bool, +e: {c == False{} : Bool}, f: M.Yes(b) -> M.Yes(c)) -> {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(Equal.trans(Bool, False{}, c, True{}, Equal.sym(Bool, c, False{}, e), f({==}))))
+    case False{}:
+      {==}
+
+def both_ways(+b: Bool, +e: {b == False{} : Bool}, +h: M.Yes(b)) -> Empty:
+  M.clash(Equal.trans(Bool, False{}, b, True{}, Equal.sym(Bool, b, False{}, e), h))
+
+# The unmarked belt o at its own turn stays empty.
+def quiet_turn(cell: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +ms: +List<H.Mark>, +o: Nat, +v: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +mo: H.Mark, +t: B.Tick, +w: B.Work,
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +hw: M.Yes(H.sane(parts, ms, w)), +ec: {List.get(&2, B.Cell, B.cells_of(w), o) == cell : Maybe<&2, B.Cell>}, +h: M.Yes(W.eye(W.Room{}, cell))) ->
+    M.Yes(W.placed(False{}, W.Room{}, o, B.visit(cell, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))):
+  match cell:
+    case Some{B.Belt{+load, +low, +nap}}:
+      +l = {quiet_load(load, H.main_of(mo), M.right(Bool.not(H.is_oven(B.Track{speed, armored, rot, Some{v}, False{}})), H.load_ok(H.main_of(mo), load), holds_at(parts, ms, w, o, B.Track{speed, armored, rot, Some{v}, False{}}, mo, B.Belt{load, low, nap}, eo, ko, ec, hw)), qo) : {load == M.Empty{} : M.Load}}
+      %Equal.sym(M.Load, load, M.Empty{}, l) : M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Belt{_, low, nap}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w)))
+      own_seen(B.Belt{M.Empty{}, M.one(), M.doze(Nat.is_lt(nap, 60n), nap)}, o, w, W.Room{}, B.Belt{load, low, nap}, ec, {==})
+    case None{}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(None{}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Smelt{z0, z1, z2, z3, z4}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Held{z0, z1, z2, z3, z4, z5, z6}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Lanes{z0, z1, z2, z3, z4}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Flips{z0, z1, z2, z3}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Lift{+z0, +z1, +z2}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Lift{z0, z1, z2}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Tray{z0, z1, z2, z3, z4, z5}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+    case Some{B.Still{}}:
+      H.no_yes(M.Yes(W.placed(False{}, W.Room{}, o, B.visit(Some{B.Still{}}, Some{B.Track{speed, armored, rot, Some{v}, False{}}}, parts, t, o, w))), h)
+
+# ---- The bridge end's own turn ----
+
+# The belt o is empty with room, whatever cell it has.
+def with_belt(cell: Maybe<&2, B.Cell>, -G: Data, +parts: +List<B.Part>, +ms: +List<H.Mark>, +o: Nat, +v: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +mo: H.Mark, +w: B.Work,
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +hw: M.Yes(H.sane(parts, ms, w)), +ec: {List.get(&2, B.Cell, B.cells_of(w), o) == cell : Maybe<&2, B.Cell>}, +h: M.Yes(W.eye(W.Room{}, cell)),
+  g: @low:U32 -> @nap:Nat -> {List.get(&2, B.Cell, B.cells_of(w), o) == Some{B.Belt{M.Empty{}, low, nap}} : Maybe<&2, B.Cell>} -> M.Yes(M.open(low, False{}) && M.open(low, True{})) -> G) -> G:
+  match cell:
+    case Some{B.Belt{+load, +low, +nap}}:
+      +l = {quiet_load(load, H.main_of(mo), M.right(Bool.not(H.is_oven(B.Track{speed, armored, rot, Some{v}, False{}})), H.load_ok(H.main_of(mo), load), holds_at(parts, ms, w, o, B.Track{speed, armored, rot, Some{v}, False{}}, mo, B.Belt{load, low, nap}, eo, ko, ec, hw)), qo) : {load == M.Empty{} : M.Load}}
+      g(low, nap, (%l : {List.get(&2, B.Cell, B.cells_of(w), o) == Some{B.Belt{_, low, nap}} : Maybe<&2, B.Cell>}
+        ec), (%l : M.Yes(W.roomy(_, low))
+        h))
+    case None{}:
+      H.no_yes(G, h)
+    case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(G, h)
+    case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+      H.no_yes(G, h)
+    case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(G, h)
+    case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+      H.no_yes(G, h)
+    case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+      H.no_yes(G, h)
+    case Some{B.Lift{+z0, +z1, +z2}}:
+      H.no_yes(G, h)
+    case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+      H.no_yes(G, h)
+    case Some{B.Still{}}:
+      H.no_yes(G, h)
+
+def wants_sand(+parts: +List<B.Part>, +cells: +List<B.Cell>, +o: Nat, +e: Nat, +dir: Game.Rot, +open: B.Sides, +cl: Bool, +si: Bool, +op: M.Yes(B.bit(open, dir)),
+  +a: M.Yes(B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Sand{}))) ->
+    {B.wants(parts, cells, B.plain(e), B.Offer{True{}, cl, si, open, None{}}, B.Way{o, dir}) == Some{M.Sand{}} : Maybe<&2, M.Item>}:
+  +ok = B.bit(open, dir) && True{}
+  +c = {ok && (cl && B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Coal{})) : Bool}
+  +i = {ok && (si && B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Silicon{})) : Bool}
+  +acc = B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Sand{})
+  %Equal.sym(Bool, B.bit(open, dir), True{}, op) : {B.first3((_ && True{}) && acc, c, i) == Some{M.Sand{}} : Maybe<&2, M.Item>}
+  %Equal.sym(Bool, acc, True{}, a) : {B.first3(_, c, i) == Some{M.Sand{}} : Maybe<&2, M.Item>}
+  {==}
+
+def wants_coal(+parts: +List<B.Part>, +cells: +List<B.Cell>, +o: Nat, +e: Nat, +dir: Game.Rot, +open: B.Sides, +si: Bool, +op: M.Yes(B.bit(open, dir)),
+  +a: M.Yes(B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Coal{}))) ->
+    {B.wants(parts, cells, B.plain(e), B.Offer{False{}, True{}, si, open, None{}}, B.Way{o, dir}) == Some{M.Coal{}} : Maybe<&2, M.Item>}:
+  +ok = B.bit(open, dir) && True{}
+  +i = {ok && (si && B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Silicon{})) : Bool}
+  +acc = B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), dir, B.plain(e), M.Coal{})
+  %and_no(ok) : {B.first3(_, ok && acc, i) == Some{M.Coal{}} : Maybe<&2, M.Item>}
+  %Equal.sym(Bool, B.bit(open, dir), True{}, op) : {B.first3(False{}, (_ && True{}) && acc, i) == Some{M.Coal{}} : Maybe<&2, M.Item>}
+  %Equal.sym(Bool, acc, True{}, a) : {B.first3(False{}, _, i) == Some{M.Coal{}} : Maybe<&2, M.Item>}
+  {==}
+
+def end_goes(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +w: B.Work, turn: Nat, sand: Nat, coal: Nat, silicon: Nat, +tk: M.Item, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool, +low: U32, +nap: Nat,
+  +hw: M.Yes(H.sane(parts, ms, w)), +ec: {List.get(&2, B.Cell, B.cells_of(w), e) == Some{B.Stock{sand, coal, silicon, tk, turn, buffer, count, had}} : Maybe<&2, B.Cell>}, +ht: M.Yes(Nat.is_eq(turn, 0n)),
+  +eb: {List.get(&2, B.Cell, B.cells_of(w), o) == Some{B.Belt{M.Empty{}, low, nap}} : Maybe<&2, B.Cell>}, +room: M.Yes(M.open(low, False{}) && M.open(low, True{})), +po: M.Yes(W.placed(False{}, W.Room{}, o, w)),
+  +nb: {bad(k, speed, o, B.visit(Some{B.Stock{sand, coal, silicon, tk, turn, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)) == False{} : Bool}) ->
+    M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Stock{sand, coal, silicon, tk, turn, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)),
+      M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Stock{sand, coal, silicon, tk, turn, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))):
+  match turn sand coal silicon:
+    case 1n++z +sand +coal +silicon:
+      Empty.absurd(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Stock{sand, coal, silicon, tk, 1n+z, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)),
+        M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Stock{sand, coal, silicon, tk, 1n+z, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), M.clash(ht))
+    case 0n 1n++z +coal +silicon:
+      +u = B.visit(Some{B.Stock{1n+z, coal, silicon, tk, 0n, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)
+      Empty.absurd(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), u), M.Yes(W.placed(False{}, W.Turn{}, e, u))),
+        both_ways(bad(k, speed, o, u), nb, W.or_right(W.broken(u), W.placed(False{}, W.Lead{k, speed}, o, u),
+          first_goes(parts, t, o, v, k, speed, armored, rot, dir, e, M.Sand{}, w, low, nap, eo, eb, en, room, {==}, placed_line(w, W.Room{}, o, po), ne, more, B.Offer{True{}, B.has(coal), B.has(silicon), open, None{}},
+            wants_sand(parts, B.cells_of(w), o, e, dir, open, B.has(coal), B.has(silicon), op, takes_it(parts, B.cells_of(w), o, v, k, speed, armored, rot, dir, e, M.Sand{}, low, nap, eo, eb, en, room)),
+            1n+z, coal, silicon, tk, buffer, count))))
+    case 0n 0n 1n++z +silicon:
+      +u = B.visit(Some{B.Stock{0n, 1n+z, silicon, tk, 0n, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)
+      Empty.absurd(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), u), M.Yes(W.placed(False{}, W.Turn{}, e, u))),
+        both_ways(bad(k, speed, o, u), nb, W.or_right(W.broken(u), W.placed(False{}, W.Lead{k, speed}, o, u),
+          first_goes(parts, t, o, v, k, speed, armored, rot, dir, e, M.Coal{}, w, low, nap, eo, eb, en, room, {==}, placed_line(w, W.Room{}, o, po), ne, more, B.Offer{False{}, True{}, B.has(silicon), open, None{}},
+            wants_coal(parts, B.cells_of(w), o, e, dir, open, B.has(silicon), op, takes_it(parts, B.cells_of(w), o, v, k, speed, armored, rot, dir, e, M.Coal{}, low, nap, eo, eb, en, room)),
+            0n, 1n+z, silicon, tk, buffer, count))))
+    case 0n 0n 0n 1n++z:
+      +u = B.visit(Some{B.Stock{0n, 0n, 1n+z, tk, 0n, buffer, count, had}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)
+      +hc = holds_at(parts, ms, w, e, B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, B.Stock{0n, 0n, 1n+z, tk, 0n, buffer, count, had}, ee, ke, ec, hw)
+      Empty.absurd(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), u), M.Yes(W.placed(False{}, W.Turn{}, e, u))),
+        both_ways(H.allow(H.main_of(me), M.Silicon{}), qe, M.left(H.allow(H.main_of(me), M.Silicon{}), H.queue_ok(H.main_of(me), buffer), hc)))
+    case 0n 0n 0n 0n:
+      +c = {B.Stock{0n, 0n, 0n, tk, 0n, buffer, count, had} : B.Cell}
+      +d = {B.Stock{0n, 0n, 0n, tk, 0n, buffer, count, False{}} : B.Cell}
+      +hc = {holds_at(parts, ms, w, e, B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, c, ee, ke, ec, hw) : M.Yes(H.hold(parts, ms, e, B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, c))}
+      %Equal.sym(B.Moved, B.out_go(B.unload(parts, t, e, B.Way{o, dir} <> more, 0n, B.Offer{False{}, False{}, False{}, open, None{}}, w), 0n, 0n, 0n, tk, 0n, buffer, count, w), B.Moved{d, w},
+        none_goes(parts, t, e, B.Way{o, dir} <> more, open, w, tk, buffer, count)) :
+        M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.settle(e, _)), M.Yes(W.placed(False{}, W.Turn{}, e, B.settle(e, _))))
+      (H.settle_ok(B.Moved{d, w}, parts, ms, e, B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, w, H.mass(B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, c), ee, ke, weighs(parts, ms, w, e, B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, c, ee, ke, ec),
+          H.kept_same(parts, ms, e, B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, w, Nat.add(H.mass(B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, c), H.pay(B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me)), d, hw, hc, A.le_add_r(H.mass(B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me, c), H.pay(B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}, me)))),
+        own_seen(d, e, w, W.Turn{}, c, ec, {==}))
+
+def end_turn(cell: Maybe<&2, B.Cell>, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +w: B.Work,
+  +hw: M.Yes(H.sane(parts, ms, w)), +ec: {List.get(&2, B.Cell, B.cells_of(w), e) == cell : Maybe<&2, B.Cell>}, +h: M.Yes(W.eye(W.Turn{}, cell)), +po: M.Yes(W.placed(False{}, W.Room{}, o, w)),
+  +nb: {bad(k, speed, o, B.visit(cell, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)) == False{} : Bool}) ->
+    M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(cell, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(cell, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))):
+  match cell:
+    case Some{B.Stock{+sand, +coal, +silicon, +tk, +turn, +buffer, +count, +had}}:
+      +c = {B.Stock{sand, coal, silicon, tk, turn, buffer, count, had} : B.Cell}
+      with_belt(List.get(&2, B.Cell, B.cells_of(w), o), M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{c}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{c}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))),
+        parts, ms, o, v, speed, armored, rot, mo, w, eo, ko, qo, hw, {==}, W.placed_eye(w, False{}, W.Room{}, o, po),
+        +low => +nap => +eb => +room => end_goes(parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, w, turn, sand, coal, silicon, tk, buffer, count, had, low, nap, hw, ec, h, eb, room, po, nb))
+    case None{}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(None{}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(None{}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Belt{+z0, +z1, +z2}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Belt{z0, z1, z2}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Belt{z0, z1, z2}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Smelt{z0, z1, z2, z3, z4}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Smelt{z0, z1, z2, z3, z4}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Held{z0, z1, z2, z3, z4, z5, z6}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Held{z0, z1, z2, z3, z4, z5, z6}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Lanes{z0, z1, z2, z3, z4}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Lanes{z0, z1, z2, z3, z4}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Flips{z0, z1, z2, z3}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Flips{z0, z1, z2, z3}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Lift{+z0, +z1, +z2}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Lift{z0, z1, z2}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Lift{z0, z1, z2}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Tray{z0, z1, z2, z3, z4, z5}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Tray{z0, z1, z2, z3, z4, z5}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+    case Some{B.Still{}}:
+      H.no_yes(M.Both(H.Turn(parts, ms, w, H.due_of(Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, Some{me}), B.visit(Some{B.Still{}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(Some{B.Still{}}, Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}}, parts, t, e, w)))), h)
+
+# ---- Any turn ----
+
+# What one update does while nothing went wrong.
+def Good(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +w: B.Work, +i: Nat, +u: B.Work) -> Data:
+  M.Both(H.Turn(parts, ms, w, H.due_at(parts, ms, i), u), M.Both(M.Yes(W.placed(False{}, W.Turn{}, e, u)), M.Yes(W.placed(False{}, W.Room{}, o, u))))
+
+def see(+parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work) -> B.Work:
+  B.visit(List.get(&2, B.Cell, B.cells_of(w), i), List.get(&2, B.Part, parts, i), parts, t, i, w)
+
+def end_parts(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +w: B.Work, +u: B.Work, +d: Nat, +ed: {d == H.due_at(parts, ms, e) : Nat},
+  a: M.Both(H.Turn(parts, ms, w, d, u), M.Yes(W.placed(False{}, W.Turn{}, e, u))), +po: M.Yes(W.placed(False{}, W.Room{}, o, u))) -> Good(parts, ms, e, o, w, e, u):
+  (t1, p1) = a
+  ((%ed : H.Turn(parts, ms, w, _, u)
+    t1), (p1, po))
+
+def end_good(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +w: B.Work, +hw: M.Yes(H.sane(parts, ms, w)), +he: M.Yes(W.eye(W.Turn{}, List.get(&2, B.Cell, B.cells_of(w), e))), +po: M.Yes(W.placed(False{}, W.Room{}, o, w)),
+  +nb: {bad(k, speed, o, see(parts, t, e, w)) == False{} : Bool}) -> Good(parts, ms, e, o, w, e, see(parts, t, e, w)):
+  +cell = List.get(&2, B.Cell, B.cells_of(w), e)
+  +part = {Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>}
+  +sp = {Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, e), part, ee) : {part == List.get(&2, B.Part, parts, e) : Maybe<&2, B.Part>}}
+  +a = {end_turn(cell, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, w, hw, {==}, he, po,
+      (%ee : {bad(k, speed, o, B.visit(cell, _, parts, t, e, w)) == False{} : Bool}
+      nb)) : M.Both(H.Turn(parts, ms, w, H.due_of(part, Some{me}), B.visit(cell, part, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(cell, part, parts, t, e, w))))}
+  end_parts(parts, ms, e, o, w, see(parts, t, e, w), H.due_of(List.get(&2, B.Part, parts, e), Some{me}),
+    (%Equal.sym(Maybe<&2, H.Mark>, List.get(&2, H.Mark, ms, e), Some{me}, ke) : {H.due_of(List.get(&2, B.Part, parts, e), Some{me}) == H.due_of(List.get(&2, B.Part, parts, e), _) : Nat}
+      {==}),
+    (%sp : M.Both(H.Turn(parts, ms, w, H.due_of(_, Some{me}), B.visit(cell, _, parts, t, e, w)), M.Yes(W.placed(False{}, W.Turn{}, e, B.visit(cell, _, parts, t, e, w))))
+      a),
+    W.visit_seen(cell, List.get(&2, B.Part, parts, e), parts, t, e, w, W.Place{False{}}, W.Room{}, o, ne, po))
+
+def other_turn(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +w: B.Work, +i: Nat, +hw: M.Yes(H.sane(parts, ms, w)), +ni: {Nat.is_eq(i, e) == False{} : Bool}) -> H.Turn(parts, ms, w, H.due_at(parts, ms, i), see(parts, t, i, w)):
+  visit_kept(List.get(&2, B.Cell, B.cells_of(w), i), List.get(&2, B.Part, parts, i), List.get(&2, H.Mark, ms, i), w, parts, ms, t, i, hw, {==}, {==}, {==}, H.fine_in(parts, ms, w, i, hw),
+    (%A.add_zero(i) : M.Yes(H.send1(List.get(&2, B.Part, parts, i), List.get(&2, H.Mark, ms, i), _, parts, ms))
+    send_but(parts, ms, i, 0n, e, parts, ms, (%Equal.sym(Nat, Nat.add(i, 0n), i, A.add_zero(i)) : {Nat.is_eq(_, e) == False{} : Bool}
+      ni), sb)))
+
+def belt_good(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +w: B.Work, +hw: M.Yes(H.sane(parts, ms, w)), +ho: M.Yes(W.eye(W.Room{}, List.get(&2, B.Cell, B.cells_of(w), o)))) -> M.Yes(W.placed(False{}, W.Room{}, o, see(parts, t, o, w))):
+  %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, o), Some{B.Track{speed, armored, rot, Some{v}, False{}}}, eo) : M.Yes(W.placed(False{}, W.Room{}, o, B.visit(List.get(&2, B.Cell, B.cells_of(w), o), _, parts, t, o, w)))
+  quiet_turn(List.get(&2, B.Cell, B.cells_of(w), o), parts, ms, o, v, speed, armored, rot, mo, t, w, eo, ko, qo, hw, {==}, ho)
+
+def belt_part(same: Bool, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +cells: +List<B.Cell>, +done: +List<Nat>, +i: Nat, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +eq: {Nat.is_eq(i, o) == same : Bool},
+  +hw: M.Yes(H.sane(parts, ms, B.Work{cells, done, rest, sold, wrong, lost})), +po: M.Yes(W.placed(False{}, W.Room{}, o, B.Work{cells, done, Con{i, rest}, sold, wrong, lost}))) ->
+    M.Yes(W.placed(False{}, W.Room{}, o, see(parts, t, i, B.Work{cells, done, rest, sold, wrong, lost}))):
+  match same:
+    case True{}:
+      +w1 = {B.Work{cells, done, rest, sold, wrong, lost} : B.Work}
+      %Equal.sym(Nat, i, o, M.nat_sound(i, o, eq)) : M.Yes(W.placed(False{}, W.Room{}, o, see(parts, t, _, w1)))
+      belt_good(parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, w1, hw, W.placed_eye(B.Work{cells, done, Con{i, rest}, sold, wrong, lost}, False{}, W.Room{}, o, po))
+    case False{}:
+      W.visit_seen(List.get(&2, B.Cell, cells, i), List.get(&2, B.Part, parts, i), parts, t, i, B.Work{cells, done, rest, sold, wrong, lost}, W.Place{False{}}, W.Room{}, o, eq, popped(False{}, cells, done, i, rest, sold, wrong, lost, W.Room{}, o, eq, po))
+
+def good_turn(same: Bool, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +cells: +List<B.Cell>, +done: +List<Nat>, +i: Nat, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +eq: {Nat.is_eq(i, e) == same : Bool},
+  +hw: M.Yes(H.sane(parts, ms, B.Work{cells, done, rest, sold, wrong, lost})), +pe: M.Yes(W.placed(False{}, W.Turn{}, e, B.Work{cells, done, Con{i, rest}, sold, wrong, lost})),
+  +po: M.Yes(W.placed(False{}, W.Room{}, o, B.Work{cells, done, Con{i, rest}, sold, wrong, lost})),
+  +nb: {bad(k, speed, o, see(parts, t, i, B.Work{cells, done, rest, sold, wrong, lost})) == False{} : Bool}) ->
+    Good(parts, ms, e, o, B.Work{cells, done, rest, sold, wrong, lost}, i, see(parts, t, i, B.Work{cells, done, rest, sold, wrong, lost})):
+  match same:
+    case True{}:
+      +w0 = {B.Work{cells, done, Con{i, rest}, sold, wrong, lost} : B.Work}
+      +w1 = {B.Work{cells, done, rest, sold, wrong, lost} : B.Work}
+      +ie = {M.nat_sound(i, e, eq) : {i == e : Nat}}
+      +po1 = {popped(False{}, cells, done, i, rest, sold, wrong, lost, W.Room{}, o, (%Equal.sym(Nat, i, e, ie) : {Nat.is_eq(_, o) == False{} : Bool}
+        ne), po) : M.Yes(W.placed(False{}, W.Room{}, o, w1))}
+      %Equal.sym(Nat, i, e, ie) : Good(parts, ms, e, o, w1, _, see(parts, t, _, w1))
+      end_good(parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, w1, hw, W.placed_eye(w0, False{}, W.Turn{}, e, pe), po1, (%ie : {bad(k, speed, o, see(parts, t, _, w1)) == False{} : Bool}
+        nb))
+    case False{}:
+      +w1 = {B.Work{cells, done, rest, sold, wrong, lost} : B.Work}
+      (other_turn(parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, w1, i, hw, eq),
+        (W.visit_seen(List.get(&2, B.Cell, cells, i), List.get(&2, B.Part, parts, i), parts, t, i, w1, W.Place{False{}}, W.Turn{}, e, eq, popped(False{}, cells, done, i, rest, sold, wrong, lost, W.Turn{}, e, eq, pe)),
+          belt_part(Nat.is_eq(i, o), parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, cells, done, i, rest, sold, wrong, lost, {==}, hw, po)))
+
+# ---- A pass, a tick ----
+
+def Fine(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +w: B.Work, +u: B.Work) -> Data:
+  M.Both(H.Pass(parts, ms, w, u), M.Both(M.Yes(W.placed(False{}, W.Turn{}, e, u)), M.Yes(W.placed(False{}, W.Room{}, o, u))))
+
+def fine_join(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +i: Nat, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +v: B.Work, +u: B.Work,
+  a: H.Turn(parts, ms, B.Work{cells, done, rest, sold, wrong, lost}, H.due_at(parts, ms, i), v), r: Fine(parts, ms, e, o, v, u)) -> Fine(parts, ms, e, o, B.Work{cells, done, Con{i, rest}, sold, wrong, lost}, u):
+  (b, s) = r
+  (H.pass_turn(parts, ms, cells, done, rest, i, sold, wrong, lost, v, u, a, b), s)
+
+def fine_more(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +i: Nat, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +v: B.Work, +u: B.Work,
+  g: Good(parts, ms, e, o, B.Work{cells, done, rest, sold, wrong, lost}, i, v),
+  more: M.Yes(H.sane(parts, ms, v)) -> M.Yes(W.placed(False{}, W.Turn{}, e, v)) -> M.Yes(W.placed(False{}, W.Room{}, o, v)) -> Fine(parts, ms, e, o, v, u)) ->
+    Fine(parts, ms, e, o, B.Work{cells, done, Con{i, rest}, sold, wrong, lost}, u):
+  (+a, r) = g
+  (pe, po) = r
+  fine_join(parts, ms, e, o, cells, done, i, rest, sold, wrong, lost, v, u, a, more(H.turn_sane(parts, ms, B.Work{cells, done, rest, sold, wrong, lost}, H.due_at(parts, ms, i), v, a), pe, po))
+
+def fine_then(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +w: B.Work, +v: B.Work, +u: B.Work, a: H.Pass(parts, ms, w, v), r: Fine(parts, ms, e, o, v, u)) -> Fine(parts, ms, e, o, w, u):
+  (b, s) = r
+  (H.pass_then(parts, ms, w, v, u, a, b), s)
+
+def run_good(fuel: Nat, w: B.Work, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +hw: M.Yes(H.sane(parts, ms, w)), +pe: M.Yes(W.placed(False{}, W.Turn{}, e, w)), +po: M.Yes(W.placed(False{}, W.Room{}, o, w)),
+  +nb: {bad(k, speed, o, B.run(fuel, parts, t, w)) == False{} : Bool}) -> Fine(parts, ms, e, o, w, B.run(fuel, parts, t, w)):
+  match fuel w:
+    case 0n B.Work{+cells, +done, Nil{}, +sold, +wrong, +lost}:
+      (H.pass_none(parts, ms, B.Work{cells, done, Nil{}, sold, wrong, lost}, hw), (pe, po))
+    case 0n B.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+      Empty.absurd(Fine(parts, ms, e, o, B.Work{cells, done, Con{i, rest}, sold, wrong, lost}, B.Work{cells, done, Con{i, rest}, sold, wrong, True{}}), M.clash(Equal.sym(Bool, True{}, False{}, nb)))
+    case 1n+f B.Work{+cells, +done, Nil{}, +sold, +wrong, +lost}:
+      (H.pass_none(parts, ms, B.Work{cells, done, Nil{}, sold, wrong, lost}, hw), (pe, po))
+    case 1n++f B.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+      +w1 = {B.Work{cells, done, rest, sold, wrong, lost} : B.Work}
+      +u = see(parts, t, i, w1)
+      +nu = {no_true(bad(k, speed, o, u), bad(k, speed, o, B.run(f, parts, t, u)), nb, +b => run_bad(f, u, k, parts, o, v, speed, armored, rot, eo, ev, t, b)) : {bad(k, speed, o, u) == False{} : Bool}}
+      fine_more(parts, ms, e, o, cells, done, i, rest, sold, wrong, lost, u, B.run(f, parts, t, u),
+        good_turn(Nat.is_eq(i, e), parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, cells, done, i, rest, sold, wrong, lost, {==}, hw, pe, po, nu),
+        +a => +b => +c => run_good(f, u, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, a, b, c, nb))
+
+def ran_good(p: B.Pour, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +t: B.Tick, +w0: B.Work, +a: H.Pass(parts, ms, w0, B.work_of(p)), +pe: M.Yes(W.placed(False{}, W.Turn{}, e, B.work_of(p))), +po: M.Yes(W.placed(False{}, W.Room{}, o, B.work_of(p))),
+  +nb: {bad(k, speed, o, B.work_of(B.ran(parts, t, p))) == False{} : Bool}) -> Fine(parts, ms, e, o, w0, B.work_of(B.ran(parts, t, p))):
+  match p:
+    case B.Pour{levels, coal, sand, +w}:
+      +n = Nat.mul(4n, List.length(&2, B.Part, parts))
+      fine_then(parts, ms, e, o, w0, w, B.run(n, parts, t, w), a, run_good(n, w, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, H.pass_sane(parts, ms, w0, w, a), pe, po, nb))
+
+def begins(s: B.State) -> B.Work:
+  match s:
+    case B.State{cells, order, levels, clock, warm, fault}:
+      B.Work{cells, Nil{}, order, 0n, False{}, False{}}
+
+def After_seen(r: B.After, +y: W.Eye, +j: Nat) -> Data:
+  match r:
+    case B.After{+s, rep}:
+      M.Yes(W.placed(False{}, y, j, begins(s)))
+
+def close_seen(p: B.Pour, +clock: Nat, +fault: Bool, +y: W.Eye, +j: Nat, +h: M.Yes(W.placed(False{}, y, j, B.work_of(p)))) -> After_seen(B.close(p, clock, fault), y, j):
+  match p:
+    case B.Pour{levels, coal, sand, B.Work{+cells, +done, +todo, +sold, +wrong, +lost}}:
+      reorder(cells, done, todo, sold, wrong, lost, y, j, h)
+
+def Told(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +have: Nat, +makers: Nat, +r: B.After) -> Data:
+  M.Both(H.Ticked(parts, ms, have, makers, r), M.Both(After_seen(r, W.Turn{}, e), After_seen(r, W.Room{}, o)))
+
+def close_told(+p: B.Pour, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +cells: +List<B.Cell>, +order: +List<Nat>, +clock: Nat, +fault: Bool,
+  r: Fine(parts, ms, e, o, B.Work{cells, Nil{}, order, 0n, False{}, False{}}, B.work_of(p))) -> Told(parts, ms, e, o, H.weight(parts, ms, cells, None{}), H.tally(order, parts, ms), B.close(p, clock, fault)):
+  (a, q) = r
+  (pe, po) = q
+  (H.close_ok(p, parts, ms, cells, order, clock, fault, a), (close_seen(p, clock, fault, W.Turn{}, e, pe), close_seen(p, clock, fault, W.Room{}, o, po)))
+
+def tick_good(s: B.State, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +feeds: +List<B.Feed>, +fd: M.Yes(H.feeds_in(feeds, parts, ms)), +n: Nat, +h: M.Yes(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms)),
+  +pe: M.Yes(W.placed(False{}, W.Turn{}, e, begins(s))), +po: M.Yes(W.placed(False{}, W.Room{}, o, begins(s))),
+  +cl: {faulted(C.run(~B.Live, ~B.step, Nat.add(n, 1n+k), B.after(B.Plant{parts, feeds}, B.tick(B.Plant{parts, feeds}, s)))) == False{} : Bool}) ->
+    Told(parts, ms, e, o, H.weight(parts, ms, H.cells_in(s), None{}), H.tally(H.order_in(s), parts, ms), B.tick(B.Plant{parts, feeds}, s)):
+  match s:
+    case B.State{+cells, +order, +levels, +clock, +warm, +fault}:
+      +m = {B.Plant{parts, feeds} : B.Plant}
+      +now = B.later(clock)
+      +t = B.tick_of(now, warm)
+      +w0 = {B.Work{cells, Nil{}, order, 0n, False{}, False{}} : B.Work}
+      +p0 = {B.Pour{Nil{}, 0n, 0n, w0} : B.Pour}
+      +p1 = B.pour(feeds, parts, t, levels, p0)
+      +p2 = B.ran(parts, t, p1)
+      +nb = {no_true(bad(k, speed, o, B.work_of(p2)), faulted(C.run(~B.Live, ~B.step, Nat.add(n, 1n+k), B.after(m, B.close(p2, now, fault)))), cl,
+        +b => after_with(B.close(p2, now, fault), m, Nat.add(n, 1n+k), k, speed, o, close_bad(p2, k, speed, o, now, fault, m, b), bad_faults(n, k, parts, o, v, speed, armored, rot, eo, ev, feeds))) : {bad(k, speed, o, B.work_of(p2)) == False{} : Bool}}
+      close_told(p2, parts, ms, e, o, cells, order, now, fault, ran_good(p1, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, t, w0, H.pour_ok(feeds, parts, ms, t, levels, p0, w0, fd, H.pass_none(parts, ms, w0, h)),
+        pour_seen(feeds, parts, t, levels, p0, W.Place{False{}}, W.Turn{}, e, pe), pour_seen(feeds, parts, t, levels, p0, W.Place{False{}}, W.Room{}, o, po), nb))
+
+# ---- Through time ----
+
+def told_paid(r: B.After, +m: B.Plant, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +u: Nat, +p: Nat, +n: Nat, +have: Nat, +makers: Nat, +le: T.Le(makers, u),
+  a: Told(H.parts_of(m), ms, e, o, have, makers, r), +cl: {faulted(C.run(~B.Live, ~B.step, n, B.after(m, r))) == False{} : Bool},
+  ih: @s:B.State -> M.Yes(H.holds(H.parts_of(m), ms, H.cells_in(s), 0n, H.parts_of(m), ms)) -> M.Yes(W.placed(False{}, W.Turn{}, e, begins(s))) -> M.Yes(W.placed(False{}, W.Room{}, o, begins(s))) ->
+    T.Le(H.tally(H.order_in(s), H.parts_of(m), ms), u) -> {faulted(C.run(~B.Live, ~B.step, n, B.Live{m, s})) == False{} : Bool} -> H.Paid(m, ms, u, p, s)) ->
+    T.Le(Nat.mul(40n, Nat.add(M.silicon_in(B.report_of(r)), C.made(~B.Live, ~B.step, ~B.silicon, p, B.after(m, r)))), Nat.add(have, Nat.add(u, Nat.mul(p, u)))):
+  match r:
+    case B.After{B.State{+cells, +order, +levels, +clock, +warm, +fault}, M.Report{+silicon, +coal, +sand}}:
+      (tk, b) = a
+      (h, a2) = tk
+      (+e1, o1) = a2
+      (pe, po) = b
+      +s = {B.State{cells, order, levels, clock, warm, fault} : B.State}
+      +rest = {ih(s, h, pe, po, A.le_trans(H.tally(order, H.parts_of(m), ms), makers, u, o1, le), cl) : H.Paid(m, ms, u, p, s)}
+      T.lin(T.Claim{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}},
+        [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{5n}}, T.Plus{T.V{2n}, T.V{6n}}}, T.Claim{T.Times{40n, T.V{1n}}, T.Plus{T.V{5n}, T.V{4n}}}, T.Claim{T.V{6n}, T.V{3n}}],
+        [silicon, C.made(~B.Live, ~B.step, ~B.silicon, p, B.Live{m, s}), have, u, Nat.mul(p, u), H.weight(H.parts_of(m), ms, cells, None{}), makers],
+        (e1, (rest, (le, Unit{}))), {==})
+
+def paid_good(t: Nat, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +feeds: +List<B.Feed>, +fd: M.Yes(H.feeds_in(feeds, parts, ms)), +u: Nat) ->
+    @s:B.State -> M.Yes(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms)) -> M.Yes(W.placed(False{}, W.Turn{}, e, begins(s))) -> M.Yes(W.placed(False{}, W.Room{}, o, begins(s))) ->
+      T.Le(H.tally(H.order_in(s), parts, ms), u) -> {faulted(C.run(~B.Live, ~B.step, Nat.add(t, 1n+k), B.Live{B.Plant{parts, feeds}, s})) == False{} : Bool} -> H.Paid(B.Plant{parts, feeds}, ms, u, t, s):
+  match t:
+    case 0n:
+      s => h => pe => po => l => cl => A.zero_le(Nat.add(H.weight(parts, ms, H.cells_in(s), None{}), 0n))
+    case 1n++p:
+      +s => +h => +pe => +po => +l => +cl => told_paid(B.tick(B.Plant{parts, feeds}, s), B.Plant{parts, feeds}, ms, e, o, u, p, Nat.add(p, 1n+k), H.weight(parts, ms, H.cells_in(s), None{}), H.tally(H.order_in(s), parts, ms), l,
+        tick_good(s, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, feeds, fd, p, h, pe, po, cl), cl, paid_good(p, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, feeds, fd, u))
+
+# ---- The rate of a print with such a bridge end ----
+
+def none_sold(x: B.Live, +e: M.Yes(faulted(x))) -> {B.silicon(x) == 0n : Nat}:
+  match x:
+    case B.Live{B.Plant{+parts, +feeds}, B.State{+cells, +order, +levels, +clock, +warm, +fault}}:
+      +now = B.later(clock)
+      +t = B.tick_of(now, warm)
+      +p = B.ran(parts, t, B.pour(feeds, parts, t, levels, B.Pour{Nil{}, 0n, 0n, B.Work{cells, Nil{}, order, 0n, False{}, False{}}}))
+      %Equal.sym(Bool, fault, True{}, e) : {M.silicon_in(B.report_of(B.close(p, now, _))) == 0n : Nat}
+      nothing(p, now)
+
+def dead(t: Nat, +x: B.Live, +e: M.Yes(faulted(x))) -> {C.made(~B.Live, ~B.step, ~B.silicon, t, x) == 0n : Nat}:
+  match t:
+    case 0n:
+      {==}
+    case 1n++p:
+      %Equal.sym(Nat, B.silicon(x), 0n, none_sold(x, e)) : {Nat.add(_, C.made(~B.Live, ~B.step, ~B.silicon, p, B.step(x))) == 0n : Nat}
+      dead(p, B.step(x), still_faulted(x, e))
+
+# After a fault at tick k, no horizon has more than the first k ticks made.
+def capped(k: Nat, t: Nat, +x: B.Live, +e: M.Yes(faulted(C.run(~B.Live, ~B.step, k, x)))) ->
+    T.Le(C.made(~B.Live, ~B.step, ~B.silicon, t, x), C.made(~B.Live, ~B.step, ~B.silicon, k, x)):
+  match k t:
+    case 0n +t:
+      %Equal.sym(Nat, C.made(~B.Live, ~B.step, ~B.silicon, t, x), 0n, dead(t, x, e)) : T.Le(_, 0n)
+      {==}
+    case 1n++j 0n:
+      A.zero_le(C.made(~B.Live, ~B.step, ~B.silicon, 1n+j, x))
+    case 1n++j 1n++u:
+      A.add_le_add_l(B.silicon(x), C.made(~B.Live, ~B.step, ~B.silicon, u, B.step(x)), C.made(~B.Live, ~B.step, ~B.silicon, j, B.step(x)), capped(j, u, B.step(x), e))
+
+def not_zero(n: Nat, a: M.Yes(Nat.is_lt(0n, n)), b: M.Yes(Nat.is_le(n, 0n))) -> Empty:
+  match n:
+    case 0n:
+      M.clash(a)
+    case 1n+p:
+      M.clash(b)
+
+# No rate above 0 is kept up by a machine that faults at some tick k.
+def fault_stops(+x: B.Live, +r: Rate.Rate, +n: Nat, +k: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), +e: M.Yes(faulted(C.run(~B.Live, ~B.step, k, x))),
+    claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), x)) -> Empty:
+  (+c, all) = claim
+  +dn = Nat.mul(Rate.den(r), n)
+  +top = Nat.add(Nat.mul(dn, C.made(~B.Live, ~B.step, ~B.silicon, k, x)), c)
+  not_zero(Rate.num(r), want, H.slope(Nat.is_le(Rate.num(r), 0n), Rate.num(r), 0n, top, {==},
+    +t => A.le_trans(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(dn, C.made(~B.Live, ~B.step, ~B.silicon, t, x)), c), top,
+      T.as_le(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(dn, C.made(~B.Live, ~B.step, ~B.silicon, t, x)), c), all(t)),
+      A.add_le_add_r(Nat.mul(dn, C.made(~B.Live, ~B.step, ~B.silicon, t, x)), Nat.mul(dn, C.made(~B.Live, ~B.step, ~B.silicon, k, x)), c,
+        A.mul_le_mul_l(dn, C.made(~B.Live, ~B.step, ~B.silicon, t, x), C.made(~B.Live, ~B.step, ~B.silicon, k, x), capped(k, t, x, e))))))
+
+def fault_ends(+x: B.Live, +r: Rate.Rate, +n: Nat, +k: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), +e: M.Yes(faulted(C.run(~B.Live, ~B.step, k, x))),
+    d: Service.delivers(~B.Live, ~B.step, ~B.silicon, r, x, n)) -> Empty:
+  fault_stops(x, r, n, k, want, e, Service.one_delivers(~B.Live, ~B.step, ~B.silicon, r, x, n, d))
+
+# ---- Full supply is always allowed ----
+
+# What the outside may bring at most: what the inlet's block carries.
+def most(s: Maybe<&2, B.Spot>) -> Rate.Rate:
+  match s:
+    case None{}:
+      Rate.Rate{0n, 0n}
+    case Some{B.Spot{k, B.Tile{b, x, y, rot, item, to, links}}}:
+      B.carries(b)
+
+def tops(ins: +List<P.Inlet>, +tiles: +List<B.Tile>) -> +List<Rate.Rate>:
+  match ins:
+    case Nil{}:
+      Nil{}
+    case Con{P.Inlet{x, y, from, item, rate}, rest}:
+      most(B.find(tiles, 0n, x, y)) <> tops(rest, tiles)
+
+# The design with every inlet at that rate.
+def filled(+d: B.Design) -> B.Design:
+  L.supplied(d, tops(L.inlets(d), B.tiles_of(d)))
+
+def takes_most(s: Maybe<&2, B.Spot>, +b: B.Bounds, +x: Nat, +y: Nat, +from: Game.Rot, +item: M.Item, +rate: Rate.Rate, +e: M.Yes(B.inlet_at(s, b, x, y, from, item, rate))) ->
+    M.Yes(L.takes(s, most(s)) && Rate.is_le(rate, most(s))):
+  match s:
+    case None{}:
+      Empty.absurd(M.Yes(False{}), M.clash(e))
+    case Some{B.Spot{k, B.Tile{+blk, tx, ty, rot, set, to, links}}}:
+      M.joined(Rate.is_le(B.carries(blk), B.carries(blk)), Rate.is_le(rate, B.carries(blk)),
+        A.le_refl(Nat.mul(Rate.num(B.carries(blk)), Rate.den(B.carries(blk)))),
+        M.right(B.is_input(item), Rate.is_le(rate, B.carries(blk)),
+          M.right(B.looks_out(b, x, y, from), B.is_input(item) && Rate.is_le(rate, B.carries(blk)),
+            M.right(B.is_port(blk), B.looks_out(b, x, y, from) && (B.is_input(item) && Rate.is_le(rate, B.carries(blk))), e))))
+
+def offers_most(ins: +List<P.Inlet>, +before: +List<P.Inlet>, +tiles: +List<B.Tile>, +q: Rate.Request, +b: B.Bounds, +e: M.Yes(B.inlets_ok(ins, tiles, b))) ->
+    M.Yes(L.offer(ins, tops(ins, tiles), before, tiles, q)):
+  match ins:
+    case Nil{}:
+      {==}
+    case Con{P.Inlet{+x, +y, +from, +item, +old}, +rest}:
+      +s = B.find(tiles, 0n, x, y)
+      +r = most(s)
+      +both = takes_most(s, b, x, y, from, item, old, M.left(B.inlet_at(s, b, x, y, from, item, old), B.inlets_ok(rest, tiles, b), e))
+      +spare = Rate.is_le(L.use(q, item), P.total(P.Inlet{x, y, from, item, r} <> List.append(&2, P.Inlet, before, rest), item))
+      +more = L.offer(rest, tops(rest, tiles), P.Inlet{x, y, from, item, old} <> before, tiles, q)
+      M.joined(L.takes(s, r), (Rate.is_le(old, r) || spare) && more, M.left(L.takes(s, r), Rate.is_le(old, r), both),
+        M.joined(Rate.is_le(old, r) || spare, more, W.or_left(Rate.is_le(old, r), spare, M.right(L.takes(s, r), Rate.is_le(old, r), both)),
+          offers_most(rest, P.Inlet{x, y, from, item, old} <> before, tiles, q, b,
+            M.right(B.inlet_at(s, b, x, y, from, item, old), B.inlets_ok(rest, tiles, b), e))))
+
+def inlets_legal(d: B.Design, q: Rate.Request, +e: M.Yes(B.ports_ok(d, q))) -> M.Yes(B.inlets_ok(L.inlets(d), B.tiles_of(d), B.bounds(B.tiles_of(d)))):
+  match d q:
+    case B.Design{B.Layout{w, h, +tiles}, +ins, +outs, +grid} Rate.Request{wanted, +coal, +sand}:
+      +b = B.bounds(tiles)
+      +t5 = {Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) &&
+        (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) &&
+        (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))) : Bool}
+      +t4 = {B.inlets_ok(ins, tiles, b) && (B.outlets_ok(outs, tiles, b) && t5) : Bool}
+      M.left(B.inlets_ok(ins, tiles, b), B.outlets_ok(outs, tiles, b) && t5,
+        M.right(B.some_outlet(outs), t4, M.right(Nat.is_lt(0n, B.smelters(tiles)), B.some_outlet(outs) && t4,
+          M.right(B.box_ok(b), Nat.is_lt(0n, B.smelters(tiles)) && (B.some_outlet(outs) && t4), e))))
+
+def offers_full(+d: B.Design, +q: Rate.Request, +e: M.Yes(B.legal(d, q))) -> M.Yes(L.offers(d, tops(L.inlets(d), B.tiles_of(d)), q)):
+  offers_most(L.inlets(d), Nil{}, B.tiles_of(d), q, B.bounds(B.tiles_of(d)), inlets_legal(d, q, M.right(B.placed(d), B.ports_ok(d, q), e)))
+
+# ---- Leaks refute a design ----
+
+def first_of(-X: Type, -Y: Type, p: X & Y) -> X:
+  (a, b) = p
+  a
+
+def kept(+q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>, +ok: M.Yes(L.offers(d, rs, M.split(q, Nat.sub(n, 1n)))), +l: B.Luck, w: L.works(q, d, n)) ->
+    Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}), n):
+  (legal, more) = w
+  (own, any) = more
+  first_of(Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}), n),
+    L.busy(B.init(B.Job{L.supplied(d, rs), M.Float{}, l}), q, n), any(rs, ok, l))
+
+# A design that works never faults, at any supply it may be offered and in any neighbour order.
+def works_clean(+q: Rate.Request, +d: B.Design, +n: Nat, +want: H.Wanted(q), +rs: +List<Rate.Rate>, +ok: M.Yes(L.offers(d, rs, M.split(q, Nat.sub(n, 1n)))), +l: B.Luck, +k: Nat,
+    +e: M.Yes(faulted(C.run(~B.Live, ~B.step, k, B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l})))), w: L.works(q, d, n)) -> Empty:
+  fault_ends(B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}), Rate.per_tick(T.wanted_of(q)), n, k, H.wanted_tick(T.wanted_of(q), want), e, kept(q, d, n, rs, ok, l, w))
+
+# q asks n copies for more than three smelters each can make.
+def Needs_four(+q: Rate.Request, +n: Nat) -> Data:
+  {H.ample(Rate.per_tick(T.wanted_of(q)), n, 3n) == False{} : Bool}
+
+def more_ample(+r: Rate.Rate, +n: Nat, +u: Nat, +v: Nat, +a: M.Yes(Nat.is_le(u, v)), +e: M.Yes(H.ample(r, n, u))) -> M.Yes(H.ample(r, n, v)):
+  A.le_trans(Nat.mul(Rate.num(r), 40n), Nat.mul(Nat.mul(Rate.den(r), n), u), Nat.mul(Nat.mul(Rate.den(r), n), v), e,
+    A.mul_le_mul_l(Nat.mul(Rate.den(r), n), u, v, a))
+
+# At most three smelters can ever get coal and sand and be rid of their silicon.
+def starved(+d: B.Design) -> Bool:
+  H.certified(d) && Nat.is_le(H.makers(d), 3n)
+
+def starved_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +e: M.Yes(starved(d)), w: L.works(q, d, n)) -> Empty:
+  +r = Rate.per_tick(T.wanted_of(q))
+  M.clash(Equal.trans(Bool, False{}, H.ample(r, n, 3n), True{}, Equal.sym(Bool, H.ample(r, n, 3n), False{}, four),
+    more_ample(r, n, H.makers(d), 3n, M.right(H.certified(d), Nat.is_le(H.makers(d), 3n), e),
+      H.works_ample(q, d, n, w, H.marks(B.init(B.job(d))), M.left(H.certified(d), Nat.is_le(H.makers(d), 3n), e)))))
+
+# ---- Both tests as one ----
+
+def not_both(b: Bool, e: M.Yes(b), f: {b == False{} : Bool}) -> Empty:
+  match b:
+    case True{}:
+      A.true_false(f)
+    case False{}:
+      M.clash(e)
+
+def needs_wanted(q: Rate.Request, +n: Nat, four: Needs_four(q, n)) -> H.Wanted(q):
+  match q:
+    case Rate.Request{Rate.Rate{0n, +p}, +coal, +sand}:
+      +top = Nat.mul(Nat.mul(Rate.den(Rate.per_tick(Rate.Rate{0n, p})), n), 3n)
+      Empty.absurd(H.Wanted(Rate.Request{Rate.Rate{0n, p}, coal, sand}), not_both(Nat.is_le(0n, top), A.zero_le(top), four))
+    case Rate.Request{Rate.Rate{1n+m, p}, coal, sand}:
+      {==}
+
+# What a print that works delivers at full supply, for each luck.
+def full_kept(+q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, w: L.works(q, d, n)) ->
+    Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), B.init(B.Job{filled(d), M.Nominal{}, l}), n):
+  (+legal, more) = w
+  +s = M.split(q, Nat.sub(n, 1n))
+  kept(q, d, n, tops(L.inlets(d), B.tiles_of(d)), offers_full(d, s,
+    M.left(B.legal(d, s), L.enough(L.inlets(d), M.Coal{}, L.use(s, M.Coal{})) && L.enough(L.inlets(d), M.Sand{}, L.use(s, M.Sand{})), legal)), l, (legal, more))
+
+
+# H.slope at the one time it looks at.
+def slope_one(b: Bool, +a: Nat, +c: Nat, +k: Nat, +e: {Nat.is_le(a, c) == b : Bool}, +at: T.Le(Nat.mul(a, 1n+k), Nat.add(Nat.mul(c, 1n+k), k))) -> M.Yes(b):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      +t = {1n+k : Nat}
+      +more = {A.mul_le_mul(1n+c, a, t, t, A.le_of_covers(1n+c, a, Service.above(a, c, e)), A.le_refl(t)) : T.Le(Nat.add(t, Nat.mul(c, t)), Nat.mul(a, t))}
+      H.no_yes(M.Yes(False{}), (%A.lt_irrefl(k) : M.Yes(_)
+        A.lt_of_succ_le(k, k, T.lin(T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.V{0n}}}],
+          [k, Nat.mul(c, t), Nat.mul(a, t)], (more, (at, Unit{})), {==}))))
+
+# Either the machine faults at some time, and keeps no rate, or its smelters make what they can.
+def by_then(b: Bool, +parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +feeds: +List<B.Feed>, +s: B.State, +fd: M.Yes(H.feeds_in(feeds, parts, ms)), +h: M.Yes(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms)),
+  +pe: M.Yes(W.placed(False{}, W.Turn{}, e, begins(s))), +po: M.Yes(W.placed(False{}, W.Room{}, o, begins(s))), +r: Rate.Rate, +n: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), +c: Nat, +mk: Nat, +el: {H.tally(H.order_in(s), parts, ms) == mk : Nat}, +big: Nat,
+  +ebig: {big == Nat.add(Nat.mul(Nat.mul(Rate.den(r), n), H.weight(parts, ms, H.cells_in(s), None{})), Nat.mul(40n, c)) : Nat},
+  +eb: {faulted(C.run(~B.Live, ~B.step, Nat.add(1n+big, 1n+k), B.Live{B.Plant{parts, feeds}, s})) == b : Bool},
+  all: @t:Nat -> I.covers(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(Nat.mul(Rate.den(r), n), C.made(~B.Live, ~B.step, ~B.silicon, t, B.Live{B.Plant{parts, feeds}, s})), c))) -> M.Yes(H.ample(r, n, mk)):
+  match b:
+    case True{}:
+      Empty.absurd(M.Yes(H.ample(r, n, mk)), fault_stops(B.Live{B.Plant{parts, feeds}, s}, r, n, Nat.add(1n+big, 1n+k), want, eb, (c, all)))
+    case False{}:
+      +x = {B.Live{B.Plant{parts, feeds}, s} : B.Live}
+      +dn = Nat.mul(Rate.den(r), n)
+      +t = {1n+big : Nat}
+      +w = H.weight(parts, ms, H.cells_in(s), None{})
+      +j = C.made(~B.Live, ~B.step, ~B.silicon, t, x)
+      slope_one(H.ample(r, n, mk), Nat.mul(Rate.num(r), 40n), Nat.mul(dn, mk), big, {==},
+        (%Equal.sym(Nat, big, Nat.add(Nat.mul(dn, w), Nat.mul(40n, c)), ebig) : T.Le(Nat.mul(Nat.mul(Rate.num(r), 40n), t), Nat.add(Nat.mul(Nat.mul(dn, mk), t), _))
+        H.rate_at(Rate.num(r), dn, t, j, c, w, mk, T.as_le(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(dn, j), c), all(t)),
+          paid_good(t, parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, feeds, fd, mk, s, h, pe, po, (%el : T.Le(H.tally(H.order_in(s), parts, ms), _)
+            A.le_refl(H.tally(H.order_in(s), parts, ms))), eb))))
+
+# A print with such a bridge end sells what its other smelters make at most.
+def end_ample(+parts: +List<B.Part>, +ms: +List<H.Mark>, +e: Nat, +o: Nat, +v: Nat, +k: Nat, +speed: U32, +armored: Bool, +rot: Game.Rot, +dir: Game.Rot, +phase: Bool, +powered: Bool, +open: B.Sides, +more: +List<B.Way>, +me: H.Mark, +mo: H.Mark,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>},
+  +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>},
+  +ev: {List.get(&2, B.Part, parts, v) == Some{B.Sink{}} : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == Some{me} : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == Some{mo} : Maybe<&2, H.Mark>},
+  +qe: {H.allow(H.main_of(me), M.Silicon{}) == False{} : Bool}, +qo: M.Yes(quiet(H.main_of(mo))),
+  +op: M.Yes(B.bit(open, dir)), +en: M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed)),
+  +sb: M.Yes(sends_but(parts, ms, 0n, e, parts, ms)), +ne: {Nat.is_eq(e, o) == False{} : Bool}, +feeds: +List<B.Feed>, +s: B.State, +fd: M.Yes(H.feeds_in(feeds, parts, ms)), +h: M.Yes(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms)),
+  +pe: M.Yes(W.placed(False{}, W.Turn{}, e, begins(s))), +po: M.Yes(W.placed(False{}, W.Room{}, o, begins(s))), +r: Rate.Rate, +n: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), B.Live{B.Plant{parts, feeds}, s})) -> M.Yes(H.ample(r, n, H.tally(H.order_in(s), parts, ms))):
+  (+c, all) = claim
+  +big = Nat.add(Nat.mul(Nat.mul(Rate.den(r), n), H.weight(parts, ms, H.cells_in(s), None{})), Nat.mul(40n, c))
+  by_then(faulted(C.run(~B.Live, ~B.step, Nat.add(1n+big, 1n+k), B.Live{B.Plant{parts, feeds}, s})), parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, qe, qo, op, en, sb, ne, feeds, s, fd, h, pe, po, r, n, want, c, H.tally(H.order_in(s), parts, ms), {==}, big, {==}, {==}, all)
+
+# ---- The test ----
+# e: a bridge end without a link. ms: what each block may hold if e hands on nothing. The first
+# neighbour of e is a belt that is unmarked and leads outside, and three smelters at most get both
+# coal and sand and are rid of their silicon.
+
+def goes_out(pv: Maybe<&2, B.Part>, a: Maybe<&2, H.Mark>, b: Maybe<&2, H.Mark>, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat, +o: Nat, +dir: Game.Rot, +open: B.Sides, +speed: U32, +armored: Bool, +rot: Game.Rot) -> Bool:
+  match pv a b:
+    case Some{B.Sink{}} Some{+me} Some{+mo}:
+      Bool.not(H.allow(H.main_of(me), M.Silicon{})) && (quiet(H.main_of(mo)) && (B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))))))
+    case _ _ _:
+      False{}
+
+def first_belt(p: Maybe<&2, B.Part>, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat, +o: Nat, +dir: Game.Rot, +open: B.Sides) -> Bool:
+  match p:
+    case Some{B.Track{+speed, +armored, +rot, front, aligned}}:
+      match front aligned:
+        case Some{+v} False{}:
+          goes_out(List.get(&2, B.Part, parts, v), List.get(&2, H.Mark, ms, e), List.get(&2, H.Mark, ms, o), parts, feeds, s, ms, e, k, o, dir, open, speed, armored, rot)
+        case _ _:
+          False{}
+    case q:
+      False{}
+
+def loose_end(p: Maybe<&2, B.Part>, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat) -> Bool:
+  match p:
+    case Some{B.Span{phase, powered, to, +open, near}}:
+      match to near:
+        case None{} Con{B.Way{+o, +dir}, more}:
+          first_belt(List.get(&2, B.Part, parts, o), parts, feeds, s, ms, e, k, o, dir, open)
+        case _ _:
+          False{}
+    case q:
+      False{}
+
+def not_yes(b: Bool, +e: M.Yes(Bool.not(b))) -> {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(e))
+    case False{}:
+      {==}
+
+def goes_law(pv: Maybe<&2, B.Part>, a: Maybe<&2, H.Mark>, b: Maybe<&2, H.Mark>, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat, +o: Nat, +v: Nat, +dir: Game.Rot, +open: B.Sides, +speed: U32, +armored: Bool, +rot: Game.Rot, +phase: Bool, +powered: Bool, +more: +List<B.Way>,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>}, +eo: {List.get(&2, B.Part, parts, o) == Some{B.Track{speed, armored, rot, Some{v}, False{}}} : Maybe<&2, B.Part>}, +ev: {List.get(&2, B.Part, parts, v) == pv : Maybe<&2, B.Part>},
+  +ke: {List.get(&2, H.Mark, ms, e) == a : Maybe<&2, H.Mark>}, +ko: {List.get(&2, H.Mark, ms, o) == b : Maybe<&2, H.Mark>},
+  +ok: M.Yes(goes_out(pv, a, b, parts, feeds, s, ms, e, k, o, dir, open, speed, armored, rot)), +r: Rate.Rate, +n: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), B.Live{B.Plant{parts, feeds}, s})) -> M.Yes(H.ample(r, n, 3n)):
+  match pv a b:
+    case Some{B.Sink{}} Some{+me} Some{+mo}:
+      +c1 = {M.right(Bool.not(H.allow(H.main_of(me), M.Silicon{})), quiet(H.main_of(mo)) && (B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))))), ok) : M.Yes(quiet(H.main_of(mo)) && (B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))))))}
+      +c2 = {M.right(quiet(H.main_of(mo)), B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))))), c1) : M.Yes(B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))))))}
+      +c3 = {M.right(B.bit(open, dir), enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))), c2) : M.Yes(enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))))}
+      +c4 = {M.right(enters(M.meet(0n, dir, rot), armored, k, speed), sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))), c3) : M.Yes(sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))))}
+      +c5 = {M.right(sends_but(parts, ms, 0n, e, parts, ms), Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))), c4) : M.Yes(Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))}
+      +c6 = {M.right(Bool.not(Nat.is_eq(e, o)), H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))), c5) : M.Yes(H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))}
+      +c7 = {M.right(H.feeds_in(feeds, parts, ms), H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))), c6) : M.Yes(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))}
+      +c8 = {M.right(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms), W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))), c7) : M.Yes(W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))}
+      +c9 = {M.right(W.placed(False{}, W.Turn{}, e, begins(s)), W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)), c8) : M.Yes(W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))}
+      +c10 = {M.right(W.placed(False{}, W.Room{}, o, begins(s)), Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n), c9) : M.Yes(Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))}
+      more_ample(r, n, H.tally(H.order_in(s), parts, ms), 3n, c10,
+        end_ample(parts, ms, e, o, v, k, speed, armored, rot, dir, phase, powered, open, more, me, mo, ee, eo, ev, ke, ko, not_yes(H.allow(H.main_of(me), M.Silicon{}), M.left(Bool.not(H.allow(H.main_of(me), M.Silicon{})), quiet(H.main_of(mo)) && (B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))))), ok)), M.left(quiet(H.main_of(mo)), B.bit(open, dir) && (enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))))), c1), M.left(B.bit(open, dir), enters(M.meet(0n, dir, rot), armored, k, speed) && (sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))))), c2), M.left(enters(M.meet(0n, dir, rot), armored, k, speed), sends_but(parts, ms, 0n, e, parts, ms) && (Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))))), c3), M.left(sends_but(parts, ms, 0n, e, parts, ms), Bool.not(Nat.is_eq(e, o)) && (H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))))), c4), not_yes(Nat.is_eq(e, o), M.left(Bool.not(Nat.is_eq(e, o)), H.feeds_in(feeds, parts, ms) && (H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))))), c5)),
+          feeds, s, M.left(H.feeds_in(feeds, parts, ms), H.holds(parts, ms, H.cells_in(s), 0n, parts, ms) && (W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)))), c6), M.left(H.holds(parts, ms, H.cells_in(s), 0n, parts, ms), W.placed(False{}, W.Turn{}, e, begins(s)) && (W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n))), c7), M.left(W.placed(False{}, W.Turn{}, e, begins(s)), W.placed(False{}, W.Room{}, o, begins(s)) && (Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n)), c8), M.left(W.placed(False{}, W.Room{}, o, begins(s)), Nat.is_le(H.tally(H.order_in(s), parts, ms), 3n), c9), r, n, want, claim))
+    case Some{B.Sink{}} Some{+x} None{}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Sink{}} None{} +y:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case None{} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Oven{+x0, +x1, +x2, +x3}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Hub{+x0}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Cross{+x0}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Gate{+x0, +x1, +x2}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Lifter{+x0, +x1, +x2}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Stack{+x0, +x1, +x2}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Fixed{}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Span{+x0, +x1, +x2, +x3, +x4}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Track{+x0, +x1, +x2, +x3, +x4}} +y +z:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+def belt_law(p: Maybe<&2, B.Part>, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat, +o: Nat, +dir: Game.Rot, +open: B.Sides, +phase: Bool, +powered: Bool, +more: +List<B.Way>,
+  +ee: {List.get(&2, B.Part, parts, e) == Some{B.Span{phase, powered, None{}, open, B.Way{o, dir} <> more}} : Maybe<&2, B.Part>}, +eo: {List.get(&2, B.Part, parts, o) == p : Maybe<&2, B.Part>}, +ok: M.Yes(first_belt(p, parts, feeds, s, ms, e, k, o, dir, open)), +r: Rate.Rate, +n: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), B.Live{B.Plant{parts, feeds}, s})) -> M.Yes(H.ample(r, n, 3n)):
+  match p:
+    case Some{B.Track{+speed, +armored, +rot, +front, +aligned}}:
+      match front aligned:
+        case Some{+v} False{}:
+          goes_law(List.get(&2, B.Part, parts, v), List.get(&2, H.Mark, ms, e), List.get(&2, H.Mark, ms, o), parts, feeds, s, ms, e, k, o, v, dir, open, speed, armored, rot, phase, powered, more, ee, eo, {==}, {==}, {==}, ok, r, n, want, claim)
+        case Some{+v} True{}:
+          H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+        case None{} False{}:
+          H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+        case None{} True{}:
+          H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case None{}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Oven{+x0, +x1, +x2, +x3}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Hub{+x0}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Cross{+x0}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Gate{+x0, +x1, +x2}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Lifter{+x0, +x1, +x2}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Stack{+x0, +x1, +x2}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Fixed{}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Span{+x0, +x1, +x2, +x3, +x4}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Sink{}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+def end_law(p: Maybe<&2, B.Part>, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat, +ee: {List.get(&2, B.Part, parts, e) == p : Maybe<&2, B.Part>}, +ok: M.Yes(loose_end(p, parts, feeds, s, ms, e, k)), +r: Rate.Rate, +n: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), B.Live{B.Plant{parts, feeds}, s})) -> M.Yes(H.ample(r, n, 3n)):
+  match p:
+    case Some{B.Span{+phase, +powered, +to, +open, +near}}:
+      match to near:
+        case None{} Con{B.Way{+o, +dir}, +more}:
+          belt_law(List.get(&2, B.Part, parts, o), parts, feeds, s, ms, e, k, o, dir, open, phase, powered, more, ee, {==}, ok, r, n, want, claim)
+        case None{} Nil{}:
+          H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+        case Some{+l} Con{+w, +more}:
+          H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+        case Some{+l} Nil{}:
+          H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case None{}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Oven{+x0, +x1, +x2, +x3}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Hub{+x0}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Cross{+x0}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Gate{+x0, +x1, +x2}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Lifter{+x0, +x1, +x2}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Stack{+x0, +x1, +x2}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Fixed{}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Track{+x0, +x1, +x2, +x3, +x4}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+    case Some{B.Sink{}}:
+      H.no_yes(M.Yes(H.ample(r, n, 3n)), ok)
+# The end e without neighbours, so that the marks are those of what comes past it.
+def muted(p: B.Part) -> B.Part:
+  match p:
+    case B.Span{phase, powered, to, open, near}:
+      B.Span{phase, powered, to, open, Nil{}}
+    case o:
+      o
+
+def mute(ps: +List<B.Part>, e: Nat) -> +List<B.Part>:
+  match ps e:
+    case Nil{} e:
+      Nil{}
+    case Con{p, r} 0n:
+      muted(p) <> r
+    case Con{p, r} 1n+i:
+      p <> mute(r, i)
+
+def leaks(x: B.Live, +e: Nat, +k: Nat) -> Bool:
+  match x:
+    case B.Live{B.Plant{+parts, +feeds}, +s}:
+      loose_end(List.get(&2, B.Part, parts, e), parts, feeds, s, H.marks_of(mute(parts, e), feeds, H.cells_in(s)), e, k)
+
+def leaks_ample(x: B.Live, +e: Nat, +k: Nat, +ok: M.Yes(leaks(x, e, k)), +r: Rate.Rate, +n: Nat, +want: M.Yes(Nat.is_lt(0n, Rate.num(r))), claim: C.sustained(~B.Live, ~B.step, ~B.silicon, Rate.num(r), Nat.mul(Rate.den(r), n), x)) -> M.Yes(H.ample(r, n, 3n)):
+  match x:
+    case B.Live{B.Plant{+parts, +feeds}, +s}:
+      end_law(List.get(&2, B.Part, parts, e), parts, feeds, s, H.marks_of(mute(parts, e), feeds, H.cells_in(s)), e, k, {==}, ok, r, n, want, claim)
+
+# ---- Any design ----
+
+# Block e starts with its neighbour number j; the others with their first.
+def first_at(e: Nat, +j: Nat) -> +List<B.Row>:
+  match e:
+    case 0n:
+      [B.Row{[j]}]
+    case 1n+i:
+      B.Row{Nil{}} <> first_at(i, j)
+
+def luck_at(+e: Nat, +j: Nat) -> B.Luck:
+  B.Luck{first_at(e, j), Nil{}}
+
+# At full supply the end e lets its first item out by its neighbour j, 60 ticks later at most.
+def leaky(+d: B.Design, +e: Nat, +j: Nat) -> Bool:
+  leaks(B.init(B.Job{filled(d), M.Nominal{}, luck_at(e, j)}), e, 60n)
+
+def leaky_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +e: Nat, +j: Nat, +ok: M.Yes(leaky(d, e, j)), w: L.works(q, d, n)) -> Empty:
+  +r = Rate.per_tick(T.wanted_of(q))
+  +x = B.init(B.Job{filled(d), M.Nominal{}, luck_at(e, j)})
+  not_both(H.ample(r, n, 3n), leaks_ample(x, e, 60n, ok, r, n, H.wanted_tick(T.wanted_of(q), needs_wanted(q, n, four)),
+    Service.one_delivers(~B.Live, ~B.step, ~B.silicon, r, x, n, full_kept(q, d, n, luck_at(e, j), w))), four)
+
+def leaky_by(js: Nat, +d: B.Design, +e: Nat) -> Bool:
+  match js:
+    case 0n:
+      False{}
+    case 1n++j:
+      leaky(d, e, j) || leaky_by(j, d, e)
+
+def leaky_in(es: Nat, +d: B.Design) -> Bool:
+  match es:
+    case 0n:
+      False{}
+    case 1n++e:
+      leaky_by(4n, d, e) || leaky_in(e, d)
+
+# The whole test, on nothing but the design: too few smelters can craft, or some end leaks.
+def refuted(+d: B.Design) -> Bool:
+  starved(d) || leaky_in(List.length(&2, B.Tile, B.tiles_of(d)), d)
+
+def either(a: Bool, -b: Bool, -W: Type, w: W, e: M.Yes(a || b), f: M.Yes(a) -> W -> Empty, g: M.Yes(b) -> W -> Empty) -> Empty:
+  match a:
+    case True{}:
+      f({==}, w)
+    case False{}:
+      g(e, w)
+
+def by_fails(js: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +e: Nat, +ok: M.Yes(leaky_by(js, d, e)), w: L.works(q, d, n)) -> Empty:
+  match js:
+    case 0n:
+      M.clash(ok)
+    case 1n++j:
+      either(leaky(d, e, j), leaky_by(j, d, e), L.works(q, d, n), w, ok, +y => v => leaky_fails(q, d, n, four, e, j, y, v), +y => v => by_fails(j, q, d, n, four, e, y, v))
+
+def in_fails(es: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(leaky_in(es, d)), w: L.works(q, d, n)) -> Empty:
+  match es:
+    case 0n:
+      M.clash(ok)
+    case 1n++e:
+      either(leaky_by(4n, d, e), leaky_in(e, d), L.works(q, d, n), w, ok, +y => v => by_fails(4n, q, d, n, four, e, y, v), +y => v => in_fails(e, q, d, n, four, y, v))
+
+# A design that fails the test serves no request that needs four smelters a copy.
+def refuted_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(refuted(d)), w: L.works(q, d, n)) -> Empty:
+  +m = List.length(&2, B.Tile, B.tiles_of(d))
+  either(starved(d), leaky_in(m, d), L.works(q, d, n), w, ok, +y => v => starved_fails(q, d, n, four, y, v), +y => v => in_fails(m, q, d, n, four, y, v))
+
+# ---- In units ----
+# Thirty units of 0.05 silicon a second (Final.units) are one smelter, so a share of 91 needs four.
+
+def both_double(+pp: Nat, +kk: Nat) -> {Nat.mul(Nat.mul(Nat.mul(90n, kk), pp), 2n) == Nat.mul(Nat.mul(Nat.mul(60n, pp), kk), 3n) : Nat}:
+  +z = Nat.mul(pp, kk)
+  %Equal.sym(Nat, Nat.mul(Nat.mul(90n, kk), pp), Nat.mul(90n, Nat.mul(kk, pp)), A.mul_assoc(90n, kk, pp)) : {Nat.mul(_, 2n) == Nat.mul(Nat.mul(Nat.mul(60n, pp), kk), 3n) : Nat}
+  %A.mul_comm(pp, kk) : {Nat.mul(Nat.mul(90n, _), 2n) == Nat.mul(Nat.mul(Nat.mul(60n, pp), kk), 3n) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(60n, pp), kk), Nat.mul(60n, z), A.mul_assoc(60n, pp, kk)) : {Nat.mul(Nat.mul(90n, z), 2n) == Nat.mul(_, 3n) : Nat}
+  %A.mul_comm(2n, Nat.mul(90n, z)) : {_ == Nat.mul(Nat.mul(60n, z), 3n) : Nat}
+  %A.mul_comm(3n, Nat.mul(60n, z)) : {Nat.mul(2n, Nat.mul(90n, z)) == _ : Nat}
+  Equal.trans(Nat, Nat.mul(2n, Nat.mul(90n, z)), Nat.mul(180n, z), Nat.mul(3n, Nat.mul(60n, z)),
+    Equal.sym(Nat, Nat.mul(180n, z), Nat.mul(2n, Nat.mul(90n, z)), A.mul_assoc(2n, 90n, z)), A.mul_assoc(3n, 60n, z))
+
+def three_do(+a: Nat, +p: Nat, +c: Rate.Rate, +s: Rate.Rate, +k: Nat, +e: M.Yes(H.ample(Rate.per_tick(Rate.Rate{1n+a, p}), 1n+k, 3n))) ->
+    M.Yes(Nat.is_le(F.units(M.split(F.ask(a, p, c, s), Nat.sub(1n+k, 1n))), 90n)):
+  +top = Nat.mul(Nat.mul(90n, 1n+k), 1n+p)
+  %Equal.sym(Nat, F.units(M.split(F.ask(a, p, c, s), Nat.sub(1n+k, 1n))), F.ceil(F.units(F.ask(a, p, c, s)), k), F.share_units(a, p, c, s, k)) : M.Yes(Nat.is_le(_, 90n))
+  F.ceil_least(F.units(F.ask(a, p, c, s)), k, 90n, F.ceil_least(Nat.mul(1n+a, 20n), p, Nat.mul(90n, 1n+k),
+    Rate.le_mul_cancel(Nat.mul(1n+a, 20n), top, 1n,
+      (%Equal.sym(Nat, Nat.mul(Nat.mul(1n+a, 20n), 2n), Nat.mul(1n+a, 40n), A.mul_assoc(1n+a, 20n, 2n)) : M.Yes(Nat.is_le(_, Nat.mul(top, 2n)))
+       %Equal.sym(Nat, Nat.mul(top, 2n), Nat.mul(Nat.mul(Nat.mul(60n, 1n+p), 1n+k), 3n), both_double(1n+p, 1n+k)) : M.Yes(Nat.is_le(Nat.mul(1n+a, 40n), _))
+       e))))
+
+def no_if(b: Bool, f: @+e:M.Yes(b) -> Empty) -> {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, f({==}))
+    case False{}:
+      {==}
+
+def share_four(+q: Rate.Request, +n: Nat, +want: H.Wanted(q), +pos: M.Yes(Nat.is_lt(0n, n)), +u: M.Yes(Nat.is_le(91n, F.units(M.split(q, Nat.sub(n, 1n)))))) -> Needs_four(q, n):
+  match q n:
+    case Rate.Request{Rate.Rate{0n, +p}, +c, +s} +n:
+      Empty.absurd(Needs_four(Rate.Request{Rate.Rate{0n, p}, c, s}, n), M.clash(want))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +c, +s} 0n:
+      Empty.absurd(Needs_four(F.ask(a, p, c, s), 0n), M.clash(pos))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +c, +s} 1n++k:
+      no_if(H.ample(Rate.per_tick(Rate.Rate{1n+a, p}), 1n+k, 3n), +e =>
+        M.clash(A.le_trans(91n, F.units(M.split(F.ask(a, p, c, s), Nat.sub(1n+k, 1n))), 90n, u, three_do(a, p, c, s, k, e))))
+
+# ---- What is left ----
+
+# Every smelter of d is needed: one less cannot make the share of one of n copies (as Flow.All_needed).
+def All_needed(+q: Rate.Request, +d: B.Design, +n: Nat) -> Data:
+  M.Yes(Nat.is_le(1n+Nat.mul(30n, A.pred(S.smelters_of(d))), F.units(M.split(q, Nat.sub(n, 1n)))))
+
+# None of the ten drawings with four smelters in 11x2 and 2x11 works if all four are needed (as Flow.Last).
+def Last() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> M.Yes(Nat.is_lt(0n, n)) -> All_needed(q, d, n) -> L.works(q, d, n) -> M.Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
+
+# The same for the designs the test lets through.
+def Rest() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> M.Yes(Nat.is_lt(0n, n)) -> All_needed(q, d, n) -> L.works(q, d, n) -> M.Yes(S.listed(S.left_22(), S.drawing_of(d))) -> {refuted(d) == False{} : Bool} -> Empty
