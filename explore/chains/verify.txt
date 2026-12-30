@@ -5,6 +5,7 @@ model/LinkCraft.bend
 model/LinkStock.bend
 model/LinkMill.bend
 model/LinkHerd.bend
+model/LinkUse.bend
 model/LinkChains.bend
 model/LinkNot.bend
 model/LinkSize.bend

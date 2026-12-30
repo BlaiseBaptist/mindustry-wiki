@@ -65,8 +65,8 @@ def NoWorse(+area: Nat, +n: Nat, +cost: Nat, +area2: Nat, +m: Nat, +cost2: Nat) 
   I.covers(1n+part(area, n, m), part(area2, m, n)) |
     ({part(area, n, m) == part(area2, m, n) : Nat} & (I.covers(1n+n, m) | ({n == m : Nat} & I.covers(cost, cost2))))
 
-def best(~D: Data, ~Works: D -> Nat -> Type, ~area: D -> Nat, ~cost: D -> Nat, +d: D, +n: Nat) -> Type:
-  Works(d, n) & (@+e:D -> @+m:Nat -> Works(e, 1n+m) -> NoWorse(area(d), n, cost(d), area(e), 1n+m, cost(e)))
+def best(~D: Data, ~Works: Request -> D -> Nat -> Type, ~area: D -> Nat, ~cost: D -> Nat, +q: Request, +d: D, +n: Nat) -> Type:
+  Works(q, d, n) & (@+e:D -> @+m:Nat -> Works(q, e, 1n+m) -> NoWorse(area(d), n, cost(d), area(e), 1n+m, cost(e)))
 
 # ---- More copies don't help a small chain ----
 
@@ -106,17 +106,63 @@ def eight_best(+w: Nat, +h: Nat, +rs: +List<+List<Size.Tile>>, +k: Nat, +box: Si
 
 # ---- The rule can be met ----
 #
-# For crafters that touch (LinkHerd), the chain of 2 pulverizers and a smelter
-# keeps every request up to one silicon every 40 ticks.
+# For crafters that touch (LinkHerd): 2 pulverizers and a smelter, one copy. The
+# model has no tiles, so legal says only that the request is within the smelter's
+# speed, one silicon every 40 ticks; the size is LinkSize's matter. The design is
+# named by the request it was built for, q itself.
 
-def on_time(q: Request, d: Unit, n: Nat, +w: +List<Herd.Day>) -> Data:
+def in_speed(q: Request, d: Request, n: Nat) -> Data:
   match q:
-    case Request{raws, +num, +den}:
-      Herd.Runs(Chains.silicon_mill(num, den), 10n, w, Chains.silicon_net(num, den))
+    case Request{raws, num, den}:
+      M.Both({d == Request{raws, num, den} : Request}, M.Both({n == 1n : Nat}, I.covers(Nat.mul(40n, num), den)))
 
-def silicon_rule(+num: Nat, +den: Nat, +fast: I.covers(Nat.mul(40n, num), den), +w: +List<Herd.Day>, r: on_time(Request{[Nat.mul(2n, num), num], num, den}, Unit{}, 1n, w)) ->
-    I.covers(Nat.mul(num, Herd.days(w)), Nat.add(Nat.mul(den, Nat.mul(1n, Herd.made(Chains.silicon_mill(num, den), 10n, w, Chains.silicon_net(num, den)))), Herd.most(Chains.silicon_mill(num, den)))):
-  +got = Herd.made(Chains.silicon_mill(num, den), 10n, w, Chains.silicon_net(num, den))
-  %Equal.sym(Nat, Nat.mul(1n, got), got, A.one_mul(got)) : I.covers(Nat.mul(num, Herd.days(w)), Nat.add(Nat.mul(den, _), Herd.most(Chains.silicon_mill(num, den))))
-  %A.add_zero(Nat.mul(num, Herd.days(w))) : I.covers(_, Nat.add(Nat.mul(den, got), Herd.most(Chains.silicon_mill(num, den))))
-  Chains.silicon_keeps(num, den, fast, w, r)
+def on_time(q: Request, d: Request, n: Nat, w: +List<Herd.Day>) -> Data:
+  match d:
+    case Request{raws, +num, +den}:
+      +w1 = w
+      Herd.Runs(Chains.silicon_mill(num, den), 10n, w1, Chains.silicon_net(num, den))
+
+def silicon_made(d: Request, w: +List<Herd.Day>) -> Nat:
+  match d:
+    case Request{raws, +num, +den}:
+      Herd.made(Chains.silicon_mill(num, den), 10n, w, Chains.silicon_net(num, den))
+
+def SiliconWorks(q: Request, d: Request, n: Nat) -> Type:
+  +q1 = q
+  +d1 = d
+  +n1 = n
+  works(~Request, ~+List<Herd.Day>, ~in_speed, ~on_time, ~silicon_made, ~Herd.days, q1, d1, n1)
+
+def silicon_works(+raws: +List<Nat>, +num: Nat, +den: Nat, +fast: I.covers(Nat.mul(40n, num), den)) ->
+    SiliconWorks(Request{raws, num, den}, Request{raws, num, den}, 1n):
+  (({==}, ({==}, fast)), (Herd.most(Chains.silicon_mill(num, den)), +w => r =>
+    (+got = Herd.made(Chains.silicon_mill(num, den), 10n, w, Chains.silicon_net(num, den))
+     %Equal.sym(Nat, Nat.mul(1n, got), got, A.one_mul(got)) : I.covers(Nat.mul(num, Herd.days(w)), Nat.add(Nat.mul(den, _), Herd.most(Chains.silicon_mill(num, den))));
+     %A.add_zero(Nat.mul(num, Herd.days(w))) : I.covers(_, Nat.add(Nat.mul(den, got), Herd.most(Chains.silicon_mill(num, den))));
+     Chains.silicon_keeps(num, den, fast, w, r))))
+
+# In this model one design is legal for a request, so with the size and cost of the
+# print silicon-9 it is best. This only shows that the rule can be met; that no
+# other print is smaller is nine_best.
+def nine_tiles(d: Request) -> Nat:
+  9n
+
+def cost_9(d: Request) -> Nat:
+  181n
+
+def SiliconBest(+q: Request, +d: Request, +n: Nat) -> Type:
+  best(~Request, ~SiliconWorks, ~nine_tiles, ~cost_9, q, d, n)
+
+def one_copy(+q: Request, +e: Request, +m: Nat, w: SiliconWorks(q, e, 1n+m)) -> {1n+m == 1n : Nat}:
+  match q:
+    case Request{raws, num, den}:
+      (legal, k) = w
+      (a, b) = legal
+      (c, f) = b
+      c
+
+def silicon_best(+raws: +List<Nat>, +num: Nat, +den: Nat, +fast: I.covers(Nat.mul(40n, num), den)) ->
+    SiliconBest(Request{raws, num, den}, Request{raws, num, den}, 1n):
+  (silicon_works(raws, num, den, fast), +e => +m => w =>
+    (%Equal.sym(Nat, 1n+m, 1n, one_copy(Request{raws, num, den}, e, m, w)) : NoWorse(9n, 1n, 181n, 9n, _, 181n);
+     Inr{({==}, Inr{({==}, Rep.le_refl(181n))})}))

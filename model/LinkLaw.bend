@@ -146,24 +146,24 @@ def same_end(~Q: Data, ~E: Data, ~S: Data, ~P: Data, ~F: Data, ~T: Data, ~give: 
 # ---- The law ----
 
 # The upper print's promise: whatever the room does, if its own surroundings are
-# fit (Fed, which may speak of the whole run), the link is late by at most l.
-def Gives(~Q: Data, ~E: Data, ~S: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S, ~Fed: +List<Down<E>> -> Data,
+# fit (Fed, which may speak of the print, its start and the whole run), the link is late by at most l.
+def Gives(~Q: Data, ~E: Data, ~S: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S, ~Fed: Q -> S -> +List<Down<E>> -> Data,
   +q: Q, +s: S, +num: Nat, +den: Nat, +l: Nat) -> Type:
-  @+w:+List<Down<E>> -> Fed(w) -> Late(num, den, l, upper(~Q, ~E, ~S, ~give, ~next, q, w, s), 0n)
+  @+w:+List<Down<E>> -> Fed(q, s, w) -> Late(num, den, l, upper(~Q, ~E, ~S, ~give, ~next, q, w, s), 0n)
 
 # The lower print's promise: for every link late by at most l, if its other
 # surroundings are fit (Set), its aim holds. The aim speaks of the whole run.
-def Takes(~P: Data, ~F: Data, ~T: Data, ~room: P -> T -> Nat, ~act: P -> F -> Nat -> T -> T, ~Set: +List<Up<F>> -> Data, ~Aim: +List<Up<F>> -> Data,
+def Takes(~P: Data, ~F: Data, ~T: Data, ~room: P -> T -> Nat, ~act: P -> F -> Nat -> T -> T, ~Set: P -> T -> +List<Up<F>> -> Data, ~Aim: P -> T -> +List<Up<F>> -> Data,
   +p: P, +t: T, +num: Nat, +den: Nat, +l: Nat) -> Type:
-  @+w:+List<Up<F>> -> Set(w) -> Late(num, den, l, lower(~P, ~F, ~T, ~room, ~act, p, w, t), 0n) -> Aim(w)
+  @+w:+List<Up<F>> -> Set(p, t, w) -> Late(num, den, l, lower(~P, ~F, ~T, ~room, ~act, p, w, t), 0n) -> Aim(p, t, w)
 
 def join(~Q: Data, ~E: Data, ~S: Data, ~P: Data, ~F: Data, ~T: Data, ~give: Q -> E -> Nat -> S -> Nat, ~next: Q -> E -> Nat -> S -> S,
-  ~room: P -> T -> Nat, ~act: P -> F -> Nat -> T -> T, ~Fed: +List<Down<E>> -> Data, ~Set: +List<Up<F>> -> Data, ~Aim: +List<Up<F>> -> Data,
+  ~room: P -> T -> Nat, ~act: P -> F -> Nat -> T -> T, ~Fed: Q -> S -> +List<Down<E>> -> Data, ~Set: P -> T -> +List<Up<F>> -> Data, ~Aim: P -> T -> +List<Up<F>> -> Data,
   +q: Q, +p: P, +s: S, +t: T, +num: Nat, +den: Nat, +l: Nat, +w: +List<Two<E, F>>,
   gives: Gives(~Q, ~E, ~S, ~give, ~next, ~Fed, q, s, num, den, l), takes: Takes(~P, ~F, ~T, ~room, ~act, ~Set, ~Aim, p, t, num, den, l),
-  fed: Fed(downs(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)),
-  set: Set(ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t))) ->
-    Aim(ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)):
+  fed: Fed(q, s, downs(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)),
+  set: Set(p, t, ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t))) ->
+    Aim(p, t, ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)):
   +ds = downs(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)
   +us = ups(~Q, ~E, ~S, ~P, ~F, ~T, ~give, ~next, ~room, ~act, q, p, w, s, t)
   takes(us, set,
