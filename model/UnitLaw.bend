@@ -455,7 +455,7 @@ def column(ns: +List<Need>, +y: Nat) -> +List<Part>:
 def print(+u: Unit1) -> Design:
   Design{4n, 3n, Part{Factory{u, Game.South{}}, 0n, 0n} <> column(needs(u), 0n)}
 
-# At most two items: the conveyors and the node fit in three tiles. Only the nova takes three.
+# At most two items: the conveyors and the node fit in three tiles. Only the nova takes three: UnitNova.bend.
 def few(u: Unit1) -> Bool:
   match u:
     case Nova{}:

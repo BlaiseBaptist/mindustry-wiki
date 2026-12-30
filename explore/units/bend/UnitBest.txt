@@ -17,7 +17,7 @@ import ./UnitMachine.bend as U
 # and a power node keeps up with every request one factory can meet, and no legal
 # print has a better score, fewer copies at that score, or a lower cost then.
 # For the dagger, crawler, flare, mono, risso and retusa. The nova takes three
-# items: for it only the limits of 12 tiles and the cost are proved.
+# items and needs 15 tiles: UnitNova.bend.
 
 def Le(a: Nat, b: Nat) -> Data:
   {Nat.is_le(a, b) == True{} : Bool}

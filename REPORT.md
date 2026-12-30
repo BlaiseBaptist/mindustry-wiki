@@ -1,13 +1,14 @@
-FINISHED for the task as set: rules, smaller tier 1 and 2 prints, and the proof for one factory with one tier 1 unit. Nova is only half proved.
+FINISHED for the task as set: rules, smaller tier 1 and 2 prints, and the proof for one factory with one tier 1 unit, for all seven of them.
 
 Session "units": unit factories on Serpulo, game v160.9.
 
-## Proved (`bend FILE --verdict` printed ALL PROOFS CHECK for all seven files in `explore/units/verify.txt`)
+## Proved (`bend FILE --verdict` printed ALL PROOFS CHECK for all eight files in `explore/units/verify.txt`)
 - `one_factory` (`model/UnitBest.bend`): for u = dagger, crawler, flare, mono, risso or retusa and every request r with
   r x (time + 18 ticks) <= 1 unit: `works(u, r, print(u))` and `Best(u, print(u))`. The print is 4x3: the factory, one conveyor for each item, a small node.
   - works: it is legal, and for all guarantees that are enough (amount x r at each inlet), all arrivals that keep them (`AnySupply.settles`)
-    and any update order in any tick, r x ticks <= units out + c. c doesn't depend on the arrivals; it is 3 units + r.
+    and any update order in any tick, r x ticks <= units out + c. c doesn't depend on the arrivals; it is 3 units and what is asked for in one tick.
   - Best: no legal print of u in any number of copies has a lower score, or the same score in fewer copies, or both the same at a lower total cost.
+- `one_nova` (`model/UnitNova.bend`): the same two statements for the nova and its 3x5 print (cost 261). `fifteen_tiles`: every legal nova print covers 15 or more.
 - `twelve_tiles`: every legal print of every tier 1 unit, nova too, covers at least 12 tiles.
 - `least_cost`: every legal print costs at least the factory + 8 + 1 for each item (dagger 260).
 - `keeps_up`: the running half alone, for any unit whose numbers pass `fits`.
@@ -22,7 +23,7 @@ What the law says and leaves out (`model/UnitLaw.bend`):
 ## Tested against the game
 - `model/UNITS.md`: the rules (capacity, hand-over, blocked exits, unit limit, times); 32.3 million machine ticks, no difference
   (`explore/units/UnitRules.java`). Rules marked *read* there were only read in the source.
-- `tests/unit-traces.mjs`: `UnitMachine.bend` on the proved prints, 432,000 ticks, no difference. It found that the update order changes while a
+- `tests/unit-traces.mjs`: `UnitMachine.bend` on the seven proved prints, 420,000 ticks, no difference. It found that the update order changes while a
   print runs (idle conveyors sleep); the law was changed to allow every order.
 - 66 smaller prints in `tests/fixtures/units/`, each at 8 or more supply patterns and build orders, 72,000 ticks: all pass.
 
@@ -33,12 +34,10 @@ What the law says and leaves out (`model/UnitLaw.bend`):
 - Tiers 3 to 5: listed only. Factories and reconstructors fill 13-56% of those boxes, so there is much to gain.
 
 ## Computed only
-- "Nothing smaller" for nova (3x5) and for everything but the six proved units: the lister found none in smaller boxes, with its own choice of blocks
+- "Nothing smaller" for tier 2, for whole trees and for several factories in one print: the lister found none in smaller boxes, with its own choice of blocks
   (small nodes only, no large ones). Boxes marked partial in `results/search*.log` were not listed to the end.
 
 ## Missing, and where to pick it up
-- Nova: 12 tiles are proved, its print has 15. To show: 3 inlets, a node and a factory don't fit in 12 tiles (4 blocks beside a 3x3 in 3 tiles), nor in
-  13 or 14. `keeps_up` already covers its running; `plain` and `print` need a box for three conveyors.
 - Prints with two or more factories, reconstructors or smelters have no law yet. `UNITS.md` has the hand-over rules for it.
 - Whole trees at high rates (mace, atrax, horizon at 3.9 and more; nova 3 to 5.8; risso and minke from 1.4) need search with 2 factories per tree.
 - The calculator doesn't use the new prints.

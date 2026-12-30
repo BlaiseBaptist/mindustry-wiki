@@ -6,6 +6,7 @@ import ../../model/Rate.bend as R
 import ../../model/UnitBest.bend as Best
 import ../../model/UnitLaw.bend as L
 import ../../model/UnitMachine.bend as U
+import ../../model/UnitNova.bend as Nova
 
 # The law for one unit factory (model/UnitLaw.bend).
 
@@ -56,4 +57,11 @@ def too_fast() -> {Best.reach(L.Dagger{}, R.Rate{1n, 916n}) == False{} : Bool}:
   {==}
 
 def cost() -> {L.total(L.print(L.Dagger{})) == 260n : Nat}:
+  {==}
+
+# The nova's 3x5 print: one unit in 2418 ticks.
+def nova() -> L.works(L.Nova{}, R.Rate{1n, 2417n}, Nova.nova_print()) & L.Best(L.Nova{}, Nova.nova_print()):
+  Nova.one_nova(R.Rate{1n, 2417n}, {==})
+
+def nova_size() -> {[L.area(Nova.nova_print()), L.total(Nova.nova_print())] == [15n, 261n] : +List<Nat>}:
   {==}

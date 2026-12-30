@@ -1,4 +1,4 @@
-// Compares model/UnitMachine.bend with the real game, tick by tick, on the prints of model/UnitLaw.bend.
+// Compares model/UnitMachine.bend with the real game, tick by tick, on the prints of model/UnitLaw.bend and UnitNova.bend.
 // Opt-in: needs the Bend toolchain ($BEND), Java and Mindustry v160.9's server-release.jar ($JAR, or in vendor/).
 //   node tests/unit-traces.mjs [ticks] [cases for each unit] [seed]
 import assert from 'node:assert/strict';
@@ -38,6 +38,6 @@ for (let i = 0; i < game.length; i += 2) {
     units[name] += out; compared++; if (t && order !== words[t - 1][1]) swaps++;
   });
 }
-assert.equal(Object.keys(units).length, 6);
+assert.equal(Object.keys(units).length, 7);
 assert.ok(Object.values(units).every(n => n > 0), `a unit was never built: ${JSON.stringify(units)}`);
 console.log(`${game.length / 2} runs, ${compared} ticks, ${swaps} changes of the update order, no difference. Units: ${JSON.stringify(units)}`);

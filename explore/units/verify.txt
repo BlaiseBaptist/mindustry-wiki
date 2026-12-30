@@ -4,4 +4,5 @@ model/UnitKeeps.bend
 model/UnitFair.bend
 model/UnitLaw.bend
 model/UnitBest.bend
+model/UnitNova.bend
 tests/model/units.bend

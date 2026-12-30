@@ -387,3 +387,168 @@ def room43(ps: +List<L.Part>, +u: L.Unit1, +pl: M.Yes(L.placed(ps, 4n, 3n))) -> 
            Le(Nat.add(Nat.add(B.worth(L.some_factory(r, u), 9n), B.worth(L.some_node(r), 1n)), _), Nat.add(one(cells43(), L.Part{L.Extra{n, k}, x, y}), all(cells43(), r)))
          B.costs_extra(tally(u, L.needs(u), r), one(cells43(), L.Part{L.Extra{n, k}, x, y}), all(cells43(), r), room43(r, u, B.in_rest(L.Part{L.Extra{n, k}, x, y}, r, 4n, 3n, pl)))),
         all_one(cells43(), L.Part{L.Extra{n, k}, x, y}, r))
+
+# ---- 15 tiles ----
+
+def thirteen(+ps: +List<L.Part>, +b: M.Yes((L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps))) -> Le(13n, tally(L.Nova{}, L.needs(L.Nova{}), ps)):
+  +c = {M.left(L.some_factory(ps, L.Nova{}) && L.some_node(ps), L.fed(L.needs(L.Nova{}), ps), b) : M.Yes(L.some_factory(ps, L.Nova{}) && L.some_node(ps))}
+  %Equal.sym(Nat, B.met(L.needs(L.Nova{}), ps), 3n, B.all_met(L.needs(L.Nova{}), ps, M.right(L.some_factory(ps, L.Nova{}) && L.some_node(ps), L.fed(L.needs(L.Nova{}), ps), b))) :
+    Le(13n, Nat.add(Nat.add(B.worth(L.some_factory(ps, L.Nova{}), 9n), B.worth(L.some_node(ps), 1n)), _))
+  %Equal.sym(Bool, L.some_factory(ps, L.Nova{}), True{}, M.left(L.some_factory(ps, L.Nova{}), L.some_node(ps), c)) : Le(13n, Nat.add(Nat.add(B.worth(_, 9n), B.worth(L.some_node(ps), 1n)), 3n))
+  %Equal.sym(Bool, L.some_node(ps), True{}, M.right(L.some_factory(ps, L.Nova{}), L.some_node(ps), c)) : Le(13n, Nat.add(Nat.add(9n, B.worth(_, 1n)), 3n))
+  {==}
+
+def crowded34(+ps: +List<L.Part>, +ok: M.Yes(L.legal(L.Nova{}, L.Design{3n, 4n, ps}))) -> Empty:
+  +a = {M.left(L.placed(ps, 3n, 4n) && L.disjoint(ps), (L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps), ok) : M.Yes(L.placed(ps, 3n, 4n) && L.disjoint(ps))}
+  +b = {M.right(L.placed(ps, 3n, 4n) && L.disjoint(ps), (L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps), ok) : M.Yes((L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps))}
+  +pl = {M.left(L.placed(ps, 3n, 4n), L.disjoint(ps), a) : M.Yes(L.placed(ps, 3n, 4n))}
+  A.false_true(A.le_trans(13n, tally(L.Nova{}, L.needs(L.Nova{}), ps), 12n, thirteen(ps, b),
+    A.le_trans(tally(L.Nova{}, L.needs(L.Nova{}), ps), all(cells34(), ps), 12n, room34(ps, L.Nova{}, pl),
+      filled(cells34(), ps, 3n, 4n, pl, M.right(L.placed(ps, 3n, 4n), L.disjoint(ps), a)))))
+
+def crowded43(+ps: +List<L.Part>, +ok: M.Yes(L.legal(L.Nova{}, L.Design{4n, 3n, ps}))) -> Empty:
+  +a = {M.left(L.placed(ps, 4n, 3n) && L.disjoint(ps), (L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps), ok) : M.Yes(L.placed(ps, 4n, 3n) && L.disjoint(ps))}
+  +b = {M.right(L.placed(ps, 4n, 3n) && L.disjoint(ps), (L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps), ok) : M.Yes((L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps))}
+  +pl = {M.left(L.placed(ps, 4n, 3n), L.disjoint(ps), a) : M.Yes(L.placed(ps, 4n, 3n))}
+  A.false_true(A.le_trans(13n, tally(L.Nova{}, L.needs(L.Nova{}), ps), 12n, thirteen(ps, b),
+    A.le_trans(tally(L.Nova{}, L.needs(L.Nova{}), ps), all(cells43(), ps), 12n, room43(ps, L.Nova{}, pl),
+      filled(cells43(), ps, 4n, 3n, pl, M.right(L.placed(ps, 4n, 3n), L.disjoint(ps), a)))))
+
+def factory_at(p: L.Part, +w: Nat, +h: Nat, +f: M.Yes(L.is_factory(L.Nova{}, p)), +i: M.Yes(L.inside(w, h, p))) -> M.Both(Le(3n, w), Le(3n, h)):
+  match p:
+    case L.Part{L.Factory{v, r}, +x, +y}:
+      (B.third(x, w, M.left(Nat.is_le(Nat.add(x, 3n), w), Nat.is_le(Nat.add(y, 3n), h), i)), B.third(y, h, M.right(Nat.is_le(Nat.add(x, 3n), w), Nat.is_le(Nat.add(y, 3n), h), i)))
+    case L.Part{L.Node{}, x, y}:
+      Empty.absurd(M.Both(Le(3n, w), Le(3n, h)), A.false_true(f))
+    case L.Part{L.LargeNode{}, x, y}:
+      Empty.absurd(M.Both(Le(3n, w), Le(3n, h)), A.false_true(f))
+    case L.Part{L.Conveyor{r, j, fr}, x, y}:
+      Empty.absurd(M.Both(Le(3n, w), Le(3n, h)), A.false_true(f))
+    case L.Part{L.Inlet{m, k, j, fr}, x, y}:
+      Empty.absurd(M.Both(Le(3n, w), Le(3n, h)), A.false_true(f))
+    case L.Part{L.Extra{m, k}, x, y}:
+      Empty.absurd(M.Both(Le(3n, w), Le(3n, h)), A.false_true(f))
+
+def sides_go(+p: L.Part, +w: Nat, +h: Nat, +i: M.Yes(L.inside(w, h, p)), o: M.Yes(L.is_factory(L.Nova{}, p)) | M.Both(Le(3n, w), Le(3n, h))) -> M.Both(Le(3n, w), Le(3n, h)):
+  match o:
+    case Inl{+f}:
+      factory_at(p, w, h, f, i)
+    case Inr{d}:
+      d
+
+def sides(ps: +List<L.Part>, +w: Nat, +h: Nat, +pl: M.Yes(L.placed(ps, w, h)), +f: M.Yes(L.some_factory(ps, L.Nova{}))) -> M.Both(Le(3n, w), Le(3n, h)):
+  match ps:
+    case Nil{}:
+      Empty.absurd(M.Both(Le(3n, w), Le(3n, h)), A.false_true(f))
+    case Con{+p, +r}:
+      sides_go(p, w, h, B.in_box(p, r, w, h, pl), B.later(M.Yes(L.is_factory(L.Nova{}, p)), M.Both(Le(3n, w), Le(3n, h)), M.Yes(L.some_factory(r, L.Nova{})),
+        B.either(L.is_factory(L.Nova{}, p), L.some_factory(r, L.Nova{}), f), +e => sides(r, w, h, B.in_rest(p, r, w, h, pl), e)))
+
+def box(w: Nat, h: Nat, +ps: +List<L.Part>, +a: Le(3n, w), +b: Le(3n, h), +t: Le(12n, Nat.mul(w, h)), +ok: M.Yes(L.legal(L.Nova{}, L.Design{w, h, ps}))) -> Le(15n, Nat.mul(w, h)):
+  match w h:
+    case 0n _:
+      Empty.absurd(Le(15n, Nat.mul(0n, h)), A.false_true(a))
+    case 1n _:
+      Empty.absurd(Le(15n, Nat.mul(1n, h)), A.false_true(a))
+    case 2n _:
+      Empty.absurd(Le(15n, Nat.mul(2n, h)), A.false_true(a))
+    case 3n 0n:
+      Empty.absurd(Le(15n, Nat.mul(3n, 0n)), A.false_true(b))
+    case 3n 1n:
+      Empty.absurd(Le(15n, Nat.mul(3n, 1n)), A.false_true(b))
+    case 3n 2n:
+      Empty.absurd(Le(15n, Nat.mul(3n, 2n)), A.false_true(b))
+    case 3n 3n:
+      Empty.absurd(Le(15n, Nat.mul(3n, 3n)), A.false_true(t))
+    case 3n 4n:
+      Empty.absurd(Le(15n, Nat.mul(3n, 4n)), crowded34(ps, ok))
+    case 3n 5n++k:
+      A.mul_le_mul(3n, 3n, 5n, 5n+k, {==}, A.zero_le(k))
+    case 4n 0n:
+      Empty.absurd(Le(15n, Nat.mul(4n, 0n)), A.false_true(b))
+    case 4n 1n:
+      Empty.absurd(Le(15n, Nat.mul(4n, 1n)), A.false_true(b))
+    case 4n 2n:
+      Empty.absurd(Le(15n, Nat.mul(4n, 2n)), A.false_true(b))
+    case 4n 3n:
+      Empty.absurd(Le(15n, Nat.mul(4n, 3n)), crowded43(ps, ok))
+    case 4n 4n:
+      {==}
+    case 4n 5n++k:
+      A.mul_le_mul(3n, 4n, 5n, 5n+k, {==}, A.zero_le(k))
+    case 5n++k _:
+      A.mul_le_mul(5n, 5n+k, 3n, h, A.zero_le(k), b)
+
+def fifteen_go(+w: Nat, +h: Nat, +ps: +List<L.Part>, +t: Le(12n, Nat.mul(w, h)), +ok: M.Yes(L.legal(L.Nova{}, L.Design{w, h, ps})), s: M.Both(Le(3n, w), Le(3n, h))) -> Le(15n, Nat.mul(w, h)):
+  (+a, +b) = s
+  box(w, h, ps, a, b, t, ok)
+
+law fifteen_tiles:
+  for +e: L.Design
+  for +ok: M.Yes(L.legal(L.Nova{}, e))
+  Le(15n, L.area(e))
+
+def fifteen_tiles(e, ok):
+  match e:
+    case L.Design{+w, +h, +ps}:
+      +a = {M.left(L.placed(ps, w, h) && L.disjoint(ps), (L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps), ok) : M.Yes(L.placed(ps, w, h) && L.disjoint(ps))}
+      +b = {M.right(L.placed(ps, w, h) && L.disjoint(ps), (L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps), ok) : M.Yes((L.some_factory(ps, L.Nova{}) && L.some_node(ps)) && L.fed(L.needs(L.Nova{}), ps))}
+      fifteen_go(w, h, ps, B.twelve_tiles(L.Nova{}, L.Design{w, h, ps}, ok), ok, sides(ps, w, h, M.left(L.placed(ps, w, h), L.disjoint(ps), a),
+        M.left(L.some_factory(ps, L.Nova{}), L.some_node(ps), M.left(L.some_factory(ps, L.Nova{}) && L.some_node(ps), L.fed(L.needs(L.Nova{}), ps), b))))
+
+# ---- The order, for 15 tiles ----
+
+# One copy of the least area and cost.
+def one_copy(+b: Nat, +c: Nat, +c2: Nat, +le: LE{15 <= b}, +less: Le(c, c2), o: {Nat.is_lt(15n, b) == True{} : Bool} | Le(b, 15n)) -> O.no_worse(15n, 1n, c, b, 1n, Nat.mul(1n, c2)):
+  match o:
+    case Inl{lt}:
+      Inl{(%Equal.sym(Nat, O.weight(b, 1n, 1n), b, B.weigh_one(b)) : {Nat.is_lt(15n, _) == True{} : Bool}; lt)}
+    case Inr{+ge}:
+      Inr{((%A.le_antisym(15n, b, le, ge) : {O.weight(15n, 1n, 1n) == O.weight(_, 1n, 1n) : Nat}; {==}),
+        Inr{({==}, (%Equal.sym(Nat, Nat.mul(1n, c2), c2, A.one_mul(c2)) : Le(c, _); less))})}
+
+def many_sum(+f: Nat, +s: Nat, +x: Nat, +h: Le(f, s), +pos: LE{1 <= s}, +y: LE{15 * (s + s) <= x}) -> LE{1 + 15 * f <= x}:
+  LIN{1 + 15 * f <= x | 15# h : f <= s | pos : 1 <= s | y : 15 * (s + s) <= x | 14# A.zero_le(s) : 0 <= s}
+
+# The same for two copies or more.
+def many(+b: Nat, +j: Nat, +le: LE{15 <= b}) -> {Nat.is_lt(O.weight(15n, 1n, 2n+j), O.weight(b, 2n+j, 1n)) == True{} : Bool}:
+  %Equal.sym(Nat, O.weight(b, 2n+j, 1n), O.num(b, 2n+j), A.mul_one(O.num(b, 2n+j))) : {Nat.is_lt(O.weight(15n, 1n, 2n+j), _) == True{} : Bool}
+  A.lt_of_succ_le(Nat.mul(15n, Nat.pow(5n, 1n+j)), Nat.mul(b, Nat.mul(2n+j, Nat.pow(6n, 1n+j))),
+    many_sum(Nat.pow(5n, 1n+j), Nat.pow(6n, 1n+j), Nat.mul(b, Nat.mul(2n+j, Nat.pow(6n, 1n+j))), B.fives(1n+j),
+      A.succ_le_of_lt(0n, Nat.pow(6n, 1n+j), O.pow_pos(5n, 1n+j)),
+      A.mul_le_mul(15n, b, Nat.add(Nat.pow(6n, 1n+j), Nat.pow(6n, 1n+j)), Nat.mul(2n+j, Nat.pow(6n, 1n+j)), le,
+        A.add_le_add_l(Nat.pow(6n, 1n+j), Nat.pow(6n, 1n+j), Nat.mul(1n+j, Nat.pow(6n, 1n+j)), A.le_add_r(Nat.pow(6n, 1n+j), Nat.mul(j, Nat.pow(6n, 1n+j)))))))
+
+def least(+b: Nat, n: Nat, +c: Nat, +c2: Nat, +some: LE{1 <= n}, +le: LE{15 <= b}, +less: Le(c, c2)) -> O.no_worse(15n, 1n, c, b, n, Nat.mul(n, c2)):
+  match n:
+    case 0n:
+      Empty.absurd(O.no_worse(15n, 1n, c, b, 0n, 0n), A.false_true(some))
+    case 1n:
+      one_copy(b, c, c2, le, less, A.lt_or_ge(15n, b))
+    case 2n+j:
+      Inl{many(b, j, le)}
+
+# ---- The theorem ----
+
+# The exit looks east.
+def nova_print() -> L.Design:
+  L.Design{3n, 5n, [L.Part{L.Factory{L.Nova{}, Game.East{}}, 0n, 1n},
+    L.Part{L.Conveyor{Game.North{}, L.Silicon{}, Game.North{}}, 0n, 0n},
+    L.Part{L.Conveyor{Game.North{}, L.Lead{}, Game.North{}}, 1n, 0n},
+    L.Part{L.Conveyor{Game.North{}, L.Titanium{}, Game.North{}}, 2n, 0n},
+    L.Part{L.Node{}, 0n, 4n}]}
+
+def nova_works(r: R.Rate, +le: M.Yes(B.reach(L.Nova{}, r))) -> L.works(L.Nova{}, r, nova_print()):
+  match r:
+    case R.Rate{+n, +p}:
+      ({==}, ({==}, B.keeps_up(L.Nova{}, n, p, le, {==}, {==})))
+
+# UnitBest.one_factory for the nova: the 3x5 print serves every request one factory
+# can meet, and no legal print in any number of copies is better.
+law one_nova:
+  for +r: R.Rate
+  for +le: M.Yes(B.reach(L.Nova{}, r))
+  L.works(L.Nova{}, r, nova_print()) & L.Best(L.Nova{}, nova_print())
+
+def one_nova(r, le):
+  (nova_works(r, le), +e => +n => +some => +ok => least(L.area(e), n, 261n, L.total(e), some, fifteen_tiles(e, ok), B.least_cost(L.Nova{}, e, ok)))

@@ -9,7 +9,7 @@ import mindustry.world.*;
 import mindustry.world.blocks.distribution.Conveyor.ConveyorBuild;
 import java.util.*;
 
-/** Writes what the prints of model/UnitLaw.bend do in the real game, for tests/unit-traces.mjs. One case:
+/** Writes what the prints of model/UnitLaw.bend and UnitNova.bend do in the real game, for tests/unit-traces.mjs. One case:
  *  CASE unit. Then a line of ticks, one word each: for each item the bit that came; for each item 1 if its conveyor
  *  updates before the factory in this tick; for each item wait,belt,stock after the tick; the units that left.
  *  args: ticks, cases for each unit, seed. */
@@ -17,7 +17,8 @@ public class UnitTrace implements ApplicationListener {
     static String[] args;
     static final String[][] UNITS = {
         {"dagger", "ground-factory", "silicon", "lead"}, {"crawler", "ground-factory", "silicon", "coal"}, {"flare", "air-factory", "silicon"},
-        {"mono", "air-factory", "silicon", "lead"}, {"risso", "naval-factory", "silicon", "metaglass"}, {"retusa", "naval-factory", "silicon", "titanium"}};
+        {"mono", "air-factory", "silicon", "lead"}, {"risso", "naval-factory", "silicon", "metaglass"}, {"retusa", "naval-factory", "silicon", "titanium"},
+        {"nova", "ground-factory", "silicon", "lead", "titanium"}};
     public static void main(String[] a) { args = a; UnitLab.start(new UnitTrace()); }
 
     public void init() {
@@ -33,26 +34,26 @@ public class UnitTrace implements ApplicationListener {
 
     static void one(String[] u, int c, int ticks, Random rnd, StringBuilder out) {
         UnitLab.world();
-        int n = u.length - 2; Team team = Team.sharded;
+        int n = u.length - 2; boolean nova = n == 3; Team team = Team.sharded;
         if (u[1].startsWith("naval")) for (Tile t : Vars.world.tiles) t.setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
         var order = new ArrayList<Integer>(); for (int i = 0; i <= n + 1; i++) order.add(i);
         Collections.shuffle(order, rnd);
         for (int i : order) {
-            if (i == n) UnitLab.at(1, 1).setBlock(Vars.content.block(u[1]), team, 3);
-            else if (i == n + 1) UnitLab.at(3, n).setBlock(Blocks.powerNode, team, 0);
-            else UnitLab.at(3, i).setBlock(Blocks.conveyor, team, 2);
+            if (i == n) UnitLab.at(1, nova ? 2 : 1).setBlock(Vars.content.block(u[1]), team, nova ? 0 : 3);
+            else if (i == n + 1) UnitLab.at(nova ? 0 : 3, nova ? 4 : n).setBlock(Blocks.powerNode, team, 0);
+            else UnitLab.at(nova ? i : 3, nova ? 0 : i).setBlock(Blocks.conveyor, team, nova ? 1 : 2);
         }
-        Building factory = UnitLab.at(1, 1).build, node = UnitLab.at(3, n).build;
+        Building factory = UnitLab.at(1, nova ? 2 : 1).build, node = UnitLab.at(nova ? 0 : 3, nova ? 4 : n).build;
         factory.configureAny(Vars.content.unit(u[0]));
         node.configureAny(factory.pos());
         Building[] belts = new Building[n], from = new Building[n]; Item[] items = new Item[n]; int[] level = new int[n];
         // How often each inlet brings an item: from starved to flooded, changing now and then.
         double[] often = new double[n];
         for (int i = 0; i < n; i++) {
-            belts[i] = UnitLab.at(3, i).build; items[i] = Vars.content.item(u[2 + i]);
-            Tile back = UnitLab.at(4, i); back.setBlock(Blocks.conveyor, team, 2); from[i] = back.build;
+            belts[i] = UnitLab.at(nova ? i : 3, nova ? 0 : i).build; items[i] = Vars.content.item(u[2 + i]);
+            Tile back = UnitLab.at(nova ? i : 4, nova ? -1 : i); back.setBlock(Blocks.conveyor, team, nova ? 1 : 2); from[i] = back.build;
         }
-        Tile src = UnitLab.at(6, 5); src.setBlock(Blocks.powerSource, team, 0); src.build.configureAny(node.pos());
+        Tile src = UnitLab.at(nova ? 0 : 6, nova ? 8 : 5); src.setBlock(Blocks.powerSource, team, 0); src.build.configureAny(node.pos());
         out.append("CASE ").append(u[0]).append('\n');
         var done = new Seq<Unit>();
         for (int t = 0; t < ticks; t++) {
