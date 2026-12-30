@@ -86,7 +86,7 @@ for name,port in (("takes_ok",0),("enters_ok",1)):
     Q=lambda bl: f"K.Enter{{G.tn(G.turn_of(g), o), W.dir_if(W.steers({bl}), G.tn(G.turn_of(g), d)), e}}" if port else f"K.Take{{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers({bl}), G.tn(G.turn_of(g), d)), e}}"
     hy="C.is_span(B.block_of(t)) || C.takes(t, ts, o, True{}, W.item_of(i))" if port else "C.takes(t, ts, o, belt, W.item_of(i))"
     o+=f'''# Block k takes item i that moves in o{' from an inlet' if port else ''}, and holds it at the stop: so does its kind.
-def {name}(t: B.Tile, {ctx}, +o: Game.Rot, {'' if port else '+n: Nat, +belt: Bool, '}+j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {{W.is_oven(B.block_of(t)) == False{{}} : Bool}}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
+def {name}(t: B.Tile, {ctx}, +o: Game.Rot, {'' if port else '+n: Nat, +belt: Bool, '}+j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {{W.is_oven(B.block_of(t)) == False{{}} : Bool}}, +nv: {{C.is_void(B.block_of(t)) == False{{}} : Bool}}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
     +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, {nn}), C.Stop{{v, d, e}})), +h: M.Yes({hy})) -> M.Yes(K.ask({Q('B.block_of(t)')}, W.kind(t, k, g, lx, ly, ts, m))):
   match t:
     case B.Tile{{b, +x, +y, +r, +s, +to, +ls}}:
@@ -102,7 +102,7 @@ def {name}(t: B.Tile, {ctx}, +o: Game.Rot, {'' if port else '+n: Nat, +belt: Boo
         if b=="Smelter": p=f"Empty.absurd({goal}, M.clash(Equal.sym(Bool, True{{}}, False{{}}, no)))"
         elif b in("Node","Driver","Void","Unloader"):
             p=f"Empty.absurd({goal}, M.clash(h))"
-            if b=="Void": p=f"Empty.absurd({goal}, M.clash(h))" 
+            if b=="Void": p=f"Empty.absurd({goal}, M.clash(Equal.sym(Bool, True{{}}, False{{}}, nv)))"
         elif b in("Conveyor","Titanium"): p=f"M.joined({nb}, K.east(Game.East{{}}, e), {fore.format('h')}, {rest})"
         elif b=="Armored":
             q=f"P.same_rot(o, r)"; bl="True{}" if port else "belt"

@@ -109,7 +109,7 @@ def link_enters(w: Maybe<&2, B.Way>, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List
       e
 
 # Block k takes item i that moves in o, and holds it at the stop: so does its kind.
-def takes_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +o: Game.Rot, +n: Nat, +belt: Bool, +j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
+def takes_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +o: Game.Rot, +n: Nat, +belt: Bool, +j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +nv: {C.is_void(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
     +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, n), C.Stop{v, d, e})), +h: M.Yes(C.takes(t, ts, o, belt, W.item_of(i)))) -> M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers(B.block_of(t)), G.tn(G.turn_of(g), d)), e}, W.kind(t, k, g, lx, ly, ts, m))):
   match t:
     case B.Tile{b, +x, +y, +r, +s, +to, +ls}:
@@ -151,10 +151,10 @@ def takes_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.T
         case B.Driver{}:
           Empty.absurd(M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers(B.Driver{}), G.tn(G.turn_of(g), d)), e}, W.kind(B.Tile{B.Driver{}, x, y, r, s, to, ls}, k, g, lx, ly, ts, m))), M.clash(h))
         case B.Void{}:
-          Empty.absurd(M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers(B.Void{}), G.tn(G.turn_of(g), d)), e}, W.kind(B.Tile{B.Void{}, x, y, r, s, to, ls}, k, g, lx, ly, ts, m))), M.clash(h))
+          Empty.absurd(M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers(B.Void{}), G.tn(G.turn_of(g), d)), e}, W.kind(B.Tile{B.Void{}, x, y, r, s, to, ls}, k, g, lx, ly, ts, m))), M.clash(Equal.sym(Bool, True{}, False{}, nv)))
 
 # Block k takes item i that moves in o from an inlet, and holds it at the stop: so does its kind.
-def enters_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +o: Game.Rot, +j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
+def enters_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +o: Game.Rot, +j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +nv: {C.is_void(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
     +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, 0n), C.Stop{v, d, e})), +h: M.Yes(C.is_span(B.block_of(t)) || C.takes(t, ts, o, True{}, W.item_of(i)))) -> M.Yes(K.ask(K.Enter{G.tn(G.turn_of(g), o), W.dir_if(W.steers(B.block_of(t)), G.tn(G.turn_of(g), d)), e}, W.kind(t, k, g, lx, ly, ts, m))):
   match t:
     case B.Tile{b, +x, +y, +r, +s, +to, +ls}:
@@ -196,5 +196,5 @@ def enters_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.
         case B.Driver{}:
           Empty.absurd(M.Yes(K.ask(K.Enter{G.tn(G.turn_of(g), o), W.dir_if(W.steers(B.Driver{}), G.tn(G.turn_of(g), d)), e}, W.kind(B.Tile{B.Driver{}, x, y, r, s, to, ls}, k, g, lx, ly, ts, m))), M.clash(h))
         case B.Void{}:
-          Empty.absurd(M.Yes(K.ask(K.Enter{G.tn(G.turn_of(g), o), W.dir_if(W.steers(B.Void{}), G.tn(G.turn_of(g), d)), e}, W.kind(B.Tile{B.Void{}, x, y, r, s, to, ls}, k, g, lx, ly, ts, m))), M.clash(h))
+          Empty.absurd(M.Yes(K.ask(K.Enter{G.tn(G.turn_of(g), o), W.dir_if(W.steers(B.Void{}), G.tn(G.turn_of(g), d)), e}, W.kind(B.Tile{B.Void{}, x, y, r, s, to, ls}, k, g, lx, ly, ts, m))), M.clash(Equal.sym(Bool, True{}, False{}, nv)))
 
