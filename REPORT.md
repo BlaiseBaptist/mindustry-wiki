@@ -4,13 +4,14 @@ NOT FINISHED (session rest, branch claude/bend2-rest). Flow.Last is still open. 
   unset unloader on an outlet beside a smelter. Exact statement and conditions: explore/rest/SEAM.md. No open argument.
 - Computed only: with a node in reach of every smelter, and plastanium conveyors that take only when they load, the tap law leaves nothing of drawing A,
   1,384 cases of B and 432 of C, all of one shape. 472 of them have an underflow gate and no law yet. Programs and results: explore/rest/README.md.
-- I was running `refuted` on these leftovers to see whether one of them works (none so far, run not complete).
+- I ran `refuted` on these leftovers to see whether one of them works (none does: 2,978 designs, one tile order each).
 - Proved, verdicts seen: `Reach`, `ReachPrint.reached`: each smelter of a print that needs all of them touches a node of the print or is in its laser.
 - `Flow.Last` doesn't bound the box and is very likely false (found by session search). `RuleRooms4.rooms_four` therefore needs only `LastSmall.Small`, the same up to 23 tiles.
   Verdict seen. `RuleRooms35.rooms_four` stays true but asks for too much.
 - `ChainLoad`, `TrayFree`: verdicts seen. Chain's lists once more, with plastanium conveyors that take only if they load. `Served.served` (each smelter has these lists and a node in
-  reach) and `TrayTake.tray_takes`: quick check only so far, their real checks are running, and that of `ReachPrint` again after a change.
-- Next: 1. which of the six tiles the node is; 2. the join to `Small`; 3. the underflow gate.
+  reach) and `TrayTake.tray_takes`: verdicts seen. `NodeCell.lamp`: the node as a cell of the
+  box, with a test on two cells alone (verdict seen, also of tests/model/node_cell.bend, which lists the columns that reach each smelter).
+- Next: 1. the join to `Small`; 2. the underflow gate.
 
 ---
 
