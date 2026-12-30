@@ -87,7 +87,7 @@ def Seal(+p: Pot, +s: Strip) -> Data:
 '''
 out+=bundle('Outlet','+s: Strip, +v: Bool, +held: Nat, +spare: Nat, +ahead: Nat, +past: Nat','s, v, held, spare, ahead, past',[
  ('fit','T.Le(Dr.rear(s_due(s)), s_room(s))'),
- ('low','St.OneOf(T.Le(9n, s_room(s)), {M.open(s_low(s), True{}) == True{} : Bool})'),
+ ('low','St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(s))), T.Le(9n, s_room(s))), {M.open(s_low(s), True{}) == True{} : Bool})'),
  ('pot','T.Le(Nat.add(Nat.mul(3n, s_room(s)), Nat.add(held, Nat.mul(3n, M.ones(v)))), Nat.add(spare, 24n))'),
  ('past','T.Le(past, M.ones(v))'),
  ('once','St.OneOf({v == False{} : Bool}, St.OneOf({ahead == 0n : Nat}, T.Le(10n, s_room(s))))')])

@@ -278,14 +278,26 @@ def pot_seen(r: Nat, +ma: Nat, +mb: Nat, +ov: Nat, +lg: Nat, +sp: Nat, +o1: T.Le
       Empty.absurd(T.Le(Nat.add(0n, Nat.add(Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), 3n)), Nat.add(sp, 24n)), soon(ov, lg, o1, l5, y))
 
 # With 8 visits to go at most, the side is open.
-def side_low(b: Bool, +o: U32, +u: Nat, +sg: U32, +js: {M.side_gap() == sg : U32}, +far: T.Le(Nat.add(1n+T.val(sg), Nat.mul(8n, u)), T.val(o)), +load: M.Load, +low: U32, +d: Dr.Due, +q: Nat, +row: Dr.Row(o, u, 12n, M.Silicon{}, d, load), +lw: {low == Dr.lowest(load) : U32}, +fit: T.Le(Dr.rear(d), q), +e: {Nat.is_lt(q, 9n) == b : Bool}) -> St.OneOf(T.Le(9n, q), {M.open(low, True{}) == True{} : Bool}):
+def rear_many(d: Dr.Due, +h: T.Le(9n, Dr.rear(d))) -> T.Le(1n, Dr.many(d)):
+  match d:
+    case Dr.D0{}:
+      Empty.absurd(T.Le(1n, 0n), A.false_true(h))
+    case Dr.D1{e}:
+      {==}
+    case Dr.D2{e, f}:
+      {==}
+    case Dr.D3{e, f, g}:
+      {==}
+
+def side_low(b: Bool, +o: U32, +u: Nat, +sg: U32, +js: {M.side_gap() == sg : U32}, +far: T.Le(Nat.add(1n+T.val(sg), Nat.mul(8n, u)), T.val(o)), +load: M.Load, +low: U32, +d: Dr.Due, +q: Nat, +row: Dr.Row(o, u, 12n, M.Silicon{}, d, load), +lw: {low == Dr.lowest(load) : U32}, +fit: T.Le(Dr.rear(d), q), +e: {Nat.is_lt(Dr.rear(d), 9n) == b : Bool}) -> St.OneOf(M.Both(T.Le(1n, Dr.many(d)), T.Le(9n, q)), {M.open(low, True{}) == True{} : Bool}):
   match b:
     case False{}:
-      Inl{A.le_of_lt_false(q, 9n, e)}
+      +r9 = {A.le_of_lt_false(Dr.rear(d), 9n, e) : T.Le(9n, Dr.rear(d))}
+      Inl{(rear_many(d, r9), A.le_trans(9n, Dr.rear(d), q, r9, fit))}
     case True{}:
-      +le = {A.succ_le_of_lt(q, 9n, e) : T.Le(1n+q, 9n)}
+      +le = {A.succ_le_of_lt(Dr.rear(d), 9n, e) : T.Le(1n+Dr.rear(d), 9n)}
       Inr{(%Equal.sym(U32, low, Dr.lowest(load), lw) : {M.open(_, True{}) == True{} : Bool}
-        Gd.side_open(load, d, o, u, 12n, M.Silicon{}, sg, 8n, js, far, row, '''+L('r <= 8',[('r <= q','fit'),('1+q <= 9','le')],dict(r='Dr.rear(d)'))+'''))}
+        Gd.side_open(load, d, o, u, 12n, M.Silicon{}, sg, 8n, js, far, row, le))}
 
 '''
 DRW={'coal':('ci',40,798,'e_ac','e_hc','coal_x',7,'Nat.add(5n, Nat.mul(5n, n))','roof_five'),'sand':('si',20,458,'e_as_','e_hs','sand_x',17,'Nat.add(11n, Nat.mul(12n, n))','roof_twelve')}
@@ -477,7 +489,7 @@ def {b}_pass(+h: Here, +n: Nat, +w: B.Work, +v: B.Work, i: {N}Sold(h, 1n+n, w), 
         fc={x:ff(x) for x in FN}
         z2=zw(f='g',out=NEW,done=f'Con{{{i}n, z_done(z)}}',sold='sd',v='True{}')
         fc[b]=laneN; fc['ord']=ordN
-        low2=f'side_low(Nat.is_lt({RM}, 9n), e_o(e), e_u(e), e_sg(e), {GEAR("side")}, {GEAR("far")}, load, low, d, {RM}, row, lw, fit2, {{==}})'
+        low2=f'side_low(Nat.is_lt(Dr.rear(d), 9n), e_o(e), e_u(e), e_sg(e), {GEAR("side")}, {GEAR("far")}, load, low, d, {RM}, row, lw, fit2, {{==}})'
         fc.update(outlet_after(T3,'rest',True,NEW,'fit2',low2,NONE4(T3,ff),ff))
         env=dict(m='Nat.add(p_made(z_a(z)), p_made(z_b(z)))',sd='z_sold(z)',s2='sd',w2='Dr.many(d)',w4='Dr.many(s_due(z_out(z)))')
         fc['kept']=f'kept_same(e_t(e), e_h0(e), works(z), lefts(z), silicon(z), silicon({z2}), '+L(f'm+(w4+sd) <= m+(w2+s2)',[('sd+w4 <= s2+w2',f'is_same(Nat.add(sd, Dr.many(d)), Nat.add(z_sold(z), Dr.many(s_due({S}))), q)')],env)+f', {ff("kept")})'

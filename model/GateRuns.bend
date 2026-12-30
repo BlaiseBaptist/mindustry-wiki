@@ -447,13 +447,13 @@ def Seal(+p: Pot, +s: Strip) -> Data:
 
 # The outlet's belt. held: what the silicon waiting for it weighs, spare: what the crafts leave.
 def Outlet(+s: Strip, +v: Bool, +held: Nat, +spare: Nat, +ahead: Nat, +past: Nat) -> Data:
-  M.Both(T.Le(Dr.rear(s_due(s)), s_room(s)), M.Both(St.OneOf(T.Le(9n, s_room(s)), {M.open(s_low(s), True{}) == True{} : Bool}), M.Both(T.Le(Nat.add(Nat.mul(3n, s_room(s)), Nat.add(held, Nat.mul(3n, M.ones(v)))), Nat.add(spare, 24n)), M.Both(T.Le(past, M.ones(v)), St.OneOf({v == False{} : Bool}, St.OneOf({ahead == 0n : Nat}, T.Le(10n, s_room(s))))))))
+  M.Both(T.Le(Dr.rear(s_due(s)), s_room(s)), M.Both(St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(s))), T.Le(9n, s_room(s))), {M.open(s_low(s), True{}) == True{} : Bool}), M.Both(T.Le(Nat.add(Nat.mul(3n, s_room(s)), Nat.add(held, Nat.mul(3n, M.ones(v)))), Nat.add(spare, 24n)), M.Both(T.Le(past, M.ones(v)), St.OneOf({v == False{} : Bool}, St.OneOf({ahead == 0n : Nat}, T.Le(10n, s_room(s))))))))
 
 def outlet_fit(+s: Strip, +v: Bool, +held: Nat, +spare: Nat, +ahead: Nat, +past: Nat, all: Outlet(s, v, held, spare, ahead, past)) -> T.Le(Dr.rear(s_due(s)), s_room(s)):
   (x0, (x1, (x2, (x3, x4)))) = all
   x0
 
-def outlet_low(+s: Strip, +v: Bool, +held: Nat, +spare: Nat, +ahead: Nat, +past: Nat, all: Outlet(s, v, held, spare, ahead, past)) -> St.OneOf(T.Le(9n, s_room(s)), {M.open(s_low(s), True{}) == True{} : Bool}):
+def outlet_low(+s: Strip, +v: Bool, +held: Nat, +spare: Nat, +ahead: Nat, +past: Nat, all: Outlet(s, v, held, spare, ahead, past)) -> St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(s))), T.Le(9n, s_room(s))), {M.open(s_low(s), True{}) == True{} : Bool}):
   (x0, (x1, (x2, (x3, x4)))) = all
   x1
 
@@ -2262,7 +2262,8 @@ def a_outlet(+o: U32, +u: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +v: B
       %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : Outlet(_, v, Nat.add(Nat.mul(40n, m), Nat.mul(80n, mb)), sp2, ah2, pa)
       (outlet_fit(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), (outlet_low(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), (T.lin(T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{40n, T.V{1n}}, T.Times{80n, T.V{2n}}}, T.Times{3n, T.V{3n}}}}, T.Plus{T.V{4n}, T.K{24n}}}, [T.Claim{T.Times{40n, T.Plus{T.V{1n}, T.K{0n}}}, T.Times{40n, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Plus{T.V{7n}, T.Times{40n, T.V{6n}}}, T.V{4n}}, T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{40n, T.V{5n}}, T.Times{80n, T.V{2n}}}, T.Times{3n, T.V{3n}}}}, T.Plus{T.V{7n}, T.K{24n}}}], [s_room(s0), m, mb, M.ones(v), sp2, ma, fin, sp], (flow, (grow, (outlet_pot(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), Unit{}))), {==}), (outlet_past(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), once_on(v, woke, ah, ah2, s_room(s0), at, M.snd({s == s0 : Strip}, {woke == False{} : Bool}, gr), outlet_once(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old))))))
     case 1n++w:
-      (anew_fit(o, u, 1n+w, s0, s, woke, gr), (Inl{A.le_trans(9n, 10n, s_room(s), {==}, anew_far(o, u, 1n+w, s0, s, woke, gr))}, (a_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, outlet_pot(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), T.bit_le(v), l5, wa, wb, anew_rear(o, u, 1n+w, s0, s, woke, gr)),
+      (anew_fit(o, u, 1n+w, s0, s, woke, gr), (Inl{((%Equal.sym(Nat, Dr.many(s_due(s)), Nat.add(Dr.many(s_due(s0)), 1n+w), anew_many(o, u, 1n+w, s0, s, woke, gr)) : T.Le(1n, _)
+          A.le_trans(1n, 1n+w, Nat.add(Dr.many(s_due(s0)), 1n+w), A.zero_le(w), A.le_add_l(Dr.many(s_due(s0)), 1n+w))), A.le_trans(9n, 10n, s_room(s), {==}, anew_far(o, u, 1n+w, s0, s, woke, gr)))}, (a_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, outlet_pot(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), T.bit_le(v), l5, wa, wb, anew_rear(o, u, 1n+w, s0, s, woke, gr)),
         (outlet_past(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), Inr{Inr{anew_far(o, u, 1n+w, s0, s, woke, gr)}}))))
 
 def b_lane_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +la: Lane(o, v, 12n, 28n, M.Silicon{}, s0), +gr: BGrew(o, v, n, s0, s, woke)) -> Lane(o, v, 12n, 28n, M.Silicon{}, s):
@@ -2334,7 +2335,8 @@ def b_outlet(+o: U32, +u: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +v: B
       %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : Outlet(_, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, m)), sp2, ah2, pa)
       (outlet_fit(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), (outlet_low(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), (T.lin(T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{40n, T.V{1n}}, T.Times{80n, T.V{2n}}}, T.Times{3n, T.V{3n}}}}, T.Plus{T.V{4n}, T.K{24n}}}, [T.Claim{T.Times{80n, T.Plus{T.V{2n}, T.K{0n}}}, T.Times{80n, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Plus{T.V{7n}, T.Times{80n, T.V{6n}}}, T.V{4n}}, T.Claim{T.Plus{T.Times{3n, T.V{0n}}, T.Plus{T.Plus{T.Times{40n, T.V{1n}}, T.Times{80n, T.V{5n}}}, T.Times{3n, T.V{3n}}}}, T.Plus{T.V{7n}, T.K{24n}}}], [s_room(s0), ma, m, M.ones(v), sp2, mb, fin, sp], (flow, (grow, (outlet_pot(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), Unit{}))), {==}), (outlet_past(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), once_on(v, woke, ah, ah2, s_room(s0), at, M.snd({s == s0 : Strip}, {woke == False{} : Bool}, gr), outlet_once(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old))))))
     case 1n++w:
-      (bnew_fit(o, u, 1n+w, s0, s, woke, gr), (Inl{A.le_trans(9n, 10n, s_room(s), {==}, bnew_far(o, u, 1n+w, s0, s, woke, gr))}, (b_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, outlet_pot(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), T.bit_le(v), l5, wa, wb, bnew_rear(o, u, 1n+w, s0, s, woke, gr)),
+      (bnew_fit(o, u, 1n+w, s0, s, woke, gr), (Inl{((%Equal.sym(Nat, Dr.many(s_due(s)), Nat.add(Dr.many(s_due(s0)), 1n+w), bnew_many(o, u, 1n+w, s0, s, woke, gr)) : T.Le(1n, _)
+          A.le_trans(1n, 1n+w, Nat.add(Dr.many(s_due(s0)), 1n+w), A.zero_le(w), A.le_add_l(Dr.many(s_due(s0)), 1n+w))), A.le_trans(9n, 10n, s_room(s), {==}, bnew_far(o, u, 1n+w, s0, s, woke, gr)))}, (b_pot(w, s_room(s), s_room(s0), M.ones(v), lg, ma, mb, m, sp, sp2, fin, flow, grow, outlet_pot(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), T.bit_le(v), l5, wa, wb, bnew_rear(o, u, 1n+w, s0, s, woke, gr)),
         (outlet_past(s0, v, Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), sp, ah, pa, old), Inr{Inr{bnew_far(o, u, 1n+w, s0, s, woke, gr)}}))))
 
 
@@ -3442,14 +3444,26 @@ def pot_seen(r: Nat, +ma: Nat, +mb: Nat, +ov: Nat, +lg: Nat, +sp: Nat, +o1: T.Le
       Empty.absurd(T.Le(Nat.add(0n, Nat.add(Nat.add(Nat.mul(40n, ma), Nat.mul(80n, mb)), 3n)), Nat.add(sp, 24n)), soon(ov, lg, o1, l5, y))
 
 # With 8 visits to go at most, the side is open.
-def side_low(b: Bool, +o: U32, +u: Nat, +sg: U32, +js: {M.side_gap() == sg : U32}, +far: T.Le(Nat.add(1n+T.val(sg), Nat.mul(8n, u)), T.val(o)), +load: M.Load, +low: U32, +d: Dr.Due, +q: Nat, +row: Dr.Row(o, u, 12n, M.Silicon{}, d, load), +lw: {low == Dr.lowest(load) : U32}, +fit: T.Le(Dr.rear(d), q), +e: {Nat.is_lt(q, 9n) == b : Bool}) -> St.OneOf(T.Le(9n, q), {M.open(low, True{}) == True{} : Bool}):
+def rear_many(d: Dr.Due, +h: T.Le(9n, Dr.rear(d))) -> T.Le(1n, Dr.many(d)):
+  match d:
+    case Dr.D0{}:
+      Empty.absurd(T.Le(1n, 0n), A.false_true(h))
+    case Dr.D1{e}:
+      {==}
+    case Dr.D2{e, f}:
+      {==}
+    case Dr.D3{e, f, g}:
+      {==}
+
+def side_low(b: Bool, +o: U32, +u: Nat, +sg: U32, +js: {M.side_gap() == sg : U32}, +far: T.Le(Nat.add(1n+T.val(sg), Nat.mul(8n, u)), T.val(o)), +load: M.Load, +low: U32, +d: Dr.Due, +q: Nat, +row: Dr.Row(o, u, 12n, M.Silicon{}, d, load), +lw: {low == Dr.lowest(load) : U32}, +fit: T.Le(Dr.rear(d), q), +e: {Nat.is_lt(Dr.rear(d), 9n) == b : Bool}) -> St.OneOf(M.Both(T.Le(1n, Dr.many(d)), T.Le(9n, q)), {M.open(low, True{}) == True{} : Bool}):
   match b:
     case False{}:
-      Inl{A.le_of_lt_false(q, 9n, e)}
+      +r9 = {A.le_of_lt_false(Dr.rear(d), 9n, e) : T.Le(9n, Dr.rear(d))}
+      Inl{(rear_many(d, r9), A.le_trans(9n, Dr.rear(d), q, r9, fit))}
     case True{}:
-      +le = {A.succ_le_of_lt(q, 9n, e) : T.Le(1n+q, 9n)}
+      +le = {A.succ_le_of_lt(Dr.rear(d), 9n, e) : T.Le(1n+Dr.rear(d), 9n)}
       Inr{(%Equal.sym(U32, low, Dr.lowest(load), lw) : {M.open(_, True{}) == True{} : Bool}
-        Gd.side_open(load, d, o, u, 12n, M.Silicon{}, sg, 8n, js, far, row, T.lin(T.Claim{T.V{0n}, T.K{8n}}, [T.Claim{T.V{0n}, T.V{1n}}, T.Claim{T.Plus{T.K{1n}, T.V{1n}}, T.K{9n}}], [Dr.rear(d), q], (fit, (le, Unit{})), {==})))}
+        Gd.side_open(load, d, o, u, 12n, M.Silicon{}, sg, 8n, js, far, row, le))}
 
 def coal_up_coal(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{6n, rest}), +no: {Dr.many(s_due(z_coal(z))) == 0n : Nat}, +dz: Nat, +zz: {Nat.is_eq(dz, 60n) == False{} : Bool}) -> Lane(e_o(e), e_v(e), 5n, 12n, M.Coal{}, z_coal(Z{z_a(z), z_b(z), z_f(z), Strip{M.Empty{}, M.one(), dz, s_due(z_coal(z)), s_room(z_coal(z))}, z_sand(z), z_out(z), z_n7(z), z_n8(z), Con{6n, z_done(z)}, z_sold(z), z_v(z)})):
   ((%bare_row(e_o(e), e_v(e), 5n, M.Coal{}, s_due(z_coal(z)), s_load(z_coal(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Coal{}, z_coal(z), facts_coal(e, 1n+f, z, Con{6n, rest}, facts)), no) : Dr.Row(e_o(e), e_v(e), 5n, M.Coal{}, s_due(z_coal(z)), _)
@@ -3869,7 +3883,7 @@ def out_go_out(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +fact
   (row, (up_one(Dr.rear(d), Dr.roof(Dr.many(d), 28n, 12n), top), Inr{nz}))
 
 def out_go_o4(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +sd: Nat, +g: B.Sides, +load: M.Load, +low: U32, +nap: Nat, +d: Dr.Due, +q: {Nat.add(sd, Dr.many(d)) == Nat.add(z_sold(z), Dr.many(s_due(z_out(z)))) : Nat}, +row: Dr.Row(e_o(e), e_u(e), 12n, M.Silicon{}, d, load), +lw: {low == Dr.lowest(load) : U32}, +nz: {nap == 0n : Nat}, +top: T.Le(Dr.rear(d), Dr.roof(Dr.many(d), 28n, 12n)), +fit2: T.Le(Dr.rear(d), A.pred(s_room(z_out(z))))) -> Outlet(z_out(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}}), z_v(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}}), Nat.add(Nat.mul(40n, p_made(z_a(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}}))), Nat.mul(80n, p_made(z_b(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})))), Nat.add(Nat.add(p_left(z_a(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})), M.ones(p_seen(z_a(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})))), Nat.mul(2n, Nat.add(p_left(z_b(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})), M.ones(p_seen(z_b(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})))))), Or.tally(rest, 4n), Or.tally(z_done(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}}), 4n)):
-  (fit2, (side_low(Nat.is_lt(A.pred(s_room(z_out(z))), 9n), e_o(e), e_u(e), e_sg(e), gear_side(e, gear), gear_far(e, gear), load, low, d, A.pred(s_room(z_out(z))), row, lw, fit2, {==}), (pot_seen(s_room(z_out(z)), p_made(z_a(z)), p_made(z_b(z)), M.ones(z_v(z)), e_lag(e), Nat.add(Nat.add(p_left(z_a(z)), M.ones(p_seen(z_a(z)))), Nat.mul(2n, Nat.add(p_left(z_b(z)), M.ones(p_seen(z_b(z)))))), T.bit_le(z_v(z)), gear_lag(e, gear), soft(B.fire_of(e_k(e)), p_seen(z_a(z)), p_made(z_a(z)), z_v(z), e_lag(e), s_room(z_out(z)), facts_ta(e, 1n+f, z, Con{4n, rest}, facts)), soft(B.fire_of(e_k(e)), p_seen(z_b(z)), p_made(z_b(z)), z_v(z), e_lag(e), s_room(z_out(z)), facts_tb(e, 1n+f, z, Con{4n, rest}, facts)), outlet_pot(z_out(z), z_v(z), Nat.add(Nat.mul(40n, p_made(z_a(z))), Nat.mul(80n, p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), M.ones(p_seen(z_a(z)))), Nat.mul(2n, Nat.add(p_left(z_b(z)), M.ones(p_seen(z_b(z)))))), Or.tally(Con{4n, rest}, 4n), Or.tally(z_done(z), 4n), facts_o4(e, 1n+f, z, Con{4n, rest}, facts))), (top_last(Or.tally(rest, 4n), Or.tally(z_done(z), 4n), nods(s_nap(z_out(z))), ord_up_out(1n+f, z, Con{4n, rest}, facts_ord(e, 1n+f, z, Con{4n, rest}, facts))), Inr{Inl{top_none(Or.tally(rest, 4n), Nat.add(Or.tally(z_done(z), 4n), nods(s_nap(z_out(z)))), ord_up_out(1n+f, z, Con{4n, rest}, facts_ord(e, 1n+f, z, Con{4n, rest}, facts)))}}))))
+  (fit2, (side_low(Nat.is_lt(Dr.rear(d), 9n), e_o(e), e_u(e), e_sg(e), gear_side(e, gear), gear_far(e, gear), load, low, d, A.pred(s_room(z_out(z))), row, lw, fit2, {==}), (pot_seen(s_room(z_out(z)), p_made(z_a(z)), p_made(z_b(z)), M.ones(z_v(z)), e_lag(e), Nat.add(Nat.add(p_left(z_a(z)), M.ones(p_seen(z_a(z)))), Nat.mul(2n, Nat.add(p_left(z_b(z)), M.ones(p_seen(z_b(z)))))), T.bit_le(z_v(z)), gear_lag(e, gear), soft(B.fire_of(e_k(e)), p_seen(z_a(z)), p_made(z_a(z)), z_v(z), e_lag(e), s_room(z_out(z)), facts_ta(e, 1n+f, z, Con{4n, rest}, facts)), soft(B.fire_of(e_k(e)), p_seen(z_b(z)), p_made(z_b(z)), z_v(z), e_lag(e), s_room(z_out(z)), facts_tb(e, 1n+f, z, Con{4n, rest}, facts)), outlet_pot(z_out(z), z_v(z), Nat.add(Nat.mul(40n, p_made(z_a(z))), Nat.mul(80n, p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), M.ones(p_seen(z_a(z)))), Nat.mul(2n, Nat.add(p_left(z_b(z)), M.ones(p_seen(z_b(z)))))), Or.tally(Con{4n, rest}, 4n), Or.tally(z_done(z), 4n), facts_o4(e, 1n+f, z, Con{4n, rest}, facts))), (top_last(Or.tally(rest, 4n), Or.tally(z_done(z), 4n), nods(s_nap(z_out(z))), ord_up_out(1n+f, z, Con{4n, rest}, facts_ord(e, 1n+f, z, Con{4n, rest}, facts))), Inr{Inl{top_none(Or.tally(rest, 4n), Nat.add(Or.tally(z_done(z), 4n), nods(s_nap(z_out(z)))), ord_up_out(1n+f, z, Con{4n, rest}, facts_ord(e, 1n+f, z, Con{4n, rest}, facts)))}}))))
 
 def out_go_ta(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +sd: Nat, +g: B.Sides, +load: M.Load, +low: U32, +nap: Nat, +d: Dr.Due, +q: {Nat.add(sd, Dr.many(d)) == Nat.add(z_sold(z), Dr.many(s_due(z_out(z)))) : Nat}, +row: Dr.Row(e_o(e), e_u(e), 12n, M.Silicon{}, d, load), +lw: {low == Dr.lowest(load) : U32}, +nz: {nap == 0n : Nat}, +top: T.Le(Dr.rear(d), Dr.roof(Dr.many(d), 28n, 12n)), +fit2: T.Le(Dr.rear(d), A.pred(s_room(z_out(z))))) -> Wait(B.fire_of(e_k(e)), p_seen(z_a(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})), p_made(z_a(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}})), z_v(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}}), e_lag(e), s_room(z_out(Z{z_a(z), z_b(z), g, z_coal(z), z_sand(z), Strip{load, low, nap, d, A.pred(s_room(z_out(z)))}, z_n7(z), z_n8(z), Con{4n, z_done(z)}, sd, True{}}))):
   wait_seen(B.fire_of(e_k(e)), p_seen(z_a(z)), p_made(z_a(z)), z_v(z), e_lag(e), s_room(z_out(z)), once_now(z_v(z), Or.tally(Con{4n, rest}, 4n), s_room(z_out(z)), A.zero_le(Or.tally(rest, 4n)), outlet_once(z_out(z), z_v(z), Nat.add(Nat.mul(40n, p_made(z_a(z))), Nat.mul(80n, p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), M.ones(p_seen(z_a(z)))), Nat.mul(2n, Nat.add(p_left(z_b(z)), M.ones(p_seen(z_b(z)))))), Or.tally(Con{4n, rest}, 4n), Or.tally(z_done(z), 4n), facts_o4(e, 1n+f, z, Con{4n, rest}, facts))), facts_ta(e, 1n+f, z, Con{4n, rest}, facts))
@@ -3932,10 +3946,10 @@ def books_dry(+t: M.Timing, p: Pot, +ready: Bool, +c: Cr.Craft(t, p_left(p), p_p
       books_lack(x, y, k, g, u, l, sn, dd, t, ready, c, Inr{Inr{A.le_trans(y, 0n, 1n, A.le_of_eq(y, 0n, ys), {==})}})
 
 # A belt that lets nothing in is full, or was not open.
-def a_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {s == z_out(h_z(h)) : Strip}, +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +dry: Ov.Stuck(a_oven(h), a_work(h, s, woke, g)), low: St.OneOf(T.Le(9n, s_room(z_out(h_z(h)))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool})) -> T.Le(9n, s_room(z_out(h_z(h)))):
+def a_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {s == z_out(h_z(h)) : Strip}, +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +dry: Ov.Stuck(a_oven(h), a_work(h, s, woke, g)), low: St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h))))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool})) -> T.Le(9n, s_room(z_out(h_z(h)))):
   match low:
     case Inl{x}:
-      x
+      M.snd(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h)))), x)
     case Inr{+x}:
       +no = {Lu.not_one(B.Way{4n, Game.North{}}, near(e_l(h_e(h)), 0n, base_a()), plan(h_e(h)), B.cells_of(a_work(h, s, woke, g)), B.plain(0n), M.Silicon{},
         Lu.in_order(B.Way{4n, Game.North{}}, B.row_at(B.orders_of(e_l(h_e(h))), 0n), base_a(), Inr{Inr{Inr{Inl{{==}}}}}), dry) : {B.taken(B.belt_in(Bool.and(M.open(s_low(s), True{}), True{}), s_load(s), M.Silicon{}, M.entry(True{}), s_low(s))) == False{} : Bool}}
@@ -3945,7 +3959,7 @@ def a_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {s == z_out(
         Gd.full_far(s_load(z_out(h_z(h))), s_due(z_out(h_z(h))), e_o(h_e(h)), e_u(h_e(h)), 12n, M.Silicon{}, M.entry(True{}), s_low(z_out(h_z(h))), lane_row(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h)), la),
           Gd.refused_low(M.open(s_low(z_out(h_z(h))), True{}), s_load(z_out(h_z(h))), M.Silicon{}, M.entry(True{}), s_low(z_out(h_z(h))), x, no1)), fit))
 
-def a_held(+h: Here, n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: AGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(T.Le(9n, s_room(z_out(h_z(h)))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), dry: St.OneOf(T.Le(1n, n), Ov.Stuck(a_oven(h), a_work(h, s, woke, g)))) -> T.Le(9n, s_room(s)):
+def a_held(+h: Here, n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: AGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h))))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), dry: St.OneOf(T.Le(1n, n), Ov.Stuck(a_oven(h), a_work(h, s, woke, g)))) -> T.Le(9n, s_room(s)):
   match n dry:
     case 0n Inl{x}:
       Empty.absurd(T.Le(9n, s_room(s)), A.false_true(x))
@@ -3955,7 +3969,7 @@ def a_held(+h: Here, n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: AGrew(e_o
     case 1n++m x:
       a_gives(e_o(h_e(h)), e_u(h_e(h)), 1n+m, z_out(h_z(h)), s, woke, gr, A.zero_le(m))
 
-def a_wait(+h: Here, +n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: AGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(T.Le(9n, s_room(z_out(h_z(h)))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), +fire: Bool, +made: Nat, +m: Nat,
+def a_wait(+h: Here, +n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: AGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h))))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), +fire: Bool, +made: Nat, +m: Nat,
   x: St.OneOf(M.Both({fire == False{} : Bool}, T.Le(m, made)), St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(a_oven(h), a_work(h, s, woke, g)))))) -> Why(fire, made, m, s_room(s)):
   match x:
     case Inl{y}:
@@ -4045,10 +4059,10 @@ def a_visit(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: 
   a_either(e, f, z, rest, gear, facts, facts_seal(e, 1n+f, z, Con{0n, rest}, facts))
 
 # A belt that lets nothing in is full, or was not open.
-def b_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {s == z_out(h_z(h)) : Strip}, +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +dry: Ov.Stuck(b_oven(h), b_work(h, s, woke, g)), low: St.OneOf(T.Le(9n, s_room(z_out(h_z(h)))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool})) -> T.Le(9n, s_room(z_out(h_z(h)))):
+def b_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {s == z_out(h_z(h)) : Strip}, +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +dry: Ov.Stuck(b_oven(h), b_work(h, s, woke, g)), low: St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h))))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool})) -> T.Le(9n, s_room(z_out(h_z(h)))):
   match low:
     case Inl{x}:
-      x
+      M.snd(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h)))), x)
     case Inr{+x}:
       +no = {Lu.not_one(B.Way{4n, Game.West{}}, near(e_l(h_e(h)), 1n, base_b()), plan(h_e(h)), B.cells_of(b_work(h, s, woke, g)), B.plain(1n), M.Silicon{},
         Lu.in_order(B.Way{4n, Game.West{}}, B.row_at(B.orders_of(e_l(h_e(h))), 1n), base_b(), Inr{Inr{Inl{{==}}}}), dry) : {B.taken(B.belt_in(Bool.and(M.open(s_low(s), False{}), True{}), s_load(s), M.Silicon{}, M.entry(False{}), s_low(s))) == False{} : Bool}}
@@ -4058,7 +4072,7 @@ def b_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {s == z_out(
         Gd.full_far(s_load(z_out(h_z(h))), s_due(z_out(h_z(h))), e_o(h_e(h)), e_u(h_e(h)), 12n, M.Silicon{}, M.entry(False{}), s_low(z_out(h_z(h))), lane_row(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h)), la),
           Gd.refused_low(M.open(s_low(z_out(h_z(h))), False{}), s_load(z_out(h_z(h))), M.Silicon{}, M.entry(False{}), s_low(z_out(h_z(h))), Gd.end_open(s_low(z_out(h_z(h))), x), no1)), fit))
 
-def b_held(+h: Here, n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: BGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(T.Le(9n, s_room(z_out(h_z(h)))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), dry: St.OneOf(T.Le(1n, n), Ov.Stuck(b_oven(h), b_work(h, s, woke, g)))) -> T.Le(9n, s_room(s)):
+def b_held(+h: Here, n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: BGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h))))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), dry: St.OneOf(T.Le(1n, n), Ov.Stuck(b_oven(h), b_work(h, s, woke, g)))) -> T.Le(9n, s_room(s)):
   match n dry:
     case 0n Inl{x}:
       Empty.absurd(T.Le(9n, s_room(s)), A.false_true(x))
@@ -4068,7 +4082,7 @@ def b_held(+h: Here, n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: BGrew(e_o
     case 1n++m x:
       b_gives(e_o(h_e(h)), e_u(h_e(h)), 1n+m, z_out(h_z(h)), s, woke, gr, A.zero_le(m))
 
-def b_wait(+h: Here, +n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: BGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(T.Le(9n, s_room(z_out(h_z(h)))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), +fire: Bool, +made: Nat, +m: Nat,
+def b_wait(+h: Here, +n: Nat, +s: Strip, +woke: Bool, +g: B.Sides, +gr: BGrew(e_o(h_e(h)), e_u(h_e(h)), n, z_out(h_z(h)), s, woke), +la: Lane(e_o(h_e(h)), e_u(h_e(h)), 12n, 28n, M.Silicon{}, z_out(h_z(h))), +fit: T.Le(Dr.rear(s_due(z_out(h_z(h)))), s_room(z_out(h_z(h)))), +low: St.OneOf(M.Both(T.Le(1n, Dr.many(s_due(z_out(h_z(h))))), T.Le(9n, s_room(z_out(h_z(h))))), {M.open(s_low(z_out(h_z(h))), True{}) == True{} : Bool}), +fire: Bool, +made: Nat, +m: Nat,
   x: St.OneOf(M.Both({fire == False{} : Bool}, T.Le(m, made)), St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(b_oven(h), b_work(h, s, woke, g)))))) -> Why(fire, made, m, s_room(s)):
   match x:
     case Inl{y}:

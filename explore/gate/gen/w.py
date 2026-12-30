@@ -57,7 +57,7 @@ for q in 'ab':
     EE='h_e(h)'; S0=f'z_out({ZZ})'; OV=f"e_o({EE}), e_u({EE})"
     W=f'{q}_work(h, s, woke, g)'
     BI=lambda low,load: f'B.belt_in(Bool.and(M.open({low}, {sd}), True{{}}), {load}, M.Silicon{{}}, M.entry({sd}), {low})'
-    LOWT=f'St.OneOf(T.Le(9n, s_room({S0})), {{M.open(s_low({S0}), True{{}}) == True{{}} : Bool}})'
+    LOWT=f'St.OneOf(M.Both(T.Le(1n, Dr.many(s_due({S0}))), T.Le(9n, s_room({S0}))), {{M.open(s_low({S0}), True{{}}) == True{{}} : Bool}})'
     LA=f"Lane({OV}, 12n, 28n, M.Silicon{{}}, {S0})"
     FIT=f'T.Le(Dr.rear(s_due({S0})), s_room({S0}))'
     OP='x' if q=='a' else f'Gd.end_open(s_low({S0}), x)'
@@ -65,7 +65,7 @@ for q in 'ab':
 def {q}_refused(+h: Here, +s: Strip, +woke: Bool, +g: B.Sides, +same: {{s == {S0} : Strip}}, +la: {LA}, +fit: {FIT}, +dry: Ov.Stuck({q}_oven(h), {W}), low: {LOWT}) -> T.Le(9n, s_room({S0})):
   match low:
     case Inl{{x}}:
-      x
+      M.snd(T.Le(1n, Dr.many(s_due({S0}))), T.Le(9n, s_room({S0})), x)
     case Inr{{+x}}:
       +no = {{Lu.not_one({way}, near(e_l({EE}), {i}n, base_{q}()), plan({EE}), B.cells_of({W}), B.plain({i}n), M.Silicon{{}},
         Lu.in_order({way}, B.row_at(B.orders_of(e_l({EE})), {i}n), base_{q}(), {at}), dry) : {{B.taken({BI('s_low(s)','s_load(s)')}) == False{{}} : Bool}}}}
