@@ -1,0 +1,31 @@
+{ "groups": [
+  { "name": "The best print for each rate", "files": [
+    {"file": "model/RuleCertain.bend", "laws": ["certain_one", "certain_two", "files_one", "files_two"]},
+    {"file": "model/RuleNamed.bend", "laws": ["best_one", "best_two"]},
+    {"file": "model/RuleCertain3.bend", "laws": ["best_6x3"]},
+    {"file": "model/RuleCertain4.bend", "laws": ["best_6x4"]},
+    {"file": "model/RuleCertain5.bend", "laws": ["best_7x4"]},
+    {"file": "model/RuleClosed.bend", "laws": ["best_6x3", "best_6x4", "best_7x4", "answers", "answers_free"]} ] },
+  { "name": "Every request has a best answer", "files": [
+    {"file": "model/RuleGenerate.bend", "laws": ["works_any", "generate_right"]},
+    {"file": "model/RuleFiles.bend", "laws": ["generate_right"]},
+    {"file": "model/RuleLaw.bend", "laws": ["generate", "every_request"]} ] },
+  { "name": "Bytes, cost, copies, build orders, links", "files": [
+    {"file": "model/WiringFiles.bend", "laws": ["best_file_4x2", "best_file_2x6", "best_file_6x3"]},
+    {"file": "model/Cheapest.bend", "laws": ["least_cost", "cheapest_one"]},
+    {"file": "model/ManyCopies.bend", "laws": ["sixfours", "sixthrees", "two_sixfours"]},
+    {"file": "model/BuiltBig.bend", "laws": ["three_any_order", "four_any_order"]},
+    {"file": "model/BuiltSmall.bend", "laws": ["one_any_order", "two_any_order"]},
+    {"file": "model/PasteLinks.bend", "laws": ["all_lit", "more_links"]} ] },
+  { "name": "Parts that stand on their own", "files": [
+    {"file": "model/NoCross.bend", "laws": ["rooms_three", "rooms_five"]},
+    {"file": "model/Rooms3.bend", "laws": ["rooms_three", "rooms_four", "rooms_five"]},
+    {"file": "model/RuleRooms35.bend", "laws": ["rooms_three", "rooms_five"]},
+    {"file": "model/LeakRun.bend", "laws": ["leak_run"]},
+    {"file": "model/ThreeAny.bend", "laws": ["three_any"]},
+    {"file": "model/FourSmelters.bend", "laws": ["four_any"]},
+    {"file": "model/Last.bend", "laws": []} ] },
+  { "name": "Any recipe", "files": [
+    {"file": "model/GenCopies.bend", "laws": ["copies_work"]},
+    {"file": "model/GenSameBlocks.bend", "laws": []} ] }
+] }

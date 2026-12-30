@@ -182,6 +182,7 @@ function treeMemory(pids) {
 const live = new Map();
 const stop = child => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } };
 process.on('exit', () => live.forEach((tmp, child) => { stop(child); clear(tmp); }));
+for (const [name, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(name, () => process.exit(code));
 
 // Runs jobs side by side. A job is { args, estimate }; the
 // next one starts when a place is free and its estimated memory fits below
@@ -206,6 +207,7 @@ export async function runAll(jobs, { jobs: places = 4, memory = defaultMemory(),
     const end = (code, signal, error) => {
       if (!running.delete(child)) return;
       clearTimeout(run.timer);
+      stop(child); // if only bend was killed, its kernel is still running
       live.delete(child);
       clear(tmp);
       const seconds = (Date.now() - began) / 1000;
