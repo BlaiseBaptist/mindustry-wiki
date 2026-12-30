@@ -1,4 +1,4 @@
-NOT FINISHED. `Last` is proved for every design that fails a computable test (`Last.refuted`). That every listed design fails it is open.
+NOT FINISHED. `family_fails` is proved, my part (b). `Last` still has one open argument, `Covered`: that every listed design left has a trail or fails otherwise.
 
 Session last (branch claude/bend2-last). New: model/LastFrame.bend, model/Last.bend, tests/model/last.bend, tests/model/last_run.bend,
 explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
@@ -11,7 +11,7 @@ LastStart (the start of any print), LastFamily. Verdict seen for each: ALL PROOF
 Computed only: 208 of the 328 run-only candidates have such a trail.
 LastJoin.bend: last_joined(c: Covered()) -> Last(). OPEN ARGUMENT Covered: a legal listed design, all smelters needed, that passes `refuted`
 is in Family or something else shows that it never works. What it still needs: `covered` from search, the way from print to view from rest,
-and a law for
+and a law for the underflow gate beside a phase end with the outlet at the gate only (472 cases by rest's count, all later than 39 ticks).
 
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
@@ -46,16 +46,14 @@ three by an end, two starved, one by a run of 33 ticks. Each costs the kernel a 
 So no listed design is known that the test lets through. I looked for one and found none. That is no proof.
 
 ## Missing, and where to pick it up
-1. `Rest`: no listed design that works passes the test. Six free tiles with some 60 block settings each, times ports, links and
-   tile orders, are too many for the kernel one by one. It needs two things:
-   a. A proof that any other listed design is starved. Today this rests on the search of explore/shared and explore/strips.
-      Handover.marks give the certificate; what is missing is a case split over the free columns. The outermost smelter touches one gap
-      of two tiles, which must bring coal and sand and take silicon.
-   b. For the 328, a law instead of a run, as a run is for one tile order. They are chains: bridge end after bridge end, then a router
-      or gate before the outlet (208 of the 328 by a static check that isn't in Bend); in the other 120 the leak depends on timing.
-      `placed`, `Room` and `seen` in LastFrame are written for one end and one belt. Allow a list of blocks in place of the one belt.
-2. The kernel has checked six designs, not all candidates. With tests.py this is a few seconds each for the 1,200, but for one tile order each.
-3. SharedSize.least_go asks for `last` only where the flow fact holds too; that is the task of other sessions.
+1. `Covered` in LastJoin.bend, the one open argument of `last_joined`. SEAM.md says how other laws plug in. Its parts:
+   a. Every other listed design is starved or leaks: search (`covered`), then rest (from the print to the view on the strip).
+   b. For the designs with a trail: give the trail for each view and prove `rushed`.
+   c. The underflow gate named above. Nobody has a law. It lets a raw item out once both smelters beside it are full of that item, so it needs
+      a count of what comes in against what two smelters use, over more than 39 ticks.
+2. SharedSize.least_go asks for `last` only where the flow fact holds too; that is the task of other sessions.
 
 ## Verdicts seen on the final text (`bend FILE --verdict`: ALL PROOFS CHECK)
+LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily, LastJoin (all under model/, 30 to 105 s each).
+tests/model/last_family1 and 2: NOT yet; in one step the kernel ran out of fuel, a version in stages (LastGiven.bend) is being checked.
 model/LastFrame.bend, model/Last.bend (80 s), tests/model/last.bend (95 s), tests/model/last_run.bend (90 s).
