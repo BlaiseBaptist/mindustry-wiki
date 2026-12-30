@@ -43,7 +43,7 @@ def rows(t, sp, jam):
         end = bool(ps) and lead(ps[0], sp) >= ONE
         go, stay = at[visit(s, 1, sp)], at[visit(s, 0, sp)] if jam or not end else 0
         e = at[enter(s)] if enter(s) and (jam or not ps) else 0
-        out.append(f"Row{{P{len(ps)}{{{', '.join(map(str, ps))}}}, {low}, {t[s]}n, {go}n, {stay}n, {e}n}}")
+        out.append(f"Ta.Row{{Li.P{len(ps)}{{{', '.join(map(str, ps))}}}, {low}, {t[s]}n, {go}n, {stay}n, {e}n}}")
     lines, line = [], ''
     for r in out:
         if len(line) + len(r) > 150: lines.append(line); line = ''
