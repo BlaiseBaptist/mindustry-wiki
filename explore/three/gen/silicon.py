@@ -85,29 +85,37 @@ EB=both('{fire == True{} : Bool}',N0%('shut','0n'),N0%('u','0n'),N0%('phi','4n')
 data('EdgeA','phi u m l k v w: Nat',EA,'The two ways of Edge.')
 data('EdgeB','fire: Bool; phi u m l k v w shut: Nat',EB)
 bnd=('p',le('shut','Nat.add(Nat.mul(5n, u), Nat.add(phi, tl))'))
-out=lambda n: ('r',f'St.OneOf(M.Both({{g == 0n : Nat}}, T.Le(shut1, shut)), M.Both({{g == 1n : Nat}}, T.Le(shut1, {n}n)))')
-def edge(nm,V,g1,g2,e,f,n,a,b,doc):
+ONE='St.OneOf(M.Both({g == 0n : Nat}, T.Le(shut1, shut)), St.OneOf(M.Both({g == 1n : Nat}, T.Le(shut1, 24n)), M.Both({g == 1n : Nat}, T.Le(shut1, 12n+shut))))'
+def edge(nm,V,g1,g2,e,f,r,doc,parts):
+    """parts: (suffix, what g is, u in the first way, u in the second)."""
     vA=g1.replace('Edge(fire, phi, u, m, l, k, ','EdgeA(phi, u, m, l, k, ').replace(', shut, tl)',')')
     vB=g1.replace('Edge(','EdgeB(').replace(', shut, tl)',', shut)')
-    lemma(nm+'_a',V,[bnd,('h',vA),e]+f+[out(n)],g2('Nat.add(Nat.mul(%dn, g), u)'%a))
-    lemma(nm+'_b',V,[bnd,('h',vB),e]+f+[out(n)],g2('Nat.mul(%dn, g)'%b))
     vs=[(x,t.strip()) for q in V.split(';') for ns,t in [q.split(':')] for x in ns.split()]
-    call=', '.join(x for x,_ in vs); ex=''.join(f'+{x}: {t}, ' for x,t in vs)
-    hs=[('h',g1),e]+f+[out(n)]; res='Sigma<&2, &2, Nat, +q => '+g2('q')+'>'; B=f'St.OneOf({vA}, {vB})'; P=bnd[1]
-    raw(f"""def {nm}_go({ex}+p: {P}, o: {B}, {', '.join(f'+{x}: {t}' for x,t in hs[1:])}) ->
+    hs=[('h',g1),e]+f+[r]; P=bnd[1]; B=f'St.OneOf({vA}, {vB})'
+    sub=lambda t,w: __import__('re').sub(r'\bg\b',w,t.replace('PRED','g' if w=='1n+g' else 'g') if w!='1n+g' else t).replace('PRED','g')
+    for suf,w,ua,ub in parts:
+        vars_=[(x,t) for x,t in vs if x!='g' or 'g' in w]
+        VV='; '.join(f'{x}: {t}' for x,t in vars_)
+        hh=[(n,sub(t,w)) for n,t in [e]+f+[r]]
+        lemma(nm+suf+'_a',VV,[bnd,('h',vA)]+hh,sub(g2(ua),w)); lemma(nm+suf+'_b',VV,[bnd,('h',vB)]+hh,sub(g2(ub),w))
+        call=', '.join(x for x,_ in vars_); ex=''.join(f'+{x}: {t}, ' for x,t in vars_); res=sub('Sigma<&2, &2, Nat, +q => '+g2('q')+'>',w); tl_=', '.join(x for x,_ in hs[1:])
+        raw(f"""def {nm}{suf}_go({ex}+p: {P}, o: {B}, {', '.join(f'+{x}: {t}' for x,t in hh)}) ->
     {res}:
   match o:
     case Inl{{+a}}:
-      (Nat.add(Nat.mul({a}n, g), u), {nm}_a({call}, p, a, {', '.join(x for x,_ in hs[1:])}))
+      ({sub(ua,w)}, {nm}{suf}_a({call}, p, a, {tl_}))
     case Inr{{+b}}:
-      (Nat.mul({b}n, g), {nm}_b({call}, p, b, {', '.join(x for x,_ in hs[1:])}))
-
-# {doc}
+      ({sub(ub,w)}, {nm}{suf}_b({call}, p, b, {tl_}))""")
+    ex=''.join(f'g: {t}, ' if x=='g' and len(parts)>1 else f'+{x}: {t}, ' for x,t in vs); res='Sigma<&2, &2, Nat, +q => '+g2('q')+'>'; tl_=', '.join(x for x,_ in hs[1:])
+    call=lambda skip: ', '.join(x for x,_ in vs if not(skip and x=='g'))
+    fs=f'M.fst({P}, {B}, h), M.snd({P}, {B}, h), {tl_}'
+    raw(f"""# {doc}
 def {nm}({ex}{', '.join(f'+{x}: {t}' for x,t in hs)}) ->
     {res}:
-  {nm}_go({call}, M.fst({P}, {B}, h), M.snd({P}, {B}, h), {', '.join(x for x,_ in hs[1:])})""")
-edge('edge_first','fire: Bool; phi u m l k w shut tl m1 g l1 shut1: Nat','Edge(fire, phi, u, m, l, k, 0n, w, shut, tl)',lambda q:f'Edge(fire, phi, {q}, m1, l1, k, 1n, w, shut1, tl)',('e',craft('m','m1','g','l','l1')),[('f','Fired(fire, m1, g, shut)')],12,3,2,'E is visited.')
-edge('edge_second','fire: Bool; phi u m l k v shut tl g k1 shut1: Nat','Edge(fire, phi, u, m, l, k, v, 0n, shut, tl)',lambda q:f'Edge(fire, phi, {q}, m, l, k1, v, 1n, shut1, tl)',('e',le(add(mul(40,'g'),'k'),'1n+k1')),[],24,5,4,'R is visited, and hands on what it makes.')
+"""+(f"  {nm}_go({call(0)}, {fs})" if len(parts)==1 else f"  match g:\n    case 0n:\n      {nm}_none_go({call(1)}, {fs})\n    case 1n++g:\n      {nm}_some_go({call(0)}, {fs})"))
+edge('edge_first','fire: Bool; phi u m l k w shut tl m1 g l1 shut1: Nat','Edge(fire, phi, u, m, l, k, 0n, w, shut, tl)',lambda q:f'Edge(fire, phi, {q}, m1, l1, k, 1n, w, shut1, tl)',('e',craft('m','m1','g','l','l1')),[('f','Fired(fire, m1, g, shut)')],('r',le('shut1','Nat.add(Nat.mul(12n, g), shut)')),'E is visited: g go out.',
+  [('_none','0n','u','0n'),('_some','1n+g','Nat.add(Nat.mul(3n, g), u)','2n+Nat.mul(3n, PRED)')])
+edge('edge_second','fire: Bool; phi u m l k v shut tl g k1 shut1: Nat','Edge(fire, phi, u, m, l, k, v, 0n, shut, tl)',lambda q:f'Edge(fire, phi, {q}, m, l, k1, v, 1n, shut1, tl)',('e',le(add(mul(40,'g'),'k'),'1n+k1')),[],('r',ONE),'R is visited, and hands on what it makes.',[('','g','Nat.add(Nat.mul(5n, g), u)','Nat.mul(4n, g)')])
 belt('Edge','m, l, k'); nights('Edge','m, l, k',9)
 lemma('edge_most','fire: Bool; phi u m l k v w shut tl: Nat',[('h','Edge(fire, phi, u, m, l, k, v, w, shut, tl)'),A2,B2],'T.Le(m, 2n)',doc='E never holds more than two.')
 # ---- the start
