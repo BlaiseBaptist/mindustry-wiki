@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 pub const NO: usize = usize::MAX;
 /// So many of each item. The most is the 1000 of a vault.
-type Items = [u16; ITEMS];
+pub(crate) type Items = [u16; ITEMS];
 
 /// Items that can occur, in the game's order.
 #[derive(Clone, Copy, Debug)]
@@ -130,6 +130,9 @@ struct Oven {
     dumped: i64,
     crafts: u64,
     idle: u64,
+    /// The speed that projectors in reach give it, and for how many ticks it had less.
+    due: f32,
+    slow: u32,
     /// Progress when this craft began, and the steps since.
     root: f32,
     adds: u32,
@@ -139,8 +142,8 @@ struct Oven {
 struct Hub {
     item: u8,
     from: usize,
-    /// Eighths of a tick since the item came, up to 8.
-    age: u32,
+    /// `time`: goes up by 1/8 a tick since the item came, and matters up to 1.
+    age: f32,
     cycles: [usize; ITEMS],
 }
 
@@ -161,7 +164,10 @@ struct Span {
     incoming: [bool; 4],
     buffer: VecDeque<(u8, i64)>,
     accepted: i64,
-    counter: u32,
+    /// `transportCounter`
+    counter: f32,
+    /// `dumpAccum`
+    due: f32,
     had_link: bool,
     cdump: usize,
 }
@@ -233,6 +239,8 @@ struct Driver {
     aim: Aim,
     queue: Vec<usize>,
     works: bool,
+    /// `dumpAccum`
+    due: f32,
     cdump: usize,
 }
 
@@ -347,6 +355,9 @@ pub struct World {
     lifters: Vec<Lifter>,
     trays: Vec<Tray>,
     drivers: Vec<Driver>,
+    pub(crate) boosters: Vec<boost::Booster>,
+    /// By building; empty in a print without projectors.
+    pub(crate) paces: Vec<boost::Pace>,
     bolts: Vec<Bolt>,
     leaving: Vec<Bolt>,
     /// Items each void took, by item.
@@ -470,8 +481,8 @@ fn take(items: &mut Items, rotation: &mut usize, kinds: &Kinds) -> Option<u8> {
     None
 }
 /// `Time.time >= since + wait` in floats
-fn past(clock: i64, since: i64, wait: i64) -> bool {
-    clock as f32 >= since as f32 + wait as f32
+fn past(clock: i64, since: i64, wait: f32) -> bool {
+    clock as f32 >= since as f32 + wait
 }
 
 /// Ticks that a print gets to come up to speed before its pauses are noted.
@@ -551,6 +562,8 @@ impl World {
             lifters: vec![],
             trays: vec![],
             drivers: vec![],
+            boosters: vec![],
+            paces: vec![],
             bolts: vec![],
             leaving: vec![],
             voids: vec![],
@@ -571,6 +584,12 @@ impl World {
             turns: None,
         };
         w.kinds = World::kinds(site);
+        if places.iter().any(|p| p.block.booster().is_some()) {
+            if options.timing == Timing::Nominal {
+                return Err("projectors only work with the game's own timing (Float)".into());
+            }
+            w.paces = vec![boost::Pace { scale: 1.0, left: 0.0 }; n];
+        }
         w.product = World::product(site);
         let mut info = vec![];
         for (i, p) in places.iter().enumerate() {
@@ -608,11 +627,11 @@ impl World {
                         0 => recipes::draw(x << 16 | y & 0xFFFF, i32::MAX - 1),
                         luck => (Rng(luck ^ (i as u64) << 40).next() >> 33) as i32,
                     };
-                    w.ovens.push(Oven { recipe, seed, last, items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
+                    w.ovens.push(Oven { due: boost::due(places, i), slow: 0, recipe, seed, last, items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
                     w.ovens.len() - 1
                 }
                 Block::Router | Block::Distributor => {
-                    w.hubs.push(Hub { item: NO_ITEM, from: NO, age: 0, cycles: [0; ITEMS] });
+                    w.hubs.push(Hub { item: NO_ITEM, from: NO, age: 0.0, cycles: [0; ITEMS] });
                     w.hubs.len() - 1
                 }
                 Block::Junction => {
@@ -657,7 +676,8 @@ impl World {
                         incoming,
                         buffer: VecDeque::new(),
                         accepted: 0,
-                        counter: 0,
+                        counter: 0.0,
+                        due: 0.0,
                         had_link: false,
                         cdump: 0,
                     });
@@ -711,6 +731,7 @@ impl World {
                         aim: Aim::Idle,
                         queue: vec![],
                         works: false,
+                        due: 0.0,
                         cdump: 0,
                     };
                     if let Some(j) = to {
@@ -719,8 +740,8 @@ impl World {
                         d.to = j;
                         d.range = x * x + y * y < driver::RANGE * driver::RANGE;
                         d.angle = driver::angle(at, end);
-                        d.flight = driver::flight(at, end);
-                        d.leaves = driver::leaves(at, end);
+                        d.flight = driver::flight(at, end, 1.0);
+                        d.leaves = driver::leaves(at, end, 1.0);
                     }
                     w.drivers.push(d);
                     w.drivers.len() - 1
@@ -728,6 +749,10 @@ impl World {
                 Block::Container | Block::Vault => {
                     w.stores.push([0; ITEMS]);
                     w.stores.len() - 1
+                }
+                Block::Projector | Block::Dome => {
+                    w.boosters.push(boost::Booster::new(places, i, options.luck));
+                    w.boosters.len() - 1
                 }
                 Block::Void | Block::Drain => {
                     w.voids.push([0; ITEMS]);
@@ -798,7 +823,7 @@ impl World {
     fn kinds(site: &Site) -> Kinds {
         let all: Vec<&Recipe> = site.places.iter().filter_map(|p| p.block.recipe()).collect();
         let old = all.iter().all(|&r| *r == recipes::SMELTER);
-        World::list(|i| old && i <= SILICON || site.feeds.iter().any(|f| f.item == i) || all.iter().any(|r| r.needs(i) > 0 || r.share(i) > 0.0))
+        World::list(|i| old && i <= SILICON || site.feeds.iter().any(|f| f.item == i) || all.iter().any(|r| r.needs(i) > 0 || r.share(i) > 0.0) || site.places.iter().any(|p| p.block.booster().is_some() && p.block.uses(i)))
     }
     fn product(site: &Site) -> Kinds {
         let mut all = site.product.clone();
@@ -840,6 +865,7 @@ impl World {
             crafter!() => self.ovens[info.slot].items[item as usize] += n,
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += n,
             Block::MassDriver => self.drivers[info.slot].items[item as usize] += n,
+            Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] += n,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] += n,
             _ => panic!("{} has no plain storage", info.block.name()),
         }
@@ -916,6 +942,7 @@ impl World {
                 let o = &self.ovens[info.slot];
                 o.items[item as usize] < o.recipe.capacity && o.recipe.needs(item) > 0
             }
+            Block::Projector | Block::Dome => self.boosters[info.slot].takes(item),
             Block::Container | Block::Vault => (self.stores[info.slot][item as usize] as u32) < info.block.capacity(),
             Block::Router | Block::Distributor => self.hubs[info.slot].item == NO_ITEM,
             Block::Junction => {
@@ -1014,10 +1041,11 @@ impl World {
                 b.ys[at] = if behind { 0.0 } else { 0.5 };
             }
             crafter!() => self.ovens[info.slot].items[item as usize] += 1,
+            Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] += 1,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] += 1,
             Block::Router | Block::Distributor => {
                 let h = &mut self.hubs[info.slot];
-                (h.item, h.from, h.age) = (item, src, 0);
+                (h.item, h.from, h.age) = (item, src, 0.0);
             }
             Block::Junction => {
                 let dir = (self.side(me, src) + 2) % 4;
@@ -1189,6 +1217,9 @@ impl World {
         while (self.cursor as usize) < self.order.len() {
             let me = self.order[self.cursor as usize];
             let slot = self.info[me].slot;
+            if !self.paces.is_empty() {
+                self.slow_down(me);
+            }
             match self.info[me].block {
                 Block::Conveyor | Block::Titanium | Block::Armored => self.belt(me, slot),
                 crafter!() => self.oven(me, slot),
@@ -1204,6 +1235,7 @@ impl World {
                 Block::LiquidRouter | Block::LiquidContainer | Block::LiquidTank => self.dump_liquid(me, self.tanks[self.info[me].tank].current, 2.0),
                 Block::BridgeConduit | Block::PhaseConduit => self.liquid_bridge(me),
                 Block::WaterExtractor => self.extractor(me),
+                Block::Projector | Block::Dome => self.booster(me, slot),
                 _ => {}
             }
             self.cursor += 1;
@@ -1219,10 +1251,11 @@ impl World {
         let ahead = self.belts[s].aligned;
         let ahead = if ahead == NO { 1.0 } else { self.belts[self.info[ahead].slot].minitem };
         let next = self.info[me].near[self.info[me].rot];
+        let pace = self.pace(me);
         let b = &mut self.belts[s];
         b.minitem = 1.0;
         b.mid = 0;
-        if b.len == 0 {
+        if b.len == 0 && (pace - 1.0).abs() <= 1e-6 {
             b.nap += 1;
             if b.nap >= 60 {
                 b.sleeping = true;
@@ -1233,7 +1266,7 @@ impl World {
             return;
         }
         let limit = if b.aligned == NO { 1.0 } else { 1.0 - (0.4f32 - ahead).max(0.0) };
-        let moved = b.speed;
+        let moved = b.speed * pace;
         for i in (0..b.len).rev() {
             let b = &mut self.belts[s];
             let room = (if i == b.len - 1 { 100.0 } else { b.ys[i + 1] }) - 0.4f32;
@@ -1263,6 +1296,7 @@ impl World {
         if self.vents.is_some() {
             return self.vent(me, s);
         }
+        let pace = self.pace(me);
         let o = &mut self.ovens[s];
         let r = o.recipe;
         let runs = (r.power == 0.0 || self.power_on && self.info[me].powered)
@@ -1273,13 +1307,15 @@ impl World {
         let whole = if float { 1.0 } else { r.time as f32 };
         let (mut work, mut room) = (runs as u32 as f32, 1f32);
         if runs && self.info[me].tank != NO {
-            (work, room) = World::flow(r, &mut self.tanks[self.info[me].tank]);
+            (work, room) = World::flow(r, pace, &mut self.tanks[self.info[me].tank]);
         }
         if work > 0.0 {
-            o.progress += if float { 1f32 / r.time as f32 * work * room } else { work * room };
+            o.progress += if float { 1f32 / r.time as f32 * (work * pace) * room } else { work * room };
             o.adds += 1;
         }
-        if work * room < 1.0 {
+        o.slow = if pace < o.due { o.slow + 1 } else { 0 };
+        // A boost can be away for one tick in 61 by the order of updates, which is no fault of the supply.
+        if work * room < 1.0 || o.slow > 1 {
             o.idle += 1;
             if o.last && self.now > SETTLED && self.pauses.len() < 20 {
                 self.pauses.push((self.now, s));
@@ -1316,7 +1352,7 @@ impl World {
             (o.root, o.adds) = (o.progress, 0);
         }
         // dumpOutputs
-        if self.clock - self.ovens[s].dumped >= 5 {
+        if (self.clock - self.ovens[s].dumped) as f32 >= 5.0 / pace {
             self.ovens[s].dumped = self.clock;
             if !r.draws.is_empty() && total(&self.ovens[s].items) > 0 {
                 // Whatever it made, but not what it takes.
@@ -1351,24 +1387,24 @@ impl World {
     /// The liquids of a crafter that has items and power: uses and makes them, and says how fast it works: its
     /// efficiency, and what is left of that for want of room.
     /// `updateConsumption` and `updateTile`.
-    fn flow(r: &Recipe, t: &mut fluid::Tank) -> (f32, f32) {
+    fn flow(r: &Recipe, pace: f32, t: &mut fluid::Tank) -> (f32, f32) {
         if r.pours.is_some_and(|(l, _)| t.amount[l as usize - ITEMS] >= t.cap - 0.001) {
             return (0.0, 1.0);
         }
         let (mut work, mut part) = (1f32, 1f32);
         if let Some((l, n)) = r.drinks {
             let l = l as usize - ITEMS;
-            work = (t.amount[l] / n).min(1.0);
+            work = (t.amount[l] / (n * pace)).min(1.0);
             if work <= 0.0 {
                 return (0.0, 1.0);
             }
-            t.remove(l, n * work);
+            t.remove(l, n * (work * pace));
         }
         if let Some((l, n)) = r.pours {
             let l = l as usize - ITEMS;
             let room = t.cap - t.amount[l];
-            part = (room / (n * work)).max(0.0).min(1.0);
-            t.add(l, (n * (work * part)).min(room));
+            part = (room / (n * (work * pace))).max(0.0).min(1.0);
+            t.add(l, (n * (work * pace * part)).min(room));
         }
         (work, part)
     }
@@ -1406,11 +1442,12 @@ impl World {
 
     /// `RouterBuild.updateTile`
     fn hub(&mut self, me: usize, s: usize) {
+        let pace = self.pace(me);
         let h = &mut self.hubs[s];
         if h.item == NO_ITEM {
             return;
         }
-        h.age = (h.age + 1).min(8);
+        h.age += 1f32 / 8f32 * pace;
         let (item, from, age, start) = (h.item, h.from, h.age, h.cycles[h.item as usize]);
         let n = self.near[me].len();
         let gate = from != NO && self.info[from].block == Block::Overflow;
@@ -1424,7 +1461,7 @@ impl World {
                 let slow = matches!(self.info[real].block, Block::Router | Block::Distributor) || self.info[real].block.instant();
                 s.alts.retain_mut(|a| {
                     let i = first(&a.order, a.turns[item as usize]);
-                    if age >= 8 || !slow {
+                    if age >= 1.0 || !slow {
                         a.turns[item as usize] = (i + 1) % n;
                     }
                     a.order[i] == real
@@ -1438,7 +1475,7 @@ impl World {
                 continue;
             }
             let slow = matches!(self.info[to].block, Block::Router | Block::Distributor) || self.info[to].block.instant();
-            if age >= 8 || !slow {
+            if age >= 1.0 || !slow {
                 self.hubs[s].cycles[item as usize] = (start + i + 1) % n;
                 self.hand(to, me, item);
                 self.hubs[s].item = NO_ITEM;
@@ -1449,10 +1486,11 @@ impl World {
 
     /// `JunctionBuild.updateTile`
     fn cross(&mut self, me: usize, s: usize) {
+        let wait = 26f32 / self.pace(me);
         for dir in 0..4 {
             let Some(&(item, since)) = self.crosses[s].lanes[dir].front() else { continue };
             let to = self.info[me].near[dir];
-            if past(self.clock, since, 26) && to != NO && self.give(to, me, item) {
+            if past(self.clock, since, wait) && to != NO && self.give(to, me, item) {
                 self.crosses[s].lanes[dir].pop_front();
             }
         }
@@ -1479,7 +1517,7 @@ impl World {
 
     /// `BufferedItemBridgeBuild`
     fn bridge(&mut self, me: usize, s: usize) {
-        let now = self.clock;
+        let (now, pace) = (self.clock, self.pace(me));
         let b = &mut self.spans[s];
         if b.to == NO {
             return self.hand_out(me, s);
@@ -1489,8 +1527,8 @@ impl World {
                 b.buffer.push_back((item, now));
             }
         }
-        let ready = b.buffer.front().filter(|x| past(now, x.1, 74)).map(|x| x.0);
-        if now - b.accepted >= 4 {
+        let ready = b.buffer.front().filter(|x| past(now, x.1, 74f32 / pace)).map(|x| x.0);
+        if (now - b.accepted) as f32 >= 4f32 / pace {
             b.accepted = now;
             let to = b.to;
             if let Some(item) = ready {
@@ -1504,14 +1542,22 @@ impl World {
     /// `ItemBridgeBuild` with power
     fn phase(&mut self, me: usize, s: usize) {
         let runs = self.power_on && self.info[me].powered && self.spans[s].had_link;
+        let pace = self.pace(me);
         let b = &mut self.spans[s];
         b.had_link = b.to != NO;
         if !b.had_link {
-            return self.hand_out(me, s);
+            // dumpAccumulate
+            b.due += pace;
+            while self.spans[s].due >= 1.0 {
+                self.hand_out(me, s);
+                self.spans[s].due -= 1.0;
+            }
+            return;
         }
-        b.counter += runs as u32;
-        if b.counter >= 2 {
-            b.counter -= 2;
+        b.counter += runs as u32 as f32 * pace;
+        while self.spans[s].counter >= 2.0 {
+            let b = &mut self.spans[s];
+            b.counter -= 2.0;
             let to = b.to;
             if let Some(item) = take(&mut b.items, &mut b.take, &self.kinds) {
                 if !self.give(to, me, item) {
@@ -1530,6 +1576,7 @@ impl World {
                 b.ids[..b.len].iter().filter(|&&i| i == item).count() as u32
             }
             crafter!() => self.ovens[info.slot].items[item as usize] as u32,
+            Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] as u32,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] as u32,
             Block::Router | Block::Distributor => (self.hubs[info.slot].item == item) as u32,
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] as u32,
@@ -1545,6 +1592,7 @@ impl World {
         let info = &self.info[b];
         match info.block {
             crafter!() => self.ovens[info.slot].items[item as usize] > 0,
+            Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] > 0,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] > 0,
             Block::Plastanium => {
                 let t = &self.trays[info.slot];
@@ -1585,8 +1633,19 @@ impl World {
         if self.lifters[s].partners.len() < 2 {
             return;
         }
-        self.lifters[s].timer += self.unit;
-        let t = self.lifters[s].timer;
+        let boosted = !self.paces.is_empty();
+        if boosted {
+            // The timer is the bits of the game's float then, not a count.
+            const SPEED: f32 = 60f32 / 11f32;
+            let t = f32::from_bits(self.lifters[s].timer) + self.pace(me);
+            self.lifters[s].timer = t.to_bits();
+            if t < SPEED {
+                return;
+            }
+        } else {
+            self.lifters[s].timer += self.unit;
+        }
+        let t = if boosted { self.unload } else { self.lifters[s].timer };
         if t < self.unload {
             self.lifters[s].short = self.lifters[s].short.min(self.unload - t);
             return;
@@ -1645,7 +1704,10 @@ impl World {
             self.lifters[s].partners = partners;
         }
         let l = &mut self.lifters[s];
-        if moved {
+        if boosted {
+            let (t, speed) = (f32::from_bits(l.timer), 60f32 / 11f32);
+            l.timer = if moved { t - speed } else { t.min(speed) }.to_bits();
+        } else if moved {
             l.timer -= self.unload;
         } else {
             l.timer = l.timer.min(self.unload);
@@ -1658,6 +1720,7 @@ impl World {
         let info = self.info[b];
         match info.block {
             crafter!() => self.ovens[info.slot].items[item as usize] -= 1,
+            Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] -= 1,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] -= 1,
             Block::Plastanium => {
                 let t = &mut self.trays[info.slot];
@@ -1671,9 +1734,10 @@ impl World {
 
     /// `StackConveyorBuild.updateTile`
     fn tray(&mut self, me: usize, s: usize) {
+        let pace = self.pace(me);
         let t = &mut self.trays[s];
         if t.cooldown > 0.0 {
-            t.cooldown = (t.cooldown - 4f32 / 60f32).max(0.0).min(2.0);
+            t.cooldown = (t.cooldown - 4f32 / 60f32 * pace).max(0.0).min(2.0);
         }
         if !t.full || t.cooldown > 0.0 {
             return;
@@ -1748,10 +1812,11 @@ impl World {
     /// `MassDriverBuild.updateTile`
     fn driver(&mut self, me: usize, s: usize) {
         let works = self.power_on && self.info[me].powered;
+        let pace = self.pace(me);
         let d = &mut self.drivers[s];
         d.works = works;
         if d.reload > 0.0 {
-            d.reload = (d.reload - works as u32 as f32 / 200.0).min(1.0).max(0.0);
+            d.reload = (d.reload - works as u32 as f32 * pace / 200.0).min(1.0).max(0.0);
         }
         if let Some(&q) = d.queue.first() {
             let from = &self.drivers[self.info[q].slot];
@@ -1768,12 +1833,19 @@ impl World {
                 d.aim = Aim::Shoot;
             }
         }
-        if d.aim != Aim::Shoot && total(&d.items) > 0 {
-            let items = d.items;
-            let (next, item) = self.dump(me, self.drivers[s].cdump, &items, NO_ITEM, [true; 4]);
-            self.drivers[s].cdump = next;
-            if item != NO_ITEM {
-                self.drivers[s].items[item as usize] -= 1;
+        if d.aim != Aim::Shoot {
+            d.due += pace;
+            while self.drivers[s].due >= 1.0 {
+                self.drivers[s].due -= 1.0;
+                let items = self.drivers[s].items;
+                if total(&items) == 0 {
+                    continue;
+                }
+                let (next, item) = self.dump(me, self.drivers[s].cdump, &items, NO_ITEM, [true; 4]);
+                self.drivers[s].cdump = next;
+                if item != NO_ITEM {
+                    self.drivers[s].items[item as usize] -= 1;
+                }
             }
         }
         if !works {
@@ -1823,7 +1895,12 @@ impl World {
                     d.items[i] -= items[i];
                 }
                 d.aim = Aim::Idle;
-                let (flight, leaves) = (d.flight, d.leaves);
+                let (mut flight, mut leaves) = (d.flight, d.leaves);
+                if pace != 1.0 {
+                    let from = d.at;
+                    let end = self.drivers[t].at;
+                    (flight, leaves) = (driver::flight(from, end, pace), driver::leaves(from, end, pace));
+                }
                 if let Some(flight) = flight {
                     self.bolts.push(Bolt { at: self.now + flight, from: me, to, items });
                 }
@@ -1909,7 +1986,7 @@ impl World {
         for &b in belts {
             if let Block::Bridge | Block::Phase = self.info[b].block {
                 let s = &self.spans[self.info[b].slot];
-                out.extend([s.items[item as usize] as u32, s.counter, s.had_link as u32]);
+                out.extend([s.items[item as usize] as u32, s.counter as u32, s.had_link as u32]);
                 if !s.phase {
                     out.push((self.clock - s.accepted).min(4) as u32);
                     out.extend(s.buffer.iter().map(|x| (self.clock - x.1).min(74) as u32));
@@ -1999,6 +2076,9 @@ impl World {
     /// What can go where: block, from where, item.
     pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
         let all = self.recipes();
+        if !self.paces.is_empty() {
+            return Err("only `run`, `adversary` and `drift` know projectors".into());
+        }
         if all.iter().any(|r| !r.draws.is_empty()) {
             return Err("what a separator makes is random: only `run`, `adversary` and `drift` know it".into());
         }
@@ -2090,6 +2170,9 @@ impl World {
     }
     /// The part of the work, in crafter-ticks a tick, that can be left out if only `rate` a second is asked for.
     pub fn spare_at(&self, rate: f64) -> Result<(u64, u64), String> {
+        if !self.paces.is_empty() {
+            return Err("with projectors only full speed can be asked for".into());
+        }
         let last: Vec<&'static Recipe> = self.ovens.iter().filter(|o| o.last).map(|o| o.recipe).collect();
         let Some(r) = last.first().filter(|r| last.iter().all(|x| x == *r)) else {
             return Err("only for a print with one kind of crafter at the end".into());
@@ -2131,6 +2214,7 @@ impl World {
                 b.ids[..b.len].iter().for_each(|&i| out[i as usize] += 1);
             }
             crafter!() => out = self.ovens[info.slot].items,
+            Block::Projector | Block::Dome => out = self.boosters[info.slot].items,
             Block::Container | Block::Vault => out = self.stores[info.slot],
             Block::Router | Block::Distributor if self.hubs[info.slot].item != NO_ITEM => {
                 out[self.hubs[info.slot].item as usize] = 1
@@ -2203,7 +2287,8 @@ impl World {
         let age = |t: i64, cap: i64| (self.clock - t).min(cap) as u32;
         let id = |i: usize| i as u32; // NO is -1
         let kinds = &self.kinds;
-        for info in self.info.iter() {
+        let boosted = !self.paces.is_empty();
+        for (me, info) in self.info.iter().enumerate() {
             let s = info.slot;
             match info.block {
                 Block::Conveyor | Block::Titanium | Block::Armored => {
@@ -2227,7 +2312,8 @@ impl World {
                     if h.item == NO_ITEM {
                         out.push(u32::MAX);
                     } else {
-                        out.extend([h.item as u32, id(h.from), h.age]);
+                        let age = h.age.min(1.0);
+                        out.extend([h.item as u32, id(h.from), if boosted { age.to_bits() } else { (age * 8.0) as u32 }]);
                     }
                     out.extend(kinds.all().iter().map(|&i| h.cycles[i as usize] as u32));
                 }
@@ -2242,7 +2328,10 @@ impl World {
                     out.extend(kinds.of(&b.items));
                     out.extend([b.take as u32, b.cdump as u32]);
                     if b.phase {
-                        out.extend([b.counter, b.had_link as u32]);
+                        out.extend([if boosted { b.counter.to_bits() } else { b.counter as u32 }, b.had_link as u32]);
+                        if boosted {
+                            out.push(b.due.to_bits());
+                        }
                     } else {
                         out.extend([age(b.accepted, 4), b.buffer.len() as u32]);
                         b.buffer.iter().for_each(|&(i, t)| out.extend([i as u32, age(t, 74)]));
@@ -2253,7 +2342,7 @@ impl World {
                 }
                 Block::Unloader => {
                     let l = &self.lifters[s];
-                    out.push(if shape { (l.timer * 11 + (1 << 20)) >> 21 } else if key { l.timer } else { (l.timer as f32 / 2097152.0).to_bits() });
+                    out.push(if boosted { l.timer } else if shape { (l.timer * 11 + (1 << 20)) >> 21 } else if key { l.timer } else { (l.timer as f32 / 2097152.0).to_bits() });
                     if l.item.is_none() {
                         out.push(l.last as u32);
                     }
@@ -2275,6 +2364,14 @@ impl World {
                     out.extend([d.aim as u32, d.turned.to_bits(), d.reload.to_bits()]);
                     out.extend([d.cdump as u32, d.queue.len() as u32]);
                     out.extend(d.queue.iter().map(|&q| id(q)));
+                    if boosted {
+                        out.push(d.due.to_bits());
+                    }
+                }
+                Block::Projector | Block::Dome => {
+                    let b = &self.boosters[s];
+                    out.extend(kinds.of(&b.items));
+                    out.extend(b.state());
                 }
                 Block::Container | Block::Vault => out.extend(kinds.of(&self.stores[s])),
                 Block::Drain | Block::Node | Block::LargeNode | Block::LiquidJunction => {}
@@ -2292,6 +2389,10 @@ impl World {
                 } else if matches!(info.block, Block::BridgeConduit | Block::PhaseConduit) {
                     out.extend([t.warmup.to_bits(), t.had_link as u32]);
                 }
+            }
+            if boosted && info.block.boosted() {
+                let p = &self.paces[me];
+                out.extend([p.scale.to_bits(), p.left.to_bits()]);
             }
             if let Some(ends) = &mut ends {
                 ends.push(out.len());

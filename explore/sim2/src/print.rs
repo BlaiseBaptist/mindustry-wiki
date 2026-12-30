@@ -70,7 +70,7 @@ impl Print {
         for i in list("inlets") {
             let item = item_id(i.get("item").and_then(Json::str).ok_or("an inlet without an item")?);
             let rate = i.get("rate").and_then(Json::num).ok_or("an inlet without a rate")?;
-            if !p.tiles.iter().any(|t| t.block.recipe().is_some_and(|r| r.takes_in(item) > 0.0)) {
+            if !p.tiles.iter().any(|t| t.block.uses(item)) {
                 return Err(format!("nothing in the print uses the {} of an inlet", item_name(item)));
             }
             p.inlets.push(Inlet { item, x: int(i, "x")?, y: int(i, "y")?, from: side(i, "from")?, rate });

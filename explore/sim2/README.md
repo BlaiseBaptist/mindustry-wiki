@@ -46,6 +46,13 @@ game starts them from the place on the map. `--luck N` is another start (0: the 
 throws away an item it is full of, and stops at 10 items (disassembler: 20) of what it made. `split` refuses a print with separators,
 `forever` finds no repeat, and `adversary` and `run` know one luck at a time: try several.
 
+**Overdrive projectors and domes** speed up every block in reach that the game speeds up, belts and unloaders too. A projector takes phase
+fabric if it gets some; a dome needs phase fabric and silicon. **A machine that is updated after its projector (built after it) is without the
+boost for one tick in 61**: 1.4918 times as fast instead of 1.5, 2.2295 instead of 2.25, 2.4754 instead of 2.5 (`tests/boost.rs`). The
+heat stops just below 1, so a charge takes 61 ticks, and the boost it gives lasts 61 updates. Built before the projector it has the full speed.
+These prints run with the game's own timing only: `forever` and `split` refuse them. `adversary` counts the ticks in which a crafter stands
+still, or is without its boost for two ticks or more. `--luck N` gives projectors a random charge at the start, as in the game.
+
 **Hostile supply**: `adversary`, `split` and `drift` take every crafter. `split` needs a print whose crafters all make the same item
 and use none of it, with one item on each line. For the crafters above that take a tick less now and then it answers for one that never
 does; `drift` follows the real one, tick for tick. Write rates with all their digits (1.3333333): fractions such as 4/3 are then exact.
@@ -80,7 +87,11 @@ update order after every tick.
 | separator | 1,198 | 667,895 | 1,342 | 0 |
 | disassembler | 1,198 | 710,769 | 536 | 0 |
 | separator, disassembler, kiln and melter together | 958 | 402,258 | 2,818 | 0 |
+| kiln with overdrive projectors | 1,198 | 1,797,000 | 1,570 | 0 |
+| smelter, press and weaver with overdrive domes | 1,200 | 1,800,000 | 2,848 | 0 |
+| multi-press, cryofluid mixer and spore press with projectors and domes | 1,196 | 1,780,573 | 2,784 | 0 |
+| separator, disassembler and compressor with domes | 1,198 | 539,443 | 676 | 0 |
 
-The last nine have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
+Those that use liquids have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
 them, and compare every amount of liquid bit by bit. They stop where slag gets out: its puddles set blocks on fire at random. The others
 also have containers, vaults and large power nodes in them.

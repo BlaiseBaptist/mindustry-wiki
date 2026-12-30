@@ -8,6 +8,7 @@
 //! for _ in 0..72000 { world.tick(); }
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
+pub mod boost;
 pub mod adversary;
 pub mod drift;
 mod driver;
@@ -111,6 +112,8 @@ pub enum Block {
     BridgeConduit,
     PhaseConduit,
     WaterExtractor,
+    Projector,
+    Dome,
     /// The test's own item sink, and the one for liquids. Not part of a print.
     Void,
     Drain,
@@ -128,12 +131,12 @@ macro_rules! crafter {
 }
 
 impl Block {
-    pub const ALL: [Block; 49] = [
+    pub const ALL: [Block; 51] = [
         Smelter, Press, Kiln, PyratiteMixer, BlastMixer, Pulverizer, Weaver, SurgeSmelter, Crucible,
         MultiPress, Compressor, CryofluidMixer, Melter, SporePress, Centrifuge, Cultivator, Separator, Disassembler,
         Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
         Distributor, Overflow, Underflow, Unloader, MassDriver, Container, Vault, Node, LargeNode,
-        Conduit, PulseConduit, PlatedConduit, LiquidRouter, LiquidContainer, LiquidTank, LiquidJunction, BridgeConduit, PhaseConduit, WaterExtractor,
+        Conduit, PulseConduit, PlatedConduit, LiquidRouter, LiquidContainer, LiquidTank, LiquidJunction, BridgeConduit, PhaseConduit, WaterExtractor, Projector, Dome,
         Void, Drain,
     ];
     pub fn name(self) -> &'static str {
@@ -185,6 +188,8 @@ impl Block {
             BridgeConduit => "bridge-conduit",
             PhaseConduit => "phase-conduit",
             WaterExtractor => "water-extractor",
+            Projector => "overdrive-projector",
+            Dome => "overdrive-dome",
             Void => "item-void",
             Drain => "liquid-void",
         }
@@ -195,8 +200,8 @@ impl Block {
     pub fn size(self) -> i32 {
         match self {
             Smelter | Press | Kiln | PyratiteMixer | BlastMixer | Weaver | Distributor | Container | LargeNode => 2,
-            Compressor | CryofluidMixer | SporePress | Centrifuge | Cultivator | Separator | LiquidContainer | WaterExtractor => 2,
-            MultiPress | Disassembler | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
+            Compressor | CryofluidMixer | SporePress | Centrifuge | Cultivator | Separator | LiquidContainer | WaterExtractor | Projector => 2,
+            MultiPress | Disassembler | Dome | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
             _ => 1,
         }
     }
@@ -243,6 +248,8 @@ impl Block {
             LiquidJunction | BridgeConduit => 12,
             PhaseConduit => 42,
             WaterExtractor => 120,
+            Projector => 280,
+            Dome => 660,
             Void | Drain => 0,
         }
     }
@@ -259,7 +266,7 @@ impl Block {
         matches!(self, Sorter | InvertedSorter | Overflow | Underflow)
     }
     pub fn uses_power(self) -> bool {
-        matches!(self, Phase | MassDriver | PhaseConduit | WaterExtractor) || self.recipe().is_some_and(|r| r.power > 0.0)
+        matches!(self, Phase | MassDriver | PhaseConduit | WaterExtractor | Projector | Dome) || self.recipe().is_some_and(|r| r.power > 0.0)
     }
     pub fn recipe(self) -> Option<&'static recipes::Recipe> {
         Some(match self {
@@ -283,6 +290,21 @@ impl Block {
             Disassembler => &recipes::DISASSEMBLER,
             _ => return None,
         })
+    }
+    pub fn booster(self) -> Option<&'static boost::Boost> {
+        match self {
+            Projector => Some(&boost::PROJECTOR),
+            Dome => Some(&boost::DOME),
+            _ => None,
+        }
+    }
+    /// Whether a projector changes anything about it: `canOverdrive`, for a block that has updates.
+    pub fn boosted(self) -> bool {
+        self.updates() && !self.is_pipe() && !matches!(self, Projector | Dome | Drain)
+    }
+    /// Whether it uses this item or liquid.
+    pub fn uses(self, x: u8) -> bool {
+        self.recipe().is_some_and(|r| r.takes_in(x) > 0.0) || self.booster().is_some_and(|b| b.takes.iter().any(|t| t.0 == x))
     }
     pub fn crafts(self) -> bool {
         matches!(self, crafter!())
@@ -327,7 +349,7 @@ impl Block {
     }
     /// `block.outputsItems()`, which only decides how plastanium conveyors connect.
     pub fn outputs_items(self) -> bool {
-        !matches!(self, Node | LargeNode | Container | Vault | Void | WaterExtractor | Drain) && !self.is_pipe() && self.recipe().is_none_or(|r| r.outputs_items())
+        !matches!(self, Node | LargeNode | Container | Vault | Void | WaterExtractor | Projector | Dome | Drain) && !self.is_pipe() && self.recipe().is_none_or(|r| r.outputs_items())
     }
     /// `block.itemCapacity`
     pub fn capacity(self) -> u32 {
@@ -408,7 +430,7 @@ pub struct Options {
     /// A clock that never gets coarser, also with `Float`.
     pub exact_clock: bool,
     /// What separators draw: 0 is as in the game with the print's corner at tile 45,45 (it goes by the place on
-    /// the map), any other number is another luck.
+    /// the map) and with empty projectors, any other number is another luck.
     pub luck: u64,
 }
 impl Options {

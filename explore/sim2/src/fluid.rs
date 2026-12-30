@@ -236,9 +236,10 @@ impl World {
     /// `SolidPumpBuild.updateTile` of a water extractor on plain ground.
     pub(crate) fn extractor(&mut self, me: usize) {
         let info = self.info[me];
+        let pace = self.pace(me);
         let t = &mut self.tanks[info.tank];
         if self.power_on && info.powered && t.amount[0] < t.cap - 0.01 {
-            let flow = (t.cap - t.amount[0]).min(0.11);
+            let flow = (t.cap - t.amount[0]).min(0.11 * pace);
             t.add(0, flow);
         }
         self.dump_liquid(me, 0, 2.0);

@@ -80,7 +80,7 @@ fn main() {
             "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
             "--ask" => ask = Some(value().parse::<f64>().unwrap_or_else(|_| die("bad --ask"))),
             "--only" => only = Some(value()),
-            "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
+            "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts() || b.booster().is_some()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
             "--stocked" => stocked = true,
             "--fast" => fast = true,
             "--past-leaks" => past = true,
