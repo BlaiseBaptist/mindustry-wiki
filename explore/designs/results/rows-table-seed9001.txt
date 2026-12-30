@@ -1,0 +1,5 @@
+rows/eight.json: Nominal: no failure found: 400 beams, 888561216 ticks, 400 random ones of 32614907904 orders; lost at most 1014, after tick 6000 150; one after the other [[887, 29, 0], [907, 2, 0], [856, 0]]
+rows/eight.json: Float: no failure found: 400 beams, 2283624483 ticks, 400 random ones of 32614907904 orders; lost at most 975, after tick 6000 95; one after the other [[896, 0], [865, 43, 0], [886, 38, 11, 0]]
+rows/nine.json: Nominal: no failure found: 400 beams, 706865910 ticks, 400 random ones of 9172942848 orders; lost at most 1687, after tick 6000 155; one after the other [[1571, 14, 0], [1627, 40, 0], [1616, 0]]
+rows/nine.json: Float: no failure found: 400 beams, 1850791107 ticks, 400 random ones of 9172942848 orders; lost at most 1619, after tick 6000 98; one after the other [[1589, 4, 0], [1563, 17, 0], [1596, 26, 0]]
+rows/ten.json: Nominal: no failure found: 400 beams, 967700410 ticks, 400 random ones of 4057816381784064 orders; lost at most 4301, after tick 6000 0; one after the other [[3766, 0], [3667, 0], [3528, 0]]

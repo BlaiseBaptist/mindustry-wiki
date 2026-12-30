@@ -1,0 +1,1 @@
+rows/k8-6x9.json: Nominal: no failure found: 60 beams, 71011252 ticks, 60 random ones of 1492992 orders; lost at most 2845, after tick 6000 402; one after the other [[2823, 4, 0], [2815, 0], [2829, 0]]
