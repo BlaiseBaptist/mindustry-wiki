@@ -2,4 +2,6 @@ model/GenBlocks.bend
 model/GenRecipes.bend
 model/GenLaw.bend
 model/GenUp.bend
+model/GenCopies.bend
 tests/model/gen.bend
+tests/model/gen-copies.bend

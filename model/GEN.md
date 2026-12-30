@@ -9,6 +9,7 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
 | `GenBlocks.bend` | The tick model of `Blocks.bend` with the recipe as data: `Maker`, `Recipe`, `Design`, `Job`, `init`, `step`, `report`. |
 | `GenLaw.bend` | The official law: `Request`, `legal`, `offers`, `keeps_any`, `works(q, d, n)`. It is `Rule.works` for any recipe. |
 | `GenUp.bend` | `AnyUp(recipe, print, top)`: the claim to prove about one print. |
+| `GenCopies.bend` | `copies_work`: from `AnyUp` to `works` for every request and enough copies. Proved, no open argument but the claim. |
 | `GenRecipes.bend` | The recipes themselves, with the numbers of `explore/facts/facts.json`. |
 
 `GenBlocks.bend` is written by `python3 explore/recipe/port.py plan/blocks.py > model/GenBlocks.bend` from `Blocks.bend` and the hand-written parts in `explore/recipe/parts/`. `GenRecipes.bend` is written by `python3 explore/recipe/recipes.py`. Change those, not the results.
@@ -40,6 +41,11 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
    The result is a pair: the goal under Nominal timing, and what `GenLaw.Floats` asks under Float.
    - If the recipe has no toils (graphite, metaglass, crucible silicon) that is the goal again, so the claim is "delivered under both timings".
    - Otherwise it is the makers' work: one clause for each toil, then `Unit`.
+6. Then `GenCopies.copies_work(print, top, q, core, still, claim, n, want, fit, enough)` gives `works(q, design_of(print, q, n), n)`:
+   - `core`: four checks, `({==}, ({==}, ({==}, {==})))`; `still`: `r => {==}`. The second fails if an inlet's belt carries less than `top` uses, so it also checks step 4. `still` needs a case split if an inlet is a phase conveyor.
+   - `claim`: what step 5 proved.
+   - `want`: something is asked for; `fit`: the budget has what is used; `enough`: n copies at `top` make it.
+   `tests/model/gen-copies.bend` does this for a press and for a kiln, with the claim as an argument.
 
 Every session that proves a limit should prove it about `GenLaw.works`, and say so if it leaves out the large node.
 
@@ -58,5 +64,6 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 ## Still to come
 
 - A proof that for silicon this law is `Rule.works`.
-- From `AnyUp` to `works` for any request and number of copies, and the generator.
+- The generator: the best answer for any request (`RuleGenerate` for any recipe).
+- Prints with several inlets for one item, in `GenCopies`.
 - Liquids; more than one kind of maker in a print.
