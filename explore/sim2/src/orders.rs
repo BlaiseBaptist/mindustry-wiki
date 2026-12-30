@@ -38,10 +38,10 @@ impl Orders {
         for (b, all) in near.iter().enumerate() {
             let block = base.block(b);
             let who: Vec<usize> = all.iter().copied().filter(|&n| match block {
-                Block::Plastanium => base.block(n) != Block::Node && all.iter().any(|&m| base.block(m) == Block::Plastanium),
-                Block::Smelter | Block::Router | Block::Distributor | Block::MassDriver => base.may_take(n, b),
+                Block::Plastanium => !base.block(n).is_node() && all.iter().any(|&m| base.block(m) == Block::Plastanium),
+                crafter!() | Block::Router | Block::Distributor | Block::MassDriver => base.may_take(n, b),
                 Block::Bridge | Block::Phase => !base.sends(b) && base.may_take(n, b),
-                Block::Unloader => matches!(base.block(n), Block::Smelter | Block::Plastanium | Block::MassDriver) || base.may_take(n, b),
+                Block::Unloader => matches!(base.block(n), crafter!() | Block::Plastanium | Block::MassDriver | Block::Container | Block::Vault) || base.may_take(n, b),
                 _ => false,
             }).collect();
             let unloader = block == Block::Unloader;

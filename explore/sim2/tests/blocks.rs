@@ -103,7 +103,7 @@ fn wanted(block: Block, f: &BTreeMap<&str, &Json>, now: f64, w: &World, me: usiz
             v.extend([mode as u32, bits(f["angle"]), bits(f["reload"]), num(f["cdump"]) as u32, waiting.len() as u32]);
             v.extend(waiting.iter().map(|&n| n as u32));
         }
-        Block::Node | Block::Void => {}
+        _ => {}
     }
     v
 }
@@ -162,7 +162,7 @@ fn block_traces() {
         for (i, f) in obj(start.get("state").unwrap()) {
             fields[i.parse::<usize>().unwrap()].extend(obj(f).iter().map(|(k, v)| (k.as_str(), v)));
         }
-        let (mut fed, mut out) = (vec![0u64; inlets.len()], vec![[0u64; 4]; voids.len()]);
+        let (mut fed, mut out) = (vec![0u64; inlets.len()], vec![[0u64; ITEMS]; voids.len()]);
         for (tick, k) in t.get("ticks").unwrap().arr().unwrap().iter().enumerate() {
             let now = tick + 1;
             w.tick();

@@ -15,13 +15,14 @@
 //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
 //! sim2 speed [options] design.json...    ticks a second
 //! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact, --via direct|belt,
-//! --supply F, --coal F, --sand F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
+//! --supply F, --coal F, --sand F, --extra ITEM=F (more or less of one item), --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
 //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
 //! --fast (titanium conveyors for the plain ones outside the print, which take its silicon away),
 //! --past-leaks (drift goes on after coal or sand got out, to find what repeats),
 //! --order N,N,... (for run and cases: one way for each choice, as sim2 drift prints them)
 //! --ask R (adversary: only R silicon a second is asked for, and coal and sand come for that; default: all smelters work),
 //! --only coal|sand|silicon (split),
+//! --of BLOCK,BLOCK (fuzz: these crafters instead of smelters), --stocked (fuzz: with items in them at the start),
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
 use sim2::print::{self, item_name, Print};
@@ -41,6 +42,7 @@ fn main() {
     let (mut limit, mut tiles, mut mix, mut stages) = (20_000, Neighbors::Placed, false, 8);
     let (mut one, mut fast, mut past) = (None, false, false);
     let (mut ask, mut only) = (None, None);
+    let (mut of, mut stocked) = (vec![Block::Smelter], false);
     let mut files = vec![];
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -51,6 +53,12 @@ fn main() {
             "--seed" => seed = number(&value()),
             "--count" => count = number(&value()),
             "--supply" => o.supply = value().parse().unwrap_or_else(|_| die("bad --supply")),
+            "--extra" => {
+                let v = value();
+                let (item, rate) = v.split_once('=').unwrap_or_else(|| die("--extra needs ITEM=F"));
+                let k = NAMES.iter().position(|n| *n == item).unwrap_or_else(|| die("unknown item"));
+                o.extra[k] = rate.parse().unwrap_or_else(|_| die("bad --extra"));
+            }
             "--coal" => o.extra[COAL as usize] = value().parse().unwrap_or_else(|_| die("bad --coal")),
             "--sand" => o.extra[SAND as usize] = value().parse().unwrap_or_else(|_| die("bad --sand")),
             "--timing" => o.timing = if value() == "nominal" { Timing::Nominal } else { Timing::Float },
@@ -71,6 +79,8 @@ fn main() {
             "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
             "--ask" => ask = Some(value().parse::<f64>().unwrap_or_else(|_| die("bad --ask"))),
             "--only" => only = Some(value()),
+            "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
+            "--stocked" => stocked = true,
             "--fast" => fast = true,
             "--past-leaks" => past = true,
             "--mix" => mix = true,
@@ -150,8 +160,9 @@ fn main() {
             }
         }
         "fuzz" => {
+            let mut crafts = 0;
             for n in seed..seed + count {
-                let site = cases::random(n, wide);
+                let site = cases::random_of(n, wide, &of);
                 if mix {
                     o.neighbors = Neighbors::Shuffled(n);
                     o.counters = Counters::Random(n);
@@ -160,7 +171,25 @@ fn main() {
                     o.clock = [0, 1 << 24, 1 << 25, 1 << 26, 12_345_678][n as usize % 5] - if n % 3 == 0 { 700 } else { 0 };
                     o.clock = o.clock.max(0);
                 }
-                print!("{}", cases::write(&format!("fuzz-{n}{}", if wide { "-wide" } else { "" }), &site, &o, ticks.unwrap_or(1500)));
+                if stocked && World::new(&site, &o).is_ok() {
+                    // How much of this is about work that gets done.
+                    let mut w = cases::stocked(&site, World::new(&site, &o).unwrap(), n);
+                    (0..ticks.unwrap_or(1500)).for_each(|_| w.tick());
+                    crafts += w.crafts().iter().sum::<u64>();
+                }
+                let name = format!("fuzz-{n}{}", if wide { "-wide" } else { "" });
+                let ticks = ticks.unwrap_or(1500);
+                if stocked {
+                    match World::new(&site, &o) {
+                        Ok(w) => print!("{}", cases::write_world(&name, &site, cases::stocked(&site, w, n), &o, ticks)),
+                        Err(e) => eprintln!("{name}: skipped: {e}"),
+                    }
+                } else {
+                    print!("{}", cases::write(&name, &site, &o, ticks));
+                }
+            }
+            if stocked {
+                eprintln!("CRAFTS {crafts}");
             }
         }
         "show" => print!("{}", cases::show(&std::fs::read_to_string(&files[0]).unwrap(), &files[1], number(&files[2]))),
@@ -235,7 +264,7 @@ fn speed(p: &Print, o: &Options, ticks: u64) -> Result<bool, String> {
     let mut w = p.world(o)?;
     let t = std::time::Instant::now();
     (0..ticks).for_each(|_| w.tick());
-    println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.delivered(SILICON));
+    println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.made());
     Ok(true)
 }
 
@@ -359,12 +388,10 @@ fn adversaries(f: &str, p: &Print, o: &Options, e: adversary::Effort, stages: us
     let (site, _) = p.site(&o)?;
     let all = orders::Orders::new(&site, &o)?;
     let mut first = World::new(&site, &o)?;
-    // 1.5 silicon a second is one smelter.
-    let spare = ask.map_or((0, 1), |r| {
-        let (num, den) = (p.smelters() as u64 * 1_500_000 - (r * 1e6).round() as u64, 1_500_000);
-        let part = (1..=1000).rev().find(|n| num % n == 0 && den % n == 0).unwrap();
-        (num / part, den / part)
-    });
+    let spare = match ask {
+        None => (0, 1),
+        Some(r) => first.spare_at(r)?,
+    };
     first.spare = spare;
     // All orders if there are beams enough, else random ones.
     let whole = all.count() < e.beams as u128;

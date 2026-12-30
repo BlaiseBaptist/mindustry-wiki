@@ -61,9 +61,10 @@ impl Leg {
     }
 }
 
-/// Smelter-ticks missing so far, against what is asked of the print (`World::spare`), times `spare.1`.
+/// Crafter-ticks missing so far, against what is asked of the print (`World::spare`), times `spare.1`. Only the crafters
+/// that make what the print is there for count.
 pub fn lost(w: &World) -> i64 {
-    w.idle().iter().sum::<u64>() as i64 * w.spare.1 as i64 - w.now * w.spare.0 as i64
+    w.late() as i64 * w.spare.1 as i64 - w.now * w.spare.0 as i64
 }
 
 /// A way to make a print fail: `legs`, then `round` again and again. Every `ticks` ticks from `start` on lose `lost`
@@ -84,7 +85,7 @@ pub fn follow(w: &World, round: &[Leg], limit: u64) -> Failure {
     let mut w = w.clone();
     let begin = w.now as u64;
     let long: u64 = round.iter().map(|l| l.ticks as u64).sum();
-    let count = |w: &World| (w.now as u64, lost(w), w.delivered(SILICON));
+    let count = |w: &World| (w.now as u64, lost(w), w.made());
     let unit = w.spare.1 as f64;
     let done = |a: (u64, i64, u64), b: (u64, i64, u64), exact| Failure {
         legs: vec![], round: round.to_vec(), start: a.0, ticks: b.0 - a.0, lost: (b.1 - a.1) as f64 / unit, silicon: b.2 - a.2, exact,
@@ -221,10 +222,11 @@ fn beam(start: &World, e: Effort, seed: u64) -> Found {
     // What this beam likes: lost work, and so much for each item in each block.
     let zeal = [0.0, 0.1, 1.0, 10.0][rng.below(4)];
     let some = 1 + rng.below(4);
-    let weight: Vec<[f64; 3]> = (0..n).map(|_| [0; 3].map(|_| if rng.below(some) == 0 { rng.below(5) as f64 - 2.0 } else { 0.0 })).collect();
+    let items = start.items().to_vec();
+    let weight: Vec<Vec<f64>> = (0..n).map(|_| items.iter().map(|_| if rng.below(some) == 0 { rng.below(5) as f64 - 2.0 } else { 0.0 }).collect()).collect();
     let longest = [40, 200, 1000, 4000][rng.below(4)];
     let score = |w: &World| {
-        zeal * lost(w) as f64 / w.spare.1 as f64 + weight.iter().enumerate().map(|(b, v)| (0..3).map(|i| v[i] * w.holds(b)[i] as f64).sum::<f64>()).sum::<f64>()
+        zeal * lost(w) as f64 / w.spare.1 as f64 + weight.iter().enumerate().map(|(b, v)| v.iter().zip(&items).map(|(v, &i)| v * w.holds(b)[i as usize] as f64).sum::<f64>()).sum::<f64>()
     };
     // The world, how it came about, and what it had lost by tick 6000.
     let mut kept: Vec<(World, Vec<Leg>, i64)> = vec![(start.clone(), vec![], lost(start))];

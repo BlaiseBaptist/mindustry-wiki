@@ -125,7 +125,7 @@ struct Run {
 impl Run {
     /// Coal and sand, and silicon, that have left.
     fn left(&self) -> [u64; 2] {
-        [self.left[0] + self.w.delivered(SAND) + self.w.delivered(COAL), self.left[1] + self.w.delivered(SILICON)]
+        [self.left[0] + self.w.leaked(), self.left[1] + self.w.made()]
     }
     fn time(&self) -> u64 {
         self.w.now as u64 + self.skipped
@@ -157,7 +157,7 @@ impl Run {
                     self.out.pauses.push((time, s, a - b));
                 }
             }
-            if self.out.leak.is_none() && self.w.delivered(SAND) + self.w.delivered(COAL) > 0 {
+            if self.out.leak.is_none() && self.w.leaked() > 0 {
                 self.out.leak = Some(time);
             }
         }

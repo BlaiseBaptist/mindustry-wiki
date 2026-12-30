@@ -74,7 +74,6 @@ fn exact_check_tells_good_from_bad() {
         assert!(split::decide(&line(&p, item, 0.96), None).unwrap().rounds.is_none());
     }
     let o = options(Timing::Nominal, 1.0);
-    let w = p.world(&o).unwrap();
     assert!(load("explore/law/k2-cost126.json").world(&o).unwrap().apart().is_err());
 }
 

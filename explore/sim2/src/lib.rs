@@ -1,4 +1,4 @@
-//! A tick simulator for prints of Serpulo's distribution blocks, silicon smelters and power nodes.
+//! A tick simulator for prints of Serpulo's distribution blocks, crafters and power nodes.
 //! It restates Mindustry v160.9 with a tick length of 1; model/BLOCKS.md has the rules and says
 //! which of them were compared with the game. No dependencies.
 //!
@@ -14,18 +14,39 @@ mod driver;
 pub mod json;
 pub mod orders;
 pub mod print;
+pub mod recipes;
 pub mod split;
 mod stack;
 mod world;
 
 pub use world::*;
 
-/// Items, in the game's id order. `OTHER` is any item that never occurs in a print.
+/// Items. These numbers are the simulator's own; wherever the game goes through items by id, it is in `ORDER`.
 pub const SAND: u8 = 0;
 pub const COAL: u8 = 1;
 pub const SILICON: u8 = 2;
-pub const OTHER: u8 = 3;
+pub const COPPER: u8 = 3;
+pub const LEAD: u8 = 4;
+pub const METAGLASS: u8 = 5;
+pub const GRAPHITE: u8 = 6;
+pub const TITANIUM: u8 = 7;
+pub const THORIUM: u8 = 8;
+pub const SCRAP: u8 = 9;
+pub const PLASTANIUM: u8 = 10;
+pub const PHASE: u8 = 11;
+pub const SURGE: u8 = 12;
+pub const SPORE: u8 = 13;
+pub const BLAST: u8 = 14;
+pub const PYRATITE: u8 = 15;
+/// How many items there are.
+pub const ITEMS: usize = 16;
+/// An item that never occurs in a print of smelters alone.
+pub const OTHER: u8 = COPPER;
 pub const NO_ITEM: u8 = 255;
+/// Items by the game's id (content/Items.java, 16 to 100).
+pub const ORDER: [u8; ITEMS] = [COPPER, LEAD, METAGLASS, GRAPHITE, SAND, COAL, TITANIUM, THORIUM, SCRAP, SILICON, PLASTANIUM, PHASE, SURGE, SPORE, BLAST, PYRATITE];
+/// Their names in the game, by our number.
+pub const NAMES: [&str; ITEMS] = ["sand", "coal", "silicon", "copper", "lead", "metaglass", "graphite", "titanium", "thorium", "scrap", "plastanium", "phase-fabric", "surge-alloy", "spore-pod", "blast-compound", "pyratite"];
 
 /// East, north, west, south.
 pub const D4: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
@@ -33,6 +54,14 @@ pub const D4: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Block {
     Smelter,
+    Press,
+    Kiln,
+    PyratiteMixer,
+    BlastMixer,
+    Pulverizer,
+    Weaver,
+    SurgeSmelter,
+    Crucible,
     Conveyor,
     Titanium,
     Armored,
@@ -48,20 +77,41 @@ pub enum Block {
     Underflow,
     Unloader,
     MassDriver,
+    /// Container and vault, not joined to a core.
+    Container,
+    Vault,
     Node,
+    LargeNode,
     /// The test's own item sink. Not part of a print.
     Void,
 }
 use Block::*;
 
+/// Every block of the class GenericCrafter, as a pattern.
+#[macro_export]
+macro_rules! crafter {
+    () => {
+        Block::Smelter | Block::Press | Block::Kiln | Block::PyratiteMixer | Block::BlastMixer | Block::Pulverizer | Block::Weaver | Block::SurgeSmelter | Block::Crucible
+    };
+}
+
 impl Block {
-    pub const ALL: [Block; 18] = [
-        Smelter, Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
-        Distributor, Overflow, Underflow, Unloader, MassDriver, Node, Void,
+    pub const ALL: [Block; 29] = [
+        Smelter, Press, Kiln, PyratiteMixer, BlastMixer, Pulverizer, Weaver, SurgeSmelter, Crucible,
+        Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
+        Distributor, Overflow, Underflow, Unloader, MassDriver, Container, Vault, Node, LargeNode, Void,
     ];
     pub fn name(self) -> &'static str {
         match self {
             Smelter => "silicon-smelter",
+            Press => "graphite-press",
+            Kiln => "kiln",
+            PyratiteMixer => "pyratite-mixer",
+            BlastMixer => "blast-mixer",
+            Pulverizer => "pulverizer",
+            Weaver => "phase-weaver",
+            SurgeSmelter => "surge-smelter",
+            Crucible => "silicon-crucible",
             Conveyor => "conveyor",
             Titanium => "titanium-conveyor",
             Armored => "armored-conveyor",
@@ -77,7 +127,10 @@ impl Block {
             Underflow => "underflow-gate",
             Unloader => "unloader",
             MassDriver => "mass-driver",
+            Container => "container",
+            Vault => "vault",
             Node => "power-node",
+            LargeNode => "power-node-large",
             Void => "item-void",
         }
     }
@@ -86,8 +139,8 @@ impl Block {
     }
     pub fn size(self) -> i32 {
         match self {
-            Smelter | Distributor => 2,
-            MassDriver => 3,
+            Smelter | Press | Kiln | PyratiteMixer | BlastMixer | Weaver | Distributor | Container | LargeNode => 2,
+            SurgeSmelter | Crucible | MassDriver | Vault => 3,
             _ => 1,
         }
     }
@@ -95,6 +148,14 @@ impl Block {
     pub fn cost(self) -> u32 {
         match self {
             Smelter => 55,
+            Press => 105,
+            Kiln => 120,
+            PyratiteMixer => 75,
+            BlastMixer => 50,
+            Pulverizer => 55,
+            Weaver => 325,
+            SurgeSmelter => 230,
+            Crucible => 295,
             Conveyor => 1,
             Titanium | Armored | Plastanium | Junction | Router => 3,
             Bridge => 12,
@@ -104,7 +165,10 @@ impl Block {
             Overflow | Underflow => 6,
             Unloader => 55,
             MassDriver => 375, // 125 titanium, 75 silicon, 125 lead, 50 thorium
+            Container => 100,
+            Vault => 375, // 250 titanium, 125 thorium
             Node => 8,
+            LargeNode => 18,
             Void => 0,
         }
     }
@@ -121,15 +185,43 @@ impl Block {
         matches!(self, Sorter | InvertedSorter | Overflow | Underflow)
     }
     pub fn uses_power(self) -> bool {
-        matches!(self, Smelter | Phase | MassDriver)
+        matches!(self, Phase | MassDriver) || self.recipe().is_some_and(|r| r.power > 0.0)
+    }
+    pub fn recipe(self) -> Option<&'static recipes::Recipe> {
+        Some(match self {
+            Smelter => &recipes::SMELTER,
+            Press => &recipes::PRESS,
+            Kiln => &recipes::KILN,
+            PyratiteMixer => &recipes::PYRATITE_MIXER,
+            BlastMixer => &recipes::BLAST_MIXER,
+            Pulverizer => &recipes::PULVERIZER,
+            Weaver => &recipes::WEAVER,
+            SurgeSmelter => &recipes::SURGE_SMELTER,
+            Crucible => &recipes::CRUCIBLE,
+            _ => return None,
+        })
+    }
+    pub fn crafts(self) -> bool {
+        matches!(self, crafter!())
+    }
+    /// Container and vault: they take part only when others give or take.
+    pub fn stores(self) -> bool {
+        matches!(self, Container | Vault)
+    }
+    pub fn is_node(self) -> bool {
+        matches!(self, Node | LargeNode)
+    }
+    /// `laserRange` in tiles and `maxNodes`.
+    pub fn laser(self) -> (i32, usize) {
+        if self == LargeNode { (15, 15) } else { (6, 10) }
     }
     /// Whether the block has a place in the game's update list. The others only react.
     pub fn updates(self) -> bool {
-        !self.instant() && self != Node
+        !self.instant() && !self.is_node() && !self.stores()
     }
     /// `block.outputsItems()`, which only decides how plastanium conveyors connect.
     pub fn outputs_items(self) -> bool {
-        !matches!(self, Node | Void)
+        !matches!(self, Node | LargeNode | Container | Vault | Void)
     }
     /// `block.itemCapacity`
     pub fn capacity(self) -> u32 {
@@ -138,7 +230,9 @@ impl Block {
             Router | Distributor => 1,
             MassDriver => 120,
             Overflow | Underflow | Unloader => 0,
-            _ => 10,
+            Container => 300,
+            Vault => 1000,
+            _ => self.recipe().map_or(10, |r| r.capacity as u32),
         }
     }
 }
@@ -197,8 +291,8 @@ pub struct Options {
     pub via: Via,
     /// Multiplies every inlet rate.
     pub supply: f64,
-    /// The same for sand and coal alone.
-    pub extra: [f64; 2],
+    /// The same for single items.
+    pub extra: [f64; ITEMS],
     pub counters: Counters,
     /// `Time.time` before the first tick. It is a 32-bit float: from 2^24 ticks (78 hours) on it only
     /// counts in twos, from 2^25 in fours, and timers get coarser. `Nominal` has an exact clock.
@@ -211,7 +305,7 @@ pub struct Options {
 impl Options {
     /// The rate of a feed, with `supply` and `extra`.
     pub fn rate(&self, item: u8, rate: f64) -> f64 {
-        rate * self.supply * self.extra.get(item as usize).unwrap_or(&1.0)
+        rate * self.supply * self.extra[item as usize]
     }
 }
 impl Default for Options {
@@ -222,7 +316,7 @@ impl Default for Options {
             neighbors: Neighbors::Placed,
             via: Via::Direct,
             supply: 1.0,
-            extra: [1.0; 2],
+            extra: [1.0; ITEMS],
             counters: Counters::Zero,
             clock: 0,
             power_first: false,

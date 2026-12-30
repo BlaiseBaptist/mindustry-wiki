@@ -46,12 +46,19 @@ pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64,
         let item = p.item.map_or("-", |i| sim2::print::item_name(i));
         writeln!(s, "B\t{}\t{}\t{}\t{}\t{item}\t{}\t{links}", p.block.name(), p.x, p.y, p.rot, p.to.map_or("-".into(), point)).unwrap();
     }
+    // What `state` lists of each block that holds items.
+    writeln!(s, "I\t{}", w.items().iter().map(|&i| NAMES[i as usize]).collect::<Vec<_>>().join(",")).unwrap();
     for near in w.neighbors() {
         writeln!(s, "N\t{}", near.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")).unwrap();
     }
     for (b, p) in site.places.iter().enumerate() {
         if p.block == Block::Unloader && w.partners(b).iter().any(|p| p.1 > 0) {
             writeln!(s, "U\t{b}\t{}", w.partners(b).iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+        }
+    }
+    for b in 0..site.places.len() {
+        for (i, n) in w.holds(b).iter().enumerate().filter(|x| *x.1 > 0) {
+            writeln!(s, "S\t{b}\t{}\t{n}", NAMES[i]).unwrap();
         }
     }
     for g in &site.grid {
@@ -84,6 +91,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut o = Options::default();
     let mut near: Vec<Vec<usize>> = vec![];
     let mut used = vec![];
+    let mut stock = vec![];
     let mut arrivals: Vec<Vec<u64>> = vec![];
     let mut mine = false;
     for line in text.lines() {
@@ -115,6 +123,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             }
             "N" => near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
             "U" => used.push((int(f[1]) as usize, f[2].split(',').filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())),
+            "S" => stock.push((int(f[1]) as usize, sim2::print::item_id(f[2]), int(f[3]) as u32)),
             "P" => arrivals.push(f[2].split(',').filter_map(|n| n.parse().ok()).collect()),
             "G" => site.grid.push(int(f[1]) as usize),
             "F" => site.feeds.push(Feed {
@@ -128,6 +137,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     }
     let mut w = World::with_neighbors(&site, &o, near).unwrap();
     used.iter().for_each(|(b, u)| w.set_used(*b, u));
+    stock.iter().for_each(|&(b, i, n)| w.put(b, i, n));
     for t in 1..=t {
         arrivals.iter().enumerate().for_each(|(k, a)| w.bring(k, a.binary_search(&t).is_ok()));
         w.tick();
@@ -159,17 +169,58 @@ impl Dice {
 }
 
 /// A crowded random print. Nothing about it is sensible: it is there to exercise the rules.
+#[allow(dead_code)]
 pub fn random(seed: u64, wide: bool) -> Site {
+    random_of(seed, wide, &[Block::Smelter])
+}
+
+/// Puts some items into every other crafter and store, so that they get to work.
+pub fn stocked(site: &Site, mut w: World, seed: u64) -> World {
+    let mut d = Dice(seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0x5EED);
+    let items = w.items().to_vec();
+    for (b, p) in site.places.iter().enumerate() {
+        let list: Vec<u8> = match p.block.recipe() {
+            Some(r) => r.takes.iter().chain(r.makes).map(|x| x.0).collect(),
+            None if p.block.stores() => items.clone(),
+            None => continue,
+        };
+        for i in list {
+            if d.chance(60) {
+                let most = p.block.capacity() as i32;
+                w.put(b, i, if d.chance(20) { most } else { d.below(most + 1) } as u32);
+            }
+        }
+    }
+    w
+}
+
+/// The same with these crafters, and with what they use and make.
+pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
+    let recipes = crafters.iter().filter_map(|b| b.recipe());
+    let (mut ins, mut outs): (Vec<u8>, Vec<u8>) = (vec![], vec![]);
+    for r in recipes {
+        ins.extend(r.takes.iter().map(|t| t.0).filter(|i| !ins.contains(i)).collect::<Vec<_>>());
+        outs.extend(r.makes.iter().map(|t| t.0));
+    }
+    outs.retain(|i| !ins.contains(i));
+    let every: Vec<u8> = ins.iter().chain(&outs).copied().collect();
+    let plain = crafters == [Block::Smelter];
     use Block::*;
     let mut d = Dice(seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0xD1B54A32D192ED03);
     let (w, h) = if wide { (7 + d.below(9), 3 + d.below(5)) } else { (3 + d.below(4), 3 + d.below(4)) };
     // Each print uses a few kinds, so that they meet often.
-    let mut kinds = vec![Smelter, Conveyor, Titanium];
-    let all = [Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router, Distributor, Overflow, Underflow, Unloader];
+    let mut kinds = vec![crafters[0], Conveyor, Titanium];
+    kinds.extend(&crafters[1..]);
+    let mut all = vec![Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router, Distributor, Overflow, Underflow, Unloader];
+    if !plain {
+        all.push(Container);
+        all.push(Vault);
+    }
     // Every third print is about smelters that share through unloaders.
     let sharing = seed % 3 == 0;
     if sharing {
-        kinds.extend([Smelter, Smelter, Smelter, Unloader, Unloader, Unloader, Unloader, Unloader]);
+        kinds.extend((0..3).map(|i| crafters[i % crafters.len()]));
+        kinds.extend([Unloader, Unloader, Unloader, Unloader, Unloader]);
     }
     for _ in 0..if sharing { d.below(2) } else { 2 + d.below(4) } {
         let k = d.pick(&all);
@@ -192,7 +243,7 @@ pub fn random(seed: u64, wide: bool) -> Site {
     };
     let nodes = 1 + d.below(2);
     for _ in 0..nodes {
-        let p = Place::new(Node, d.below(w), d.below(h), 0);
+        let p = if plain || d.chance(70) { Place::new(Node, d.below(w), d.below(h), 0) } else { Place::new(LargeNode, d.below(w - 1), d.below(h - 1), 0) };
         place(&mut site, p);
     }
     // Lines of plastanium, or they rarely connect.
@@ -211,9 +262,13 @@ pub fn random(seed: u64, wide: bool) -> Site {
     for _ in 0..tries {
         let block = d.pick(&kinds);
         let s = block.size();
+        if s > w || s > h {
+            continue;
+        }
         let mut p = Place::new(block, d.below(w - s + 1), d.below(h - s + 1), if block.rotates() || d.chance(20) { d.below(4) as usize } else { 0 });
         if matches!(block, Sorter | InvertedSorter | Unloader) && d.chance(90) {
-            p.item = Some(d.pick(&[SAND, COAL, SILICON, SAND, COAL, if block == Unloader { COAL } else { OTHER }]));
+            let other = if block == Unloader { ins[ins.len() - 1] } else { OTHER };
+            p.item = Some(d.pick(&[&ins[..], &outs, &ins, &[other]].concat()));
         }
         place(&mut site, p);
     }
@@ -240,13 +295,13 @@ pub fn random(seed: u64, wide: bool) -> Site {
             Bridge => q.block == Bridge && (q.x == p.x || q.y == p.y) && (q.x - p.x).abs() + (q.y - p.y).abs() <= 5,
             Phase => q.block == Phase && (q.x == p.x || q.y == p.y),
             MassDriver => q.block == MassDriver && (q.x, q.y) != (p.x, p.y),
-            Node => q.block.uses_power() || q.block == Node,
+            Node | LargeNode => q.block.uses_power() || q.block.is_node(),
             _ => false,
         }).map(|q| (q.x, q.y)).collect();
         if matches!(p.block, Bridge | Phase | MassDriver) && !others.is_empty() && d.chance(75) {
             site.places[i].to = Some(d.pick(&others));
         }
-        if p.block == Node {
+        if p.block.is_node() {
             site.grid.push(i);
             if d.chance(90) {
                 site.places[i].links = Some(others.into_iter().filter(|_| d.chance(80)).collect());
@@ -260,13 +315,13 @@ pub fn random(seed: u64, wide: bool) -> Site {
     for i in (1..border.len()).rev() {
         border.swap(i, d.below(i as i32 + 1) as usize);
     }
-    let (feeds, sinks) = (2 + d.below(4) as usize, 2 + d.below(4) as usize);
+    let (feeds, sinks) = ((2 + d.below(4) as usize).max(ins.len()), 2 + d.below(4) as usize);
     let mut open = border.into_iter();
     let mut backs = vec![];
     for (i, (x, y, r)) in open.by_ref().take(feeds).enumerate() {
         let entry = site.places.len();
         site.places.push(Place::new(d.pick(&[Conveyor, Titanium, Titanium, Armored]), x, y, r));
-        let item = if d.chance(8) { SILICON } else if i % 2 == 0 { SAND } else { COAL };
+        let item = if d.chance(8) && !outs.is_empty() { outs[0] } else { ins[i % ins.len()] };
         backs.push((entry, item, Place::new(Conveyor, x - D4[r].0, y - D4[r].1, r)));
     }
     for (x, y, r) in open.take(sinks) {
@@ -284,7 +339,7 @@ pub fn random(seed: u64, wide: bool) -> Site {
             }
             let (x, y) = (site.places[i].x, site.places[i].y);
             if d.chance(60) {
-                backs.push((i, d.pick(&[SAND, COAL, SILICON]), Place::new(Conveyor, x + 1, y - 1, 1)));
+                backs.push((i, d.pick(&every), Place::new(Conveyor, x + 1, y - 1, 1)));
             }
         }
     }

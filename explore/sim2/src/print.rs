@@ -29,20 +29,17 @@ pub struct Print {
     /// The grid connects to the first.
     pub nodes: Vec<(i32, i32)>,
     pub want: f64,
+    /// What it is there to make. Empty: what one of its crafters makes and none takes.
+    pub product: Vec<u8>,
 }
 
 const SIDES: [&str; 4] = ["east", "north", "west", "south"];
 
 pub fn item_id(name: &str) -> u8 {
-    match name {
-        "sand" => SAND,
-        "coal" => COAL,
-        "silicon" => SILICON,
-        _ => OTHER,
-    }
+    NAMES.iter().position(|n| *n == name).map_or(OTHER, |i| i as u8)
 }
 pub fn item_name(item: u8) -> &'static str {
-    ["sand", "coal", "silicon", "copper"][item as usize]
+    NAMES[item as usize]
 }
 
 impl Print {
@@ -73,16 +70,19 @@ impl Print {
         for i in list("inlets") {
             let item = item_id(i.get("item").and_then(Json::str).ok_or("an inlet without an item")?);
             let rate = i.get("rate").and_then(Json::num).ok_or("an inlet without a rate")?;
-            if item > COAL {
-                return Err("an inlet must bring coal or sand".into());
+            if !p.tiles.iter().any(|t| t.block.recipe().is_some_and(|r| r.needs(item) > 0)) {
+                return Err(format!("nothing in the print uses the {} of an inlet", item_name(item)));
             }
             p.inlets.push(Inlet { item, x: int(i, "x")?, y: int(i, "y")?, from: side(i, "from")?, rate });
         }
         for o in list("outlets") {
             p.outlets.push(Outlet { x: int(o, "x")?, y: int(o, "y")?, side: side(o, "side")? });
         }
+        if let Some(name) = json.get("product").and_then(Json::str) {
+            p.product = vec![item_id(name)];
+        }
         p.nodes = list("nodes").iter().filter_map(Json::point).collect();
-        p.want = json.get("want").and_then(Json::num).unwrap_or(1.5 * p.smelters() as f64);
+        p.want = json.get("want").and_then(Json::num).unwrap_or_else(|| p.most());
         Ok(p)
     }
 
@@ -104,8 +104,18 @@ impl Print {
             self.name, tiles.join(",\n    "), inlets.join(", "), outlets.join(", "), nodes.join(", "), self.want)
     }
 
-    pub fn smelters(&self) -> usize {
-        self.tiles.iter().filter(|t| t.block == Block::Smelter).count()
+    /// What it is there to make.
+    pub fn products(&self) -> Vec<u8> {
+        if self.product.is_empty() { recipes::products(self.tiles.iter().map(|t| t.block)) } else { self.product.clone() }
+    }
+    /// How much of that a second all its crafters can make.
+    pub fn most(&self) -> f64 {
+        let items = self.products();
+        let rate = |b: Block| b.recipe().map_or(0.0, |r| items.iter().map(|&i| r.gives(i) as f64 * 60.0 / r.time as f64).sum());
+        self.tiles.iter().map(|t| rate(t.block)).sum()
+    }
+    pub fn crafters(&self) -> usize {
+        self.tiles.iter().filter(|t| t.block.crafts()).count()
     }
     /// Width and height of the tight box.
     pub fn size(&self) -> (i32, i32) {
@@ -134,7 +144,7 @@ impl Print {
         if t >= self.tiles.len() {
             return Ok(t);
         }
-        if matches!(self.tiles[t].block, Block::Smelter | Block::Node) {
+        if self.tiles[t].block.crafts() || self.tiles[t].block.is_node() {
             return Err(format!("{what} {x},{y} is a {}, not a distribution block", self.tiles[t].block.name()));
         }
         let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap(), self.tiles.iter().map(|t| t.y).min().unwrap());
@@ -149,7 +159,7 @@ impl Print {
     /// The design with its supply and sinks, in the order tests/model-banks.mjs and Sim.java place
     /// them, and what could spoil the counts.
     pub fn site(&self, options: &Options) -> Result<(Site, Vec<String>), String> {
-        let mut site = Site { places: self.all().cloned().collect(), ..Site::default() };
+        let mut site = Site { places: self.all().cloned().collect(), product: self.products(), ..Site::default() };
         let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap_or(0), self.tiles.iter().map(|t| t.y).min().unwrap_or(0));
         let (w, h) = self.size();
         for t in &self.outside {
@@ -242,17 +252,25 @@ impl Print {
                     (q.x..q.x + s).contains(&u) && (q.y..q.y + s).contains(&v)
                 });
                 let faces = step((q.x, q.y), q.rot, 1) == (x, y);
-                if near && i != from && q.block != Block::Node && q.block != Block::Void && (faces || !q.block.is_belt()) {
+                if near && i != from && !q.block.is_node() && q.block != Block::Void && (faces || !q.block.is_belt()) {
                     notes.push(format!("{} at {},{} also delivers into the outlet sink at {x},{y}", q.block.name(), q.x, q.y));
                 }
             }
             site.places.push(Place::new(Block::Void, x, y, rot));
         }
+        // A node outside doesn't count.
+        if self.tiles.iter().any(|t| t.block.uses_power()) && !self.tiles.iter().any(|t| t.block.is_node()) {
+            return Err("needs power but has no power node of its own".into());
+        }
         let node = match self.nodes.first() {
-            Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block == Block::Node),
-            None => self.tiles.iter().position(|t| t.block == Block::Node),
+            Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block.is_node()),
+            None => self.tiles.iter().position(|t| t.block.is_node()),
         };
-        site.grid.insert(0, node.ok_or("no power node for the grid")?);
+        match node {
+            Some(n) => site.grid.insert(0, n),
+            None if self.tiles.iter().any(|t| t.block.uses_power()) => return Err("no power node for the grid".into()),
+            None => {}
+        }
         Ok((site, notes))
     }
 
@@ -303,20 +321,20 @@ impl Print {
             if !wrong {
                 for (f, feed) in site.feeds.iter().enumerate() {
                     let held = w.holds(feed.entry);
-                    if (0..4).any(|i| i != feed.item as usize && held[i] > 0) {
+                    if (0..ITEMS).any(|i| i != feed.item as usize && held[i] > 0) {
                         problems.push(format!("another item on the belt of feed {f} at tick {}", w.now));
                         wrong = true;
                     }
                 }
-                if w.delivered(SAND) + w.delivered(COAL) > 0 {
-                    problems.push(format!("an outlet carried coal or sand at tick {}", w.now));
+                if w.leaked() > 0 {
+                    problems.push(format!("an outlet carried {} at tick {}", (0..ITEMS as u8).find(|i| !w.products().contains(i) && w.delivered(*i) > 0).map_or("nothing", item_name), w.now));
                     wrong = true;
                 }
             }
         }
         let (voids, fed, crafts, idle) = at.unwrap();
         let idle = w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
-        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[2] - b[2]) as f64 / window).collect();
+        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| w.products().iter().map(|&i| a[i as usize] - b[i as usize]).sum::<u64>() as f64 / window).collect();
         let rate: f64 = outlets.iter().sum();
         let inlets: Vec<_> = (0..fed.len())
             .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
@@ -361,7 +379,7 @@ impl Print {
         let mut p = self.clone();
         // Without a named node the grid would join another one.
         if p.nodes.is_empty() {
-            p.nodes = self.tiles.iter().filter(|t| t.block == Block::Node).map(|t| (t.x, t.y)).take(1).collect();
+            p.nodes = self.tiles.iter().filter(|t| t.block.is_node()).map(|t| (t.x, t.y)).take(1).collect();
         }
         shuffle(&mut p.tiles, order, &mut Rng(match order {
             Neighbors::Shuffled(seed) => seed,
@@ -375,6 +393,7 @@ impl Print {
 pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
     // Brent: compare with a saved state, which moves on at powers of two.
     let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
+    let (times, gives) = w.times();
     let mut totals = (0, w.crafts(), w.fed(), 0);
     for t in 0..limit {
         w.tick();
@@ -384,15 +403,17 @@ pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
             return Ok(Forever {
                 start: totals.0,
                 ticks,
+                full: w.crafts().iter().zip(&totals.1).zip(&times).all(|((a, b), t)| (a - b) * *t as u64 == ticks),
                 crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
                 fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
-                silicon: w.delivered(SILICON) - totals.3,
-                foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
+                made: w.crafts().iter().zip(&totals.1).zip(&gives).map(|((a, b), g)| (a - b) * g).sum(),
+                silicon: w.made() - totals.3,
+                foreign: w.leaked() > 0,
             });
         }
         if t + 1 == next {
             std::mem::swap(&mut saved, &mut key);
-            totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
+            totals = (t + 1, w.crafts(), w.fed(), w.made());
             next *= 2;
         }
     }
@@ -407,12 +428,16 @@ pub struct Forever {
     pub crafts: Vec<u64>,
     pub fed: Vec<u64>,
     pub silicon: u64,
-    /// Coal or sand reached a sink at some time.
+    /// What the crafts of this time made of it.
+    pub made: u64,
+    /// Whether no crafter stood still.
+    pub full: bool,
+    /// Another item reached a sink at some time.
     pub foreign: bool,
 }
 impl Forever {
-    /// Every smelter crafts without a pause for ever, all its silicon leaves, and nothing else does.
+    /// Every crafter crafts without a pause for ever, all its silicon leaves, and nothing else does.
     pub fn full(&self) -> bool {
-        !self.foreign && self.crafts.iter().all(|c| c * 40 == self.ticks) && self.silicon == self.crafts.iter().sum::<u64>()
+        !self.foreign && self.full && self.silicon == self.made
     }
 }
