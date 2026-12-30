@@ -48,3 +48,8 @@ timings, 3 beams each: no failure.
   A turn is a step that takes the item, or one at which the item can't be moved.
 - rests, rest_after: after a MOVE at least four visits pass without a step. Not after a turn that moves nothing.
 - round_three, round_two, round_rest: the speeds of both timings meet what these ask (tests/model/fiveturns.bend). 16 would be too few.
+
+## Silicon on numbers: model/FiveSilicon.bend (proved)
+Three invariants, each kept by every update of a tick: Half (L, H and the belt over i), Share (A, and what 6 brings from H to the belt under j),
+Edge (E beside the belt c, which R shuts). L, H and E never hold more than 2, A never more than 3; the limit is 10. What is left is to show for
+the blocks that each update is one of these steps, and that R hands on its silicon in the visit that makes it.
