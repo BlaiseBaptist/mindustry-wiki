@@ -17,6 +17,7 @@ import mindustry.world.blocks.distribution.Conveyor.ConveyorBuild;
 import mindustry.world.blocks.liquid.*;
 import mindustry.world.blocks.power.PowerNode;
 import mindustry.world.blocks.production.GenericCrafter;
+import mindustry.world.blocks.production.Separator;
 import mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild;
 import mindustry.world.blocks.sandbox.*;
 import mindustry.world.blocks.storage.StorageBlock;
@@ -41,6 +42,7 @@ public class Compare implements ApplicationListener {
     final List<String[]> specs = new ArrayList<>();
     final List<String[]> feeds = new ArrayList<>();
     final List<String[]> stock = new ArrayList<>();
+    final List<String[]> seeds = new ArrayList<>();
     final List<String[]> tanks = new ArrayList<>();
     /** Whether the case has blocks with liquids. */
     boolean wet;
@@ -89,6 +91,7 @@ public class Compare implements ApplicationListener {
                     case "B" -> now.specs.add(f);
                     case "I" -> now.kinds = Arrays.stream(f[1].split(",")).map(n -> Vars.content.item(n)).toArray(Item[]::new);
                     case "S" -> now.stock.add(f);
+                    case "R" -> now.seeds.add(f);
                     case "L" -> now.wet = true;
                     case "Q" -> now.tanks.add(f);
                     case "N" -> now.near.add(f[1]);
@@ -170,6 +173,7 @@ public class Compare implements ApplicationListener {
             }
         }
         for (String[] f : stock) builds.get(Integer.parseInt(f[1])).items.add(Vars.content.item(f[2]), Integer.parseInt(f[3]));
+        for (String[] f : seeds) ((Separator.SeparatorBuild)builds.get(Integer.parseInt(f[1]))).seed = Integer.parseInt(f[2]);
         for (String[] f : tanks) builds.get(Integer.parseInt(f[1])).liquids.add(Vars.content.liquid(f[2]), Float.intBitsToFloat(Integer.parseInt(f[3])));
         int n = feeds.size();
         Building[] entry = new Building[n], back = new Building[n];
@@ -300,6 +304,9 @@ public class Compare implements ApplicationListener {
             } else if (b instanceof GenericCrafterBuild g) {
                 items(out, b);
                 out.add(bits(g.progress), b.cdump, ((GenericCrafter)b.block).outputItems == null ? 0 : (int)Math.min(5, b.timer.getTime(0)));
+            } else if (b instanceof Separator.SeparatorBuild g) {
+                items(out, b);
+                out.add(bits(g.progress), b.cdump, (int)Math.min(5, b.timer.getTime(0)), g.seed);
             } else if (b instanceof Router.RouterBuild r) {
                 if (r.lastItem == null) out.add(-1);
                 else out.add(id(r.lastItem), id(r.lastInput.build), (int)(Math.min(r.time, 1f) * 8));

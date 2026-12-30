@@ -3,12 +3,14 @@
 //! world/blocks/production/GenericCrafter.java (craftTime 80).
 use crate::*;
 
-/// A block of the class GenericCrafter.
+/// A block of the class GenericCrafter, or a Separator.
 #[derive(Debug, PartialEq)]
 pub struct Recipe {
     /// Items and how many a craft uses.
     pub takes: &'static [(u8, u16)],
     pub makes: &'static [(u8, u16)],
+    /// `results` of a Separator: each craft makes one item, drawn with these weights.
+    pub draws: &'static [(u8, u16)],
     /// `craftTime`, in ticks.
     pub time: u32,
     /// `itemCapacity`: how many of each item it holds.
@@ -23,7 +25,7 @@ pub struct Recipe {
 }
 
 const fn recipe(takes: &'static [(u8, u16)], makes: &'static [(u8, u16)], time: u32, capacity: u16, power: f32) -> Recipe {
-    Recipe { takes, makes, time, capacity, power, drinks: None, pours: None, tank: 0.0 }
+    Recipe { takes, makes, draws: &[], time, capacity, power, drinks: None, pours: None, tank: 0.0 }
 }
 
 pub static SMELTER: Recipe = recipe(&[(SAND, 2), (COAL, 1)], &[(SILICON, 1)], 40, 10, 0.5); // 1070
@@ -46,7 +48,52 @@ pub static CENTRIFUGE: Recipe = Recipe { drinks: Some((OIL, 0.1)), tank: 60.0, .
 /// Faster on moss and the like; this is one on plain ground.
 pub static CULTIVATOR: Recipe = Recipe { drinks: Some((WATER, 18.0 / 60.0)), tank: 80.0, ..recipe(&[], &[(SPORE, 1)], 100, 10, 80.0 / 60.0) }; // 2952
 
+pub static SEPARATOR: Recipe = Recipe { draws: &[(COPPER, 5), (LEAD, 3), (GRAPHITE, 2), (TITANIUM, 2)], drinks: Some((SLAG, 4.0 / 60.0)), tank: 40.0, ..recipe(&[], &[], 35, 10, 1.1) }; // 1233
+pub static DISASSEMBLER: Recipe = Recipe { draws: &[(SAND, 2), (GRAPHITE, 1), (TITANIUM, 1), (THORIUM, 1)], drinks: Some((SLAG, 0.12)), tank: 72.0, ..recipe(&[(SCRAP, 1)], &[], 15, 20, 4.0) }; // 1251
+
+/// `Mathf.randomSeed(seed, 0, max)` with arc's Rand.
+pub fn draw(seed: i32, max: i32) -> i32 {
+    fn murmur(mut x: u64) -> u64 {
+        x ^= x >> 33;
+        x = x.wrapping_mul(-49064778989728563i64 as u64);
+        x ^= x >> 33;
+        x = x.wrapping_mul(-4265267296055464877i64 as u64);
+        x ^ x >> 33
+    }
+    let mut a = murmur(if seed == 0 { i64::MIN as u64 } else { seed as i64 as u64 });
+    let mut b = murmur(a);
+    let mut next = || {
+        let (mut s, t) = (a, b);
+        a = t;
+        s ^= s << 23;
+        b = s ^ t ^ s >> 17 ^ t >> 26;
+        b.wrapping_add(t)
+    };
+    if max > 0 && max & (max - 1) == 0 {
+        next();
+    }
+    let n = max as i64 + 1;
+    loop {
+        let bits = (next() >> 1) as i64;
+        let value = bits % n;
+        if bits.wrapping_sub(value).wrapping_add(n - 1) >= 0 {
+            return value as i32;
+        }
+    }
+}
+
 impl Recipe {
+    /// The item a Separator makes with this seed.
+    pub fn drawn(&self, seed: i32) -> u8 {
+        let mut i = draw(seed, self.draws.iter().map(|d| d.1 as i32).sum::<i32>() - 1);
+        self.draws.iter().find(|d| { i -= d.1 as i32; i < 0 }).unwrap().0
+    }
+    /// How many of `item` a craft makes, on average.
+    pub fn share(&self, item: u8) -> f64 {
+        let all: u16 = self.draws.iter().map(|d| d.1).sum();
+        self.draws.iter().find(|d| d.0 == item).map_or(self.gives(item) as f64, |d| d.1 as f64 / all as f64)
+    }
+
     /// Crafts a second at full speed.
     pub fn speed(&self) -> f64 {
         60.0 / self.time as f64
@@ -63,11 +110,11 @@ impl Recipe {
         self.needs(x) as f64 * self.speed() + self.drinks.filter(|d| d.0 == x).map_or(0.0, |d| a_second(d.1))
     }
     pub fn gives_out(&self, x: u8) -> f64 {
-        self.gives(x) as f64 * self.speed() + self.pours.filter(|d| d.0 == x).map_or(0.0, |d| a_second(d.1))
+        self.share(x) * self.speed() + self.pours.filter(|d| d.0 == x).map_or(0.0, |d| a_second(d.1))
     }
     /// `outputsItems()`
     pub fn outputs_items(&self) -> bool {
-        !self.makes.is_empty()
+        !self.makes.is_empty() || !self.draws.is_empty()
     }
 }
 

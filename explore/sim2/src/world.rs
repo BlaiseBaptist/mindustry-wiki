@@ -120,6 +120,8 @@ impl Belt {
 #[derive(Clone, Debug)]
 struct Oven {
     recipe: &'static Recipe,
+    /// Of a Separator: what the next draw goes by.
+    seed: i32,
     /// Whether it makes what the print is there for.
     last: bool,
     items: Items,
@@ -293,6 +295,8 @@ struct Source {
     poured: f64,
 }
 /// Exact feeds count in units of 1/60,000,000 item, but for rates such as 4/3.
+/// Where Compare.java puts a print's tile 0,0.
+const CORNER: i32 = 45;
 const WHOLE: u64 = 60_000_000;
 
 /// Items a tick at `rate` a second, as a fraction in lowest terms. A rate that is a fraction with a small denominator to 6
@@ -597,7 +601,14 @@ impl World {
                 crafter!() => {
                     let recipe = p.block.recipe().unwrap();
                     let last = w.product.all().iter().any(|&i| recipe.gives_out(i) > 0.0);
-                    w.ovens.push(Oven { recipe, last, items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
+                    let half = (p.block.size() - 1) / 2;
+                    let (x, y) = (CORNER + p.x + half, CORNER + p.y + half);
+                    let seed = match options.luck {
+                        _ if recipe.draws.is_empty() => 0,
+                        0 => recipes::draw(x << 16 | y & 0xFFFF, i32::MAX - 1),
+                        luck => (Rng(luck ^ (i as u64) << 40).next() >> 33) as i32,
+                    };
+                    w.ovens.push(Oven { recipe, seed, last, items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
                     w.ovens.len() - 1
                 }
                 Block::Router | Block::Distributor => {
@@ -787,7 +798,7 @@ impl World {
     fn kinds(site: &Site) -> Kinds {
         let all: Vec<&Recipe> = site.places.iter().filter_map(|p| p.block.recipe()).collect();
         let old = all.iter().all(|&r| *r == recipes::SMELTER);
-        World::list(|i| old && i <= SILICON || site.feeds.iter().any(|f| f.item == i) || all.iter().any(|r| r.needs(i) + r.gives(i) > 0))
+        World::list(|i| old && i <= SILICON || site.feeds.iter().any(|f| f.item == i) || all.iter().any(|r| r.needs(i) > 0 || r.share(i) > 0.0))
     }
     fn product(site: &Site) -> Kinds {
         let mut all = site.product.clone();
@@ -848,7 +859,7 @@ impl World {
             Block::Node | Block::LargeNode | Block::Unloader | Block::WaterExtractor | Block::Drain => false,
             block if block.is_pipe() => false,
             // Another crafter only gives what it makes; everything else may bring anything.
-            crafter!() => from.recipe().is_none_or(|r| r.makes.iter().any(|m| info.block.recipe().unwrap().needs(m.0) > 0)),
+            crafter!() => from.recipe().is_none_or(|r| r.makes.iter().chain(r.draws).any(|m| info.block.recipe().unwrap().needs(m.0) > 0)),
             Block::Conveyor | Block::Titanium | Block::Armored => {
                 let turn = ((self.side(me, src) + 2) % 4).abs_diff(info.rot);
                 turn != 2
@@ -863,6 +874,14 @@ impl World {
             }
             _ => true,
         }
+    }
+    /// What each separator draws next goes by this number.
+    pub fn seeds(&self) -> Vec<(usize, i32)> {
+        let of = |i: &Info| i.block.recipe().is_some_and(|r| !r.draws.is_empty());
+        self.info.iter().enumerate().filter(|(_, i)| of(i)).map(|(b, i)| (b, self.ovens[i.slot].seed)).collect()
+    }
+    pub fn reseed(&mut self, b: usize, seed: i32) {
+        self.ovens[self.info[b].slot].seed = seed;
     }
     pub fn block(&self, b: usize) -> Block {
         self.info[b].block
@@ -1248,7 +1267,8 @@ impl World {
         let r = o.recipe;
         let runs = (r.power == 0.0 || self.power_on && self.info[me].powered)
             && r.takes.iter().all(|&(i, n)| o.items[i as usize] >= n)
-            && r.makes.iter().all(|&(i, n)| o.items[i as usize] + n <= r.capacity);
+            && r.makes.iter().all(|&(i, n)| o.items[i as usize] + n <= r.capacity)
+            && (r.draws.is_empty() || total(&o.items) - r.takes.iter().map(|t| o.items[t.0 as usize] as u32).sum::<u32>() < r.capacity as u32);
         let float = self.timing == Timing::Float;
         let whole = if float { 1.0 } else { r.time as f32 };
         let (mut work, mut room) = (runs as u32 as f32, 1f32);
@@ -1269,7 +1289,14 @@ impl World {
             r.takes.iter().for_each(|&(i, n)| o.items[i as usize] -= n);
             o.crafts += 1;
             // offload, one by one
-            for &(item, n) in r.makes {
+            let mut drawn = [(NO_ITEM, 0)];
+            if !r.draws.is_empty() {
+                let item = r.drawn(o.seed);
+                o.seed = o.seed.wrapping_add(1);
+                // It throws away what it is full of.
+                drawn = [(item, (o.items[item as usize] < r.capacity) as u16)];
+            }
+            for &(item, n) in if r.draws.is_empty() { r.makes } else { &drawn } {
                 let mut one = [0; ITEMS];
                 one[item as usize] = 1;
                 for _ in 0..n {
@@ -1291,6 +1318,16 @@ impl World {
         // dumpOutputs
         if self.clock - self.ovens[s].dumped >= 5 {
             self.ovens[s].dumped = self.clock;
+            if !r.draws.is_empty() && total(&self.ovens[s].items) > 0 {
+                // Whatever it made, but not what it takes.
+                let mut items = self.ovens[s].items;
+                r.takes.iter().for_each(|t| items[t.0 as usize] = 0);
+                let (next, gone) = self.dump(me, self.ovens[s].cdump, &items, NO_ITEM, [true; 4]);
+                self.ovens[s].cdump = next;
+                if gone != NO_ITEM {
+                    self.ovens[s].items[gone as usize] -= 1;
+                }
+            }
             for &(item, n) in r.makes {
                 for _ in 0..n {
                     if self.ovens[s].items[item as usize] == 0 {
@@ -1962,6 +1999,9 @@ impl World {
     /// What can go where: block, from where, item.
     pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
         let all = self.recipes();
+        if all.iter().any(|r| !r.draws.is_empty()) {
+            return Err("what a separator makes is random: only `run`, `adversary` and `drift` know it".into());
+        }
         // Liquids are left out: they are taken to be there all the time.
         let product = split::one(all.iter().map(|r| (r.makes.first().map_or(NO_ITEM, |m| m.0), r.makes.len()))).filter(|p| p.1 == 0 || p.1 == 1 && self.product.all() == [p.0]);
         let Some((product, _)) = product.filter(|p| all.iter().all(|r| r.needs(p.0) == 0)) else {
@@ -2177,7 +2217,10 @@ impl World {
                 crafter!() => {
                     let o = &self.ovens[s];
                     out.extend(kinds.of(&o.items));
-                    out.extend([if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, if o.recipe.makes.is_empty() { 0 } else { age(o.dumped, 5) }]);
+                    out.extend([if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, if o.recipe.outputs_items() { age(o.dumped, 5) } else { 0 }]);
+                    if !o.recipe.draws.is_empty() {
+                        out.push(o.seed as u32);
+                    }
                 }
                 Block::Router | Block::Distributor => {
                     let h = &self.hubs[s];

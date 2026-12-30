@@ -79,6 +79,8 @@ pub enum Block {
     /// Coal centrifuge.
     Centrifuge,
     Cultivator,
+    Separator,
+    Disassembler,
     Conveyor,
     Titanium,
     Armored,
@@ -115,19 +117,20 @@ pub enum Block {
 }
 use Block::*;
 
-/// Every block of the class GenericCrafter, as a pattern.
+/// Every block of the classes GenericCrafter and Separator, as a pattern.
 #[macro_export]
 macro_rules! crafter {
     () => {
         Block::Smelter | Block::Press | Block::Kiln | Block::PyratiteMixer | Block::BlastMixer | Block::Pulverizer | Block::Weaver | Block::SurgeSmelter | Block::Crucible
         | Block::MultiPress | Block::Compressor | Block::CryofluidMixer | Block::Melter | Block::SporePress | Block::Centrifuge | Block::Cultivator
+        | Block::Separator | Block::Disassembler
     };
 }
 
 impl Block {
-    pub const ALL: [Block; 47] = [
+    pub const ALL: [Block; 49] = [
         Smelter, Press, Kiln, PyratiteMixer, BlastMixer, Pulverizer, Weaver, SurgeSmelter, Crucible,
-        MultiPress, Compressor, CryofluidMixer, Melter, SporePress, Centrifuge, Cultivator,
+        MultiPress, Compressor, CryofluidMixer, Melter, SporePress, Centrifuge, Cultivator, Separator, Disassembler,
         Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
         Distributor, Overflow, Underflow, Unloader, MassDriver, Container, Vault, Node, LargeNode,
         Conduit, PulseConduit, PlatedConduit, LiquidRouter, LiquidContainer, LiquidTank, LiquidJunction, BridgeConduit, PhaseConduit, WaterExtractor,
@@ -151,6 +154,8 @@ impl Block {
             SporePress => "spore-press",
             Centrifuge => "coal-centrifuge",
             Cultivator => "cultivator",
+            Separator => "separator",
+            Disassembler => "disassembler",
             Conveyor => "conveyor",
             Titanium => "titanium-conveyor",
             Armored => "armored-conveyor",
@@ -190,8 +195,8 @@ impl Block {
     pub fn size(self) -> i32 {
         match self {
             Smelter | Press | Kiln | PyratiteMixer | BlastMixer | Weaver | Distributor | Container | LargeNode => 2,
-            Compressor | CryofluidMixer | SporePress | Centrifuge | Cultivator | LiquidContainer | WaterExtractor => 2,
-            MultiPress | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
+            Compressor | CryofluidMixer | SporePress | Centrifuge | Cultivator | Separator | LiquidContainer | WaterExtractor => 2,
+            MultiPress | Disassembler | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
             _ => 1,
         }
     }
@@ -214,6 +219,8 @@ impl Block {
             SporePress => 65,
             Centrifuge => 90,
             Cultivator => 60,
+            Separator => 55,
+            Disassembler => 370,
             Conveyor => 1,
             Titanium | Armored | Plastanium | Junction | Router => 3,
             Bridge => 12,
@@ -272,6 +279,8 @@ impl Block {
             SporePress => &recipes::SPORE_PRESS,
             Centrifuge => &recipes::CENTRIFUGE,
             Cultivator => &recipes::CULTIVATOR,
+            Separator => &recipes::SEPARATOR,
+            Disassembler => &recipes::DISASSEMBLER,
             _ => return None,
         })
     }
@@ -398,6 +407,9 @@ pub struct Options {
     pub power_first: bool,
     /// A clock that never gets coarser, also with `Float`.
     pub exact_clock: bool,
+    /// What separators draw: 0 is as in the game with the print's corner at tile 45,45 (it goes by the place on
+    /// the map), any other number is another luck.
+    pub luck: u64,
 }
 impl Options {
     /// The rate of a feed, with `supply` and `extra`.
@@ -418,6 +430,7 @@ impl Default for Options {
             clock: 0,
             power_first: false,
             exact_clock: false,
+            luck: 0,
         }
     }
 }

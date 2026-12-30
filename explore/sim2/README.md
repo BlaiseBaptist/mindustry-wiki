@@ -41,6 +41,11 @@ conduits spill (`World::spilled`), and slag that meets oil burns blocks (`World:
 liquids out: they take them to be there all the time, so check that with `run` or `adversary`. Not in: pumps and the oil extractor, which need a certain
 floor, and crafters on floors that make them faster.
 
+**Separators** draw what they make: the simulator has the game's own random numbers, so it makes the same items in the same order. The
+game starts them from the place on the map. `--luck N` is another start (0: the print's corner at tile 45,45, as in Compare.java). A separator
+throws away an item it is full of, and stops at 10 items (disassembler: 20) of what it made. `split` refuses a print with separators,
+`forever` finds no repeat, and `adversary` and `run` know one luck at a time: try several.
+
 **Hostile supply**: `adversary`, `split` and `drift` take every crafter. `split` needs a print whose crafters all make the same item
 and use none of it, with one item on each line. For the crafters above that take a tick less now and then it answers for one that never
 does; `drift` follows the real one, tick for tick. Write rates with all their digits (1.3333333): fractions such as 4/3 are then exact.
@@ -72,7 +77,10 @@ update order after every tick.
 | plastanium compressor and spore press together | 600 | 883,958 | 1,833 | 0 |
 | coal centrifuge and cultivator together | 360 | 540,000 | 1,931 | 0 |
 | multi-press and cultivator together | 360 | 535,684 | 864 | 0 |
+| separator | 1,198 | 667,895 | 1,342 | 0 |
+| disassembler | 1,198 | 710,769 | 536 | 0 |
+| separator, disassembler, kiln and melter together | 958 | 402,258 | 2,818 | 0 |
 
-The last six have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
+The last nine have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
 them, and compare every amount of liquid bit by bit. They stop where slag gets out: its puddles set blocks on fire at random. The others
 also have containers, vaults and large power nodes in them.

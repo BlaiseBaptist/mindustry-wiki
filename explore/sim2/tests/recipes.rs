@@ -55,7 +55,7 @@ fn star(block: Block) -> Print {
         let (x, y, _) = rest.remove(0);
         tiles.push(format!(r#"{{"block":"power-node","x":{x},"y":{y},"rot":0,"links":[[0,0]]}}"#));
     }
-    let want = r.gives_out(r.makes.first().map_or_else(|| r.pours.unwrap().0, |m| m.0));
+    let want = if r.draws.is_empty() { r.gives_out(r.makes.first().map_or_else(|| r.pours.unwrap().0, |m| m.0)) } else { r.speed() };
     Print::parse(&format!(r#"{{"name":"star","tiles":[{}],"inlets":[{}],"outlets":[{{"x":{x},"y":{y},"side":"south"}}],"want":{want}}}"#, tiles.join(","), inlets.join(","))).unwrap()
 }
 const ALL: [Block; 15] = [Block::MultiPress, Block::Compressor, Block::CryofluidMixer, Block::Melter, Block::SporePress, Block::Centrifuge, Block::Cultivator,
@@ -162,4 +162,35 @@ fn skipping_changes_nothing() {
             println!("{name}: {} ticks, {} simulated, idle {:?}, {:?}", d.ticks, d.simulated, d.idle, d.repeat);
         });
     });
+}
+
+/// The draws of arc's Rand, and a separator that never stops: it makes one item a craft, in the shares of its results.
+#[test]
+fn separators() {
+    for (block, products) in [(Block::Separator, vec![COPPER, LEAD, GRAPHITE, TITANIUM]), (Block::Disassembler, vec![SAND, GRAPHITE, TITANIUM, THORIUM])] {
+        let p = star(block);
+        let mut all = p.products();
+        all.sort();
+        let mut want = products.clone();
+        want.sort();
+        assert_eq!(all, want);
+        for luck in 0..3 {
+            let o = Options { luck, ..Options::default() };
+            let r = p.measure(&o, 1200).unwrap();
+            assert_eq!(r.status, "ok", "{r:?}");
+            let mut w = p.world(&o).unwrap();
+            (0..600_000).for_each(|_| w.tick());
+            for &i in &products {
+                let (got, share) = (w.delivered(i) as f64 / w.made() as f64, block.recipe().unwrap().share(i));
+                assert!((got - share).abs() < 0.015, "{} {got} {share}", NAMES[i as usize]);
+            }
+        }
+        // What it makes can't be foreseen: the exact check says so.
+        assert!(p.world(&options(Timing::Nominal, 1.0)).unwrap().apart().is_err());
+        let few = adversary::Effort { beams: 20, ..adversary::Effort::default() };
+        if block == Block::Disassembler {
+            assert!(adversary::search(|_| p.world(&options(Timing::Nominal, 0.9)).unwrap(), few, 1).failure.is_some());
+        }
+        assert!(adversary::search(|_| p.world(&options(Timing::Nominal, 1.0)).unwrap(), few, 1).failure.is_none());
+    }
 }

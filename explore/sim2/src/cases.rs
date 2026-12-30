@@ -76,6 +76,11 @@ pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64,
             }
         }
     }
+    if o.luck != 0 {
+        for (b, seed) in w.seeds() {
+            writeln!(s, "R\t{b}\t{seed}").unwrap();
+        }
+    }
     for (k, a) in arrivals.iter().enumerate() {
         writeln!(s, "P\t{k}\t{}", a.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(",")).unwrap();
     }
@@ -101,6 +106,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut near: Vec<Vec<usize>> = vec![];
     let mut used = vec![];
     let mut stock = vec![];
+    let mut seeds = vec![];
     let mut liquids = vec![];
     let mut arrivals: Vec<Vec<u64>> = vec![];
     let mut mine = false;
@@ -134,6 +140,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             "N" => near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
             "U" => used.push((int(f[1]) as usize, f[2].split(',').filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())),
             "Q" => liquids.push((int(f[1]) as usize, sim2::print::item_id(f[2]), f32::from_bits(int(f[3]) as u32))),
+            "R" => seeds.push((int(f[1]) as usize, int(f[2]))),
             "S" => stock.push((int(f[1]) as usize, sim2::print::item_id(f[2]), int(f[3]) as u32)),
             "P" => arrivals.push(f[2].split(',').filter_map(|n| n.parse().ok()).collect()),
             "G" => site.grid.push(int(f[1]) as usize),
@@ -149,6 +156,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut w = World::with_neighbors(&site, &o, near).unwrap();
     used.iter().for_each(|(b, u)| w.set_used(*b, u));
     stock.iter().for_each(|&(b, i, n)| w.put(b, i, n));
+    seeds.iter().for_each(|&(b, seed)| w.reseed(b, seed));
     liquids.iter().for_each(|&(b, l, n)| w.fill(b, l, n));
     for t in 1..=t {
         arrivals.iter().enumerate().for_each(|(k, a)| w.bring(k, a.binary_search(&t).is_ok()));
@@ -193,7 +201,7 @@ pub fn stocked(site: &Site, mut w: World, seed: u64) -> World {
     let liquids: Vec<u8> = site.places.iter().filter_map(|p| p.block.recipe()).flat_map(|r| [r.drinks, r.pours]).flatten().map(|x| x.0).collect();
     for (b, p) in site.places.iter().enumerate() {
         let list: Vec<u8> = match p.block.recipe() {
-            Some(r) => r.takes.iter().chain(r.makes).map(|x| x.0).collect(),
+            Some(r) => r.takes.iter().chain(r.makes).chain(r.draws).map(|x| x.0).collect(),
             None if p.block.stores() => items.clone(),
             None => vec![],
         };
@@ -222,7 +230,7 @@ pub fn random_of(seed: u64, wide: bool, crafters: &[Block]) -> Site {
     let (mut ins, mut outs): (Vec<u8>, Vec<u8>) = (vec![], vec![]);
     for r in recipes {
         ins.extend(r.takes.iter().map(|t| t.0).filter(|i| !ins.contains(i)).collect::<Vec<_>>());
-        outs.extend(r.makes.iter().map(|t| t.0));
+        outs.extend(r.makes.iter().chain(r.draws).map(|t| t.0));
     }
     outs.retain(|i| !ins.contains(i));
     let liquids: Vec<u8> = crafters.iter().filter_map(|b| b.recipe()).flat_map(|r| [r.drinks, r.pours]).flatten().map(|x| x.0).collect();

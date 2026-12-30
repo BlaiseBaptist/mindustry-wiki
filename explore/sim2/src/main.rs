@@ -62,6 +62,7 @@ fn main() {
             "--coal" => o.extra[COAL as usize] = value().parse().unwrap_or_else(|_| die("bad --coal")),
             "--sand" => o.extra[SAND as usize] = value().parse().unwrap_or_else(|_| die("bad --sand")),
             "--timing" => o.timing = if value() == "nominal" { Timing::Nominal } else { Timing::Float },
+            "--luck" => o.luck = number(&value()),
             "--feed" => o.feed = if value() == "float" { FeedCount::Float } else { FeedCount::Exact },
             "--via" => o.via = if value() == "belt" { Via::Belt } else { Via::Direct },
             "--neighbors" => o.neighbors = order(&value()),
@@ -167,6 +168,7 @@ fn main() {
                     o.neighbors = Neighbors::Shuffled(n);
                     o.counters = Counters::Random(n);
                     o.power_first = n % 2 == 0;
+                    o.luck = n % 3;
                     // Around the powers of two where the float clock gets coarser.
                     o.clock = [0, 1 << 24, 1 << 25, 1 << 26, 12_345_678][n as usize % 5] - if n % 3 == 0 { 700 } else { 0 };
                     o.clock = o.clock.max(0);
