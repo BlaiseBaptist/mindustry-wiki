@@ -86,7 +86,7 @@ def imp(a: Bool, b: Bool) -> Bool:
 def fine(r: Row, +rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool) -> Bool:
   match r:
     case Row{+b, +low, +n, +x, +y, +z}:
-      (Li.takes(b, low) || Nat.is_lt(0n, n)) &&
+      ((Li.takes(b, low) && comes(b, jam)) || Nat.is_lt(0n, n)) &&
         (imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)) &&
           (Nat.is_le(n, most) &&
             (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) &&
@@ -292,7 +292,7 @@ def slid_more(s: Li.Slid, +rs: +List<Page>, +w: Nat, +v: Nat, k: Slid_k(s, rs, w
 # ---- A row's facts, one by one ----
 
 def rest1(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +low: U32, +n: Nat, +x: Ix, +y: Ix, +z: Ix, +f: M.Yes(fine(Row{b, low, n, x, y, z}, rs, speed, most, jam))) -> M.Yes(imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)) && (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most))))))):
-  M.right(Li.takes(b, low) || Nat.is_lt(0n, n), (imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)) && (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most))))))), f)
+  M.right((Li.takes(b, low) && comes(b, jam)) || Nat.is_lt(0n, n), (imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)) && (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most))))))), f)
 
 def rest2(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +low: U32, +n: Nat, +x: Ix, +y: Ix, +z: Ix, +f: M.Yes(fine(Row{b, low, n, x, y, z}, rs, speed, most, jam))) -> M.Yes(Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most)))))):
   M.right(imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)), (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most)))))), rest1(rs, speed, most, jam, b, low, n, x, y, z, f))
@@ -309,8 +309,8 @@ def rest5(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +lo
 def rest6(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +low: U32, +n: Nat, +x: Ix, +y: Ix, +z: Ix, +f: M.Yes(fine(Row{b, low, n, x, y, z}, rs, speed, most, jam))) -> M.Yes(imp(jam, slid_at(Li.stay(b, speed), rs, y, most))):
   M.right(imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))), imp(jam, slid_at(Li.stay(b, speed), rs, y, most)), rest5(rs, speed, most, jam, b, low, n, x, y, z, f))
 
-def fact1(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +low: U32, +n: Nat, +x: Ix, +y: Ix, +z: Ix, +f: M.Yes(fine(Row{b, low, n, x, y, z}, rs, speed, most, jam))) -> M.Yes(Li.takes(b, low) || Nat.is_lt(0n, n)):
-  M.left(Li.takes(b, low) || Nat.is_lt(0n, n), (imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)) && (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most))))))), f)
+def fact1(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +low: U32, +n: Nat, +x: Ix, +y: Ix, +z: Ix, +f: M.Yes(fine(Row{b, low, n, x, y, z}, rs, speed, most, jam))) -> M.Yes((Li.takes(b, low) && comes(b, jam)) || Nat.is_lt(0n, n)):
+  M.left((Li.takes(b, low) && comes(b, jam)) || Nat.is_lt(0n, n), (imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)) && (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most))))))), f)
 
 def fact2(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +b: Li.Pos, +low: U32, +n: Nat, +x: Ix, +y: Ix, +z: Ix, +f: M.Yes(fine(Row{b, low, n, x, y, z}, rs, speed, most, jam))) -> M.Yes(imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most))):
   M.left(imp(Li.takes(b, low) && comes(b, jam), at(rs, z, Li.push(b), low) && Nat.is_le(wait(rs, z), most)), (Nat.is_le(n, most) && (Bool.not(U32.is_le(M.one(), Li.second(b, speed))) && (imp(Li.at_end(b, speed), slid_at(Li.pass(b, speed), rs, x, Nat.sub(n, 1n))) && (imp(Bool.not(Li.at_end(b, speed)), slid_at(Li.stay(b, speed), rs, x, Nat.sub(n, 1n))) && imp(jam, slid_at(Li.stay(b, speed), rs, y, most)))))), rest1(rs, speed, most, jam, b, low, n, x, y, z, f))
@@ -404,7 +404,7 @@ def k_push(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +ok: M.Yes(pag
   +u = {use(Li.takes(b, low) && comes(b, jam), at(rs, more_in(look(rs, i)), Li.push(b), low) && Nat.is_le(wait(rs, more_in(look(rs, i))), most), fact2(rs, speed, most, jam, b, low, wait(rs, i), go_in(look(rs, i)), held_in(look(rs, i)), more_in(look(rs, i)), fine_at(rs, speed, most, jam, ok, i, b, low, a)), h) : M.Yes(at(rs, more_in(look(rs, i)), Li.push(b), low) && Nat.is_le(wait(rs, more_in(look(rs, i))), most))}
   (more_in(look(rs, i)), (M.left(at(rs, more_in(look(rs, i)), Li.push(b), low), Nat.is_le(wait(rs, more_in(look(rs, i))), most), u), M.right(at(rs, more_in(look(rs, i)), Li.push(b), low), Nat.is_le(wait(rs, more_in(look(rs, i))), most), u)))
 
-def k_shut(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +ok: M.Yes(pages_fine(rs, rs, speed, most, jam)), +b: Li.Pos, +low: U32, +w: Nat, k: K(rs, b, low, w), +h: M.No(Li.takes(b, low))) -> T.Le(1n, w):
+def k_shut(+rs: +List<Page>, +speed: U32, +most: Nat, +jam: Bool, +ok: M.Yes(pages_fine(rs, rs, speed, most, jam)), +b: Li.Pos, +low: U32, +w: Nat, k: K(rs, b, low, w), +h: M.No(Li.takes(b, low) && comes(b, jam))) -> T.Le(1n, w):
   (+i, p) = k
   (+a, +e) = p
-  A.le_trans(1n, wait(rs, i), w, or_else(Li.takes(b, low), Nat.is_lt(0n, wait(rs, i)), h, wait(rs, i), {==}, fact1(rs, speed, most, jam, b, low, wait(rs, i), go_in(look(rs, i)), held_in(look(rs, i)), more_in(look(rs, i)), fine_at(rs, speed, most, jam, ok, i, b, low, a))), e)
+  A.le_trans(1n, wait(rs, i), w, or_else(Li.takes(b, low) && comes(b, jam), Nat.is_lt(0n, wait(rs, i)), h, wait(rs, i), {==}, fact1(rs, speed, most, jam, b, low, wait(rs, i), go_in(look(rs, i)), held_in(look(rs, i)), more_in(look(rs, i)), fine_at(rs, speed, most, jam, ok, i, b, low, a))), e)
