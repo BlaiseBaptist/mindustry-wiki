@@ -1,0 +1,1 @@
+6 mixers in 8x4: 166355 runs from 8 starts in 60 s, best score 1.352 of 1.9, cheapest none

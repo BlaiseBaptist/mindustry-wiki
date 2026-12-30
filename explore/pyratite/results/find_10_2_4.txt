@@ -1,0 +1,1 @@
+4 mixers in 10x2: 635227 runs from 28 starts in 60 s, best score 0.616 of 1.9, cheapest none

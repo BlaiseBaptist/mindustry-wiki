@@ -1,0 +1,9 @@
+pyratite	5	7x3	21	5	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	5	11x2	22	5	0	0	3	0	0	0	0	0	0	complete	0.0
+pyratite	5	12x2	24	5	0	0	12	0	0	0	0	0	0	complete	0.0
+pyratite	5	8x3	24	5	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	5	6x4	24	5	0	0	6	6	76	0	0	0	0	complete	0.0
+pyratite	5	5x5	25	5	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	5	13x2	26	5	0	0	49	228	162406	6	0	0	0	complete	1.4
+pyratite	5	13x2	26	6	0	0	4	0	0	0	0	0	0	complete	0.0
+pyratite	5	9x3	27	5	0	0	0	0	0	0	0	0	0	complete	0.0

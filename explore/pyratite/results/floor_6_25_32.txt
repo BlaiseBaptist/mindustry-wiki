@@ -1,0 +1,13 @@
+pyratite	6	5x5	25	6	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	6	13x2	26	6	0	0	4	0	0	0	0	0	0	complete	0.0
+pyratite	6	9x3	27	6	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	6	14x2	28	6	0	0	16	0	0	0	0	0	0	complete	0.0
+pyratite	6	7x4	28	6	0	0	6	0	0	0	0	0	0	complete	0.0
+pyratite	6	15x2	30	6	0	0	72	30	12311	0	0	0	0	complete	0.2
+pyratite	6	15x2	30	7	0	0	4	0	0	0	0	0	0	complete	0.0
+pyratite	6	10x3	30	6	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	6	6x5	30	6	0	0	10	0	0	0	0	0	0	complete	0.0
+pyratite	6	16x2	32	6	0	0	238	1914	55507809	166025	4749	0	0	complete	581.1
+pyratite	6	16x2	32	7	0	0	20	0	0	0	0	0	0	complete	0.0
+pyratite	6	8x4	32	6	0	0	98	4560	75190257	6266933	172485	0	5117	cut	900.0
+pyratite	6	8x4	32	7	0	0	8	0	0	0	0	0	0	complete	0.0

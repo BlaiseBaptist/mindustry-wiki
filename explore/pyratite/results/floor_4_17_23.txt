@@ -1,0 +1,7 @@
+pyratite	4	9x2	18	4	0	0	3	0	0	0	0	0	0	complete	0.0
+pyratite	4	6x3	18	4	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	4	10x2	20	4	0	0	9	6	584	0	0	0	0	complete	0.0
+pyratite	4	5x4	20	4	0	0	4	0	0	0	0	0	0	complete	0.0
+pyratite	4	7x3	21	4	0	0	0	0	0	0	0	0	0	complete	0.0
+pyratite	4	11x2	22	4	0	0	34	606	4108120	49812	7112	0	0	complete	31.0
+pyratite	4	11x2	22	5	0	0	3	0	0	0	0	0	0	complete	0.0

@@ -1,0 +1,1 @@
+6 mixers in 6x5: 208469 runs from 8 starts in 60 s, best score 1.116 of 1.9, cheapest none

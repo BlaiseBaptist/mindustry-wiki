@@ -1,0 +1,1 @@
+3 mixers in 4x4: 464175 runs from 28 starts in 60 s, best score 0.980 of 1.9, cheapest none

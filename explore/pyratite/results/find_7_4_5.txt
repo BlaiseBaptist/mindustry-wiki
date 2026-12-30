@@ -1,0 +1,1 @@
+5 mixers in 7x4: 185888 runs from 8 starts in 60 s, best score 1.545 of 1.9, cheapest none

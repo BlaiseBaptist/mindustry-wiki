@@ -1,0 +1,1 @@
+4 mixers in 5x4: 403774 runs from 20 starts in 60 s, best score 0.664 of 1.9, cheapest none
