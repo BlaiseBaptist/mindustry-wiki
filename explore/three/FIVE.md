@@ -53,3 +53,14 @@ timings, 3 beams each: no failure.
 Three invariants, each kept by every update of a tick: Half (L, H and the belt over i), Share (A, and what 6 brings from H to the belt under j),
 Edge (E beside the belt c, which R shuts). L, H and E never hold more than 2, A never more than 3; the limit is 10. What is left is to show for
 the blocks that each update is one of these steps, and that R hands on its silicon in the visit that makes it.
+
+## The belt c and R: model/FiveBehind.bend, FiveOpen.bend, FiveKept.bend (proved)
+Op.Cee(q, s, m, l, k, v, w, tl) is what holds of the belt c (s) at every moment of a tick; m, l are E's silicon and steps left, k R's steps left.
+- never_refused: with it the belt takes R's silicon in the visit in which R ends a craft. So R never holds any, and 6 finds none there.
+- beside_keeps (E is visited), behind_keeps and behind_waits (R), belt_keeps (the belt), night_keeps (the next tick). They need Sil.Edge, the lane's
+  own facts (Fl.Lane) and the craft times. explore/three/behind.py tests the lines on random runs: 17 million ticks, none broken.
+
+## Visits (all proved)
+FiveOven, FiveShip, FiveCoal, FiveEnd, FiveLink, FiveHoist (six_goes, eight_goes), FiveQuiet: one law for each kind of block, on the state F.Z.
+For the lines: 6 gives with coal or sand one of FiveSixGo.Way6 with its Why and Mem (Mem is your v), 8 one of FiveEightGo.Way8; a skipped item means
+FiveSixOre.can_is ... False, or FiveEightGo.eight_idle for each pair.

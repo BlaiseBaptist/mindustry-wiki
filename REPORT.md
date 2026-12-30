@@ -6,8 +6,9 @@ NOT FINISHED: the second task (five smelters) is in work. The first task, three 
   visit does for every block, each as a law on the state of FiveState: smelters (FiveOven), silicon belts (FiveShip), coal belt (FiveCoal), phase end
   (FiveEnd), outside conveyor (FiveLink), unloaders 6 and 8 (FiveHoist; its parts are FivePull, FiveLift, FiveSix, FiveSixOre, FiveSixGo, FiveSixSi,
   FiveEight, FiveEightGo), empty belts and outlets (FiveQuiet).
-- Next: the belt right of the node, so that R never holds silicon; each visit as a step of FiveSilicon; the order of a tick, the feeds and the end of a
-  tick; then the join with FiveLines. Details in explore/three/FIVE.md.
+  The belt right of the node always takes R's silicon at once, so R never holds any (FiveBehind, FiveOpen, FiveKept).
+- Next: the gear's numbers for both timings; each visit as a step of FiveSilicon; the order of a tick, the feeds and the end of a tick; then the join
+  with FiveLines. Details in explore/three/FIVE.md.
 - Tools: explore/three/tools (v.sh prints a verdict, bis.py and bis2.py find the law that fails); their paths are those of the machine used.
 
 # Three smelters

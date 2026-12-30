@@ -237,3 +237,146 @@ def night_keeps(q, s, m, l, k, c):
   (t, (night_open(q, s, k, o), night_late(s, m, l, k, z)))
 '''
 open('model/FiveKept.bend','w').write(s)
+
+CELLS=['B.Smelt{y0, y1, y2, y3, y4}','B.Held{y0, y1, y2, y3, y4, y5, y6}','B.Lanes{y0, y1, y2, y3, y4}','B.Stock{y0, y1, y2, y3, y4, y5, y6, y7}','B.Flips{y0, y1, y2, y3}','B.Lift{y0, y1, y2}','B.Tray{y0, y1, y2, y3, y4, y5}','B.Still{}']
+SPR=lambda n,x:f'Fs.Spread(T.val(Fl.q_mid(q)), {n}, {x})'
+AF='M.Both(Fs.Spread(mm, Nat.add(n, 32n), Sh.load_of(r)), T.Le(Fs.items(Sh.load_of(r)), most))'
+B1='k, w, 0n'
+t=f'''
+# ---- The belt is visited ----
+
+def on_it(+mm: Nat, +n: Nat, +most: Nat, r: B.Moved, h: Fs.After(mm, n, most, r)) -> {AF}:
+  match r:
+    case B.Moved{{B.Belt{{load, low, nap}}, w}}:
+      h
+'''+''.join(f'    case B.Moved{{{c}, w}}:\n      Empty.absurd({AF.replace("Sh.load_of(r)","M.Empty{}")}, h)\n' for c in CELLS)+f'''
+def rolls(+q: Fl.Gear, +f: Fl.Fit(q), h: Sh.Here, +n: Nat, +mm: Nat, +p: Fs.Spread(mm, n, F.s_load(Sh.strip(Sh.w_of(h), Sh.z_of(h))))) ->
+    M.Both(Fs.Spread(mm, Nat.add(n, 32n), Sh.load_of(Sh.rolled(q, h))), T.Le(Fs.items(Sh.load_of(Sh.rolled(q, h))), Fs.items(F.s_load(Sh.strip(Sh.w_of(h), Sh.z_of(h)))))):
+  match h:
+    case Sh.Here{{+t, +l, +b, +k, +w, +z, +rest}}:
+      on_it(mm, n, Fs.items(F.s_load(Sh.strip(w, z))), Sh.rolled(q, Sh.Here{{t, l, b, k, w, z, rest}}), (%Equal.sym(U32, Fl.q_s(q), Fs.speed(), Fl.fit_plain(q, f)) :
+        Fs.After(mm, n, Fs.items(F.s_load(Sh.strip(w, z))), B.roll(F.s_load(Sh.strip(w, z)), F.s_nap(Sh.strip(w, z)), _, M.one(), Sh.P.parts(t, l), k, B.Lane{{Sh.at(w), Some{{Sh.rim(w)}}, Sh.rot_of(w)}}, F.work_at(b, z, rest)))
+        Fs.spread_is(F.s_load(Sh.strip(w, z)), mm, n, F.s_nap(Sh.strip(w, z)), Sh.P.parts(t, l), k, B.Lane{{Sh.at(w), Some{{Sh.rim(w)}}, Sh.rot_of(w)}}, F.work_at(b, z, rest), p)))
+
+def tops_from(load: M.Load, +mm: Nat, +n: Nat, +h: Fs.Spread(mm, n, load)) -> Fs.Spread(0n, 0n, load):
+  match load:
+    case M.Empty{{}}:
+      Unit{{}}
+    case M.One{{+a, +p}}:
+      Op.spot0(p, 0n, Fs.spot_top(mm, n, p, h))
+    case M.Two{{+a, +p, +b, +q}}:
+      (hp, (hq, t)) = h
+      (Op.spot0(p, 0n, Fs.spot_top(mm, n, p, hp)), (Op.spot0(q, 0n, Fs.spot_top(mm, n, q, hq)), t))
+    case M.Three{{+a, +p, +b, +q, +c, +r}}:
+      (hp, (hq, (hr, t))) = h
+      (Op.spot0(p, 0n, Fs.spot_top(mm, n, p, hp)), (Op.spot0(q, 0n, Fs.spot_top(mm, n, q, hq)), (Op.spot0(r, 0n, Fs.spot_top(mm, n, r, hr)), t)))
+
+def past_by(+e: Nat, +g: U32, +mm: Nat, +n: Nat, +p: U32, +a: T.Le(Nat.add(T.val(g), e), mm), +b: T.Le(n, e), +h: Fs.Spot(mm, n, p)) -> T.Below(g, p):
+  T.val_le(g, p, T.le_cancel(e, T.val(g), T.val(p), (%A.add_comm(T.val(g), e) : T.Le(_, Nat.add(e, T.val(p)))
+    (%A.add_comm(T.val(p), e) : T.Le(Nat.add(T.val(g), e), _)
+      A.le_trans(Nat.add(T.val(g), e), mm, Nat.add(T.val(p), e), a, A.le_trans(mm, Nat.add(T.val(p), n), Nat.add(T.val(p), e), Fs.spot_low(mm, n, p, h), A.add_le_add_l(T.val(p), n, e, b)))))))
+
+def past_gap(+g: U32, +mm: Nat, +n: Nat, +p: U32, +a: T.Le(Nat.add(T.val(g), 2048n), mm), +b: T.Le(n, 2048n), +h: Fs.Spot(mm, n, p)) -> T.Below(g, p):
+  past_by(2048n, g, mm, n, p, a, b, h)
+
+def pick_past(b: Bool, +g: U32, +x: U32, +y: U32, +hx: T.Below(g, x), +hy: T.Below(g, y)) -> T.Below(g, M.pick(b, x, y)):
+  match b:
+    case True{{}}:
+      hx
+    case False{{}}:
+      hy
+
+def lower_past(+g: U32, +x: U32, +y: U32, +hx: T.Below(g, x), +hy: T.Below(g, y)) -> T.Below(g, M.lower(x, y)):
+  pick_past(U32.is_lt(y, x), g, y, x, hy, hx)
+
+def all_past(load: M.Load, +g: U32, +mm: Nat, +n: Nat, +o: T.Below(g, M.one()), +a: T.Le(Nat.add(T.val(g), 2048n), mm), +b: T.Le(n, 2048n), +h: Fs.Spread(mm, n, load)) -> T.Below(g, Dr.lowest(load)):
+  match load:
+    case M.Empty{{}}:
+      o
+    case M.One{{+i, +p}}:
+      past_gap(g, mm, n, p, a, b, h)
+    case M.Two{{+i, +p, +j, +q}}:
+      (hp, (hq, t)) = h
+      lower_past(g, p, q, past_gap(g, mm, n, p, a, b, hp), past_gap(g, mm, n, q, a, b, hq))
+    case M.Three{{+i, +p, +j, +q, +c, +r}}:
+      (hp, (hq, (hr, t))) = h
+      lower_past(g, M.lower(p, q), r, lower_past(g, p, q, past_gap(g, mm, n, p, a, b, hp), past_gap(g, mm, n, q, a, b, hq)), past_gap(g, mm, n, r, a, b, hr))
+
+def gap_is(+q: Fl.Gear, +f: Fl.Fit(q)) -> {{M.gap() == Fl.q_g(q) : U32}}:
+  Dr.speed_apart(Fl.q_o(q), Fl.q_g(q), Fl.q_s(q), Fl.q_v(q), 12n, Fl.fit_speed(q, f))
+
+def gap_one(+q: Fl.Gear, +f: Fl.Fit(q)) -> T.Below(Fl.q_g(q), M.one()):
+  %gap_is(q, f) : T.Below(_, M.one())
+  {{==}}
+
+def fallen(+r: Nat, r0: Nat, +n: Nat, +a: T.Le(18n, r), +b: T.Le(r, A.pred(r0)), +c: T.Le(Nat.add(n, Nat.mul(32n, r0)), 2048n)) -> T.Le(Nat.add(Nat.add(n, 32n), Nat.mul(32n, r)), 2048n):
+  match r0:
+    case 0n:
+      Empty.absurd(T.Le(Nat.add(Nat.add(n, 32n), Nat.mul(32n, r)), 2048n), A.false_true(A.le_trans(18n, r, 0n, a, b)))
+    case 1n++p:
+      A.le_trans(Nat.add(Nat.add(n, 32n), Nat.mul(32n, r)), Nat.add(n, Nat.mul(32n, 1n+p)), 2048n,
+        A.le_trans(Nat.add(Nat.add(n, 32n), Nat.mul(32n, r)), Nat.add(Nat.add(n, 32n), Nat.mul(32n, p)), Nat.add(n, Nat.mul(32n, 1n+p)), A.add_le_add_l(Nat.add(n, 32n), Nat.mul(32n, r), Nat.mul(32n, p), A.mul_le_mul_l(32n, r, p, b)),
+          T.lin(T.Claim{{T.Plus{{T.Plus{{T.V{{0n}}, T.K{{32n}}}}, T.Times{{32n, T.V{{1n}}}}}}, T.Plus{{T.V{{0n}}, T.Times{{32n, T.Plus{{T.K{{1n}}, T.V{{1n}}}}}}}}}}, [], [n, p], Unit{{}}, {{==}})), c)
+
+def one_less(+r: Nat, r0: Nat, +b: T.Le(r, A.pred(r0))) -> St.OneOf(T.Le(1n+r, r0), {{r == 0n : Nat}}):
+  match r0:
+    case 0n:
+      Inr{{A.le_zero(r, b)}}
+    case 1n+p:
+      Inl{{b}}
+'''
+GL='Op.Cee(q, s, m, l, k, v, w, 0n)'
+OS=OB('s','k','w','0n'); PQ='+q: Fl.Gear, +f: Fl.Fit(q), +ro: Op.Room(q), +h: Sh.Here, +s0: F.Strip, +s: F.Strip'
+S0='Sh.strip(Sh.w_of(h), Sh.z_of(h))'
+t+=f'''
+def keep_open({PQ}, +is0: {{{S0} == s0 : F.Strip}}, +la0: Fl.Lane(q, F.Cee{{}}, s0), +row: Dr.Row(Fl.q_o(q), Fl.q_v(q), 12n, M.Silicon{{}}, F.s_due(s), F.s_load(s)), +e: {FR("s")}, +d: {{F.s_load(s) == Sh.load_of(Sh.rolled(q, h)) : M.Load}},
+  +fa: T.Le({R("s")}, A.pred({R("s0")})), +a: T.Le(18n, {R("s")}), +n: Nat, +c: T.Le(Dr.many(F.s_due(s0)), 2n), +p: {SPR("n","F.s_load(s0)")}, +y: T.Le(Nat.add(n, Nat.mul(32n, {R("s0")})), 2048n)) -> Op.Openly(q, s):
+  +x = {{rolls(q, f, h, n, T.val(Fl.q_mid(q)), (%Equal.sym(F.Strip, {S0}, s0, is0) : {SPR("n","F.s_load(_)")}
+    p)) : M.Both({SPR("Nat.add(n, 32n)","Sh.load_of(Sh.rolled(q, h))")}, T.Le(Fs.items(Sh.load_of(Sh.rolled(q, h))), Fs.items(F.s_load({S0}))))}}
+  +x1 = {{(%Equal.sym(M.Load, F.s_load(s), Sh.load_of(Sh.rolled(q, h)), d) : {SPR("Nat.add(n, 32n)","_")}
+    M.fst({SPR("Nat.add(n, 32n)","Sh.load_of(Sh.rolled(q, h))")}, T.Le(Fs.items(Sh.load_of(Sh.rolled(q, h))), Fs.items(F.s_load({S0}))), x)) : {SPR("Nat.add(n, 32n)","F.s_load(s)")}}}
+  +x2 = {{(%Equal.sym(M.Load, F.s_load(s), Sh.load_of(Sh.rolled(q, h)), d) : T.Le(Fs.items(_), Fs.items(F.s_load(s0)))
+    (%is0 : T.Le(Fs.items(Sh.load_of(Sh.rolled(q, h))), Fs.items(F.s_load(_)))
+      M.snd({SPR("Nat.add(n, 32n)","Sh.load_of(Sh.rolled(q, h))")}, T.Le(Fs.items(Sh.load_of(Sh.rolled(q, h))), Fs.items(F.s_load({S0}))), x))) : T.Le(Fs.items(F.s_load(s)), Fs.items(F.s_load(s0)))}}
+  +y1 = {{fallen({R("s")}, {R("s0")}, n, a, fa, y) : T.Le(Nat.add(Nat.add(n, 32n), Nat.mul(32n, {R("s")})), 2048n)}}
+  ((%Equal.sym(Nat, Dr.many(F.s_due(s)), Fs.items(F.s_load(s)), Op.many_items(F.s_due(s), F.s_load(s), Fl.q_o(q), Fl.q_v(q), row)) : T.Le(_, 2n)
+    A.le_trans(Fs.items(F.s_load(s)), Fs.items(F.s_load(s0)), 2n, x2, (%Op.many_items(F.s_due(s0), F.s_load(s0), Fl.q_o(q), Fl.q_v(q), Fl.lane_row(q, F.Cee{{}}, s0, la0)) : T.Le(_, 2n)
+      c))), ((%Equal.sym(U32, F.s_low(s), Dr.lowest(F.s_load(s)), e) : T.Below(M.gap(), _)
+        (%Equal.sym(U32, M.gap(), Fl.q_g(q), gap_is(q, f)) : T.Below(_, Dr.lowest(F.s_load(s)))
+          all_past(F.s_load(s), Fl.q_g(q), T.val(Fl.q_mid(q)), Nat.add(n, 32n), gap_one(q, f), ro, A.le_trans(Nat.add(n, 32n), Nat.add(Nat.add(n, 32n), Nat.mul(32n, {R("s")})), 2048n, A.le_add_r(Nat.add(n, 32n), Nat.mul(32n, {R("s")})), y1), x1))), (Nat.add(n, 32n), (x1, y1))))
+
+def keep_opened({PQ}, +is0: {{{S0} == s0 : F.Strip}}, +la0: Fl.Lane(q, F.Cee{{}}, s0), +row: Dr.Row(Fl.q_o(q), Fl.q_v(q), 12n, M.Silicon{{}}, F.s_due(s), F.s_load(s)), +e: {FR("s")}, +d: {{F.s_load(s) == Sh.load_of(Sh.rolled(q, h)) : M.Load}},
+  +fa: T.Le({R("s")}, A.pred({R("s0")})), +a: T.Le(18n, {R("s")}), x: Op.Openly(q, s0)) -> Op.Openly(q, s):
+  (c, x1) = x
+  (g, y) = x1
+  (+n, y1) = y
+  (p, u) = y1
+  keep_open(q, f, ro, h, s0, s, is0, la0, row, e, d, fa, a, n, c, p, u)
+
+def keep_or({PQ}, +is0: {{{S0} == s0 : F.Strip}}, +la0: Fl.Lane(q, F.Cee{{}}, s0), +row: Dr.Row(Fl.q_o(q), Fl.q_v(q), 12n, M.Silicon{{}}, F.s_due(s), F.s_load(s)), +e: {FR("s")}, +d: {{F.s_load(s) == Sh.load_of(Sh.rolled(q, h)) : M.Load}},
+  +fa: T.Le({R("s")}, A.pred({R("s0")})), +k: Nat, +w: Nat, +tl: Nat, +t1: T.Le(tl, 1n), o: {OB("s0","k","w","tl")}, c: {{Nat.is_lt({R("s")}, 18n) == True{{}} : Bool}} | {{Nat.is_le(18n, {R("s")}) == True{{}} : Bool}}) -> {OS}:
+  match o c:
+    case Inr{{+b}} _:
+      Inr{{Be.belt_back(k, w, tl, {R("s0")}, {R("s")}, b, t1, one_less({R("s")}, {R("s0")}, fa))}}
+    case Inl{{x}} Inl{{+z}}:
+      Inr{{Inl{{A.succ_le_of_lt({R("s")}, 18n, z)}}}}
+    case Inl{{x}} Inr{{+z}}:
+      Inl{{keep_opened(q, f, ro, h, s0, s, is0, la0, row, e, d, fa, z, x)}}
+
+def keep_tops({PQ}, +is0: {{{S0} == s0 : F.Strip}}, +d: {{F.s_load(s) == Sh.load_of(Sh.rolled(q, h)) : M.Load}}, +p: {TOP("s0")}) -> {TOP("s")}:
+  %Equal.sym(M.Load, F.s_load(s), Sh.load_of(Sh.rolled(q, h)), d) : Fs.Spread(0n, 0n, _)
+  tops_from(Sh.load_of(Sh.rolled(q, h)), 0n, 32n, M.fst(Fs.Spread(0n, 32n, Sh.load_of(Sh.rolled(q, h))), T.Le(Fs.items(Sh.load_of(Sh.rolled(q, h))), Fs.items(F.s_load({S0}))),
+    rolls(q, f, h, 0n, 0n, (%Equal.sym(F.Strip, {S0}, s0, is0) : Fs.Spread(0n, 0n, F.s_load(_))
+      p))))
+
+law belt_keeps:
+'''+''.join(f'  for {x}\n' for x in sp(PQ)+[f'+is0: {{{S0} == s0 : F.Strip}}','+la0: Fl.Lane(q, F.Cee{}, s0)','+sd: Nat']+sp('+m: Nat, +l: Nat, +k: Nat, +v: Nat, +w: Nat, +tl: Nat')+['+t1: T.Le(tl, 1n)','+mo: Sh.Moves(q, h, s0, s, sd)','+c: '+CEE("s0","m","l","k","v","w","tl")])+f'''  {GL}
+
+def belt_keeps(q, f, ro, h, s0, s, is0, la0, sd, m, l, k, v, w, tl, t1, mo, c):
+  (+row, (+e, (roof, (many, (+fa, (+d, nap)))))) = mo
+  (p, (o, z)) = c
+  (keep_tops(q, f, ro, h, s0, s, is0, d, p), (keep_or(q, f, ro, h, s0, s, is0, la0, row, e, d, fa, k, w, tl, t1, o, A.lt_or_ge({R("s")}, 18n)), Inl{{e}}))
+'''
+open('model/FiveKept.bend','a').write(t.replace('Sh.P.','P.').replace("Sh.w_of(h)","Sh.w_of(h)"))
+x=open('model/FiveKept.bend').read().replace('import ./FiveBehind.bend as Be\n','import ./FiveBehind.bend as Be\nimport ./FiveBoard.bend as P\n',1)
+open('model/FiveKept.bend','w').write(x)
