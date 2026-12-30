@@ -1,0 +1,25 @@
+{
+  "name": "gen:combustion-generator:8:coal",
+  "width": 7, "height": 2, "cost": 453,
+  "tiles": [
+    {"block":"combustion-generator","x":1,"y":1,"rot":0},
+    {"block":"combustion-generator","x":6,"y":0,"rot":0},
+    {"block":"combustion-generator","x":5,"y":1,"rot":0},
+    {"block":"combustion-generator","x":4,"y":1,"rot":0},
+    {"block":"combustion-generator","x":2,"y":0,"rot":0},
+    {"block":"combustion-generator","x":4,"y":0,"rot":0},
+    {"block":"combustion-generator","x":0,"y":0,"rot":0},
+    {"block":"combustion-generator","x":2,"y":1,"rot":0},
+    {"block":"unloader","x":1,"y":0,"rot":0,"item":"coal"},
+    {"block":"overflow-gate","x":3,"y":0,"rot":0},
+    {"block":"unloader","x":5,"y":0,"rot":0,"item":"coal"},
+    {"block":"power-node","x":0,"y":1,"rot":0,"links":[[6,0],[5,1]]},
+    {"block":"overflow-gate","x":3,"y":1,"rot":0},
+    {"block":"titanium-conveyor","x":6,"y":1,"rot":2}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":0,"from":"south","rate":4}],
+  "outlets": [],
+  "nodes": [[0,1]],
+  "want": -0,
+  "power": 480
+}

@@ -1,0 +1,178 @@
+silicon:1+pp 6x2: 1 of 1 seeds, best 2.000
+silicon:1+pp 6x2 = 12 cost 357 power -1
+  is SS SS OO OO Ov
+  ss SS SS OO OO No
+  in: coal 0,0 south 3.344; sand 0,0 west 6.689; phase-fabric 5,1 north 0.150
+  out: silicon 0,1 north 1.672; silicon 0,1 west 1.672
+
+silicon:2+pp 4x4: 0 of 1 seeds, best -9.000
+silicon:1+pp 5x3: 1 of 1 seeds, best 2.000
+silicon:1+pp 5x3 = 15 cost 369 power -1
+  .. SS SS Be sp
+  No SS SS OO OO
+  Ro Ju ip OO OO
+  in: coal 3,2 north 3.344; sand 1,0 south 6.689; phase-fabric 4,2 north 0.150
+  out: silicon 0,0 west 1.115; silicon 4,2 east 1.115; silicon 2,0 south 1.115
+
+silicon:1+pp 4x3: 1 of 1 seeds, best 2.000
+silicon:1+pp 4x3 = 12 cost 355 power -1
+  sp No sc ip
+  OO OO SS SS
+  OO OO SS SS
+  in: coal 2,2 north 3.344; sand 3,2 north 6.689; phase-fabric 0,2 north 0.150
+  out: silicon 3,2 east 1.672; silicon 0,2 west 1.672
+
+silicon:3+p 5x4: 0 of 1 seeds, best -0.105
+silicon:2+pp 5x4: 0 of 1 seeds, best -9.000
+silicon:3+p 7x3: 0 of 1 seeds, best -9.000
+silicon:2+pp 8x2: 0 of 1 seeds, best -0.059
+silicon:2+pp 6x3: 0 of 1 seeds, best 0.990
+silicon:2+pp 9x2: 0 of 1 seeds, best 1.250
+silicon:2+d 7x3: 0 of 1 seeds, best -0.118
+silicon:3+p 11x2: 0 of 1 seeds, best 0.465
+silicon:2+d 8x3: 1 of 1 seeds, best 2.000
+silicon:2+d 8x3 = 24 cost 838 power -1
+  Be OO OO OO No Un SS SS
+  .. OO OO OO SS SS SS SS
+  sp OO OO OO SS SS Ov Pe
+  in: coal 6,0 south 7.426; sand 7,0 east 14.852; phase-fabric 0,0 west 0.200
+  out: silicon 5,2 north 3.613; silicon 0,2 north 3.613
+
+silicon:3+pp 5x5: 0 of 1 seeds, best -9.000
+silicon:4+p 9x3: 0 of 1 seeds, best -9.000
+silicon:3+pp 6x4: 0 of 1 seeds, best 0.662
+silicon:3+pp 8x3: 0 of 1 seeds, best 1.083
+silicon:3+pp 7x4: 1 of 1 seeds, best 2.000
+silicon:3+pp 7x4 = 28 cost 615 power -1
+  Ov Be .. No SS SS ip
+  OO OO SS SS SS SS Ov
+  OO OO SS SS Ov SS SS
+  up Pe Pe Ju Un SS SS
+  in: coal 4,0 south 10.033; sand 2,0 south 20.066; phase-fabric 1,0 south 0.150
+  out: silicon 6,3 north 5.016; silicon 3,0 south 5.016
+
+silicon:2+d 6x4: 0 of 1 seeds, best 1.250
+silicon:3+d 7x4: 0 of 1 seeds, best -9.000
+silicon:4+p 10x3: 0 of 1 seeds, best -9.000
+silicon:3+pp 9x3: 0 of 1 seeds, best 0.662
+silicon:4+pp 10x3: 0 of 1 seeds, best -9.000
+silicon:3+d 6x5: 0 of 1 seeds, best -9.000
+silicon:4+p 7x4: 0 of 1 seeds, best 0.725
+silicon:4+p 8x4: 1 of 1 seeds, best 2.000
+silicon:4+p 8x4 = 32 cost 653 power -1
+  OO OO Be Be No SS SS ic
+  OO OO uc SS SS SS SS t>
+  Un SS SS SS SS Ov SS SS
+  Ov SS SS Pe Ju Ov SS SS
+  in: coal 5,0 south 8.951; sand 3,0 south 17.902
+  out: silicon 4,0 south 2.984; silicon 7,2 east 2.984; silicon 0,1 west 2.984
+
+silicon:4+pp 7x4: 0 of 1 seeds, best 0.538
+silicon:4+p 6x5: 0 of 1 seeds, best 0.720
+silicon:3+d 8x4: 0 of 1 seeds, best -9.000
+silicon:4+d 8x4: 0 of 1 seeds, best -9.000
+silicon:5+p 11x3: 0 of 1 seeds, best -9.000
+silicon:3+d 10x3: 0 of 1 seeds, best 0.663
+silicon:5+p 8x4: 0 of 1 seeds, best 0.324
+silicon:4+pp 8x4: 0 of 1 seeds, best 0.541
+silicon:4+d 7x5: 1 of 1 seeds, best 2.000
+silicon:4+d 7x5 = 35 cost 1184 power -1
+  sc OO OO OO SS SS No
+  sp OO OO OO SS SS uc
+  us OO OO OO us SS SS
+  SS SS uc SS SS SS SS
+  SS SS Pe SS SS is Pe
+  in: coal 6,0 south 14.852; sand 2,0 south 29.705; phase-fabric 0,4 north 0.200
+  out: silicon 5,0 south 7.326; silicon 0,2 west 7.326
+
+silicon:5+p 7x5: 0 of 1 seeds, best 0.751
+silicon:6+p 9x4: 0 of 1 seeds, best -9.000
+silicon:4+pp 7x5: 0 of 1 seeds, best 0.541
+silicon:3+d 7x5: 0 of 1 seeds, best 0.450
+silicon:6+p 10x4: 0 of 1 seeds, best -9.000
+silicon:5+p 9x4: 0 of 1 seeds, best 0.722
+silicon:4+pp 9x4: 0 of 1 seeds, best 0.567
+silicon:6+p 8x5: 0 of 1 seeds, best 0.332
+silicon:2+pp 4x4: 0 of 1 seeds, best -9.000
+silicon:6+p 7x6: 0 of 1 seeds, best 0.420
+silicon:6+p 9x5: 0 of 1 seeds, best 0.303
+silicon:3+p 5x4: 0 of 1 seeds, best -9.000
+silicon:2+pp 5x4: 0 of 1 seeds, best -9.000
+silicon:3+p 7x3: 0 of 1 seeds, best -9.000
+silicon:2+pp 8x2: 0 of 1 seeds, best -0.059
+silicon:3+p 11x2: 0 of 1 seeds, best -9.000
+silicon:2+pp 6x3: 0 of 1 seeds, best 1.667
+silicon:2+pp 9x2: 0 of 1 seeds, best 1.667
+silicon:2+d 7x3: 0 of 1 seeds, best 0.450
+silicon:3+pp 5x5: 0 of 1 seeds, best -9.000
+silicon:4+p 9x3: 0 of 1 seeds, best -9.000
+silicon:3+pp 6x4: 0 of 1 seeds, best 0.662
+silicon:2+d 6x4: 0 of 1 seeds, best 0.539
+silicon:3+pp 8x3: 0 of 1 seeds, best 0.662
+silicon:3+pp 9x3: 0 of 1 seeds, best 1.083
+silicon:4+p 7x4: 0 of 1 seeds, best 1.167
+silicon:3+d 7x4: 0 of 1 seeds, best 0.180
+silicon:4+pp 7x4: 0 of 1 seeds, best 0.361
+silicon:4+p 10x3: 0 of 1 seeds, best 0.545
+silicon:4+p 6x5: 0 of 1 seeds, best 0.797
+silicon:3+d 6x5: 0 of 1 seeds, best 0.670
+silicon:4+pp 10x3: 0 of 1 seeds, best 0.361
+silicon:3+d 10x3: 0 of 1 seeds, best 1.250
+silicon:5+p 8x4: 0 of 1 seeds, best 0.325
+silicon:5+p 11x3: 0 of 1 seeds, best -9.000
+silicon:3+d 8x4: 0 of 1 seeds, best 0.441
+silicon:4+pp 8x4: 0 of 1 seeds, best 0.466
+silicon:4+d 8x4: 0 of 1 seeds, best 0.202
+silicon:5+p 7x5: 0 of 1 seeds, best 0.386
+silicon:3+d 7x5: 0 of 1 seeds, best 0.474
+silicon:4+pp 7x5: 0 of 1 seeds, best 0.747
+silicon:6+p 8x5: 0 of 1 seeds, best -9.000
+silicon:5+p 9x4: 0 of 1 seeds, best 0.459
+silicon:6+p 7x6: 0 of 1 seeds, best -9.000
+silicon:6+p 9x4: 0 of 1 seeds, best 0.208
+silicon:4+pp 9x4: 0 of 1 seeds, best 0.541
+silicon:6+p 10x4: 0 of 1 seeds, best 0.434
+silicon:6+p 9x5: 0 of 1 seeds, best 0.688
+silicon:2+pp 8x2: 0 of 1 seeds, best -0.059
+silicon:3+p 5x4: 0 of 1 seeds, best -9.000
+silicon:2+pp 4x4: 0 of 1 seeds, best 0.271
+silicon:3+p 7x3: 0 of 1 seeds, best -9.000
+silicon:2+d 7x3: 0 of 1 seeds, best -9.000
+silicon:3+p 11x2: 0 of 1 seeds, best -9.000
+silicon:2+pp 6x3: 1 of 1 seeds, best 2.000
+silicon:2+pp 6x3 = 18 cost 476 power -1
+  Pe No sp is SS SS
+  OO OO SS SS SS SS
+  OO OO SS SS Ov Pe
+  in: coal 4,0 south 6.689; sand 5,0 south 13.377; phase-fabric 0,2 north 0.150
+  out: silicon 3,2 north 3.344; silicon 2,2 north 3.344
+
+silicon:2+pp 5x4: 1 of 1 seeds, best 2.000
+silicon:2+pp 5x4 = 20 cost 557 power -1
+  Ro up sp SS SS
+  OO OO uc SS SS
+  OO OO SS SS Pe
+  No ss SS SS Ov
+  in: coal 4,0 east 6.689; sand 4,1 east 13.377; phase-fabric 0,3 north 0.150
+  out: silicon 2,3 north 3.344; silicon 1,0 south 3.344
+
+silicon:2+d 6x4: 0 of 1 seeds, best -9.000
+silicon:2+pp 9x2: 0 of 1 seeds, best 1.250
+silicon:4+p 9x3: 0 of 1 seeds, best -9.000
+silicon:3+pp 6x4: 0 of 1 seeds, best 0.662
+silicon:3+pp 8x3: 0 of 1 seeds, best 0.662
+silicon:3+d 7x4: 0 of 1 seeds, best -9.000
+silicon:3+pp 5x5: 0 of 1 seeds, best 0.679
+silicon:3+pp 9x3: 0 of 1 seeds, best 1.083
+silicon:3+d 6x5: 0 of 1 seeds, best -9.000
+silicon:4+p 10x3: 0 of 1 seeds, best 0.720
+silicon:3+d 8x4: 0 of 1 seeds, best -9.000
+silicon:4+p 7x4: 0 of 1 seeds, best 1.083
+silicon:4+p 6x5: 0 of 1 seeds, best 0.360
+silicon:3+p 5x4: 0 of 1 seeds, best -9.000
+silicon:3+p 7x3: 0 of 1 seeds, best -9.000
+silicon:3+p 11x2: 0 of 1 seeds, best -9.000
+silicon:3+d 10x3: 0 of 1 seeds, best 0.663
+silicon:4+d 8x4: 0 of 1 seeds, best 0.180
+silicon:3+d 7x5: 0 of 1 seeds, best 0.659
+END

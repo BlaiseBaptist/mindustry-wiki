@@ -1,0 +1,25 @@
+{
+  "name": "pyratite:3",
+  "width": 6, "height": 4, "cost": 352,
+  "tiles": [
+    {"block":"pyratite-mixer","x":3,"y":0,"rot":0},
+    {"block":"pyratite-mixer","x":0,"y":2,"rot":0},
+    {"block":"pyratite-mixer","x":1,"y":0,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0,"links":[[3,0],[0,2]]},
+    {"block":"titanium-conveyor","x":5,"y":0,"rot":2},
+    {"block":"router","x":0,"y":1,"rot":0},
+    {"block":"underflow-gate","x":2,"y":2,"rot":0},
+    {"block":"underflow-gate","x":3,"y":2,"rot":0},
+    {"block":"unloader","x":4,"y":2,"rot":0,"item":"pyratite"},
+    {"block":"inverted-sorter","x":5,"y":2,"rot":0,"item":"sand"},
+    {"block":"bridge-conveyor","x":2,"y":3,"rot":0},
+    {"block":"bridge-conveyor","x":3,"y":3,"rot":0},
+    {"block":"underflow-gate","x":4,"y":3,"rot":0},
+    {"block":"bridge-conveyor","x":5,"y":3,"rot":0,"to":[2,3]}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":3,"from":"north","rate":2.25}, {"item":"lead","x":2,"y":3,"from":"north","rate":4.5}, {"item":"sand","x":5,"y":3,"from":"north","rate":4.5}],
+  "outlets": [{"item":"pyratite","x":0,"y":1,"side":"west"}, {"item":"pyratite","x":5,"y":2,"side":"east"}],
+  "nodes": [[0,0]],
+  "want": 2.25,
+  "power": -1
+}

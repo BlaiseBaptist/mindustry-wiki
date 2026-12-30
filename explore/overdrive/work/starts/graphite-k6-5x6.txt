@@ -1,0 +1,15 @@
+P k6-5x6 5 6 0
+T graphite-press 0 0 0 - - - -
+T graphite-press 3 0 0 - - - -
+T graphite-press 0 2 0 - - - -
+T graphite-press 3 2 0 - - - -
+T graphite-press 0 4 0 - - - -
+T graphite-press 3 4 0 - - - -
+T titanium-conveyor 2 0 1 - - - -
+T router 2 1 0 - - - -
+T junction 2 2 0 - - - -
+T overflow-gate 2 3 0 - - - -
+T inverted-sorter 2 4 0 coal - - -
+T conveyor 2 5 1 - - - -
+I coal 0 2 0 south 8
+O graphite 0 2 5 north 3.999999999

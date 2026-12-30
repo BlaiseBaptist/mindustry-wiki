@@ -1,0 +1,15 @@
+{
+  "name": "gen:combustion-generator:2:coal",
+  "width": 4, "height": 1, "cost": 100,
+  "tiles": [
+    {"block":"combustion-generator","x":0,"y":0,"rot":0},
+    {"block":"combustion-generator","x":2,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":1,"y":0,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0]]}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":0,"from":"north","rate":1}],
+  "outlets": [],
+  "nodes": [[3,0]],
+  "want": -0,
+  "power": 120
+}

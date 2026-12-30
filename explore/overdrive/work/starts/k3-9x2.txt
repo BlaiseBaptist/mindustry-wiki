@@ -1,0 +1,18 @@
+P k3-9x2 18 12 -1
+T silicon-smelter 9 9 0 - - - -
+T sorter 11 9 0 sand - - -
+T inverted-sorter 12 9 0 sand - - -
+T silicon-smelter 13 9 0 - - - -
+T titanium-conveyor 11 10 1 - - - -
+T unloader 15 9 0 - - - -
+T sorter 15 10 0 silicon - - -
+T silicon-smelter 16 9 0 - - - -
+T power-node 12 10 0 - - - 9:9;16:9
+T titanium-conveyor 11 8 1 - - - -
+T titanium-conveyor 12 8 1 - - - -
+T conveyor 11 11 1 - - - -
+T conveyor 15 11 1 - - - -
+I coal 0 11 8 south 4.5
+I sand 0 12 8 south 9
+O silicon 0 11 11 north 2.25
+O silicon 0 15 11 north 2.25
