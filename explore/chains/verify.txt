@@ -8,3 +8,4 @@ model/LinkHerd.bend
 model/LinkChains.bend
 model/LinkNot.bend
 model/LinkSize.bend
+model/ChainRule.bend

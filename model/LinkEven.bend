@@ -178,3 +178,7 @@ def even_live(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>
   match x:
     case B.Live{B.Plant{+parts, +fs}, +s}:
       even_from(~out, r, n, gs, parts, fs, s, l, ready, h)
+
+# The case of silicon. The kernel checks a template only where it is used.
+def even_silicon(+r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +l: Nat, x: B.Live, +ready: S.Ready(l, x), h: S.sure_from(~B.silicon, r, n, gs, x)) -> Even(~B.silicon, r, n, gs, x):
+  even_live(~B.silicon, r, n, gs, l, x, ready, h)
