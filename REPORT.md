@@ -1,59 +1,54 @@
-FINISHED: the search and the function are proved for the official law (Rule.works), with no open argument.
+NOT FINISHED: RuleFiles.bend and RuleLaw.bend pass --check-only; their --verdict runs are still going, so read "Proved" below as pending.
 
-There is now one closed function from a request to its best design, with its theorem. It also needed a
-proof that the 4x2 meets the official law (AnyUp for one smelter), which is new here too.
+## Proved (Bend 2.0.41, Lean 4.34.0, no @unsafe, no holes, no assumed lemma, no open argument)
 
-## Proved (Bend 2.0.41, Lean 4.34.0, no @unsafe, no holes, no assumed lemma)
+model/RuleFiles.bend: from a request to the bytes of the best file. m is Files.Measure: Own measures the
+tiles in the file, Built what a paste of it builds. Every law holds for both.
+- generate(m, q: Request) -> Answer: Nothing, or Build{entry} with entry = Files.Entry{bytes, inlets,
+  outlets, grid, copies}. Total, for every q.
+- generate_right(m, q) -> Right(m, q, generate(m, q)):
+  - Build{e}: there is a layout l with Files.Counts(Rule.works, q, e, l): e's bytes decode to l, copies > 0,
+    and BlockPlace.pasted(l, inlets, outlets, grid) meets Rule.works. The bytes are real bytes (0 to 255).
+    For every entry e' and layout l' with Counts(Rule.works, q, e', l'), Objective.no_worse holds: lower
+    score, or the same with fewer copies, or the same with both at a lower or equal total cost.
+  - Nothing: Counts(Rule.works, q, e', l') is impossible for every e' and l'.
+- decide_has(r, a, n, c): whether some file has area a, n copies and total cost c and works (LAWS' `query`).
+- list_file: whatever scores a file of any bytes has, a case of the finite list has them too.
+- seed(m, q, want, fit): the file of the 4x2, for a request that wants silicon and has the coal and sand.
 
-model/RuleHome.bend: the search over all designs. Open arguments: none (G = Unit).
-- any_same(q, d, e, n, s: Home.Same(d, e), k: keeps_any(Filed, q, d, n)) -> keeps_any(Filed, q, e, n)
-- any_settled: a legal design that meets keeps_any still meets it after Home.rates_settled.
-- best_by_works(q, start, ok: Home.Start_by(Works, q, start)) -> Home.Best_by(Works, q), Works = Rule.works.
-- best_of_all(q, start, ok: Answers(q, start)) -> Best(q). From any one working design (or a request for
-  nothing): a design in n > 0 copies that meets Rule.works, and for every design e in m > 0 copies that
-  meets it, Every.no_worse(d, n, e, m): lower score, then fewer copies, then lower total cost.
+The point to settle: I search among the files; I did not turn the best design into a file. "Each design has
+a file with the same area, cost and behaviour" can't hold for every design: the format allows at most 128
+tiles a side, 16384 rows, positions and link offsets below 2^15 and 255 links a node.
+How: BlockFile.canonical gives each decodable file a sheet within those limits, so there are finitely many
+sheets (sheets_of). For each sheet and number of copies, Home.settle_by leaves finitely many ports, rates
+and grids (settled_ports). AnySupply.any_decided decides each case; Generate.minimize picks the best.
 
-model/FourAny.bend: the 4x2 for uneven supply. Open arguments: none.
-- four_any() -> AnyUp.AnyUp(Table.chosen(1n), Table.most(1n)): every rate up to 1.5 silicon a second,
-  every supply and guarantee that cover it, every luck, all arrivals.
-- How: with w items waiting and g/(1+p) of an item owed, an inlet is an ordinary feed with backlog
-  w(1+p)+g whose rate changes each tick but is never below the guarantee (tick_up, pay_least).
-  FourRuns.keep holds for any such rate, so it carries over. The same step may help other prints whose
-  one-tick law names only the denominators of the rates.
+model/RuleLaw.bend: LAWS.bend `generate` with every argument given.
+- generate(m, q, want: Wants(q), fit: FitsData(q)) -> RuleFiles.Best(m, q), by Laws.generate with
+  R = (measure, request); P = RuleFiles.Has; query = decide_has; placed = our decoder reads it;
+  serves = with some ports and grid it meets Rule.works; w, h = its box; items = its cost;
+  seed = the 4x2 file; caps = no file costs more than all sheets together.
+- every_request(m, q) -> Best(m, q) | None_has(m, q): for the other requests no seed exists, because no file
+  serves them. LAWS.generate says nothing about those; RuleFiles.generate answers Nothing.
 
-model/RuleGenerate.bend: the function. Open arguments: none.
-- generate(q: Request) -> Answer, where Answer is Nothing or Build{design, copies}. Total, for every q.
-- generate_right(q) -> Right(q, generate(q)):
-  - Build{d, n}: n > 0, Rule.works(q, d, n), and no_worse(d, n, e, m) for every e and m > 0 with Rule.works(q, e, m);
-  - Nothing: Rule.works(q, e, m) is impossible for every design e and every m.
-- always_served(q, want, fit): a request that wants silicon and has coal >= wanted and sand >= 2 wanted is
-  met by copies of the 4x2. always_best(q, want, fit) -> RuleHome.Best(q): so it has a best design.
-- nothing_idle, nothing_unfit: any other request is served by no design. This decides "nothing serves q",
-  so no upper bound on the area of a smallest working design is needed.
-- works_any(u, m, p, .., claim: AnyUp(p, rate(u)), .., n, ..): any such print, in enough copies, meets
-  Rule.works. Here claim is an argument on purpose; use it for other prints.
-
-## Compared with `generate` in LAWS.bend
-
-Same: one total function for all requests, the same order (Objective.no_worse), no list of candidates trusted.
-What separates them:
-1. LAWS.bend answers with the bytes of a schematic and compares with all byte lists that are legal and
-   serve. Ours answers with a Blocks.Design and compares with all designs of the model. Missing: for every
-   legal file a design with the same area, cost and behaviour, and for the best design its file.
-2. LAWS.bend leaves placed, serves, sizes and the cell question P open, for any that fit together.
-   Ours fixes them to Rule.works and the model in Blocks.bend.
-3. LAWS.bend is given a working seed and cost ceilings for all cells (seed, caps). Ours takes only the
-   request and builds its own seed. It also covers requests that nothing serves; LAWS.bend always has a seed.
-So ours asks for less and says less about files. LAWS.bend `generate` itself is not proved here.
+From the first task, still true: model/RuleHome.bend best_of_all (search over all designs) and
+model/RuleGenerate.bend generate, generate_right, always_served, nothing_idle, nothing_unfit, works_any.
+RuleGenerate is now the version of t3/finish-bend-proof (50a880f, merged here), which uses OneAny.one_any.
+model/FourAny.bend proves the same claim another way; nothing imports it any more.
 
 ## Limits
-- generate is far too slow to run. It has not been run, and it does not say which design wins; that is still
-  the job of the table and the size limits.
-- "Best" is within the rules of the model (Law, Blocks, Rule), blocks updating in the file's order.
+- Neither generate can be run in practice and neither has been. They don't say which print wins; that is
+  still the job of the table and the size limits (Top, RuleTop).
+- Not claimed: that a paste of the best file builds every tile in it (Files.Good asks for that). With m = Own
+  a skipped tile still counts as area and cost, with m = Built it does not. The rule is judged on what is built.
+- Not claimed: that the best file scores the same as RuleGenerate's best design. A design outside the
+  format's limits could in principle score better.
+- "File" means what BlockFile.decode reads. "Best" is within the model (Law, Blocks, Rule).
 
 ## Tested, not proved
-explore/search/backlog.py: 20,000 random inlets of 100 ticks each, no case against the backlog rule.
+explore/search/backlog.py (first task): 20,000 random inlets of 100 ticks each, no counterexample.
 
-## Verdicts seen: `bend FILE --verdict` printed exactly ALL PROOFS CHECK on the final text
-model/RuleHome.bend, model/FourAny.bend, model/RuleGenerate.bend, tests/model/rulehome.bend,
-tests/model/rulegenerate.bend.
+## Verdicts
+Pending: model/RuleFiles.bend, model/RuleLaw.bend, tests/model/rulefiles.bend, tests/model/rulelaw.bend, and
+tests/model/rulegenerate.bend after the merge. Seen in the first task: model/RuleHome.bend,
+model/FourAny.bend, tests/model/rulehome.bend.
