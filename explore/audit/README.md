@@ -93,3 +93,16 @@ Each with the smallest print it leaves out, if one is known. "Costs nothing" mea
     [30, 10] is legal, and is asked only for each inlet's own rate. In general use [30, ..., 30, rest]. Tests: `both_drop`, `exact_holds`.
 15. `AnySupply.suits` asks nothing where an inlet is connected for more than 11 a second and guaranteed less. It asks less of a
     design, so "nothing is better" covers more designs, not fewer. The named prints' proofs don't use the exception.
+
+## Running it
+
+`JAR` is v160.9's server-release.jar, `sim2` the program of `explore/sim2` with the fix for unlinked phase inlets (sim.sh).
+
+    javac -cp $JAR -d C explore/audit/Run.java
+    java -cp C:$JAR Run explore/audit/cases/direct.txt 300                            # smelter fed from outside, 1.5
+    java -cp C:$JAR Run explore/audit/cases/mixed.txt 3600                            # mixed belt, 1.5; mixed-more-coal: 0
+    java -cp C:$JAR Run explore/audit/cases/overdrive.txt 600 overdrive-projector,0,6 # 2x6 with overdrive
+    sim2 cases --supply 1 --seconds 10 explore/audit/prints/k1-4x2.json > case.txt    # then
+    JAR=$JAR sh explore/audit/stagger.sh case.txt 600 600 1 25                        # 25 random building schedules
+    python3 explore/audit/hunt.py sim2 6x3 3 20000 1 4.4                              # random prints
+    python3 spoil.py                                                                  # in a scratch copy: writes model/Spoilt*.bend

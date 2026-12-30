@@ -1,10 +1,8 @@
-NOT FINISHED: the audit's checks are done, but three to six random searches for smaller prints are still running and their result isn't in here yet.
+FINISHED: every law asked for was read and tested; no false or empty law, but the plain claim holds only with the limits below.
 
 # Audit of the official law (bend2-audit)
 
 `explore/audit/README.md` has every law in plain English and the full list of limits. Verdicts: `explore/audit/results/`.
-
-**Next step:** read the last searches (`hunt.py`, boxes 8x2, 4x4, 11x2, 5x4), add them below, change the first line, make the final call.
 
 ## Verdict
 
@@ -43,9 +41,12 @@ only with the limits named: own power node, no overdrive, ports on the print's o
 ## Tested only
 
 - Real game, each block placed at a random tick while the belts run (`stagger.sh`): the four proved prints, 25 random schedules each, over
-  20 and 600 ticks, exact and 30% surplus supply: 400 runs, all at full speed. The table's 185, 277, 7x4: `results/stagger.txt`.
-- NoLeak and Last look true: no random print broke them (NoLeak 60,000 each with 2, 3, 4 smelters, 40,000 with 6; Last 240,000).
-  NoTight is proved on claude/bend2-cross. The base's 3 to 4.5/s still has NoLeak as argument; bend2-core4 has it without.
+  20 and 600 ticks, exact and 30% surplus supply: 400 runs, all at full speed. The table's 185, 277 and 7x4: 150 runs, exact supply, the same.
+- No random print broke NoLeak (60,000 each with 2, 3, 4 smelters, 40,000 with 6) or Last (240,000). Weak evidence from four smelters
+  on: the same search finds known prints with two and three smelters (77 of 36,000, 3 of 40,000), but not the known 6x4 in 15,000.
+  NoLeak and NoTight are no longer needed: bend2-core4 has 3 to 4.5/s without open argument. Last is open for 4.5 to 6/s there.
+- Smaller boxes with two inlets for an item or the node outside (8x2, 4x4, 11x2, 5x4; 20,000 to 30,000 each): none keeps up. In 4x4 with
+  the node outside it mostly didn't reach, so that run says little.
 
 ## Checked and found sound
 
@@ -54,3 +55,8 @@ only with the limits named: own power node, no overdrive, ports on the print's o
   a third fails as it should).
 - Hypotheses met by real requests and designs, edges 1.5, 3 and 4.5 included. No @unsafe or hole; BendTT's axioms are propext,
   Classical.choice and Quot.sound. Trusted without proof: Bend's translation to BendTT, and a cached BendTT binary isn't rechecked.
+
+## Missing, and where to pick it up
+
+Timers that start at different ticks (needs a clock for each block in Blocks.bend). Building orders of the 6x3 of 185, 6x4 of 277 and 7x4: once
+their AnyUp is proved, `explore/audit/built.py` makes the version for all orders. RuleNamed and STATUS.md should name limits 1 to 5.
