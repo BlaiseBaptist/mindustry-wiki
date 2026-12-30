@@ -1,0 +1,12 @@
+CASE	bare	3000	1	exact	0	last
+B	silicon-smelter	0	0	0	-	-	-
+B	power-node	0	2	0	-	-	0:0
+B	conveyor	-1	0	0	-	-	-
+B	conveyor	-1	1	0	-	-	-
+B	conveyor	-2	0	0	-	-	-
+B	conveyor	-2	1	0	-	-	-
+B	conveyor	2	0	0	-	-	-
+B	item-void	3	0	0	-	-	-
+G	1
+F	2	4	coal	1.5
+F	3	5	sand	3
