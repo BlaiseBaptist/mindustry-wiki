@@ -42,8 +42,8 @@ Tools: Bend 2.0.41 and Lean 4.34.0, both checksums compared. Nothing in this rep
 
 ## Missing, and where to pick it up
 
-1. `NoLeak`. `origin/claude/bend2-leak` did not exist at the last fetch. With a term `leak : Flow.NoLeak()`, `NoCross.from_three(leak)` and `NoCross.rooms_three(leak, ...)` close 3 to 4.5 silicon a second, and `from_five`/`rooms_five` close 6 to 7.5.
-2. `Last`. `origin/claude/bend2-last` 21474ac has a first file (`LastFrame.bend`) but no proof of `Last`. With both, `from_four`/`rooms_four` close 4.5 to 6.
+1. `NoLeak`. `origin/claude/bend2-leak` 25b5629 has first files (`LeakStep.bend`, `LeakVisit.bend`) but no proof of `NoLeak`. With a term `leak : Flow.NoLeak()`, `NoCross.from_three(leak)` and `NoCross.rooms_three(leak, ...)` close 3 to 4.5 silicon a second, and `from_five`/`rooms_five` close 6 to 7.5.
+2. `Last`. `origin/claude/bend2-last` 05582d0 has first files but no proof of `Last`. With both, `from_four`/`rooms_four` close 4.5 to 6.
 
 These close the lower bound (no smaller print works). That the table's own prints for 3, 4 and 5 smelters work is a separate question, not treated here.
 
