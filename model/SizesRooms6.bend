@@ -43,10 +43,14 @@ law six_from:
   for +hi: D.Yes(Nat.is_le(F.units(F.ask(a, p, c, s)), 180n))
   RR.Rooms(F.ask(a, p, c, s))
 
+def ask_6(+u: Nat, +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, +lo: D.Yes(Nat.is_le(u, F.units(F.ask(a, p, c, s)))), +hi: D.Yes(Nat.is_le(F.units(F.ask(a, p, c, s)), 180n))) ->
+    @+d:B.Design -> @+n:Nat -> D.Yes(Nat.is_lt(0n, n)) -> RR.official(F.ask(a, p, c, s), d, n) -> Ro.Works(6n, u, F.ask(a, p, c, s), d, n):
+  +d => +n => +pn => w => (w, Ro.asked_if(6n, u, F.ask(a, p, c, s), n, z => Ro.six_copies(a, p, c, s, u, lo, hi, n, pn, z), Pl.decide(Nat.is_eq(F.share_needs(F.ask(a, p, c, s), n), 6n))))
+
 def six_from(u, big, a, p, c, s, need, lo, hi):
-  Ro.rooms_of(F.ask(a, p, c, s), +d => +n => +pn => w => F.reaches(~limit_6, ~least_6, q => e => m => Ro.Works(6n, u, q, e, m), Ro.raised_size(6n, u, 35n, big), a, p, c, s,
-    F.row(1n, X.area_at(1n)), X.more_prints(), 5n, X.area_at(6n), Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}, 6n, need, {==})(d, n, pn,
-      (w, Ro.asked_if(6n, u, F.ask(a, p, c, s), n, z => Ro.six_copies(a, p, c, s, u, lo, hi, n, pn, z), Pl.decide(Nat.is_eq(F.share_needs(F.ask(a, p, c, s), n), 6n))))))
+  Ro.rooms_of(F.ask(a, p, c, s), Ro.told(q => e => m => Ro.Works(6n, u, q, e, m), RR.official, F.ask(a, p, c, s), Top.plan(F.ask(a, p, c, s)), ask_6(u, a, p, c, s, lo, hi),
+    F.reaches(~limit_6, ~least_6, q => e => m => Ro.Works(6n, u, q, e, m), Ro.raised_size(6n, u, 35n, big), a, p, c, s,
+      F.row(1n, X.area_at(1n)), X.more_prints(), 5n, X.area_at(6n), Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}, 6n, need, {==})))
 
 # ---- Six smelters: 32 tiles for up to 7.95 silicon a second ----
 
@@ -82,8 +86,11 @@ law six_32:
   for +hi: D.Yes(Nat.is_le(F.units(F.ask(a, p, c, s)), 159n))
   RR.Rooms(F.ask(a, p, c, s))
 
+def ask_32(+a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate) -> @+d:B.Design -> @+n:Nat -> D.Yes(Nat.is_lt(0n, n)) -> RR.official(F.ask(a, p, c, s), d, n) -> Ro.Works(6n, 151n, F.ask(a, p, c, s), d, n):
+  +d => +n => pn => w => (w, Ro.asked_if(6n, 151n, F.ask(a, p, c, s), n, z => R3.low_share(F.ask(a, p, c, s), n, 5n, {==}, z), Pl.decide(Nat.is_eq(F.share_needs(F.ask(a, p, c, s), n), 6n))))
+
 def six_32(big, a, p, c, s, need, hi):
-  Ro.rooms_of(F.ask(a, p, c, s), +d => +n => pn => w => F.beats_trans(Top.plan(F.ask(a, p, c, s)), F.Plan{32n, 1n}, F.Plan{F.area(d), n}, plan_32(F.ask(a, p, c, s), F.units_pos(F.ask(a, p, c, s), {==}), hi),
-    F.beats_trans(F.Plan{32n, 1n}, F.lowest(~limit_32, F.needed(F.ask(a, p, c, s))), F.Plan{F.area(d), n}, low_32(F.needed(F.ask(a, p, c, s)), need),
-      F.rival(~limit_32, ~least_32, q => e => m => Ro.Works(6n, 151n, q, e, m), a, p, c, s, Ro.raised_size(6n, 151n, 32n, big), d, n, pn,
-        (w, Ro.asked_if(6n, 151n, F.ask(a, p, c, s), n, z => R3.low_share(F.ask(a, p, c, s), n, 5n, {==}, z), Pl.decide(Nat.is_eq(F.share_needs(F.ask(a, p, c, s), n), 6n))))))))
+  Ro.rooms_of(F.ask(a, p, c, s), Ro.told(q => e => m => Ro.Works(6n, 151n, q, e, m), RR.official, F.ask(a, p, c, s), Top.plan(F.ask(a, p, c, s)), ask_32(a, p, c, s),
+    Ro.lower(q => e => m => Ro.Works(6n, 151n, q, e, m), F.ask(a, p, c, s), Top.plan(F.ask(a, p, c, s)), F.Plan{32n, 1n}, plan_32(F.ask(a, p, c, s), F.units_pos(F.ask(a, p, c, s), {==}), hi),
+      Ro.lower(q => e => m => Ro.Works(6n, 151n, q, e, m), F.ask(a, p, c, s), F.Plan{32n, 1n}, F.lowest(~limit_32, F.needed(F.ask(a, p, c, s))), low_32(F.needed(F.ask(a, p, c, s)), need),
+        F.floor_holds(~limit_32, ~least_32, q => e => m => Ro.Works(6n, 151n, q, e, m), a, p, c, s, Ro.raised_size(6n, 151n, 32n, big))))))

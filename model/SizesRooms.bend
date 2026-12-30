@@ -84,3 +84,11 @@ def asked_if(+k: Nat, +u: Nat, +q: R.Request, +n: Nat, f: {F.share_needs(q, n) =
 
 def rooms_of(+q: R.Request, floor: F.Floor(RR.official, q, Top.plan(q))) -> RR.Rooms(q):
   +k => o => +d => w => floor(d, 1n+k, {==}, w)
+
+# ---- Floors, for any plan: a checker that compares two ways of writing the table's plan runs out of memory ----
+
+def told(-One: F.Rule(), -Two: F.Rule(), +q: R.Request, +best: F.Plan, f: @+d:B.Design -> @+n:Nat -> D.Yes(Nat.is_lt(0n, n)) -> Two(q, d, n) -> One(q, d, n), floor: F.Floor(One, q, best)) -> F.Floor(Two, q, best):
+  +d => +n => +pn => w => floor(d, n, pn, f(d, n, pn, w))
+
+def lower(-One: F.Rule(), +q: R.Request, +best: F.Plan, +mid: F.Plan, b: F.Beats(best, mid), floor: F.Floor(One, q, mid)) -> F.Floor(One, q, best):
+  +d => +n => pn => w => F.beats_trans(best, mid, F.Plan{F.area(d), n}, b, floor(d, n, pn, w))

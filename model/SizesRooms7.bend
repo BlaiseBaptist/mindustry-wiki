@@ -40,7 +40,10 @@ law seven_from:
   for +need: {F.needed(F.ask(a, p, c, s)) == 7n : Nat}
   RR.Rooms(F.ask(a, p, c, s))
 
+def ask_7(+a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate) -> @+d:B.Design -> @+n:Nat -> D.Yes(Nat.is_lt(0n, n)) -> RR.official(F.ask(a, p, c, s), d, n) -> Ro.Works(7n, 181n, F.ask(a, p, c, s), d, n):
+  +d => +n => pn => w => (w, Ro.asked_if(7n, 181n, F.ask(a, p, c, s), n, z => R3.low_share(F.ask(a, p, c, s), n, 6n, {==}, z), Pl.decide(Nat.is_eq(F.share_needs(F.ask(a, p, c, s), n), 7n))))
+
 def seven_from(big, a, p, c, s, need):
-  Ro.rooms_of(F.ask(a, p, c, s), +d => +n => pn => w => F.reaches(~limit_7, ~least_7, q => e => m => Ro.Works(7n, 181n, q, e, m), Ro.raised_size(7n, 181n, 40n, big), a, p, c, s,
-    F.row(1n, X.area_at(1n)), X.more_prints(), 6n, X.area_at(7n), Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}, 7n, need, {==})(d, n, pn,
-      (w, Ro.asked_if(7n, 181n, F.ask(a, p, c, s), n, z => R3.low_share(F.ask(a, p, c, s), n, 6n, {==}, z), Pl.decide(Nat.is_eq(F.share_needs(F.ask(a, p, c, s), n), 7n))))))
+  Ro.rooms_of(F.ask(a, p, c, s), Ro.told(q => e => m => Ro.Works(7n, 181n, q, e, m), RR.official, F.ask(a, p, c, s), Top.plan(F.ask(a, p, c, s)), ask_7(a, p, c, s),
+    F.reaches(~limit_7, ~least_7, q => e => m => Ro.Works(7n, 181n, q, e, m), Ro.raised_size(7n, 181n, 40n, big), a, p, c, s,
+      F.row(1n, X.area_at(1n)), X.more_prints(), 6n, X.area_at(7n), Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}, 7n, need, {==})))
