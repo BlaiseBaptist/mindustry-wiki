@@ -1,0 +1,4 @@
+cand/k4-phases.json: Nominal: no failure found: 40 beams, 45526726 ticks, 40 random ones of 5184 orders; lost at most 1188, after tick 6000 0; one after the other [[1188, 0], [1188, 0], [1188, 0]]
+cand/k4-phases.json: Nominal: no failure found: 40 beams, 45633936 ticks, 40 random ones of 5184 orders; lost at most 1184, after tick 6000 0; one after the other [[1184, 0], [1184, 0], [1184, 0]]
+cand/k4-phases.json: Float: no failure found: 200 beams, 468881982 ticks, 200 random ones of 5184 orders; lost at most 1170, after tick 6000 0; one after the other [[1164, 0], [1164, 0], [1164, 0]]
+cand/k4-phases.json: Float: no failure found: 200 beams, 469196430 ticks, 200 random ones of 5184 orders; lost at most 1166, after tick 6000 0; one after the other [[1160, 0], [1160, 0], [1160, 0]]
