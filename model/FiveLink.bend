@@ -101,7 +101,9 @@ def ten_or(n: Nat, +t: M.Timing, +l: B.Luck, +k: B.Tick, +rest: +List<Nat>, +tk:
       {==}
     case 9n:
       {==}
-    case 10n+m:
+    case 10n:
+      {==}
+    case 11n+m:
       {==}
 
 def gives_is(+t: M.Timing, +l: B.Luck, +k: B.Tick, z: F.Z, +rest: +List<Nat>) -> {gives(t, l, k, z, rest) == given(Nat.is_lt(F.k_n(F.z_p(z)), 10n), z, rest) : Maybe<&2, B.Work>}:
