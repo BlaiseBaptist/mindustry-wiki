@@ -31,7 +31,7 @@ def No(b: Bool) -> Data:
 # Coal or sand is at the front of belt o. r: ticks since it got there; o moves it on
 # once a tick.
 def Leak(+r: Nat, +o: Nat, +w: B.Work) -> Data:
-  Sigma<&2, &2, Nat, m => M.Both(N.Fronted(m, o, w), M.Both(O.Once(o, w), T.Le(Nat.add(r, V.cnt(V.done_of(w), o)), 1n+m)))>
+  Sigma<&2, &2, Nat, m => M.Both(M.Both(T.Le(m, 28n), N.Fronted(m, o, w)), M.Both(O.Once(o, w), T.Le(Nat.add(r, V.cnt(V.done_of(w), o)), 1n+m)))>
 
 def Next(y: Bool, +n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, +w: B.Work) -> Data:
   match y:
@@ -214,8 +214,8 @@ def fronted_same(+o: Nat, +w: B.Work, +v: B.Work, f: N.Fronted(0n, o, w), s: S.S
 
 def leaves(+cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +o: Nat, +ek: No(Nat.is_eq(a, o)), +oo: O.Once(o, B.Work{cells, done, a <> rest, sold, wrong, lost}), +r: B.Moved, +er: {B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}) == B.settle(a, r) : B.Work}, f: N.Fronted(0n, o, V.moved_of(r))) -> Leak(0n, o, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
   +on = {J.once_step(cells, done, rest, sold, wrong, lost, a, parts, t, o, ek, oo) : O.Once(o, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}))}
-  (0n, ((%Equal.sym(B.Work, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}), B.settle(a, r), er) : N.Fronted(0n, o, _)
-    fronted_same(o, V.moved_of(r), B.settle(a, r), f, S.settle_other(a, r, o, ek))), (on, R.once_done(o, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}), on))))
+  (0n, (({==}, (%Equal.sym(B.Work, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}), B.settle(a, r), er) : N.Fronted(0n, o, _)
+    fronted_same(o, V.moved_of(r), B.settle(a, r), f, S.settle_other(a, r, o, ek)))), (on, R.once_done(o, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}), on))))
 
 def clock_now(+n: Nat, +u: Nat, +e: {Nat.add(u, 1n) == 1n+n : Nat}) -> {u == n : Nat}:
   A.succ_inj(u, n, (%A.add_comm(u, 1n) : {_ == 1n+n : Nat}
