@@ -8,11 +8,13 @@
 //! for _ in 0..72000 { world.tick(); }
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
+pub mod adversary;
 pub mod drift;
 mod driver;
 pub mod json;
 pub mod orders;
 pub mod print;
+pub mod split;
 mod stack;
 mod world;
 
@@ -155,6 +157,9 @@ pub enum FeedCount {
     Float,
     /// The exact rate, to 1e-6 items/s.
     Exact,
+    /// 0 or 1 item a tick, as `World::bring` says, but at least floor(rate t) in every stretch of t ticks
+    /// in which the backlog (at most 5 items) isn't full. See `adversary`.
+    Pattern,
 }
 
 /// The order of each building's neighbors. The game orders those placed before it by identity
