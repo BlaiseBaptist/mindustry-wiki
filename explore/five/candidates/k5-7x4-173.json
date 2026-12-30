@@ -1,0 +1,22 @@
+{
+  "name": "k5-7x4-173",
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":4,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":1,"rot":0},
+    {"block":"silicon-smelter","x":0,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":2,"rot":0},
+    {"block":"unloader","x":2,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":3,"y":0,"rot":0,"item":"silicon"},
+    {"block":"inverted-sorter","x":6,"y":0,"rot":0,"item":"silicon"},
+    {"block":"unloader","x":6,"y":1,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":3,"rot":0,"item":"silicon"},
+    {"block":"underflow-gate","x":3,"y":3,"rot":0},
+    {"block":"phase-conveyor","x":4,"y":3,"rot":0},
+    {"block":"power-node","x":4,"y":2,"rot":0,"links":[[0,0],[0,2]]}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":3,"from":"north","rate":7.5}, {"item":"sand","x":4,"y":3,"from":"north","rate":15}],
+  "outlets": [{"x":3,"y":0,"side":"south"}, {"x":6,"y":0,"side":"east"}, {"x":2,"y":3,"side":"north"}],
+  "nodes": [[4,2]],
+  "want": 7.5
+}

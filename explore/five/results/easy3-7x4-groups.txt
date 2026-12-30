@@ -1,0 +1,126 @@
+238 prints 25 groups
+8 cost 443 k5-7x4-169.json (('coal', 6, 2, 'east'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (2, 3, 'north')]
+    S2   S2   gIi  U    S5   S5   N   
+    S2   S2   S3   S3   S5   S5   un  
+    S1   S1   S3   S3   S4   S4   gIc 
+    S1   S1   gIi  U    S4   S4   P   
+2 cost 443 k5-7x4-170.json (('coal', 3, 3, 'north'), ('sand', 4, 3, 'north')) [(2, 0, 'south'), (6, 0, 'south'), (2, 3, 'north')]
+    S2   S2   gIi  ov   P    S5   S5  
+    S2   S2   S3   S3   N    S5   S5  
+    S1   S1   S3   S3   S4   S4   U   
+    S1   S1   gIi  U    S4   S4   gSi 
+8 cost 443 k5-7x4-233.json (('coal', 6, 2, 'east'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (2, 3, 'north')]
+    S2   S2   gIi  U    S5   S5   N   
+    S2   S2   S3   S3   S5   S5   un  
+    S1   S1   S3   S3   S4   S4   gIc 
+    S1   S1   gIi  U    S4   S4   P   
+8 cost 443 k5-7x4-3.json (('coal', 6, 1, 'east'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (2, 3, 'north')]
+    S2   S2   gIi  U    S5   S5   N   
+    S2   S2   S3   S3   S5   S5   gS  
+    S1   S1   S3   S3   S4   S4   ov  
+    S1   S1   gIi  U    S4   S4   P   
+8 cost 443 k5-7x4-224.json (('coal', 6, 1, 'east'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (2, 3, 'north')]
+    S2   S2   gIi  U    S5   S5   N   
+    S2   S2   S3   S3   S5   S5   gSi 
+    S1   S1   S3   S3   S4   S4   un  
+    S1   S1   gIi  U    S4   S4   P   
+2 cost 443 k5-7x4-177.json (('coal', 2, 3, 'north'), ('sand', 4, 3, 'north')) [(3, 0, 'south'), (6, 0, 'east'), (3, 3, 'north')]
+    S2   S2   un   gIi  P    S5   S5  
+    S2   S2   S3   S3   N    S5   S5  
+    S1   S1   S3   S3   S4   S4   U   
+    S1   S1   U    gIi  S4   S4   gIi 
+2 cost 443 k5-7x4-175.json (('coal', 2, 3, 'north'), ('sand', 4, 3, 'north')) [(2, 0, 'south'), (6, 0, 'east'), (3, 3, 'north')]
+    S2   S2   un   gIi  P    S5   S5  
+    S2   S2   S3   S3   N    S5   S5  
+    S1   S1   S3   S3   S4   S4   U   
+    S1   S1   gIi  U    S4   S4   gIi 
+2 cost 443 k5-7x4-173.json (('coal', 3, 3, 'north'), ('sand', 4, 3, 'north')) [(3, 0, 'south'), (6, 0, 'east'), (2, 3, 'north')]
+    S2   S2   gIi  un   P    S5   S5  
+    S2   S2   S3   S3   N    S5   S5  
+    S1   S1   S3   S3   S4   S4   U   
+    S1   S1   U    gIi  S4   S4   gIi 
+2 cost 445 k5-7x4-65.json (('coal', 6, 1, 'east'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (3, 3, 'north')]
+    S2   S2   ov   gIi  U    S5   S5  
+    S2   S2   S3   S3   N    S5   S5  
+    S1   S1   S3   S3   S4   S4   un  
+    S1   S1   gIi  U    S4   S4   P   
+2 cost 445 k5-7x4-64.json (('coal', 6, 1, 'east'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (2, 3, 'north')]
+    S2   S2   gIi  ov   U    S5   S5  
+    S2   S2   S3   S3   N    S5   S5  
+    S1   S1   S3   S3   S4   S4   un  
+    S1   S1   gIi  U    S4   S4   P   
+68 cost 491 k5-7x4-207.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (0, 2, 'west'), (6, 3, 'north')]
+    N    S2   S2   S4   S4   U    gIi 
+    c<   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+68 cost 491 k5-7x4-159.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (0, 2, 'west'), (6, 3, 'north')]
+    N    S2   S2   S4   S4   U    gIi 
+    c<   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   un   P   
+17 cost 491 k5-7x4-74.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (0, 3, 'north'), (5, 3, 'north')]
+    c^   S2   S2   S4   S4   gIi  U   
+    N    S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+17 cost 491 k5-7x4-99.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (0, 2, 'west'), (5, 3, 'north')]
+    N    S2   S2   S4   S4   gIi  U   
+    c<   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+2 cost 492 k5-7x4-234.json (('coal', 6, 3, 'east'), ('sand', 6, 2, 'east')) [(4, 0, 'south'), (0, 2, 'west'), (6, 3, 'north')]
+    U    S2   S2   U    S4   S4   gSc 
+    gIi  S2   S2   N    S4   S4   P   
+    S1   S1   S3   S3   U    S5   S5  
+    S1   S1   S3   S3   gSi  S5   S5  
+1 cost 543 k5-7x4-235.json (('coal', 6, 3, 'east'), ('sand', 6, 2, 'east')) [(4, 0, 'south'), (0, 2, 'west'), (6, 3, 'north')]
+    U    S2   S2   U    S4   S4   gSc 
+    gIi  S2   S2   N    S4   S4   P   
+    S1   S1   S3   S3   U    S5   S5  
+    S1   S1   S3   S3   Ui   S5   S5  
+1 cost 543 k5-7x4-237.json (('coal', 6, 3, 'east'), ('sand', 6, 2, 'east')) [(4, 0, 'south'), (0, 3, 'west'), (6, 3, 'north')]
+    gIi  S2   S2   U    S4   S4   gSc 
+    U    S2   S2   N    S4   S4   P   
+    S1   S1   S3   S3   U    S5   S5  
+    S1   S1   S3   S3   Ui   S5   S5  
+4 cost 545 k5-7x4-45.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (0, 3, 'north'), (6, 3, 'north')]
+    Ui   S2   S2   S4   S4   U    gIi 
+    N    S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+4 cost 545 k5-7x4-134.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (0, 3, 'north'), (6, 3, 'north')]
+    Ui   S2   S2   S4   S4   U    gIi 
+    N    S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   un   P   
+4 cost 545 k5-7x4-120.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (0, 2, 'west'), (6, 3, 'east')]
+    N    S2   S2   S4   S4   U    gSi 
+    Ui   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+4 cost 545 k5-7x4-189.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (0, 2, 'west'), (6, 3, 'east')]
+    N    S2   S2   S4   S4   U    gSi 
+    Ui   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+1 cost 545 k5-7x4-181.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (0, 2, 'west'), (5, 3, 'north')]
+    N    S2   S2   S4   S4   gIi  U   
+    Ui   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+1 cost 545 k5-7x4-94.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (0, 2, 'west'), (5, 3, 'north')]
+    N    S2   S2   S4   S4   gIi  U   
+    Ui   S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+1 cost 545 k5-7x4-12.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'east')) [(2, 0, 'south'), (0, 3, 'north'), (5, 3, 'north')]
+    Ui   S2   S2   S4   S4   gIi  U   
+    N    S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
+1 cost 545 k5-7x4-71.json (('coal', 5, 0, 'south'), ('sand', 6, 0, 'south')) [(2, 0, 'south'), (0, 3, 'north'), (5, 3, 'north')]
+    Ui   S2   S2   S4   S4   gIi  U   
+    N    S2   S2   S4   S4   S5   S5  
+    S1   S1   U    S3   S3   S5   S5  
+    S1   S1   Ui   S3   S3   ov   P   
