@@ -87,7 +87,8 @@ Seconds are for all searches of the box, on 4 cores.
 | 5x3 | 15 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 8x2 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
 | 4x4 | 16 | completely | none |  |  |  |  |  |  |  | 0.0 |
-| 9x2 | 18 | completely |  |  |  |  |  |  |  |  | 0.6 |
+| 9x2 | 18 | completely | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 70.1 |
+| 6x3 | 18 | completely | 1077 | 1077 | 1077 |  |  |  |  |  | 54.0 |
 
 ## pyratite, 1 machine
 
