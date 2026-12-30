@@ -3,6 +3,7 @@
 //! EASY: 0 no unloader; 1 each unloader touches two smelters at most and no gate or sorter; 2 no limit;
 //! 3 smelters and unloaders form a forest for coal and for sand: no smelter can be reached on two ways,
 //! every belt and bridge gets one item only, no router, junction, distributor or plastanium;
+//! 4 every block, but an unloader must be set to an item.
 //! Every print of K smelters in a W x H box under P1-P12 and the corrected ports, by exhaustion:
 //! tiling x inert cells (node or empty) x ports x block types and settings, pruned by
 //! reachability (flood), then simulated by explore/sim2. README.md, "New blocks", says why each
@@ -469,6 +470,7 @@ fn types(g: &Geo, j: usize) -> Vec<T> {
     let mut v = vec![Junction, Router, Gate(false), Gate(true)];
     for i in 0..4 { v.push(Sorter(i, false)); v.push(Sorter(i, true)); v.push(Unloader(i)); }
     if easy() == 0 || easy() == 1 && near(g, j) > 2 { v.retain(|t| !matches!(t, Unloader(0 | 1 | 3))); }
+    if easy() == 4 { v.retain(|t| *t != Unloader(3)); }
     if easy() == 3 { v.retain(|t| !matches!(t, Junction | Router)); }
     if easy() == 0 { v.retain(|t| !matches!(t, Unloader(_))); }
     for b in 0..4 { for r in 0..4 { v.push(Belt(b, r)); } }
