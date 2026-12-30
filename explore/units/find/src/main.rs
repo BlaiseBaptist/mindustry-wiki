@@ -1,5 +1,5 @@
 //! Lists unit prints in a w x h box whose items can reach where they are needed, for UnitLab to try in the game.
-//! unit-find UNIT RATE W H [key=value...]: fac=1 smelt=1 press=0 kiln=0 raw=0 max=200 each=6 (for one placement of the machines) seed=0 belts=1
+//! unit-find UNIT RATE W H [key=value...]: fac=1 smelt=1 press=0 kiln=0 raw=0 max=200 each=6 (for one placement of the machines) seed=0 belts=1 sorters=0 hops=0
 //! RATE is units a minute for the whole print. raw=1 takes silicon, graphite and metaglass from outside.
 //! Every item comes in through one bridge end, which offers it to all its neighbours and takes nothing from them.
 //! This is a filter only: it knows who can hand an item to whom, not timing.
@@ -15,7 +15,7 @@ const GRAPHITE: usize = 5;
 const GLASS: usize = 6;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Cell { Body(usize), Wild, Empty, In(usize), Unload(Option<usize>), Belt(usize) }
+enum Cell { Body(usize), Wild, Empty, In(usize), Unload(Option<usize>), Belt(usize), Sort(Option<usize>), Hop(usize, usize) }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Kind { Factory, Upgrade, Smelter, Press, Kiln }
@@ -23,7 +23,7 @@ enum Kind { Factory, Upgrade, Smelter, Press, Kiln }
 #[derive(Clone, Copy, Debug)]
 struct Body { kind: Kind, x: i32, y: i32, size: i32, rot: usize }
 
-struct Spec { unit: String, first: String, block: &'static str, plan: Vec<(usize, f64)>, tier2: bool, rate: f64, raw: bool, max: usize, each: usize, belts: bool }
+struct Spec { unit: String, first: String, block: &'static str, plan: Vec<(usize, f64)>, tier2: bool, rate: f64, raw: bool, max: usize, each: usize, belts: bool, sorters: bool, hops: bool }
 
 fn plan(unit: &str) -> Option<(&'static str, &'static str, Vec<(usize, f64)>, bool)> {
     // content/Blocks.java:6302-6334 and 6336-6354
@@ -41,6 +41,9 @@ fn plan(unit: &str) -> Option<(&'static str, &'static str, Vec<(usize, f64)>, bo
     let from = match unit { "mace" => "dagger", "atrax" => "crawler", "pulsar" => "nova", "horizon" => "flare", "poly" => "mono", "minke" => "risso", "oxynoe" => "retusa", _ => return None };
     t1(from).map(|(f, b, p)| (f, b, p, true))
 }
+
+struct Flood { bodies: u32, done: [bool; 256], todo: Vec<(i32, i32)>, held: Vec<(usize, bool)> }
+impl Flood { fn push(&mut self, i: usize, c: (i32, i32)) { if !self.done[i] { self.done[i] = true; self.todo.push(c); } } }
 
 struct Search<'a> { s: &'a Spec, w: i32, h: i32, grid: Vec<Cell>, bodies: Vec<Body>, found: usize, need: Vec<usize>, local: usize, rng: u64 }
 
@@ -87,44 +90,49 @@ impl Search<'_> {
 
     /// Bodies that `item` can reach from a cell or a body.
     fn reach(&self, item: usize, from: Result<usize, usize>) -> u32 {
-        let mut bodies = 0u32;
-        let mut done = [false; 128];
-        let mut todo: Vec<(i32, i32)> = vec![];
-        let push = |c: (i32, i32), done: &mut [bool; 128], todo: &mut Vec<(i32, i32)>| { let i = (c.1 * self.w + c.0) as usize; if !done[i] { done[i] = true; todo.push(c); } };
-        // A belt takes from any block it doesn't face.
-        let belt_takes = |c: (i32, i32), r: usize, from: (i32, i32)| (c.0 + DIRS[r].0, c.1 + DIRS[r].1) != from;
-        let mut held: Vec<(usize, bool)> = vec![];
-        match from { Err(b) => held.push((b, true)), Ok(c) => { let c = ((c as i32) % self.w, (c as i32) / self.w); done[(c.1 * self.w + c.0) as usize] = true; todo.push(c); } }
+        let mut f = Flood { bodies: 0, done: [false; 256], todo: vec![], held: vec![] };
+        match from {
+            Err(b) => f.held.push((b, true)),
+            Ok(c) => { f.done[c] = true; f.todo.push(((c as i32) % self.w, (c as i32) / self.w)); }
+        }
         loop {
-            if let Some((b, own)) = held.pop() {
+            if let Some((b, own)) = f.held.pop() {
                 let q = self.bodies[b];
-                for k in 0..q.size { for (d, dir) in DIRS.iter().enumerate() {
+                for k in 0..q.size { for d in 0..4 {
                     let (x, y) = match d { 0 => (q.x + q.size - 1, q.y + k), 1 => (q.x + k, q.y + q.size - 1), 2 => (q.x, q.y + k), _ => (q.x + k, q.y) };
-                    let n = (x + dir.0, y + dir.1);
+                    let n = (x + DIRS[d].0, y + DIRS[d].1);
                     match self.at(n.0, n.1) {
-                        Some(Cell::Wild) => push(n, &mut done, &mut todo),
-                        Some(Cell::Unload(u)) if u.is_none() || u == Some(item) => push(n, &mut done, &mut todo),
-                        Some(Cell::Belt(r)) if own && belt_takes(n, r, (x, y)) => push(n, &mut done, &mut todo),
-                        Some(Cell::Body(o)) if own && o != b && self.takes(o, item) > 0. && bodies >> o & 1 == 0 => { bodies |= 1 << o; held.push((o, false)); }
-                        _ => {}
+                        Some(Cell::Unload(u)) if u.is_none() || u == Some(item) => f.push(self.i(n.0, n.1), n),
+                        Some(Cell::Wild) => f.push(self.i(n.0, n.1), n),
+                        Some(Cell::Body(o)) if o == b => {}
+                        // Only what a machine makes is offered to its neighbours.
+                        _ => if own { self.give(&mut f, item, (x, y), d, 0, false) },
                     }
                 } }
                 continue;
             }
-            let Some(c) = todo.pop() else { break };
+            let Some(c) = f.todo.pop() else { break };
             let me = self.grid[self.i(c.0, c.1)];
-            for (d, dir) in DIRS.iter().enumerate() {
+            for d in 0..4 {
                 if let Cell::Belt(r) = me { if r != d { continue; } }
-                let n = (c.0 + dir.0, c.1 + dir.1);
-                match self.at(n.0, n.1) {
-                    Some(Cell::Body(o)) if self.takes(o, item) > 0. && bodies >> o & 1 == 0 => { bodies |= 1 << o; held.push((o, false)); }
-                    Some(Cell::Wild) if !matches!(me, Cell::Unload(None)) => push(n, &mut done, &mut todo),
-                    Some(Cell::Belt(r)) if !matches!(me, Cell::Unload(None)) && belt_takes(n, r, c) => push(n, &mut done, &mut todo),
-                    _ => {}
-                }
+                self.give(&mut f, item, c, d, 0, me == Cell::Unload(None));
             }
         }
-        bodies
+        f.bodies
+    }
+    /// The block at c offers the item in direction d. picky: an unset unloader, which must not fill a belt with everything.
+    fn give(&self, f: &mut Flood, item: usize, c: (i32, i32), d: usize, sorters: usize, picky: bool) {
+        let n = (c.0 + DIRS[d].0, c.1 + DIRS[d].1);
+        match self.at(n.0, n.1) {
+            Some(Cell::Body(o)) if self.takes(o, item) > 0. && f.bodies >> o & 1 == 0 => { f.bodies |= 1 << o; f.held.push((o, false)); }
+            Some(Cell::Wild) => f.push(self.i(n.0, n.1), n),
+            // A belt takes from any block it doesn't face.
+            Some(Cell::Belt(r)) if !picky && r != (d + 2) % 4 => f.push(self.i(n.0, n.1), n),
+            Some(Cell::Sort(set)) if sorters < 2 => {
+                if set == Some(item) { self.give(f, item, n, d, sorters + 1, picky); } else { for t in [1, 3] { self.give(f, item, n, (d + t) % 4, sorters + 1, picky); } }
+            }
+            _ => {}
+        }
     }
 
     fn made(&self, item: usize) -> bool { !self.s.raw && item >= SILICON }
@@ -207,10 +215,22 @@ impl Search<'_> {
 
     fn cells(&mut self) {
         if self.full() || !self.fine() { return; }
-        // Inlets first, then the rest.
+        // Inlets first, then the rest. An inlet is a bridge end on the edge, or a linked bridge there with its end further in.
         if let Some(item) = self.need.iter().copied().find(|i| !self.grid.contains(&Cell::In(*i))) {
             for c in 0..self.grid.len() {
                 if self.grid[c] == Cell::Wild && self.edge(c) { self.grid[c] = Cell::In(item); self.cells(); self.grid[c] = Cell::Wild; }
+                if self.s.hops && self.grid[c] == Cell::Wild && self.edge(c) {
+                    let (x, y) = ((c as i32) % self.w, (c as i32) / self.w);
+                    for d in DIRS { for far in 2..=4 {
+                        let n = (x + d.0 * far, y + d.1 * far);
+                        if self.at(n.0, n.1) != Some(Cell::Wild) { continue; }
+                        // It takes items from outside only if it doesn't link that way.
+                        let e = self.i(n.0, n.1);
+                        self.grid[c] = Cell::Hop(item, e); self.grid[e] = Cell::In(item);
+                        self.cells();
+                        self.grid[c] = Cell::Wild; self.grid[e] = Cell::Wild;
+                    } }
+                }
             }
             return;
         }
@@ -221,6 +241,7 @@ impl Search<'_> {
         let mut options = vec![Cell::Empty, Cell::Unload(None)];
         let items: Vec<usize> = (0..7).filter(|i| (0..self.bodies.len()).any(|b| self.takes(b, *i) > 0.)).collect();
         options.extend(items.iter().map(|i| Cell::Unload(Some(*i))));
+        if self.s.sorters { options.push(Cell::Sort(None)); options.extend(items.iter().map(|i| Cell::Sort(Some(*i)))); }
         if self.s.belts { options.extend((0..4).map(Cell::Belt)); }
         for o in options {
             if let Cell::Unload(u) = o {
@@ -258,12 +279,15 @@ impl Search<'_> {
         for c in 0..area as usize {
             let (x, y) = ((c as i32) % self.w, (c as i32) / self.w);
             match self.grid[c] {
-                Cell::In(item) => {
+                Cell::In(_) if self.grid.iter().any(|g| matches!(g, Cell::Hop(_, e) if *e == c)) => out += &format!("B bridge-conveyor {x} {y} 0\n"),
+                Cell::In(item) | Cell::Hop(item, _) => {
                     let dir = if y == 0 { 1 } else if y == self.h - 1 { 3 } else if x == 0 { 0 } else { 2 };
-                    out += &format!("B bridge-conveyor {x} {y} 0\n");
+                    let link = if let Cell::Hop(_, e) = self.grid[c] { format!(" link:{},{}", e as i32 % self.w - x, e as i32 / self.w - y) } else { String::new() };
+                    out += &format!("B bridge-conveyor {x} {y} 0{link}\n");
                     feeds += &format!("I {} {x} {y} {dir} {}\n", ITEMS[item], self.each(item));
                 }
                 Cell::Unload(u) => out += &format!("B unloader {x} {y} 0{}\n", u.map_or(String::new(), |i| format!(" item:{}", ITEMS[i]))),
+                Cell::Sort(i) => out += &format!("B sorter {x} {y} 0{}\n", i.map_or(String::new(), |i| format!(" item:{}", ITEMS[i]))),
                 Cell::Belt(r) => out += &format!("B conveyor {x} {y} {r}\n"),
                 _ => {}
             }
@@ -334,7 +358,7 @@ fn main() {
     let get = |k: &str, d: f64| a.iter().find_map(|s| s.strip_prefix(&format!("{k}="))).map_or(d, |v| v.parse().unwrap());
     let (first, block, p, tier2) = plan(&a[0]).expect("unit");
     let raw = get("raw", 0.) == 1.;
-    let spec = Spec { unit: a[0].clone(), first: first.into(), block, plan: p, tier2, rate: a[1].parse().unwrap(), raw, max: get("max", 200.) as usize, each: get("each", 6.) as usize, belts: get("belts", 1.) == 1. };
+    let spec = Spec { unit: a[0].clone(), first: first.into(), block, plan: p, tier2, rate: a[1].parse().unwrap(), raw, max: get("max", 200.) as usize, each: get("each", 6.) as usize, belts: get("belts", 1.) == 1., sorters: get("sorters", 0.) == 1., hops: get("hops", 0.) == 1. };
     let (w, h) = (a[2].parse::<i32>().unwrap(), a[3].parse::<i32>().unwrap());
     let mut rest = vec![];
     if !raw {

@@ -1,0 +1,179 @@
+import Base
+import ./AnySupply.bend as S
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./Rate.bend as R
+import ./Timing.bend as T
+import ./UnitLane.bend as K
+import ./UnitMachine.bend as U
+
+# A unit factory with an inlet for each item keeps up with every request within
+# its reach, however unevenly the items come: it never falls more than three
+# units behind, for any number of inlets, any unit that takes at least 4 of each
+# item, and any order in which the blocks update.
+#
+# rn / (1 + p): the units asked for in a tick. time: the ticks a unit takes.
+# t: the ticks so far. m: the units finished, those still inside included.
+
+def Le(a: Nat, b: Nat) -> Data:
+  {Nat.is_le(a, b) == True{} : Bool}
+
+# ---- One inlet, in ticks and units ----
+
+def Rest(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, l: U.Lane) -> Data:
+  match l:
+    case U.Lane{early, +a, +room, U.Side{+stock, +b}, +level}:
+      M.Both(K.Fit(Nat.mul(rn, a), 1n+p, a, room),
+        K.Safe(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b))
+
+# What Mid says once the conveyor has moved, for the stock and belt it left.
+def Moved(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +level: Nat, s: U.Side) -> Data:
+  match s:
+    case U.Side{+stock, +b}:
+      K.Safe(Nat.mul(rn, a), 1n+p, a, Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b)
+
+def Opened(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +level: Nat, s: U.Side) -> Data:
+  match s:
+    case U.Side{+stock, +b}:
+      K.Open(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b)
+
+# Half way through a tick: a conveyor that comes before the factory has moved already.
+def Mid(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, l: U.Lane) -> Data:
+  match l:
+    case U.Lane{early, +a, +room, +side, +level}:
+      match early:
+        case True{}:
+          M.Both(K.Fit(Nat.mul(rn, a), 1n+p, a, room), Moved(rn, p, t, m, g, a, level, side))
+        case False{}:
+          M.Both(K.Fit(Nat.mul(rn, a), 1n+p, a, room), Opened(rn, p, t, m, g, a, level, side))
+
+# At most three units and a tick behind.
+def Lag(+rn: Nat, +p: Nat, +t: Nat, +m: Nat) -> Data:
+  LE{[Nat.mul(rn, t)] <= [Nat.mul(1n+p, m)] + 3 * [1n+p] + rn}
+
+# At most two units behind.
+def Short(+rn: Nat, +p: Nat, +t: Nat, +m: Nat) -> Data:
+  LE{[Nat.mul(rn, t)] <= [Nat.mul(1n+p, m)] + 2 * [1n+p]}
+
+# a times each term.
+def times_t(+a: Nat, +rn: Nat, +t: Nat) -> {Nat.mul(a, Nat.mul(rn, t)) == Nat.mul(Nat.mul(rn, a), t) : Nat}:
+  Equal.trans(Nat, Nat.mul(a, Nat.mul(rn, t)), Nat.mul(Nat.mul(a, rn), t), Nat.mul(Nat.mul(rn, a), t),
+    Equal.sym(Nat, Nat.mul(Nat.mul(a, rn), t), Nat.mul(a, Nat.mul(rn, t)), A.mul_assoc(a, rn, t)),
+    Equal.cong(Nat, Nat, z => Nat.mul(z, t), Nat.mul(a, rn), Nat.mul(rn, a), A.mul_comm(a, rn)))
+
+def times_m(+a: Nat, +d: Nat, +m: Nat) -> {Nat.mul(a, Nat.mul(d, m)) == Nat.mul(d, Nat.mul(a, m)) : Nat}:
+  Equal.trans(Nat, Nat.mul(a, Nat.mul(d, m)), Nat.mul(Nat.mul(d, a), m), Nat.mul(d, Nat.mul(a, m)), times_t(a, d, m), A.mul_assoc(d, a, m))
+
+def scale_out(+a: Nat, +k: Nat, +d: Nat) -> {Nat.mul(a, Nat.mul(k, d)) == Nat.mul(k, Nat.mul(a, d)) : Nat}:
+  times_m(a, k, d)
+
+def fold3(+a: Nat, +d: Nat) -> {Nat.mul(a, Nat.mul(3n, d)) == Nat.mul(3n, Nat.mul(a, d)) : Nat}:
+  scale_out(a, 3n, d)
+
+def near_go(+a: Nat, +x: Nat, +y: Nat, +d: Nat, +rn: Nat, +l: LE{x <= y + 3 * d + rn}) ->
+    LE{[Nat.mul(a, x)] <= [Nat.mul(a, y)] + 3 * [Nat.mul(a, d)] + [Nat.mul(a, rn)]}:
+  %fold3(a, d) : LE{[Nat.mul(a, x)] <= [Nat.mul(a, y)] + _ + [Nat.mul(a, rn)]}
+  %A.mul_add(a, y, Nat.mul(3n, d)) : LE{[Nat.mul(a, x)] <= _ + [Nat.mul(a, rn)]}
+  %A.mul_add(a, Nat.add(y, Nat.mul(3n, d)), rn) : Le(Nat.mul(a, x), _)
+  A.mul_le_mul_l(a, x, Nat.add(Nat.add(y, Nat.mul(3n, d)), rn), l)
+
+def near(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +a: Nat, +l: Lag(rn, p, t, m)) ->
+    K.Near(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), Nat.mul(a, m)):
+  %times_t(a, rn, t) : LE{_ <= [Nat.mul(1n+p, Nat.mul(a, m))] + 3 * [Nat.mul(1n+p, a)] + [Nat.mul(rn, a)]}
+  %times_m(a, 1n+p, m) : LE{[Nat.mul(a, Nat.mul(rn, t))] <= _ + 3 * [Nat.mul(1n+p, a)] + [Nat.mul(rn, a)]}
+  %A.mul_comm(a, 1n+p) : LE{[Nat.mul(a, Nat.mul(rn, t))] <= [Nat.mul(a, Nat.mul(1n+p, m))] + 3 * _ + [Nat.mul(rn, a)]}
+  %A.mul_comm(a, rn) : LE{[Nat.mul(a, Nat.mul(rn, t))] <= [Nat.mul(a, Nat.mul(1n+p, m))] + 3 * [Nat.mul(a, 1n+p)] + _}
+  near_go(a, Nat.mul(rn, t), Nat.mul(1n+p, m), 1n+p, rn, l)
+
+def short_go(a: Nat, +x: Nat, +y: Nat, +d: Nat, +some: LE{4 <= a}, +l: LE{[Nat.mul(a, x)] <= [Nat.mul(a, y)] + 2 * [Nat.mul(a, d)]}) -> LE{x <= y + 2 * d}:
+  match a:
+    case 0n:
+      Empty.absurd(LE{x <= y + 2 * d}, A.false_true(some))
+    case 1n++k:
+      K.cut(k, x, Nat.add(y, Nat.mul(2n, d)),
+        (%Equal.sym(Nat, Nat.mul(1n+k, Nat.add(y, Nat.mul(2n, d))), Nat.add(Nat.mul(1n+k, y), Nat.mul(1n+k, Nat.mul(2n, d))), A.mul_add(1n+k, y, Nat.mul(2n, d))) : Le(Nat.mul(1n+k, x), _)
+         %Equal.sym(Nat, Nat.mul(1n+k, Nat.mul(2n, d)), Nat.mul(2n, Nat.mul(1n+k, d)), scale_out(1n+k, 2n, d)) : Le(Nat.mul(1n+k, x), Nat.add(Nat.mul(1n+k, y), _))
+         l))
+
+def short(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +a: Nat, +some: LE{4 <= a}, +l: LE{[Nat.mul(Nat.mul(rn, a), t)] <= [Nat.mul(1n+p, Nat.mul(a, m))] + 2 * [Nat.mul(1n+p, a)]}) ->
+    Short(rn, p, t, m):
+  +l1 = {(%Equal.sym(Nat, Nat.mul(a, Nat.mul(rn, t)), Nat.mul(Nat.mul(rn, a), t), times_t(a, rn, t)) : LE{_ <= [Nat.mul(1n+p, Nat.mul(a, m))] + 2 * [Nat.mul(1n+p, a)]}; l) :
+    LE{[Nat.mul(a, Nat.mul(rn, t))] <= [Nat.mul(1n+p, Nat.mul(a, m))] + 2 * [Nat.mul(1n+p, a)]}}
+  +l2 = {(%Equal.sym(Nat, Nat.mul(a, Nat.mul(1n+p, m)), Nat.mul(1n+p, Nat.mul(a, m)), times_m(a, 1n+p, m)) : LE{[Nat.mul(a, Nat.mul(rn, t))] <= _ + 2 * [Nat.mul(1n+p, a)]}; l1) :
+    LE{[Nat.mul(a, Nat.mul(rn, t))] <= [Nat.mul(a, Nat.mul(1n+p, m))] + 2 * [Nat.mul(1n+p, a)]}}
+  +l3 = {(%Equal.sym(Nat, Nat.mul(a, 1n+p), Nat.mul(1n+p, a), A.mul_comm(a, 1n+p)) : LE{[Nat.mul(a, Nat.mul(rn, t))] <= [Nat.mul(a, Nat.mul(1n+p, m))] + 2 * _}; l2) :
+    LE{[Nat.mul(a, Nat.mul(rn, t))] <= [Nat.mul(a, Nat.mul(1n+p, m))] + 2 * [Nat.mul(a, 1n+p)]}}
+  short_go(a, Nat.mul(rn, t), Nat.mul(1n+p, m), 1n+p, some, l3)
+
+# ---- The first half of a tick ----
+
+def held_push(+used: Nat, +stock: Nat, +b: U.Belt, +e: M.Yes(U.gap(b))) -> {1n+Nat.add(used, Nat.add(stock, U.count(b))) == Nat.add(used, Nat.add(stock, U.count(U.push(b)))) : Nat}:
+  %K.push_count(b, e) : {1n+Nat.add(used, Nat.add(stock, U.count(b))) == Nat.add(used, Nat.add(stock, _)) : Nat}
+  %Equal.sym(Nat, Nat.add(stock, 1n+U.count(b)), 1n+Nat.add(stock, U.count(b)), A.add_succ(stock, U.count(b))) : {1n+Nat.add(used, Nat.add(stock, U.count(b))) == Nat.add(used, _) : Nat}
+  Equal.sym(Nat, Nat.add(used, 1n+Nat.add(stock, U.count(b))), 1n+Nat.add(used, Nat.add(stock, U.count(b))), A.add_succ(used, Nat.add(stock, U.count(b))))
+
+def held_load(take: Bool, +used: Nat, +stock: Nat, +b: U.Belt, +o: Bool, +e: {(U.gap(b) && o) == take : Bool}) ->
+    {K.load_held(take, Nat.add(used, Nat.add(stock, U.count(b)))) == Nat.add(used, Nat.add(stock, U.count(K.load_side(take, b)))) : Nat}:
+  match take:
+    case True{}:
+      held_push(used, stock, b, M.left(U.gap(b), o, e))
+    case False{}:
+      {==}
+
+def settle_side(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +level: Nat, s: U.Side,
+  +h: K.Safe(Nat.mul(rn, a), 1n+p, a, Nat.add(Nat.mul(rn, a), Nat.mul(Nat.mul(rn, a), t)), g, K.held(Nat.mul(a, m), s), level, U.belt_of(s))) -> Moved(rn, p, t, m, g, a, level, s):
+  match s:
+    case U.Side{+stock, +b}:
+      h
+
+def owes(+p: Nat, +rn: Nat, +g: Nat, +came: Bool, l: U.Lane) -> Nat:
+  match l:
+    case U.Lane{early, a, room, side, level}:
+      S.owed(Nat.is_le(5n, level), R.Rate{Nat.mul(rn, a), p}, came, g)
+
+def open_lane(+take: Bool, +came: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +room: Nat, +stock: Nat, +b: U.Belt, +level: Nat,
+  +e: {(U.gap(b) && Nat.is_le(1n, Nat.add(M.ones(came), level))) == take : Bool}, +fit: K.Fit(Nat.mul(rn, a), 1n+p, a, room),
+  +s: K.Safe(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b),
+  +owe: Le(S.owed(Nat.is_le(5n, K.load_level(take, Nat.add(M.ones(came), level))), R.Rate{Nat.mul(rn, a), p}, came, g), p)) ->
+    K.Open(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), S.owed(Nat.is_le(5n, K.load_level(take, Nat.add(M.ones(came), level))), R.Rate{Nat.mul(rn, a), p}, came, g),
+      Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(K.load_side(take, b)))), K.load_level(take, Nat.add(M.ones(came), level)), K.load_side(take, b)):
+  (+rate, more) = fit
+  %held_load(take, Nat.mul(a, m), stock, b, Nat.is_le(1n, Nat.add(M.ones(came), level)), e) :
+    K.Open(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), S.owed(Nat.is_le(5n, K.load_level(take, Nat.add(M.ones(came), level))), R.Rate{Nat.mul(rn, a), p}, came, g),
+      _, K.load_level(take, Nat.add(M.ones(came), level)), K.load_side(take, b))
+  K.open_go(take, came, Nat.mul(rn, a), p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b, e,
+    K.fit_low(Nat.mul(rn, a), 1n+p, rate), rate, s, owe)
+
+# The conveyor moves.
+def moved_mid(+rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +room: Nat, +stock: Nat, +b: U.Belt, +level: Nat, +lag: Lag(rn, p, t, m),
+  +fit: K.Fit(Nat.mul(rn, a), 1n+p, a, room),
+  +s: K.Open(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b)) ->
+    Moved(rn, p, t, m, g, a, level, U.moved(U.goes(room, stock, b), stock, b)):
+  settle_side(rn, p, t, m, g, a, level, U.moved(U.goes(room, stock, b), stock, b),
+    K.safe_moved(U.goes(room, stock, b), Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.mul(a, m), room, stock, level, b, {==}, s, near(rn, p, t, m, a, lag), fit))
+
+def first_half(take: Bool, early: Bool, +came: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +a: Nat, +room: Nat, +stock: Nat, +b: U.Belt, +level: Nat,
+  +e: {(U.gap(b) && Nat.is_le(1n, Nat.add(M.ones(came), level))) == take : Bool}, +lag: Lag(rn, p, t, m),
+  +fit: K.Fit(Nat.mul(rn, a), 1n+p, a, room),
+  +s: K.Safe(Nat.mul(rn, a), 1n+p, a, Nat.mul(Nat.mul(rn, a), t), g, Nat.add(Nat.mul(a, m), Nat.add(stock, U.count(b))), level, b),
+  +owe: Le(owes(p, rn, g, came, U.loaded(take, early, a, room, U.Side{stock, b}, Nat.add(M.ones(came), level))), p)) ->
+    Mid(rn, p, t, m, owes(p, rn, g, came, U.loaded(take, early, a, room, U.Side{stock, b}, Nat.add(M.ones(came), level))),
+      U.loaded(take, early, a, room, U.Side{stock, b}, Nat.add(M.ones(came), level))):
+  match take early:
+    case True{} True{}:
+      (fit, moved_mid(rn, p, t, m, owes(p, rn, g, came, U.loaded(True{}, True{}, a, room, U.Side{stock, b}, Nat.add(M.ones(came), level))), a, room, stock, U.push(b),
+        K.load_level(True{}, Nat.add(M.ones(came), level)), lag, fit, open_lane(True{}, came, rn, p, t, m, g, a, room, stock, b, level, e, fit, s, owe)))
+    case True{} False{}:
+      (fit, open_lane(True{}, came, rn, p, t, m, g, a, room, stock, b, level, e, fit, s, owe))
+    case False{} True{}:
+      (fit, moved_mid(rn, p, t, m, owes(p, rn, g, came, U.loaded(False{}, True{}, a, room, U.Side{stock, b}, Nat.add(M.ones(came), level))), a, room, stock, b,
+        K.load_level(False{}, Nat.add(M.ones(came), level)), lag, fit, open_lane(False{}, came, rn, p, t, m, g, a, room, stock, b, level, e, fit, s, owe)))
+    case False{} False{}:
+      (fit, open_lane(False{}, came, rn, p, t, m, g, a, room, stock, b, level, e, fit, s, owe))
+
+def begins(l: U.Lane, +came: Bool, +rn: Nat, +p: Nat, +t: Nat, +m: Nat, +g: Nat, +lag: Lag(rn, p, t, m), +r: Rest(rn, p, t, m, g, l), +owe: Le(owes(p, rn, g, came, U.begin(came, l)), p)) ->
+    Mid(rn, p, t, m, owes(p, rn, g, came, U.begin(came, l)), U.begin(came, l)):
+  match l:
+    case U.Lane{+early, +a, +room, U.Side{+stock, +b}, +level}:
+      (+fit, +s) = r
+      first_half(U.takes(b, Nat.add(M.ones(came), level)), early, came, rn, p, t, m, g, a, room, stock, b, level, {==}, lag, fit, s, owe)

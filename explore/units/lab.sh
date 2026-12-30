@@ -5,5 +5,5 @@ here=$(cd "$(dirname "$0")" && pwd)
 jar=${JAR:-$here/../../vendor/server-release.jar}
 out=$here/../../build/lab
 mkdir -p "$out"
-[ "$out/UnitLab.class" -nt "$here/UnitLab.java" ] || javac -nowarn -cp "$jar" -d "$out" "$here"/*.java 2>&1 | grep -v '^Note\|^Picked' >&2
+[ "$out/UnitLab.class" -nt "$here/UnitLab.java" ] && [ "$out/UnitRules.class" -nt "$here/UnitRules.java" ] || javac -nowarn -cp "$jar" -d "$out" "$here"/*.java 2>&1 | grep -v '^Note\|^Picked' >&2
 exec java --enable-native-access=ALL-UNNAMED -cp "$out:$jar" $(for a in "$@"; do case $a in -D*) echo "$a";; esac; done) ${MAIN:-UnitLab} $(for a in "$@"; do case $a in -D*) ;; *) echo "$a";; esac; done)

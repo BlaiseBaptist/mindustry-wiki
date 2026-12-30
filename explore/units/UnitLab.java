@@ -81,7 +81,7 @@ public class UnitLab implements ApplicationListener {
         for (var b : order) {
             Block block = Vars.content.block(b.block);
             int a = (block.size - 1) / 2;
-            if (block.floating) for (int i = -1; i < 4; i++) for (int j = -1; j < 4; j++) at(b.x + i, b.y + j).setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
+            if (block.floating) for (Tile t : Vars.world.tiles) t.setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
             at(b.x + a, b.y + a).setBlock(block, team, b.rot);
         }
         for (var b : order) if (b.config != null) {
@@ -96,7 +96,8 @@ public class UnitLab implements ApplicationListener {
             int dx = Geometry.d4x(in.dir), dy = Geometry.d4y(in.dir);
             Tile back = at(in.x - dx, in.y - dy);
             f.entry = port.build;
-            if (port.block() == Blocks.phaseConveyor || port.block() == Blocks.itemBridge) {
+            boolean linked = port.build instanceof mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild q && Vars.world.tile(q.link) != null && q.link != -1;
+            if (!linked && (port.block() == Blocks.phaseConveyor || port.block() == Blocks.itemBridge)) {
                 back.setBlock(port.block(), team, 0);
                 back.build.configureAny(port.pos());
                 f.entry = back.build;

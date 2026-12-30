@@ -13,14 +13,15 @@ raw = o.get('raw') == '1'
 n = lambda k, d: int(o.get(k, d))
 body = 9 * n('fac', 1) * (2 if tier2 else 1)
 if not raw: body += 4 * (n('smelt', 1) + n('press', 1 if tier2 else 0) + n('kiln', 1 if unit in ('risso', 'minke') else 0))
+state = lambda f: 'complete' if 'candidates' in f.stderr and 'stopped' not in f.stderr else 'partial'
 os.makedirs(out, exist_ok=True)
 lab = ['sh', here + '/lab.sh']
-boxes = sorted((w * h, -w, w, h) for w in range(3, 13) for h in range(w, 31) if max(body + 2, START) <= w * h <= TOP)
+boxes = sorted((w * h, -w, w, h) for w in range(3, 17) for h in range(w, 31) if max(body + 2, START) <= w * h <= TOP)
 for area, _, w, h in boxes:
-    f = subprocess.run([here + '/find/target/release/unit-find', unit, rate, str(w), str(h), f'max={LIMIT}', 'seed=7', *opts], capture_output=True, text=True)
+    f = subprocess.run(['timeout', os.environ.get('SECS', '60'), here + '/find/target/release/unit-find', unit, rate, str(w), str(h), f'max={LIMIT}', 'seed=7', *opts], capture_output=True, text=True)
     prints = [p + 'END\n' for p in f.stdout.split('END\n') if p.strip()]
     if not prints:
-        print(name, f'{w}x{h}', 0, flush=True); continue
+        print(name, f'{w}x{h}', 0, state(f), flush=True); continue
     good = []
     for k in range(0, len(prints), 150):
         with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as t: t.write(''.join(prints[k:k + 150]))
@@ -35,6 +36,6 @@ for area, _, w, h in boxes:
         os.unlink(t.name)
         ok = re.findall(r'^PASS (\S+)', r, re.M)
         good = [p for p in good if p.split()[1] in ok]
-    print(name, f'{w}x{h}', len(prints), 'complete' if 'stopped' not in f.stderr else 'partial', 'pass', len(good), flush=True)
+    print(name, f'{w}x{h}', len(prints), state(f), 'pass', len(good), flush=True)
     if good:
         open(f'{out}/{name}.txt', 'w').write(''.join(good[:KEEP])); break
