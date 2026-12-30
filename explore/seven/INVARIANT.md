@@ -29,5 +29,10 @@ that U(g) still stays below 24: L sends one item every second tick.
 
 Tested (tree.py, 4+3 and 3+4 smelters, 3.5 million random ticks with uneven supply at the full rate):
 guaranteed items were lost only at T >= F - 24; a stall for sand came only at T <= F - 176, for
-coal at T <= F - 568. The corrected second fact itself isn't tested yet.
+coal at T <= F - 568. The corrected second fact held in 1.9 million
+more ticks. 
 Unloaders don't fit this argument.
+
+Which split: with 3 smelters at the root end and 4 at the far end, L can count in full (20 a place):
+the first half then slips by at most 26 (L's item, the work, P's turn), and the root group has 63 to
+spare; the far group has no link, slips by at most 8 and has 24. With 4 at the root end the link needs the smaller weight.
