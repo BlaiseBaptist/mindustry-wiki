@@ -1,11 +1,8 @@
 FINISHED: every law asked for was read and tested; no false or empty law, but the plain claim holds only with the limits below.
 
-# Audit of the official law (bend2-audit)
-
 `explore/audit/README.md` has every law in plain English and the full list of limits. Verdicts: `explore/audit/results/`.
 
 ## Verdict
-
 No fault in the proofs, no law that is empty, no way found to prove Empty. The laws up to 3 silicon a second say what we tell people
 only with the limits named: own power node, no overdrive, ports on the print's own distribution blocks, one item on each belt.
 
