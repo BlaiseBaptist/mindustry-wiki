@@ -2,7 +2,6 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Drift.bend as D
-import ./FourRuns.bend as F
 import ./Game.bend as Game
 import ./GenBlocks.bend as G
 import ./GenRecipes.bend as Rs
@@ -27,10 +26,22 @@ import ./Timing.bend as T
 def press() -> G.Maker:
   Rs.graphite_press()
 
-def sides(+o: F.Two) -> +List<B.Way>:
-  F.two(o, B.Way{1n, Game.East{}}, B.Way{2n, Game.East{}})
+# The order of the press's two neighbours.
+type Order2 is Data:
+  T12{}
+  T21{}
 
-def parts(+t: M.Timing, +o: F.Two, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool) -> +List<G.Part>:
+def two(o: Order2, x: B.Way, y: B.Way) -> +List<B.Way>:
+  match o:
+    case T12{}:
+      [x, y]
+    case T21{}:
+      [y, x]
+
+def sides(+o: Order2) -> +List<B.Way>:
+  two(o, B.Way{1n, Game.East{}}, B.Way{2n, Game.East{}})
+
+def parts(+t: M.Timing, +o: Order2, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool) -> +List<G.Part>:
   [G.Oven{True{}, False{}, C.gain(t), C.full(t), sides(o)}, G.Track{s, False{}, Game.West{}, Some{0n}, False{}},
     G.Track{s, False{}, Game.East{}, Some{4n}, False{}}, G.Track{s, False{}, Game.West{}, f3, al}, G.Sink{0n}]
 
@@ -173,7 +184,7 @@ def Few(+m: Nat, y: Gh, +todo: +List<Nat>) -> Data:
   T.Le(Nat.add(M.len(todo), f0_of(y)), m)
 
 # w is such a state.
-def Fine(+t: M.Timing, +o: F.Two, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +m: Nat, +w: G.Work) -> Type:
+def Fine(+t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +m: Nat, +w: G.Work) -> Type:
   &x:St -> &y:Gh -> &todo:+List<Nat> -> &done:+List<Nat> -> {w == work(x, todo, done) : G.Work} & M.Both(Good(t, o1, v, k, g, l, base, x, y, todo, done), Few(m, y, todo))
 
 # A belt's step, and that 29 of them are enough.
