@@ -66,7 +66,7 @@ def none_star(ts: +List<B.Tile>, +k: Nat, +a: Nat) -> {B.no_rows(ts) == St.rows_
 def suits(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ts: +List<B.Tile>, +a: Nat, +nd: +List<Bool>) -> Bool:
   match qs ls:
     case Con{+q, r} Con{l, more}:
-      (Po.imp(Sa.uses(B.block_of(q), l), Nat.is_lt(k, B.tlen(ts)) && B.bool_at(nd, k)) && Po.imp(St.any_near(ts, G.at(ts, k)), Li.beside(ts, 0n, a, q))) && suits(r, more, 1n+k, ts, a, nd)
+      Po.imp(Sa.uses(B.block_of(q), l), (Nat.is_lt(k, B.tlen(ts)) && B.bool_at(nd, k)) && Po.imp(St.any_near(ts, G.at(ts, k)), Li.beside(ts, 0n, a, q))) && suits(r, more, 1n+k, ts, a, nd)
     case _ _:
       True{}
 
@@ -101,12 +101,12 @@ def all_there(ts: +List<B.Tile>, th: +List<Bool>, i: Nat, +h: M.Yes(Or.all_on(th
     case Con{t, r} Con{+o, +os} 1n+j:
       all_there(r, os, j, M.right(o, Or.all_on(os), h), v, l)
 
-def need_go(u: Bool, +lt: Bool, +n: Bool, +w: Bool, h: M.Yes(Po.imp(u, lt && n)), f: @+x:M.Yes(lt) -> M.Yes(Po.imp(n, w))) -> M.Yes(Po.imp(u, w)):
+def need_go(u: Bool, lt: Bool, n: Bool, +p: Bool, +w: Bool, h: M.Yes(Po.imp(u, (lt && n) && p)), f: @+x:M.Yes(lt) -> @+z:M.Yes(p) -> M.Yes(Po.imp(n, w))) -> M.Yes(Po.imp(u, w)):
   match u lt n:
     case False{} _ _:
       {==}
     case True{} True{} True{}:
-      f({==})
+      f({==}, h)
     case True{} True{} False{}:
       Empty.absurd(M.Yes(w), M.clash(h))
     case True{} False{} _:
@@ -126,13 +126,13 @@ def reach_end(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ts: +Lis
       +near = St.any_near(ts, G.at(ts, k))
       +side = Li.beside(ts, 0n, a, q)
       +hk = B.has_nat(xs, k)
-      +one = Po.imp(u, lt && n) && Po.imp(near, side)
+      +one = Po.imp(u, (lt && n) && Po.imp(near, side))
       +rest = suits(r, more, 1n+k, ts, a, nd)
       +h1 = {M.left(one, rest, h) : M.Yes(one)}
       Po.both(Po.imp(u, hk || side), Li.reached(r, more, 1n+k, ts, a, Nil{}, xs),
-        need_go(u, lt, n, hk || side, M.left(Po.imp(u, lt && n), Po.imp(near, side), h1), +x => Po.imp_then(n, hk || near, hk || side,
+        need_go(u, lt, n, Po.imp(near, side), hk || side, h1, +x => +z => Po.imp_then(n, hk || near, hk || side,
           Ro.apply(B.bool_at(th, k), Po.imp(n, hk || near), item_at(B.tlen(ts), ts, nd, th, xs, k, s, x), all_there(ts, th, k, on, v, x)),
-          Po.imp_or(hk, near, hk, side, Po.imp_self(hk), M.right(Po.imp(u, lt && n), Po.imp(near, side), h1)))),
+          Po.imp_or(hk, near, hk, side, Po.imp_self(hk), z))),
         reach_end(r, more, 1n+k, ts, a, nd, th, xs, M.right(one, rest, h), on, v, s))
 
 # The links that stand: a star of an allowed list.
