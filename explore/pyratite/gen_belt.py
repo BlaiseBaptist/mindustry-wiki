@@ -34,7 +34,9 @@ def table(sp, oks, empty):
         seen[s] = n
         todo += [visit(s, ok, sp) for ok in oks] + ([enter(s)] if enter(s) and (not s[0] or not empty) else [])
     return seen
-def rows(t, sp, jam):
+SIZE = 40
+def ix(i): return f"Ta.Ix{{{i // SIZE}n, {i % SIZE}n}}"
+def book(name, t, sp, most, jam):
     keys = sorted(t, key=lambda s: (len(s[0]), s))
     at = {s: i for i, s in enumerate(keys)}
     out = []
@@ -43,14 +45,36 @@ def rows(t, sp, jam):
         end = bool(ps) and lead(ps[0], sp) >= ONE
         go, stay = at[visit(s, 1, sp)], at[visit(s, 0, sp)] if jam or not end else 0
         e = at[enter(s)] if enter(s) and (jam or not ps) else 0
-        out.append(f"Ta.Row{{Li.P{len(ps)}{{{', '.join(map(str, ps))}}}, {low}, {t[s]}n, {go}n, {stay}n, {e}n}}")
-    lines, line = [], ''
-    for r in out:
-        if len(line) + len(r) > 150: lines.append(line); line = ''
-        line += r + ', '
-    return '\n    '.join(lines + [line.rstrip(', ')])
+        out.append(f"Ta.Row{{Li.P{len(ps)}{{{', '.join(map(str, ps))}}}, {low}, {t[s]}n, {ix(go)}, {ix(stay)}, {ix(e)}}}")
+    pages = [out[i:i + SIZE] for i in range(0, len(out), SIZE)]
+    text = ''
+    for n, rs in enumerate(pages):
+        text += f"def {name}_{n}() -> Ta.Page:\n  Ta.Page{{[" + ',\n    '.join(rs) + "]}\n\n"
+    text += f"def {name}() -> +List<Ta.Page>:\n  [{', '.join(f'{name}_{n}()' for n in range(len(pages)))}]\n\n"
+    a = f"{name}(), {sp}, {most}n, {'True{}' if jam else 'False{}'}"
+    for n in range(len(pages)):
+        text += f"def {name}_ok_{n}() -> M.Yes(Ta.page_fine({name}_{n}(), {a})):\n  {{==}}\n\n"
+    prev = '{==}'
+    for n in reversed(range(len(pages))):
+        l = lambda k: '[' + ', '.join(f'{name}_{i}()' for i in range(k, len(pages))) + ']'
+        text += f"def {name}_from_{n}() -> M.Yes(Ta.pages_fine({l(n)}, {a})):\n  Ta.both(Ta.page_fine({name}_{n}(), {a}), Ta.pages_fine({l(n + 1)}, {a}), {name}_ok_{n}(), {prev})\n\n"
+        prev = f'{name}_from_{n}()'
+    return text + f"def {name}_closed() -> M.Yes(Ta.pages_fine({name}(), {a})):\n  {prev}\n"
+HEAD = """import Base
+import ./Machine.bend as M
+import ./PyraLine.bend as Li
+import ./PyraTable.bend as Ta
+
+"""
+NOTE = """# Written by explore/pyratite/gen_belt.py. The kernel checks that nothing that can
+# happen to the belt leads out of the list; the pages only make it faster.
+
+"""
 if __name__ == '__main__':
-    a, b = table(43003360, (0, 1), False), table(18790482, (1,), True)
-    print(len(a), max(a.values()), len(b), max(b.values()))
-    text = open('explore/pyratite/belt.bend').read()
-    open('model/PyraBelt.bend', 'w').write(text.replace('ROWS_IN', rows(a, 43003360, 1)).replace('ROWS_OUT', rows(b, 18790482, 0)).replace('MOST_IN', str(max(a.values()))).replace('MOST_OUT', str(max(b.values()))))
+    for file, name, sp, oks, empty, what in (
+        ('PyraBelt', 'ins', 43003360, (0, 1), False, "Every state of a titanium belt that brings items to something that isn't a belt,\n# with the visits until it takes another item from behind."),
+        ('PyraSlow', 'slow', 18790482, (0, 1), False, "Every state of a conveyor that brings items to something that isn't a belt,\n# with the visits until it takes another item from behind."),
+        ('PyraLast', 'outs', 18790482, (1,), True, "Every state of a conveyor that takes a product out, one item at a time, with the\n# visits until it is empty.")):
+        t = table(sp, oks, empty)
+        print(file, len(t), max(t.values()))
+        open(f'model/{file}.bend', 'w').write(HEAD + '# ' + what + '\n' + NOTE + book(name, t, sp, max(t.values()), not empty))
