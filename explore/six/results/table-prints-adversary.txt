@@ -1,0 +1,24 @@
+== long-six-float-7.txt
+six.json: Float at 9/s: no failure found: 60 beams, 154388738 ticks, 60 random ones of 663552 orders; lost at most 2004, after tick 6000 4; one after the other [[1982, 0], [1990, 0], [2001, 0]]
+== long-six-float-placed.txt
+six.json: Float at 9/s: no failure found: 60 beams, 151398366 ticks, 60 random ones of 663552 orders; lost at most 2012, after tick 6000 19; one after the other [[1979, 0], [1969, 0], [1990, 0]]
+== long-six-nominal-7.txt
+six.json: Nominal at 9/s: no failure found: 60 beams, 84244970 ticks, 60 random ones of 663552 orders; lost at most 2009, after tick 6000 4; one after the other [[1974, 0], [1961, 0], [2005, 0]]
+== long-six-nominal-placed.txt
+six.json: Nominal at 9/s: no failure found: 60 beams, 83468544 ticks, 60 random ones of 663552 orders; lost at most 2007, after tick 6000 18; one after the other [[1998, 0], [1984, 0], [2002, 0]]
+== long-six_low-float-7.txt
+six_low.json: Float at 7.95/s: no failure found: 60 beams, 793339407 ticks, 60 random ones of 221184 orders; lost at most 2401, after tick 6000 646; one after the other [[1788, 0, 0], [2303, 3, 0], [2278, 4, 2, 0, 0, 0]]
+== long-six_low-float-placed.txt
+six_low.json: Float at 7.95/s: no failure found: 60 beams, 759764649 ticks, 60 random ones of 221184 orders; lost at most 2336, after tick 6000 617; one after the other [[2324, 0], [1823, 0], [2324, 0]]
+== long-six_low-nominal-7.txt
+six_low.json: Nominal at 7.95/s: no failure found: 60 beams, 228354755 ticks, 60 random ones of 221184 orders; lost at most 2333, after tick 6000 632; one after the other [[1794, 0], [2306, 0], [1900, 0]]
+== long-six_low-nominal-placed.txt
+six_low.json: Nominal at 7.95/s: no failure found: 60 beams, 210871400 ticks, 60 random ones of 221184 orders; lost at most 2352, after tick 6000 668; one after the other [[1726, 0], [1928, 9, 0], [1726, 0]]
+== six-float.txt
+six.json: Float at 9/s: no failure found: 12 beams, 32024144 ticks, 12 random ones of 663552 orders; lost at most 2000, after tick 6000 19; one after the other [[1957, 0], [1969, 0], [1985, 0]]
+== six-nominal.txt
+six.json: Nominal at 9/s: no failure found: 12 beams, 18491671 ticks, 12 random ones of 663552 orders; lost at most 2007, after tick 6000 18; one after the other [[1973, 0], [1973, 0], [1988, 0]]
+== six_low-float.txt
+six_low.json: Float at 7.95/s: no failure found: 12 beams, 142856023 ticks, 12 random ones of 221184 orders; lost at most 2324, after tick 6000 600; one after the other [[1448, 9, 0], [1525, 797, 0], [1448, 9, 0]]
+== six_low-nominal.txt
+six_low.json: Nominal at 7.95/s: no failure found: 12 beams, 31768525 ticks, 12 random ones of 221184 orders; lost at most 2058, after tick 6000 189; one after the other [[1650, 10, 0], [1928, 7, 0], [1650, 10, 0]]

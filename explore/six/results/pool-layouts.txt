@@ -1,0 +1,1072 @@
+score 100
+.gEEQFF
+DDEEcFF
+DDsCCsu
+cAACCBB
+uAAP5BB
+coal 3,0 S  sand 4,4 N  out 0,0W 4,0S 6,2E 1,4N
+
+score 102
+EE+QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AAPBBg.
+coal 2,0 S  sand 3,4 N  out 5,0S 0,2W 2,4N 6,4N
+
+score 102
+EEPFFg.
+EEsFFDD
+ucCCcDD
+AACCBBs
+AA+QBBu
+coal 2,4 N  sand 3,0 S  out 2,0S 6,0E 0,2W 5,4N
+
+score 102
+uEEQ+FF
+sEEDDFF
+CCcDDcu
+CCAAsBB
+.gAAPBB
+coal 4,0 S  sand 3,4 N  out 1,0S 6,2E 0,4N 4,4N
+
+score 108
+.gEEPFF
+DDEEsFF
+DDcCCcu
+sAACCBB
+uAAQ4BB
+coal 4,4 N  sand 3,0 S  out 0,0W 4,0S 6,2E 1,4N
+
+score 110
+uEEP5FF
+cEEDDFF
+CCsDDsu
+CCAAcBB
+.gAAQBB
+coal 3,4 N  sand 4,0 S  out 1,0S 6,2E 0,4W 4,4N
+
+score 114
+.gEEQFF
+DDEEcFF
+DDsCCsu
+cAACCBB
+uAAP+BB
+coal 3,0 S  sand 4,4 N  out 0,0W 4,0S 6,2E 1,4N
+
+score 52
+.gEEPFF
+DDEEsFF
+DDcCCcu
+sAACCBB
+uAAQ+BB
+coal 4,4 N  sand 3,0 S  out 0,0W 0,0S 4,0S 6,2E 0,4N 0,4W 1,4N
+
+score 56
+EEPFF^.
+EEsFFDD
+ucCCcDD
+AACCBBs
+AA4QBBu
+coal 2,4 N  sand 3,0 S  out 2,0S 6,0S 0,2W 5,4N
+
+score 71
+uEEQ+FF
+sEEDDFF
+CCcDDcu
+CCAAsBB
+.vAAPBB
+coal 4,0 S  sand 3,4 N  out 1,0S 6,2E 0,4W 4,4N
+
+score 88
+EE4QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AAPBBg.
+coal 2,0 S  sand 3,4 N  out 5,0S 0,2W 2,4N 6,4N
+
+score 92
+EE4QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AAPBBv.
+coal 2,0 S  sand 3,4 N  out 5,0S 0,2W 2,4N 6,4E
+
+score 94
+EE+PFFu
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBBg.
+coal 3,4 N  sand 2,0 S  out 5,0S 0,2W 2,4N 6,4E
+
+score 98
+EE+PFFu
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBBv.
+coal 3,4 N  sand 2,0 S  out 5,0S 0,2W 2,4N 6,4E
+
+score 98
+EEPFFg.
+EEsFFDD
+ucCCcDD
+AACCBBs
+AA4QBBu
+coal 2,4 N  sand 3,0 S  out 2,0S 6,0E 0,2W 5,4N
+
+score 126
+.EEg6FF
+cEEDDFF
+CCsDDsc
+CCAAcBB
+1QAAuBB
+coal 3,4 N  sand 1,0 S  out 0,0W 4,0S 4,4N
+
+score 130
+.EEg6FF
+cEEDDFF
+CCsDDsc
+CCAAcBB
++QAAuBB
+coal 3,4 N  sand 1,0 S  out 0,0S 4,0S 4,4N
+
+score 130
+EE1gFF.
+EEDDFFc
+csDDsCC
+AAcBBCC
+AAuBBQ+
+coal 3,4 N  sand 5,0 S  out 2,0S 6,0S 2,4N
+
+score 68
+EEuFFQu
+EEsFFDD
+scCCcDD
+AACCBBs
+AA6gBB.
+coal 3,0 S  sand 5,4 N  out 2,0S 2,4N 6,4N
+
+score 68
+uQEEuFF
+DDEEsFF
+DDcCCcs
+sAACCBB
+.AA6gBB
+coal 4,0 S  sand 1,4 N  out 3,0S 0,4W 4,4N
+
+score 70
+EE6gFF.
+EEDDFFs
+scDDcCC
+AAsBBCC
+AAuBBQ+
+coal 3,4 N  sand 5,0 S  out 2,0S 6,0S 2,4N
+
+score 100
+.EEQ4FF
+gEEDDFF
+CCcDDcu
+CCAAsBB
+PsAAuBB
+coal 0,0 S  sand 3,4 N  out 4,0S 6,2E 0,3W 4,4N
+
+score 100
+EE4QFF.
+EEDDFFg
+ucDDcCC
+AAsBBCC
+AAuBBsP
+coal 6,0 S  sand 3,4 N  out 2,0S 0,2W 6,3E 2,4N
+
+score 100
+PsEEuFF
+DDEEsFF
+DDcCCcu
+gAACCBB
+.AA4QBB
+coal 0,4 N  sand 4,0 S  out 3,0S 0,1W 6,2E 4,4N
+
+score 104
+.EEQ+FF
+gEEDDFF
+CCcDDcu
+CCAAsBB
+PsAAuBB
+coal 0,0 S  sand 3,4 N  out 4,0S 6,2E 0,3W 4,4N
+
+score 104
+PsEEuFF
+DDEEsFF
+DDcCCcu
+gAACCBB
+.AAQ+BB
+coal 0,4 N  sand 3,0 S  out 4,0S 0,1W 6,2E 4,4N
+
+score 105
+EE+QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AA.BBuP
+coal 6,0 S  sand 3,4 N  out 5,0S 0,2W 2,4N 6,4N
+
+score 181
+EEuFFsP
+EEsFFDD
+ucCCcDD
+AACCBBg
+AAQ+BB.
+coal 6,4 E  sand 2,0 S  out 3,0S 6,1E 0,2W 2,4N
+
+score 57
+EEP+FF.
+EEDDFF>
+usDDsCC
+AAcBBCC
+AAuBBcQ
+coal 2,4 N  sand 6,0 S  out 2,0S 0,2W 6,3E 3,4N
+
+score 57
+EEuFFcQ
+EEcFFDD
+usCCsDD
+AACCBB>
+AAP+BB.
+coal 2,0 S  sand 6,4 N  out 3,0S 6,1E 0,2W 2,4N
+
+score 90
+EEuFFsP
+EEsFFDD
+ucCCcDD
+AACCBBg
+AA4QBB.
+coal 6,4 E  sand 3,0 S  out 2,0S 6,1E 0,2W 2,4N
+
+score 90
+PsEEuFF
+DDEEsFF
+DDcCCcu
+gAACCBB
+.AAQ4BB
+coal 0,4 N  sand 3,0 S  out 4,0S 0,1W 6,2E 4,4N
+
+score 94
+EE+QFF.
+EEDDFFg
+ucDDcCC
+AAsBBCC
+AAuBBsP
+coal 6,0 E  sand 3,4 N  out 2,0S 0,2W 6,3E 2,4N
+
+score 94
+EEQ+FF.
+EEDDFFg
+ucDDcCC
+AAsBBCC
+AAuBBsP
+coal 6,0 E  sand 2,4 N  out 2,0S 0,2W 6,3E 3,4N
+
+score 94
+EEuFFsP
+EEsFFDD
+ucCCcDD
+AACCBBg
+AA+QBB.
+coal 6,4 E  sand 3,0 S  out 2,0S 6,1E 0,2W 2,4N
+
+score 94
+PsEEuFF
+DDEEsFF
+DDcCCcu
+gAACCBB
+.AA+QBB
+coal 0,4 W  sand 4,0 S  out 3,0S 0,1W 6,2E 4,4N
+
+score 95
+PuEE.FF
+DDEEsFF
+DDcCCcu
+sAACCBB
+uAAQ+BB
+coal 0,4 W  sand 3,0 S  out 0,0S 4,0S 6,2E 1,4N
+
+score 103
+.EE1gFF
+cEEDDFF
+CCsDDsu
+CCAAcBB
+ggAAQBB
+coal 4,4 N  sand 4,0 S  out 0,0W 6,2E 3,4N
+
+score 103
+.EE6gFF
+cEEDDFF
+CCsDDsu
+CCAAcBB
+.gAAQBB
+coal 4,4 N  sand 4,0 S  out 1,0S 6,2E 3,4N
+
+score 103
+.gEEQFF
+DDEEcFF
+DDsCCsu
+cAACCBB
+.AA6gBB
+coal 4,0 S  sand 4,4 N  out 3,0S 6,2E 1,4N
+
+score 103
+EEQFFg.
+EEcFFDD
+usCCsDD
+AACCBBc
+AA1gBB.
+coal 3,0 S  sand 2,4 N  out 2,0S 0,2W 5,4N
+
+score 103
+EEQFFg.
+EEcFFDD
+usCCsDD
+AACCBBc
+AAg6BB.
+coal 2,0 S  sand 2,4 N  out 3,0S 0,2W 5,4N
+
+score 103
+EEg1FF.
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBBg.
+coal 2,4 N  sand 2,0 S  out 5,0S 0,2W 3,4N
+
+score 104
+EE4QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AA.BB1g
+coal 6,0 E  sand 3,4 N  out 5,0S 0,2W 2,4N 6,4N
+
+score 105
+EE5gFFu
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBBg.
+coal 3,4 N  sand 2,0 S  out 5,0S 0,2W 2,4N 6,4E
+
+score 105
+EEuFFs.
+EEsFFDD
+ucCCcDD
+AACCBB1
+AAQ4BBg
+coal 6,0 E  sand 2,0 S  out 3,0S 6,1E 0,2W 2,4N
+
+score 105
+uEE5gFF
+cEEDDFF
+CCsDDsu
+CCAAcBB
+.gAAQBB
+coal 4,4 N  sand 4,0 S  out 1,0S 6,2E 0,4N 3,4N
+
+score 107
+.^EEQFF
+DDEEcFF
+DDsCCsu
+cAACCBB
+.AAg1BB
+coal 3,0 S  sand 4,4 N  out 4,0S 6,2E 1,4N
+
+score 107
+EEQFF^.
+EEcFFDD
+usCCsDD
+AACCBBc
+AAg1BB.
+coal 2,0 S  sand 2,4 N  out 3,0S 0,2W 5,4N
+
+score 108
+EE.FFg4
+EEsFFDD
+ucCCcDD
+AACCBBs
+AA+QBBu
+coal 5,4 N  sand 3,0 S  out 2,0S 6,0S 0,2W 6,4E
+
+score 129
+.EE1gFF
+cEEDDFF
+CCsDDsQ
+CCAAcBB
+ucAAuBB
+coal 4,4 N  sand 6,2 E  out 0,0W 4,0S 3,4N
+
+score 129
+.EEg1FF
+cEEDDFF
+CCsDDsQ
+CCAAcBB
+ucAAuBB
+coal 3,4 N  sand 6,2 E  out 0,0S 4,0S 4,4N
+
+score 129
+.EEg6FF
+cEEDDFF
+CCsDDsQ
+CCAAcBB
+ucAAuBB
+coal 3,4 N  sand 6,2 E  out 0,0W 4,0S 4,4N
+
+score 129
+EEg1FF.
+EEDDFFc
+QsDDsCC
+AAcBBCC
+AAuBBcu
+coal 2,4 N  sand 0,2 W  out 2,0S 6,0E 3,4N
+
+score 129
+EEuFFcu
+EEcFFDD
+QsCCsDD
+AACCBBc
+AA6gBB.
+coal 3,0 S  sand 0,2 W  out 2,0S 2,4N 6,4N
+
+score 129
+EEuFFcu
+EEcFFDD
+QsCCsDD
+AACCBBc
+AAg6BB.
+coal 2,0 S  sand 0,2 W  out 3,0S 2,4N 6,4N
+
+score 129
+EEuFFcu
+EEcFFDD
+csCCsDD
+AACCBBQ
+AA6gBB.
+coal 3,0 S  sand 6,1 E  out 2,0S 2,4N 6,4E
+
+score 49
+EEg1FF.
+EEDDFFc
+QsDDsCC
+AAcBBCC
+AAuBB.g
+coal 2,4 N  sand 0,2 W  out 2,0S 6,0E 3,4N
+
+score 50
+.EE1gFF
+gEEDDFF
+CCsDDsQ
+CCAAcBB
+.cAAuBB
+coal 4,4 N  sand 6,2 E  out 4,0S 0,3W 3,4N
+
+score 50
+EEuFFc.
+EEcFFDD
+QsCCsDD
+AACCBBg
+AAg6BB.
+coal 2,0 S  sand 0,2 W  out 3,0S 6,1E 2,4N
+
+score 52
+EE6gFF.
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBB+g
+coal 3,4 N  sand 2,0 S  out 6,0S 0,2W 2,4N
+
+score 53
+EEg1FF.
+EEDDFFc
+QsDDsCC
+AAcBBCC
+AAuBB.v
+coal 2,4 N  sand 0,2 W  out 2,0S 6,0S 3,4N
+
+score 54
+uEEg5FF
+cEEDDFF
+CCsDDsu
+CCAAcBB
+.vAAQBB
+coal 3,4 N  sand 4,0 S  out 1,0S 6,2E 0,4W 4,4N
+
+score 68
+.EEucFF
+cEEDDFF
+CCsDDsu
+CCAAcBB
+g1AAQBB
+coal 0,0 W  sand 4,0 S  out 1,0S 6,2E 3,4N
+
+score 93
+.gEEQFF
+DDEEcFF
+DDsCCsu
+cAACCBB
+.AAg1BB
+coal 3,0 S  sand 4,4 N  out 4,0S 6,2E 1,4N
+
+score 93
+EE1gFF.
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBBg.
+coal 3,4 N  sand 2,0 S  out 5,0S 0,2W 2,4N
+
+score 93
+EE6gFF.
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBBg.
+coal 3,4 N  sand 2,0 S  out 5,0S 0,2W 2,4N
+
+score 93
+EEQFFg.
+EEcFFDD
+usCCsDD
+AACCBBc
+AAg1BB.
+coal 2,0 S  sand 2,4 N  out 3,0S 0,2W 5,4N
+
+score 95
+.gEEQFF
+DDEEcFF
+DDsCCsu
+cAACCBB
+uAAg5BB
+coal 3,0 S  sand 4,4 N  out 0,0W 4,0S 6,2E 1,4N
+
+score 95
+EEuFFs.
+EEsFFDD
+ucCCcDD
+AACCBBg
+AAQ4BB4
+coal 6,1 E  sand 2,0 S  out 3,0S 6,0S 0,2W 2,4N
+
+score 97
+EEg6FF.
+EEDDFFc
+usDDsCC
+AAcBBCC
+AAQBB>g
+coal 2,4 N  sand 2,0 S  out 6,0S 0,2W 3,4N
+
+score 125
+.EEQuFF
+gEEDDFF
+CCcDDcs
+CCAAsBB
+PsAAuBB
+coal 0,0 W  sand 3,4 N  out 4,0S 0,3W 4,4N
+
+score 125
+EEusFF.
+EEDDFFg
+QcDDcCC
+AAsBBCC
+AAuBBsP
+coal 6,0 E  sand 0,2 W  out 2,0S 6,3E 2,4N
+
+score 129
+.EEsuFF
+<EEDDFF
+CCcDDcQ
+CCAAsBB
+PsAAuBB
+coal 0,0 W  sand 6,2 E  out 4,0S 0,3W 4,4N
+
+score 60
+EEuQFF.
+EEDDFFg
+scDDcCC
+AAsBBCC
+AAuBBsP
+coal 6,0 E  sand 3,4 N  out 2,0S 6,3E 2,4N
+
+score 102
+EE.FF+g
+EEsFFDD
+ucCCcDD
+AACCBBs
+AA+QBBu
+coal 5,4 N  sand 3,0 S  out 2,0S 6,0S 0,2W 6,4E
+
+score 102
+EE.FF5^
+EEsFFDD
+ucCCcDD
+AACCBBs
+AA+QBBu
+coal 5,4 N  sand 3,0 S  out 2,0S 6,0E 0,2W 6,4N
+
+score 102
+uEEQ+FF
+sEEDDFF
+CCcDDcu
+CCAAsBB
+g+AA.BB
+coal 1,0 S  sand 3,4 N  out 0,0S 6,2E 0,4N 4,4N
+
+score 103
+.sEEuFF
+DDEEsFF
+DDcCCcu
+gAACCBB
++AAQ+BB
+coal 0,0 W  sand 3,0 S  out 4,0S 0,1W 6,2E 4,4N
+
+score 103
+EE+QFF1
+EEDDFF>
+ucDDcCC
+AAsBBCC
+AAuBBs.
+coal 6,4 E  sand 3,4 N  out 2,0S 0,2W 6,3E 2,4N
+
+score 108
+2gEE.FF
+DDEEsFF
+DDcCCcu
+sAACCBB
+uAA+QBB
+coal 0,4 W  sand 4,0 S  out 0,0S 3,0S 6,2E 1,4N
+
+score 109
+EEuFFs.
+EEsFFDD
+ucCCcDD
+AACCBBg
+AAQ+BB1
+coal 6,0 E  sand 2,0 S  out 3,0S 6,1E 0,2W 2,4N
+
+score 112
++gEE.FF
+DDEEsFF
+DDcCCcu
+sAACCBB
+uAA+QBB
+coal 0,4 N  sand 4,0 S  out 0,0S 3,0S 6,2E 1,4N
+
+score 112
+EE+QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AA.BB1+
+coal 6,0 E  sand 3,4 N  out 5,0S 6,0S 0,2W 2,4N 6,4E
+
+score 113
+EEQ+FF5
+EEDDFF>
+ucDDcCC
+AAsBBCC
+AAuBBs.
+coal 6,4 E  sand 2,4 N  out 2,0S 0,2W 6,3E 3,4N
+
+score 116
+EE.FF+^
+EEsFFDD
+ucCCcDD
+AACCBBs
+AAQ+BBu
+coal 5,4 N  sand 2,0 S  out 3,0S 6,0E 0,2W 6,4N
+
+score 151
+EEuFFg.
+EEcFFDD
+QgCCsDD
+AACCBBc
+AAg1BB.
+coal 2,0 S  sand 0,2 W  out 3,0S 2,4N 5,4N
+
+score 155
+.EE1gFF
+cEEDDFF
+CCsDD+Q
+CCAAcBB
+g.AAuBB
+coal 4,4 N  sand 6,2 E  out 0,0S 4,0S 3,4N
+
+score 160
+EEuFFc.
+EEcFFDD
+QgCCsDD
+AACCBBg
+AAg6BB.
+coal 2,0 S  sand 0,2 W  out 3,0S 6,1E 2,4N
+
+score 164
+.cEEuFF
+DDEEcFF
+DDsCC+Q
+gAACCBB
+.AA6gBB
+coal 4,0 S  sand 6,2 E  out 3,0S 0,1W 4,4N
+
+score 164
+EEuFFc.
+EEcFFDD
+Q+CCsDD
+AACCBBg
+AAg6BB.
+coal 2,0 S  sand 0,2 W  out 3,0S 6,1E 2,4N
+
+score 38
+.+EEuFF
+DDEEcFF
+DDsCC+Q
+cAACCBB
+.AA6gBB
+coal 4,0 S  sand 6,2 E  out 0,0W 3,0S 0,4N 0,4W 1,4N 4,4N
+
+score 38
+.3EEuFF
+DDEEcFF
+DDsCCgQ
+cAACCBB
+.AA6gBB
+coal 4,0 S  sand 6,2 E  out 3,0S 0,4N 0,4W 1,4N 4,4N
+
+score 38
+.EEg6FF
+cEEDDFF
+CCsDDgQ
+CCAAcBB
++.AAuBB
+coal 3,4 N  sand 6,2 E  out 0,0S 4,0S 4,4N
+
+score 38
+EEg1FF^
+EEDDFFg
+Q+DDsCC
+AAcBBCC
+AAuBBc.
+coal 2,4 N  sand 0,2 W  out 2,0S 6,0E 6,3E 3,4N
+
+score 38
+EEg1FFg
+EEDDFF^
+QgDDsCC
+AAcBBCC
+AAuBBc.
+coal 2,4 N  sand 0,2 W  out 2,0S 3,4N 6,4N
+
+score 40
+EE1gFF.
+EEDDFF.
+QgDDsCC
+AAcBBCC
+AAuBBcu
+coal 3,4 N  sand 0,2 W  out 2,0S 6,0S 2,4N
+
+score 41
+EEg1FF.
+EEDDFFc
+QgDDsCC
+AAcBBCC
+AAuBB.g
+coal 2,4 N  sand 0,2 W  out 2,0S 6,0S 3,4N
+
+score 41
+EEuFFg.
+EEcFFDD
+QgCCsDD
+AACCBBc
+AA1gBB.
+coal 3,0 S  sand 0,2 W  out 2,0S 2,4N 5,4N
+
+score 41
+g.EEuFF
+DDEEcFF
+DDsCCgQ
+cAACCBB
+.AAg1BB
+coal 3,0 S  sand 6,2 E  out 4,0S 0,4W 4,4N
+
+score 50
+EEg1FFQ
+EEDDFFc
+.sDDsCC
+AAcBBCC
+AAuBBgv
+coal 2,4 N  sand 6,4 N  out 2,0S 6,0E 6,0S 3,4N
+
+score 51
+.gEEuFF
+DDEEcFF
+DDsCCs.
+cAACCBB
+QAAg6BB
+coal 3,0 S  sand 0,0 S  out 4,0S 1,4N 4,4N
+
+score 52
+EEuFFs.
+EEsFFDD
+ucCCcDD
+AACCBBg
+AA+QBB+
+coal 6,0 E  sand 3,0 S  out 2,0S 6,0S 0,2W 2,4N 6,4N
+
+score 52
+QcEEuFF
+DDEEcFF
+DDsCCs.
+gAACCBB
+.AA6gBB
+coal 4,0 S  sand 0,4 W  out 3,0S 0,1W 4,4N
+
+score 52
+QcEEuFF
+DDEEcFF
+DDsCCs.
+gAACCBB
+.AAg1BB
+coal 3,0 S  sand 0,4 N  out 4,0S 0,1W 4,4N
+
+score 54
+.EEg1FF
+gEEDDFF
+CCsDD+Q
+CCAAcBB
+.cAAuBB
+coal 3,4 N  sand 6,2 E  out 4,0S 0,3W 4,4N
+
+score 58
+.EE1gFF
+cEEDDFF
+CCsDDgQ
+CCAAcBB
+g.AAuBB
+coal 4,4 N  sand 6,2 E  out 0,0S 4,0S 3,4N
+
+score 58
+EE6gFF.
+EEDDFFc
+QgDDsCC
+AAcBBCC
+AAuBB.g
+coal 3,4 N  sand 0,2 W  out 2,0S 6,0E 2,4N
+
+score 58
+EEuFF.g
+EEcFFDD
+QgCCsDD
+AACCBBc
+AA1gBB.
+coal 3,0 S  sand 0,2 W  out 2,0S 2,4N 6,4N
+
+score 58
+EEuFFg.
+EEcFFDD
+QgCCsDD
+AACCBBc
+AAg6BB.
+coal 2,0 S  sand 0,2 W  out 3,0S 2,4N 5,4N
+
+score 58
+g.EEuFF
+DDEEcFF
+DDsCCgQ
+cAACCBB
+.AA6gBB
+coal 4,0 S  sand 6,2 E  out 3,0S 0,4W 4,4N
+
+score 62
+.+EEuFF
+DDEEcFF
+DDsCCgQ
+cAACCBB
+.AA6gBB
+coal 4,0 S  sand 6,2 E  out 3,0S 1,4N 4,4N
+
+score 62
+.+EEuFF
+DDEEcFF
+DDsCCgQ
+cAACCBB
+.AAg6BB
+coal 3,0 S  sand 6,2 E  out 4,0S 1,4N 4,4N
+
+score 62
+.^EEuFF
+DDEEcFF
+DDsCCgQ
+cAACCBB
+.AAg6BB
+coal 3,0 S  sand 6,2 E  out 4,0S 1,4N 4,4N
+
+score 62
+EE6gFF.
+EEDDFFc
+QgDDsCC
+AAcBBCC
+AAuBB+.
+coal 3,4 N  sand 0,2 W  out 2,0S 5,0S 2,4N
+
+score 62
+EEuFF+.
+EEcFFDD
+QgCCsDD
+AACCBBc
+AA6gBB.
+coal 3,0 S  sand 0,2 W  out 2,0S 2,4N 5,4N
+
+score 66
++.EEuFF
+DDEEcFF
+DDsCC+Q
+cAACCBB
+.AA6gBB
+coal 4,0 S  sand 6,2 E  out 3,0S 0,4N 4,4N
+
+score 66
+EE6gFFQ
+EEDDFFc
+usDDsCC
+AAcBBCC
+AA.BB+g
+coal 3,4 N  sand 6,4 N  out 6,0E 0,2W 2,4N
+
+score 67
+.EEg6FF
+gEEDDFF
+CCsDDgQ
+CCAAcBB
+.cAAuBB
+coal 3,4 N  sand 6,2 E  out 4,0S 0,3W 4,4N
+
+score 67
+EEuFFc.
+EEcFFDD
+QgCCsDD
+AACCBBg
+AA6gBB.
+coal 3,0 S  sand 0,2 W  out 2,0S 6,1E 2,4N
+
+score 69
+1QEEuFF
+DDEEsFF
+DDcCCcs
+sAACCBB
+uAA.gBB
+coal 0,4 N  sand 1,4 N  out 0,0W 4,0S 0,4W 4,4N
+
+score 70
++QEEuFF
+DDEEsFF
+DDcCCcs
+sAACCBB
+.AA5gBB
+coal 3,0 S  sand 1,4 N  out 4,0S 0,4N 4,4N
+
+score 70
+.EEg5FF
+sEEDDFF
+CCcDDcs
+CCAAsBB
+Q+AAuBB
+coal 4,4 N  sand 0,0 S  out 1,0S 4,0S 3,4N
+
+score 70
+EEuFF4Q
+EEsFFDD
+scCCcDD
+AACCBBs
+AAg+BB.
+coal 3,0 S  sand 6,4 N  out 2,0S 2,4N 5,4N
+
+score 71
+EEg+FF.
+EEDDFFs
+scDDcCC
+AAsBBCC
+AAuBBQ1
+coal 6,0 S  sand 5,0 S  out 2,0S 6,0E 2,4N
+
+score 71
+EEg<FF.
+EEDDFFs
+scDDcCC
+AAsBBCC
+AAuBBQ1
+coal 6,0 S  sand 5,0 S  out 2,0S 6,0E 2,4N
+
+score 71
+EEuFFc.
+EEcFFDD
+QgCCsDD
+AACCBB>
+AA6gBB.
+coal 3,0 S  sand 0,2 W  out 2,0S 6,1E 2,4N
+
+score 72
+.EE5^FF
+sEEDDFF
+CCcDDcs
+CCAAsBB
+uQAAuBB
+coal 3,4 N  sand 1,0 S  out 0,0S 4,0S 4,4N
+
+score 74
+EEuFF+Q
+EEsFFDD
+scCCcDD
+AACCBBs
+AAg+BB.
+coal 3,0 S  sand 6,4 N  out 2,0S 2,4N 5,4N
+
+score 78
+Q+EEuFF
+DDEEsFF
+DDcCCcs
+sAACCBB
+.AAv+BB
+coal 4,0 S  sand 0,4 W  out 3,0S 1,4N 4,4N
+
+score 85
+uEE.gFF
+sEEDDFF
+CCcDDcs
+CCAAsBB
+1QAAuBB
+coal 0,0 S  sand 1,0 S  out 0,0W 4,0S 0,4W 4,4N
+
+score 99
+.sEEuFF
+DDEEsFF
+DDcCCcu
++AACCBB
+gAA4QBB
+coal 0,1 W  sand 4,0 S  out 0,0S 3,0S 6,2E 4,4N
+
+score 99
+EE6gFF.
+EEDDFFg
+.sDDsCC
+AAcBBCC
+AAuBBcQ
+coal 3,4 N  sand 6,0 E  out 2,0S 6,3E 2,4N
+
+score 130
+gEEQuFF
+5EEDDFF
+CCcDDcs
+CCAAsBB
+.sAAuBB
+coal 0,3 W  sand 3,4 N  out 4,0S 0,4W 4,4N
+

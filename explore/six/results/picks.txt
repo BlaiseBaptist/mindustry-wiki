@@ -1,0 +1,40 @@
+score 92
+uEEQ+FF
+sEEDDFF
+CCcDDcu
+CCAAsBB
+.gAAPBB
+coal 4,0 S  sand 3,4 N  out 1,0S 6,2E 0,4N 4,4N
+
+score 88
+EE4QFFu
+EEDDFFs
+ucDDcCC
+AAsBBCC
+AAPBBg.
+coal 2,0 S  sand 3,4 N  out 5,0S 0,2W 2,4N 6,4N
+
+score 68
+EEuFFQu
+EEsFFDD
+scCCcDD
+AACCBBs
+AA6gBB.
+coal 3,0 S  sand 5,4 N  out 2,0S 2,4N 6,4N
+
+score 69
+EEuQFF3
+EEDDFFg
+csDDsCC
+AAcBBCC
+AAuBBc.
+coal 6,3 E  sand 3,4 N  out 2,0S 2,4N 6,4N
+
+score 93
+EEQFFg.
+EEcFFDD
+usCCsDD
+AACCBBc
+AAg1BB.
+coal 2,0 S  sand 2,4 N  out 3,0S 0,2W 5,4N
+
