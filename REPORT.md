@@ -17,11 +17,12 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
   and order of neighbours don't change it.
 - AutoEntry, AutoLand: an item goes on a belt or into a smelter.
 - AutoState: all blocks stay in order when one changes.
+- AutoPut: a belt that takes an item, and what one that takes none says.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
 - AutoGear: the times of the two belts (pushed earlier before its verdict was read).
-- AutoPut: a belt that takes an item, and what one that takes none says.
 - AutoStep (stand_put): a block gets a new cell in the middle of an update.
+- AutoFuel (stand_flip, fuel_put): gates that flip change nothing known; updates left.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
