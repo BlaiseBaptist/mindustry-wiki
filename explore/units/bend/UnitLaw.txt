@@ -354,7 +354,8 @@ def way(+mid: Nat, +f: Nat) -> Nat:
 def in_reach(+n: Nat, +range: Nat, +x: Nat, +y: Nat, +fx: Nat, +fy: Nat) -> Bool:
   Nat.is_lt(Nat.add(M.square(way(Nat.add(n, Nat.double(x)), fx)), M.square(way(Nat.add(n, Nat.double(y)), fy))), Nat.mul(4n, M.square(range)))
 
-# The unit leaves the box at once.
+# The unit leaves the box at once. Not to the west: there the first unit that walks or swims
+# takes 14 ticks longer (UNITS.md), which UnitMachine doesn't have.
 def exits(rot: Game.Rot, +w: Nat, +h: Nat, +fx: Nat, +fy: Nat) -> Bool:
   match rot:
     case Game.East{}:
@@ -362,7 +363,7 @@ def exits(rot: Game.Rot, +w: Nat, +h: Nat, +fx: Nat, +fy: Nat) -> Bool:
     case Game.North{}:
       Nat.is_eq(Nat.add(fy, 3n), h)
     case Game.West{}:
-      Nat.is_eq(fx, 0n)
+      False{}
     case Game.South{}:
       Nat.is_eq(fy, 0n)
 
@@ -388,15 +389,29 @@ def plain(+u: Unit1, d: Design) -> Bool:
 
 # ---- Running ----
 
-# es: which conveyors update before the factory, by the order in which the blocks were built.
-def lanes(ns: +List<Need>, +es: +List<Bool>) -> +List<U.Lane>:
+def first(es: +List<+List<Bool>>) -> +List<Bool>:
+  match es:
+    case Nil{}:
+      Nil{}
+    case Con{e, r}:
+      e
+
+def others(es: +List<+List<Bool>>) -> +List<+List<Bool>>:
+  match es:
+    case Nil{}:
+      Nil{}
+    case Con{e, r}:
+      r
+
+# es: for each conveyor and each tick, whether it updates before the factory.
+def lanes(ns: +List<Need>, +es: +List<+List<Bool>>) -> +List<U.Lane>:
   match ns:
     case Nil{}:
       Nil{}
     case Con{Need{i, a, m}, r}:
-      U.Lane{S.head_bool(es), a, m, U.Side{0n, U.B0{}}, 0n} <> lanes(r, S.tail_bool(es))
+      U.Lane{first(es), a, m, U.Side{0n, U.B0{}}, 0n} <> lanes(r, others(es))
 
-def start(u: Unit1, +es: +List<Bool>) -> U.Print:
+def start(u: Unit1, +es: +List<+List<Bool>>) -> U.Print:
   U.Print{0n, lanes(needs(u), es)}
 
 # The guarantees gs are enough for r units a tick.
@@ -410,9 +425,9 @@ def enough(ns: +List<Need>, gs: +List<R.Rate>, +r: R.Rate) -> Bool:
       R.is_le(R.scale(a, r), g) && enough(more, rest, r)
 
 # For any guarantees that are enough, any arrivals that keep them and any order of
-# the blocks: as many units leave as asked for, but for a number that doesn't grow.
+# the blocks in each tick: as many units leave as asked for, but for a number that doesn't grow.
 def keeps(+u: Unit1, +r: R.Rate) -> Type:
-  @+es:+List<Bool> -> @+gs:+List<R.Rate> -> M.Yes(enough(needs(u), gs, r)) ->
+  @+es:+List<+List<Bool>> -> @+gs:+List<R.Rate> -> M.Yes(enough(needs(u), gs, r)) ->
     &c:Nat -> @+w:+List<S.Haul> -> F.Fair(gs, w, time(u), start(u, es)) ->
       I.covers(Nat.mul(R.num(r), S.ticks(w)), Nat.add(Nat.mul(R.den(r), U.left(w, time(u), start(u, es))), c))
 
@@ -428,7 +443,7 @@ def Best(+u: Unit1, +d: Design) -> Type:
 
 # ---- The prints ----
 
-# The factory stands on the left, its exit to the west; in the last
+# The factory stands on the left, its exit to the south; in the last
 # column the conveyors, from below, then the node.
 def column(ns: +List<Need>, +y: Nat) -> +List<Part>:
   match ns:
@@ -438,7 +453,7 @@ def column(ns: +List<Need>, +y: Nat) -> +List<Part>:
       Part{Conveyor{Game.West{}, i, Game.West{}}, 3n, y} <> column(r, 1n+y)
 
 def print(+u: Unit1) -> Design:
-  Design{4n, 3n, Part{Factory{u, Game.West{}}, 0n, 0n} <> column(needs(u), 0n)}
+  Design{4n, 3n, Part{Factory{u, Game.South{}}, 0n, 0n} <> column(needs(u), 0n)}
 
 # At most two items: the conveyors and the node fit in three tiles. Only the nova takes three.
 def few(u: Unit1) -> Bool:

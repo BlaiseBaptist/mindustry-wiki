@@ -49,7 +49,7 @@ def lane_rate(+rn: Nat, +p: Nat, +time: Nat, +a: Nat, +reach: LE{[Nat.mul(rn, Na
   rate_sum(Nat.mul(101n, Nat.mul(rn, a)), Nat.mul(rn, Nat.add(18n, time)), 1n+p, y, reach)
 
 # An empty print owes nothing.
-def lane0(+rn: Nat, +p: Nat, +time: Nat, +e: Bool, +a: Nat, +m: Nat, +g: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
+def lane0(+rn: Nat, +p: Nat, +time: Nat, +e: +List<Bool>, +a: Nat, +m: Nat, +g: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]},
   +ok: M.Yes((Nat.is_le(4n, a) && Nat.is_le(Nat.add(a, a), m)) && Nat.is_le(Nat.mul(101n, a), Nat.mul(7n, Nat.add(18n, time))))) ->
     H.Rest(rn, p, 0n, 0n, g, U.Lane{e, a, m, U.Side{0n, U.B0{}}, 0n}):
   +ab = {M.left(Nat.is_le(4n, a) && Nat.is_le(Nat.add(a, a), m), Nat.is_le(Nat.mul(101n, a), Nat.mul(7n, Nat.add(18n, time))), ok) : M.Yes(Nat.is_le(4n, a) && Nat.is_le(Nat.add(a, a), m))}
@@ -64,19 +64,19 @@ def lane0(+rn: Nat, +p: Nat, +time: Nat, +e: Bool, +a: Nat, +m: Nat, +g: Nat, +r
           LE{7 * 0 + _ + 0 + 14 * [1n+p] <= 7 * [Nat.mul(1n+p, Nat.add(Nat.mul(a, 0n), Nat.add(0n, 0n)))] + 7 * [Nat.mul(1n+p, a)]}
         serve0(Nat.mul(1n+p, Nat.add(Nat.mul(a, 0n), Nat.add(0n, 0n))), 1n+p, Nat.mul(1n+p, a), d4)))))))
 
-def lanes0(ns: +List<L.Need>, +es: +List<Bool>, +gl: +List<Nat>, +rn: Nat, +p: Nat, +time: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]}, +ok: M.Yes(fits(ns, time))) ->
+def lanes0(ns: +List<L.Need>, +es: +List<+List<Bool>>, +gl: +List<Nat>, +rn: Nat, +p: Nat, +time: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, time))] <= [1n+p]}, +ok: M.Yes(fits(ns, time))) ->
     H.Rests(L.lanes(ns, es), gl, rn, p, 0n, 0n):
   match ns:
     case Nil{}:
       Unit{}
     case Con{L.Need{i, +a, +m}, +r}:
-      (lane0(rn, p, time, S.head_bool(es), a, m, H.hd(gl), reach,
+      (lane0(rn, p, time, L.first(es), a, m, H.hd(gl), reach,
           M.left((Nat.is_le(4n, a) && Nat.is_le(Nat.add(a, a), m)) && Nat.is_le(Nat.mul(101n, a), Nat.mul(7n, Nat.add(18n, time))), fits(r, time), ok)),
-        lanes0(r, S.tail_bool(es), H.tl(gl), rn, p, time, reach,
+        lanes0(r, L.others(es), H.tl(gl), rn, p, time, reach,
           M.right((Nat.is_le(4n, a) && Nat.is_le(Nat.add(a, a), m)) && Nat.is_le(Nat.mul(101n, a), Nat.mul(7n, Nat.add(18n, time))), fits(r, time), ok)))
 
 # From more than enough at each inlet to just enough.
-def less(ns: +List<L.Need>, +es: +List<Bool>, +gs: +List<R.Rate>, +i: Nat, +rn: Nat, +p: Nat, +ok: M.Yes(L.enough(ns, gs, R.Rate{rn, p}))) ->
+def less(ns: +List<L.Need>, +es: +List<+List<Bool>>, +gs: +List<R.Rate>, +i: Nat, +rn: Nat, +p: Nat, +ok: M.Yes(L.enough(ns, gs, R.Rate{rn, p}))) ->
     R.Le(S.nth_rate(F.rates(L.lanes(ns, es), rn, p), i), S.nth_rate(gs, i)):
   match ns gs i:
     case Nil{} _ _:
@@ -87,13 +87,13 @@ def less(ns: +List<L.Need>, +es: +List<Bool>, +gs: +List<R.Rate>, +i: Nat, +rn: 
       %A.mul_comm(a, rn) : R.Le(R.Rate{_, p}, g)
       M.left(R.is_le(R.scale(a, R.Rate{rn, p}), g), L.enough(r, rest, R.Rate{rn, p}), ok)
     case Con{L.Need{j, +a, m}, +r} Con{+g, +rest} 1n+k:
-      less(r, S.tail_bool(es), rest, k, rn, p, M.right(R.is_le(R.scale(a, R.Rate{rn, p}), g), L.enough(r, rest, R.Rate{rn, p}), ok))
+      less(r, L.others(es), rest, k, rn, p, M.right(R.is_le(R.scale(a, R.Rate{rn, p}), g), L.enough(r, rest, R.Rate{rn, p}), ok))
 
 def slow0(+rn: Nat, +p: Nat) -> H.Slow(rn, p, 0n, 0n, 0n):
   %Equal.sym(Nat, Nat.mul(rn, 0n), 0n, A.mul_zero(rn)) : LE{_ <= [Nat.mul(1n+p, 0n)] + [Nat.mul(rn, 0n)] + 2 * [1n+p] + rn}
   A.zero_le(Nat.add(Nat.add(Nat.add(Nat.mul(1n+p, 0n), Nat.mul(rn, 0n)), Nat.mul(2n, 1n+p)), rn))
 
-def first_rests(+u: L.Unit1, +es: +List<Bool>, +rn: Nat, +p: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, L.time(u)))] <= [1n+p]}, +ok: M.Yes(fits(L.needs(u), L.time(u))),
+def first_rests(+u: L.Unit1, +es: +List<+List<Bool>>, +rn: Nat, +p: Nat, +reach: LE{[Nat.mul(rn, Nat.add(18n, L.time(u)))] <= [1n+p]}, +ok: M.Yes(fits(L.needs(u), L.time(u))),
   +some: LE{1 <= [L.time(u)]}) -> H.Rests(L.lanes(L.needs(u), es), Nil{}, rn, p, 0n, H.finished(L.time(u), 0n, 0n)):
   %Equal.sym(Bool, Nat.is_le(L.time(u), 0n), False{}, H.not_yet(L.time(u), some)) : H.Rests(L.lanes(L.needs(u), es), Nil{}, rn, p, 0n, Nat.add(M.ones(_), 0n))
   lanes0(L.needs(u), es, Nil{}, rn, p, L.time(u), reach, ok)

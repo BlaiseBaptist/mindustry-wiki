@@ -98,7 +98,7 @@ def drop_all(xs: +List<Nat>) -> {drop(xs, 0n) == xs : +List<Nat>}:
 
 # ---- What a tick leaves as it was ----
 
-def loaded_rate(take: Bool, +early: Bool, +a: Nat, +room: Nat, +side: U.Side, +level: Nat, +rn: Nat, +p: Nat, +r: +List<U.Lane>) ->
+def loaded_rate(take: Bool, +early: +List<Bool>, +a: Nat, +room: Nat, +side: U.Side, +level: Nat, +rn: Nat, +p: Nat, +r: +List<U.Lane>) ->
     {rates(U.loaded(take, early, a, room, side, level) <> r, rn, p) == R.Rate{Nat.mul(rn, a), p} <> rates(r, rn, p) : +List<R.Rate>}:
   match take:
     case True{}:

@@ -80,6 +80,11 @@ A unit stays inside and the machine stands still while
   factory builds one more and keeps it. The limit is the rule's `unitCap` plus what the cores add. In the middle of a chain the limit does nothing;
 - for a unit that walks or swims: another one stands in the way (`UnitPayload.java:126`, *read*), or the tile next to it is solid.
 
+**The update order changes** (compared, `tests/unit-traces.mjs`): a conveyor that has been empty for 60 ticks sleeps and leaves the list of
+buildings (`entities/comp/BuildingComp.java:655-672`); the last building takes its place in the list (`EntityGroup.removeIndex`). It joins at the
+end when an item wakes it. So a conveyor built before its factory can come after it later on, which costs one tick for that unit. The law in
+`model/UnitLaw.bend` therefore allows any order in any tick.
+
 **The first unit of a factory that looks west** needs 32 ticks to leave instead of 18, if it walks or swims: it starts facing east, turns 3 degrees a
 tick, and can't step out while it looks back at the factory. The factory keeps the angle, so later units don't wait. (A game with a screen
 turns it when it draws the factory.)

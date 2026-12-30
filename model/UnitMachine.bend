@@ -14,7 +14,10 @@ import ./Machine.bend as M
 # 2. The conveyors that update before the factory move.
 # 3. The factory works, or a finished unit moves out.
 # 4. The other conveyors move.
-# Which conveyors come first is up to the order in which the blocks were built.
+# Which conveyors come first can change from tick to tick: the order is first that in
+# which the blocks were built, but a conveyor that was empty for a second sleeps, and
+# joins at the end when it wakes (BuildingComp.java:655-672; the last block takes the
+# place it left, EntityGroup.java). So any order in any tick is allowed here.
 
 # ---- The conveyor ----
 #
@@ -122,10 +125,10 @@ def move(yes: Bool, +room: Nat, s: Side) -> Side:
 
 # ---- An inlet ----
 #
-# early: the conveyor updates before the factory. need: what one unit takes.
+# early: for each tick from now on, does the conveyor update before the factory? need: what one unit takes.
 # room: what the factory holds at most. level: the items that wait outside.
 type Lane is Data:
-  Lane{early: Bool, need: Nat, room: Nat, side: Side, level: Nat}
+  Lane{early: +List<Bool>, need: Nat, room: Nat, side: Side, level: Nat}
 
 def stock_of(s: Side) -> Nat:
   match s:
@@ -155,12 +158,12 @@ def capped(full: Bool, level: Nat) -> Nat:
     case False{}:
       level
 
-def loaded(take: Bool, +early: Bool, need: Nat, +room: Nat, side: Side, +level: Nat) -> Lane:
+def loaded(take: Bool, +early: +List<Bool>, need: Nat, +room: Nat, side: Side, +level: Nat) -> Lane:
   match take:
     case True{}:
-      Lane{early, need, room, move(early, room, pushed(side)), capped(Nat.is_le(5n, Nat.sub(level, 1n)), Nat.sub(level, 1n))}
+      Lane{early, need, room, move(S.head_bool(early), room, pushed(side)), capped(Nat.is_le(5n, Nat.sub(level, 1n)), Nat.sub(level, 1n))}
     case False{}:
-      Lane{early, need, room, move(early, room, side), capped(Nat.is_le(5n, level), level)}
+      Lane{early, need, room, move(S.head_bool(early), room, side), capped(Nat.is_le(5n, level), level)}
 
 def takes(b: Belt, level: Nat) -> Bool:
   gap(b) && Nat.is_le(1n, level)
@@ -185,7 +188,7 @@ def used(made: Bool, need: Nat, s: Side) -> Side:
 def end(made: Bool, l: Lane) -> Lane:
   match l:
     case Lane{+early, +need, +room, side, level}:
-      Lane{early, need, room, move(Bool.not(early), room, used(made, need, side)), level}
+      Lane{S.tail_bool(early), need, room, move(Bool.not(S.head_bool(early)), room, used(made, need, side)), level}
 
 def begin_all(ls: +List<Lane>, +cs: +List<Bool>) -> +List<Lane>:
   match ls:
