@@ -28,3 +28,13 @@ phase	3	6x3	18	3	at 3.00	1.5000	1	112	1812856	277517	149862	148	0	0	1077	complet
 #   cheapest 1077: the print of an earlier row for all loads up to its own
 phase	3	6x3	18	3	to 2.75	1.3750	1	112	1812856	277517	149862	148	0	0	1077	complete	16.8
 #   cheapest 1077: the print of an earlier row for all loads up to its own
+phase	3	6x3	18	3	at 2.75	1.3750	1	112	1812856	277517	149862	148	0	0	1077	complete	15.5
+#   cheapest 1077: the print of an earlier row for all loads up to its own
+phase	3	6x3	18	3	to 2.50	1.2500	1	112	1812856	277517	149862	148	0	0	1077	complete	15.3
+#   cheapest 1077: the print of an earlier row for all loads up to its own
+phase	3	6x3	18	3	at 2.50	1.2500	1	112	1812856	277517	149862	148	0	0	1077	complete	15.3
+#   cheapest 1077: the print of an earlier row for all loads up to its own
+phase	3	6x3	18	3	to 2.25	1.1250	1	112	1812856	277517	149862	148	0	0	1077	complete	15.4
+#   cheapest 1077: the print of an earlier row for all loads up to its own
+phase	3	6x3	18	3	at 2.25	1.1250	1	112	1812856	277517	149862	148	0	0	1077	complete	15.3
+#   cheapest 1077: the print of an earlier row for all loads up to its own

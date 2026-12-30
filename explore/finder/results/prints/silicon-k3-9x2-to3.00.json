@@ -1,0 +1,18 @@
+{
+  "name": "silicon-k3-9x2-to3.00",
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":3,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":7,"y":0,"rot":0},
+    {"block":"sorter","x":2,"y":0,"rot":0},
+    {"block":"sorter","x":5,"y":0,"rot":0,"item":"sand"},
+    {"block":"sorter","x":6,"y":0,"rot":0,"item":"coal"},
+    {"block":"unloader","x":2,"y":1,"rot":0},
+    {"block":"power-node","x":5,"y":1,"rot":0,"links":[[0,0],[7,0]]},
+    {"block":"conveyor","x":6,"y":1,"rot":1}
+  ],
+  "inlets": [{"item":"coal","x":5,"y":0,"from":"south","rate":4.500000}, {"item":"sand","x":6,"y":0,"from":"south","rate":9.000000}],
+  "outlets": [{"x":2,"y":0,"side":"south"}, {"x":6,"y":1,"side":"north"}],
+  "nodes": [[5,1]],
+  "want": 4.5
+}
