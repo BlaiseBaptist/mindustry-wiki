@@ -1,4 +1,4 @@
-FINISHED: every part has a result, all computed. From the 7x4 up nothing is proved to run; no 42-tile print for eight was found.
+FINISHED: every part has a result. That the prints run is only computed here, not proved. No 42-tile print for eight was found.
 
 Branch claude/bend2-check, from bbeffe1. "Exact" below is a complete computer check, "searched" is a search that found no
 failure. Both are computed, not proved. sim2 is explore/sim2, brought in from claude/bend-blocks 7906655.
