@@ -7,10 +7,9 @@ Proved (each file printed ALL PROOFS CHECK on its present text)
 - model/PressSums.bend: the sums behind one press; the work never lags more than 180 ticks
   (stock_* for each kind of step, paid_*).
 - model/PressOrder.bend, model/PressTurns.bend: whose turn it is, by counts instead of lists of orders.
-
-Written, not checked in its present form
-- model/PressOne.bend (states and invariant) and model/PressOut.bend (belt out, outside belt, sink)
-  were one file that printed ALL PROOFS CHECK. The split into two has not been checked yet.
+- model/PressOne.bend (states and invariant), PressOut.bend (sink, outside belt, belt out: out_turn),
+  PressIn.bend (belt in: in_at), PressCraft.bend (press: press_turn): whatever block has its turn in the
+  one-press print, the invariant holds after it.
 
 Tested or computed, not proved
 - The six prints in tests/fixtures/banks/graphite (sizes 6, 10, 16, 20, 24, 30): in the simulator with
@@ -20,14 +19,10 @@ Tested or computed, not proved
   violation, at most 119 ticks of work behind.
 
 Next step
-1. Check PressOne and PressOut: explore/graphite/proof/chk.sh NAME writes the model/Press*.bend files from
-   the .src files (pre.py explains the shorthands) and runs bend --verdict. It expects bend in /opt/t.
-2. The belt in: one lemma for offering its lead item to the press (taken: stock_give; full: stock_hold;
-   not there yet: stock_slide), used for one, two and three items; the empty belt with stock_dry.
-3. The press: idle (stock_wait), working (stock_work, wound_on), craft ends (stock_over, wound_over; the
-   belt out is empty then by calm_on).
-4. The loop over the turns (fuel: len(todo) + f0), the feed (stock_day, stock_load, stock_full), the tick,
-   all ticks, and Up.AnyUp for the 3x2 print. Then "nothing smaller works", then two presses.
+1. explore/graphite/proof/loop.src: the loop over the turns (fuel: len(todo) + f0), the feed (stock_day,
+   stock_load, stock_full), the tick, all ticks, and Up.AnyUp for the 3x2 print.
+2. Then "nothing smaller works", then two presses. chk.sh NAME writes the model/Press*.bend files from the
+   .src files (pre.py explains the shorthands) and runs bend --verdict. It expects bend in /opt/t.
 
 Also missing: explore/graphite/FACTS.md, the table in tests/fixtures/banks/graphite, the other orders for
 4 presses, a test in tests/model, explore/graphite/verify.txt.

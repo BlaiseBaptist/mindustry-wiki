@@ -16,7 +16,7 @@ import ./Timing.bend as T
 # The belt in of PressOne: it offers its coal to the press.
 # Written by explore/graphite/proof/pre.py from in.src.
 
-#use P: Order2 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
+#use P: Order2 T12 T21 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
 #= Env = +t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat
 #= env = t, o, tk, s, f3, al, o1, gp, v, k
 #= Sup = +g: Nat, +l: Nat, +base: Nat
