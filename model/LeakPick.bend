@@ -37,20 +37,20 @@ def others(ps: +List<B.Partner>, +o: Nat, +parts: +List<B.Part>, +cells: +List<B
     case Con{p, r}:
       other(p, o, parts, cells) && others(r, o, parts, cells)
 
-def Slot(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +parts: +List<B.Part>, +cells: +List<B.Cell>, more: Data) -> Data:
+def Slot(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +ud: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, more: Data) -> Data:
   match b:
     case True{}:
-      M.Both({p == B.Partner{o, rot, 1n} : B.Partner}, Yes(others(r, o, parts, cells)))
+      M.Both({p == B.Partner{o, rot, 1n+ud} : B.Partner}, Yes(others(r, o, parts, cells)))
     case False{}:
       M.Both(Yes(other(p, o, parts, cells)), more)
 
 # o once, unused for longest; every other as above.
-def Line(ps: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +parts: +List<B.Part>, +cells: +List<B.Cell>) -> Data:
+def Line(ps: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +ud: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>) -> Data:
   match ps:
     case Nil{}:
       Empty
     case Con{+p, +r}:
-      Sigma<&2, &2, Bool, b => Slot(b, p, r, o, rot, parts, cells, Line(r, o, rot, parts, cells))>
+      Sigma<&2, &2, Bool, b => Slot(b, p, r, o, rot, ud, parts, cells, Line(r, o, rot, ud, parts, cells))>
 
 # ---- The same of their stats ----
 
@@ -69,19 +69,19 @@ def lates(ss: +List<B.Stat>, +u: Nat) -> Bool:
     case Con{s, r}:
       late(u, s) && lates(r, u)
 
-def Spot(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, more: Data) -> Data:
+def Spot(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, more: Data) -> Data:
   match b:
     case True{}:
-      M.Both({s == top(o, rot, 1n+u) : B.Stat}, Yes(lates(r, u)))
+      M.Both({s == top(o, rot, 1n+Nat.add(u, ud)) : B.Stat}, Yes(lates(r, u)))
     case False{}:
       M.Both(Yes(late(u, s)), more)
 
-def Queue(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat) -> Data:
+def Queue(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat) -> Data:
   match ss:
     case Nil{}:
       Empty
     case Con{+s, +r}:
-      Sigma<&2, &2, Bool, b => Spot(b, s, r, o, rot, u, Queue(r, o, rot, u))>
+      Sigma<&2, &2, Bool, b => Spot(b, s, r, o, rot, ud, u, Queue(r, o, rot, ud, u))>
 
 def others_late(ps: +List<B.Partner>, +o: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, +h: Yes(others(ps, o, parts, cells))) -> Yes(lates(B.stats(ps, parts, cells, me, item), 0n)):
   match ps:
@@ -93,7 +93,7 @@ def others_late(ps: +List<B.Partner>, +o: Nat, +parts: +List<B.Part>, +cells: +L
         others_late(r, o, parts, cells, me, item, M.right(Nat.is_eq(used, 0n) && g, others(r, o, parts, cells), h)))
 
 # What o is.
-def Mouth(+o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>) -> Data:
+def Mouth(+o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>) -> Data:
   M.Both({List.get(&2, B.Part, parts, o) == Some{B.Track{18790482, False{}, rot, Some{v}, False{}}} : Maybe<&2, B.Part>}, {List.get(&2, B.Cell, cells, o) == Some{B.Belt{M.Empty{}, M.one(), nap}} : Maybe<&2, B.Cell>})
 
 def mouth_part(+v: Nat, +rot: Game.Rot) -> Maybe<&2, B.Part>:
@@ -113,16 +113,16 @@ def mouth_open(rot: Game.Rot, +parts: +List<B.Part>, +cells: +List<B.Cell>, +o: 
     case Game.South{}:
       {==}
 
-def mouth_stat(+o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, m: Mouth(o, rot, v, nap, parts, cells)) ->
-    {B.Stat{o, rot, 1n, B.load_of(List.get(&2, B.Cell, cells, o), item), B.gives_at(List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), item),
-      B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), rot, B.plain(me), item)} == top(o, rot, 1n) : B.Stat}:
+def mouth_stat(+o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, m: Mouth(o, rot, ud, v, nap, parts, cells)) ->
+    {B.Stat{o, rot, 1n+ud, B.load_of(List.get(&2, B.Cell, cells, o), item), B.gives_at(List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), item),
+      B.accepts(3n, parts, cells, Some{o}, List.get(&2, B.Part, parts, o), List.get(&2, B.Cell, cells, o), rot, B.plain(me), item)} == top(o, rot, 1n+ud) : B.Stat}:
   (p, c) = m
   %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, o), mouth_part(v, rot), p) :
-    {B.Stat{o, rot, 1n, B.load_of(List.get(&2, B.Cell, cells, o), item), B.gives_at(_, List.get(&2, B.Cell, cells, o), item), B.accepts(3n, parts, cells, Some{o}, _, List.get(&2, B.Cell, cells, o), rot, B.plain(me), item)} == top(o, rot, 1n) : B.Stat}
+    {B.Stat{o, rot, 1n+ud, B.load_of(List.get(&2, B.Cell, cells, o), item), B.gives_at(_, List.get(&2, B.Cell, cells, o), item), B.accepts(3n, parts, cells, Some{o}, _, List.get(&2, B.Cell, cells, o), rot, B.plain(me), item)} == top(o, rot, 1n+ud) : B.Stat}
   %Equal.sym(Maybe<&2, B.Cell>, List.get(&2, B.Cell, cells, o), mouth_cell(nap), c) :
-    {B.Stat{o, rot, 1n, B.load_of(_, item), B.gives_at(mouth_part(v, rot), _, item), B.accepts(3n, parts, cells, Some{o}, mouth_part(v, rot), _, rot, B.plain(me), item)} == top(o, rot, 1n) : B.Stat}
+    {B.Stat{o, rot, 1n+ud, B.load_of(_, item), B.gives_at(mouth_part(v, rot), _, item), B.accepts(3n, parts, cells, Some{o}, mouth_part(v, rot), _, rot, B.plain(me), item)} == top(o, rot, 1n+ud) : B.Stat}
   %Equal.sym(Bool, B.accepts(3n, parts, cells, Some{o}, mouth_part(v, rot), mouth_cell(nap), rot, B.plain(me), item), True{}, mouth_open(rot, parts, cells, o, v, nap, me, item)) :
-    {B.Stat{o, rot, 1n, 0n, False{}, _} == top(o, rot, 1n) : B.Stat}
+    {B.Stat{o, rot, 1n+ud, 0n, False{}, _} == top(o, rot, 1n+ud) : B.Stat}
   {==}
 
 def stat_of(p: B.Partner, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item) -> B.Stat:
@@ -136,26 +136,26 @@ def other_late(p: B.Partner, +o: Nat, +parts: +List<B.Part>, +cells: +List<B.Cel
     case B.Partner{+to, +dir, +used}:
       M.left(Nat.is_eq(used, 0n), Bool.not(B.gives_at(List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, cells, to), M.Silicon{})), h)
 
-def queue_at(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, +m: Mouth(o, rot, v, nap, parts, cells),
-  h: Slot(b, p, r, o, rot, parts, cells, Line(r, o, rot, parts, cells)), next: Line(r, o, rot, parts, cells) -> Queue(B.stats(r, parts, cells, me, item), o, rot, 0n)) ->
-    Spot(b, stat_of(p, parts, cells, me, item), B.stats(r, parts, cells, me, item), o, rot, 0n, Queue(B.stats(r, parts, cells, me, item), o, rot, 0n)):
+def queue_at(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, +m: Mouth(o, rot, ud, v, nap, parts, cells),
+  h: Slot(b, p, r, o, rot, ud, parts, cells, Line(r, o, rot, ud, parts, cells)), next: Line(r, o, rot, ud, parts, cells) -> Queue(B.stats(r, parts, cells, me, item), o, rot, ud, 0n)) ->
+    Spot(b, stat_of(p, parts, cells, me, item), B.stats(r, parts, cells, me, item), o, rot, ud, 0n, Queue(B.stats(r, parts, cells, me, item), o, rot, ud, 0n)):
   match b:
     case True{}:
       (e, g) = h
-      ((%Equal.sym(B.Partner, p, B.Partner{o, rot, 1n}, e) : {stat_of(_, parts, cells, me, item) == top(o, rot, 1n) : B.Stat}
-        mouth_stat(o, rot, v, nap, parts, cells, me, item, m)), others_late(r, o, parts, cells, me, item, g))
+      ((%Equal.sym(B.Partner, p, B.Partner{o, rot, 1n+ud}, e) : {stat_of(_, parts, cells, me, item) == top(o, rot, 1n+ud) : B.Stat}
+        mouth_stat(o, rot, ud, v, nap, parts, cells, me, item, m)), others_late(r, o, parts, cells, me, item, g))
     case False{}:
       (e, g) = h
       (other_late(p, o, parts, cells, me, item, e), next(g))
 
-def queued(ps: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, +m: Mouth(o, rot, v, nap, parts, cells), h: Line(ps, o, rot, parts, cells)) ->
-    Queue(B.stats(ps, parts, cells, me, item), o, rot, 0n):
+def queued(ps: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item, +m: Mouth(o, rot, ud, v, nap, parts, cells), h: Line(ps, o, rot, ud, parts, cells)) ->
+    Queue(B.stats(ps, parts, cells, me, item), o, rot, ud, 0n):
   match ps:
     case Nil{}:
       h
     case Con{B.Partner{+to, +dir, +used}, +r}:
       (+b, g) = h
-      (b, queue_at(b, B.Partner{to, dir, used}, r, o, rot, v, nap, parts, cells, me, item, m, g, x => queued(r, o, rot, v, nap, parts, cells, me, item, m, x)))
+      (b, queue_at(b, B.Partner{to, dir, used}, r, o, rot, ud, v, nap, parts, cells, me, item, m, g, x => queued(r, o, rot, ud, v, nap, parts, cells, me, item, m, x)))
 
 # ---- Sorted, o comes first ----
 
@@ -176,72 +176,72 @@ def bump_late(s: B.Stat, +u: Nat, h: Yes(late(u, s))) -> Yes(late(1n+u, bump_one
     case B.Stat{to, dir, used, load, gives, takes}:
       h
 
-def bump_spot(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, h: Spot(b, s, r, o, rot, u, Queue(r, o, rot, u)), next: Queue(r, o, rot, u) -> Queue(B.bump(r), o, rot, 1n+u)) ->
-    Spot(b, bump_one(s), B.bump(r), o, rot, 1n+u, Queue(B.bump(r), o, rot, 1n+u)):
+def bump_spot(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, h: Spot(b, s, r, o, rot, ud, u, Queue(r, o, rot, ud, u)), next: Queue(r, o, rot, ud, u) -> Queue(B.bump(r), o, rot, ud, 1n+u)) ->
+    Spot(b, bump_one(s), B.bump(r), o, rot, ud, 1n+u, Queue(B.bump(r), o, rot, ud, 1n+u)):
   match b:
     case True{}:
       (e, g) = h
-      (Equal.cong(B.Stat, B.Stat, x => bump_one(x), s, top(o, rot, 1n+u), e), bump_lates(r, u, g))
+      (Equal.cong(B.Stat, B.Stat, x => bump_one(x), s, top(o, rot, 1n+Nat.add(u, ud)), e), bump_lates(r, u, g))
     case False{}:
       (e, g) = h
       (bump_late(s, u, e), next(g))
 
-def bump_queue(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, h: Queue(ss, o, rot, u)) -> Queue(B.bump(ss), o, rot, 1n+u):
+def bump_queue(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, h: Queue(ss, o, rot, ud, u)) -> Queue(B.bump(ss), o, rot, ud, 1n+u):
   match ss:
     case Nil{}:
       h
     case Con{B.Stat{+to, +dir, +used, +load, +gives, +takes}, +r}:
       (+b, g) = h
-      (b, bump_spot(b, B.Stat{to, dir, used, load, gives, takes}, r, o, rot, u, g, x => bump_queue(r, o, rot, u, x)))
+      (b, bump_spot(b, B.Stat{to, dir, used, load, gives, takes}, r, o, rot, ud, u, g, x => bump_queue(r, o, rot, ud, u, x)))
 
-def before_go(k: Nat, +used: Nat, +e: {used == 1n : Nat}) -> {Nat.is_lt(0n, k) || (Nat.is_eq(0n, k) && Nat.is_lt(used, 2n)) == True{} : Bool}:
+def before_go(k: Nat, +ud: Nat, +used: Nat, +e: {used == 1n : Nat}) -> {Nat.is_lt(0n, k) || (Nat.is_eq(0n, k) && Nat.is_lt(used, 2n+ud)) == True{} : Bool}:
   match k:
     case 0n:
-      %Equal.sym(Nat, used, 1n, e) : {Nat.is_lt(_, 2n) == True{} : Bool}
+      %Equal.sym(Nat, used, 1n, e) : {Nat.is_lt(_, 2n+ud) == True{} : Bool}
       {==}
     case 1n+j:
       {==}
 
-def after_go(k: Nat, +used: Nat, +e: {used == 1n : Nat}) -> {Nat.is_lt(k, 0n) || (Nat.is_eq(k, 0n) && Nat.is_lt(2n, used)) == False{} : Bool}:
+def after_go(k: Nat, +ud: Nat, +used: Nat, +e: {used == 1n : Nat}) -> {Nat.is_lt(k, 0n) || (Nat.is_eq(k, 0n) && Nat.is_lt(2n+ud, used)) == False{} : Bool}:
   match k:
     case 0n:
-      %Equal.sym(Nat, used, 1n, e) : {Nat.is_lt(2n, _) == False{} : Bool}
+      %Equal.sym(Nat, used, 1n, e) : {Nat.is_lt(2n+ud, _) == False{} : Bool}
       {==}
     case 1n+j:
       {==}
 
-def top_before(s: B.Stat, +o: Nat, +rot: Game.Rot, h: Yes(late(1n, s))) -> {B.before(top(o, rot, 2n), s) == True{} : Bool}:
+def top_before(s: B.Stat, +o: Nat, +rot: Game.Rot, +ud: Nat, h: Yes(late(1n, s))) -> {B.before(top(o, rot, 2n+ud), s) == True{} : Bool}:
   match s:
     case B.Stat{to, dir, +used, +load, +gives, +takes}:
-      before_go(B.key(load, gives, takes), used, M.nat_sound(used, 1n, h))
+      before_go(B.key(load, gives, takes), ud, used, M.nat_sound(used, 1n, h))
 
-def top_after(s: B.Stat, +o: Nat, +rot: Game.Rot, h: Yes(late(1n, s))) -> {B.before(s, top(o, rot, 2n)) == False{} : Bool}:
+def top_after(s: B.Stat, +o: Nat, +rot: Game.Rot, +ud: Nat, h: Yes(late(1n, s))) -> {B.before(s, top(o, rot, 2n+ud)) == False{} : Bool}:
   match s:
     case B.Stat{to, dir, +used, +load, +gives, +takes}:
-      after_go(B.key(load, gives, takes), used, M.nat_sound(used, 1n, h))
+      after_go(B.key(load, gives, takes), ud, used, M.nat_sound(used, 1n, h))
 
-def Topped(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot) -> Data:
+def Topped(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat) -> Data:
   match ss:
     case Nil{}:
       Empty
     case Con{s, r}:
-      {s == top(o, rot, 2n) : B.Stat}
+      {s == top(o, rot, 2n+ud) : B.Stat}
 
-def insert_top(acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +h: Yes(lates(acc, 1n))) -> Topped(B.insert(top(o, rot, 2n), acc), o, rot):
+def insert_top(acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +h: Yes(lates(acc, 1n))) -> Topped(B.insert(top(o, rot, 2n+ud), acc), o, rot, ud):
   match acc:
     case Nil{}:
       {==}
     case Con{+s, +r}:
-      %Equal.sym(Bool, B.before(top(o, rot, 2n), s), True{}, top_before(s, o, rot, M.left(late(1n, s), lates(r, 1n), h))) : Topped(B.ins(_, top(o, rot, 2n), s, r, u => B.insert(top(o, rot, 2n), r)), o, rot)
+      %Equal.sym(Bool, B.before(top(o, rot, 2n+ud), s), True{}, top_before(s, o, rot, ud, M.left(late(1n, s), lates(r, 1n), h))) : Topped(B.ins(_, top(o, rot, 2n+ud), s, r, u => B.insert(top(o, rot, 2n+ud), r)), o, rot, ud)
       {==}
 
-def insert_past(acc: +List<B.Stat>, +s: B.Stat, +o: Nat, +rot: Game.Rot, +h: Yes(late(1n, s)), g: Topped(acc, o, rot)) -> Topped(B.insert(s, acc), o, rot):
+def insert_past(acc: +List<B.Stat>, +s: B.Stat, +o: Nat, +rot: Game.Rot, +ud: Nat, +h: Yes(late(1n, s)), g: Topped(acc, o, rot, ud)) -> Topped(B.insert(s, acc), o, rot, ud):
   match acc:
     case Nil{}:
-      Empty.absurd(Topped([s], o, rot), g)
+      Empty.absurd(Topped([s], o, rot, ud), g)
     case Con{+a, +r}:
-      %Equal.sym(B.Stat, a, top(o, rot, 2n), g) : Topped(B.ins(B.before(s, _), s, _, r, u => B.insert(s, r)), o, rot)
-      %Equal.sym(Bool, B.before(s, top(o, rot, 2n)), False{}, top_after(s, o, rot, h)) : Topped(B.ins(_, s, top(o, rot, 2n), r, u => B.insert(s, r)), o, rot)
+      %Equal.sym(B.Stat, a, top(o, rot, 2n+ud), g) : Topped(B.ins(B.before(s, _), s, _, r, u => B.insert(s, r)), o, rot, ud)
+      %Equal.sym(Bool, B.before(s, top(o, rot, 2n+ud)), False{}, top_after(s, o, rot, ud, h)) : Topped(B.ins(_, s, top(o, rot, 2n+ud), r, u => B.insert(s, r)), o, rot, ud)
       {==}
 
 def late_ins(yes: Bool, +s: B.Stat, +a: B.Stat, +rest: +List<B.Stat>, more: Unit -> +List<B.Stat>, +hs: Yes(late(1n, s)), +ha: Yes(late(1n, a)), +hr: Yes(lates(rest, 1n)), hm: @u:Unit -> Yes(lates(more(u), 1n))) ->
@@ -259,38 +259,38 @@ def late_insert(acc: +List<B.Stat>, +s: B.Stat, +hs: Yes(late(1n, s)), +h: Yes(l
     case Con{+a, +r}:
       late_ins(B.before(s, a), s, a, r, u => B.insert(s, r), hs, M.left(late(1n, a), lates(r, 1n), h), M.right(late(1n, a), lates(r, 1n), h), u => late_insert(r, s, hs, M.right(late(1n, a), lates(r, 1n), h)))
 
-def sort_past(ss: +List<B.Stat>, +acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +h: Yes(lates(ss, 1n)), g: Topped(acc, o, rot)) -> Topped(B.sort(ss, acc), o, rot):
+def sort_past(ss: +List<B.Stat>, +acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +h: Yes(lates(ss, 1n)), g: Topped(acc, o, rot, ud)) -> Topped(B.sort(ss, acc), o, rot, ud):
   match ss:
     case Nil{}:
       g
     case Con{+s, +r}:
-      sort_past(r, B.insert(s, acc), o, rot, M.right(late(1n, s), lates(r, 1n), h), insert_past(acc, s, o, rot, M.left(late(1n, s), lates(r, 1n), h), g))
+      sort_past(r, B.insert(s, acc), o, rot, ud, M.right(late(1n, s), lates(r, 1n), h), insert_past(acc, s, o, rot, ud, M.left(late(1n, s), lates(r, 1n), h), g))
 
-def sort_spot(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +g: Yes(lates(acc, 1n)), h: Spot(b, s, r, o, rot, 1n, Queue(r, o, rot, 1n)),
-  next: Yes(lates(B.insert(s, acc), 1n)) -> Queue(r, o, rot, 1n) -> Topped(B.sort(r, B.insert(s, acc)), o, rot)) -> Topped(B.sort(r, B.insert(s, acc)), o, rot):
+def sort_spot(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +g: Yes(lates(acc, 1n)), h: Spot(b, s, r, o, rot, ud, 1n, Queue(r, o, rot, ud, 1n)),
+  next: Yes(lates(B.insert(s, acc), 1n)) -> Queue(r, o, rot, ud, 1n) -> Topped(B.sort(r, B.insert(s, acc)), o, rot, ud)) -> Topped(B.sort(r, B.insert(s, acc)), o, rot, ud):
   match b:
     case True{}:
       (e, l) = h
-      %Equal.sym(B.Stat, s, top(o, rot, 2n), e) : Topped(B.sort(r, B.insert(_, acc)), o, rot)
-      sort_past(r, B.insert(top(o, rot, 2n), acc), o, rot, l, insert_top(acc, o, rot, g))
+      %Equal.sym(B.Stat, s, top(o, rot, 2n+ud), e) : Topped(B.sort(r, B.insert(_, acc)), o, rot, ud)
+      sort_past(r, B.insert(top(o, rot, 2n+ud), acc), o, rot, ud, l, insert_top(acc, o, rot, ud, g))
     case False{}:
       (e, l) = h
       next(late_insert(acc, s, e, g), l)
 
-def sort_queue(ss: +List<B.Stat>, +acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +g: Yes(lates(acc, 1n)), h: Queue(ss, o, rot, 1n)) -> Topped(B.sort(ss, acc), o, rot):
+def sort_queue(ss: +List<B.Stat>, +acc: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +g: Yes(lates(acc, 1n)), h: Queue(ss, o, rot, ud, 1n)) -> Topped(B.sort(ss, acc), o, rot, ud):
   match ss:
     case Nil{}:
-      Empty.absurd(Topped(acc, o, rot), h)
+      Empty.absurd(Topped(acc, o, rot, ud), h)
     case Con{+s, +r}:
       (b, x) = h
-      sort_spot(b, s, r, acc, o, rot, g, x, g2 => q => sort_queue(r, B.insert(s, acc), o, rot, g2, q))
+      sort_spot(b, s, r, acc, o, rot, ud, g, x, g2 => q => sort_queue(r, B.insert(s, acc), o, rot, ud, g2, q))
 
-def topped_first(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, h: Topped(ss, o, rot)) -> {B.first_taker(ss) == Some{top(o, rot, 2n)} : Maybe<&2, B.Stat>}:
+def topped_first(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, h: Topped(ss, o, rot, ud)) -> {B.first_taker(ss) == Some{top(o, rot, 2n+ud)} : Maybe<&2, B.Stat>}:
   match ss:
     case Nil{}:
-      Empty.absurd({None{} == Some{top(o, rot, 2n)} : Maybe<&2, B.Stat>}, h)
+      Empty.absurd({None{} == Some{top(o, rot, 2n+ud)} : Maybe<&2, B.Stat>}, h)
     case Con{+s, +r}:
-      %Equal.sym(B.Stat, s, top(o, rot, 2n), h) : {B.first_if(B.takes_of(_), _, u => B.first_taker(r)) == Some{top(o, rot, 2n)} : Maybe<&2, B.Stat>}
+      %Equal.sym(B.Stat, s, top(o, rot, 2n+ud), h) : {B.first_if(B.takes_of(_), _, u => B.first_taker(r)) == Some{top(o, rot, 2n+ud)} : Maybe<&2, B.Stat>}
       {==}
 
 # ---- A giver stays one ----
@@ -469,23 +469,23 @@ def have_taker(ss: +List<B.Stat>, g: Bool, h: Yes(giver(ss))) -> Yes(B.distinct(
     case Con{B.Stat{to, dir, used, load, +gives, +takes}, +r}:
       have_taker_go(gives, takes, g, r, h, gg => x => have_taker(r, gg, x))
 
-def queue_taker_go(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, h: Spot(b, s, r, o, rot, u, Queue(r, o, rot, u)), next: Queue(r, o, rot, u) -> Yes(taker(r))) -> Yes(B.takes_of(s) || taker(r)):
+def queue_taker_go(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, h: Spot(b, s, r, o, rot, ud, u, Queue(r, o, rot, ud, u)), next: Queue(r, o, rot, ud, u) -> Yes(taker(r))) -> Yes(B.takes_of(s) || taker(r)):
   match b:
     case True{}:
       (e, g) = h
-      %Equal.sym(B.Stat, s, top(o, rot, 1n+u), e) : Yes(B.takes_of(_) || taker(r))
+      %Equal.sym(B.Stat, s, top(o, rot, 1n+Nat.add(u, ud)), e) : Yes(B.takes_of(_) || taker(r))
       {==}
     case False{}:
       (e, g) = h
       V.or_r(B.takes_of(s), taker(r), next(g))
 
-def queue_taker(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, h: Queue(ss, o, rot, u)) -> Yes(taker(ss)):
+def queue_taker(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, h: Queue(ss, o, rot, ud, u)) -> Yes(taker(ss)):
   match ss:
     case Nil{}:
       Empty.absurd(Yes(False{}), h)
     case Con{+s, +r}:
       (b, x) = h
-      queue_taker_go(b, s, r, o, rot, u, x, y => queue_taker(r, o, rot, u, y))
+      queue_taker_go(b, s, r, o, rot, ud, u, x, y => queue_taker(r, o, rot, ud, u, y))
 
 def dist(s: B.Stat, +r: +List<B.Stat>, +g: Bool, +k: Bool) -> Bool:
   match s:
@@ -544,30 +544,30 @@ def dist_split(s: B.Stat, +r: +List<B.Stat>, +g: Bool, +k: Bool, +q: Yes(taker(r
     case B.Stat{to, dir, used, load, +gives, +takes}:
       dist_other(gives, takes, g, k, r, q, i, next)
 
-def moves_other(+s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, +l: Queue(r, o, rot, u), i: Yes(B.gives_of(s) || giver(r)), +g: Bool, +k: Bool,
-  next: Queue(r, o, rot, u) -> Yes(giver(r)) -> @gg:Bool -> @kk:Bool -> Yes(B.distinct(r, gg, kk))) -> Yes(dist(s, r, g, k)):
-  dist_split(s, r, g, k, queue_taker(r, o, rot, u, l), i, j => next(l, j))
+def moves_other(+s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, +l: Queue(r, o, rot, ud, u), i: Yes(B.gives_of(s) || giver(r)), +g: Bool, +k: Bool,
+  next: Queue(r, o, rot, ud, u) -> Yes(giver(r)) -> @gg:Bool -> @kk:Bool -> Yes(B.distinct(r, gg, kk))) -> Yes(dist(s, r, g, k)):
+  dist_split(s, r, g, k, queue_taker(r, o, rot, ud, u, l), i, j => next(l, j))
 
-def moves_go(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, h: Spot(b, s, r, o, rot, u, Queue(r, o, rot, u)), i: Yes(B.gives_of(s) || giver(r)), +g: Bool, +k: Bool,
-  next: Queue(r, o, rot, u) -> Yes(giver(r)) -> @gg:Bool -> @kk:Bool -> Yes(B.distinct(r, gg, kk))) -> Yes(dist(s, r, g, k)):
+def moves_go(b: Bool, +s: B.Stat, +r: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, h: Spot(b, s, r, o, rot, ud, u, Queue(r, o, rot, ud, u)), i: Yes(B.gives_of(s) || giver(r)), +g: Bool, +k: Bool,
+  next: Queue(r, o, rot, ud, u) -> Yes(giver(r)) -> @gg:Bool -> @kk:Bool -> Yes(B.distinct(r, gg, kk))) -> Yes(dist(s, r, g, k)):
   match b:
     case True{}:
       (+e, l) = h
-      %Equal.sym(B.Stat, s, top(o, rot, 1n+u), e) : Yes(dist(_, r, g, k))
-      dist_top(g, k, r, o, rot, 1n+u, (%e : Yes(B.gives_of(_) || giver(r))
+      %Equal.sym(B.Stat, s, top(o, rot, 1n+Nat.add(u, ud)), e) : Yes(dist(_, r, g, k))
+      dist_top(g, k, r, o, rot, 1n+Nat.add(u, ud), (%e : Yes(B.gives_of(_) || giver(r))
         i))
     case False{}:
       (e, l) = h
-      moves_other(s, r, o, rot, u, l, i, g, k, next)
+      moves_other(s, r, o, rot, ud, u, l, i, g, k, next)
 
 # With o in the list, one that gives is enough.
-def moves(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +u: Nat, +h: Queue(ss, o, rot, u), i: Yes(giver(ss)), g: Bool, k: Bool) -> Yes(B.distinct(ss, g, k)):
+def moves(ss: +List<B.Stat>, +o: Nat, +rot: Game.Rot, +ud: Nat, +u: Nat, +h: Queue(ss, o, rot, ud, u), i: Yes(giver(ss)), g: Bool, k: Bool) -> Yes(B.distinct(ss, g, k)):
   match ss:
     case Nil{}:
       Empty.absurd(Yes(False{}), h)
     case Con{B.Stat{+to, +dir, +used, +load, +gives, +takes}, +r}:
       (b, x) = h
-      moves_go(b, B.Stat{to, dir, used, load, gives, takes}, r, o, rot, u, x, i, g, k, q => j => gg => kk => moves(r, o, rot, u, q, j, gg, kk))
+      moves_go(b, B.Stat{to, dir, used, load, gives, takes}, r, o, rot, ud, u, x, i, g, k, q => j => gg => kk => moves(r, o, rot, ud, u, q, j, gg, kk))
 
 def nor(a: Bool, b: Bool, +e: No(a), +f: No(b)) -> No(a || b):
   match a:
@@ -615,28 +615,28 @@ def other_mute(p: B.Partner, +o: Nat, +parts: +List<B.Part>, +cells: +List<B.Cel
       +g = {B.gives_at(List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, cells, to), M.Silicon{}) : Bool}
       V.not_no(g, M.right(Nat.is_eq(used, 0n), Bool.not(g), h))
 
-def mute_at(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +m: Mouth(o, rot, v, nap, parts, cells),
-  h: Slot(b, p, r, o, rot, parts, cells, Line(r, o, rot, parts, cells)), next: Line(r, o, rot, parts, cells) -> No(giver(B.stats(r, parts, cells, me, M.Silicon{})))) ->
+def mute_at(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +m: Mouth(o, rot, ud, v, nap, parts, cells),
+  h: Slot(b, p, r, o, rot, ud, parts, cells, Line(r, o, rot, ud, parts, cells)), next: Line(r, o, rot, ud, parts, cells) -> No(giver(B.stats(r, parts, cells, me, M.Silicon{})))) ->
     No(B.gives_of(stat_of(p, parts, cells, me, M.Silicon{})) || giver(B.stats(r, parts, cells, me, M.Silicon{}))):
   match b:
     case True{}:
       (e, g) = h
       nor(B.gives_of(stat_of(p, parts, cells, me, M.Silicon{})), giver(B.stats(r, parts, cells, me, M.Silicon{})),
-        (%Equal.sym(B.Partner, p, B.Partner{o, rot, 1n}, e) : No(B.gives_of(stat_of(_, parts, cells, me, M.Silicon{})))
-          %Equal.sym(B.Stat, stat_of(B.Partner{o, rot, 1n}, parts, cells, me, M.Silicon{}), top(o, rot, 1n), mouth_stat(o, rot, v, nap, parts, cells, me, M.Silicon{}, m)) : No(B.gives_of(_))
+        (%Equal.sym(B.Partner, p, B.Partner{o, rot, 1n+ud}, e) : No(B.gives_of(stat_of(_, parts, cells, me, M.Silicon{})))
+          %Equal.sym(B.Stat, stat_of(B.Partner{o, rot, 1n+ud}, parts, cells, me, M.Silicon{}), top(o, rot, 1n+ud), mouth_stat(o, rot, ud, v, nap, parts, cells, me, M.Silicon{}, m)) : No(B.gives_of(_))
           {==}), others_mute(r, o, parts, cells, me, g))
     case False{}:
       (e, g) = h
       nor(B.gives_of(stat_of(p, parts, cells, me, M.Silicon{})), giver(B.stats(r, parts, cells, me, M.Silicon{})), other_mute(p, o, parts, cells, me, e), next(g))
 
-def mute(ps: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +m: Mouth(o, rot, v, nap, parts, cells), h: Line(ps, o, rot, parts, cells)) ->
+def mute(ps: +List<B.Partner>, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +m: Mouth(o, rot, ud, v, nap, parts, cells), h: Line(ps, o, rot, ud, parts, cells)) ->
     No(giver(B.stats(ps, parts, cells, me, M.Silicon{}))):
   match ps:
     case Nil{}:
       {==}
     case Con{B.Partner{+to, +dir, +used}, +r}:
       (b, g) = h
-      mute_at(b, B.Partner{to, dir, used}, r, o, rot, v, nap, parts, cells, me, m, g, x => mute(r, o, rot, v, nap, parts, cells, me, m, x))
+      mute_at(b, B.Partner{to, dir, used}, r, o, rot, ud, v, nap, parts, cells, me, m, g, x => mute(r, o, rot, ud, v, nap, parts, cells, me, m, x))
 
 # ---- A smelter in the list that holds an item gives it ----
 

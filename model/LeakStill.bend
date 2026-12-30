@@ -59,19 +59,19 @@ def roles(ps: +List<B.Partner>, +i: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +
     case Con{p, r}:
       role(p, i, js, xs, parts) && roles(r, i, js, xs, parts)
 
-def Place(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, more: Data) -> Data:
+def Place(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, more: Data) -> Data:
   match b:
     case True{}:
-      M.Both({p == B.Partner{o, rot, 1n} : B.Partner}, Yes(roles(r, i, js, xs, parts)))
+      M.Both({p == B.Partner{o, rot, 1n+ud} : B.Partner}, Yes(roles(r, i, js, xs, parts)))
     case False{}:
       M.Both(Yes(role(p, i, js, xs, parts)), more)
 
-def Places(ps: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>) -> Data:
+def Places(ps: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>) -> Data:
   match ps:
     case Nil{}:
       Empty
     case Con{+p, +r}:
-      Sigma<&2, &2, Bool, b => Place(b, p, r, i, o, rot, js, xs, parts, Places(r, i, o, rot, js, xs, parts))>
+      Sigma<&2, &2, Bool, b => Place(b, p, r, i, o, rot, ud, js, xs, parts, Places(r, i, o, rot, ud, js, xs, parts))>
 
 def allin(js: +List<G.Mated>, +ps: +List<B.Partner>) -> Bool:
   match js:
@@ -80,9 +80,9 @@ def allin(js: +List<G.Mated>, +ps: +List<B.Partner>) -> Bool:
     case Con{G.Mated{j, us}, r}:
       K.listed(ps, j) && allin(r, ps)
 
-def Frame(+i: Nat, +o: Nat, +rot: Game.Rot, +v: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>) -> Data:
+def Frame(+i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>) -> Data:
   M.Both(M.Both(M.Both(U.Hidden(i, parts), U.Hidden(o, parts)), M.Both(Q.Oven(i, parts), {List.get(&2, B.Part, parts, o) == K.mouth_part(v, rot) : Maybe<&2, B.Part>})),
-    M.Both(M.Both(M.Both(Y.Geared(M.Nominal{}, parts), {List.get(&2, B.Part, parts, k) == Some{B.Lifter{None{}, 11, 60}} : Maybe<&2, B.Part>}), M.Both(G.Pins(js, k, parts), Places(ps, i, o, rot, js, xs, parts))),
+    M.Both(M.Both(M.Both(Y.Geared(M.Nominal{}, parts), {List.get(&2, B.Part, parts, k) == Some{B.Lifter{None{}, 11, 60}} : Maybe<&2, B.Part>}), M.Both(G.Pins(js, k, parts), Places(ps, i, o, rot, ud, js, xs, parts))),
       M.Both(M.Both(Yes(allin(js, ps)), No(Nat.is_lt(List.length(&2, B.Partner, ps), 2n))), M.Both(No(Nat.is_eq(k, i)), No(Nat.is_eq(k, o))))))
 
 # ---- What holds while k is quiet ----
@@ -159,7 +159,7 @@ def bare_seated(+o: Nat, +w: B.Work, h: U.Bare(o, w)) -> Yes(O.seated(V.cell(B.c
   %Equal.sym(Maybe<&2, B.Cell>, V.cell(B.cells_of(w), o), Some{B.Belt{M.Empty{}, M.one(), nap}}, c) : Yes(O.seated(_))
   {==}
 
-def still_step(+i: Nat, +o: Nat, +rot: Game.Rot, +v: Nat, +k: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +ek: No(Nat.is_eq(a, k)), hi: U.Hidden(i, parts), ho: U.Hidden(o, parts), p: Q.Oven(i, parts), eo: {List.get(&2, B.Part, parts, o) == K.mouth_part(v, rot) : Maybe<&2, B.Part>},
+def still_step(+i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +k: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +ek: No(Nat.is_eq(a, k)), hi: U.Hidden(i, parts), ho: U.Hidden(o, parts), p: Q.Oven(i, parts), eo: {List.get(&2, B.Part, parts, o) == K.mouth_part(v, rot) : Maybe<&2, B.Part>},
   id: U.Idle(i, B.Work{cells, done, a <> rest, sold, wrong, lost}), ba: U.Bare(o, B.Work{cells, done, a <> rest, sold, wrong, lost}), +ui: U.Unlisted(i, k, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +uo: U.Unlisted(o, k, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Still(i, o, k, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
   ((U.idle_step(Nat.is_eq(a, i), cells, done, rest, sold, wrong, lost, a, parts, t, i, k, {==}, ek, hi, ui, id, p), U.bare_step(Nat.is_eq(a, o), cells, done, rest, sold, wrong, lost, a, parts, t, o, v, k, {==}, ek, ho, uo, ba, (rot, eo))),
     (W.avoids_step(List.length(&2, B.Part, parts), cells, done, rest, sold, wrong, lost, a, parts, t, [k], i, ui), W.avoids_step(List.length(&2, B.Part, parts), cells, done, rest, sold, wrong, lost, a, parts, t, [k], o, uo)))
@@ -171,13 +171,13 @@ def turns_step(+n: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +cells
 def bill_step(+b: Nat, +i: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +g: Y.Geared(M.Nominal{}, parts), +id: U.Idle(i, B.Work{cells, done, a <> rest, sold, wrong, lost}), +p: Q.Oven(i, parts), +pd: U.Paid(b, i, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +sd: U.Sound(parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Bill(b, i, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
   (U.paid_step(Nat.is_eq(a, i), cells, done, rest, sold, wrong, lost, a, parts, t, b, i, g, sd, {==}, id, p, pd), U.sound_step(cells, done, rest, sold, wrong, lost, a, parts, t, g, sd))
 
-def quiet_go(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +ek: No(Nat.is_eq(a, k)), hi: U.Hidden(i, parts), ho: U.Hidden(o, parts), +p: Q.Oven(i, parts), eo: {List.get(&2, B.Part, parts, o) == K.mouth_part(v, rot) : Maybe<&2, B.Part>},
+def quiet_go(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +ud: Nat, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +ek: No(Nat.is_eq(a, k)), hi: U.Hidden(i, parts), ho: U.Hidden(o, parts), +p: Q.Oven(i, parts), eo: {List.get(&2, B.Part, parts, o) == K.mouth_part(v, rot) : Maybe<&2, B.Part>},
   +g: Y.Geared(M.Nominal{}, parts), pins: G.Pins(js, k, parts), +id: U.Idle(i, B.Work{cells, done, a <> rest, sold, wrong, lost}), +ba: U.Bare(o, B.Work{cells, done, a <> rest, sold, wrong, lost}), +ui: U.Unlisted(i, k, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +uo: U.Unlisted(o, k, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}),
   +c: Clock(n, k, ps, B.Work{cells, done, a <> rest, sold, wrong, lost}), +ok: O.Once(k, B.Work{cells, done, a <> rest, sold, wrong, lost}), +oo: O.Once(o, B.Work{cells, done, a <> rest, sold, wrong, lost}), +oi: O.Once(i, B.Work{cells, done, a <> rest, sold, wrong, lost}), al: G.Alives(js, n, k, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), hx: Hollows(xs, B.Work{cells, done, a <> rest, sold, wrong, lost}), +pd: U.Paid(b, i, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +sd: U.Sound(parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Quiet(n, b, i, o, k, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
-  ((still_step(i, o, rot, v, k, cells, done, rest, sold, wrong, lost, a, parts, t, ek, hi, ho, p, eo, id, ba, ui, uo), turns_step(n, i, o, k, ps, cells, done, rest, sold, wrong, lost, a, parts, t, ek, id, ba, c, ok, oo, oi)),
+  ((still_step(i, o, rot, ud, v, k, cells, done, rest, sold, wrong, lost, a, parts, t, ek, hi, ho, p, eo, id, ba, ui, uo), turns_step(n, i, o, k, ps, cells, done, rest, sold, wrong, lost, a, parts, t, ek, id, ba, c, ok, oo, oi)),
     ((G.alives_step(js, n, k, cells, done, rest, sold, wrong, lost, a, parts, t, alone_todo(k, B.Work{cells, done, a <> rest, sold, wrong, lost}, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}), J.alone_step(cells, done, rest, sold, wrong, lost, a, parts, t, k, ek, clock_lifts(n, k, ps, B.Work{cells, done, a <> rest, sold, wrong, lost}, c))), once_todo(k, B.Work{cells, done, a <> rest, sold, wrong, lost}, ok), ek, pins, al), hollows_step(xs, cells, done, rest, sold, wrong, lost, a, parts, t, hx)), bill_step(b, i, cells, done, rest, sold, wrong, lost, a, parts, t, g, id, p, pd, sd)))
 
-def quiet_other(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +ek: No(Nat.is_eq(a, k)), f: Frame(i, o, rot, v, k, ps, js, xs, parts), h: Quiet(n, b, i, o, k, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Quiet(n, b, i, o, k, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
+def quiet_other(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +ud: Nat, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +ek: No(Nat.is_eq(a, k)), f: Frame(i, o, rot, ud, v, k, ps, js, xs, parts), h: Quiet(n, b, i, o, k, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Quiet(n, b, i, o, k, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
   (f1, f2) = f
   (f3, f4) = f1
   (hi, ho) = f3
@@ -197,7 +197,7 @@ def quiet_other(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partne
   (ar, bi) = h2
   (al, hx) = ar
   (pd, sd) = bi
-  quiet_go(n, b, i, o, k, ps, js, xs, rot, v, cells, done, rest, sold, wrong, lost, a, parts, t, ek, hi, ho, p, eo, g, pins, id, ba, ui, uo, c, ok, oo, oi, al, hx, pd, sd)
+  quiet_go(n, b, i, o, k, ps, js, xs, rot, ud, v, cells, done, rest, sold, wrong, lost, a, parts, t, ek, hi, ho, p, eo, g, pins, id, ba, ui, uo, c, ok, oo, oi, al, hx, pd, sd)
 
 # ---- k's list, as it stands ----
 
@@ -524,8 +524,8 @@ def roles_others(ps: +List<B.Partner>, +i: Nat, +o: Nat, +n: Nat, +k: Nat, +js: 
       M.joined(K.other(p, o, parts, B.cells_of(w)), K.others(r, o, parts, B.cells_of(w)), role_other(p, i, o, n, k, js, xs, parts, w, z, M.left(role(p, i, js, xs, parts), roles(r, i, js, xs, parts), g)),
         roles_others(r, i, o, n, k, js, xs, parts, w, z, M.right(role(p, i, js, xs, parts), roles(r, i, js, xs, parts), g)))
 
-def line_go(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +n: Nat, +k: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, +w: B.Work, +z: Seen(n, i, k, js, xs, parts, w),
-  g: Place(b, p, r, i, o, rot, js, xs, parts, Places(r, i, o, rot, js, xs, parts)), next: Places(r, i, o, rot, js, xs, parts) -> K.Line(r, o, rot, parts, B.cells_of(w))) -> K.Slot(b, p, r, o, rot, parts, B.cells_of(w), K.Line(r, o, rot, parts, B.cells_of(w))):
+def line_go(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +n: Nat, +k: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, +w: B.Work, +z: Seen(n, i, k, js, xs, parts, w),
+  g: Place(b, p, r, i, o, rot, ud, js, xs, parts, Places(r, i, o, rot, ud, js, xs, parts)), next: Places(r, i, o, rot, ud, js, xs, parts) -> K.Line(r, o, rot, ud, parts, B.cells_of(w))) -> K.Slot(b, p, r, o, rot, ud, parts, B.cells_of(w), K.Line(r, o, rot, ud, parts, B.cells_of(w))):
   match b:
     case True{}:
       (e, l) = g
@@ -534,10 +534,10 @@ def line_go(b: Bool, +p: B.Partner, +r: +List<B.Partner>, +i: Nat, +o: Nat, +rot
       (e, l) = g
       (role_other(p, i, o, n, k, js, xs, parts, w, z, e), next(l))
 
-def lined(ps: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +n: Nat, +k: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, +w: B.Work, +z: Seen(n, i, k, js, xs, parts, w), g: Places(ps, i, o, rot, js, xs, parts)) -> K.Line(ps, o, rot, parts, B.cells_of(w)):
+def lined(ps: +List<B.Partner>, +i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +n: Nat, +k: Nat, +js: +List<G.Mated>, +xs: +List<Nat>, +parts: +List<B.Part>, +w: B.Work, +z: Seen(n, i, k, js, xs, parts, w), g: Places(ps, i, o, rot, ud, js, xs, parts)) -> K.Line(ps, o, rot, ud, parts, B.cells_of(w)):
   match ps:
     case Nil{}:
       g
     case Con{+p, +r}:
       (+b, x) = g
-      (b, line_go(b, p, r, i, o, rot, n, k, js, xs, parts, w, z, x, y => lined(r, i, o, rot, n, k, js, xs, parts, w, z, y)))
+      (b, line_go(b, p, r, i, o, rot, ud, n, k, js, xs, parts, w, z, x, y => lined(r, i, o, rot, ud, n, k, js, xs, parts, w, z, y)))

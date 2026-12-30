@@ -269,8 +269,8 @@ def ended(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +ps: +List<B.Partner>, +js: +List<
   (+q, x) = h
   (q, ends(q, n, b, i, o, ps, js, xs, cells, done, rest, sold, wrong, lost, a, parts, t, r, er, x, p, g, pins, l, ki, ko, sk, id, ba, ui, uo, ok, oo, oi, al, hx, pd, sd))
 
-def own_turn(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +rot: Game.Rot, +v: Nat, +nap: Nat, +u: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +pk: {List.get(&2, B.Part, parts, a) == Some{B.Lifter{None{}, 11, 60}} : Maybe<&2, B.Part>},
-  +ck: {V.cell(cells, a) == Some{B.Lift{N.tmr(u), M.Silicon{}, ps}} : Maybe<&2, B.Cell>}, +cu: {Nat.add(u, J.todo(a, B.Work{cells, done, a <> rest, sold, wrong, lost})) == 1n+n : Nat}, +ln: No(Nat.is_lt(List.length(&2, B.Partner, ps), 2n)), +pl: R.Places(ps, i, o, rot, js, xs, parts),
+def own_turn(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +u: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +pk: {List.get(&2, B.Part, parts, a) == Some{B.Lifter{None{}, 11, 60}} : Maybe<&2, B.Part>},
+  +ck: {V.cell(cells, a) == Some{B.Lift{N.tmr(u), M.Silicon{}, ps}} : Maybe<&2, B.Cell>}, +cu: {Nat.add(u, J.todo(a, B.Work{cells, done, a <> rest, sold, wrong, lost})) == 1n+n : Nat}, +ln: No(Nat.is_lt(List.length(&2, B.Partner, ps), 2n)), +pl: R.Places(ps, i, o, rot, ud, js, xs, parts),
   +eo: {List.get(&2, B.Part, parts, o) == K.mouth_part(v, rot) : Maybe<&2, B.Part>}, +co: {V.cell(cells, o) == K.mouth_cell(nap) : Maybe<&2, B.Cell>},
   +p: Q.Oven(i, parts), +g: Y.Geared(M.Nominal{}, parts), +pins: G.Pins(js, a, parts), +l: Yes(R.allin(js, ps)), +ki: No(Nat.is_eq(a, i)), +ko: No(Nat.is_eq(a, o)),
   +id: U.Idle(i, B.Work{cells, done, a <> rest, sold, wrong, lost}), +ui: U.Unlisted(i, a, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +uo: U.Unlisted(o, a, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +ok: O.Once(a, B.Work{cells, done, a <> rest, sold, wrong, lost}), +oo: O.Once(o, B.Work{cells, done, a <> rest, sold, wrong, lost}), +oi: O.Once(i, B.Work{cells, done, a <> rest, sold, wrong, lost}), +al: G.Alives(js, n, a, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +hx: R.Hollows(xs, B.Work{cells, done, a <> rest, sold, wrong, lost}), +pd: U.Paid(b, i, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}), +sd: U.Sound(parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) ->
@@ -284,11 +284,11 @@ def own_turn(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +rot: Game.Rot, +v: Nat, +nap: 
     (%Equal.sym(Maybe<&2, B.Cell>, V.cell(cells, a), Some{B.Lift{N.tmr(n), M.Silicon{}, ps}}, cn) : {B.visit(_, List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}) == B.settle(a, r) : B.Work}
       %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, a), Some{B.Lifter{None{}, 11, 60}}, pk) : {B.visit(Some{B.Lift{N.tmr(n), M.Silicon{}, ps}}, _, parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}) == B.settle(a, r) : B.Work}
       {==}),
-    N.k_turn(n, parts, t, o, rot, v, nap, a, ps, B.Work{cells, done, rest, sold, wrong, lost}, (eo, co), R.lined(ps, i, o, rot, n, a, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}, ((p, id), ((pins, al), hx)), pl), ln),
+    N.k_turn(n, parts, t, o, rot, ud, v, nap, a, ps, B.Work{cells, done, rest, sold, wrong, lost}, (eo, co), R.lined(ps, i, o, rot, ud, n, a, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost}, ((p, id), ((pins, al), hx)), pl), ln),
     p, g, pins, l, ki, ko, (%Equal.sym(Maybe<&2, B.Cell>, V.cell(cells, a), Some{B.Lift{N.tmr(n), M.Silicon{}, ps}}, cn) : Yes(O.seated(_))
       {==}), id, (nap, co), ui, uo, ok, oo, oi, al, hx, pd, sd)
 
-def own_visit(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, f: R.Frame(i, o, rot, v, a, ps, js, xs, parts), h: R.Quiet(n, b, i, o, a, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) ->
+def own_visit(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +ud: Nat, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, f: R.Frame(i, o, rot, ud, v, a, ps, js, xs, parts), h: R.Quiet(n, b, i, o, a, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) ->
     Nexts(n, b, i, o, a, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
   (f1, f2) = f
   (f3, f4) = f1
@@ -314,18 +314,18 @@ def own_visit(+n: Nat, +b: Nat, +i: Nat, +o: Nat, +ps: +List<B.Partner>, +js: +L
   (ar, bi) = h2
   (al, hx) = ar
   (pd, sd) = bi
-  own_turn(n, b, i, o, rot, v, nap, u, ps, js, xs, cells, done, rest, sold, wrong, lost, a, parts, t, pk, ce, cu, ln, pl, eo, co, p, g, pins, l, ki, ko, id, ui, uo, ok, oo, oi, al, hx, pd, sd)
+  own_turn(n, b, i, o, rot, ud, v, nap, u, ps, js, xs, cells, done, rest, sold, wrong, lost, a, parts, t, pk, ce, cu, ln, pl, eo, co, p, g, pins, l, ki, ko, id, ui, uo, ok, oo, oi, al, hx, pd, sd)
 
 # ---- Any visit ----
 
-def any_visit(q: Bool, +n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +e: {Nat.is_eq(a, k) == q : Bool}, +f: R.Frame(i, o, rot, v, k, ps, js, xs, parts), +h: R.Quiet(n, b, i, o, k, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Nexts(n, b, i, o, k, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
+def any_visit(q: Bool, +n: Nat, +b: Nat, +i: Nat, +o: Nat, +k: Nat, +ps: +List<B.Partner>, +js: +List<G.Mated>, +xs: +List<Nat>, +rot: Game.Rot, +ud: Nat, +v: Nat, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +a: Nat, +parts: +List<B.Part>, +t: B.Tick, +e: {Nat.is_eq(a, k) == q : Bool}, +f: R.Frame(i, o, rot, ud, v, k, ps, js, xs, parts), +h: R.Quiet(n, b, i, o, k, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})) -> Nexts(n, b, i, o, k, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost})):
   match q:
     case True{}:
       +n1 = {M.nat_sound(a, k, e) : {a == k : Nat}}
       +n2 = {Equal.sym(Nat, a, k, n1) : {k == a : Nat}}
       %n1 : Nexts(n, b, i, o, _, ps, js, xs, parts, B.visit(V.cell(cells, a), List.get(&2, B.Part, parts, a), parts, t, a, B.Work{cells, done, rest, sold, wrong, lost}))
-      own_visit(n, b, i, o, ps, js, xs, rot, v, cells, done, rest, sold, wrong, lost, a, parts, t, (%n2 : R.Frame(i, o, rot, v, _, ps, js, xs, parts)
+      own_visit(n, b, i, o, ps, js, xs, rot, ud, v, cells, done, rest, sold, wrong, lost, a, parts, t, (%n2 : R.Frame(i, o, rot, ud, v, _, ps, js, xs, parts)
         f), (%n2 : R.Quiet(n, b, i, o, _, ps, js, xs, parts, B.Work{cells, done, a <> rest, sold, wrong, lost})
         h))
     case False{}:
-      (False{}, R.quiet_other(n, b, i, o, k, ps, js, xs, rot, v, cells, done, rest, sold, wrong, lost, a, parts, t, e, f, h))
+      (False{}, R.quiet_other(n, b, i, o, k, ps, js, xs, rot, ud, v, cells, done, rest, sold, wrong, lost, a, parts, t, e, f, h))
