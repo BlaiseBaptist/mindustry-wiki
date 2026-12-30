@@ -19,10 +19,12 @@ import ./Rate.bend as Rate
 # ---- What is watched ----
 
 type Eye is Data:
-  # speed: of a belt. skip: the block that a router hands to first; it never leaves that one out.
-  Unused{k: Nat, speed: U32, skip: Nat}
-  Bearing{k: Nat, speed: U32, skip: Nat}
+  # kind: of the cell (kind_of). speed: of a belt. skip: the block that a router hands to first; it never leaves that one out.
+  Unused{kind: Nat, k: Nat, speed: U32, skip: Nat}
+  Bearing{kind: Nat, k: Nat, speed: U32, skip: Nat}
   Young{n: Nat}
+  # A sorter or gate is there, with its flip bits, whatever they are.
+  Turns{}
 
 # The first item of the belt is at its end within 1 + k updates.
 def nears(l: M.Load, k: Nat, +speed: U32) -> Bool:
@@ -45,11 +47,13 @@ def bare(l: M.Load, +low: U32) -> Bool:
 
 def belt_eye(y: Eye, +load: M.Load, +low: U32, +nap: Nat) -> Bool:
   match y:
-    case Unused{k, speed, skip}:
+    case Unused{kind, k, speed, skip}:
       bare(load, low) || (Nat.is_eq(nap, 0n) && nears(load, k, speed))
-    case Bearing{k, speed, skip}:
+    case Bearing{kind, k, speed, skip}:
       Nat.is_eq(nap, 0n) && nears(load, k, speed)
     case Young{n}:
+      False{}
+    case Turns{}:
       False{}
 
 def loaded(sand: Nat, coal: Nat) -> Bool:
@@ -58,11 +62,13 @@ def loaded(sand: Nat, coal: Nat) -> Bool:
 # count and had: a linked phase conveyor sends when the count comes to two.
 def stock_eye(y: Eye, +sand: Nat, +coal: Nat, +turn: Nat, +count: Nat, +had: Bool) -> Bool:
   match y:
-    case Unused{k, speed, skip}:
+    case Unused{kind, k, speed, skip}:
       Nat.is_eq(turn, 0n)
-    case Bearing{k, speed, skip}:
+    case Bearing{kind, k, speed, skip}:
       Nat.is_eq(turn, 0n) && (loaded(sand, coal) && Nat.is_le(2n, Nat.add(k, Nat.add(count, M.ones(had)))))
     case Young{n}:
+      False{}
+    case Turns{}:
       False{}
 
 def unturned(+from: Nat, +gate: Bool, +sand: Nat, +coal: Nat, +skip: Nat) -> Bool:
@@ -77,11 +83,13 @@ def held_some(h: Maybe<&2, M.Item>) -> Bool:
 
 def held_eye(y: Eye, +held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat) -> Bool:
   match y:
-    case Unused{k, speed, skip}:
+    case Unused{kind, k, speed, skip}:
       unturned(from, gate, sand, coal, skip)
-    case Bearing{k, speed, skip}:
+    case Bearing{kind, k, speed, skip}:
       unturned(from, gate, sand, coal, skip) && (held_some(held) && Nat.is_le(7n, Nat.add(k, age)))
     case Young{n}:
+      False{}
+    case Turns{}:
       False{}
 
 def smelt_eye(y: Eye, +progress: U32) -> Bool:
@@ -91,8 +99,17 @@ def smelt_eye(y: Eye, +progress: U32) -> Bool:
     case o:
       False{}
 
-def eye(+y: Eye, c: Maybe<&2, B.Cell>) -> Bool:
+def turns(y: Eye) -> Bool:
+  match y:
+    case Turns{}:
+      True{}
+    case o:
+      False{}
+
+def view(+y: Eye, c: Maybe<&2, B.Cell>) -> Bool:
   match c:
+    case Some{B.Flips{e, n, w, s}}:
+      turns(y)
     case Some{B.Belt{+load, +low, +nap}}:
       belt_eye(y, load, low, nap)
     case Some{B.Stock{+sand, +coal, silicon, take, +turn, buffer, +count, +had}}:
@@ -103,6 +120,32 @@ def eye(+y: Eye, c: Maybe<&2, B.Cell>) -> Bool:
       smelt_eye(y, progress)
     case o:
       False{}
+
+# Belts, bridges and phase conveyors, routers; anything else.
+def kind_of(c: Maybe<&2, B.Cell>) -> Nat:
+  match c:
+    case Some{B.Belt{load, low, nap}}:
+      0n
+    case Some{B.Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
+      1n
+    case Some{B.Held{held, from, gate, age, sand, coal, silicon}}:
+      2n
+    case o:
+      3n
+
+def fit(y: Eye, +n: Nat) -> Bool:
+  match y:
+    case Unused{kind, k, speed, skip}:
+      Nat.is_eq(kind, n)
+    case Bearing{kind, k, speed, skip}:
+      Nat.is_eq(kind, n)
+    case Young{n}:
+      True{}
+    case Turns{}:
+      True{}
+
+def eye(+y: Eye, +c: Maybe<&2, B.Cell>) -> Bool:
+  fit(y, kind_of(c)) && view(y, c)
 
 # ---- What has to be true of the print and of the giver ----
 
@@ -116,23 +159,27 @@ def overflow(p: Maybe<&2, B.Part>) -> Bool:
 def quick(+k: Nat, +speed: U32) -> Bool:
   W.soon(k, speed, M.entry(False{})) && W.soon(k, speed, M.entry(True{}))
 
-# An item put on the belt anywhere is at its end in time.
+# An item put on an empty belt anywhere is at its end in time.
 def swift(y: Eye) -> Bool:
   match y:
-    case Unused{+k, speed, skip}:
+    case Unused{kind, +k, speed, skip}:
       quick(k, speed)
-    case Bearing{+k, speed, skip}:
-      quick(k, speed)
+    case Bearing{kind, k, speed, skip}:
+      True{}
     case Young{n}:
+      True{}
+    case Turns{}:
       True{}
 
 def skip_of(y: Eye) -> Maybe<&2, Nat>:
   match y:
-    case Unused{k, speed, skip}:
+    case Unused{kind, k, speed, skip}:
       Some{skip}
-    case Bearing{k, speed, skip}:
+    case Bearing{kind, k, speed, skip}:
       Some{skip}
     case Young{n}:
+      None{}
+    case Turns{}:
       None{}
 
 def clear(+parts: +List<B.Part>, +y: Eye) -> Bool:
@@ -294,7 +341,7 @@ def get_same(cs: +List<B.Cell>, i: Nat, +d: B.Cell, j: Nat, +e: M.Yes(Nat.is_eq(
     {List.get(&2, B.Cell, List.set(&2, B.Cell, cs, i, d), j) == Some{d} : Maybe<&2, B.Cell>}:
   match cs i j:
     case Nil{} i j:
-      H.no_yes({List.get(&2, B.Cell, List.set(&2, B.Cell, Nil{}, i, d), j) == Some{d} : Maybe<&2, B.Cell>}, h)
+      H.no_yes({List.get(&2, B.Cell, List.set(&2, B.Cell, Nil{}, i, d), j) == Some{d} : Maybe<&2, B.Cell>}, M.right(fit(y, 3n), False{}, h))
     case Con{+c, +r} 0n 0n:
       {==}
     case Con{+c, +r} 0n 1n++j:
@@ -443,12 +490,12 @@ def dull_seen(+w: B.Work, now: Mode, +y: Eye, +i: Nat, +c: B.Cell, +d: B.Cell, +
 
 # ---- A block takes an item ----
 
-def Looks(got: Maybe<&2, B.Cell>, +y: Eye) -> Data:
+def Views(got: Maybe<&2, B.Cell>, +y: Eye) -> Data:
   match got:
     case None{}:
       Unit
     case Some{+d}:
-      M.Both(M.Yes(eye(y, Some{d})), {B.asleep(Some{d}) == False{} : Bool})
+      M.Both(M.Yes(view(y, Some{d})), {B.asleep(Some{d}) == False{} : Bool})
 
 def entry_soon(side: Bool, +k: Nat, +speed: U32, +q: M.Yes(quick(k, speed))) -> M.Yes(W.soon(k, speed, M.entry(side))):
   match side:
@@ -457,28 +504,30 @@ def entry_soon(side: Bool, +k: Nat, +speed: U32, +q: M.Yes(quick(k, speed))) -> 
     case True{}:
       M.right(W.soon(k, speed, M.entry(False{})), W.soon(k, speed, M.entry(True{})), q)
 
-def pushed_eye(load: M.Load, +it: M.Item, +side: Bool, +low: U32, +nap: Nat, y: Eye, +h: M.Yes(belt_eye(y, load, low, nap)), +q: M.Yes(swift(y))) -> Looks(B.belted(M.push(load, it, M.entry(side)), low), y):
+def pushed_eye(load: M.Load, +it: M.Item, +side: Bool, +low: U32, +nap: Nat, y: Eye, +h: M.Yes(belt_eye(y, load, low, nap)), +q: M.Yes(swift(y))) -> Views(B.belted(M.push(load, it, M.entry(side)), low), y):
   match load y:
     case +load Young{+n}:
-      H.no_yes(Looks(B.belted(M.push(load, it, M.entry(side)), low), Young{n}), h)
-    case M.Empty{} Unused{+k, +speed, +skip}:
+      H.no_yes(Views(B.belted(M.push(load, it, M.entry(side)), low), Young{n}), h)
+    case +load Turns{}:
+      H.no_yes(Views(B.belted(M.push(load, it, M.entry(side)), low), Turns{}), h)
+    case M.Empty{} Unused{+kind, +k, +speed, +skip}:
       (W.or_right(bare(M.One{it, M.entry(side)}, low), W.soon(k, speed, M.entry(side)), entry_soon(side, k, speed, q)), {==})
-    case M.Empty{} Bearing{+k, +speed, +skip}:
-      (entry_soon(side, k, speed, q), {==})
-    case M.One{+a, +p} Unused{+k, +speed, +skip}:
+    case M.Empty{} Bearing{+kind, +k, +speed, +skip}:
+      H.no_yes(Views(B.belted(M.push(M.Empty{}, it, M.entry(side)), low), Bearing{kind, k, speed, skip}), M.right(Nat.is_eq(nap, 0n), False{}, h))
+    case M.One{+a, +p} Unused{+kind, +k, +speed, +skip}:
       (M.right(Nat.is_eq(nap, 0n), W.soon(k, speed, p), h), {==})
-    case M.One{+a, +p} Bearing{+k, +speed, +skip}:
+    case M.One{+a, +p} Bearing{+kind, +k, +speed, +skip}:
       (M.right(Nat.is_eq(nap, 0n), W.soon(k, speed, p), h), {==})
-    case M.Two{+a, +p, +b, +r} Unused{+k, +speed, +skip}:
+    case M.Two{+a, +p, +b, +r} Unused{+kind, +k, +speed, +skip}:
       (M.right(Nat.is_eq(nap, 0n), W.soon(k, speed, p), h), {==})
-    case M.Two{+a, +p, +b, +r} Bearing{+k, +speed, +skip}:
+    case M.Two{+a, +p, +b, +r} Bearing{+kind, +k, +speed, +skip}:
       (M.right(Nat.is_eq(nap, 0n), W.soon(k, speed, p), h), {==})
-    case M.Three{+a, +p, +b, +r, +c, +s} Unused{+k, +speed, +skip}:
+    case M.Three{+a, +p, +b, +r, +c, +s} Unused{+kind, +k, +speed, +skip}:
       Unit{}
-    case M.Three{+a, +p, +b, +r, +c, +s} Bearing{+k, +speed, +skip}:
+    case M.Three{+a, +p, +b, +r, +c, +s} Bearing{+kind, +k, +speed, +skip}:
       Unit{}
 
-def belt_in_eye(free: Bool, +load: M.Load, +it: M.Item, +side: Bool, +low: U32, +nap: Nat, +y: Eye, +h: M.Yes(belt_eye(y, load, low, nap)), +q: M.Yes(swift(y))) -> Looks(B.belt_in(free, load, it, M.entry(side), low), y):
+def belt_in_eye(free: Bool, +load: M.Load, +it: M.Item, +side: Bool, +low: U32, +nap: Nat, +y: Eye, +h: M.Yes(belt_eye(y, load, low, nap)), +q: M.Yes(swift(y))) -> Views(B.belt_in(free, load, it, M.entry(side), low), y):
   match free:
     case False{}:
       Unit{}
@@ -486,7 +535,7 @@ def belt_in_eye(free: Bool, +load: M.Load, +it: M.Item, +side: Bool, +low: U32, 
       pushed_eye(load, it, side, low, nap, y, h, q)
 
 def belt_take_eye(e: M.Exit, +armored: Bool, +belt: Bool, +load: M.Load, +it: M.Item, +low: U32, +nap: Nat, +y: Eye, +h: M.Yes(belt_eye(y, load, low, nap)), +q: M.Yes(swift(y))) ->
-    Looks(B.belt_take(e, armored, belt, load, it, low), y):
+    Views(B.belt_take(e, armored, belt, load, it, low), y):
   match e:
     case M.Into{k, +side}:
       belt_in_eye(M.open(low, side) && (Bool.not(armored) || (belt || Bool.not(side))), load, it, side, low, nap, y, h, q)
@@ -504,23 +553,27 @@ def more_loaded(sand: Nat, +coal: Nat, +h: M.Yes(loaded(sand, coal))) -> M.Yes(l
 
 # An item more.
 def stock_more(it: M.Item, y: Eye, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool,
-  +h: M.Yes(stock_eye(y, sand, coal, turn, count, had))) -> M.Yes(eye(y, Some{B.stock_add(it, sand, coal, silicon, tk, turn, buffer, count, had)})):
+  +h: M.Yes(stock_eye(y, sand, coal, turn, count, had))) -> M.Yes(view(y, Some{B.stock_add(it, sand, coal, silicon, tk, turn, buffer, count, had)})):
   match it y:
     case M.Silicon{} +y:
       h
-    case M.Sand{} Unused{+k, +speed, +skip}:
+    case M.Sand{} Unused{+kind, +k, +speed, +skip}:
       h
-    case M.Coal{} Unused{+k, +speed, +skip}:
+    case M.Coal{} Unused{+kind, +k, +speed, +skip}:
       h
     case M.Sand{} Young{+n}:
       h
     case M.Coal{} Young{+n}:
       h
-    case M.Sand{} Bearing{+k, +speed, +skip}:
+    case M.Sand{} Turns{}:
+      h
+    case M.Coal{} Turns{}:
+      h
+    case M.Sand{} Bearing{+kind, +k, +speed, +skip}:
       +t = {Nat.is_eq(turn, 0n) : Bool}
       +c = {Nat.is_le(2n, Nat.add(k, Nat.add(count, M.ones(had)))) : Bool}
       M.joined(t, c, M.left(t, loaded(sand, coal) && c, h), M.right(loaded(sand, coal), c, M.right(t, loaded(sand, coal) && c, h)))
-    case M.Coal{} Bearing{+k, +speed, +skip}:
+    case M.Coal{} Bearing{+kind, +k, +speed, +skip}:
       +t = {Nat.is_eq(turn, 0n) : Bool}
       +c = {Nat.is_le(2n, Nat.add(k, Nat.add(count, M.ones(had)))) : Bool}
       +g = {M.right(t, loaded(sand, coal) && c, h) : M.Yes(loaded(sand, coal) && c)}
@@ -538,14 +591,14 @@ def awake_more(it: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item, +
       {==}
 
 def guard_eye(ok: Bool, +it: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool, +y: Eye,
-  +h: M.Yes(stock_eye(y, sand, coal, turn, count, had))) -> Looks(B.guard(ok, B.stock_add(it, sand, coal, silicon, tk, turn, buffer, count, had)), y):
+  +h: M.Yes(stock_eye(y, sand, coal, turn, count, had))) -> Views(B.guard(ok, B.stock_add(it, sand, coal, silicon, tk, turn, buffer, count, had)), y):
   match ok:
     case False{}:
       Unit{}
     case True{}:
       (stock_more(it, y, sand, coal, silicon, tk, turn, buffer, count, had, h), awake_more(it, sand, coal, silicon, tk, turn, buffer, count, had))
 
-def guard_smelt(ok: Bool, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Nat, +y: Eye, +h: M.Yes(smelt_eye(y, p))) -> Looks(B.guard(ok, B.Smelt{coal, sand, made, p, turn}), y):
+def guard_smelt(ok: Bool, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Nat, +y: Eye, +h: M.Yes(smelt_eye(y, p))) -> Views(B.guard(ok, B.Smelt{coal, sand, made, p, turn}), y):
   match ok:
     case True{}:
       (h, {==})
@@ -553,7 +606,7 @@ def guard_smelt(ok: Bool, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Na
       Unit{}
 
 # A smelter takes an item in; its clock stands.
-def oven_eye(it: M.Item, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Nat, +y: Eye, +h: M.Yes(smelt_eye(y, p))) -> Looks(B.oven_take(coal, sand, made, p, turn, it), y):
+def oven_eye(it: M.Item, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Nat, +y: Eye, +h: M.Yes(smelt_eye(y, p))) -> Views(B.oven_take(coal, sand, made, p, turn, it), y):
   match it:
     case M.Coal{}:
       guard_smelt(Nat.is_lt(coal, 10n), 1n+coal, sand, made, p, turn, y, h)
@@ -579,23 +632,25 @@ def flip_eq(+o: Bool, +a: Nat, +b: Nat, +h: M.Yes(Bool.not(o && Nat.is_eq(a, b))
 
 # A router takes an item only while it holds none.
 def hub_eye(held: Maybe<&2, M.Item>, +f: B.From, +it: M.Item, y: Eye, +from: Nat, +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat,
-  +h: M.Yes(held_eye(y, held, from, gate, age, sand, coal)), +cf: M.Yes(fair(y, f))) -> Looks(B.hub_take(held, f, it, sand, coal, silicon), y):
+  +h: M.Yes(held_eye(y, held, from, gate, age, sand, coal)), +cf: M.Yes(fair(y, f))) -> Views(B.hub_take(held, f, it, sand, coal, silicon), y):
   match held y:
     case Some{+i} +y:
       Unit{}
-    case None{} Unused{+k, +speed, +skip}:
+    case None{} Unused{+kind, +k, +speed, +skip}:
       +z = {Nat.is_eq(sand, 0n) && Nat.is_eq(coal, 0n) : Bool}
       (M.joined(z, Bool.not(B.over_of(f) && Nat.is_eq(B.index_of(f), skip)), M.left(z, Bool.not(gate && Nat.is_eq(from, skip)), h), flip_eq(B.over_of(f), skip, B.index_of(f), cf)), {==})
-    case None{} Bearing{+k, +speed, +skip}:
-      H.no_yes(Looks(B.hub_take(None{}, f, it, sand, coal, silicon), Bearing{k, speed, skip}), M.right(unturned(from, gate, sand, coal, skip), False{}, h))
+    case None{} Bearing{+kind, +k, +speed, +skip}:
+      H.no_yes(Views(B.hub_take(None{}, f, it, sand, coal, silicon), Bearing{kind, k, speed, skip}), M.right(unturned(from, gate, sand, coal, skip), False{}, h))
     case None{} Young{+n}:
-      H.no_yes(Looks(B.hub_take(None{}, f, it, sand, coal, silicon), Young{n}), h)
+      H.no_yes(Views(B.hub_take(None{}, f, it, sand, coal, silicon), Young{n}), h)
+    case None{} Turns{}:
+      H.no_yes(Views(B.hub_take(None{}, f, it, sand, coal, silicon), Turns{}), h)
 
-def take_eye(cell: Maybe<&2, B.Cell>, part: Maybe<&2, B.Part>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +y: Eye, +h: M.Yes(eye(y, cell)), +q: M.Yes(swift(y)), +cf: M.Yes(fair(y, f))) ->
-    Looks(B.take(part, cell, dir, f, it, tock), y):
+def take_view(cell: Maybe<&2, B.Cell>, part: Maybe<&2, B.Part>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +y: Eye, +h: M.Yes(view(y, cell)), +q: M.Yes(swift(y)), +cf: M.Yes(fair(y, f))) ->
+    Views(B.take(part, cell, dir, f, it, tock), y):
   match cell:
     case None{}:
-      H.no_yes(Looks(B.take(part, None{}, dir, f, it, tock), y), h)
+      H.no_yes(Views(B.take(part, None{}, dir, f, it, tock), y), h)
     case Some{B.Belt{+z0, +z1, +z2}}:
       match part:
         case None{}:
@@ -692,16 +747,256 @@ def take_eye(cell: Maybe<&2, B.Cell>, part: Maybe<&2, B.Part>, +dir: Game.Rot, +
           Unit{}
         case Some{B.Fixed{}}:
           Unit{}
-    case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
-      H.no_yes(Looks(B.take(part, Some{B.Lanes{z0, z1, z2, z3, z4}}, dir, f, it, tock), y), h)
     case Some{B.Flips{+z0, +z1, +z2, +z3}}:
-      H.no_yes(Looks(B.take(part, Some{B.Flips{z0, z1, z2, z3}}, dir, f, it, tock), y), h)
+      match part:
+        case None{}:
+          Unit{}
+        case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+          Unit{}
+        case Some{B.Hub{+q0}}:
+          Unit{}
+        case Some{B.Cross{+q0}}:
+          Unit{}
+        case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Gate{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Lifter{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Stack{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Sink{}}:
+          Unit{}
+        case Some{B.Fixed{}}:
+          Unit{}
+    case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(Views(B.take(part, Some{B.Lanes{z0, z1, z2, z3, z4}}, dir, f, it, tock), y), h)
     case Some{B.Lift{+z0, +z1, +z2}}:
-      H.no_yes(Looks(B.take(part, Some{B.Lift{z0, z1, z2}}, dir, f, it, tock), y), h)
+      H.no_yes(Views(B.take(part, Some{B.Lift{z0, z1, z2}}, dir, f, it, tock), y), h)
     case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
-      H.no_yes(Looks(B.take(part, Some{B.Tray{z0, z1, z2, z3, z4, z5}}, dir, f, it, tock), y), h)
+      H.no_yes(Views(B.take(part, Some{B.Tray{z0, z1, z2, z3, z4, z5}}, dir, f, it, tock), y), h)
     case Some{B.Still{}}:
-      H.no_yes(Looks(B.take(part, Some{B.Still{}}, dir, f, it, tock), y), h)
+      H.no_yes(Views(B.take(part, Some{B.Still{}}, dir, f, it, tock), y), h)
+
+def Looks(got: Maybe<&2, B.Cell>, +y: Eye) -> Data:
+  match got:
+    case None{}:
+      Unit
+    case Some{+d}:
+      M.Both(M.Yes(eye(y, Some{d})), {B.asleep(Some{d}) == False{} : Bool})
+
+# A block that takes an item keeps its kind.
+def Kinded(got: Maybe<&2, B.Cell>, +n: Nat) -> Data:
+  match got:
+    case None{}:
+      Unit
+    case Some{+d}:
+      {n == kind_of(Some{d}) : Nat}
+
+def belt_in_kind(free: Bool, load: M.Load, +it: M.Item, +at: U32, +low: U32) -> Kinded(B.belt_in(free, load, it, at, low), 0n):
+  match free load:
+    case False{} load:
+      Unit{}
+    case True{} M.Empty{}:
+      {==}
+    case True{} M.One{a, p}:
+      {==}
+    case True{} M.Two{a, p, b, q}:
+      {==}
+    case True{} M.Three{a, p, b, q, c, r}:
+      Unit{}
+
+def belt_kind(e: M.Exit, +armored: Bool, +belt: Bool, load: M.Load, +it: M.Item, +low: U32) -> Kinded(B.belt_take(e, armored, belt, load, it, low), 0n):
+  match e:
+    case M.Into{k, +side}:
+      belt_in_kind(M.open(low, side) && (Bool.not(armored) || (belt || Bool.not(side))), load, it, M.entry(side), low)
+    case M.Wall{}:
+      Unit{}
+    case M.Sink{}:
+      Unit{}
+
+def stock_kind(ok: Bool, it: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool) -> Kinded(B.guard(ok, B.stock_add(it, sand, coal, silicon, tk, turn, buffer, count, had)), 1n):
+  match ok it:
+    case False{} it:
+      Unit{}
+    case True{} M.Sand{}:
+      {==}
+    case True{} M.Coal{}:
+      {==}
+    case True{} M.Silicon{}:
+      {==}
+
+def hub_kind(held: Maybe<&2, M.Item>, +f: B.From, +it: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat) -> Kinded(B.hub_take(held, f, it, sand, coal, silicon), 2n):
+  match held:
+    case None{}:
+      {==}
+    case Some{i}:
+      Unit{}
+
+def guard_kind(ok: Bool, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Nat) -> Kinded(B.guard(ok, B.Smelt{coal, sand, made, p, turn}), 3n):
+  match ok:
+    case True{}:
+      {==}
+    case False{}:
+      Unit{}
+
+def oven_kind(it: M.Item, +coal: Nat, +sand: Nat, +made: Nat, +p: U32, +turn: Nat) -> Kinded(B.oven_take(coal, sand, made, p, turn, it), 3n):
+  match it:
+    case M.Coal{}:
+      guard_kind(Nat.is_lt(coal, 10n), 1n+coal, sand, made, p, turn)
+    case M.Sand{}:
+      guard_kind(Nat.is_lt(sand, 10n), coal, 1n+sand, made, p, turn)
+    case M.Silicon{}:
+      Unit{}
+
+def take_kind(cell: Maybe<&2, B.Cell>, part: Maybe<&2, B.Part>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +y: Eye, +h: M.Yes(view(y, cell))) -> Kinded(B.take(part, cell, dir, f, it, tock), kind_of(cell)):
+  match cell:
+    case None{}:
+      H.no_yes(Kinded(B.take(part, None{}, dir, f, it, tock), 3n), h)
+    case Some{B.Belt{+z0, +z1, +z2}}:
+      match part:
+        case None{}:
+          Unit{}
+        case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+          belt_kind(M.meet(0n, dir, q2), q1, B.belt_of(f), z0, it, z1)
+        case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+          Unit{}
+        case Some{B.Hub{+q0}}:
+          Unit{}
+        case Some{B.Cross{+q0}}:
+          Unit{}
+        case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Gate{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Lifter{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Stack{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Sink{}}:
+          Unit{}
+        case Some{B.Fixed{}}:
+          Unit{}
+    case Some{B.Smelt{+z0, +z1, +z2, +z3, +z4}}:
+      match part:
+        case None{}:
+          Unit{}
+        case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+          oven_kind(it, z0, z1, z2, z3, z4)
+        case Some{B.Hub{+q0}}:
+          Unit{}
+        case Some{B.Cross{+q0}}:
+          Unit{}
+        case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Gate{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Lifter{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Stack{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Sink{}}:
+          Unit{}
+        case Some{B.Fixed{}}:
+          Unit{}
+    case Some{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}}:
+      match part:
+        case None{}:
+          Unit{}
+        case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+          Unit{}
+        case Some{B.Hub{+q0}}:
+          hub_kind(z0, f, it, z4, z5, z6)
+        case Some{B.Cross{+q0}}:
+          Unit{}
+        case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Gate{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Lifter{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Stack{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Sink{}}:
+          Unit{}
+        case Some{B.Fixed{}}:
+          Unit{}
+    case Some{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}}:
+      match part:
+        case None{}:
+          Unit{}
+        case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+          Unit{}
+        case Some{B.Hub{+q0}}:
+          Unit{}
+        case Some{B.Cross{+q0}}:
+          Unit{}
+        case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+          stock_kind(Nat.is_lt(Nat.add(z0, Nat.add(z1, z2)), 10n) && (B.link_of(f) || B.not_ahead(q2, dir)), it, z0, z1, z2, z3, z4, z5, z6, z7)
+        case Some{B.Gate{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Lifter{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Stack{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Sink{}}:
+          Unit{}
+        case Some{B.Fixed{}}:
+          Unit{}
+    case Some{B.Lanes{+z0, +z1, +z2, +z3, +z4}}:
+      H.no_yes(Kinded(B.take(part, Some{B.Lanes{z0, z1, z2, z3, z4}}, dir, f, it, tock), 3n), h)
+    case Some{B.Flips{+z0, +z1, +z2, +z3}}:
+      match part:
+        case None{}:
+          Unit{}
+        case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+          Unit{}
+        case Some{B.Hub{+q0}}:
+          Unit{}
+        case Some{B.Cross{+q0}}:
+          Unit{}
+        case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+          Unit{}
+        case Some{B.Gate{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Lifter{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Stack{+q0, +q1, +q2}}:
+          Unit{}
+        case Some{B.Sink{}}:
+          Unit{}
+        case Some{B.Fixed{}}:
+          Unit{}
+    case Some{B.Lift{+z0, +z1, +z2}}:
+      H.no_yes(Kinded(B.take(part, Some{B.Lift{z0, z1, z2}}, dir, f, it, tock), 3n), h)
+    case Some{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}}:
+      H.no_yes(Kinded(B.take(part, Some{B.Tray{z0, z1, z2, z3, z4, z5}}, dir, f, it, tock), 3n), h)
+    case Some{B.Still{}}:
+      H.no_yes(Kinded(B.take(part, Some{B.Still{}}, dir, f, it, tock), 3n), h)
+
+def looked(got: Maybe<&2, B.Cell>, +n: Nat, +y: Eye, +f: M.Yes(fit(y, n)), k: Kinded(got, n), v: Views(got, y)) -> Looks(got, y):
+  match got:
+    case None{}:
+      Unit{}
+    case Some{+d}:
+      (a, b) = v
+      (M.joined(fit(y, kind_of(Some{d})), view(y, Some{d}), (%k : M.Yes(fit(y, _))
+        f), a), b)
+
+def take_eye(+cell: Maybe<&2, B.Cell>, +part: Maybe<&2, B.Part>, +dir: Game.Rot, +f: B.From, +it: M.Item, +tock: Bool, +y: Eye, +h: M.Yes(eye(y, cell)), +q: M.Yes(swift(y)), +cf: M.Yes(fair(y, f))) ->
+    Looks(B.take(part, cell, dir, f, it, tock), y):
+  +hv = {M.right(fit(y, kind_of(cell)), view(y, cell), h) : M.Yes(view(y, cell))}
+  looked(B.take(part, cell, dir, f, it, tock), kind_of(cell), y, M.left(fit(y, kind_of(cell)), view(y, cell), h), take_kind(cell, part, dir, f, it, tock, y, hv), take_view(cell, part, dir, f, it, tock, y, hv, q, cf))
 
 def got_shows(+cell: Maybe<&2, B.Cell>, +c: Maybe<&2, B.Cell>, +d: B.Cell, +y: Eye, +e: {cell == c : Maybe<&2, B.Cell>}, g: Looks(Some{d}, y)) -> Shows(y, d, B.asleep(cell), c):
   (a, b) = g
@@ -763,10 +1058,16 @@ def flips_awake(f: B.Sides) -> {False{} == B.asleep(Some{H.flips_cell(f)}) : Boo
     case B.Sides{e, n, w, s}:
       {==}
 
-def flips_blind(f: B.Sides, +d: Game.Rot, +y: Eye, +h: M.Yes(eye(y, Some{H.flips_cell(f)}))) -> M.Yes(eye(y, Some{B.toggle(f, d)})):
-  match f:
-    case B.Sides{e, n, w, s}:
-      H.no_yes(M.Yes(eye(y, Some{B.toggle(B.Sides{e, n, w, s}, d)})), h)
+def flips_blind(f: B.Sides, d: Game.Rot, +y: Eye, +h: M.Yes(eye(y, Some{H.flips_cell(f)}))) -> M.Yes(eye(y, Some{B.toggle(f, d)})):
+  match f d:
+    case B.Sides{e, n, w, s} Game.East{}:
+      h
+    case B.Sides{e, n, w, s} Game.North{}:
+      h
+    case B.Sides{e, n, w, s} Game.West{}:
+      h
+    case B.Sides{e, n, w, s} Game.South{}:
+      h
 
 def flip_seen(me: Maybe<&2, Nat>, p: B.Pick, +f: B.Sides, +w: B.Work, +now: Mode, +y: Eye, +j: Nat, +h: M.Yes(seen(now, y, j, w)),
   +ec: {Some{H.flips_cell(f)} == B.cell_at(B.cells_of(w), me) : Maybe<&2, B.Cell>}) -> M.Yes(seen(now, y, j, B.flip(me, p, f, w))):
