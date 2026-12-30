@@ -129,3 +129,6 @@ gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -0.250
 gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.083
 gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.200
 gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -0.100
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -0.083
+END

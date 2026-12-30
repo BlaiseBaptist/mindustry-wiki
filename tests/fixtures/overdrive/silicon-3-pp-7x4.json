@@ -1,0 +1,26 @@
+{
+  "name": "silicon:3+pp",
+  "width": 7, "height": 4, "cost": 615,
+  "tiles": [
+    {"block":"silicon-smelter","x":4,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":1,"rot":0},
+    {"block":"overdrive-projector","x":0,"y":1,"rot":0},
+    {"block":"unloader","x":0,"y":0,"rot":0,"item":"phase-fabric"},
+    {"block":"phase-conveyor","x":1,"y":0,"rot":0},
+    {"block":"phase-conveyor","x":2,"y":0,"rot":0},
+    {"block":"junction","x":3,"y":0,"rot":0},
+    {"block":"underflow-gate","x":4,"y":0,"rot":0},
+    {"block":"overflow-gate","x":4,"y":1,"rot":0},
+    {"block":"overflow-gate","x":6,"y":2,"rot":0},
+    {"block":"overflow-gate","x":0,"y":3,"rot":0},
+    {"block":"bridge-conveyor","x":1,"y":3,"rot":0},
+    {"block":"power-node","x":3,"y":3,"rot":0,"links":[[5,0],[0,1]]},
+    {"block":"inverted-sorter","x":6,"y":3,"rot":0,"item":"phase-fabric"}
+  ],
+  "inlets": [{"item":"coal","x":4,"y":0,"from":"south","rate":10.032787}, {"item":"sand","x":2,"y":0,"from":"south","rate":20.065574}, {"item":"phase-fabric","x":1,"y":0,"from":"south","rate":0.15}],
+  "outlets": [{"item":"silicon","x":6,"y":3,"side":"north"}, {"item":"silicon","x":3,"y":0,"side":"south"}],
+  "nodes": [[3,3]],
+  "want": 10.032786885245901,
+  "power": -1
+}

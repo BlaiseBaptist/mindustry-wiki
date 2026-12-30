@@ -16,11 +16,11 @@ Session overdrive: overdriven machines, and prints that make their own power. Mi
 **Tested**: model/POWER.md, all rules with file and line; the simulator matches the game on every number of every tick
 (3,465 cases, 2.7 million ticks). The rules of Lasting.bend beside 5 million generator ticks: no difference.
 
-**Computed so far** (passed 12 hard tests; still to be repeated harder and run in the game, not optimal for certain):
-- Silicon, overdriven, tiles at rate (plain tiles): 3.34/s 12 (18), 4.47 16 (18), 6.71 24 (28), 7.23 24 (28), 8.95 32 (35),
+**Computed so far** (48 hard tests passed; not optimal for certain; tables in explore/overdrive/RESULTS.md):
+- Silicon, overdriven, tiles at rate (plain tiles): 3.34/s 12 (18), 4.47 16 (18), 6.69 18 (28), 6.71 24 (28), 7.23 24 (28), 8.95 32 (35),
   10.03 28 (40), 14.65 35 (67.2 score, two copies). **So overdrive would change the silicon answer, from just above 3/s on.**
-- Generators, tiles (today's calculator): combustion 2: 4 (6), 3: 6 (9), 4: 8 (9), 5: 9 (15), 6: 10 (15), 7: 14; RTG 2: 10 (14.4),
-  3: 16 (25.9), 4: 20 (28), 6: 30 (40); steam 1: 8 (8); differential 1: 12 (12); thorium 1: 12, 2: 21; impact 1: 20;
+- Generators, tiles (today's calculator): combustion 2: 4 (6), 3: 6 (9), 4: 8 (9), 5: 9 (15), 6: 10 (15), 7: 12, 8: 14, 10: 16 (24); RTG 2: 10 (14.4),
+  3: 16 (25.9), 4: 20 (25); steam 1: 8 (8), 2: 12 (16), 3: 18 (24), 4: 25 (32); differential 1: 12 (12), 2: 21 (28.8); thorium 1: 12, 2: 21; impact 1: 20;
   silicon with its own combustion generator: 1 smelter 9 tiles, 2 smelters 14.
 - tests/fixtures/banks/graphite/k3-8x2 (claude/bend2-graphite) and metaglass/k2-3x4 (claude/bend2-metaglass) jam for ever, in the game
   too, when supply comes in lumps with short pauses: a machine puts its product on the empty input belt.
