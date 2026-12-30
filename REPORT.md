@@ -1,4 +1,4 @@
-NOT FINISHED: the kernel verdicts of LargeBest, LargeBest45 and the test are still running (all pass --check-only).
+NOT FINISHED: the kernel verdicts of LargeBest45 and the test are still running (both pass --check-only).
 
 Branch claude/bend2-largenode, from t3/finish-bend-proof 9490eb4. No file that was there is changed.
 The game's rules with file and line, and all answers in words: `model/NODES.md`.
@@ -49,10 +49,10 @@ Not in the law: cost as a tie-break, batteries and diodes. NODES.md argues, with
 ## Where this stands
 
 All files are in their final text and pass --check-only. Being done: the kernel verdicts, one file at a time (explore/largenode/verdicts.sh).
-Next: run it for LargeBest, LargeBest45 and the test if they aren't listed below, fill in the list, change the first line, make the final call.
+Next: run it for LargeBest45 and the test if they aren't listed below, fill in the list, change the first line, make the final call.
 If LargeBest45 runs out of memory, split it and RuleCertain45 into one file for 6x4 and one for 7x4.
 
 ## Verdicts seen (`bend FILE --verdict`, each on the final text)
 
-ALL PROOFS CHECK: LargeNode, LargeScan, LargeRoom, LargeFloor, RuleCertain45. Still running: LargeBest, LargeBest45, tests/model/largenode.
+ALL PROOFS CHECK: LargeNode, LargeScan, LargeRoom, LargeFloor, LargeBest, RuleCertain45. Still running: LargeBest45, tests/model/largenode.
 Two checks at once run out of 16 GB (LargeBest alone needs over 11): one at a time.
