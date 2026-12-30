@@ -1,0 +1,20 @@
+4x2 smelters 1 {'Coal': ('belt', 'full', 629, 'margin', 309), 'Sand': ('belt', 'full', 289, 'margin', 109)} outlets {3: (17, {0: 3})}
+  run 0 owed 3 / 7 lowest {'Coal': 0.42857142857142855, 'Sand': 0.42857142857142855} most waiting 0 missed 3240
+  run 1 owed 1 / 1 lowest {'Coal': 1.0, 'Sand': 1.0} most waiting 0 missed 68
+  run 2 owed 1 / 1 lowest {'Coal': 1.0, 'Sand': 1.0} most waiting 0 missed 68
+2x6 smelters 2 {'Coal': ('belt', 'full', 990, 'margin', 270), 'Sand': ('belt', 'full', 450, 'margin', 70)} outlets {3: (17, {0: 3, 1: 3})}
+  run 0 owed 7 / 7 lowest {'Coal': 1.0, 'Sand': 1.0} most waiting 1 missed 12371
+  run 1 owed 2 / 1 lowest {'Coal': 2.0, 'Sand': 2.0} most waiting 0 missed 84
+  run 2 owed 2 / 1 lowest {'Coal': 2.0, 'Sand': 2.0} most waiting 1 missed 94
+6x3 cost 185 smelters 3 {'Coal': ('belt', 'full', 1345, 'margin', 225), 'Sand': ('belt', 'full', 605, 'margin', 25)} outlets {3: (17, {0: 3}), 4: (8, {1: 5, 2: 3})}
+  run 0 owed 10 / 7 lowest {'Coal': 1.4285714285714286, 'Sand': 1.4285714285714286} most waiting 1 missed 19338
+  run 1 owed 3 / 1 lowest {'Coal': 3.0, 'Sand': 3.0} most waiting 0 missed 652
+  run 2 owed 3 / 1 lowest {'Coal': 3.0, 'Sand': 3.0} most waiting 0 missed 699
+6x3 cost 192 smelters 3 {'Coal': ('belt', 'full', 1345, 'margin', 225), 'Sand': ('belt', 'full', 605, 'margin', 25)} outlets {6: (3, {0: 3, 4: 2}), 10: (17, {3: 3})}
+  run 0 owed 10 / 7 lowest {'Coal': 1.4285714285714286, 'Sand': 1.4285714285714286} most waiting 1 missed 20791
+  run 1 owed 3 / 1 lowest {'Coal': 3.0, 'Sand': 3.0} most waiting 0 missed 797
+  run 2 owed 3 / 1 lowest {'Coal': 3.0, 'Sand': 3.0} most waiting 0 missed 705
+6x4 cost 277 smelters 4 {'Coal': ('belt', 'full', 1700, 'margin', 180), 'Sand': ('link', 'full', 1128, 'margin', 8)} outlets {8: (8, {0: 3, 2: 5}), 9: (8, {1: 3, 3: 5})}
+  run 0 owed 14 / 7 lowest {'Coal': 2.0, 'Sand': 2.0} most waiting 1 missed 24382
+  run 1 owed 4 / 1 lowest {'Coal': 4.0, 'Sand': 4.0} most waiting 1 missed 588
+  run 2 owed 4 / 1 lowest {'Coal': 4.0, 'Sand': 4.0} most waiting 1 missed 1202
