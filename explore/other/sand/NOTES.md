@@ -13,3 +13,8 @@ FOR SESSION FIVE: the sand half needs only this of coal: all coal credits togeth
 
 Open (inv4.cpp, all else is kept): 6 or 8 takes from R while H or E is lower, inlet loaded (18); O when P is full (10); L, H or E lacks
 sand while the inlet is loaded (1 a tick). Idea for the last: a credit f3 = max(0, T1 - full): `full` rises by 1 for each such tick.
+
+Later (inv6.cpp, with f3): what still breaks is 12 in a tick with L, H, E full (their crafts go on while P can't give, so `full` falls),
+10 once when 8 takes from R in mode 1, and 1 a tick where L, H or E lacks sand with the others full (T1 a little low). M = 1040 with c up to
+170 broke in no new way, so the budget for coal may be about 170 rather than 130.
+Next: `full` with each stock capped at 160, so that crafts in a blocked print don't count; then P's gifts to a smelter above 160 are wasted.
