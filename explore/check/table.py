@@ -64,4 +64,5 @@ def main(out):
         print(row["name"], ", ".join(n + ("" if p == mine else " in another order") for n, p in same) or "no fixture")
 
 
-main(pathlib.Path(sys.argv[1]))
+if __name__ == "__main__":
+    main(pathlib.Path(sys.argv[1]))

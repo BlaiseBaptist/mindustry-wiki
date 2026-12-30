@@ -1,8 +1,8 @@
 //! swap PRINT.json ASK SWAPS SECONDS OUTDIR [SEED]
 //! Looks for prints that keep ASK silicon a second under the law's supply and outlets, by changing the service blocks of
-//! PRINT: smelters, ports and the node stay. Every way to change one tile, then random changes of up to SWAPS tiles, each
+//! PRINT: smelters, inlets and the node stay, outlets may come and go. Every way to change one tile, then random changes of up to SWAPS tiles, each
 //! from the best prints so far, for SECONDS. What passes the quick runs is written to OUTDIR, for `sim2 adversary`.
-use sim2::print::Print;
+use sim2::print::{Outlet, Print};
 use sim2::*;
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -82,6 +82,14 @@ fn main() {
     let inlet = |t: &Place| base.inlets.iter().any(|i| (i.x, i.y) == (t.x, t.y));
     let free: Vec<usize> = (0..base.tiles.len()).filter(|&i| !matches!(base.tiles[i].block, Block::Smelter | Block::Node | Block::Phase | Block::Bridge) && !inlet(&base.tiles[i])).collect();
     let kinds = choices();
+    // The sides of these tiles that look out of the print: where an outlet can be.
+    let (x0, y0) = (base.tiles.iter().map(|t| t.x).min().unwrap(), base.tiles.iter().map(|t| t.y).min().unwrap());
+    let far = |t: &Place| (t.x + t.block.size(), t.y + t.block.size());
+    let (w, h) = (base.tiles.iter().map(|t| far(t).0).max().unwrap() - x0, base.tiles.iter().map(|t| far(t).1).max().unwrap() - y0);
+    let edges: Vec<(i32, i32, usize)> = free.iter().flat_map(|&i| {
+        let t = &base.tiles[i];
+        [(t.x == x0 + w - 1, 0), (t.y == y0 + h - 1, 1), (t.x == x0, 2), (t.y == y0, 3)].into_iter().filter(|e| e.0).map(|e| (t.x, t.y, e.1)).collect::<Vec<_>>()
+    }).collect();
     let first = judge(&base, supply, need);
     println!("{}: {} free tiles, the print itself misses {first:.4}", a[0], free.len());
     let end = Instant::now() + Duration::from_secs(seconds);
@@ -93,7 +101,7 @@ fn main() {
         for worker in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             seed += 1;
             let mut z = seed.wrapping_mul(0x9E3779B97F4A7C15) ^ worker as u64;
-            let (state, singles, next, kinds, free, base, a) = (&state, &singles, &next, &kinds, &free, &base, &a);
+            let (state, singles, next, kinds, free, base, a, edges) = (&state, &singles, &next, &kinds, &free, &base, &a, &edges);
             s.spawn(move || {
                 let mut dice = |n: usize| {
                     z ^= z << 13;
@@ -116,6 +124,14 @@ fn main() {
                         drop(st);
                         for _ in 0..=dice(swaps as usize) {
                             put(&mut p, free[dice(free.len())], dice(kinds.len()));
+                        }
+                        if dice(3) == 0 {
+                            let e = edges[dice(edges.len())];
+                            match p.outlets.iter().position(|o| (o.x, o.y, o.side) == e) {
+                                Some(i) if p.outlets.len() > 1 => drop(p.outlets.remove(i)),
+                                Some(_) => {}
+                                None => p.outlets.push(Outlet { x: e.0, y: e.1, side: e.2 }),
+                            }
                         }
                     }
                     let key = p.json();
