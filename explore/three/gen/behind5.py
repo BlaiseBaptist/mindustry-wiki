@@ -43,6 +43,31 @@ late=('a','Late(rear, m, l, k, 0n, w, tl)')
 lemma('one_stale',W,sub([late,craft,lim,one,grown(1),mz,lz],1),'M.Both(Back(rear1, k, w, tl), Late(rear1, m1, l1, k, 1n, w, tl))',doc='E puts one more on.')
 lemma('two_stale',W,sub([late,craft,lim],2),'T.Le(1n, 0n)',doc='Never two more.')
 lemma('none_stale',W.replace(' rear1',''),sub([late,craft,lim,one,mz,lz],0),'Late(rear, m1, l1, k, 1n, w, tl)',doc='E is visited and puts nothing on.')
+lemma('not_three',V.replace(' rear rear1',''),[edge,craft,lim,('g3','T.Le(3n, g)')],'T.Le(1n, 0n)',doc='E never puts three on.')
+raw('''def zero_or(n: Nat) -> St.OneOf({n == 0n : Nat}, T.Le(1n, n)):
+  match n:
+    case 0n:
+      Inl{{==}}
+    case 1n+k:
+      Inr{A.zero_le(k)}
+
+def zero_one_or(n: Nat) -> St.OneOf({n == 0n : Nat}, St.OneOf({n == 1n : Nat}, T.Le(2n, n))):
+  match n:
+    case 0n:
+      Inl{{==}}
+    case 1n:
+      Inr{Inl{{==}}}
+    case 2n+k:
+      Inr{Inr{A.zero_le(k)}}
+
+def bit(n: Nat, +h: T.Le(n, 1n)) -> St.OneOf({n == 0n : Nat}, {n == 1n : Nat}):
+  match n:
+    case 0n:
+      Inl{{==}}
+    case 1n:
+      Inr{{==}}
+    case 2n++k:
+      Empty.absurd(St.OneOf({2n+k == 0n : Nat}, {2n+k == 1n : Nat}), A.false_true(A.le_trans(2n, 2n+k, 1n, A.zero_le(k), h)))''')
 VR='fire: Bool; phi u m l k v shut tl k1 rear rear1: Nat'
 lemma('behind_one',VR,[('h','Sil.Edge(fire, phi, u, m, l, k, v, 0n, shut, tl)'),('e',le('Nat.add(40n, k)','1n+k1')),('b',both(le('l','39n'),le('k1','39n'),le('v','1n'),le('tl','1n'))),('r',f'St.OneOf({le("rear1","29n")}, {le("rear1","Nat.add(12n, rear)")})'),sh,('mz','St.OneOf({m == 0n : Nat}, St.OneOf({m == 1n : Nat}, T.Le(2n, m)))')],
   'M.Both(Back(rear1, k1, 1n, tl), Late(rear1, m, l, k1, v, 1n, tl))',doc='R puts its item on.')
