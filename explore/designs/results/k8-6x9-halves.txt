@@ -1,0 +1,5 @@
+halves k8-6x9.json, seeds 1 and 2, 55 s each, both timings, supply 0.88 to 1:
+seed 1: 191 runs of 20,000 ticks: a half got at most 2.4 sand and 1.2 coal too little; at full rate at most 2825 smelter ticks lost
+seed 1: 85 runs of 400,000 ticks: a half got at most 2.4 sand and 1.2 coal too little; at full rate at most 2831 smelter ticks lost
+seed 2: 270 runs of 20,000 ticks: a half got at most 2.4 sand and 1.2 coal too little; at full rate at most 2837 smelter ticks lost
+seed 2: 83 runs of 400,000 ticks: a half got at most 2.4 sand and 1.2 coal too little; at full rate at most 2816 smelter ticks lost

@@ -1,1 +1,3 @@
 rows/k8-6x9.json: Nominal: no failure found: 60 beams, 71011252 ticks, 60 random ones of 1492992 orders; lost at most 2845, after tick 6000 402; one after the other [[2823, 4, 0], [2815, 0], [2829, 0]]
+rows/k8-6x9.json: Float: no failure found: 60 beams, 142369974 ticks, 60 random ones of 1492992 orders; lost at most 2840, after tick 6000 395; one after the other [[2834, 0], [2812, 0], [2806, 0]]
+rows/k8-6x9.json: Nominal: no failure found: 60 beams, 77952016 ticks, 60 random ones of 1492992 orders; lost at most 2855, after tick 6000 25; one after the other [[2827, 0], [2811, 0], [2827, 0]]
