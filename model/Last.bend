@@ -15,6 +15,8 @@ import ./Final.bend as F
 import ../Inventory.bend as I
 import ./SharedSize.bend as S
 import ./Yield.bend as Y
+import ./PortFacts.bend as PF
+import ./Place.bend as Pl
 
 # Why four needed smelters don't fit in 11 x 2: coal or sand gets out.
 #
@@ -1813,9 +1815,77 @@ def leaky_in(es: Nat, +d: B.Design) -> Bool:
     case 1n++e:
       leaky_by(4n, d, e) || leaky_in(e, d)
 
-# The whole test, on nothing but the design: too few smelters can craft, or some end leaks.
-def refuted(+d: B.Design) -> Bool:
-  starved(d) || leaky_in(List.length(&2, B.Tile, B.tiles_of(d)), d)
+# ---- Longer ways out, by a test run ----
+# The laws above need no run. Where the raw item takes a longer way, one run that ends in a fault does.
+
+def is_sink(p: Maybe<&2, B.Part>) -> Bool:
+  match p:
+    case Some{B.Sink{}}:
+      True{}
+    case o:
+      False{}
+
+def this_or(yes: Bool, a: +List<Nat>, b: +List<Nat>) -> +List<Nat>:
+  match yes:
+    case True{}:
+      a
+    case False{}:
+      b
+
+# The number of the first neighbour that is the outside.
+def out_of(ws: +List<B.Way>, +parts: +List<B.Part>, +i: Nat) -> +List<Nat>:
+  match ws:
+    case Nil{}:
+      Nil{}
+    case Con{B.Way{to, dir}, r}:
+      this_or(is_sink(List.get(&2, B.Part, parts, to)), [i], out_of(r, parts, 1n+i))
+
+def ways_of(p: B.Part) -> +List<B.Way>:
+  match p:
+    case B.Hub{near}:
+      near
+    case B.Span{phase, powered, to, open, near}:
+      near
+    case o:
+      Nil{}
+
+def out_rows(ps: +List<B.Part>, +parts: +List<B.Part>) -> +List<B.Row>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, r}:
+      B.Row{out_of(ways_of(p), parts, 0n)} <> out_rows(r, parts)
+
+def parts_in(m: B.Plant) -> +List<B.Part>:
+  match m:
+    case B.Plant{parts, feeds}:
+      parts
+
+# Routers and bridge ends serve the outside first.
+def out_first(+d: B.Design) -> B.Luck:
+  +ps = parts_in(B.compile(B.Job{filled(d), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))
+  B.Luck{out_rows(ps, ps), Nil{}}
+
+# Everything starts with its neighbour number j.
+def same_rows(n: Nat, +j: Nat) -> +List<B.Row>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+m:
+      B.Row{[j]} <> same_rows(m, j)
+
+def spills(+d: B.Design, +l: B.Luck) -> Bool:
+  faulted(C.run(~B.Live, ~B.step, 512n, B.init(B.Job{filled(d), M.Nominal{}, l})))
+
+def spills_by(js: Nat, +d: B.Design) -> Bool:
+  match js:
+    case 0n:
+      spills(d, out_first(d))
+    case 1n++j:
+      spills(d, B.Luck{same_rows(List.length(&2, B.Tile, B.tiles_of(d)), j), Nil{}}) || spills_by(j, d)
+
+def spills_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +l: B.Luck, +y: M.Yes(spills(d, l)), w: L.works(q, d, n)) -> Empty:
+  fault_ends(B.init(B.Job{filled(d), M.Nominal{}, l}), Rate.per_tick(T.wanted_of(q)), n, 512n, H.wanted_tick(T.wanted_of(q), needs_wanted(q, n, four)), y, full_kept(q, d, n, l, w))
 
 def either(a: Bool, -b: Bool, -W: Type, w: W, e: M.Yes(a || b), f: M.Yes(a) -> W -> Empty, g: M.Yes(b) -> W -> Empty) -> Empty:
   match a:
@@ -1823,6 +1893,21 @@ def either(a: Bool, -b: Bool, -W: Type, w: W, e: M.Yes(a || b), f: M.Yes(a) -> W
       f({==}, w)
     case False{}:
       g(e, w)
+
+def spilt_fails(js: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(spills_by(js, d)), w: L.works(q, d, n)) -> Empty:
+  match js:
+    case 0n:
+      spills_fails(q, d, n, four, out_first(d), ok, w)
+    case 1n++j:
+      +l = {B.Luck{same_rows(List.length(&2, B.Tile, B.tiles_of(d)), j), Nil{}} : B.Luck}
+      either(spills(d, l), spills_by(j, d), L.works(q, d, n), w, ok, +y => v => spills_fails(q, d, n, four, l, y, v), +y => v => spilt_fails(j, q, d, n, four, y, v))
+
+# The quick test, and the whole one: the quick test or a test run ends in a fault. Both look at nothing but the design.
+def quick(+d: B.Design) -> Bool:
+  starved(d) || leaky_in(List.length(&2, B.Tile, B.tiles_of(d)), d)
+
+def refuted(+d: B.Design) -> Bool:
+  quick(d) || spills_by(4n, d)
 
 def by_fails(js: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +e: Nat, +ok: M.Yes(leaky_by(js, d, e)), w: L.works(q, d, n)) -> Empty:
   match js:
@@ -1838,10 +1923,14 @@ def in_fails(es: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four
     case 1n++e:
       either(leaky_by(4n, d, e), leaky_in(e, d), L.works(q, d, n), w, ok, +y => v => by_fails(4n, q, d, n, four, e, y, v), +y => v => in_fails(e, q, d, n, four, y, v))
 
-# A design that fails the test serves no request that needs four smelters a copy.
-def refuted_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(refuted(d)), w: L.works(q, d, n)) -> Empty:
+# A design that fails the quick test serves no request that needs four smelters a copy.
+def quick_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(quick(d)), w: L.works(q, d, n)) -> Empty:
   +m = List.length(&2, B.Tile, B.tiles_of(d))
   either(starved(d), leaky_in(m, d), L.works(q, d, n), w, ok, +y => v => starved_fails(q, d, n, four, y, v), +y => v => in_fails(m, q, d, n, four, y, v))
+
+# Nor does one that fails the whole test.
+def refuted_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(refuted(d)), w: L.works(q, d, n)) -> Empty:
+  either(quick(d), spills_by(4n, d), L.works(q, d, n), w, ok, +y => v => quick_fails(q, d, n, four, y, v), +y => v => spilt_fails(4n, q, d, n, four, y, v))
 
 # ---- In units ----
 # Thirty units of 0.05 silicon a second (Final.units) are one smelter, so a share of 91 needs four.
@@ -1896,3 +1985,203 @@ def Last() -> Type:
 # The same for the designs the test lets through.
 def Rest() -> Type:
   @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> M.Yes(Nat.is_lt(0n, n)) -> All_needed(q, d, n) -> L.works(q, d, n) -> M.Yes(S.listed(S.left_22(), S.drawing_of(d))) -> {refuted(d) == False{} : Bool} -> Empty
+
+# ---- A listed drawing has four smelters ----
+
+def same_all(a: +List<S.Cell>, b: +List<S.Cell>, +e: M.Yes(S.same_cells(a, b))) -> {a == b : +List<S.Cell>}:
+  match a b:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{+c, +r}:
+      Empty.absurd({Nil{} == c <> r : +List<S.Cell>}, M.clash(e))
+    case Con{+c, +r} Nil{}:
+      Empty.absurd({c <> r == Nil{} : +List<S.Cell>}, M.clash(e))
+    case Con{+c, +r} Con{+d, +s}:
+      %S.same_eq(c, d, M.left(S.same(c, d), S.same_cells(r, s), e)) : {c <> r == _ <> s : +List<S.Cell>}
+      Equal.cong(+List<S.Cell>, +List<S.Cell>, z => c <> z, r, s, same_all(r, s, M.right(S.same(c, d), S.same_cells(r, s), e)))
+
+def once(cs: +List<S.Cell>) -> Bool:
+  match cs:
+    case Nil{}:
+      True{}
+    case Con{+c, +r}:
+      Bool.not(S.has(r, c)) && once(r)
+
+def four_cells(+cs: +List<S.Cell>) -> Bool:
+  Nat.is_le(4n, S.len(cs)) && once(cs)
+
+def all_four(ds: +List<S.Drawing>) -> Bool:
+  match ds:
+    case Nil{}:
+      True{}
+    case Con{S.Drawing{+cs}, r}:
+      four_cells(cs) && all_four(r)
+
+def listed_go(b: Bool, +cs: +List<S.Cell>, +r: +List<S.Drawing>, +ss: +List<S.Cell>, +a: M.Yes(four_cells(cs) && all_four(r)), +h: {S.same_cells(cs, ss) == b : Bool}, +e: M.Yes(b || S.listed(r, ss)),
+    f: M.Yes(all_four(r)) -> M.Yes(S.listed(r, ss)) -> M.Yes(four_cells(ss))) -> M.Yes(four_cells(ss)):
+  match b:
+    case True{}:
+      %same_all(cs, ss, h) : M.Yes(four_cells(_))
+      M.left(four_cells(cs), all_four(r), a)
+    case False{}:
+      f(M.right(four_cells(cs), all_four(r), a), e)
+
+def listed_four(ds: +List<S.Drawing>, +ss: +List<S.Cell>, +a: M.Yes(all_four(ds)), +e: M.Yes(S.listed(ds, ss))) -> M.Yes(four_cells(ss)):
+  match ds:
+    case Nil{}:
+      H.no_yes(M.Yes(four_cells(ss)), e)
+    case Con{S.Drawing{+cs}, +r}:
+      listed_go(S.same_cells(cs, ss), cs, r, ss, a, {==}, e, x => y => listed_four(r, ss, x, y))
+
+def joined(+x: Nat, +p: Nat, +i: Nat, +u: Nat, +y: M.Yes(Nat.is_eq(x, Nat.add(p, i))), +z: M.Yes(Nat.is_eq(x, Nat.add(p, u)))) -> M.Yes(Nat.is_eq(i, u)):
+  A.is_eq_of_eq(i, u, A.add_cancel_l(p, i, u, Equal.trans(Nat, Nat.add(p, i), x, Nat.add(p, u), Equal.sym(Nat, x, Nat.add(p, i), A.eq_of_is_eq(x, Nat.add(p, i), y)), A.eq_of_is_eq(x, Nat.add(p, u), z))))
+
+# A smelter has one corner.
+def one_corner(t: B.Tile, +p: Nat, +q: Nat, c: S.Cell, d: S.Cell, +y: M.Yes(S.corner(t, p, q, c)), +z: M.Yes(S.corner(t, p, q, d))) -> M.Yes(S.same(c, d)):
+  match t c d:
+    case B.Tile{+b, +x, +w, +rr, +s, +o, +ls} S.Cell{+i, +j} S.Cell{+u, +v}:
+      +y2 = {M.right(PF.smelts(b), Nat.is_eq(x, Nat.add(p, i)) && Nat.is_eq(w, Nat.add(q, j)), y) : M.Yes(Nat.is_eq(x, Nat.add(p, i)) && Nat.is_eq(w, Nat.add(q, j)))}
+      +z2 = {M.right(PF.smelts(b), Nat.is_eq(x, Nat.add(p, u)) && Nat.is_eq(w, Nat.add(q, v)), z) : M.Yes(Nat.is_eq(x, Nat.add(p, u)) && Nat.is_eq(w, Nat.add(q, v)))}
+      Pl.and_i(Nat.is_eq(i, u), Nat.is_eq(j, v),
+        joined(x, p, i, u, M.left(Nat.is_eq(x, Nat.add(p, i)), Nat.is_eq(w, Nat.add(q, j)), y2), M.left(Nat.is_eq(x, Nat.add(p, u)), Nat.is_eq(w, Nat.add(q, v)), z2)),
+        joined(w, q, j, v, M.right(Nat.is_eq(x, Nat.add(p, i)), Nat.is_eq(w, Nat.add(q, j)), y2), M.right(Nat.is_eq(x, Nat.add(p, u)), Nat.is_eq(w, Nat.add(q, v)), z2)))
+
+def not_or_l(a: Bool, +b: Bool, +e: M.Yes(Bool.not(a || b))) -> {a == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(e))
+    case False{}:
+      {==}
+
+def not_or_r(a: Bool, +b: Bool, +e: M.Yes(Bool.not(a || b))) -> M.Yes(Bool.not(b)):
+  match a:
+    case True{}:
+      H.no_yes(M.Yes(Bool.not(b)), e)
+    case False{}:
+      e
+
+def else_go(b: Bool, +t: B.Tile, +p: Nat, +q: Nat, +c: S.Cell, +d: S.Cell, +r: +List<S.Cell>, +h: {S.corner(t, p, q, d) == b : Bool}, +y: M.Yes(S.corner(t, p, q, c)), +n: M.Yes(Bool.not(S.same(d, c) || S.has(r, c))),
+    f: M.Yes(Bool.not(S.has(r, c))) -> M.Yes(Nat.is_le(S.cnt1(r, t, p, q), 0n))) -> M.Yes(Nat.is_le(Nat.add(PF.bit(b), S.cnt1(r, t, p, q)), 0n)):
+  match b:
+    case True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n+S.cnt1(r, t, p, q), 0n)), M.clash(Equal.trans(Bool, False{}, S.same(d, c), True{}, Equal.sym(Bool, S.same(d, c), False{}, not_or_l(S.same(d, c), S.has(r, c), n)), one_corner(t, p, q, d, c, h, y))))
+    case False{}:
+      f(not_or_r(S.same(d, c), S.has(r, c), n))
+
+# Cells other than the corner c of t are no corners of t.
+def none_else(cs: +List<S.Cell>, +t: B.Tile, +p: Nat, +q: Nat, +c: S.Cell, +y: M.Yes(S.corner(t, p, q, c)), +n: M.Yes(Bool.not(S.has(cs, c)))) -> M.Yes(Nat.is_le(S.cnt1(cs, t, p, q), 0n)):
+  match cs:
+    case Nil{}:
+      {==}
+    case Con{+d, +r}:
+      else_go(S.corner(t, p, q, d), t, p, q, c, d, r, {==}, y, n, m => none_else(r, t, p, q, c, y, m))
+
+def is_oven(t: B.Tile, +p: Nat, +q: Nat, c: S.Cell, +y: M.Yes(S.corner(t, p, q, c))) -> M.Yes(PF.sm(t)):
+  match t c:
+    case B.Tile{+b, +x, +w, +rr, +s, +o, +ls} S.Cell{+i, +j}:
+      M.left(PF.smelts(b), Nat.is_eq(x, Nat.add(p, i)) && Nat.is_eq(w, Nat.add(q, j)), y)
+
+def cnt1_go(b: Bool, +t: B.Tile, +p: Nat, +q: Nat, +c: S.Cell, +r: +List<S.Cell>, +h: {S.corner(t, p, q, c) == b : Bool}, +n: M.Yes(Bool.not(S.has(r, c)) && once(r)),
+    f: M.Yes(once(r)) -> M.Yes(Nat.is_le(S.cnt1(r, t, p, q), PF.bit(PF.sm(t))))) -> M.Yes(Nat.is_le(Nat.add(PF.bit(b), S.cnt1(r, t, p, q)), PF.bit(PF.sm(t)))):
+  match b:
+    case True{}:
+      A.le_trans(1n+S.cnt1(r, t, p, q), 1n, PF.bit(PF.sm(t)), none_else(r, t, p, q, c, h, M.left(Bool.not(S.has(r, c)), once(r), n)), PF.bit_i(PF.sm(t), is_oven(t, p, q, c, h)))
+    case False{}:
+      f(M.right(Bool.not(S.has(r, c)), once(r), n))
+
+def cnt1_most(cs: +List<S.Cell>, +t: B.Tile, +p: Nat, +q: Nat, +n: M.Yes(once(cs))) -> M.Yes(Nat.is_le(S.cnt1(cs, t, p, q), PF.bit(PF.sm(t)))):
+  match cs:
+    case Nil{}:
+      A.zero_le(PF.bit(PF.sm(t)))
+    case Con{+c, +r}:
+      cnt1_go(S.corner(t, p, q, c), t, p, q, c, r, {==}, n, m => cnt1_most(r, t, p, q, m))
+
+def bit_or(a: Bool, b: Bool) -> M.Yes(Nat.is_le(PF.bit(a || b), Nat.add(PF.bit(a), PF.bit(b)))):
+  match a b:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def cnt_split(cs: +List<S.Cell>, +t: B.Tile, +r: +List<B.Tile>, +p: Nat, +q: Nat) -> M.Yes(Nat.is_le(S.cnt(cs, t <> r, p, q), Nat.add(S.cnt1(cs, t, p, q), S.cnt(cs, r, p, q)))):
+  match cs:
+    case Nil{}:
+      {==}
+    case Con{+c, +rest}:
+      +x = {S.corner(t, p, q, c) : Bool}
+      +z = {S.corner_at(r, p, q, c) : Bool}
+      %Pl.swap4(PF.bit(x), PF.bit(z), S.cnt1(rest, t, p, q), S.cnt(rest, r, p, q)) : M.Yes(Nat.is_le(S.cnt(c <> rest, t <> r, p, q), _))
+      A.add_le_add(PF.bit(x || z), Nat.add(PF.bit(x), PF.bit(z)), S.cnt(rest, t <> r, p, q), Nat.add(S.cnt1(rest, t, p, q), S.cnt(rest, r, p, q)), bit_or(x, z), cnt_split(rest, t, r, p, q))
+
+def cnt_none(cs: +List<S.Cell>, +p: Nat, +q: Nat) -> M.Yes(Nat.is_le(S.cnt(cs, Nil{}, p, q), 0n)):
+  match cs:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      cnt_none(r, p, q)
+
+# As many smelters as corners.
+def cnt_most(us: +List<B.Tile>, +cs: +List<S.Cell>, +p: Nat, +q: Nat, +n: M.Yes(once(cs))) -> M.Yes(Nat.is_le(S.cnt(cs, us, p, q), PF.smelter_count(us))):
+  match us:
+    case Nil{}:
+      cnt_none(cs, p, q)
+    case Con{+t, +r}:
+      A.le_trans(S.cnt(cs, t <> r, p, q), Nat.add(S.cnt1(cs, t, p, q), S.cnt(cs, r, p, q)), Nat.add(PF.bit(PF.sm(t)), PF.smelter_count(r)), cnt_split(cs, t, r, p, q),
+        A.add_le_add(S.cnt1(cs, t, p, q), PF.bit(PF.sm(t)), S.cnt(cs, r, p, q), PF.smelter_count(r), cnt1_most(cs, t, p, q, n), cnt_most(r, cs, p, q, n)))
+
+def every_cnt(ss: +List<S.Cell>, +us: +List<B.Tile>, +p: Nat, +q: Nat, +e: M.Yes(S.every(ss, us, p, q))) -> M.Yes(Nat.is_le(S.len(ss), S.cnt(ss, us, p, q))):
+  match ss:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      A.add_le_add(1n, PF.bit(S.corner_at(us, p, q, c)), S.len(r), S.cnt(r, us, p, q), PF.bit_i(S.corner_at(us, p, q, c), M.left(S.corner_at(us, p, q, c), S.every(r, us, p, q), e)),
+        every_cnt(r, us, p, q, M.right(S.corner_at(us, p, q, c), S.every(r, us, p, q), e)))
+
+def four_stand(d: B.Design, +e: M.Yes(S.listed(S.left_22(), S.drawing_of(d)))) -> M.Yes(Nat.is_le(4n, S.smelters_of(d))):
+  match d:
+    case B.Design{B.Layout{+w, +h, +ts}, +ins, +os, +grid}:
+      +ss = S.drawing(ts)
+      +f = {listed_four(S.left_22(), ss, {==}, e) : M.Yes(four_cells(ss))}
+      %Equal.sym(Nat, B.smelters(ts), PF.smelter_count(ts), PF.smelters_are(ts)) : M.Yes(Nat.is_le(4n, _))
+      %S.count_shift(ts) : M.Yes(Nat.is_le(4n, _))
+      A.le_trans(4n, S.len(ss), PF.smelter_count(B.shift(ts)), M.left(Nat.is_le(4n, S.len(ss)), once(ss), f),
+        A.le_trans(S.len(ss), S.cnt(ss, B.shift(ts), S.base_x(ts), S.base_y(ts)), PF.smelter_count(B.shift(ts)),
+          every_cnt(ss, B.shift(ts), S.base_x(ts), S.base_y(ts), S.drawn(ts)),
+          cnt_most(B.shift(ts), ss, S.base_x(ts), S.base_y(ts), M.right(Nat.is_le(4n, S.len(ss)), once(ss), f))))
+
+# ---- The result ----
+
+def same_want(q: Rate.Request, w: Y.Wants(q)) -> H.Wanted(q):
+  match q:
+    case Rate.Request{a, c, s}:
+      w
+
+def more_units(n: Nat, +u: Nat, +four: M.Yes(Nat.is_le(4n, n)), +e: M.Yes(Nat.is_le(1n+Nat.mul(30n, A.pred(n)), u))) -> M.Yes(Nat.is_le(91n, u)):
+  match n:
+    case 0n:
+      H.no_yes(M.Yes(Nat.is_le(91n, u)), four)
+    case 1n++m:
+      A.le_trans(91n, 1n+Nat.mul(30n, m), u, A.mul_le_mul_l(30n, 3n, m, four), e)
+
+# A listed drawing whose smelters are all needed asks more than three smelters a copy.
+def needs_four(+q: Rate.Request, +d: B.Design, +n: Nat, +want: H.Wanted(q), +pos: M.Yes(Nat.is_lt(0n, n)), +all: All_needed(q, d, n), +e: M.Yes(S.listed(S.left_22(), S.drawing_of(d)))) -> Needs_four(q, n):
+  share_four(q, n, want, pos, more_units(S.smelters_of(d), F.units(M.split(q, Nat.sub(n, 1n))), four_stand(d, e), all))
+
+# Last, for every design that fails the test: any blocks, tile order, inlet rates and place on the map.
+def last_refuted(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pos: M.Yes(Nat.is_lt(0n, n)), +all: All_needed(q, d, n), w: L.works(q, d, n), +e: M.Yes(S.listed(S.left_22(), S.drawing_of(d))), +ok: M.Yes(refuted(d))) -> Empty:
+  refuted_fails(q, d, n, needs_four(q, d, n, same_want(q, want), pos, all, e), ok, w)
+
+def last_go(b: Bool, +q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pos: M.Yes(Nat.is_lt(0n, n)), +all: All_needed(q, d, n), w: L.works(q, d, n), +e: M.Yes(S.listed(S.left_22(), S.drawing_of(d))), +h: {refuted(d) == b : Bool}, rest: Rest()) -> Empty:
+  match b:
+    case True{}:
+      last_refuted(q, d, n, want, pos, all, w, e, h)
+    case False{}:
+      rest(q, d, n, want, pos, all, w, e, h)
+
+# So Last is left only for designs that pass the test.
+def last_from(rest: Rest()) -> Last():
+  +q => +d => +n => +want => +pos => +all => w => +e => last_go(refuted(d), q, d, n, want, pos, all, w, e, {==}, rest)
