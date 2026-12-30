@@ -1,0 +1,12 @@
+PRINT crawler-tree-3x9 3 9 crawler 11.24
+B ground-factory 0 2 0 unit:crawler
+B ground-factory 0 6 0 unit:crawler
+B silicon-smelter 1 0 0
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B unloader 2 5 0
+B power-node 0 5 0 node:1,-5
+I sand 0 0 1 16
+I coal 0 1 0 18
+G 0 5
+END
