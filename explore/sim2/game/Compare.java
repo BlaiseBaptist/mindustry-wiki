@@ -132,7 +132,7 @@ public class Compare implements ApplicationListener {
         Vars.state.rules = new Rules();
         Vars.state.rules.waves = false;
         Vars.state.rules.unitCap = 1000000;
-        if (specs.stream().anyMatch(f -> f[1].equals("naval-factory"))) for (Tile t : Vars.world.tiles) t.setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
+        if (specs.stream().anyMatch(f -> f[1].equals("naval-factory")) || shops.stream().anyMatch(f -> UNITS.indexOf(f[4]) >= 25)) for (Tile t : Vars.world.tiles) t.setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
         Vars.state.set(GameState.State.playing);
         Team team = Team.sharded;
         for (String[] f : specs) {
