@@ -71,12 +71,19 @@ for c,x in product(('Coal','Sand'),'RHE'):
       {{==}}
 '''
 s+=f'''
+def shut(a: Bool, +c: B.Cell) -> M.No(B.taken(B.guard(a && False{{}}, c))):
+  match a:
+    case True{{}}:
+      {{==}}
+    case False{{}}:
+      {{==}}
+
 def end_takes(o: En.Ore, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +u: Nat) -> M.No(B.takes_of(U.look({P_}, {CE}, 8n, {I}, E8.one(E8.P{{}}, u)))):
   match o:
     case En.Coal{{}}:
-      {{==}}
+      shut(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n), B.Stock{{F.k_n(F.z_p(z)), 1n, 0n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), Nil{{}}, 0n, False{{}}}})
     case En.Sand{{}}:
-      {{==}}
+      shut(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n), B.Stock{{1n+F.k_n(F.z_p(z)), 0n, 0n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), Nil{{}}, 0n, False{{}}}})
 
 def end_gives(o: En.Ore, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +u: Nat) -> M.No(B.gives_of(U.look({P_}, {CE}, 8n, {I}, E8.one(E8.P{{}}, u)))):
   match o:
@@ -189,13 +196,19 @@ def Did({B0}, +now: U32, +full: U32, +out: B.Moved) -> Data:
   Sigma<&2, &2, Way8, +x => Sigma<&2, &2, +List<B.Partner>, +qs =>
     M.Both(E8.Ok(qs), M.Both({{out == B.Moved{{B.Lift{{clock(x, now, full), {I}, qs}}, F.work_at(b, moved8(o, x, z), rest)}} : B.Moved}}, Why(o, x, z)))>>
 
-def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.Z, +rest: +List<Nat>, +now: U32, +full: U32, +qs: +List<B.Partner>, +r: {{Fg.room(o, who(p), z) == True{{}} : Bool}}) ->
+def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.Z, +rest: +List<Nat>, +now: U32, +full: U32, +qs: +List<B.Partner>, +r: {{Fg.room(o, who(p), z) == True{{}} : Bool}}, +d: T.Le(1n+{h("p")}, {h("q")})) ->
     {{{OUTG(I)} == B.Moved{{B.Lift{{(now - full : U32), {I}, qs}}, F.work_at(b, moved8(o, Go{{p, q}}, z), rest)}} : B.Moved}}:
   match o p q:
 '''
 for c,p,q in product(('Coal','Sand'),'RHE','RHE'):
     a,d=AT[p]; f=AT[q][0]
     HN=f'Pu.handed({P_}, k, 8n, M.{c}{{}}, {W}, {a}n, Game.{d}{{}})'
+    if p==q:
+        hh=f'have(En.{c}{{}}, {p}{{}}, z)'
+        s+=f'''    case En.{c}{{}} {p}{{}} {q}{{}}:
+      Empty.absurd({{U.gone({f}n, M.{c}{{}}, now, full, qs, {HN}) == B.Moved{{B.Lift{{(now - full : U32), M.{c}{{}}, qs}}, F.work_at(b, moved8(En.{c}{{}}, Go{{{p}{{}}, {q}{{}}}}, z), rest)}} : B.Moved}}, A.lt_not_le({hh}, {hh}, A.lt_of_succ_le({hh}, {hh}, d), A.le_refl({hh})))
+'''
+        continue
     s+=f'''    case En.{c}{{}} {p}{{}} {q}{{}}:
       %Equal.sym(B.Work, {HN}, F.work_at(b, Fg.fed(En.{c}{{}}, F.{p}{{}}, z), rest), Fg.eight_{c.lower()}_{p.lower()}_hands(t, l, b, k, rest, z, r)) :
         {{U.gone({f}n, M.{c}{{}}, now, full, qs, _) == B.Moved{{B.Lift{{(now - full : U32), M.{c}{{}}, qs}}, F.work_at(b, moved8(En.{c}{{}}, Go{{{p}{{}}, {q}{{}}}}, z), rest)}} : B.Moved}}
@@ -264,7 +277,7 @@ s+=f'''def case_of({B0}, +now: U32, +full: U32, +out: B.Moved, {HYP}, +qs: +List
     case Inl{{(+qe, (+ev, (tq, oe)))}}:
       (Stay{{}}, (qs, ({SM("None{}","None{}")}, (oe, why_stay({BA}, {HA}, ev)))))
     case Inr{{(+qe, (+c, oe))}}:
-      (Go{{p, q}}, (qs, ({SM("Some{E8.at(near(q))}","Some{E8.at(near(p))}")}, (Equal.trans(B.Moved, out, {OUTG(I)}, B.Moved{{B.Lift{{(now - full : U32), {I}, qs}}, F.work_at(b, moved8(o, Go{{p, q}}, z), rest)}}, oe, goes(o, p, q, t, l, b, k, z, rest, now, full, qs, room_of({BA}, {HA}))),
+      (Go{{p, q}}, (qs, ({SM("Some{E8.at(near(q))}","Some{E8.at(near(p))}")}, (Equal.trans(B.Moved, out, {OUTG(I)}, B.Moved{{B.Lift{{(now - full : U32), {I}, qs}}, F.work_at(b, moved8(o, Go{{p, q}}, z), rest)}}, oe, goes(o, p, q, t, l, b, k, z, rest, now, full, qs, room_of({BA}, {HA}), M.fst(T.Le(1n+{h("p")}, {h("q")}), M.Both(T.Le(1n+{h("p")}, 10n), M.Both(Lowest(o, p, z), Highest(o, q, z))), why_go({BA}, {HA}, c)))),
         why_go({BA}, {HA}, c)))))
 
 # ---- Who it is ----

@@ -68,12 +68,19 @@ def look_is(o: En.Ore, x: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, 
       %Fg.eight_sand_e_takes(t, l, b, z) : {U.look(P.parts(t, l), F.cells(b, z), 8n, M.Sand{}, E8.one(E8.E{}, u)) == B.Stat{9n, Game.East{}, 1n+u, Nat.mul(3n, have(En.Sand{}, E{}, z)), Li.some(have(En.Sand{}, E{}, z)), _} : B.Stat}
       {==}
 
+def shut(a: Bool, +c: B.Cell) -> M.No(B.taken(B.guard(a && False{}, c))):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
 def end_takes(o: En.Ore, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +u: Nat) -> M.No(B.takes_of(U.look(P.parts(t, l), F.cells(b, z), 8n, En.item(o), E8.one(E8.P{}, u)))):
   match o:
     case En.Coal{}:
-      {==}
+      shut(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n), B.Stock{F.k_n(F.z_p(z)), 1n, 0n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), Nil{}, 0n, False{}})
     case En.Sand{}:
-      {==}
+      shut(Nat.is_lt(Nat.add(F.k_n(F.z_p(z)), 0n), 10n), B.Stock{1n+F.k_n(F.z_p(z)), 0n, 0n, F.k_take(F.z_p(z)), F.k_turn(F.z_p(z)), Nil{}, 0n, False{}})
 
 def end_gives(o: En.Ore, +t: M.Timing, +l: B.Luck, +b: F.Beat, +z: F.Z, +u: Nat) -> M.No(B.gives_of(U.look(P.parts(t, l), F.cells(b, z), 8n, En.item(o), E8.one(E8.P{}, u)))):
   match o:
@@ -188,13 +195,11 @@ def Did(+o: En.Ore, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.Z, +
   Sigma<&2, &2, Way8, +x => Sigma<&2, &2, +List<B.Partner>, +qs =>
     M.Both(E8.Ok(qs), M.Both({out == B.Moved{B.Lift{clock(x, now, full), En.item(o), qs}, F.work_at(b, moved8(o, x, z), rest)} : B.Moved}, Why(o, x, z)))>>
 
-def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.Z, +rest: +List<Nat>, +now: U32, +full: U32, +qs: +List<B.Partner>, +r: {Fg.room(o, who(p), z) == True{} : Bool}) ->
+def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.Z, +rest: +List<Nat>, +now: U32, +full: U32, +qs: +List<B.Partner>, +r: {Fg.room(o, who(p), z) == True{} : Bool}, +d: T.Le(1n+have(o, p, z), have(o, q, z))) ->
     {U.gone(E8.at(near(q)), En.item(o), now, full, qs, Pu.handed(P.parts(t, l), k, 8n, En.item(o), F.work_at(b, z, rest), E8.at(near(p)), E8.way(near(p)))) == B.Moved{B.Lift{(now - full : U32), En.item(o), qs}, F.work_at(b, moved8(o, Go{p, q}, z), rest)} : B.Moved}:
   match o p q:
     case En.Coal{} R{} R{}:
-      %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 3n, Game.South{}), F.work_at(b, Fg.fed(En.Coal{}, F.R{}, z), rest), Fg.eight_coal_r_hands(t, l, b, k, rest, z, r)) :
-        {U.gone(3n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{R{}, R{}}, z), rest)} : B.Moved}
-      {==}
+      Empty.absurd({U.gone(3n, M.Coal{}, now, full, qs, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 3n, Game.South{})) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{R{}, R{}}, z), rest)} : B.Moved}, A.lt_not_le(have(En.Coal{}, R{}, z), have(En.Coal{}, R{}, z), A.lt_of_succ_le(have(En.Coal{}, R{}, z), have(En.Coal{}, R{}, z), d), A.le_refl(have(En.Coal{}, R{}, z))))
     case En.Coal{} R{} H{}:
       %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 3n, Game.South{}), F.work_at(b, Fg.fed(En.Coal{}, F.R{}, z), rest), Fg.eight_coal_r_hands(t, l, b, k, rest, z, r)) :
         {U.gone(5n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{R{}, H{}}, z), rest)} : B.Moved}
@@ -208,9 +213,7 @@ def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k
         {U.gone(3n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{H{}, R{}}, z), rest)} : B.Moved}
       {==}
     case En.Coal{} H{} H{}:
-      %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 5n, Game.West{}), F.work_at(b, Fg.fed(En.Coal{}, F.H{}, z), rest), Fg.eight_coal_h_hands(t, l, b, k, rest, z, r)) :
-        {U.gone(5n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{H{}, H{}}, z), rest)} : B.Moved}
-      {==}
+      Empty.absurd({U.gone(5n, M.Coal{}, now, full, qs, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 5n, Game.West{})) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{H{}, H{}}, z), rest)} : B.Moved}, A.lt_not_le(have(En.Coal{}, H{}, z), have(En.Coal{}, H{}, z), A.lt_of_succ_le(have(En.Coal{}, H{}, z), have(En.Coal{}, H{}, z), d), A.le_refl(have(En.Coal{}, H{}, z))))
     case En.Coal{} H{} E{}:
       %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 5n, Game.West{}), F.work_at(b, Fg.fed(En.Coal{}, F.H{}, z), rest), Fg.eight_coal_h_hands(t, l, b, k, rest, z, r)) :
         {U.gone(9n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{H{}, E{}}, z), rest)} : B.Moved}
@@ -224,13 +227,9 @@ def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k
         {U.gone(5n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{E{}, H{}}, z), rest)} : B.Moved}
       {==}
     case En.Coal{} E{} E{}:
-      %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 9n, Game.East{}), F.work_at(b, Fg.fed(En.Coal{}, F.E{}, z), rest), Fg.eight_coal_e_hands(t, l, b, k, rest, z, r)) :
-        {U.gone(9n, M.Coal{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{E{}, E{}}, z), rest)} : B.Moved}
-      {==}
+      Empty.absurd({U.gone(9n, M.Coal{}, now, full, qs, Pu.handed(P.parts(t, l), k, 8n, M.Coal{}, F.work_at(b, z, rest), 9n, Game.East{})) == B.Moved{B.Lift{(now - full : U32), M.Coal{}, qs}, F.work_at(b, moved8(En.Coal{}, Go{E{}, E{}}, z), rest)} : B.Moved}, A.lt_not_le(have(En.Coal{}, E{}, z), have(En.Coal{}, E{}, z), A.lt_of_succ_le(have(En.Coal{}, E{}, z), have(En.Coal{}, E{}, z), d), A.le_refl(have(En.Coal{}, E{}, z))))
     case En.Sand{} R{} R{}:
-      %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 3n, Game.South{}), F.work_at(b, Fg.fed(En.Sand{}, F.R{}, z), rest), Fg.eight_sand_r_hands(t, l, b, k, rest, z, r)) :
-        {U.gone(3n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{R{}, R{}}, z), rest)} : B.Moved}
-      {==}
+      Empty.absurd({U.gone(3n, M.Sand{}, now, full, qs, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 3n, Game.South{})) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{R{}, R{}}, z), rest)} : B.Moved}, A.lt_not_le(have(En.Sand{}, R{}, z), have(En.Sand{}, R{}, z), A.lt_of_succ_le(have(En.Sand{}, R{}, z), have(En.Sand{}, R{}, z), d), A.le_refl(have(En.Sand{}, R{}, z))))
     case En.Sand{} R{} H{}:
       %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 3n, Game.South{}), F.work_at(b, Fg.fed(En.Sand{}, F.R{}, z), rest), Fg.eight_sand_r_hands(t, l, b, k, rest, z, r)) :
         {U.gone(5n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{R{}, H{}}, z), rest)} : B.Moved}
@@ -244,9 +243,7 @@ def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k
         {U.gone(3n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{H{}, R{}}, z), rest)} : B.Moved}
       {==}
     case En.Sand{} H{} H{}:
-      %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 5n, Game.West{}), F.work_at(b, Fg.fed(En.Sand{}, F.H{}, z), rest), Fg.eight_sand_h_hands(t, l, b, k, rest, z, r)) :
-        {U.gone(5n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{H{}, H{}}, z), rest)} : B.Moved}
-      {==}
+      Empty.absurd({U.gone(5n, M.Sand{}, now, full, qs, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 5n, Game.West{})) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{H{}, H{}}, z), rest)} : B.Moved}, A.lt_not_le(have(En.Sand{}, H{}, z), have(En.Sand{}, H{}, z), A.lt_of_succ_le(have(En.Sand{}, H{}, z), have(En.Sand{}, H{}, z), d), A.le_refl(have(En.Sand{}, H{}, z))))
     case En.Sand{} H{} E{}:
       %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 5n, Game.West{}), F.work_at(b, Fg.fed(En.Sand{}, F.H{}, z), rest), Fg.eight_sand_h_hands(t, l, b, k, rest, z, r)) :
         {U.gone(9n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{H{}, E{}}, z), rest)} : B.Moved}
@@ -260,9 +257,7 @@ def goes(o: En.Ore, p: Three, q: Three, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k
         {U.gone(5n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{E{}, H{}}, z), rest)} : B.Moved}
       {==}
     case En.Sand{} E{} E{}:
-      %Equal.sym(B.Work, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 9n, Game.East{}), F.work_at(b, Fg.fed(En.Sand{}, F.E{}, z), rest), Fg.eight_sand_e_hands(t, l, b, k, rest, z, r)) :
-        {U.gone(9n, M.Sand{}, now, full, qs, _) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{E{}, E{}}, z), rest)} : B.Moved}
-      {==}
+      Empty.absurd({U.gone(9n, M.Sand{}, now, full, qs, Pu.handed(P.parts(t, l), k, 8n, M.Sand{}, F.work_at(b, z, rest), 9n, Game.East{})) == B.Moved{B.Lift{(now - full : U32), M.Sand{}, qs}, F.work_at(b, moved8(En.Sand{}, Go{E{}, E{}}, z), rest)} : B.Moved}, A.lt_not_le(have(En.Sand{}, E{}, z), have(En.Sand{}, E{}, z), A.lt_of_succ_le(have(En.Sand{}, E{}, z), have(En.Sand{}, E{}, z), d), A.le_refl(have(En.Sand{}, E{}, z))))
 
 # ---- The cases ----
 
@@ -319,7 +314,7 @@ def case_of(+o: En.Ore, +t: M.Timing, +l: B.Luck, +b: F.Beat, +k: B.Tick, +z: F.
         E8.ok_after(ps, P.parts(t, l), F.cells(b, z), 8n, En.item(o), None{}, None{}, ok)), (oe, why_stay(o, t, l, b, k, z, rest, ps, p, v, q, w, ok, fd, ld, tk, gv, ev)))))
     case Inr{(+qe, (+c, oe))}:
       (Go{p, q}, (qs, ((%Equal.sym(+List<B.Partner>, qs, U.after(ps, P.parts(t, l), F.cells(b, z), 8n, En.item(o), Some{E8.at(near(q))}, Some{E8.at(near(p))}), qe) : E8.Ok(_)
-        E8.ok_after(ps, P.parts(t, l), F.cells(b, z), 8n, En.item(o), Some{E8.at(near(q))}, Some{E8.at(near(p))}, ok)), (Equal.trans(B.Moved, out, U.gone(E8.at(near(q)), En.item(o), now, full, qs, Pu.handed(P.parts(t, l), k, 8n, En.item(o), F.work_at(b, z, rest), E8.at(near(p)), E8.way(near(p)))), B.Moved{B.Lift{(now - full : U32), En.item(o), qs}, F.work_at(b, moved8(o, Go{p, q}, z), rest)}, oe, goes(o, p, q, t, l, b, k, z, rest, now, full, qs, room_of(o, t, l, b, k, z, rest, ps, p, v, q, w, ok, fd, ld, tk, gv))),
+        E8.ok_after(ps, P.parts(t, l), F.cells(b, z), 8n, En.item(o), Some{E8.at(near(q))}, Some{E8.at(near(p))}, ok)), (Equal.trans(B.Moved, out, U.gone(E8.at(near(q)), En.item(o), now, full, qs, Pu.handed(P.parts(t, l), k, 8n, En.item(o), F.work_at(b, z, rest), E8.at(near(p)), E8.way(near(p)))), B.Moved{B.Lift{(now - full : U32), En.item(o), qs}, F.work_at(b, moved8(o, Go{p, q}, z), rest)}, oe, goes(o, p, q, t, l, b, k, z, rest, now, full, qs, room_of(o, t, l, b, k, z, rest, ps, p, v, q, w, ok, fd, ld, tk, gv), M.fst(T.Le(1n+have(o, p, z), have(o, q, z)), M.Both(T.Le(1n+have(o, p, z), 10n), M.Both(Lowest(o, p, z), Highest(o, q, z))), why_go(o, t, l, b, k, z, rest, ps, p, v, q, w, ok, fd, ld, tk, gv, c)))),
         why_go(o, t, l, b, k, z, rest, ps, p, v, q, w, ok, fd, ld, tk, gv, c)))))
 
 # ---- Who it is ----
