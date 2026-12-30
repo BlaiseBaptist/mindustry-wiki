@@ -6,6 +6,7 @@ import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Every.bend as E
 import ./Finite.bend as F
+import ./FourAny.bend as Four
 import ./Home.bend as H
 import ./KeepUp.bend as K
 import ./Law.bend as L
@@ -25,8 +26,12 @@ import ./Yield.bend as Y
 # asks for more than its coal or sand allow, or for nothing, is served by no
 # design at all (nothing_unfit, nothing_idle). For every other request enough
 # copies of one print do it, whatever that print is, once it keeps up at some
-# rate (AnyUp.AnyUp): works_any. So an answer always exists or never can, and
-# no bound on the size of a working design has to be assumed.
+# rate (AnyUp.AnyUp): works_any. FourAny.four_any proves that of the 4x2. So an
+# answer always exists or never can, and no bound on the size of a working design
+# is needed.
+#
+# generate(q) is the answer and generate_right(q) its theorem; neither has an
+# open argument. The search inside is far too slow to run.
 
 # ---- Requests that no design serves ----
 
@@ -277,23 +282,23 @@ def wants_go(q: R.Request, a: Nat, +e: {R.num(T.wanted_of(q)) == a : Nat}) -> M.
 
 # The table's print at place 1, the 4x2, keeps up at every rate up to 1.5
 # silicon a second for every arrival pattern.
-def Four() -> Type:
+def FourClaim() -> Type:
   Up.AnyUp(Tb.chosen(1n), Tb.most(1n))
 
-def seeded(claim: Four(), +q: R.Request, +want: Y.Wants(q), +fit: FitsData(q)) -> Solved(q):
+def seeded(claim: FourClaim(), +q: R.Request, +want: Y.Wants(q), +fit: FitsData(q)) -> Solved(q):
   +n = {Tb.times(30n, q) : Nat}
   from_seed(q, want, Tb.design_of(Tb.chosen(1n), q, n), n,
     works_any(30n, 1n, Tb.chosen(1n), Tb.core(1n, {==}), Tb.core(1n, {==}), lower_any(Tb.chosen(1n), Tb.rate(30n), Tb.most(1n), {==}, claim), {==},
       q, n, want, fits_plain(q, fit), Tb.times_enough(30n, q, {==}, want)))
 
-def solve_fit(claim: Four(), +q: R.Request, +want: Y.Wants(q), t: M.Yes(fits_bool(q)) | {fits_bool(q) == False{} : Bool}) -> Solved(q):
+def solve_fit(claim: FourClaim(), +q: R.Request, +want: Y.Wants(q), t: M.Yes(fits_bool(q)) | {fits_bool(q) == False{} : Bool}) -> Solved(q):
   match t:
     case Inl{+yes}:
       seeded(claim, q, want, fits_right(q, yes))
     case Inr{+no}:
       (Nothing{}, nothing_unfit(q, f => fits_left(q, no, f)))
 
-def solve_go(claim: Four(), +q: R.Request, t: M.Yes(Nat.is_eq(R.num(T.wanted_of(q)), 0n)) | Y.Wants(q)) -> Solved(q):
+def solve_go(claim: FourClaim(), +q: R.Request, t: M.Yes(Nat.is_eq(R.num(T.wanted_of(q)), 0n)) | Y.Wants(q)) -> Solved(q):
   match t:
     case Inl{+none}:
       (Nothing{}, nothing_idle(q, none))
@@ -301,5 +306,29 @@ def solve_go(claim: Four(), +q: R.Request, t: M.Yes(Nat.is_eq(R.num(T.wanted_of(
       solve_fit(claim, q, want, F.cases(fits_bool(q)))
 
 # One function from the request to its answer.
-def solve(claim: Four(), +q: R.Request) -> Solved(q):
+def solve(claim: FourClaim(), +q: R.Request) -> Solved(q):
   solve_go(claim, q, wants_go(q, R.num(T.wanted_of(q)), {==}))
+
+# ---- The answer, with nothing left open ----
+
+def solved(+q: R.Request) -> Solved(q):
+  solve(Four.four_any(), q)
+
+# From the request to the best design and its number of copies, or to Nothing.
+def generate(+q: R.Request) -> Answer:
+  answer_in(q, solved(q))
+
+# The answer meets Rule.works and no design in any number of copies beats it; if
+# it is Nothing, no design in any number of copies meets Rule.works.
+def generate_right(+q: R.Request) -> Right(q, generate(q)):
+  right_in(q, solved(q))
+
+# A request that wants silicon and has the coal and sand for it is always served:
+# by copies of the 4x2, so it has a best design.
+def always_served(+q: R.Request, +want: Y.Wants(q), +fit: FitsData(q)) ->
+    E.Pos(Tb.times(30n, q)) & Rule.works(q, Tb.design_of(Tb.chosen(1n), q, Tb.times(30n, q)), Tb.times(30n, q)):
+  works_any(30n, 1n, Tb.chosen(1n), Tb.core(1n, {==}), Tb.core(1n, {==}), lower_any(Tb.chosen(1n), Tb.rate(30n), Tb.most(1n), {==}, Four.four_any()), {==},
+    q, Tb.times(30n, q), want, fits_plain(q, fit), Tb.times_enough(30n, q, {==}, want))
+
+def always_best(+q: R.Request, +want: Y.Wants(q), +fit: FitsData(q)) -> RH.Best(q):
+  RH.best_of_all(q, L.Print{Tb.design_of(Tb.chosen(1n), q, Tb.times(30n, q)), Tb.times(30n, q)}, always_served(q, want, fit))
