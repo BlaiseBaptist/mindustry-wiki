@@ -5,6 +5,8 @@
 @le{d + 90k <= 45(ak + nk) + g}            the statement, as Timing.Le of two sums
 @lin{goal | fact : proof | fact : proof}   Timing.lin, which proves goal from the facts
 
+"$word" stands for the text in the line "#= word = text" of the source.
+
 A number before a name or a bracket multiplies. What a name stands for is in lines
 "#: name = term" of the source (they are left out of the result); others stand for themselves.
 """
@@ -128,4 +130,8 @@ src = open(sys.argv[1]).read()
 for n, t in re.findall(r'^#: (\w+) = (.*)$', src, re.M):
     names[n] = t
 src = re.sub(r'^#: .*\n', '', src, flags=re.M)
+words = dict(re.findall(r'^#= (\w+) = (.*)$', src, re.M))
+src = re.sub(r'^#= .*\n', '', src, flags=re.M)
+for _ in range(4):
+    src = re.sub(r'\$(\w+)', lambda m: words[m[1]], src)
 sys.stdout.write(expand(src))
