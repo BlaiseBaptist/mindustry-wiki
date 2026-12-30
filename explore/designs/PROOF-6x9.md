@@ -10,14 +10,20 @@ it. That fails here. The belts take time, so an inlet can turn sand away while a
    number of items. Tested (`anneal/src/bin/halves.rs`): at most 2.4 sand or 1.2 coal too little, which is 12 ticks of use,
    and the same in runs of 20,000 and of 400,000 ticks. Sand moves only in column 2 and coal only in column 3, so the two
    can be treated apart.
-2. **An item is turned away only when the end is nearly full** (the end and the phase conveyor outside hold 10 each, the
-   supply waits with 5). To run dry after that, more must leave than comes in.
-3. What leaves goes to the smelters. So between "turned away" and "empty" the smelters' stock rises, and between "empty" and
-   the next "turned away" nothing is lost but the few items a guaranteed supply may be late. With 1, every such round
-   leaves the smelters fuller, until none lacks anything.
+2. **At full supply an end that has been full never runs dry.** Tested (`anneal/src/bin/rounds.rs`, 1,137 runs of 60,000
+   ticks, both timings, other neighbor orders): after the first full backlog the end held at least 7 sand or 8 coal, and no
+   smelter lacked that item again. So step 1 would hold for good from there on. The runs start with a flood and then switch
+   between floods and the least that is guaranteed; other ways to a first full backlog are covered only by the hostile runs.
+   Why it should be so: to empty the end, 20 items more must leave than come in, and they can only go to the smelters.
+3. **Before the first full backlog nothing is lost**, so what the smelters did and what is in the print add up to what came.
 
-Step 3 needs numbers: how much a round gains must be more than the 2.4 (1.2) items of step 1 and the at most 6 the supply is
-late. That isn't worked out. Check it with random runs first.
+So the invariant would be: either nothing was turned away yet, and the books balance; or the end holds at least 7 (8), and
+each half is at most 12 ticks behind. Going from the first to the second needs a bound on what the smelters hold when the end
+first fills up; that isn't worked out.
+
+Below full supply step 2 is false: 8 smelters use more than comes in, so the end does run dry (seen at 0.5 to 0.95 of the
+supply). There the books must count what the smelters do beyond the request. AnyUp asks for all rates, so this has to be
+solved too, and it is the larger gap.
 
 In Bend, step 1 is new work: two armored belts and four gates for each item. Drift.bend and FourBelt.bend have the belt's
 clock, but for outlets. Tick, order and smelters are as in the Four* files, for 8 smelters in place of 4.

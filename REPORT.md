@@ -36,6 +36,6 @@ Branch claude/bend2-designs, from ebbe1f3. "Tested" is a search that found no fa
 
 ## Next
 
-- explore/designs/PROOF-6x9.md: a way to prove that the 6x9 keeps up. Its first step is tested (results/k8-6x9-halves.txt):
-  while an end holds items, each half gets what it uses, but for 2.4 sand or 1.2 coal. The numbers of step 3 are missing.
+- explore/designs/PROOF-6x9.md: a way to prove that the 6x9 keeps up, two of its facts tested (results/k8-6x9-halves.txt,
+  k8-6x9-rounds.txt). Open: rates below full supply, and the step from the first full backlog on. Then the Bend work.
 - explore/designs/anneal needs explore/sim2 of claude/bend2-check (a51e78f).

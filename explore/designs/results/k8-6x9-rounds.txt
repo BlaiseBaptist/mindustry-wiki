@@ -1,0 +1,6 @@
+runs with a full backlog of sand, coal [569, 569]; after it the end held at least [7, 8]; the last lack at most [0, 0] ticks later
+k8-6x9.json: 569 runs, up to 0 rounds of sand; runs with a smelter that lacked it after 0, 1, ... 10, 11 or more rounds: [569, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+k8-6x9.json: 569 runs, up to 0 rounds of coal; runs with a smelter that lacked it after 0, 1, ... 10, 11 or more rounds: [569, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+runs with a full backlog of sand, coal [568, 568]; after it the end held at least [7, 8]; the last lack at most [0, 0] ticks later
+k8-6x9.json: 568 runs, up to 0 rounds of sand; runs with a smelter that lacked it after 0, 1, ... 10, 11 or more rounds: [568, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+k8-6x9.json: 568 runs, up to 0 rounds of coal; runs with a smelter that lacked it after 0, 1, ... 10, 11 or more rounds: [568, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
