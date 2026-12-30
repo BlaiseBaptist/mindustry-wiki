@@ -1,0 +1,1 @@
+cd /opt/w/lead; cat head2.bend rest.bend $@ > /tmp/ll.bend; sed -E -i 's/\bBroken\{\}/Fault{}/g; s/\bPlace\{/Sits{/g' /tmp/ll.bend; python3 /opt/w/order.py /tmp/ll.bend; cp /tmp/ll.bend /home/user/mindustry-wiki/model/LastLead.bend; /opt/w/ck.sh model/LastLead.bend

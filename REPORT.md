@@ -3,6 +3,14 @@ NOT FINISHED. `Last` is proved for every design that fails a computable test (`L
 Session last (branch claude/bend2-last). New: model/LastFrame.bend, model/Last.bend, tests/model/last.bend, tests/model/last_run.bend,
 explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
 
+## In progress: part (b), a law for every tile order in place of the run (`family_fails`)
+Family(d) (model/LastSplit.bend): an inlet and a trail of blocks to an outlet, each handing its first item on, all within 39 ticks.
+Verdict seen (ALL PROOFS CHECK): LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (`days`: from a quiet start the
+print is at fault 1 + 60 ticks after the 39). LastStart (a fresh print of any tiles is such a quiet start) has passed only `--check-only`.
+NOT written yet: model/LastFamily.bend = `family_fails`: join LastStart to LastTick.Dawns, inlets are raw (Chain.ins_raw and the laws
+after it, for the filled design), then Last.fault_ends with full_kept. After that `last_holds`, which also needs `covered` from search
+and rest. Computed only: 208 of the 328 run-only candidates have such a trail. Sources that generate these files: explore/last/gen/trail/.
+
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
     All_needed(q, d, n) = Yes(1 + 30 * (smelters_of(d) - 1) <= F.units(M.split(q, n - 1)))        as in Flow, in the units of 0.05/s
