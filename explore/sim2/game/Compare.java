@@ -14,6 +14,7 @@ import mindustry.world.*;
 import mindustry.world.meta.BlockGroup;
 import mindustry.world.blocks.distribution.*;
 import mindustry.world.blocks.distribution.Conveyor.ConveyorBuild;
+import mindustry.world.blocks.units.*;
 import mindustry.world.blocks.defense.OverdriveProjector;
 import mindustry.world.blocks.liquid.*;
 import mindustry.world.blocks.power.PowerNode;
@@ -45,6 +46,8 @@ public class Compare implements ApplicationListener {
     final List<String[]> stock = new ArrayList<>();
     final List<String[]> seeds = new ArrayList<>();
     final List<String[]> charges = new ArrayList<>();
+    final List<String[]> shops = new ArrayList<>();
+    int born, kindsBorn;
     final List<String[]> tanks = new ArrayList<>();
     /** Whether the case has blocks with liquids. */
     boolean wet;
@@ -94,6 +97,7 @@ public class Compare implements ApplicationListener {
                     case "I" -> now.kinds = Arrays.stream(f[1].split(",")).map(n -> Vars.content.item(n)).toArray(Item[]::new);
                     case "S" -> now.stock.add(f);
                     case "R" -> now.seeds.add(f);
+                    case "V" -> now.shops.add(f);
                     case "O" -> now.charges.add(f);
                     case "L" -> now.wet = true;
                     case "Q" -> now.tanks.add(f);
@@ -127,6 +131,8 @@ public class Compare implements ApplicationListener {
         Vars.world.loadGenerator(160, 160, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
         Vars.state.rules = new Rules();
         Vars.state.rules.waves = false;
+        Vars.state.rules.unitCap = 1000000;
+        if (specs.stream().anyMatch(f -> f[1].equals("naval-factory"))) for (Tile t : Vars.world.tiles) t.setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
         Vars.state.set(GameState.State.playing);
         Team team = Team.sharded;
         for (String[] f : specs) {
@@ -177,6 +183,11 @@ public class Compare implements ApplicationListener {
         }
         for (String[] f : stock) builds.get(Integer.parseInt(f[1])).items.add(Vars.content.item(f[2]), Integer.parseInt(f[3]));
         for (String[] f : seeds) ((Separator.SeparatorBuild)builds.get(Integer.parseInt(f[1]))).seed = Integer.parseInt(f[2]);
+        for (String[] f : shops) {
+            var b = (UnitBlock.UnitBuild)builds.get(Integer.parseInt(f[1]));
+            if (!f[2].equals("-")) b.configureAny(Vars.content.unit(f[2]));
+            b.progress = Float.intBitsToFloat(Integer.parseInt(f[3]));
+        }
         for (String[] f : charges) ((OverdriveProjector.OverdriveBuild)builds.get(Integer.parseInt(f[1]))).charge = Float.intBitsToFloat(Integer.parseInt(f[2]));
         for (String[] f : tanks) builds.get(Integer.parseInt(f[1])).liquids.add(Vars.content.liquid(f[2]), Float.intBitsToFloat(Integer.parseInt(f[3])));
         int n = feeds.size();
@@ -227,6 +238,12 @@ public class Compare implements ApplicationListener {
             Groups.build.update();
             Groups.bullet.update(); Groups.bullet.collide();
             if (!powerFirst) Groups.powerGraph.each(g -> g.update());
+            // Units leave at once.
+            if (Groups.unit.size() > 0) {
+                var out2 = new ArrayList<Unit>();
+                for (Unit u : Groups.unit) out2.add(u);
+                for (Unit u : out2) { born++; kindsBorn += unit(u) + 1; u.remove(); }
+            }
 
             out.clear(); ends.clear();
             state(out, ends);
@@ -260,6 +277,8 @@ public class Compare implements ApplicationListener {
 
     /** Our numbers of the items, as in lib.rs. */
     static final String[] NAMES = {"sand", "coal", "silicon", "copper", "lead", "metaglass", "graphite", "titanium", "thorium", "scrap", "plastanium", "phase-fabric", "surge-alloy", "spore-pod", "blast-compound", "pyratite"};
+    static final List<String> UNITS = List.of("dagger mace fortress scepter reign crawler atrax spiroct arkyid toxopid nova pulsar quasar vela corvus flare horizon zenith antumbra eclipse mono poly mega quad oct risso minke bryde sei omura retusa oxynoe cyerce aegires navanax".split(" "));
+    static int unit(Unit u) { return UNITS.indexOf(u.type.name); }
     static int[] ids;
     static Liquid[] liquids() { return new Liquid[]{Liquids.water, Liquids.slag, Liquids.oil, Liquids.cryofluid}; }
     /** The items a case is about, by the game's id. */
@@ -308,6 +327,11 @@ public class Compare implements ApplicationListener {
             } else if (b instanceof GenericCrafterBuild g) {
                 items(out, b);
                 out.add(bits(g.progress), b.cdump, ((GenericCrafter)b.block).outputItems == null ? 0 : (int)Math.min(5, b.timer.getTime(0)));
+            } else if (b instanceof UnitBlock.UnitBuild g) {
+                items(out, b);
+                out.add(bits(g.progress), g.payload == null ? -1 : unit(g.payload.unit), b instanceof Reconstructor.ReconstructorBuild && (Boolean)get(Reconstructor.ReconstructorBuild.class, "constructing", b) ? 1 : 0);
+                out.add(bits(g.payVector.x), bits(g.payVector.y), bits(g.payRotation));
+                if (g.payload != null && (g.payload.unit.x != 0 || g.payload.unit.y != 0)) out.add(bits(g.payload.unit.x), bits(g.payload.unit.y), bits(g.payload.unit.rotation));
             } else if (b instanceof OverdriveProjector.OverdriveBuild g) {
                 items(out, b);
                 out.add(bits(g.heat), bits(g.charge), bits(g.phaseHeat), bits(g.useProgress));
@@ -373,6 +397,7 @@ public class Compare implements ApplicationListener {
             if (!charges.isEmpty() && b.block.update && b.block.canOverdrive && !(b.block instanceof LiquidVoid)) out.add(bits(b.timeScale()), bits(Math.max(0f, (Float)get(Building.class, "timeScaleDuration", b))));
             ends.add(out.size);
         }
+        if (!shops.isEmpty()) out.add(born, kindsBorn);
         out.add(Groups.build.size());
         for (Building b : Groups.build) out.add(id(b));
     }

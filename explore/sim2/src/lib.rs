@@ -9,6 +9,7 @@
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
 pub mod boost;
+pub mod units;
 pub mod adversary;
 pub mod drift;
 mod driver;
@@ -114,11 +115,26 @@ pub enum Block {
     WaterExtractor,
     Projector,
     Dome,
+    GroundFactory,
+    AirFactory,
+    NavalFactory,
+    Additive,
+    Multiplicative,
+    Exponential,
+    Tetrative,
     /// The test's own item sink, and the one for liquids. Not part of a print.
     Void,
     Drain,
 }
 use Block::*;
+
+/// Every unit factory and reconstructor, as a pattern.
+#[macro_export]
+macro_rules! plant {
+    () => {
+        Block::GroundFactory | Block::AirFactory | Block::NavalFactory | Block::Additive | Block::Multiplicative | Block::Exponential | Block::Tetrative
+    };
+}
 
 /// Every block of the classes GenericCrafter and Separator, as a pattern.
 #[macro_export]
@@ -131,12 +147,13 @@ macro_rules! crafter {
 }
 
 impl Block {
-    pub const ALL: [Block; 51] = [
+    pub const ALL: [Block; 58] = [
         Smelter, Press, Kiln, PyratiteMixer, BlastMixer, Pulverizer, Weaver, SurgeSmelter, Crucible,
         MultiPress, Compressor, CryofluidMixer, Melter, SporePress, Centrifuge, Cultivator, Separator, Disassembler,
         Conveyor, Titanium, Armored, Plastanium, Junction, Bridge, Phase, Sorter, InvertedSorter, Router,
         Distributor, Overflow, Underflow, Unloader, MassDriver, Container, Vault, Node, LargeNode,
         Conduit, PulseConduit, PlatedConduit, LiquidRouter, LiquidContainer, LiquidTank, LiquidJunction, BridgeConduit, PhaseConduit, WaterExtractor, Projector, Dome,
+        GroundFactory, AirFactory, NavalFactory, Additive, Multiplicative, Exponential, Tetrative,
         Void, Drain,
     ];
     pub fn name(self) -> &'static str {
@@ -190,6 +207,13 @@ impl Block {
             WaterExtractor => "water-extractor",
             Projector => "overdrive-projector",
             Dome => "overdrive-dome",
+            GroundFactory => "ground-factory",
+            AirFactory => "air-factory",
+            NavalFactory => "naval-factory",
+            Additive => "additive-reconstructor",
+            Multiplicative => "multiplicative-reconstructor",
+            Exponential => "exponential-reconstructor",
+            Tetrative => "tetrative-reconstructor",
             Void => "item-void",
             Drain => "liquid-void",
         }
@@ -201,7 +225,10 @@ impl Block {
         match self {
             Smelter | Press | Kiln | PyratiteMixer | BlastMixer | Weaver | Distributor | Container | LargeNode => 2,
             Compressor | CryofluidMixer | SporePress | Centrifuge | Cultivator | Separator | LiquidContainer | WaterExtractor | Projector => 2,
-            MultiPress | Disassembler | Dome | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
+            MultiPress | Disassembler | Dome | GroundFactory | AirFactory | NavalFactory | Additive | LiquidTank | SurgeSmelter | Crucible | MassDriver | Vault => 3,
+            Multiplicative => 5,
+            Exponential => 7,
+            Tetrative => 9,
             _ => 1,
         }
     }
@@ -250,6 +277,13 @@ impl Block {
             WaterExtractor => 120,
             Projector => 280,
             Dome => 660,
+            GroundFactory => 250,
+            AirFactory => 190,
+            NavalFactory => 400,
+            Additive => 410,
+            Multiplicative => 2100,
+            Exponential => 6800,
+            Tetrative => 10000,
             Void | Drain => 0,
         }
     }
@@ -266,7 +300,7 @@ impl Block {
         matches!(self, Sorter | InvertedSorter | Overflow | Underflow)
     }
     pub fn uses_power(self) -> bool {
-        matches!(self, Phase | MassDriver | PhaseConduit | WaterExtractor | Projector | Dome) || self.recipe().is_some_and(|r| r.power > 0.0)
+        matches!(self, Phase | MassDriver | PhaseConduit | WaterExtractor | Projector | Dome) || self.plant().is_some() || self.recipe().is_some_and(|r| r.power > 0.0)
     }
     pub fn recipe(self) -> Option<&'static recipes::Recipe> {
         Some(match self {
@@ -298,6 +332,26 @@ impl Block {
             _ => None,
         }
     }
+    pub fn plant(self) -> Option<&'static units::Plant> {
+        Some(match self {
+            GroundFactory => &units::GROUND,
+            AirFactory => &units::AIR,
+            NavalFactory => &units::NAVAL,
+            Additive => &units::ADDITIVE,
+            Multiplicative => &units::MULTIPLICATIVE,
+            Exponential => &units::EXPONENTIAL,
+            Tetrative => &units::TETRATIVE,
+            _ => return None,
+        })
+    }
+    /// The liquid it uses, and how much a tick.
+    pub fn drinks(self) -> Option<(u8, f32)> {
+        self.recipe().and_then(|r| r.drinks).or(self.plant().and_then(|p| p.drinks))
+    }
+    /// `block.solid`
+    pub fn solid(self) -> bool {
+        !self.is_belt() && !self.instant() && !self.is_conduit() && !matches!(self, Plastanium | Junction | Router | Distributor | LiquidRouter | LiquidJunction)
+    }
     /// Whether a projector changes anything about it: `canOverdrive`, for a block that has updates.
     pub fn boosted(self) -> bool {
         self.updates() && !self.is_pipe() && !matches!(self, Projector | Dome | Drain)
@@ -305,6 +359,7 @@ impl Block {
     /// Whether it uses this item or liquid.
     pub fn uses(self, x: u8) -> bool {
         self.recipe().is_some_and(|r| r.takes_in(x) > 0.0) || self.booster().is_some_and(|b| b.takes.iter().any(|t| t.0 == x))
+            || self.plant().is_some_and(|p| p.room(x) > 0 || p.drinks.is_some_and(|d| d.0 == x))
     }
     pub fn crafts(self) -> bool {
         matches!(self, crafter!())
@@ -344,12 +399,13 @@ impl Block {
             BridgeConduit | PhaseConduit => (100.0, 1.0),
             WaterExtractor => (40.0, 1.0),
             Drain => (10000.0, 1.0),
+            Exponential | Tetrative => (self.plant().unwrap().tank, 1.0),
             _ => return self.recipe().filter(|r| r.tank > 0.0).map(|r| (r.tank, 1.0)),
         })
     }
     /// `block.outputsItems()`, which only decides how plastanium conveyors connect.
     pub fn outputs_items(self) -> bool {
-        !matches!(self, Node | LargeNode | Container | Vault | Void | WaterExtractor | Projector | Dome | Drain) && !self.is_pipe() && self.recipe().is_none_or(|r| r.outputs_items())
+        !matches!(self, Node | LargeNode | Container | Vault | Void | WaterExtractor | Projector | Dome | GroundFactory | AirFactory | NavalFactory | Drain) && !self.is_pipe() && self.recipe().is_none_or(|r| r.outputs_items())
     }
     /// `block.itemCapacity`
     pub fn capacity(self) -> u32 {

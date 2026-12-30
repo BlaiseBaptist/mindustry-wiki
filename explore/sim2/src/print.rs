@@ -65,6 +65,10 @@ impl Print {
                 item: t.get("item").and_then(Json::str).map(item_id),
                 to: t.get("to").and_then(Json::point),
                 links: points("links"),
+                unit: match t.get("unit").and_then(Json::str) {
+                    Some(n) => Some(units::unit_id(n).ok_or(format!("unknown unit {n}"))?),
+                    None => None,
+                },
             });
         }
         for i in list("inlets") {
@@ -82,6 +86,9 @@ impl Print {
             p.product = vec![item_id(name)];
         }
         p.nodes = list("nodes").iter().filter_map(Json::point).collect();
+        if p.makes_units() && json.get("want").is_none() {
+            return Err("a print that makes units needs \"want\": how many a second".into());
+        }
         p.want = json.get("want").and_then(Json::num).unwrap_or_else(|| p.most());
         Ok(p)
     }
@@ -91,6 +98,7 @@ impl Print {
             let mut s = format!("{{\"block\":\"{}\",\"x\":{},\"y\":{},\"rot\":{}", t.block.name(), t.x, t.y, t.rot);
             if let Some(i) = t.item { s += &format!(",\"item\":\"{}\"", item_name(i)); }
             if let Some((x, y)) = t.to { s += &format!(",\"to\":[{x},{y}]"); }
+            if let Some(u) = t.unit { s += &format!(",\"unit\":\"{}\"", units::UNITS[u as usize]); }
             if let Some(l) = &t.links {
                 s += &format!(",\"links\":[{}]", l.iter().map(|(x, y)| format!("[{x},{y}]")).collect::<Vec<_>>().join(","));
             }
@@ -113,6 +121,10 @@ impl Print {
         let items = self.products();
         let rate = |b: Block| b.recipe().map_or(0.0, |r| items.iter().map(|&i| r.gives_out(i)).sum());
         self.tiles.iter().map(|t| rate(t.block)).sum()
+    }
+    /// Whether it is there for units: `want` and the measured rate are units a second then.
+    pub fn makes_units(&self) -> bool {
+        self.tiles.iter().any(|t| t.block.plant().is_some())
     }
     pub fn crafters(&self) -> usize {
         self.tiles.iter().filter(|t| t.block.crafts()).count()
@@ -322,7 +334,7 @@ impl Print {
         let (mut at, mut wrong) = (None, false);
         for t in 0..ticks {
             if t == half {
-                at = Some((w.voids(), w.fed(), w.crafts(), w.idle()));
+                at = Some((w.voids(), w.fed(), w.crafts(), w.idle(), w.units().iter().sum::<u64>()));
             }
             w.tick();
             if !wrong {
@@ -347,10 +359,10 @@ impl Print {
                 }
             }
         }
-        let (voids, fed, crafts, idle) = at.unwrap();
+        let (voids, fed, crafts, idle, units) = at.unwrap();
         let idle = w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
         let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| w.products().iter().map(|&i| a[i as usize] - b[i as usize]).sum::<u64>() as f64 / window).collect();
-        let rate: f64 = outlets.iter().sum();
+        let rate: f64 = if self.makes_units() { (w.units().iter().sum::<u64>() - units) as f64 / window } else { outlets.iter().sum() };
         let inlets: Vec<_> = (0..fed.len())
             .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
             .collect();

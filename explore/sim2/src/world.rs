@@ -47,10 +47,12 @@ pub struct Place {
     pub to: Option<(i32, i32)>,
     /// A node's configured links. `Some` of an empty list still clears earlier links.
     pub links: Option<Vec<(i32, i32)>>,
+    /// What a unit factory makes, by `units::UNITS`; `None`: its first plan.
+    pub unit: Option<u8>,
 }
 impl Place {
     pub fn new(block: Block, x: i32, y: i32, rot: usize) -> Place {
-        Place { block, x, y, rot, item: None, to: None, links: None }
+        Place { block, x, y, rot, item: None, to: None, links: None, unit: None }
     }
     /// The tile the game calls the building's own.
     pub fn origin(&self) -> (i32, i32) {
@@ -304,7 +306,7 @@ struct Source {
 }
 /// Exact feeds count in units of 1/60,000,000 item, but for rates such as 4/3.
 /// Where Compare.java puts a print's tile 0,0.
-const CORNER: i32 = 45;
+pub(crate) const CORNER: i32 = 45;
 const WHOLE: u64 = 60_000_000;
 
 /// Items a tick at `rate` a second, as a fraction in lowest terms. A rate that is a fraction with a small denominator to 6
@@ -355,6 +357,8 @@ pub struct World {
     lifters: Vec<Lifter>,
     trays: Vec<Tray>,
     drivers: Vec<Driver>,
+    pub(crate) shops: Vec<units::Shop>,
+    pub(crate) born: Vec<u64>,
     pub(crate) boosters: Vec<boost::Booster>,
     /// By building; empty in a print without projectors.
     pub(crate) paces: Vec<boost::Pace>,
@@ -562,6 +566,8 @@ impl World {
             lifters: vec![],
             trays: vec![],
             drivers: vec![],
+            shops: vec![],
+            born: vec![],
             boosters: vec![],
             paces: vec![],
             bolts: vec![],
@@ -591,6 +597,7 @@ impl World {
             w.paces = vec![boost::Pace { scale: 1.0, left: 0.0 }; n];
         }
         w.product = World::product(site);
+        let units = places.iter().any(|p| p.block.plant().is_some());
         let mut info = vec![];
         for (i, p) in places.iter().enumerate() {
             let (mut sides, mut links) = ([NO; 4], None);
@@ -619,7 +626,7 @@ impl World {
                 }
                 crafter!() => {
                     let recipe = p.block.recipe().unwrap();
-                    let last = w.product.all().iter().any(|&i| recipe.gives_out(i) > 0.0);
+                    let last = !units && w.product.all().iter().any(|&i| recipe.gives_out(i) > 0.0);
                     let half = (p.block.size() - 1) / 2;
                     let (x, y) = (CORNER + p.x + half, CORNER + p.y + half);
                     let seed = match options.luck {
@@ -750,6 +757,11 @@ impl World {
                     w.stores.push([0; ITEMS]);
                     w.stores.len() - 1
                 }
+                plant!() => {
+                    w.born = vec![0; units::UNITS.len()];
+                    w.shops.push(units::Shop::new(places, i)?);
+                    w.shops.len() - 1
+                }
                 Block::Projector | Block::Dome => {
                     w.boosters.push(boost::Booster::new(places, i, options.luck));
                     w.boosters.len() - 1
@@ -823,7 +835,7 @@ impl World {
     fn kinds(site: &Site) -> Kinds {
         let all: Vec<&Recipe> = site.places.iter().filter_map(|p| p.block.recipe()).collect();
         let old = all.iter().all(|&r| *r == recipes::SMELTER);
-        World::list(|i| old && i <= SILICON || site.feeds.iter().any(|f| f.item == i) || all.iter().any(|r| r.needs(i) > 0 || r.share(i) > 0.0) || site.places.iter().any(|p| p.block.booster().is_some() && p.block.uses(i)))
+        World::list(|i| old && i <= SILICON || site.feeds.iter().any(|f| f.item == i) || all.iter().any(|r| r.needs(i) > 0 || r.share(i) > 0.0) || site.places.iter().any(|p| (p.block.booster().is_some() || p.block.plant().is_some()) && p.block.uses(i)))
     }
     fn product(site: &Site) -> Kinds {
         let mut all = site.product.clone();
@@ -865,6 +877,7 @@ impl World {
             crafter!() => self.ovens[info.slot].items[item as usize] += n,
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += n,
             Block::MassDriver => self.drivers[info.slot].items[item as usize] += n,
+            plant!() => self.shops[info.slot].items[item as usize] += n,
             Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] += n,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] += n,
             _ => panic!("{} has no plain storage", info.block.name()),
@@ -942,6 +955,7 @@ impl World {
                 let o = &self.ovens[info.slot];
                 o.items[item as usize] < o.recipe.capacity && o.recipe.needs(item) > 0
             }
+            plant!() => self.shops[info.slot].takes(item),
             Block::Projector | Block::Dome => self.boosters[info.slot].takes(item),
             Block::Container | Block::Vault => (self.stores[info.slot][item as usize] as u32) < info.block.capacity(),
             Block::Router | Block::Distributor => self.hubs[info.slot].item == NO_ITEM,
@@ -1041,6 +1055,7 @@ impl World {
                 b.ys[at] = if behind { 0.0 } else { 0.5 };
             }
             crafter!() => self.ovens[info.slot].items[item as usize] += 1,
+            plant!() => self.shops[info.slot].items[item as usize] += 1,
             Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] += 1,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] += 1,
             Block::Router | Block::Distributor => {
@@ -1236,6 +1251,7 @@ impl World {
                 Block::BridgeConduit | Block::PhaseConduit => self.liquid_bridge(me),
                 Block::WaterExtractor => self.extractor(me),
                 Block::Projector | Block::Dome => self.booster(me, slot),
+                plant!() => self.shop(me, slot),
                 _ => {}
             }
             self.cursor += 1;
@@ -1576,6 +1592,11 @@ impl World {
                 b.ids[..b.len].iter().filter(|&&i| i == item).count() as u32
             }
             crafter!() => self.ovens[info.slot].items[item as usize] as u32,
+            plant!() => {
+                let m = &self.shops[info.slot];
+                let room = m.kind.room(item);
+                return if room == 0 { 0.0 } else { m.items[item as usize] as f32 / room as f32 };
+            }
             Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] as u32,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] as u32,
             Block::Router | Block::Distributor => (self.hubs[info.slot].item == item) as u32,
@@ -1592,6 +1613,7 @@ impl World {
         let info = &self.info[b];
         match info.block {
             crafter!() => self.ovens[info.slot].items[item as usize] > 0,
+            plant!() => self.shops[info.slot].items[item as usize] > 0,
             Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] > 0,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] > 0,
             Block::Plastanium => {
@@ -1720,6 +1742,7 @@ impl World {
         let info = self.info[b];
         match info.block {
             crafter!() => self.ovens[info.slot].items[item as usize] -= 1,
+            plant!() => self.shops[info.slot].items[item as usize] -= 1,
             Block::Projector | Block::Dome => self.boosters[info.slot].items[item as usize] -= 1,
             Block::Container | Block::Vault => self.stores[info.slot][item as usize] -= 1,
             Block::Plastanium => {
@@ -2076,6 +2099,9 @@ impl World {
     /// What can go where: block, from where, item.
     pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
         let all = self.recipes();
+        if !self.shops.is_empty() {
+            return Err("only `run`, `forever` and `adversary` know unit factories".into());
+        }
         if !self.paces.is_empty() {
             return Err("only `run`, `adversary` and `drift` know projectors".into());
         }
@@ -2189,7 +2215,7 @@ impl World {
     }
     /// Ticks that the crafters at the end have stood still, all together.
     pub fn late(&self) -> u64 {
-        self.ovens.iter().filter(|o| o.last).map(|o| o.idle).sum()
+        self.ovens.iter().filter(|o| o.last).map(|o| o.idle).chain(self.shops.iter().map(|m| m.starved)).sum()
     }
     /// Of each crafter: the ticks of a craft, and how much of what the print is there for it makes.
     pub fn times(&self) -> (Vec<u32>, Vec<u64>) {
@@ -2214,6 +2240,7 @@ impl World {
                 b.ids[..b.len].iter().for_each(|&i| out[i as usize] += 1);
             }
             crafter!() => out = self.ovens[info.slot].items,
+            plant!() => out = self.shops[info.slot].items,
             Block::Projector | Block::Dome => out = self.boosters[info.slot].items,
             Block::Container | Block::Vault => out = self.stores[info.slot],
             Block::Router | Block::Distributor if self.hubs[info.slot].item != NO_ITEM => {
@@ -2368,6 +2395,10 @@ impl World {
                         out.push(d.due.to_bits());
                     }
                 }
+                plant!() => {
+                    out.extend(kinds.of(&self.shops[s].items));
+                    self.shops[s].state(key, out);
+                }
                 Block::Projector | Block::Dome => {
                     let b = &self.boosters[s];
                     out.extend(kinds.of(&b.items));
@@ -2397,6 +2428,10 @@ impl World {
             if let Some(ends) = &mut ends {
                 ends.push(out.len());
             }
+        }
+        if !key && !self.born.is_empty() {
+            let count = self.born.iter().enumerate().map(|(i, &n)| (i as u64 + 1) * n).sum::<u64>();
+            out.extend([self.born.iter().sum::<u64>() as u32, count as u32]);
         }
         out.push(self.order.len() as u32);
         out.extend(self.order.iter().map(|&i| id(i)));

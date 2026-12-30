@@ -9,7 +9,7 @@ const PI: f32 = 3.1415927;
 const RAD_DEG: f32 = 180.0 / PI;
 const DEG_RAD: f32 = PI / 180.0;
 
-fn sine(i: i32) -> f32 {
+pub(crate) fn sine(i: i32) -> f32 {
     let i = i & 16383;
     match i {
         0 | 8192 => 0.0,

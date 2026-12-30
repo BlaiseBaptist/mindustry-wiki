@@ -85,7 +85,7 @@ impl World {
                 t.free_for(l) && (linked || t.to != NO && self.bearing(me, src) != t.to_side)
             }
             Block::Drain => true,
-            _ => info.block.recipe().is_some_and(|r| r.drinks.is_some_and(|d| d.0 as usize - ITEMS == l)),
+            _ => info.block.drinks().is_some_and(|d| d.0 as usize - ITEMS == l),
         }
     }
     /// Whether `me` could ever take a liquid from `src`, which touches it.
@@ -101,7 +101,7 @@ impl World {
                 let t = &self.tanks[info.tank];
                 self.info[src].block == info.block && self.tanks[self.info[src].tank].to == me || t.to != NO && self.bearing(me, src) != t.to_side
             }
-            _ => info.block.recipe().is_some_and(|r| r.drinks.is_some()),
+            _ => info.block.drinks().is_some(),
         }
     }
     /// Whether this building hands a liquid round its neighbors.
@@ -173,7 +173,7 @@ impl World {
         if flow > 0.0 && there <= here && self.drinks(to, me, l) {
             self.pour(to, l, flow);
             self.tanks[mine].remove(l, flow);
-        } else if much && here > 0.1 && self.info[to].block.recipe().is_none_or(|r| r.drinks.is_none_or(|d| d.0 as usize - ITEMS != l)) {
+        } else if much && here > 0.1 && self.info[to].block.drinks().is_none_or(|d| d.0 as usize - ITEMS != l) {
             if BURNS[other] > 0.3 && HEAT[l] > 0.7 || BURNS[l] > 0.3 && HEAT[other] > 0.7 {
                 // The game damages both blocks until one is gone.
                 self.burning = true;

@@ -80,7 +80,7 @@ fn main() {
             "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
             "--ask" => ask = Some(value().parse::<f64>().unwrap_or_else(|_| die("bad --ask"))),
             "--only" => only = Some(value()),
-            "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts() || b.booster().is_some()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
+            "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts() || b.booster().is_some() || b.plant().is_some()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
             "--stocked" => stocked = true,
             "--fast" => fast = true,
             "--past-leaks" => past = true,
@@ -179,7 +179,7 @@ fn main() {
                     let mut w = cases::stocked(&site, World::new(&site, &o).unwrap(), n);
                     // Up to where blocks burn, if they do.
                     good = (0..ticks.unwrap_or(1500)).take_while(|_| { w.tick(); !w.burning() && w.spilled()[1] == 0.0 }).count() as u64;
-                    crafts += w.crafts().iter().sum::<u64>();
+                    crafts += w.crafts().iter().sum::<u64>() + w.units().iter().sum::<u64>();
                 }
                 let name = format!("fuzz-{n}{}", if wide { "-wide" } else { "" });
                 let ticks = good;
