@@ -1,45 +1,33 @@
-# The argument for six(), on paper (nothing here is proved or tested yet)
+# The argument for six() of model/SixPrint.bend, on paper (nothing here is proved or tested yet)
 
-Units: smelter ticks. A coal is worth 40, a sand 20. m = 1 below. l <= 6: what a tick owes, w: how many smelters worked.
+Smelters A to F. Coal: P feeds A, B; unloaders c join A, D, E and B, C, D, F. Sand: Q feeds D, E, F; unloaders s join
+A, B, D and C, F; E shares none. A step of an unloader comes at least once in 6 ticks and moves one item from the
+fullest to the emptiest (lifter_is, fore_key in model/FourUp.bend of claude/bend2-five c77898a, for every plant).
 
-Total stock: Pc = 40 (all coal inside and in the last outside block) + ticks left of the crafts under way + credit; Ps the same with 20.
-Both satisfy P' >= P + l - w, unless the inlet is jammed. At a jam P >= H.
+Units: smelter ticks. l <= 6: what a tick owes, w: how many smelters worked. Work held, r = ticks left of a craft, 39 to 0:
 
-Between "low" and "jammed" a smelter can still wait: a burst fills the smelters next to the inlet first, the unloaders
-need a while to spread it. So a potential for these waits:
+    Pc = sum(40 c + r - 39) + 40 (P and its link) + credit        Ps = sum(20 s + r - 39) + 20 (Q and its link) + credit
 
-    Y(state) >= 0 for coal and for sand, and while the stock is high (Pc >= Lc, Ps >= Ls)
-    Y' <= Y - (number of smelters that wait for that ore in this tick)
+Both satisfy P' >= P + l - w unless the inlet is jammed. At a jam the smelters fed directly, the end and its link are full
+and 5 items wait: Pc >= 2*361 + 800 + 200 = 1722, Ps >= 3*161 + 400 + 100 = 983.
 
-    y = min(Pc - a, Ps - b, K - Yc - Ys)
+High: Pc >= 42*40 = 1680, Ps >= 47*20 = 940. Then the smelters lack at most 18 coal and 13 sand, less what the ends hold.
+So while both are high at most one smelter is out of coal (10 lacking, the next has 2) and at most one has less than 4 sand (7 lacking).
+nc, ns: for how many ticks the stock has been high, up to N (about 12 each).
 
-Then y' >= y + l - w in EVERY tick, also at a jam, if K <= Hc - a, K <= Hs - b and Lc - a, Ls - b + 6 + max(Yc + Ys) <= K:
-- one stock low before the tick: y is that stock, and K - Y >= L + 6 after it;
-- both high: Yc + Ys falls by at least the number of waiting smelters, 6 - w >= l - w;
-- a jam: P >= H >= K, so P is not the smallest.
-And a tick with w < l has y < K. So one line is enough for Behind.bend (Lag with d + K <= y + most), and the smelters
-are never further behind than K. F needs no line of its own if Yc covers it.
+    y = min(Pc - 739, Ps, K - (N - nc) - (N - ns)),   K about 983
 
-Room: Hs is about 45 * 20 = 900 or more (D, F, Q, link full, 5 wait), Hc about 29 * 40 = 1160.
-Ls: all six are joined, so a lasting wait means all are low. Lc: F may be full, A to E are joined: 10 * 40 + a little.
+- y' >= y + l - w in every tick, also at a jam (then P >= K, so P is not the smallest), if a smelter that waits while
+  both are high does so only while nc < N or ns < N. y < K in a tick with w < l. So one line carries Behind.bend.
+- To show: after N ticks in a row nobody waits, as long as both stay high.
+  A smelter that is low is alone in its group, so each step (6 ticks) goes to it: from 0 sand to 2 in 12 ticks, and a
+  craft (40 ticks) takes 2 sand, 1 coal. With r = 39 at the moment it gets low, it is refilled long before r = 0.
+- E has no unloader for sand. If l <= 5: one smelter may wait (w = 5 >= l). If l > 5: E gets a third of all sand when
+  it is not full, more than 10/3 in 40 ticks, and uses 2. So after T0 ticks it never waits; those first ticks go
+  into `most` of Behind.bend at once.
 
-What is open: an explicit Yc and Ys. What helps:
-- an unloader steps at least once in 6 ticks and moves from the fullest to the emptiest (model/FourUp.bend of
-  claude/bend2-five c77898a: lifter_is, fore_key, for every plant);
-- a step is worth 20 for sand, and three smelters behind it use at most 18 in 6 ticks; for coal 40 against 30 for five.
-- coal goes F/C -> B -> A, D -> E (three hops), sand D/F/Q -> A, E and B, C (one hop, or two by D).
+Silicon: as in the Four files (gates and sorter to outside belts), and two set unloaders.
 
-# Later: a better print for this argument
-
-    E E i P F F u     coal from above into P, sand from below into Q, both ends of phase conveyors
-    E E D D F F c     i: inverted sorter for sand (coal goes left through it, D's silicon up)
-    u s D D s C C     s: A, D, E and B, C, D, F; c: A, B, D and C, F
-    A A c B B C C     u: silicon of A, E and of F; g: gate for the silicon of B, C; N: node
-    A A Q B B g N     explore/six/k6-7x5-two-phases.json
-
-One line is enough, with Y = 6 * (N - n), n: how many ticks both stocks have been high, n <= N. So this must be shown:
-after N ticks in a row with both stocks high all six work, as long as both stay high.
-- Coal: jam at 55 or more (D, E, F, P, link full, 5 wait). High: 51 or more. Then all smelters together lack at most 9
-  (plus what P and its link hold), so at most one is empty, and it gets a coal in a few ticks.
-- Sand: jam at 45 or more (A, B, Q, link full, 5 wait). High: 36 or more. At most two smelters are nearly empty then,
-  and each has an unloader with a fuller smelter. N may be 26: 36 * 20 + 6 + 6 * 26 = 882 <= 45 * 20.
+Tried before: the total stock alone does not work for prints with coal from a belt (too little is held at a jam), nor
+for prints whose waiting smelters can be many while the rest is full. Of the 7x5 prints found, none has a direct feed of
+both ores to three smelters each with two phase ends. This one has 2 for coal (all six joined) and 3 for sand.
