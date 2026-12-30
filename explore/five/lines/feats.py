@@ -7,6 +7,8 @@ def belt(s):  # as Pb in core.cpp
     a=[If(And(s['wc']==0,t<k),t,k)]+[If(n>=i,40*(i-1)-5*(one(s['e%d'%i])-x),1000) for i in (1,2,3)]; r=a[0]
     for y in a[1:]: r=If(y<r,y,r)
     return r
+def f_m1(ys,s): a,b,c=[ys[x]-1+s['f'+x] for x in 'hre']; mn=lambda a,b:If(a<b,a,b); return mn(a,mn(b,c))
+def f_m2(ys,s): a,b,c=[ys[x]-1+s['f'+x] for x in 'hre']; return a+b+c-f_m1(ys,s)-m.mx(a,b,c)
 def terms(s):
     f=[]; mn=lambda a,b:If(a<b,a,b)
     yc={x:40*s['c'+x]-s['p'+x] for x in X}; ys={x:20*s['s'+x]-s['p'+x] for x in X}
@@ -20,7 +22,8 @@ def terms(s):
     for k,W,y in (('c',40,yc),('s',20,ys)):
         a,b,c=[y[x]-1+s['f'+x] for x in 'hre']; lo=mn(a,mn(b,c)); hi=m.mx(a,b,c); mid=a+b+c-lo-hi
         f+=[('m1'+k,lo)]+[('m1%s<%d'%(k,W*i),mn(lo,W*i)) for i in (1,2,3)]+[('m2'+k,mid)]+[('m2%s<%d'%(k,W*i),mn(mid,W*i)) for i in (1,2,3,4)]+[('m2%s<0'%k,mn(mid,0)),('e-hr'+k,c-m.mx(a,b))]
-    f+=[('fullac',If(s['ca']==10,1,0)),('fullas',If(s['sa']==10,1,0)),('T6',s['T6']),('T8',s['T8']),('gap',If(s['n']>=1,mn(s['e1'],5),5))]+[('p'+x,s['p'+x]) for x in X]+[('C%s<%d'%(x,c),mn(yc[x],c)) for c in (240,280,320) for x in X]
+    f+=[('fullac',If(s['ca']==10,1,0)),('fullas',If(s['sa']==10,1,0)),('T6',s['T6']),('T8',s['T8']),('gap',If(s['n']>=1,mn(s['e1'],5),5))]+[('p'+x,s['p'+x]) for x in X]+[('P<60',mn(20*s['q'],60)),('out<280',mn(20*s['o']+20*s['ws']+s['ds'],280))]+[('C%s<%d'%(x,c),mn(yc[x],c)) for c in (240,280,320) for x in X]
+    f+=[('P<20',mn(20*s['q'],20)),('O<20',mn(20*s['o'],20)),('he',mn(ys['h']+ys['e'],400)),('he<200',mn(ys['h']+ys['e'],200)),('he<300',mn(ys['h']+ys['e'],300))]+[('m1s<80',mn(f_m1(ys,s),80)),('m2s<120',mn(f_m2(ys,s),120)),('m1s<30',mn(f_m1(ys,s),30)),('Sa<30',mn(ys['a'],30)),('Sa<60',mn(ys['a'],60))]
     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
     return f
 _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}

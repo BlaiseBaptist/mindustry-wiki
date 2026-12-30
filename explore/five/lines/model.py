@@ -32,6 +32,7 @@ def rng(s):
         e=s['e%d'%j]; c.append(If(s['n']>=j,And(5*(j-1)<=e,e<=23-5*(s['n']-j)),e==0))
     c+=[Implies(s['n']>=2,s['e2']>=s['e1']+5),Implies(s['n']>=3,s['e3']>=s['e2']+5)]
     c+=[And(0<=s[f],s[f]<=1) for f in FLAG]
+    c+=[Implies(Or(s['c'+x]<1,s['s'+x]<2),s['p'+x]==0) for x in 'la']   # nothing takes from L and A: they run dry only at the end of a craft
     return And(c)
 def same(s,t,but): return And([t[k]==s[k] for k in VARS if k not in but])
 def late(s):   # at most so many updates until the belt takes an item, when it is not full: <= 7 means now

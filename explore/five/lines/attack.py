@@ -2,7 +2,7 @@
 import sys, time, setof, feats as F, fit, numpy as np
 from multiprocessing import Pool
 class c: D,G=setof.load(sys.argv[1]); mat=staticmethod(setof.mat)
- secs=float(sys.argv[2]); eps=float(sys.argv[3]) if len(sys.argv)>3 else .05
+secs=float(sys.argv[2]); eps=float(sys.argv[3]) if len(sys.argv)>3 else .05
 A=c.mat(c.D); G=c.mat({i:g for i,g in enumerate(c.G)}); t0=time.time(); n=0; best={}
 with Pool(4) as p:
     while time.time()-t0<secs:

@@ -16,7 +16,7 @@ def pairs(X):
 def matf(X): return np.array([F.feat(x) for x in X])
 def _pf(X): p=pairs(X); return p,matf(p[:,:F.V]),matf(p[:,F.V:2*F.V])
 def limits(P): # the most L at which the event of a pair can happen
-    o=np.full(len(P),1e9); k=P[:,-2]; x=np.nonzero((k>=1)&(k<=5)&(P[:,-1]==0))[0]; j=k[x]-1; o[x]=np.maximum(np.where(P[x,5+j]<2,LACK[0],-1e9),np.where(P[x,j]<1,LACK[1],-1e9)); return o
+    o=np.full(len(P),1e9); k=P[:,-2]; x=np.nonzero((k>=1)&(k<=5)&(P[:,-1]==0))[0]; j=k[x]-1; o[x]=np.maximum(np.where(P[x,5+j]<2,np.where(j==0,1e9,LACK[0]),-1e9),np.where(P[x,j]<1,LACK[1],-1e9)); return o
 class Fit:
     """D: name -> dict of the line now; may: name -> features the LP may change; box: feature -> (low, high)"""
     def __init__(z,D,may,box={},reg=.02,G=[],only=None):

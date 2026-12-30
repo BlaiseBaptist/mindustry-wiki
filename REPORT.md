@@ -2,6 +2,12 @@ NOT FINISHED: `AnyUp` for five smelters isn't proved. An easier 28-tile print is
 
 # Five smelters in 28 tiles for every arrival pattern (branch claude/bend2-five, from t3/finish-bend-proof bbeffe1)
 
+## Second round, in progress: the invariant for coal and sand (not finished)
+The print is now FiveBelt.five() (claude/bend2-three), cost 440; the model agrees with the corrected sim2 on it: 0 of 15.7 million steps refused.
+No invariant is found yet. There are coal lines that nearly hold (explore/five/lines/coal.json: the search still breaks them by up to 10, no Z3).
+Now: a split by smelter and item, which needs fewer lines. Plan, measurements and next step: explore/five/lines/PLAN.md.
+LINES.md and model/FiveLines.bend don't exist yet. The rest of this file is the report of the first round.
+
 There is no counterexample and no proof that the claim is out of reach. What is missing is work: the invariant and everything after it.
 
 ## Proved in Bend (each verdict seen on the final text: ALL PROOFS CHECK)
