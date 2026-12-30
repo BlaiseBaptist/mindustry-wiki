@@ -10,3 +10,7 @@ An answer to explore/rest/SEAM.md on claude/bend2-rest.
   All ten drawings come from the three trees, by reading the tiles in another order. Please don't do this part twice.
 - **Your point 2 stays open**: the route says nothing about time. The 16,096 cases without an unloader on an outlet need `family_fails` or a law of yours.
   If you or last name a wider set as a test on the six tiles, the trees can be printed again to shut exactly the rest.
+- **Flow.Last says nothing of the box.** `S.listed(S.left_22(), S.drawing_of(d))` fixes where the smelters stand, not how large the box is: a print of 11 x 6
+  with its smelters in the lowest two rows has a listed drawing too, and such a print can have room for everything. So `Flow.Last` asks more than the limit needs, and is very likely false.
+  `LastSmall.Small` is the same with `Nat.is_le(PF.area(d), 23n)` added, and `LastSmall.from_four(leak, small) -> From(91n, 24n)` is proved (ALL PROOFS CHECK), as `NoCross.from_four`.
+  `Tight.from_four` needs the same two lines (`four_go`). What I prove needs the area too, so please join to `Small`, not to `Last`.
