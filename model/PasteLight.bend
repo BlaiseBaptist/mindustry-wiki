@@ -103,12 +103,12 @@ def any_hit(ps: +List<B.Tile>, on: +List<Bool>, +k: Nat, +a: Nat, +q: B.Tile, +m
 
 # ---- One round ----
 
-# Every user of power is linked to a or touches it.
-def near_all(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ps: +List<B.Tile>, +a: Nat, +rs: +List<B.Row>) -> Bool:
-  match qs ls:
-    case Con{+q, r} Con{l, more}:
-      Bool.and(Po.imp(Sa.uses(B.block_of(q), l), B.has_nat(B.row_at(rs, k), a) || beside(ps, 0n, a, q)), near_all(r, more, 1n+k, ps, a, rs))
-    case _ _:
+# Every user of power is on already, or is linked to a or touches it.
+def near_all(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, old: +List<Bool>, +k: Nat, +ps: +List<B.Tile>, +a: Nat, +rs: +List<B.Row>) -> Bool:
+  match qs ls old:
+    case Con{+q, r} Con{l, more} Con{o, os}:
+      Bool.and(Po.imp(Sa.uses(B.block_of(q), l), o || (B.has_nat(B.row_at(rs, k), a) || beside(ps, 0n, a, q))), near_all(r, more, os, 1n+k, ps, a, rs))
+    case _ _ _:
       True{}
 
 def full_down(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +b: Bool, +on: +List<Bool>, +h: M.Yes(Po.full(qs, ls, k, on))) -> M.Yes(Po.full(qs, ls, 1n+k, b <> on)):
@@ -121,15 +121,22 @@ def full_down(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +b: Bool,
       +c = Po.imp(Sa.uses(B.block_of(q), l), B.bool_at(on, k))
       Po.both(c, Po.full(r, more, 2n+k, b <> on), M.left(c, Po.full(r, more, 1n+k, on), h), full_down(r, more, 1n+k, b, on, M.right(c, Po.full(r, more, 1n+k, on), h)))
 
-def imp_go(u: Bool, +near: Bool, +o: Bool, +any: Bool, h: M.Yes(Po.imp(u, near)), f: @+y:M.Yes(near) -> M.Yes(any)) -> M.Yes(Po.imp(u, o || any)):
+def or_go(o: Bool, +near: Bool, +any: Bool, h: M.Yes(o || near), f: @+y:M.Yes(near) -> M.Yes(any)) -> M.Yes(o || any):
+  match o:
+    case True{}:
+      {==}
+    case False{}:
+      f(h)
+
+def imp_go(u: Bool, +near: Bool, +o: Bool, +any: Bool, h: M.Yes(Po.imp(u, o || near)), f: @+y:M.Yes(near) -> M.Yes(any)) -> M.Yes(Po.imp(u, o || any)):
   match u:
     case True{}:
-      Ro.or_r(o, any, f(h))
+      or_go(o, near, any, h, f)
     case False{}:
       {==}
 
 def round_full(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, old: +List<Bool>, +k: Nat, +ps: +List<B.Tile>, +on: +List<Bool>, +rs: +List<B.Row>, +a: Nat,
-  +s: M.Yes(on_at(ps, on, 0n, a)), +v: M.Yes(even(qs, old)), +h: M.Yes(near_all(qs, ls, k, ps, a, rs))) -> M.Yes(Po.full(qs, ls, 0n, B.round(qs, old, k, ps, on, rs))):
+  +s: M.Yes(on_at(ps, on, 0n, a)), +v: M.Yes(even(qs, old)), +h: M.Yes(near_all(qs, ls, old, k, ps, a, rs))) -> M.Yes(Po.full(qs, ls, 0n, B.round(qs, old, k, ps, on, rs))):
   match qs ls old:
     case Nil{} _ _:
       {==}
@@ -143,10 +150,10 @@ def round_full(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, old: +List<Bool>,
       +near = B.has_nat(mine, a) || beside(ps, 0n, a, q)
       +any = B.any_on(ps, on, 0n, q, mine)
       +rest = B.round(r, os, 1n+k, ps, on, rs)
-      +hs = near_all(r, more, 1n+k, ps, a, rs)
+      +hs = near_all(r, more, os, 1n+k, ps, a, rs)
       Po.both(Po.imp(u, o || any), Po.full(r, more, 1n, (o || any) <> rest),
-        imp_go(u, near, o, any, M.left(Po.imp(u, near), hs, h), +y => any_hit(ps, on, 0n, a, q, mine, s, y)),
-        full_down(r, more, 0n, o || any, rest, round_full(r, more, os, 1n+k, ps, on, rs, a, s, v, M.right(Po.imp(u, near), hs, h))))
+        imp_go(u, near, o, any, M.left(Po.imp(u, o || near), hs, h), +y => any_hit(ps, on, 0n, a, q, mine, s, y)),
+        full_down(r, more, 0n, o || any, rest, round_full(r, more, os, 1n+k, ps, on, rs, a, s, v, M.right(Po.imp(u, o || near), hs, h))))
 
 # ---- The rounds after it ----
 
@@ -218,7 +225,7 @@ def first_on(ps: +List<B.Tile>, +k: Nat, +nodes: +List<Nat>, +own: +List<Nat>, +
         +y => first_on(r, 1n+k, nodes, own, rs, a, y, g))
 
 def some_go(m: Nat, +ls: +List<Maybe<&2, B.Way>>, +ps: +List<B.Tile>, +rs: +List<B.Row>, +a: Nat, +on: +List<Bool>, +m1: M.Yes(Nat.is_lt(0n, m)), +s: M.Yes(on_at(ps, on, 0n, a)), +v: M.Yes(even(ps, on)),
-  +h: M.Yes(near_all(ps, ls, 0n, ps, a, rs))) -> M.Yes(Po.full(ps, ls, 0n, B.spread(m, ps, rs, on))):
+  +h: M.Yes(near_all(ps, ls, on, 0n, ps, a, rs))) -> M.Yes(Po.full(ps, ls, 0n, B.spread(m, ps, rs, on))):
   match m:
     case 0n:
       Empty.absurd(M.Yes(Po.full(ps, ls, 0n, on)), M.clash(m1))
@@ -236,7 +243,7 @@ law lit_by:
   for +m1: M.Yes(Nat.is_lt(0n, B.members(ps)))
   for +i: M.Yes(numbered(ps, 0n, a))
   for +g: M.Yes(B.has_nat(nodes, a) && Nat.is_lt(B.rlen(B.row_at(rs, a)), 10n))
-  for +h: M.Yes(near_all(ps, ls, 0n, ps, a, rs))
+  for +h: M.Yes(near_all(ps, ls, B.lit_first(ps, 0n, nodes, own, rs), 0n, ps, a, rs))
   M.Yes(Po.full(ps, ls, 0n, Pl.power_with(ps, nodes, own, rs)))
 
 def lit_by(ps, ls, nodes, own, rs, a, m1, i, g, h):
@@ -244,19 +251,38 @@ def lit_by(ps, ls, nodes, own, rs, a, m1, i, g, h):
 
 # ---- From the node's links ----
 
-# Every user of power is among xs or touches the node.
-def reached(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ps: +List<B.Tile>, +a: Nat, +xs: +List<Nat>) -> Bool:
+# Every user of power is among xs, touches the node, or is among own: those have
+# power of their own.
+def reached(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ps: +List<B.Tile>, +a: Nat, +own: +List<Nat>, +xs: +List<Nat>) -> Bool:
   match qs ls:
     case Con{+q, r} Con{l, more}:
-      Bool.and(Po.imp(Sa.uses(B.block_of(q), l), B.has_nat(xs, k) || beside(ps, 0n, a, q)), reached(r, more, 1n+k, ps, a, xs))
+      Bool.and(Po.imp(Sa.uses(B.block_of(q), l), B.has_nat(own, k) || (B.has_nat(xs, k) || beside(ps, 0n, a, q))), reached(r, more, 1n+k, ps, a, own, xs))
     case _ _:
       True{}
 
 def imp_left(+a: Bool, +b: Bool, +c: Bool, h: M.Yes(Po.imp(a, b))) -> M.Yes(Po.imp(a || c, b || c)):
   Po.imp_or(a, c, b, c, h, Po.imp_self(c))
 
-def reached_near(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ps: +List<B.Tile>, +a: Nat, +xs: +List<Nat>, +rs: +List<B.Row>, +b: M.Yes(No.back(xs, rs, a)),
-  +h: M.Yes(reached(qs, ls, k, ps, a, xs))) -> M.Yes(near_all(qs, ls, k, ps, a, rs)):
+def all_imp(x: Bool) -> M.Yes(Po.imp(x, True{})):
+  match x:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def wider(own: Bool, +g: Bool, +x: Bool, +y: Bool, h: M.Yes(Po.imp(x, y))) -> M.Yes(Po.imp(own || x, (g || own) || y)):
+  match own g:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      all_imp(x)
+    case False{} False{}:
+      h
+
+def reached_near(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ps: +List<B.Tile>, +a: Nat, +nodes: +List<Nat>, +own: +List<Nat>, +xs: +List<Nat>, +rs: +List<B.Row>, +b: M.Yes(No.back(xs, rs, a)),
+  +h: M.Yes(reached(qs, ls, k, ps, a, own, xs))) -> M.Yes(near_all(qs, ls, B.lit_first(qs, k, nodes, own, rs), k, ps, a, rs)):
   match qs ls:
     case Nil{} _:
       {==}
@@ -265,11 +291,15 @@ def reached_near(qs: +List<B.Tile>, ls: +List<Maybe<&2, B.Way>>, +k: Nat, +ps: +
     case Con{+q, +r} Con{+l, +more}:
       +u = Sa.uses(B.block_of(q), l)
       +side = beside(ps, 0n, a, q)
-      +h1 = Po.imp(u, B.has_nat(xs, k) || side)
-      +h2 = reached(r, more, 1n+k, ps, a, xs)
-      Po.both(Po.imp(u, B.has_nat(B.row_at(rs, k), a) || side), near_all(r, more, 1n+k, ps, a, rs),
-        Po.imp_then(u, B.has_nat(xs, k) || side, B.has_nat(B.row_at(rs, k), a) || side, M.left(h1, h2, h), imp_left(B.has_nat(xs, k), B.has_nat(B.row_at(rs, k), a), side, No.back_or(xs, rs, a, k, b))),
-        reached_near(r, more, 1n+k, ps, a, xs, rs, b, M.right(h1, h2, h)))
+      +mine = B.has_nat(own, k)
+      +g = B.has_nat(nodes, k) && Nat.is_lt(B.rlen(B.row_at(rs, k)), 10n)
+      +x = B.has_nat(xs, k) || side
+      +y = B.has_nat(B.row_at(rs, k), a) || side
+      +h1 = Po.imp(u, mine || x)
+      +h2 = reached(r, more, 1n+k, ps, a, own, xs)
+      Po.both(Po.imp(u, (g || mine) || y), near_all(r, more, B.lit_first(r, 1n+k, nodes, own, rs), 1n+k, ps, a, rs),
+        Po.imp_then(u, mine || x, (g || mine) || y, M.left(h1, h2, h), wider(mine, g, x, y, imp_left(B.has_nat(xs, k), B.has_nat(B.row_at(rs, k), a), side, No.back_or(xs, rs, a, k, b)))),
+        reached_near(r, more, 1n+k, ps, a, nodes, own, xs, rs, b, M.right(h1, h2, h)))
 
 # With links to xs that pass the test of `row_is`, all users of power have it.
 law links_light:
@@ -290,7 +320,7 @@ law links_light:
   for +i: M.Yes(numbered(sk, 0n, a))
   for +g: M.Yes(B.has_nat(nodes, a))
   for +few: M.Yes(Nat.is_lt(B.rlen(xs), 10n))
-  for +h: M.Yes(reached(sk, ls, 0n, sk, a, xs))
+  for +h: M.Yes(reached(sk, ls, 0n, sk, a, own, xs))
   M.Yes(Po.full(sk, ls, 0n, Pl.power_with(sk, nodes, own, B.node_links(ks, ps, B.no_rows(ps), a, pa))))
 
 def links_light(ks, xs, ps, sk, ls, nodes, own, a, pa, n, zero, ra, ok, m1, i, g, few, h):
@@ -300,4 +330,4 @@ def links_light(ks, xs, ps, sk, ls, nodes, own, a, pa, n, zero, ra, ok, m1, i, g
     Po.both(B.has_nat(nodes, a), Nat.is_lt(B.rlen(B.row_at(rs, a)), 10n), g,
       (%Equal.sym(+List<Nat>, B.row_at(rs, a), xs, No.the_row(rs, a, n, xs, now)) : M.Yes(Nat.is_lt(B.rlen(_), 10n))
        few)),
-    reached_near(sk, ls, 0n, sk, a, xs, rs, No.goes_back(rs, a, n, xs, now), h))
+    reached_near(sk, ls, 0n, sk, a, nodes, own, xs, rs, No.goes_back(rs, a, n, xs, now), h))
