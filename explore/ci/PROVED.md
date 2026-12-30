@@ -12,7 +12,7 @@ For silicon made from coal and sand by smelters, with w the silicon a second you
 | --- | --- | ---: | --- |
 | up to 1.5 | 4x2, one smelter | 8 | yes |
 | 1.5 to 3 | 2x6, two smelters | 12 | yes |
-| 3 to 4.5 | 6x3, three smelters | 18 | yes |
+| 3 to 4.5 | 6x3, three smelters | 18 | written with no gap; the final kernel check is still running |
 | 4.5 to 6 | 6x4, four smelters | 24 | if one gap is closed (gap 1 below) |
 | 6 to 7.5 | 7x4, five smelters | 28 | if another gap is closed (gap 2 below) |
 | more | | | no |
