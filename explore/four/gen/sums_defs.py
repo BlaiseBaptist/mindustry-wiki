@@ -1,3 +1,14 @@
+# FourSums.bend's definitions for lia.py, under the name Su
+import re, lia
 from lia import *
-for o,w in (('coal',40),('sand',20)): NUM[f'Su.{o}_all']=(['s','p','x','r'],f'Nat.add(Nat.mul({w}n, Nat.add(s, Nat.add(p, x))), r)')
-MAC['Su.Stall']=(['v','d','cb','sb'],'St.OneOf(T.Le(v, d), St.OneOf(T.Le(cb, 2156n), T.Le(sb, 1176n)))')
+M0,N0,L0=set(MAC),set(NUM),len(OUT)
+import sums
+own=(set(MAC)-M0)|(set(NUM)-N0)
+del OUT[L0:]
+fix=lambda t: re.sub(r'(?<![\w.])(\w+)(?=\()',lambda m:'Su.'+m.group(1) if m.group(1) in own else m.group(1),t)
+for D in (MAC,NUM):
+    for k in list(D):
+        if k in own:
+            v=D[k]; w=[]
+            for x in v: w.append({a:fix(b) for a,b in x.items()} if isinstance(x,dict) else fix(x) if isinstance(x,str) else x)
+            D['Su.'+k]=tuple(w)

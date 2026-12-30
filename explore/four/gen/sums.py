@@ -1,6 +1,8 @@
 import sys; sys.path.insert(0,'/root/w/gen')
 from lia import *
 import lia
+if __name__!='__main__':
+    def lemma(*a,**k): pass
 CTORS['F.Beat2']=['F.Cold{}','F.Rest{}']
 raw('''import Base
 import ./Arith.bend as A
@@ -96,5 +98,6 @@ data_on('Books','t: M.Timing; k0 d r sold m1 m2 n1 n2: Nat','t',{'M.Nominal{}':'
 lemma('books_cook','t: M.Timing; k0 d r sold m1 m2 n1 n2 m3 m4 n3 n4 made left l e sum r1: Nat; d1: Nat',[('h','Books(t, k0, d, r, sold, m1, m2, n1, n2)'),('x','Exactly(t, made, left, l, e, sum)'),('y','{Nat.add(r1, left) == Nat.add(r, l) : Nat}'),('w','{d1 == Nat.add(d, e) : Nat}'),
    ('z','T.Le(Nat.add(sum, Nat.add(Nat.add(m1, m2), Nat.add(n1, n2))), Nat.add(made, Nat.add(Nat.add(m3, m4), Nat.add(n3, n4))))')],'Books(t, k0, d1, r1, sold, m3, m4, n3, n4)',split=['t'])
 lemma('books_sell','t: M.Timing; k0 d r sold m1 m2 n1 n2 sold1 n3 n4: Nat',[('h','Books(t, k0, d, r, sold, m1, m2, n1, n2)'),('z','T.Le(Nat.add(sold, Nat.add(n1, n2)), Nat.add(sold1, Nat.add(n3, n4)))')],'Books(t, k0, d, r, sold1, m1, m2, n3, n4)',split=['t'])
-OUT[:]=[re.sub(r', \+(\w+)(\)+) = y',r', \1\2 = y',x) for x in OUT]
-open('/home/user/mindustry-wiki/model/FourSums.bend','w').write(''.join(OUT))
+if __name__=='__main__':
+    OUT[:]=[re.sub(r', \+(\w+)(\)+) = y',r', \1\2 = y',x) for x in OUT]
+    open('/home/user/mindustry-wiki/model/FourSums.bend','w').write(''.join(OUT))
