@@ -4,26 +4,27 @@ import ../../model/Machine.bend as M
 import ../../model/Rate.bend as R
 import ../../model/RuleTop.bend as Top
 import ../../model/Supply.bend as Supply
+import ../../model/Yield.bend as Y
 
-# Too little sand, and nothing wanted: an answer for each, where no print has to run.
-def short() -> R.Request:
-  F.ask(2n, 1n, R.Rate{3n, 1n}, R.Rate{1n, 0n})
+# Where nothing can serve q, or q wants nothing, no print has to run. The
+# requests stay variables, so that the kernel need not unfold a whole print.
 
-def short_not(h: Supply.Fits(short())) -> Empty:
+def unfit_run(+q: R.Request, no: Supply.Fits(q) -> Empty) -> Top.Run(q):
+  want => fit => Empty.absurd(Top.claim(q), no(fit))
+
+def unfit(+q: R.Request, no: Supply.Fits(q) -> Empty) -> F.Verdict(Top.official, q):
+  Top.plain(q, unfit_run(q, no))
+
+def idle_run(+q: R.Request, no: Y.Wants(q) -> Empty) -> Top.Run(q):
+  want => fit => Empty.absurd(Top.claim(q), no(want))
+
+def idle(+q: R.Request, no: Y.Wants(q) -> Empty) -> F.Verdict(Top.official, q):
+  Top.plain(q, idle_run(q, no))
+
+# Too little sand for 1.5 silicon a second.
+def short(h: Supply.Fits(F.ask(2n, 1n, R.Rate{3n, 1n}, R.Rate{1n, 0n}))) -> Empty:
   (a, b) = h
   M.clash(b)
 
-def short_run() -> Top.Run(short()):
-  want => fit => Empty.absurd(Top.claim(short()), short_not(fit))
-
-def unserved() -> F.Verdict(Top.official, short()):
-  Top.plain(short(), short_run())
-
-def nothing() -> R.Request:
-  R.Request{R.Rate{0n, 0n}, R.Rate{1n, 0n}, R.Rate{1n, 0n}}
-
-def nothing_run() -> Top.Run(nothing()):
-  want => fit => Empty.absurd(Top.claim(nothing()), M.clash(want))
-
-def blank() -> F.Verdict(Top.official, nothing()):
-  Top.plain(nothing(), nothing_run())
+def nothing(h: Y.Wants(R.Request{R.Rate{0n, 0n}, R.Rate{1n, 0n}, R.Rate{1n, 0n}})) -> Empty:
+  M.clash(h)

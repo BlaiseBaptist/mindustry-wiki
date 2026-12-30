@@ -1,4 +1,4 @@
-NOT FINISHED: RuleTop, RuleCertain and the last change to BehindAny pass --check-only, but their --verdict is still running.
+FINISHED: the four parts are proved, and up to 3 silicon a second the answer is certain under the official law with no open argument.
 
 # From uneven supply to the certain answer (branch claude/bend2-core, issue #75)
 
@@ -45,4 +45,8 @@ Nothing here rests on a search or a simulator run.
 
 ## Verdicts seen
 
-Pending for the files in the first line. ALL PROOFS CHECK seen for AnyRuns, OneAny, TwoAny and the first version of BehindAny.
+`bend FILE --verdict` printed exactly ALL PROOFS CHECK on the final text of each:
+- model: BehindAny (62 s), AnyRuns, OneAny, TwoAny, RuleTop (106 s), RuleCertain (182 s)
+- tests/model: behindany (53 s), anyruns (61 s), ruletop (81 s), rulecertain (164 s)
+
+For whoever writes tests: with a fixed request the kernel can run out of fuel, since it unfolds a whole print. Keep the request a variable.
