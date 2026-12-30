@@ -18,3 +18,11 @@ this is the law asked for. To use it, give the trail for each view and prove `ru
 trail's places. `Needs_four` follows from `Last.needs_four` for a listed design that needs all its smelters.
 
 Not covered: the underflow gate with the outlet at the gate only (472 cases by rest's count), and any leak later than 39 ticks.
+
+## The join (model/LastJoin.bend)
+
+    last_joined(c: Covered()) -> Last.Last()
+    Covered(): for a legal listed design d that passes Last.refuted, all of whose smelters are needed:  Family(d) | (L.works(q, d, n) -> Empty)
+
+So each design may go either way. Tap.no_tap, the underflow gate or any other law fits the right side.
+`Last.Last()` is `Flow.Last()` with `Last.All_needed` written out. Covered is the one open argument.

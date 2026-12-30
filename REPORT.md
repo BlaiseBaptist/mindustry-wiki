@@ -9,7 +9,9 @@ Family(d): an inlet and a trail of blocks to an outlet, each handing its first i
 Any design, tile order and inlet rates. Files: LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (39 ticks),
 LastStart (the start of any print), LastFamily. Verdict seen for each: ALL PROOFS CHECK. Generators: explore/last/gen/trail/.
 Computed only: 208 of the 328 run-only candidates have such a trail.
-Next step: `last_holds`. It needs `covered` from search and rest; the underflow gate beside an end (rest counts 472 cases) has no law.
+LastJoin.bend: last_joined(c: Covered()) -> Last(). OPEN ARGUMENT Covered: a legal listed design, all smelters needed, that passes `refuted`
+is in Family or something else shows that it never works. What it still needs: `covered` from search, the way from print to view from rest,
+and a law for
 
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
