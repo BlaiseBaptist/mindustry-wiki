@@ -7,6 +7,7 @@ model/GenSame.bend
 model/GenCopies.bend
 model/GenBest.bend
 model/GenGenerate.bend
+model/GenEvery.bend
 model/GenLiquids.bend
 model/GenWetRecipes.bend
 model/GenWet.bend
@@ -17,3 +18,4 @@ tests/model/gen-best.bend
 tests/model/gen-chain.bend
 tests/model/gen-wet.bend
 tests/model/gen-pour.bend
+tests/model/gen-every.bend
