@@ -1932,6 +1932,54 @@ def quick_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n)
 def refuted_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +ok: M.Yes(refuted(d)), w: L.works(q, d, n)) -> Empty:
   either(quick(d), spills_by(4n, d), L.works(q, d, n), w, ok, +y => v => quick_fails(q, d, n, four, y, v), +y => v => spilt_fails(4n, q, d, n, four, y, v))
 
+# ---- In stages ----
+# The kernel can't compile a design and test it in one step. These laws take the compiled design x, its marks ms and
+# the states of a run written out. a: at full supply d is full. b: full compiles to x.
+
+def begun(+d: B.Design, +l: B.Luck, +s: B.Site, +p: B.Plant, +x: B.State, e: {B.site(d) == s : B.Site}, +ok: M.Yes(B.all_modelled(B.tiles_of(d)) && B.apart(B.places_of(s))),
+    +docks: {B.dock_short(s, l) == False{} : Bool}, +plant: {B.plant_of(s, M.Nominal{}, l) == p : B.Plant}, +state: {B.start(s, l, False{}) == x : B.State}) ->
+    {B.init(B.Job{d, M.Nominal{}, l}) == B.Live{p, x} : B.Live}:
+  +y = B.all_modelled(B.tiles_of(d))
+  %Equal.sym(B.Site, B.site(d), s, e) : {B.Live{B.plant_of(_, M.Nominal{}, l), B.start(_, l, Bool.not(y && B.apart(B.places_of(_))) || B.dock_short(_, l))} == B.Live{p, x} : B.Live}
+  %Equal.sym(Bool, y && B.apart(B.places_of(s)), True{}, ok) : {B.Live{B.plant_of(s, M.Nominal{}, l), B.start(s, l, Bool.not(_) || B.dock_short(s, l))} == B.Live{p, x} : B.Live}
+  %Equal.sym(Bool, B.dock_short(s, l), False{}, docks) : {B.Live{B.plant_of(s, M.Nominal{}, l), B.start(s, l, _)} == B.Live{p, x} : B.Live}
+  %plant : {B.Live{B.plant_of(s, M.Nominal{}, l), B.start(s, l, False{})} == B.Live{_, x} : B.Live}
+  %state : {B.Live{B.plant_of(s, M.Nominal{}, l), B.start(s, l, False{})} == B.Live{B.plant_of(s, M.Nominal{}, l), _} : B.Live}
+  {==}
+
+# a ticks from x lead to y, and b more to a fault.
+def onward(+a: Nat, +b: Nat, +x: B.Live, +y: B.Live, e: {C.run(~B.Live, ~B.step, a, x) == y : B.Live}, f: M.Yes(faulted(C.run(~B.Live, ~B.step, b, y)))) ->
+    M.Yes(faulted(C.run(~B.Live, ~B.step, Nat.add(a, b), x))):
+  %Equal.sym(B.Live, C.run(~B.Live, ~B.step, Nat.add(a, b), x), C.run(~B.Live, ~B.step, b, C.run(~B.Live, ~B.step, a, x)), C.run_add(~B.Live, ~B.step, a, b, x)) : M.Yes(faulted(_))
+  %Equal.sym(B.Live, C.run(~B.Live, ~B.step, a, x), y, e) : M.Yes(faulted(C.run(~B.Live, ~B.step, b, _)))
+  f
+
+def cut_off(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +l: B.Luck, +full: B.Design, +x: B.Live, +ms: +List<H.Mark>,
+    a: {filled(d) == full : B.Design}, b: {B.init(B.Job{full, M.Nominal{}, l}) == x : B.Live}, +ok: M.Yes(H.certifies(x, ms)), +few: M.Yes(Nat.is_le(H.makers_in(x, ms), 3n)), w: L.works(q, d, n)) -> Empty:
+  +r = Rate.per_tick(T.wanted_of(q))
+  not_both(H.ample(r, n, 3n), more_ample(r, n, H.makers_in(x, ms), 3n, few, H.delivers_ample(x, ms, r, n, ok, Service.one_delivers(~B.Live, ~B.step, ~B.silicon, r, x, n,
+    (%b : Service.delivers(~B.Live, ~B.step, ~B.silicon, r, _, n)
+     %a : Service.delivers(~B.Live, ~B.step, ~B.silicon, r, B.init(B.Job{_, M.Nominal{}, l}), n)
+     full_kept(q, d, n, l, w))))), four)
+
+# A loose end e at the outlet, k ticks allowed. ms may be any marks that fit.
+def end_off(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +l: B.Luck, +full: B.Design, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +s: B.State, +ms: +List<H.Mark>, +e: Nat, +k: Nat,
+    a: {filled(d) == full : B.Design}, b: {B.init(B.Job{full, M.Nominal{}, l}) == B.Live{B.Plant{parts, feeds}, s} : B.Live}, +ok: M.Yes(loose_end(List.get(&2, B.Part, parts, e), parts, feeds, s, ms, e, k)), w: L.works(q, d, n)) -> Empty:
+  +r = Rate.per_tick(T.wanted_of(q))
+  not_both(H.ample(r, n, 3n), end_law(List.get(&2, B.Part, parts, e), parts, feeds, s, ms, e, k, {==}, ok, r, n, H.wanted_tick(T.wanted_of(q), needs_wanted(q, n, four)),
+    Service.one_delivers(~B.Live, ~B.step, ~B.silicon, r, B.Live{B.Plant{parts, feeds}, s}, n,
+      (%b : Service.delivers(~B.Live, ~B.step, ~B.silicon, r, _, n)
+       %a : Service.delivers(~B.Live, ~B.step, ~B.silicon, r, B.init(B.Job{_, M.Nominal{}, l}), n)
+       full_kept(q, d, n, l, w)))), four)
+
+# A fault k ticks from x.
+def run_off(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +l: B.Luck, +full: B.Design, +x: B.Live, +k: Nat,
+    a: {filled(d) == full : B.Design}, b: {B.init(B.Job{full, M.Nominal{}, l}) == x : B.Live}, +f: M.Yes(faulted(C.run(~B.Live, ~B.step, k, x))), w: L.works(q, d, n)) -> Empty:
+  fault_ends(x, Rate.per_tick(T.wanted_of(q)), n, k, H.wanted_tick(T.wanted_of(q), needs_wanted(q, n, four)), f,
+    (%b : Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), _, n)
+     %a : Service.delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(T.wanted_of(q)), B.init(B.Job{_, M.Nominal{}, l}), n)
+     full_kept(q, d, n, l, w)))
+
 # ---- In units ----
 # Thirty units of 0.05 silicon a second (Final.units) are one smelter, so a share of 91 needs four.
 
