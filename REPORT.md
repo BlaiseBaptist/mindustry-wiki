@@ -18,17 +18,18 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoEntry, AutoGear, AutoLand: an item goes on a belt or into a smelter.
 - AutoState: all blocks stay in order when one changes.
 - AutoPut: a belt that takes an item, and what one that takes none says.
-
-## Only a quick check so far (`--check-only`), verdict still to be seen
 - AutoStep (stand_put): a block gets a new cell in the middle of an update.
 - AutoFuel (stand_flip, fuel_put): gates that flip change nothing known; updates left.
+- AutoFire (fire_is): coal or sand goes into a smelter.
+
+## Only a quick check so far (`--check-only`), verdict still to be seen
+- AutoDrop (drop_is): silicon goes on an outlet.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
 
 ## Missing, in this order
-1. Landings on the state: silicon on an outlet, coal and sand in a smelter,
-   an item on the head of a line; how many updates are left after each.
+1. An item on the head of a line, which ends the landings.
 2. The updates: head (Drift.roll_is), outlet, smelter (Oven.cook_is, dump_is), feed (Arrive.fill_is).
 3. The whole tick (Order.run_is), the change from one tick to the next, all ticks (as in ThreeRide).
 4. `sound`, then the 4x2, 2x6 and 6x3 as instances.
