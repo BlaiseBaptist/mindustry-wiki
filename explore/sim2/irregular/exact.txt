@@ -24,3 +24,6 @@ tests/fixtures/banks/tricks/k3-6x3-cost185.json: sand: never behind for good, at
 tests/fixtures/banks/tricks/k3-6x3-cost185.json: silicon of smelters [0]: at most 1 wait: 4171 states in 2 orders
 tests/fixtures/banks/tricks/k3-6x3-cost185.json: silicon of smelters [1, 2]: at most 3 wait: 120959 states in 6 orders
 tests/fixtures/banks/tricks/k3-6x3-cost185.json: PASS, exact
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: silicon of smelters [0, 2]: at most 3 wait: 611940 states in 24 orders
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: silicon of smelters [1, 3]: at most 3 wait: 611940 states in 24 orders
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: silicon passes, exact

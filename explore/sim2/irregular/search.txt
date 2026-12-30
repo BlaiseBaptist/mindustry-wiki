@@ -6,3 +6,5 @@ tests/fixtures/banks/tricks/k3-9x2.json: Nominal: no failure found: 600 beams, 7
 tests/fixtures/banks/tricks/k3-9x2.json: Float: no failure found: 600 beams, 1436450562 ticks, all of 96 orders; lost at most 536, after tick 6000 24; one after the other [[531, 0], [531, 0], [531, 0]]
 tests/fixtures/banks/tricks/k5-7x4.json: Nominal: no failure found: 300 beams, 428425773 ticks, 300 random ones of 110592 orders; lost at most 1592, after tick 6000 85; one after the other [[1580, 7, 0], [1561, 0], [1563, 19, 0]]
 tests/fixtures/banks/tricks/k5-7x4.json: Float: no failure found: 300 beams, 1090264135 ticks, 300 random ones of 110592 orders; lost at most 1581, after tick 6000 70; one after the other [[1564, 0], [1561, 0], [1561, 0]]
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: Nominal: no failure found: 200 beams, 224500803 ticks, all of 96 orders; lost at most 1226, after tick 6000 0; one after the other [[1218, 0], [1218, 0], [1218, 0]]
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: Float: no failure found: 200 beams, 468038208 ticks, all of 96 orders; lost at most 1214, after tick 6000 0; one after the other [[1206, 0], [1206, 0], [1206, 0]]

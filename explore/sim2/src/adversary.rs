@@ -61,8 +61,9 @@ impl Leg {
     }
 }
 
-pub fn lost(w: &World) -> u64 {
-    w.idle().iter().sum()
+/// Smelter-ticks missing so far, against what is asked of the print (`World::spare`), times `spare.1`.
+pub fn lost(w: &World) -> i64 {
+    w.idle().iter().sum::<u64>() as i64 * w.spare.1 as i64 - w.now * w.spare.0 as i64
 }
 
 /// A way to make a print fail: `legs`, then `round` again and again. Every `ticks` ticks from `start` on lose `lost`
@@ -73,7 +74,7 @@ pub struct Failure {
     pub round: Vec<Leg>,
     pub start: u64,
     pub ticks: u64,
-    pub lost: u64,
+    pub lost: f64,
     pub silicon: u64,
     pub exact: bool,
 }
@@ -84,8 +85,9 @@ pub fn follow(w: &World, round: &[Leg], limit: u64) -> Failure {
     let begin = w.now as u64;
     let long: u64 = round.iter().map(|l| l.ticks as u64).sum();
     let count = |w: &World| (w.now as u64, lost(w), w.delivered(SILICON));
-    let done = |a: (u64, u64, u64), b: (u64, u64, u64), exact| Failure {
-        legs: vec![], round: round.to_vec(), start: a.0, ticks: b.0 - a.0, lost: b.1 - a.1, silicon: b.2 - a.2, exact,
+    let unit = w.spare.1 as f64;
+    let done = |a: (u64, i64, u64), b: (u64, i64, u64), exact| Failure {
+        legs: vec![], round: round.to_vec(), start: a.0, ticks: b.0 - a.0, lost: (b.1 - a.1) as f64 / unit, silicon: b.2 - a.2, exact,
     };
     let (mut key, mut saved) = (vec![], vec![]);
     let (mut at, mut half) = (count(&w), None);
@@ -128,12 +130,12 @@ pub struct Found {
     /// With the number of the beam that found it.
     pub failure: Option<(u64, Failure)>,
     /// The most smelter-ticks lost by the end of any leg, and the most after tick 6000 of any beam.
-    pub worst: u64,
-    pub late: u64,
+    pub worst: i64,
+    pub late: i64,
     pub ticks: u64,
     pub beams: u64,
     /// The state that has lost the most, the work it lost since the start of its beam, and the way to it.
-    pub best: Option<(u64, World, Vec<Leg>)>,
+    pub best: Option<(i64, World, Vec<Leg>)>,
 }
 
 /// A beam search for a failure. `start` gives the world of each beam. Each prefers lost work and, with weights of its own,
@@ -169,7 +171,7 @@ pub fn search(start: impl Fn(u64) -> World + Sync, e: Effort, seed: u64) -> Foun
 
 /// Searches again and again, each time from the state that lost the most so far: what each of up to `stages` searches
 /// could lose. Work can only be lost for ever if this need not end.
-pub fn chase(start: &World, e: Effort, stages: usize, seed: u64) -> (Vec<u64>, Option<Failure>, u64) {
+pub fn chase(start: &World, e: Effort, stages: usize, seed: u64) -> (Vec<i64>, Option<Failure>, u64) {
     let (mut w, mut legs, mut gains, mut ticks) = (start.clone(), vec![], vec![], 0);
     for n in 0..stages {
         let f = search(|_| w.clone(), e, seed + n as u64);
@@ -179,7 +181,7 @@ pub fn chase(start: &World, e: Effort, stages: usize, seed: u64) -> (Vec<u64>, O
         }
         match f.best {
             Some((gain, v, more)) => {
-                gains.push(gain);
+                gains.push(gain / start.spare.1 as i64);
                 w = v;
                 legs.extend(more);
             }
@@ -198,7 +200,8 @@ fn fails(w: &World, round: &[Leg], ticks: &mut u64) -> Option<Failure> {
         let f = follow(w, round, limit);
         *ticks += f.start + f.ticks - w.now as u64;
         // A repeat settles it, one way or the other.
-        if f.lost == 0 { Err(None) } else if f.exact { Err(Some(f)) } else { Ok(Some(f)) }
+        // With time to spare a stretch that doesn't repeat may lose a little by chance.
+        if f.lost <= if f.exact || w.spare.0 == 0 { 0.0 } else { 400.0 * (limit as f64 / 200_000.0).max(0.1) } { Err(None) } else if f.exact { Err(Some(f)) } else { Ok(Some(f)) }
     }).unwrap_or_else(|f| f)
 }
 
@@ -220,10 +223,10 @@ fn beam(start: &World, e: Effort, seed: u64) -> Found {
     let weight: Vec<[f64; 3]> = (0..n).map(|_| [0; 3].map(|_| if rng.below(some) == 0 { rng.below(5) as f64 - 2.0 } else { 0.0 })).collect();
     let longest = [40, 200, 1000, 4000][rng.below(4)];
     let score = |w: &World| {
-        zeal * lost(w) as f64 + weight.iter().enumerate().map(|(b, v)| (0..3).map(|i| v[i] * w.holds(b)[i] as f64).sum::<f64>()).sum::<f64>()
+        zeal * lost(w) as f64 / w.spare.1 as f64 + weight.iter().enumerate().map(|(b, v)| (0..3).map(|i| v[i] * w.holds(b)[i] as f64).sum::<f64>()).sum::<f64>()
     };
     // The world, how it came about, and what it had lost by tick 6000.
-    let mut kept: Vec<(World, Vec<Leg>, u64)> = vec![(start.clone(), vec![], lost(start))];
+    let mut kept: Vec<(World, Vec<Leg>, i64)> = vec![(start.clone(), vec![], lost(start))];
     let mut key = vec![];
     for d in 1..=e.depth {
         let mut seen = HashSet::new();
@@ -323,7 +326,7 @@ impl std::fmt::Display for Failure {
         self.legs.iter().try_for_each(|l| write!(f, "{} ticks {:?}, ", l.ticks, l.habits))?;
         write!(f, "then for ever")?;
         self.round.iter().try_for_each(|l| write!(f, " {} ticks {:?},", l.ticks, l.habits))?;
-        write!(f, " which from tick {} on loses {} smelter-ticks and gives {} silicon every {} ticks{}", self.start, self.lost, self.silicon, self.ticks,
+        write!(f, " which from tick {} on loses {:.1} smelter-ticks and gives {} silicon every {} ticks{}", self.start, self.lost, self.silicon, self.ticks,
             if self.exact { "" } else { " (seen, no repeat)" })
     }
 }

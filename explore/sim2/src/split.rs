@@ -11,7 +11,8 @@
 //!   (`World::pull`). Its turns come at most 6 ticks apart and go round the at most 3 items that can move. So in any 18
 //!   ticks in which coal can move all the time it moves coal: from the fuller smelter, to one of the two that has room.
 //!   Here it may do so in any tick, and must between 20 n and 20 n + 20, unless it couldn't at some tick.
-//! - Belts may be updated in any order in each tick. (Sleeping changes the game's order.)
+//! - Belts, bridges and phase conveyors may be updated in any order in each tick. (Sleeping changes the game's order.)
+//! - The end of a bridge may begin its round of the neighbors with any of them, in each tick.
 //! So this follows more than what can happen, and a print that passes never falls behind for good. One that doesn't may
 //! still be fine.
 //! - Work is lost for want of the item only in a tick that begins with too little of it in a smelter. (Such a tick need
@@ -55,7 +56,8 @@ impl Line {
         // The belts that ever hold the item.
         let mut belts = vec![];
         let mut line = Line::follow(w, item, k, feeds, &[w.movers()], limit, &mut belts)?;
-        if belts.len() > 1 {
+        // Again with these alone: an idle phase conveyor of another item still counts its ticks.
+        if belts.len() > 1 || w.movers() != belts {
             let mut orders: Vec<Vec<usize>> = vec![vec![]];
             for i in 0..belts.len() {
                 orders = orders.iter().flat_map(|o| (0..=i).map(|at| [&o[..at], &belts[i..=i], &o[at..]].concat()).collect::<Vec<_>>()).collect();
@@ -85,8 +87,9 @@ impl Line {
             for room in 0..1usize << k {
                 let from = line.next.len();
                 for order in orders {
-                    for brings in 0..1usize << feeds {
+                    for (brings, turn) in (0..1usize << feeds).flat_map(|b| (0..w.ends()).map(move |t| (b, t))) {
                         let mut v = all[at].clone();
+                        v.turn_to(turn);
                         let had = v.still_with(order, item, room);
                         (0..feeds).for_each(|f| v.bring(f, brings >> f & 1 == 1));
                         v.tick();
@@ -295,13 +298,17 @@ impl Graph<'_> {
     /// Adds everything that can be reached from its members to `seen`.
     fn reach(&self, seen: &Set) {
         let grow = |new: &mut Vec<usize>, i: usize| { self.next(i, |j| if seen.add(j) { new.push(j) }); };
-        let mut front: Vec<usize> = share(seen.0.len(), 1 << 14, |words, new| {
-            for w in words {
-                members(w, seen.0[w].load(Relaxed), |i| grow(new, i));
+        // A part of the set at a time, so that the lists stay short.
+        let (all, step) = (seen.0.len(), seen.0.len().div_ceil(256).max(1 << 16));
+        for from in (0..all).step_by(step) {
+            let mut front: Vec<usize> = share(step.min(all - from), 1 << 10, |words, new| {
+                for w in words {
+                    members(from + w, seen.0[from + w].load(Relaxed), |i| grow(new, i));
+                }
+            });
+            while !front.is_empty() {
+                front = share(front.len(), 1000, |part, new| front[part].iter().for_each(|&i| grow(new, i)));
             }
-        });
-        while !front.is_empty() {
-            front = share(front.len(), 1000, |part, new| front[part].iter().for_each(|&i| grow(new, i)));
         }
     }
     /// Keeps the members of `set` for which `f` is true.
@@ -349,9 +356,13 @@ fn share(n: usize, step: usize, f: impl Fn(std::ops::Range<usize>, &mut Vec<usiz
 }
 
 /// `pull` comes from `World::pull`.
-pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Verdict {
+pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Result<Verdict, String> {
     let (k, states) = (line.smelters, line.states());
     let g = Graph::new(line, pull);
+    // Two sets of one bit a state, and one of those with a certain smelter starved.
+    if g.size() > 40_000_000_000 {
+        return Err(format!("{} states of the line with {k} smelters are {} in all: too many for memory", states, g.size()));
+    }
     let starved = |i: usize, s: usize| g.starved(i, s);
     let full = |i: usize| line.full[i % states];
     let set = Set::new(g.size());
@@ -362,6 +373,7 @@ pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Verdict {
     g.reach(&set);
     let begin = set;
     v.after_full = begin.len();
+    eprintln!("  {}: {} states with smelters, {} after a full backlog", line.item, v.states, v.after_full);
     let work = begin.copy();
     g.keep(&work, |i| (0..k).any(|s| starved(i, s)));
     v.losing = work.len();
@@ -370,34 +382,40 @@ pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Verdict {
         // the starved, until nothing is left or changes. (Without a full backlog each item comes just in time.)
         work.take(&begin);
         g.keep(&work, |i| starved(i, s));
-        let seen = Set::new(g.size());
-        let list = |set: &Set, f: &(dyn Fn(usize) -> bool + Sync)| share(set.0.len(), 1 << 14, |words, out| {
+        // `seen` leaves out the states with more in s.
+        let low = states * 11usize.pow(s as u32);
+        let few = (0..11).filter(|n| starved(n * low, s)).count();
+        let small = |i: usize| (i / low / 11 * few + i / low % 11) * low + i % low;
+        let large = |j: usize| (j / low / few * 11 + j / low % few) * low + j % low;
+        let seen = Set::new(g.size() / 11 * few);
+        let list = |set: &Set, back: &(dyn Fn(usize) -> usize + Sync), f: &(dyn Fn(usize) -> bool + Sync)| share(set.0.len(), 1 << 14, |words, out| {
             for w in words {
-                members(w, set.0[w].load(Relaxed), |i| if f(i) { out.push(i) });
+                members(w, set.0[w].load(Relaxed), |j| { let i = back(j); if f(i) { out.push(i) } });
             }
         });
         let follow = |mut front: Vec<usize>| while !front.is_empty() {
             front = share(front.len(), 1000, |part, new| front[part].iter().for_each(|&i| {
-                g.next(i, |j| if work.has(j) && seen.add(j) { new.push(j) });
+                g.next(i, |j| if work.has(j) && seen.add(small(j)) { new.push(j) });
             }));
         };
         let zero = |i: usize| i < g.used * g.counts * states;
-        let mut front = list(&work, &zero);
+        let mut front = list(&work, &|i| i, &zero);
         while !front.is_empty() {
             let n = front.len();
             seen.clear();
             follow(front);
-            front = list(&seen, &full);
+            front = list(&seen, &large, &full);
             seen.clear();
-            front.iter().for_each(|&i| { seen.add(i); });
+            front.iter().for_each(|&i| { seen.add(small(i)); });
             follow(front);
-            front = list(&seen, &zero);
+            front = list(&seen, &large, &zero);
             if front.len() == n {
                 v.rounds = None;
-                return v;
+                return Ok(v);
             }
         }
         drop(seen);
+        eprintln!("  smelter {s}: never starved for good");
         // Loops on which it is starved at times: full backlog, starved, not starved, and again.
         work.take(&begin);
         g.keep(&work, full);
@@ -410,6 +428,7 @@ pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Verdict {
             g.reach(&work);
             g.keep(&work, full);
             let now = work.len();
+            eprintln!("  smelter {s}, round {round}: {n} states with a full backlog, then {now}");
             if now == 0 {
                 break;
             }
@@ -417,12 +436,12 @@ pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Verdict {
             if now == n {
                 // The sets only shrink: the same number is the same set.
                 v.rounds = None;
-                return v;
+                return Ok(v);
             }
             n = now;
         }
     }
-    v
+    Ok(v)
 }
 
 /// The silicon of smelters that share a way out, whatever they do.

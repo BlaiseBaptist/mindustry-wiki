@@ -62,7 +62,7 @@ fn search_finds_the_jam() {
         let w = p.world(&options(timing, 1.0)).unwrap();
         let (_, f) = search(|_| w.clone(), Effort { beams: 40, ..Effort::default() }, 1).failure.expect("it jams");
         let f = shorten(&w, &f);
-        assert!(f.exact && f.lost == 2 * f.ticks && f.silicon == 0, "{f}");
+        assert!(f.exact && f.lost == 2.0 * f.ticks as f64 && f.silicon == 0, "{f}");
     }
 }
 
@@ -70,8 +70,8 @@ fn search_finds_the_jam() {
 fn exact_check_tells_good_from_bad() {
     let p = load("tests/fixtures/banks/4x2.json");
     for item in [COAL, SAND] {
-        assert!(split::decide(&line(&p, item, 1.0), None).rounds.is_some());
-        assert!(split::decide(&line(&p, item, 0.96), None).rounds.is_none());
+        assert!(split::decide(&line(&p, item, 1.0), None).unwrap().rounds.is_some());
+        assert!(split::decide(&line(&p, item, 0.96), None).unwrap().rounds.is_none());
     }
     let o = options(Timing::Nominal, 1.0);
     let w = p.world(&o).unwrap();
@@ -81,7 +81,8 @@ fn exact_check_tells_good_from_bad() {
 /// The exact check leaves out most of the print: what really happens must be among what it follows.
 #[test]
 fn exact_check_allows_all_that_happens() {
-    for f in ["4x2.json", "tricks/k2-2x6-cost127.json", "tricks/k2-4x3.json", "tricks/k2-6x2.json", "tricks/k3-6x3.json", "tricks/k3-9x2.json"] {
+    for f in ["4x2.json", "tricks/k2-2x6-cost127.json", "tricks/k2-4x3.json", "tricks/k2-6x2.json", "tricks/k3-6x3.json", "tricks/k3-6x3-cost185.json",
+        "tricks/k3-9x2.json", "tricks/k4-6x4-cost277.json"] {
         let p = load(&format!("tests/fixtures/banks/{f}"));
         let w = p.world(&options(Timing::Nominal, 1.0)).unwrap();
         let pull = w.pull(&w.apart().unwrap()).unwrap();
@@ -122,5 +123,18 @@ fn silicon_never_waits_long() {
                 assert!(smelters.iter().all(|&b| w.holds(b)[SILICON as usize] <= most), "{f} seed {seed} tick {t}");
             }
         }
+    }
+}
+
+/// With less asked than all smelters can make, work left out is no loss, but too little silicon is.
+#[test]
+fn search_counts_only_what_is_asked() {
+    let p = load("tests/fixtures/banks/4x2.json");
+    let e = Effort { beams: 8, ..Effort::default() };
+    // Supply for 0.9 of a smelter's work, and 0.9 or 0.95 of it asked.
+    for (spare, bad) in [((1, 10), false), ((1, 20), true)] {
+        let mut w = p.world(&options(Timing::Nominal, 0.9)).unwrap();
+        w.spare = spare;
+        assert_eq!(search(|_| w.clone(), e, 1).failure.is_some(), bad);
     }
 }

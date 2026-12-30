@@ -300,6 +300,10 @@ pub struct World {
     /// couldn't.
     haul: (bool, bool),
     hauled: bool,
+    /// Of `adversary`: the smelter-ticks a tick that needn't be worked, as a fraction.
+    pub spare: (u64, u64),
+    /// Of `split`: where each end of a bridge begins to look for one that takes its item, in place of its turn.
+    turns: Option<usize>,
 }
 
 /// The side of `p` that touches `q`: 0 east, 1 north, 2 west, 3 south.
@@ -481,6 +485,8 @@ impl World {
             vents: None,
             haul: (false, false),
             hauled: false,
+            spare: (0, 1),
+            turns: None,
         };
         let mut info = vec![];
         for (i, p) in places.iter().enumerate() {
@@ -707,6 +713,10 @@ impl World {
             }
             Block::Junction => info.near[(self.side(me, src) + 2) % 4] != NO,
             Block::MassDriver => self.drivers[info.slot].range,
+            Block::Bridge | Block::Phase => {
+                let s = &self.spans[info.slot];
+                from == info.block && self.spans[self.info[src].slot].to == me || s.to != NO && self.side(me, src) != s.to_side
+            }
             _ => true,
         }
     }
@@ -1187,7 +1197,8 @@ impl World {
         if total(&items) == 0 || self.near[me].is_empty() {
             return;
         }
-        let (next, item) = self.dump(me, self.spans[s].cdump, &items, NO_ITEM, self.open(s));
+        let from = self.turns.map_or(self.spans[s].cdump, |t| t % self.near[me].len());
+        let (next, item) = self.dump(me, from, &items, NO_ITEM, self.open(s));
         self.spans[s].cdump = next;
         if item != NO_ITEM {
             self.spans[s].items[item as usize] -= 1;
@@ -1583,7 +1594,17 @@ impl World {
     pub(crate) fn still(&mut self) {
         self.belts.iter_mut().for_each(|b| (b.nap, b.sleeping) = (0, false));
         self.ovens.iter_mut().for_each(|o| (o.items, o.dumped) = ([0; ITEMS], self.clock));
+        self.spans.iter_mut().for_each(|s| s.cdump = 0);
+        // Nothing with a link moves in the first tick anyway (`Span::had_link`).
+        self.power_on = true;
         self.order.clear();
+    }
+    /// How many ways there are for the ends of bridges to begin their round, and which one is next.
+    pub(crate) fn ends(&self) -> usize {
+        (0..self.info.len()).filter(|&b| matches!(self.info[b].block, Block::Bridge | Block::Phase) && !self.sends(b)).map(|b| self.near[b].len()).max().unwrap_or(1).max(1)
+    }
+    pub(crate) fn turn_to(&mut self, turn: usize) {
+        self.turns = Some(turn);
     }
     /// Only these blocks are updated next, and only smelters in `room` take the item. How much they hold.
     pub(crate) fn still_with(&mut self, order: &[usize], item: u8, room: usize) -> Vec<u32> {
@@ -1598,6 +1619,15 @@ impl World {
     pub(crate) fn traces(&self, item: u8, belts: &[usize]) -> (Vec<u32>, Vec<u32>) {
         let mut out = vec![];
         for &b in belts {
+            if let Block::Bridge | Block::Phase = self.info[b].block {
+                let s = &self.spans[self.info[b].slot];
+                out.extend([s.items[item as usize], s.counter, s.had_link as u32]);
+                if !s.phase {
+                    out.push((self.clock - s.accepted).min(4) as u32);
+                    out.extend(s.buffer.iter().map(|x| (self.clock - x.1).min(74) as u32));
+                }
+                continue;
+            }
             let b = &self.belts[self.info[b].slot];
             out.push(b.len as u32);
             (0..b.len).for_each(|i| out.extend([b.ids[i] as u32, b.ys[i].to_bits()]));
@@ -1692,6 +1722,10 @@ impl World {
                 Block::Void if item == SILICON => vec![],
                 Block::Unloader => self.near[b].clone(),
                 Block::Conveyor | Block::Titanium | Block::Armored => vec![info.near[info.rot]],
+                Block::Bridge | Block::Phase => {
+                    let s = &self.spans[info.slot];
+                    if s.to != NO { vec![s.to] } else { (0..4).filter(|&d| !s.incoming[d]).map(|d| info.near[d]).collect() }
+                }
                 Block::Sorter | Block::InvertedSorter | Block::Overflow | Block::Underflow => {
                     let side = self.side(b, src);
                     let (front, sides) = (info.near[(side + 2) % 4], [info.near[(side + 1) % 4], info.near[(side + 3) % 4]]);
@@ -1728,7 +1762,7 @@ impl World {
         for &(b, src, item) in &flows {
             let block = self.info[b].block;
             for &(c, other, thing) in &flows {
-                if b == c && item != thing && (block.is_belt() || block.instant() && src == other && self.info[src].block != Block::Unloader && flips(b, item) && flips(b, thing)) {
+                if b == c && item != thing && (block.is_belt() || matches!(block, Block::Bridge | Block::Phase) || block.instant() && src == other && self.info[src].block != Block::Unloader && flips(b, item) && flips(b, thing)) {
                     return Err(format!("the {} {b} carries both item {item} and item {thing}", block.name()));
                 }
             }
