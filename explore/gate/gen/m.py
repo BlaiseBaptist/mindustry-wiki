@@ -155,17 +155,23 @@ def {Q}Done({PRE}, +fire: Bool, r: B.Moved) -> Data:
   %Equal.sym(U32, q, {ONQ}, eq) : {GO('1n+x','2n+y','1n+x','2n+y','k','_')}
   (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, {TT}, ready, {ONQ}, Cr.craft_on({TT}, l, g, c, lt)), (i, Inl{{A.le_refl(k)}}))))))
 
+def {q}_sent_on({VQ}, +o: Cr.Ended({TT}, l, g, q), +em: {{m == k : Nat}}, i: {N}Went(h, 1n, w)) -> {GO('1n+x','2n+y','x','y','m','q')}:
+  %Equal.sym(Nat, m, k, em) : {GO('1n+x','2n+y','x','y','_','q')}
+  (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inl{{A.le_refl(k)}}))))))
+
+def {q}_sent_no({VQ}, +o: Cr.Ended({TT}, l, g, q), +em: {{m == 1n+k : Nat}}, i: {N}Went(h, 0n, w), dry: Ov.Stuck({q}_oven(h), w)) -> {GO('1n+x','2n+y','x','y','m','q')}:
+  %Equal.sym(Nat, m, 1n+k, em) : {GO('1n+x','2n+y','x','y','_','q')}
+  (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inr{{Inr{{dry}}}}))))))
+
 def {q}_sent({VQ}, +o: Cr.Ended({TT}, l, g, q), r: Ov.Kept({OW}, h, k, 0n, m, w)) -> {GO('1n+x','2n+y','x','y','m','q')}:
   match r:
     case Inl{{z}}:
       (em, i) = z
-      %Equal.sym(Nat, m, k, em) : {GO('1n+x','2n+y','x','y','_','q')}
-      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inl{{A.le_refl(k)}}))))))
+      {q}_sent_on({AQ}, o, em, i)
     case Inr{{z}}:
       (em, z1) = z
       (i, dry) = z1
-      %Equal.sym(Nat, m, 1n+k, em) : {GO('1n+x','2n+y','x','y','_','q')}
-      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, {TT}, ready, q, o), (i, Inr{{Inr{{dry}}}}))))))
+      {q}_sent_no({AQ}, o, em, i, dry)
 
 def {q}_ended({VQ}, x0: {{U32.is_lt({STP}, {F}) == False{{}} : Bool}} & ({{a == x : Nat}} & ({{s == y : Nat}} & ({{q == {OVQ} : U32}} & Ov.Kept({OW}, h, k, 0n, m, w))))) -> {GO('1n+x','2n+y','a','s','m','q')}:
   (lt, x1) = x0

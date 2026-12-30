@@ -1,17 +1,17 @@
 from zed import *
 W0='B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}}'
 VIS=lambda i: f'B.visit(List.get(&2, B.Cell, cells(z), {i}), List.get(&2, B.Part, plan(e), {i}), plan(e), e_k(e), {i}, {W0})'
-D={0:'a_visit',3:'c_visit',4:'b_visit',6:'out_visit',8:'coal_visit',9:'sand_visit',10:'side_visit',11:'n11_visit',12:'n12_visit',13:'sink13_visit',14:'sink14_visit'}
+D={0:'a_visit',1:'b_visit',2:'sand_visit',4:'out_visit',6:'coal_visit',7:'n7_visit',8:'n8_visit',9:'sink9_visit'}
 out='''
 # ---- The update list ----
 
 def visit_at(+e: Env, +f: Nat, +z: Z, i: Nat, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{i, rest}), +kn: {known(i) == True{} : Bool}) -> Holds(e, f, '''+VIS('i')+'''):
   match i:
 '''
-for i in range(15):
+for i in range(10):
     out+=f'    case {i}n:\n      '+(f'{D[i]}(e, f, z, rest, gear, facts)' if i in D else f'Empty.absurd(Holds(e, f, {VIS(str(i)+"n")}), A.false_true(kn))')+'\n'
-out+='''    case 15n++r:
-      Empty.absurd(Holds(e, f, '''+VIS('15n+r')+'''), A.false_true(kn))
+out+='''    case 10n++r:
+      Empty.absurd(Holds(e, f, '''+VIS('10n+r')+'''), A.false_true(kn))
 
 def hall(e: Env) -> Or.Hall:
   +y = e

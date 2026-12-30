@@ -368,6 +368,7 @@ for b in list(SI)+['n7','n8']:
       ({zw(**{b:NEW},**vv)}, (M.swap(rest), ({{==}}, (gear, {b}_nap({FA})))))
 
 """
+NEWF=lambda b: f'Strip{{load, low, nap, d, '+(f'A.pred(s_room(z_{b}(z)))' if b=='out' else f's_room(z_{b}(z))')+'}'
 # ---- belts with items ----
 for b in SI:
     D=SI[b]; i=D['i']; T3=f'Con{{{i}n, rest}}'; ff=lambda x: f'facts_{x}(e, 1n+f, z, {T3}, facts)'; S=f'z_{b}(z)'; N=b.capitalize()

@@ -1,13 +1,8 @@
 from zed import *
-from x import SI,DRW,OUTL
+from x import SI,DRW
 import x as X
 import re
-src=open('../../../model/Blocks.bend').read()
-blk=src[src.index('type Cell is Data:'):].split('\n\n')[0]
-ctrs=[]
-for l in blk.split('\n')[1:]:
-    m=re.match(r'(\w+)\{(.*)\}$',l.strip())
-    if m and m[1]!='Belt': ctrs.append(f"B.{m[1]}{{{', '.join('+q%d'%i for i in range(len(m[2].split(':'))-1))}}}")
+CTRL=ctrs('Belt')
 W0=X.W0; H='set_out(e, z, rest)'
 out='''
 # ---- From what a belt's update leaves to the next facts ----
@@ -26,21 +21,17 @@ def one_more(n: Nat, +some: T.Le(1n, n)) -> Sigma<&2, &2, Nat, +k => {n == 1n+k 
     case 1n++k:
       (k, {==})
 
-def step_down(r: Nat, +q: Nat, +far: T.Le(q, A.pred(r)), +some: T.Le(1n, r)) -> T.Le(1n+q, r):
-  match r:
-    case 0n:
-      Empty.absurd(T.Le(1n+q, 0n), A.false_true(some))
-    case 1n+k:
-      far
+def pred_up(r: Nat, q: Nat, +h: T.Le(r, q)) -> T.Le(A.pred(r), A.pred(q)):
+  match r q:
+    case 0n +k:
+      A.zero_le(A.pred(k))
+    case 1n+m 0n:
+      Empty.absurd(T.Le(m, 0n), A.false_true(h))
+    case 1n+m 1n+k:
+      h
 
-def rear_some(+many: Nat, -low: U32, +r: Nat, +some: T.Le(1n, many), x: St.OneOf(M.Both(T.Le(1n, many), T.Le(1n, r)), M.Both({many == 0n : Nat}, {low == M.one() : U32}))) -> T.Le(1n, r):
-  match x:
-    case Inl{y}:
-      (a, b) = y
-      b
-    case Inr{y}:
-      (a, b) = y
-      not_none(many, T.Le(1n, r), some, a)
+def low_fit(+r: Nat, +q: Nat, +f: Nat, +far: T.Le(f, A.pred(r)), +fit: T.Le(r, q)) -> T.Le(f, A.pred(q)):
+  A.le_trans(f, A.pred(r), A.pred(q), far, pred_up(r, q, fit))
 
 '''
 for b in SI:
@@ -53,33 +44,35 @@ for b in SI:
     COMMON=f'+row: {ROW}, +lw: {{low == Dr.lowest(load) : U32}}, +nz: {{nap == 0n : Nat}}, +top: T.Le(Dr.rear(d), Dr.roof(Dr.many(d), {j}n, {c}n))'
     TPL=f'~Here, ~h => n => w => {P}(h, n, w), ~h => {b}_site(h)'
     TPL2=TPL+f', ~+h => +n => +w => +i => {VALV}(h, n, w, i), ~+h => +n => +w => +v => +i => l => {b}_pass(h, n, w, v, i, l)'
+    GT={'coal':[('gp','Gb.Apart(e_gg(e), e_qq(e), e_pp(e), load)')],'sand':[('gp','Gb.Apart(e_gg(e), e_qq(e), e_pp(e), load)'),('yg','Gb.Young(e_y1(e), load)')],'out':[]}[b]
+    COMMON+=''.join(f', +{n_}: {t_}' for n_,t_ in GT); GA=''.join(f', {n_}' for n_,_ in GT)
     LAST=f'M.Both(T.Le(Dr.rear(d), A.pred(Dr.rear(s_due({S})))), Dr.Alive(d))'
     HELD=lambda w:f'Dr.Held({b}_site({H}), {c}n, {j}n, d, {w})'
     GO=lambda w:f'Holds(e, f, B.requeue(Nat.is_eq(nap, 60n), B.Belt{{load, low, nap}}, {i}n, {w}))'
     GO0=lambda w:f'Holds(e, f, B.requeue(False{{}}, B.Belt{{load, low, nap}}, {i}n, {w}))'
     WAKE=lambda w:f'  %Equal.sym(Bool, Nat.is_eq(nap, 60n), False{{}}, awake_no(nap, nz)) : Holds(e, f, B.requeue(_, B.Belt{{load, low, nap}}, {i}n, {w}))\n'
-    NEW='Strip{load, low, nap, d}'
+    NEW=X.NEWF(b)
     some=f'+some: T.Le(1n, Dr.many(s_due({S})))'
     if b in DRW:
-        VARS='+x: Nat, +y: Nat, +u: Nat, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides'
-        WW=f'{b}_work({H}, x, y, u, g1, g2, g7)'
-        SUM=f'{N}Sum({H}, Dr.many(d), x, y, u)'
-        z2=zw(**{q:f'{b}_to(z_{q}(z), {w})' for q,w in zip('abc','xyu')},f1='g1',f2='g2',f7='g7',**{b:NEW},done=f'Con{{{i}n, z_done(z)}}')
-        AR='e, f, z, rest, facts, x, y, u, g1, g2, g7, load, low, nap, d, s, row, lw, nz, top'
-        order={'coal':'yuyx','sand':'yuxy'}[b]; qq=dict(x='a',y='b',u='c')
+        VARS='+x: Nat, +y: Nat, +g: B.Sides'
+        WW=f'{b}_work({H}, x, y, g)'
+        SUM=f'{N}Sum({H}, Dr.many(d), x, y)'
+        z2=zw(**{q:f'{b}_to(z_{q}(z), {w})' for q,w in zip('ab','xy')},f='g',**{b:NEW},done=f'Con{{{i}n, z_done(z)}}')
+        AR='e, f, z, rest, gear, facts, x, y, g, load, low, nap, d, s, row, lw, nz, top'+GA
+        order={'coal':'xy','sand':'yx'}[b]; qq=dict(x='a',y='b')
         cell=lambda v: f'smelt({b}_to(z_{qq[v]}(z), 1n+{v}))'
         gt=lambda v: f'B.taken(B.guard(Nat.is_lt({v}, 10n), {cell(v)}))'
         ch=['False{}']
         for v in reversed(order): ch.insert(0,f'Bool.or({gt(v)}, {ch[0]})')
         nn=['no0']; pre=f'  +no0 = {{no : {{{ch[0]} == False{{}} : Bool}}}}\n'
-        for k in range(1,4): pre+=f'  +no{k} = {{or_right({gt(order[k-1])}, {ch[k]}, no{k-1}) : {{{ch[k]} == False{{}} : Bool}}}}\n'
-        for v in 'xyu':
+        for k in range(1,2): pre+=f'  +no{k} = {{or_right({gt(order[k-1])}, {ch[k]}, no{k-1}) : {{{ch[k]} == False{{}} : Bool}}}}\n'
+        for v in 'xy':
             k=order.index(v)
             pre+=f'  +a{v} = {{guard_no({v}, Nat.is_lt({v}, 10n), {cell(v)}, {{==}}, or_left({gt(v)}, {ch[k+1]}, no{k})) : T.Le(10n, {v})}}\n'
         pre=pre.replace('+ay = ','+ay = ')
         out+=f'''def {b}_stuck({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}, k: Sigma<&2, &2, Nat, +k => {{Dr.many(d) == 1n+k : Nat}}>, +no: {{Mo.any(Dr.doors({b}_site({H})), B.cells_of({WW}), {IT}) == False{{}} : Bool}}) -> Facts(e, f, {z2}, rest):
   (+n, mn) = k
-{pre}  {b}_jam({AR}, gear, n, mn, ax, ay, au)
+{pre}  {b}_jam({AR}, n, mn, ax, ay)
 
 def {b}_fin({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}, x0: Either<&1, &1, {LAST}, {HELD(WW)}>) -> {GO0(WW)}:
   match x0:
@@ -89,37 +82,33 @@ def {b}_fin({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}, x0: Either<&1, &1, {LAST}, 
     case Inr{{h}}:
       (dj, h1) = h
       (+one, no) = h1
-      ({z2}, (rest, ({{==}}, (gear, {b}_stuck(e, f, z, rest, gear, facts, x, y, u, g1, g2, g7, load, low, nap, d, s, row, lw, nz, top, one_more(Dr.many(d), one), no)))))
+      ({z2}, (rest, ({{==}}, (gear, {b}_stuck({AR}, one_more(Dr.many(d), one), no)))))
 
 '''
         un='''  (+x, i1) = i
   (+y, i2) = i1
-  (+u, i3) = i2
-  (+g1, i4) = i3
-  (+g2, i5) = i4
-  (+g7, i6) = i5
-  (eq0, s0) = i6
+  (+g, i3) = i2
+  (eq0, s0) = i3
   +eq = eq0
   +s = s0
 '''
-        fin=f'{b}_end(e, f, z, rest, gear, facts, x, y, u, g1, g2, g7, load, low, nap, d, s, row, lw, nz, top,'
+        fin=f'{b}_end({AR},'
         m='z_%s(z)'
-        cs=f'items(p_{b}(z_a(z)), p_{b}(z_b(z)), p_{b}(z_c(z)), Dr.many(s_due({S})))'
+        cs=f'items(p_{b}(z_a(z)), p_{b}(z_b(z)), Dr.many(s_due({S})))'
         lim=lambda q:f'potok_{b}(e_t(e), e_p{q}(e), z_{q}(z), {ff(q)})'
-        P0=f'(p_{b}(z_a(z)), (p_{b}(z_b(z)), (p_{b}(z_c(z)), (z_f1(z), (z_f2(z), (z_f7(z), ({{==}}, ({lim("a")}, ({lim("b")}, ({lim("c")}, (A.le_refl({cs}), A.le_refl({cs}))))))))))))'
+        P0=f'(p_{b}(z_a(z)), (p_{b}(z_b(z)), (z_f(z), ({{==}}, ({lim("a")}, ({lim("b")}, (A.le_refl({cs}), A.le_refl({cs}))))))))'
     else:
-        num,k,held,spare=OUTL[b]
-        VARS='+sd: Nat, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides'
-        WW=f'{b}_sale({H}, sd, g1, g2, g7)'
+        VARS='+sd: Nat, +g: B.Sides'
+        WW=f'{b}_sale({H}, sd, g)'
         SUM=f'{{Nat.add(sd, Dr.many(d)) == Nat.add(z_sold(z), Dr.many(s_due({S}))) : Nat}}'
-        z2=zw(f1='g1',f2='g2',f7='g7',**{b:NEW},done=f'Con{{{i}n, z_done(z)}}',sold='sd',**{'v'+num:'True{}'})
-        AR='e, f, z, rest, facts, sd, g1, g2, g7, load, low, nap, d, s, row, lw, nz, top'
-        oa=f'e, {k}, {S}, z_v{num}(z), z_l{num}(z), {held}, {spare}, Or.tally({T3}, {num}n), {ff("o"+num)}'
+        z2=zw(f='g',**{b:NEW},done=f'Con{{{i}n, z_done(z)}}',sold='sd',v='True{}')
+        AR='e, f, z, rest, gear, facts, sd, g, load, low, nap, d, s, row, lw, nz, top'
+        oa=X.OARGS(T3)+', '+ff('o4')
         out+=f'''def {b}_fin({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}, {some}, x0: Either<&1, &1, {LAST}, {HELD(WW)}>) -> {GO0(WW)}:
   match x0:
     case Inl{{h}}:
       (far, al) = h
-      ({z2}, (rest, ({{==}}, (gear, {b}_go({AR}, some, step_down(Dr.rear(s_due({S})), Dr.rear(d), far, rear_some(Dr.many(s_due({S})), s_low({S}), Dr.rear(s_due({S})), some, outlet_low({oa}))), al)))))
+      ({z2}, (rest, ({{==}}, (gear, {b}_go({AR}, low_fit(Dr.rear(s_due({S})), s_room({S}), Dr.rear(d), far, outlet_fit({oa})))))))
     case Inr{{h}}:
       (dj, h1) = h
       (one, no) = h1
@@ -127,20 +116,20 @@ def {b}_fin({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}, x0: Either<&1, &1, {LAST}, 
 
 '''
         un='''  (+sd, i1) = i
-  (+g1, i2) = i1
-  (+g2, i3) = i2
-  (+g7, i4) = i3
-  (eq0, s0) = i4
+  (+g, i2) = i1
+  (eq0, s0) = i2
   +eq = eq0
   +s = s0
 '''
-        fin=f'{b}_end(e, f, z, rest, gear, facts, sd, g1, g2, g7, load, low, nap, d, s, row, lw, nz, top, some,'
-        P0='(z_sold(z), (z_f1(z), (z_f2(z), (z_f7(z), ({==}, {==})))))'
-    ex=', '+some if b in OUTL else ''
+        fin=f'{b}_end({AR}, some,'
+        P0='(z_sold(z), (z_f(z), ({==}, {==})))'
+    ex=', '+some if b=='out' else ''
     out+=f'''def {b}_end({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}{ex}, x0: Either<&1, &1, {LAST}, {HELD(WW)}>) -> {GO(WW)}:
 {WAKE(WW)}  {fin.replace('_end(','_fin(')} x0)
 
 '''
+    GP=''.join(f', +{n_}: {t_}' for n_,t_ in GT); GQ=''.join(f' +{n_}' for n_,_ in GT); GV=''.join(f' {n_}' for n_,_ in GT); GN=''.join(f' v{k}' for k in range(len(GT)))
+    GR=''.join(f', {n_}: '+{'gp':'Gb.Kept(e_gg(e), e_qq(e), e_pp(e), r)','yg':'Gb.Fresh(e_y1(e), r)'}[n_] for n_,_ in GT)
     LEFT=lambda r: f"Dr.Left({TPL}, {H}, {OV}, {c}n, {j}n, A.pred(Dr.rear(s_due({S}))), {r})"
     out+=f'''def {b}_open({HD}, {PB}, +w: B.Work, {COMMON}, {some}, i: {P}({H}, Dr.many(d), w), x0: Either<&1, &1, {LAST}, {HELD('w')}>) -> {GO('w')}:
 {un}  %Equal.sym(B.Work, w, {WW}, eq) : {GO('_')}
@@ -148,7 +137,7 @@ def {b}_fin({HD}, {VARS}, {PB}, +s: {SUM}, {COMMON}, x0: Either<&1, &1, {LAST}, 
     (%eq : Either<&1, &1, {LAST}, {HELD('_')}>
       x0))
 
-def {b}_split({HD}, +load: M.Load, +low: U32, +nap: Nat, +w: B.Work, {some}, x: {LEFT('B.Moved{B.Belt{load, low, nap}, w}')}) -> Holds(e, f, B.settle({i}n, B.Moved{{B.Belt{{load, low, nap}}, w}})):
+def {b}_split({HD}, +load: M.Load, +low: U32, +nap: Nat, +w: B.Work, {some}, x: {LEFT('B.Moved{B.Belt{load, low, nap}, w}')}{GP}) -> Holds(e, f, B.settle({i}n, B.Moved{{B.Belt{{load, low, nap}}, w}})):
   (+d, x1) = x
   (row, x2) = x1
   (lw, x3) = x2
@@ -156,18 +145,22 @@ def {b}_split({HD}, +load: M.Load, +low: U32, +nap: Nat, +w: B.Work, {some}, x: 
   (i, x5) = x4
   (top, x6) = x5
   %belt_set({i}n, load, low, nap, w) : Holds(e, f, _)
-  {b}_open(e, f, z, rest, gear, facts, load, low, nap, d, w, row, lw, nz, top, some, i, x6)
+  {b}_open(e, f, z, rest, gear, facts, load, low, nap, d, w, row, lw, nz, top{GA}, some, i, x6)
 
-def {b}_ends({HD}, {some}, r: B.Moved, x: {LEFT('r')}) -> Holds(e, f, B.settle({i}n, r)):
-  match r x:
-    case B.Moved{{B.Belt{{+load, +low, +nap}}, +w}} y:
-      {b}_split(e, f, z, rest, gear, facts, load, low, nap, w, some, y)
-'''+''.join(f"    case B.Moved{{{k_}, +w}} y:\n      Empty.absurd(Holds(e, f, B.settle({i}n, B.Moved{{{k_.replace('+','')}, w}})), y)\n" for k_ in ctrs)+'\n'
-    front={'coal':1,'sand':2,'out':13,'side':14}[b]
-    ROLL=lambda ld:f"B.roll({ld}, s_nap({S}), {D['w']}, M.one(), plan(e), e_k(e), B.Lane{{{i}n, Some{{{front}n}}, Game.North{{}}}}, {W0})"
+def {b}_ends({HD}, {some}, r: B.Moved, x: {LEFT('r')}{GR}) -> Holds(e, f, B.settle({i}n, r)):
+  match r x{GV}:
+    case B.Moved{{B.Belt{{+load, +low, +nap}}, +w}} y{GQ}:
+      {b}_split(e, f, z, rest, gear, facts, load, low, nap, w, some, y{GA})
+'''+''.join(f"    case B.Moved{{{k_}, +w}} y{GN}:\n      Empty.absurd(Holds(e, f, B.settle({i}n, B.Moved{{{k_.replace('+','')}, w}})), y)\n" for k_ in CTRL)+'\n'
+    front,rot=D['front'],D['rot']
+    ROLL=lambda ld:f"B.roll({ld}, s_nap({S}), {D['w']}, M.one(), plan(e), e_k(e), B.Lane{{{i}n, Some{{{front}n}}, Game.{rot}{{}}}}, {W0})"
     LAA=f'{OV}, {c}n, {j}n, {IT}, {S}, {ff(b)}'
     VIS=f'B.visit(List.get(&2, B.Cell, cells(z), {i}n), List.get(&2, B.Part, plan(e), {i}n), plan(e), e_k(e), {i}n, {W0})'
     DZ_=f'M.doze(Nat.is_lt(s_nap({S}), 60n), s_nap({S}))'
+    LN=f'B.Lane{{{i}n, Some{{{front}n}}, Game.{rot}{{}}}}'
+    keep=f"Gb.roll_keeps(s_load({S}), e_o(e), e_g(e), e_gg(e), e_qq(e), e_pp(e), gear_marks(e, gear), {D['w']}, {D['v']}(e), {c}n, gear_{D['sp']}(e, gear), s_nap({S}), plan(e), e_k(e), {LN}, {W0}, Gd.inside_of(s_load({S}), s_due({S}), {OV}, {c}n, {IT}, lane_row({LAA})), {ff('g'+b[0]) if b!='out' else ''})"
+    fresh=f"Gb.roll_fresh(s_load({S}), e_y0(e), {D['w']}, e_y1(e), gear_step(e, gear), s_nap({S}), plan(e), e_k(e), {LN}, {W0}, young_now(e_y0(e), e_y1(e), {S}, Or.tally({T3}, 2n), some, A.zero_le(Or.tally(rest, 2n)), {ff('age')}))"
+    KEEPS={'coal':', '+keep,'sand':', '+keep+', '+fresh,'out':''}[b]
     out+=f'''def {b}_bare(+e: Env, +z: Z, +rest: +List<Nat>) -> {{B.requeue(Nat.is_eq({DZ_}, 60n), B.Belt{{M.Empty{{}}, M.one(), {DZ_}}}, {i}n, {W0}) == B.settle({i}n, {ROLL('M.Empty{}')}) : B.Work}}:
   {{==}}
 
@@ -188,7 +181,7 @@ def {b}_rolls({HD}, x: St.OneOf({{Dr.many(s_due({S})) == 0n : Nat}}, T.Le(1n, Dr
     case Inl{{+no}}:
       {b}_still(e, f, z, rest, gear, facts, no)
     case Inr{{+some}}:
-      {b}_ends(e, f, z, rest, gear, facts, some, {ROLL(f's_load({S})')}, {b}_left(e, f, z, rest, gear, facts, some))
+      {b}_ends(e, f, z, rest, gear, facts, some, {ROLL(f's_load({S})')}, {b}_left(e, f, z, rest, gear, facts, some){KEEPS})
 
 def {b}_seen(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>) -> {{B.settle({i}n, {ROLL(f's_load({S})')}) == {VIS} : B.Work}}:
   {{==}}
@@ -198,7 +191,7 @@ def {b}_visit({HD}) -> Holds(e, f, {VIS}):
   {b}_rolls(e, f, z, rest, gear, facts, none_or(s_due({S})))
 
 '''
-for i,nn in ((11,'n11'),(12,'n12')):
+for i,nn in ((7,'n7'),(8,'n8')):
     T3=f'Con{{{i}n, rest}}'; HD=f'+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, {T3})'
     VIS=f'B.visit(List.get(&2, B.Cell, cells(z), {i}n), List.get(&2, B.Part, plan(e), {i}n), plan(e), e_k(e), {i}n, {W0})'
     DZ_=f'M.doze(Nat.is_lt(z_{nn}(z), 60n), z_{nn}(z))'
@@ -210,7 +203,7 @@ def {nn}_visit({HD}) -> Holds(e, f, {VIS}):
   {nn}_empty(e, f, z, rest, gear, facts, {DZ_}, Nat.is_eq({DZ_}, 60n), {{==}})
 
 '''
-for i in (13,14):
+for i in SINKS:
     T3=f'Con{{{i}n, rest}}'; HD=f'+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, {T3})'
     VIS=f'B.visit(List.get(&2, B.Cell, cells(z), {i}n), List.get(&2, B.Part, plan(e), {i}n), plan(e), e_k(e), {i}n, {W0})'
     z2=zw(done=f'Con{{{i}n, z_done(z)}}')
@@ -224,4 +217,4 @@ def sink{i}_visit({HD}) -> Holds(e, f, {VIS}):
   ({z2}, (rest, ({{==}}, (gear, {tup([fc[x] for x in FN])}))))
 
 '''
-open('y.bend','w').write(out)
+if __name__=='__main__': open('y.bend','w').write(out)
