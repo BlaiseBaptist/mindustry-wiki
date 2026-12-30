@@ -490,6 +490,11 @@ def request_of(o: Order) -> L.Request:
     case Order{q, ds, there}:
       q
 
+def drinks_of(o: Order) -> +List<Drink>:
+  match o:
+    case Order{q, ds, there}:
+      ds
+
 # n copies of w keep the order o.
 def works(+o: Order, +w: Wet, +n: Nat) -> Type:
   M.Yes(plumbed(o, w, n)) & L.works(request_of(o), dry_of(w), n)
