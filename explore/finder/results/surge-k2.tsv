@@ -35,3 +35,5 @@ surge	2	6x4	24	2	at 1.50	1.2000	2	1680	39182739	1088309	691608	0	0	0	486	cut at 
 #   keeps loads 1.35-1.65
 surge	2	6x4	24	2	to 1.25	1.0000	1	1680	45254087	1466928	898843	1	0	0	488	cut at 0.1082	120.0
 #   cheapest 488: the print of an earlier row for all loads up to its own
+surge	2	6x4	24	2	at 1.25	1.0000	1	1680	44930008	1450034	890748	5	0	0	488	cut at 0.1074	120.0
+#   cheapest 488: the print of an earlier row for all loads up to its own
