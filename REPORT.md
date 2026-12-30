@@ -23,16 +23,22 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoFire (fire_is): coal or sand goes into a smelter.
 - AutoDrop (drop_is): silicon goes on an outlet.
 - AutoBoard (head_is): an item goes on the head of its line, which ends the landings.
+- AutoCount (five_set, five_fire): what a tick counts over all blocks.
+- AutoGoes (goes_is): coal or sand lands in a smelter whatever door it takes, and
+  the counts, the outlets' debts and the updates left hold.
+- AutoHead (going_pass): what holds while a line's head passes its items on.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
-- AutoCount (five_set, five_fire): what a tick counts over all blocks.
+- AutoEnd (stand_end, fuel_end): an update ends, the block leaves the list or sleeps.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
 
 ## Missing, in this order
-1. What a tick keeps of the sums (each line's credit, labour, outlets), as one record.
-2. The updates: head (Drift.roll_is), outlet, smelter (Oven.cook_is, dump_is), feed (Arrive.fill_is).
+1. The head's update as a whole: Drift.roll_is with Going, then stand_end; if it
+   is stuck, AutoLine.line_cut and AutoPlan.some_shut show that every smelter is full.
+2. The same for an outlet (sells), a smelter (Oven.cook_is, dump_is, AutoDrop.drop_is,
+   AutoOutlet.outlets_end) and the feed (Arrive.fill_is, AutoBoard.head_is, AutoLine.line_turn).
 3. The whole tick (Order.run_is), the change from one tick to the next, all ticks (as in ThreeRide).
 4. `sound`, then the 4x2, 2x6 and 6x3 as instances.
 5. Phase conveyors, then the 6x4 with four smelters.
