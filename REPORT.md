@@ -1,4 +1,4 @@
-NOT FINISHED: two of the five long runs of the 10x5 are still going; the rest is done.
+FINISHED: every part has a result, all computed. From the 7x4 up nothing is proved to run; no 42-tile print for eight was found.
 
 Branch claude/bend2-check, from bbeffe1. "Exact" below is a complete computer check, "searched" is a search that found no
 failure. Both are computed, not proved. sim2 is explore/sim2, brought in from claude/bend-blocks 7906655.
@@ -31,9 +31,9 @@ One file, `bend FILE --verdict` printed ALL PROOFS CHECK (Bend 2.0.41, Lean 4.34
 
 ## 2. The 10x5 at more supply (computed; `sim2 drift`, Float timing, all 9,172,942,848 orders)
 
-- By belt, 1.2, 1.05 and 1.02 times the supply: 100 million ticks an order, no pause after tick 840, 1080 and 2040.
-- Still running: direct 1.05 and 1.02 (explore/check/drift.sh). Next step if the machine is lost:
-  `sh explore/check/drift.sh OUT 100000000 direct-1.05 direct-1.02` (1 to 2 hours each on 4 cores), then finish this report.
+All five open settings are through, 100 million ticks an order, no smelter pauses in the second half of any. Last pause:
+by belt 1.2: tick 840, 1.05: 1080, 1.02: 2040; direct 1.05: 1080, 1.02: 2040. The settings done earlier ran 10 billion ticks; these
+have only 4 runs each of 1 billion on top, also clean. Repeat: explore/check/drift.sh. Output: explore/check/results/drift.
 
 ## 3. tests/model-blockfile.mjs
 
