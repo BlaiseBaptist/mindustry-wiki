@@ -9,3 +9,4 @@ model/GenBest.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend
 tests/model/gen-best.bend
+tests/model/gen-chain.bend

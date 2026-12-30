@@ -1,6 +1,6 @@
 # The law for any recipe
 
-First version: recipes with items and power, one kind of maker in a print. Liquids and prints with several kinds of maker come later; the section at the end says what will change.
+Recipes with items and power, with one or several kinds of maker in a print. Liquids come later; the section at the end says what is missing.
 
 ## The files
 
@@ -68,11 +68,21 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 `recipes.py` sets the toils from this. To leave out a toil never makes the law easier: without toils it asks for the delivery under Float.
 
+## Several kinds of maker in a print
+
+A recipe may have more than one maker. `CHAINS` in `recipes.py` lists such recipes: the first maker makes the goal, what the others make is made inside the print. To add one, add a line there and run it. The makers are then named `kiln_in_metaglass_from_scrap` and so on, since their items are places in this recipe's list.
+
+- What is made inside is not an input: no inlet may bring it, and no budget is needed for it. It must not leave either: only the goal may.
+- `uses` is what one item of the goal takes from outside, through all steps.
+- The toils are the late makers' only (the first group above). That is enough: if those do all the work that the goal needs, what they take in has to come out again, and only the goal may leave a print that holds only so much. This is an argument, not a proof. If no maker is late, the goal has to be delivered under Float.
+- `GenCopies` and `GenBest` take such prints as they are. In `GenBest`, `one` is the speed of the maker of the goal; a size limit may count the others too.
+- `tests/model/gen-chain.bend` has a 3x3 print of a kiln and a pulverizer.
+
 ## Tested, not proved
 
-`node --test tests/gen-clock.mjs` checks the two groups again and runs a press and a kiln at full speed under Float.
+`node --test tests/gen-clock.mjs` checks the two groups again and runs a press, a kiln and a kiln with a pulverizer at full speed.
 
-`node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
+`node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes with one maker and 8 of each of the six with two in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
 
 ## Silicon
 
@@ -85,5 +95,5 @@ tick. Designs with a large power node are not covered: `Blocks` can't say them.
 ## Still to come
 
 - The generator: the best answer for any request (`RuleGenerate` for any recipe).
-- Prints with several inlets for one item, in `GenCopies`.
-- Liquids; more than one kind of maker in a print.
+- Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 15 smelters or kilns needs this.
+- Liquids.

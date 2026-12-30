@@ -1,11 +1,13 @@
 """Writes model/GenRecipes.bend from explore/facts/facts.json.
 
-One maker makes the goal and everything it needs comes from outside. Items are in the order of the
+In RECIPES one maker makes the goal and everything it needs comes from outside; in CHAINS
+the first maker makes the goal and what the others make is made inside the print. Items are in the order of the
 game's ids. All numbers come from facts.json; only which maker makes which recipe is said here.
 """
 import json
 import math
 import struct
+from fractions import Fraction
 from pathlib import Path
 
 from clock import prompt
@@ -21,6 +23,10 @@ ITEMS = {n: i for i, n in enumerate(NAMES)}
 RECIPES = [('silicon', 'silicon-smelter'), ('graphite', 'graphite-press'), ('metaglass', 'kiln'), ('pyratite', 'pyratite-mixer'),
            ('blast_compound', 'blast-mixer'), ('sand', 'pulverizer'), ('phase_fabric', 'phase-weaver'), ('surge_alloy', 'surge-smelter'),
            ('crucible_silicon', 'silicon-crucible')]
+
+CHAINS = [('silicon_from_scrap', ['silicon-smelter', 'pulverizer']), ('metaglass_from_scrap', ['kiln', 'pulverizer']),
+          ('pyratite_from_scrap', ['pyratite-mixer', 'pulverizer']), ('phase_from_scrap', ['phase-weaver', 'pulverizer']),
+          ('surge_from_coal', ['surge-smelter', 'silicon-smelter']), ('blast_from_coal', ['blast-mixer', 'pyratite-mixer'])]
 
 
 def f32(x):
@@ -39,27 +45,58 @@ def maker(name):
     return place, b, ticks, int(f32(1 / ticks) * 2 ** bits), 2 ** bits
 
 
+def chain(fun, names):
+    """The recipe whose goal the first maker makes; what the others make is made inside the print."""
+    ms = [maker(n) for n in names]
+    made = {ITEMS[b['outputItems'][0]['item']]: k for k, (_, b, *_) in enumerate(ms)}
+    needs = [{ITEMS[x['item']]: x['amount'] for x in b['inputItems']} for _, b, *_ in ms]
+    ids = sorted(set(made) | {i for n in needs for i in n})
+    goal = ITEMS[ms[0][1]['outputItems'][0]['item']]
+    # How many crafts each maker does for one item of the goal, and what comes from outside for it.
+    crafts, uses = [Fraction(0)] * len(ms), dict.fromkeys(ids, Fraction(0))
+    def want(i, n):
+        if i not in made:
+            uses[i] += n
+            return
+        k = made[i]
+        c = n / ms[k][1]['outputItems'][0]['amount']
+        crafts[k] += c
+        for x, a in needs[k].items():
+            want(x, c * a)
+    want(goal, Fraction(1))
+    assert all(crafts), 'a maker without use in ' + fun
+    full = math.lcm(3, 10, *(b['itemCapacity'] for _, b, *_ in ms))
+    first = ids.index(0) if 0 in ids else len(ids) - 1
+    ns = lambda xs: '[' + ', '.join(f'{x}n' for x in xs) + ']'
+    # A rate is written with the count of the goal's craft below the line, as it comes, not reduced.
+    count = ms[0][1]['outputItems'][0]['amount']
+    def rate(q):
+        d = q.denominator if count % q.denominator else count
+        return f'Rate.Rate{{{int(q * d)}n, {d - 1}n}}'
+    out, defs = [], []
+    for k, (n, (place, b, ticks, gain, whole)) in enumerate(zip(names, ms)):
+        mk = n.replace('-', '_') + ('' if len(names) == 1 else '_in_' + fun)
+        defs.append(mk + '()')
+        o = b['outputItems'][0]
+        out.append(f'''# {n}: the items are {', '.join(NAMES[i] for i in ids)}.
+def {mk}() -> G.Maker:
+  G.Maker{{{place}n, {b['size']}n, {sum(b['buildCost'].values())}n, {'True' if b['powerPerTick'] > 0 else 'False'}{{}}, {ticks}n, {gain}, {whole}, {b['itemCapacity']}n, {full // b['itemCapacity']}n,
+    {ns(needs[k].get(i, 0) for i in ids)}, {ids.index(ITEMS[o['item']])}n, {o['amount']}n}}''')
+    toils = ', '.join(f'G.Toil{{{place}n, {rate(c * ticks)}}}' for (place, _, ticks, *_), c in zip(ms, crafts) if not prompt(ticks))
+    out.append(f'''def {fun}() -> G.Recipe:
+  G.Recipe{{{ns(ids)}, {ids.index(goal)}n, {first}n, G.Grain{{{full}n, {full // 3}n, {full // 10}n}}, [{', '.join(defs)}],
+    [{', '.join(rate(uses[i]) for i in ids)}],
+    [{toils}]}}''')
+    return out
+
+
 def write():
     out = [HEAD]
     for fun, name in RECIPES:
-        place, b, ticks, gain, whole = maker(name)
-        needs = {ITEMS[x['item']]: x['amount'] for x in b['inputItems']}
-        goal, count = b['outputItems'][0]['item'], b['outputItems'][0]['amount']
-        ids = sorted(set(needs) | {ITEMS[goal]})
-        full = math.lcm(3, 10, b['itemCapacity'])
-        first = ids.index(0) if 0 in ids else len(ids) - 1
-        names = [NAMES[i] for i in ids]
-        ns = lambda xs: '[' + ', '.join(f'{x}n' for x in xs) + ']'
-        mk = name.replace('-', '_')
-        out.append(f'''# {name}: the items are {', '.join(names)}.
-def {mk}() -> G.Maker:
-  G.Maker{{{place}n, {b['size']}n, {sum(b['buildCost'].values())}n, {'True' if b['powerPerTick'] > 0 else 'False'}{{}}, {ticks}n, {gain}, {whole}, {b['itemCapacity']}n, {full // b['itemCapacity']}n,
-    {ns(needs.get(i, 0) for i in ids)}, {ids.index(ITEMS[goal])}n, {count}n}}
-
-def {fun}() -> G.Recipe:
-  G.Recipe{{{ns(ids)}, {ids.index(ITEMS[goal])}n, {first}n, G.Grain{{{full}n, {full // 3}n, {full // 10}n}}, [{mk}()],
-    [{', '.join(f'Rate.Rate{{{needs.get(i, 0)}n, {count - 1}n}}' for i in ids)}],
-    [{'' if prompt(ticks) else f'G.Toil{{{place}n, Rate.Rate{{{ticks}n, {count - 1}n}}}}'}]}}''')
+        out += chain(fun, [name])
+    out.append(CHAINED)
+    for fun, names in CHAINS:
+        out += chain(fun, names)
     (ROOT / 'model/GenRecipes.bend').write_text('\n\n'.join(out) + '\n')
 
 
@@ -80,6 +117,12 @@ import ./Rate.bend as Rate
 # Not here, since they need liquids: multi-press, plastanium-compressor,
 # separator, disassembler, coal-centrifuge.
 # The silicon crucible is the one on ground without heat (attribute 0).'''
+
+CHAINED = '''# ---- Several kinds of maker in a print ----
+# The makers take all that is made inside: none of it comes from outside or
+# leaves. The toils are those of the makers with crafts that take longer than
+# craftTime. If those do all their work, so do the others: what goes in has to
+# come out as the goal, as only that may leave and a print holds only so much.'''
 
 if __name__ == '__main__':
     write()

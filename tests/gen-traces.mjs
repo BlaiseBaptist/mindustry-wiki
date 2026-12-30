@@ -19,6 +19,12 @@ const RECIPES = {
   silicon: 'silicon-smelter', graphite: 'graphite-press', metaglass: 'kiln', pyratite: 'pyratite-mixer', blast_compound: 'blast-mixer',
   sand: 'pulverizer', phase_fabric: 'phase-weaver', surge_alloy: 'surge-smelter', crucible_silicon: 'silicon-crucible'
 };
+// Recipes with two kinds of maker: the one that makes the goal, and the one that makes what it needs.
+const CHAINS = {
+  silicon_from_scrap: ['silicon-smelter', 'pulverizer'], metaglass_from_scrap: ['kiln', 'pulverizer'], pyratite_from_scrap: ['pyratite-mixer', 'pulverizer'],
+  phase_from_scrap: ['phase-weaver', 'pulverizer'], surge_from_coal: ['surge-smelter', 'silicon-smelter'], blast_from_coal: ['blast-mixer', 'pyratite-mixer']
+};
+const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0].item;
 const SIDE = ['east', 'north', 'west', 'south'];
 const BLOCKS = {
   conveyor: 'Conveyor', 'titanium-conveyor': 'Titanium', 'power-node': 'Node', 'power-node-large': 'Large', unloader: 'Unloader', router: 'Router',
@@ -26,8 +32,7 @@ const BLOCKS = {
 };
 
 function itemsOf(recipe) {
-  const c = crafter[RECIPES[recipe]];
-  return [...c.inputItems, ...c.outputItems].map(i => i.item).sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b));
+  return [...new Set(makersOf(recipe).flatMap(m => [...crafter[m].inputItems, ...crafter[m].outputItems]).map(i => i.item))].sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b));
 }
 
 function cases() {
@@ -73,6 +78,33 @@ function cases() {
     }
     add('a bridge from a mixed belt', [...mix, b('bridge-conveyor', 4, 1, 0, { to: [7, 1] }), b('bridge-conveyor', 7, 1), b(maker, 8, 1), b('conveyor', 8 + s, 1), ...node(8, 1 + s, own(8, 1))],
       mixed(0.8), [out(8 + s, 1)]);
+  }
+  // One maker of the needed item (lower left tile 1, 1) beside the maker of the goal, or a belt between them.
+  for (const [recipe, [last, first]] of Object.entries(CHAINS)) {
+    const f = crafter[first], l = crafter[last], u = f.size, s = l.size, link = f.outputItems[0].item, goal = l.outputItems[0].item;
+    const b = (block, x, y, rot = 0, more = {}) => ({ block, x, y, rot, ...more }), fast = 'titanium-conveyor';
+    const own = (n, x, y) => [x + Math.floor((n - 1) / 2), y + Math.floor((n - 1) / 2)];
+    // Belts in: for the first maker from the west and the south, for the last from below and above.
+    const into = (c, x, y, west) => c.inputItems.filter(i => i.item !== link).map((i, k) => {
+      const [a, d, rot] = west ? (k < u ? [x - 1, y + k, 0] : [x + k - u, y - 1, 1]) : (k < c.size ? [x + k, y - 1, 1] : [x + k - c.size, y + c.size, 3]);
+      return { item: i.item, x: a, y: d, rot, side: (rot + 2) % 4, rate: 60 * i.amount / c.craftTimeTicks };
+    });
+    const print = (name, gap, k, middle, prox = 'placed') => {
+      const x = 1 + u + gap, feeds = [...into(f, 1, 1, true), ...into(l, x, 1, false)];
+      list.push({
+        name: `${recipe}: ${name}, ${k} of the full rate, neighbors ${prox}`, recipe, ticks: TICKS, prox,
+        design: {
+          tiles: [b(first, 1, 1), ...feeds.map(i => b(fast, i.x, i.y, i.rot)), ...middle, b(last, x, 1), b('conveyor', x + s, 1), b('power-node-large', 12, 9, 0, { links: [own(u, 1, 1), own(s, x, 1)] })],
+          inlets: feeds.map(i => ({ item: i.item, x: i.x, y: i.y, from: SIDE[i.side], rate: Math.round(1000 * k * i.rate) / 1000 })),
+          outlets: [{ x: x + s, y: 1, side: 'east' }], nodes: [[12, 9]]
+        }
+      });
+    };
+    for (const prox of ['placed', 'reversed']) for (const k of [0.7, 1.2]) print('side by side', 0, k, [], prox);
+    print('a belt between', 1, 1.2, [b('conveyor', 1 + u, 1)]);
+    print('an unloader between', 1, 1.2, [b('unloader', 1 + u, 1, 0, { item: link })]);
+    print('an unset unloader between', 1, 1.2, [b('unloader', 1 + u, 1)]);
+    print('a router between', 1, 1.2, [b('router', 1 + u, 1)]);
   }
   return list.filter(c => c.name.includes(process.env.ONLY || ''));
 }
@@ -175,8 +207,8 @@ def main() -> IO(Unit):
 const ROT = ['East', 'North', 'West', 'South'];
 function bendDesign(c) {
   const names = itemsOf(c.recipe), at = i => names.indexOf(i), link = ([x, y]) => `Game.Link{${x}n, ${y}n}`;
-  const maker = RECIPES[c.recipe];
-  const tiles = c.design.tiles.map(t => `G.Tile{${t.block === maker ? `G.Factory{Rs.${maker.replaceAll('-', '_')}()}` : `G.${BLOCKS[t.block]}{}`}, ${t.x}n, ${t.y}n, Game.${ROT[t.rot]}{}, ${
+  const makers = makersOf(c.recipe), inside = makers.length > 1 ? '_in_' + c.recipe : '';
+  const tiles = c.design.tiles.map(t => `G.Tile{${makers.includes(t.block) ? `G.Factory{Rs.${t.block.replaceAll('-', '_')}${inside}()}` : `G.${BLOCKS[t.block]}{}`}, ${t.x}n, ${t.y}n, Game.${ROT[t.rot]}{}, ${
     t.item ? `Some{${at(t.item)}n}` : 'None{}'}, ${t.to ? `Some{${link(t.to)}}` : 'None{}'}, [${(t.links || []).map(link).join(', ')}]}`);
   const inlets = c.design.inlets.map(i => `G.Inlet{${i.x}n, ${i.y}n, Game.${ROT[SIDE.indexOf(i.from)]}{}, ${at(i.item)}n, R.Rate{${Math.round(i.rate * 1000)}n, 999n}}`);
   const outlets = c.design.outlets.map(o => `P.Outlet{${o.x}n, ${o.y}n, Game.${ROT[SIDE.indexOf(o.side)]}{}}`);
@@ -218,20 +250,21 @@ function gameLines(c, t) {
       if ('timer' in s) return `U/${Math.fround(s.timer)}/${s.rotations ? names.indexOf(ITEMS[s.rotations]) : '?'}`;
       return '-';
     });
-    return `${(tick.out || []).filter(o => o[1] === names[names.indexOf(crafter[RECIPES[c.recipe]].outputItems[0].item)]).length} ${cells.join(';')} ${
-      order.filter(b => place.has(b)).map(b => place.get(b)).join()} ${(tick.out || []).some(o => o[1] !== crafter[RECIPES[c.recipe]].outputItems[0].item) ? 1 : 0}`;
+    return `${(tick.out || []).filter(o => o[1] === goalOf(c.recipe)).length} ${cells.join(';')} ${
+      order.filter(b => place.has(b)).map(b => place.get(b)).join()} ${(tick.out || []).some(o => o[1] !== goalOf(c.recipe)) ? 1 : 0}`;
   });
 }
 
 function modelLines(c, t, lines) {
-  const whole = { 29: 29, 30: 30 }, near = c.design.tiles.map(p => t.builds.find(b => b[2] === p.x && b[3] === p.y)[5].length);
-  const bits = [40, 30, 60].includes(crafter[RECIPES[c.recipe]].craftTimeTicks) || RECIPES[c.recipe] === 'surge-smelter' ? whole[29] : whole[30];
+  const near = c.design.tiles.map(p => t.builds.find(b => b[2] === p.x && b[3] === p.y)[5].length);
+  // 1f / craftTime is a whole number of 2^-29, or of 2^-30.
+  const bits = c.design.tiles.map(p => crafter[p.block] && Math.fround(1 / crafter[p.block].craftTimeTicks) * 2 ** 29 % 1 ? 30 : 29);
   return lines.map(line => {
     const [sold, cells, order, fault] = line.split(' ');
     const list = cells.split(';').slice(0, c.design.tiles.length).map((s, i) => {
       const f = s.split('/'), turn = x => near[i] ? x % near[i] : x;
       if (f[0] === 'B') return `B/${f[1].split(',').filter(Boolean).map(x => { const [k, y] = x.split('@'); return `${k}@${f32(+y, 29)}`; }).join()}/${f32(+f[2], 29)}`;
-      if (f[0] === 'C') return `C/${nums(f[1]).join()}/${f32(+f[2], bits)}/${turn(+f[3])}`;
+      if (f[0] === 'C') return `C/${nums(f[1]).join()}/${f32(+f[2], bits[i])}/${turn(+f[3])}`;
       if (f[0] === 'R') return `R/${f[1]}/${nums(f[2]).map(turn).join()}`;
       if (f[0] === 'S') return `S/${nums(f[1]).join()}/${turn(+f[2])}`;
       if (f[0] === 'U') return `U/${f32(+f[1], 21)}/${f[2]}`;
