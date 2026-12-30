@@ -1,31 +1,57 @@
 // Opt-in: the normal JS suite does not require the Bend/Lean toolchain.
-import assert from 'node:assert/strict';
-import { execFile, execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { describe, test } from 'node:test';
-import { promisify } from 'node:util';
+//
+//   node tests/general-proofs.mjs            check what has changed since it last passed
+//   node tests/general-proofs.mjs --full     check everything again
+//   node tests/general-proofs.mjs --joint    quick: check changed files together, see below
+//   node tests/general-proofs.mjs --list     only say what would be checked
+//   node tests/general-proofs.mjs model/Table.bend model/Top.bend
+//
+// Options: --jobs N files at once (PROOF_JOBS, 4), --memory GB for all of them
+// together (PROOF_MEMORY_GB, 80 % of the machine), --timeout MINUTES for one
+// file (60), --cache FOLDER (PROOF_CACHE, build/proofs).
+//
+// Checking a file checks all it imports again, so the shared files are checked
+// a hundred times over. --joint writes files that import many others and checks
+// those: Bend and its kernel then go through every definition of each of them,
+// once. That is the same check of each proof, but it isn't a verdict on the file
+// itself, so it is kept and counted apart, and a normal run doesn't accept it.
+import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { defaultMemory, inputs, PASS, Reader, runAll, Store, toolchain } from './helpers/proofs.mjs';
 
-const run = promisify(execFile);
-const bend = process.env.BEND || 'bend';
-const timeout = Number(process.env.PROOF_TIMEOUT_MS || 900000);
-const options = { encoding: 'utf8', stdio: 'pipe', timeout, maxBuffer: 1 << 26 };
-const verdict = file => execFileSync(bend, [file, '--verdict'], options).trim();
-const under = dir => readdirSync(dir).filter(f => f.endsWith('.bend')).sort().map(f => `${dir}/${f}`);
-
-// PROOF_JOBS files are checked side by side; each takes about a core.
-describe('BendTT', { concurrency: Number(process.env.PROOF_JOBS || 3) }, () => {
-  for (const file of [
-    'Objective.bend', 'Search.bend', 'Probe.bend', 'Optimize.bend', 'PROOF.bend', 'Delivery.bend', 'Generate.bend',
-    'Ceiling.bend', 'tests/search.bend', 'tests/delivery.bend', 'tests/generate.bend', 'tests/silicon-scores.bend',
-    ...under('model'), ...under('tests/model')
-  ]) {
-    test(`verifies ${file}`, async () => {
-      assert.equal((await run(bend, [file, '--verdict'], options)).stdout.trim(), 'ALL PROOFS CHECK');
-    });
+const { values: opt, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    full: { type: 'boolean' }, joint: { type: 'boolean' }, list: { type: 'boolean' },
+    jobs: { type: 'string', default: process.env.PROOF_JOBS || '4' },
+    memory: { type: 'string', default: process.env.PROOF_MEMORY_GB },
+    timeout: { type: 'string', default: '60' },
+    cache: { type: 'string', default: process.env.PROOF_CACHE || 'build/proofs' },
+    root: { type: 'string', default: join(dirname(fileURLToPath(import.meta.url)), '..') } // for tests/proof-cache.test.mjs
   }
 });
+const root = realpathSync(opt.root);
+process.chdir(root);
+const number = (name, value) => {
+  if (!(Number(value) > 0)) throw new Error(`--${name} takes a number above 0`);
+  return Number(value);
+};
+const memory = opt.memory ? number('memory', opt.memory) * 1024 : defaultMemory();
+const limits = { jobs: number('jobs', opt.jobs), memory, timeout: number('timeout', opt.timeout) * 60000 };
 
-for (const [file, location, reason, before, after, expected] of [
+const under = dir => readdirSync(dir).filter(f => f.endsWith('.bend')).sort().map(f => `${dir}/${f}`);
+const targets = positionals.length ? positionals.map(f => relative(root, join(root, f))) : [
+  'Objective.bend', 'Search.bend', 'Probe.bend', 'Optimize.bend', 'PROOF.bend', 'Delivery.bend', 'Generate.bend',
+  'Ceiling.bend', 'tests/search.bend', 'tests/delivery.bend', 'tests/generate.bend', 'tests/silicon-scores.bend',
+  ...under('model'), ...under('tests/model')
+];
+
+// Spoilt proofs that Bend must reject, so that a checker that passes
+// everything is noticed: file, place, what is wrong, old and new text, message.
+const spoilt = [
   ['Optimize.bend', 'certify', 'wrong copy count',
     '    (x, n, pos, (placed_ok, first), runs, second,', '    (x, 1n+n, pos, (placed_ok, first), runs, second,',
     /expected : \{True\{\} == True\{\} : Bool\}\s+- observed : \{Cmp\.is_lt\(Nat\.cmp\(0n, n\)\) == True\{\} : Bool\}/],
@@ -44,24 +70,144 @@ for (const [file, location, reason, before, after, expected] of [
   ['Objective.bend', 'one_beats_two_large', 'one print of 100 tiles claimed to beat two of 40',
     'strict(100n, 1n, c, 50n, 2n, d, {==})', 'strict(100n, 1n, c, 40n, 2n, d, {==})',
     /expected : False\{\}\s+- observed : True\{\}/]
-]) {
-  test(`Bend rejects a proof with ${reason}`, () => {
-    const fixture = readFileSync(file, 'utf8');
-    mkdirSync('build', { recursive: true });
-    const dir = mkdtempSync('build/negative-');
-    try {
-      const bad = dir + '/bad.bend';
-      const source = fixture.replaceAll(file.startsWith('tests/') ? 'import ../' : 'import ./', 'import ../../').replace(before, after);
-      assert.ok(source.includes(after));
-      writeFileSync(bad, source);
-      assert.throws(() => verdict(bad), err => {
-        const diagnostic = err.stdout + err.stderr;
-        assert.ok(diagnostic.includes(`Location: ${location}`), diagnostic);
-        assert.match(diagnostic, expected);
-        return true;
-      });
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+];
+
+const store = new Store(opt.cache);
+const tools = toolchain();
+if (tools.note) console.log(`Nothing will be remembered: ${tools.note}.`);
+const say = (mark, name, note = '') => console.log(`${mark.padEnd(6)} ${name}${note && `  ${note}`}`);
+const took = r => `${Math.round(r.seconds)} s, ${(r.mb / 1024).toFixed(1)} GB`;
+
+const reader = new Reader();
+const jobs = [], passed = [], known = [], together = [], failed = [];
+const jointKey = key => key && createHash('sha256').update(`joint ${key}`).digest('hex');
+for (const file of targets) {
+  let of;
+  try { of = inputs(file, tools, root, reader); } catch (e) {
+    failed.push([file, `can't be read: ${e.message}`]);
+    continue;
+  }
+  if (!opt.full && store.get(of.key, file)) known.push(file);
+  else if (!opt.full && opt.joint && store.get(jointKey(of.key), file)) together.push(file);
+  else jobs.push({ file, of, args: [file, '--verdict'], estimate: store.estimate(file, of.bytes) });
 }
+
+const negatives = [];
+if (!positionals.length) {
+  mkdirSync('build', { recursive: true });
+  for (const [n, [file, location, reason, before, after, expected]] of spoilt.entries()) {
+    const dir = `build/negative/${n}`;
+    const name = `rejects ${reason} (${file})`;
+    const source = readFileSync(file, 'utf8').replaceAll(file.startsWith('tests/') ? 'import ../' : 'import ./', 'import ../../../').replace(before, after);
+    if (!source.includes(after)) { failed.push([name, 'the text to spoil is no longer there']); continue; }
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/bad.bend`, source);
+    const of = inputs(`${dir}/bad.bend`, tools, root);
+    of.key &&= createHash('sha256').update([of.key, location, expected].join('\n')).digest('hex');
+    if (!opt.full && store.get(of.key, name)) known.push(name);
+    else negatives.push({ file: name, of, args: [`${dir}/bad.bend`, '--verdict'], estimate: 500, location, expected });
+  }
+}
+
+// Files that import many of the jobs', so that shared imports are checked once
+// in each. Only files that nothing else here imports need to be named.
+function jointly() {
+  const left = new Map(jobs.map(j => [j, new Set(j.of.files)]));
+  // A law without a def of its name may be filled in by another file: such a
+  // file needs its own verdict, and so does one this script can't follow.
+  const alone = jobs.filter(j => {
+    const text = readFileSync(j.file, 'utf8');
+    const names = word => [...text.matchAll(new RegExp(`^${word}\\s+([\\w.]+)`, 'gm'))].map(m => m[1]);
+    const defs = new Set(names('def'));
+    return !j.of.key || j.file === 'PROOF.bend' || names('law').some(l => !defs.has(l));
+  });
+  const rest = jobs.filter(j => !alone.includes(j));
+  const imported = new Set(rest.flatMap(j => j.of.files.slice().filter(f => f !== join(root, j.file))));
+  const roots = rest.filter(j => !imported.has(join(root, j.file))).sort((a, b) => b.of.bytes - a.of.bytes);
+  const size = f => reader.file(f).size;
+  const all = new Set(roots.flatMap(r => r.of.files));
+  const cap = Math.max(roots[0]?.of.bytes || 0, [...all].reduce((n, f) => n + size(f), 0) / limits.jobs) * 1.15;
+  const groups = [];
+  for (const r of roots) {
+    const cost = g => [...left.get(r)].reduce((n, f) => n + (g.files.has(f) ? 0 : size(f)), 0);
+    const fits = groups.map(g => [cost(g), g]).filter(([c, g]) => g.bytes + c <= cap).sort((a, b) => a[0] - b[0])[0];
+    let group = fits?.[1];
+    // Better a new group than one that shares little, as long as there are places.
+    if (!group || (fits[0] > r.of.bytes / 2 && groups.length < limits.jobs)) groups.push(group = { files: new Set(), bytes: 0, roots: [] });
+    group.bytes += cost(group);
+    left.get(r).forEach(f => group.files.add(f));
+    group.roots.push(r);
+  }
+  return [...alone, ...groups.map((g, n) => {
+    const file = `build/joint/joint${n}.bend`;
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, ['import Base', ...g.roots.map((r, i) => `import ../../${r.file} as J${i}`), '',
+      'def all_checked() -> Nat:', '  0n', ''].join('\n'));
+    return { file, covers: rest.filter(j => g.files.has(join(root, j.file))), args: [file, '--verdict'], bytes: g.bytes,
+      of: inputs(file, tools, root, reader), estimate: store.estimate(file, g.bytes) };
+  })];
+}
+
+const plan = [...negatives, ...(opt.joint ? jointly() : jobs)];
+// Small first: a mistake in a shared file shows early, and what rests on it needn't run.
+plan.sort((a, b) => a.of.bytes - b.of.bytes);
+console.log(`${targets.length} files: ${known.length} passes on record are still good, ${jobs.length} to check` +
+  `${opt.joint ? ` in ${plan.length - negatives.length} runs` : ''}, ${limits.jobs} at once within ${(memory / 1024).toFixed(1)} GB.`);
+if (opt.list) {
+  for (const j of plan) say('CHECK', j.file, j.covers ? `with ${j.covers.length} files` : '');
+  rmSync('build/negative', { recursive: true, force: true });
+  process.exit(failed.length ? 1 : 0);
+}
+
+const wrong = new Set();
+const began = Date.now();
+const settle = (job, result) => {
+  let after = null;
+  try { after = inputs(job.args[0], tools, root); } catch { /* a file is gone */ }
+  if (after?.stamp !== job.of.stamp) {
+    failed.push([job.file, 'a file changed while it was checked; run it again']);
+    return say('AGAIN', job.file, took(result));
+  }
+  if (result.kind !== 'memory' && result.kind !== 'killed') store.cost(job.file, result.seconds, result.mb, job.of.bytes);
+  const entry = { file: job.file, verdict: PASS, date: new Date().toISOString(), seconds: Math.round(result.seconds), mb: Math.round(result.mb) };
+  if (job.expected) {
+    if (result.kind === 'fail' && result.text.includes(`Location: ${job.location}`) && job.expected.test(result.text)) {
+      if (job.of.key) store.put({ ...entry, key: job.of.key });
+      passed.push(job.file);
+      return say('ok', job.file, took(result));
+    }
+    failed.push([job.file, `not rejected as it should be:\n${result.text}`]);
+    return say('FAIL', job.file, took(result));
+  }
+  if (result.kind === 'pass') {
+    if (job.covers) {
+      for (const j of job.covers) if (j.of.key) store.put({ ...entry, file: j.file, key: jointKey(j.of.key), run: job.of.files.map(f => relative(root, f)) });
+      together.push(...job.covers.map(j => j.file));
+      return say('ok', job.file, `${job.covers.length} files, ${took(result)}`);
+    }
+    if (job.of.key) store.put({ ...entry, key: job.of.key });
+    passed.push(job.file);
+    return say('ok', job.file, took(result));
+  }
+  const why = { time: `stopped after ${opt.timeout} minutes`, memory: `took more than ${(memory / 1024).toFixed(1)} GB alone`,
+    killed: 'was killed', broken: 'gave no verdict' }[result.kind];
+  if (result.kind === 'fail' && !job.covers) wrong.add(join(root, job.file));
+  failed.push([job.covers ? `${job.file} (${job.covers.length} files together)` : job.file, [why, result.text].filter(Boolean).join('\n')]);
+  say('FAIL', job.file, `${why || ''} ${took(result)}`);
+};
+// What imports a file that Bend rejected can't pass: its verdict covers the import.
+const blocked = job => !job.expected && job.of.files.find(f => wrong.has(f));
+await runAll(plan, { ...limits, bend: tools.bend, done: settle, skip: job => {
+  const by = blocked(job);
+  if (by) { failed.push([job.file, `not checked: it imports ${relative(root, by)}, which failed`]); say('SKIP', job.file); }
+  return Boolean(by);
+} });
+rmSync('build/negative', { recursive: true, force: true });
+
+console.log(`\n${passed.length} passed now, ${known.length} passed before and unchanged` +
+  `${opt.joint ? `, ${together.length} only together with others` : ''}, ${failed.length} failed; ${Math.round((Date.now() - began) / 1000)} s.`);
+if (failed.length) {
+  console.log('\nFAILED');
+  for (const [file, why] of failed) console.log(`\n- ${file}\n${why.split('\n').slice(0, 25).map(l => `    ${l.slice(0, 400)}`).join('\n')}`);
+}
+process.exitCode = failed.length ? 1 : 0;
