@@ -37,15 +37,18 @@ fn main() {
         let supply = [1.0, 1.0, 0.98, 0.92, 0.8, 0.6, 0.3][rng.below(7)];
         let o = Options { timing: Timing::Nominal, neighbors: Neighbors::Shuffled(rng.next()), feed: FeedCount::Pattern, exact_clock: true, supply, ..Options::default() };
         let (site, _) = p.site(&o).unwrap();
-        let mut w = sim2::print::Print::world(&p, &o).unwrap();
         let _ = site;
+        let supply = o.supply;
         let ask = 8.0 * supply;
+        let (hard, mut scarce) = (rng.below(3) > 0, rng.below(2));
+        let timing = if rng.below(2) == 0 { Timing::Nominal } else { Timing::Float };
+        let mut w = sim2::print::Print::world(&p, &Options { timing, ..o }).unwrap();
         let (mut mode, mut left) = ([0usize; 2], [0usize; 2]);
         let (mut had, mut short, mut before) = ([0f64; 2], [0f64; 2], w.idle());
         let all = w.neighbors().len();
         for t in 0..if long { 300_000u64 } else { 20_000 } {
             for k in 0..2 {
-                if left[k] == 0 { let top = [20, 300, 3000][rng.below(3)]; left[k] = 1 + rng.below(top); mode[k] = rng.below(5); }
+                if left[k] == 0 { let top = [20, 300, 3000][rng.below(3)]; left[k] = 1 + rng.below(top); mode[k] = if hard { [0, 1][(rng.below(8) != 0) as usize ^ (k == scarce) as usize] } else { rng.below(5) }; if hard && k == scarce && rng.below(6) == 0 { scarce = 1 - scarce; } }
                 left[k] -= 1;
                 let stock = w.tabs()[k].0;
                 w.bring(k, match mode[k] { 0 => false, 1 => true, 2 => t % 2 == 0, 3 => stock < 5, _ => rng.below(3) == 0 });

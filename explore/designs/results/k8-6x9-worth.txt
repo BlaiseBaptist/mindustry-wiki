@@ -3,3 +3,9 @@ C 33 R 24: 293 short, 103 long runs: shortfall short [1.25, 0.53], long [1.15, 0
 C 35 R 24: 259 short, 90 long runs: shortfall short [1.40, 0.60], long [1.10, 0.60]; lacks at the cap [0, 0]
 C 36 R 22: 241 short, 84 long runs: shortfall short [2.15, 0.60], long [1.25, 0.60]; lacks at the cap [0, 0]
 C 37 R 20: 294 short, 105 long runs: shortfall short [2.38, 0.60], long [2.38, 0.60]; lacks at the cap [0, 0]
+
+Seeds 2, 3 (35 24), 4 (36 22), 5 (37 20), 60 s each, both timings; two runs of three keep one item at the bare guarantee while the other floods:
+C 35 R 24: [421, 132] short and long runs: shortfall of sand, coal in short runs [1.40, 0.60], in long runs [1.66, 0.55]; ticks at the cap [34921777, 38712642], lacks there [0, 0]
+C 35 R 24: [403, 142] short and long runs: shortfall of sand, coal in short runs [1.18, 0.60], in long runs [1.41, 0.60]; ticks at the cap [36969309, 41373080], lacks there [0, 0]
+C 36 R 22: [354, 132] short and long runs: shortfall of sand, coal in short runs [1.40, 0.60], in long runs [1.40, 0.60]; ticks at the cap [34110301, 38409157], lacks there [0, 0]
+C 37 R 20: [433, 129] short and long runs: shortfall of sand, coal in short runs [2.68, 0.60], in long runs [6.61, 0.60]; ticks at the cap [25867055, 37876663], lacks there [0, 0]

@@ -17,13 +17,18 @@ it. That fails here. The belts take time, so an inlet can turn sand away while a
        worth = min(F1, C) + min(F2, C) + min(R, S + (F1 - C)+ + (F2 - C)+)
 
    In each tick worth rises by at least asked - done, or it is at its cap 2 C + R, but for a fixed number of items. At the cap no
-   smelter lacks the item. Tested (`anneal/src/bin/worth.rs`, Nominal timing only, supply 0.3 to 1): the fixed number is at most
-   1.4 sand and 0.6 coal, no more in runs of 300,000 ticks than in runs of 20,000, and no lack in 55 million ticks at the cap.
-   With C = 33 there were lacks, so C can't be much lower.
+   smelter lacks the item. Tested (`anneal/src/bin/worth.rs`, both timings, supply 0.3 to 1): the fixed number is at most
+   1.7 sand and 0.6 coal, hardly more in runs of 300,000 ticks than in runs of 20,000, and no lack in 200 million ticks at the cap.
+   With C = 33 there were lacks. With C = 37 and R = 20 the shortfall reached 6.6 sand in long runs, 2.7 in short ones, so it
+   may have no bound there. The choice of C and R matters.
 
    Why: if the end is empty, S and the overhang are under R, so worth is all there is of the item, and nothing is turned away.
    If the end holds items, step 1 lets each half that is under C gain 4 smelters' use less what it does, and that covers
-   asked - done. A half at C has all it needs and works fully. An item is turned away only with S at 25, over R.
+   asked - done. A half at C has all it needs of this item. An item is turned away only with S at 25, over R.
+
+   A hole in this: a half at C may still stand idle because it lacks the *other* item. Then it adds nothing to asked - done, and
+   the other half would have to gain more than its own use, which its belt may not carry. Runs aimed at that (one item at the
+   bare guarantee, the other flooding) didn't show it with C = 35 and R = 24, but a proof needs an argument for it.
 
 3. **From worth to the law.** A tick does less than asked only if a smelter lacks an item, so that item's worth is under its cap
    and grows by what is missing. This is the shape of the 6x4's supply facts (`held + asked <= held' + done, or held' is over

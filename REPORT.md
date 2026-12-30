@@ -39,5 +39,5 @@ Branch claude/bend2-designs, from ebbe1f3. "Tested" is a search that found no fa
 ## Next
 
 - explore/designs/PROOF-6x9.md: a way to prove that the 6x9 keeps up at every rate, with a potential that passed random runs
-  (results/k8-6x9-worth.txt, Nominal timing only). Next: the same in Float, then in Bend the belt fact of step 1.
+  (results/k8-6x9-worth.txt). It has one hole on paper, named there. Next: close it, then in Bend the belt fact of step 1.
 - explore/designs/anneal needs explore/sim2 of claude/bend2-check (a51e78f).
