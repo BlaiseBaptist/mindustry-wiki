@@ -67,7 +67,7 @@ public class Try implements ApplicationListener {
             for (In i : d.ins) in.add("\"" + i.item.name + "\":[{\"at\":[" + i.x + "," + i.y + "],\"rate\":" + i.rate + ",\"from\":\"" + side[(i.dir + 2) % 4] + "\",\"block\":\"" + tile(i.x, i.y).block().name + "\"}]");
             for (Out o : d.outs) out.add("\"" + o.item.name + "\":{\"at\":[" + o.x + "," + o.y + "],\"mark\":[" + o.x + "," + o.y + "],\"side\":\"" + side[o.dir] + "\",\"kind\":\"item\",\"rate\":" + o.rate + "}");
             int[] g = d.grid.get(0);
-            java.nio.file.Files.writeString(dir.resolve(d.name + ".json"), "{\"width\":" + w + ",\"height\":" + h + ",\"ports\":{\"items\":{" + in + "},\"liquids\":{},\"products\":{" + out + "},\"node\":[" + g[0] + "," + g[1] + "],\"byproducts\":[],\"seeds\":[]}}\n");
+            java.nio.file.Files.writeString(dir.resolve(d.name + ".json"), "{\"width\":" + w + ",\"height\":" + h + ",\"ports\":{\"items\":{" + in + "},\"liquids\":{},\"products\":{" + out + "},\"node\":[" + g[0] + "," + g[1] + "],\"excess\":null,\"byproducts\":[],\"seeds\":[]}}\n");
         } catch (java.io.IOException e) { throw new RuntimeException(e); }
     }
 
