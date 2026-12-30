@@ -1,0 +1,16 @@
+as    700/750 (8 beams): 0 7 13 23 32 35 41 45 49 52 | last: sand l10 h10 a3 r10 e10 o10 q10 ws5 coal 10 10 9 9 8 belt 3+5
+es    700/750 (8 beams): -39 77 137 139 139 139 139 139 139 139 | last: sand l10 h10 a10 r9 e7 o10 q9 ws5 coal 10 10 10 9 9 belt 3+5
+rs    700/750 (9 beams): -39 -19 20 37 55 72 72 80 98 97 | last: sand l10 h10 a6 r5 e10 o10 q10 ws4 coal 10 10 10 9 9 belt 3+5
+hs    700/750 (9 beams): -39 74 116 120 119 120 120 120 119 120 | last: sand l10 h6 a10 r8 e10 o10 q10 ws5 coal 10 9 10 7 9 belt 3+5
+as-   700/750 (7 beams): -16 5 10 23 31 36 39 45 49 53 | last: sand l10 h10 a4 r10 e10 o10 q10 ws5 coal 10 10 10 9 9 belt 3+5
+rs-   700/750 (9 beams): -50 -21 16 37 55 71 71 80 98 102 | last: sand l10 h7 a10 r6 e10 o10 q10 ws5 coal 10 10 10 8 9 belt 2+5
+hrs   700/750 (9 beams): 0 0 1 3 3 5 4 5 5 6 | last: sand l10 h10 a9 r6 e10 o10 q10 ws3 coal 10 10 9 8 8 belt 3+5
+sums  700/750 (9 beams): -29 260 335 357 362 375 391 401 429 428 | last: sand l10 h9 a6 r8 e8 o10 q10 ws5 coal 10 10 10 10 8 belt 3+5
+hc    700/750 (8 beams): -39 -25 120 136 87 151 123 154 159 194 | last: sand l10 h10 a10 r10 e10 o9 q10 ws5 coal 10 5 10 7 6 belt 3+5
+ac    700/750 (10 beams): 0 0 23 46 70 117 140 164 187 210 | last: sand l10 h10 a6 r9 e10 o10 q8 ws3 coal 10 10 6 9 9 belt 1+5
+rc    700/750 (9 beams): -39 -39 0 34 37 72 72 90 113 131 | last: sand l10 h10 a6 r10 e10 o10 q10 ws5 coal 10 10 10 4 5 belt 3+5
+ec    700/750 (9 beams): -39 -33 0 36 53 73 81 80 117 116 | last: sand l10 h10 a7 r10 e10 o9 q9 ws5 coal 10 10 10 5 3 belt 3+5
+hrc   700/750 (10 beams): 0 0 1 3 3 5 4 5 5 6 | last: sand l10 h10 a9 r6 e10 o10 q10 ws3 coal 10 10 9 8 8 belt 3+5
+ac-   700/750 (9 beams): -17 1 46 69 93 139 163 186 209 233 | last: sand l10 h10 a8 r10 e10 o10 q9 ws3 coal 10 9 6 7 6 belt 3+5
+rc-   700/750 (10 beams): -50 -42 -3 33 36 82 71 89 113 130 | last: sand l10 h10 a7 r9 e9 o9 q10 ws3 coal 10 9 10 4 5 belt 3+5
+sumc  700/750 (10 beams): -67 -37 -48 50 62 128 139 208 219 288 | last: sand l10 h10 a10 r7 e10 o10 q10 ws5 coal 10 3 10 4 2 belt 3+5
