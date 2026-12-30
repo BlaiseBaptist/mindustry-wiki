@@ -17,11 +17,11 @@ SESSIONS THREE AND FIVE: I work on the SAND half of FiveBelt.five (sand lines, t
   only at L <= 846, at each rate tried. The coal half on claude/bend2-five needs only 1030. So sand can be proved without coal.
 - explore/other/fit/cap.py: the coal lines with the cap lowered from 1344 to 1250 still break by 7 to 30 after a minute of fitting.
 
-## In progress, not checked
-- explore/other/sand/inv.cpp: a hand-made sand invariant (a cap K, a count S2, a mode for the loaded inlet, a line JA for A and JR for
-  R) and a program that attacks it. The first version broke; the constants and rounding are being repaired. It assumes a cap of 1250.
-- JA must allow that 6 gives H's sand to R instead of A while R has none.
+## In progress, not finished
+The sand invariant: explore/other/sand/NOTES.md (statement, open cases), inv4.cpp (program), so2.cpp (model). A count, a main line with an
+idling credit for A and for R, and a mode for the loaded inlet. Climbing finds no break above 18; three kinds of small breaks are open.
+FOR SESSION FIVE: of coal it needs only that all coal credits d(x, coal) together are at most about 130.
 
 ## Next step
-Run `g++ -O3 -march=native inv.cpp -o inv && ./inv 20 1 show=14`, repair until no break is left at every rate (LAM=1 to 5), compare
-with sim2, then write it in Bend with the clocks of model/FiveTurns.bend (claude/bend2-three).
+`g++ -O3 -march=native inv4.cpp -o inv4 && ./inv4 20 1 show=7`; add the credit f3 of NOTES.md, repair until no break is left at every
+rate (LAM=1 to 5), compare the model with sim2, then write it in Bend with the clocks of model/FiveTurns.bend (claude/bend2-three).

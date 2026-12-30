@@ -1,0 +1,15 @@
+# Sand half of FiveBelt.five: the invariant so far (tested by climbing only, not finished, nothing proved)
+
+so2.cpp: the model. Any smelter may pause for coal at any time, at the cost of 1 of a budget c (the sum of coal's idling credits, see PLAN.md
+of session five). inv4.cpp: the invariant and the attack. Print names L H A R E, L' = ticks behind. S = sand in the five smelters.
+1. count:  L' <= S + sand on its way (at most about 480 of it)
+2. main:   L' <= M - c - fa - fr. fa, fr: ticks that A and R may still lack sand; they fall by 1 in each such tick.
+   ya = sand of A - 1.17 * (visits to 6's next sure turn); above 19 A never lacks again, while H or R has sand. fa = (19-ya)/1.17 + 1.
+   The same for R with 8 and 1.8. fr is weighed .85, so that 6 giving H's sand to an empty R pays for A's lost turn.
+3. either  L' <= S + 40 + Z/2 (inlet not blocked), or the inlet is loaded and L, H, E are nearly full (the number `full`).
+In the first case nothing more is needed: whoever lacks sand, S <= 820, so L' <= 880. So H, E and L need no credit there.
+M is at most about 990: when sand is thrown away L, H and E are full but may be in mid-craft: 963 + A + R. So c may be at most about 130.
+FOR SESSION FIVE: the sand half needs only this of coal: all coal credits together at most about 130 (maybe a little more).
+
+Open (inv4.cpp, all else is kept): 6 or 8 takes from R while H or E is lower, inlet loaded (18); O when P is full (10); L, H or E lacks
+sand while the inlet is loaded (1 a tick). Idea for the last: a credit f3 = max(0, T1 - full): `full` rises by 1 for each such tick.
