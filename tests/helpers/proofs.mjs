@@ -220,7 +220,7 @@ export async function runAll(jobs, { jobs: places = 4, memory = defaultMemory(),
         const text = (out + err).trim();
         const kind = run.why || (error ? 'broken' : signal || code === null ? 'killed'
           : code === 0 && out.trim() === PASS ? 'pass' : text.includes('SOME PROOFS FAIL') || /^Error: /m.test(text) ? 'fail' : 'broken');
-        done(job, { kind, text: error ? String(error) : text, out: out.trim(), code, seconds, mb: run.peak });
+        waiting.push(...(done(job, { kind, text: error ? String(error) : text, out: out.trim(), code, seconds, mb: run.peak }) || []));
       }
       wake();
     };

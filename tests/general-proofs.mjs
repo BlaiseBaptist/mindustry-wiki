@@ -79,7 +79,7 @@ const say = (mark, name, note = '') => console.log(`${mark.padEnd(6)} ${name}${n
 const took = r => `${Math.round(r.seconds)} s, ${(r.mb / 1024).toFixed(1)} GB`;
 
 const reader = new Reader();
-const jobs = [], passed = [], known = [], together = [], failed = [];
+const jobs = [], passed = [], known = [], together = new Set(), failed = [];
 const jointKey = key => key && createHash('sha256').update(`joint ${key}`).digest('hex');
 for (const file of targets) {
   let of;
@@ -88,7 +88,7 @@ for (const file of targets) {
     continue;
   }
   if (!opt.full && store.get(of.key, file)) known.push(file);
-  else if (!opt.full && opt.joint && store.get(jointKey(of.key), file)) together.push(file);
+  else if (!opt.full && opt.joint && store.get(jointKey(of.key), file)) together.add(file);
   else jobs.push({ file, of, args: [file, '--verdict'], estimate: store.estimate(file, of.bytes) });
 }
 
@@ -109,18 +109,20 @@ if (!positionals.length) {
   }
 }
 
+// A law without a def of its name may be filled in by another file: such a file
+// needs its own verdict, and so does one this script can't follow.
+function needsOwn(j) {
+  const text = readFileSync(join(root, j.file), 'utf8');
+  const names = word => [...text.matchAll(new RegExp(`^${word}\\s+([\\w.]+)`, 'gm'))].map(m => m[1]);
+  const defs = new Set(names('def'));
+  return !j.of.key || j.file === 'PROOF.bend' || names('law').some(l => !defs.has(l));
+}
+
 // Files that import many of the jobs', so that shared imports are checked once
 // in each. Only files that nothing else here imports need to be named.
 function jointly() {
   const left = new Map(jobs.map(j => [j, new Set(j.of.files)]));
-  // A law without a def of its name may be filled in by another file: such a
-  // file needs its own verdict, and so does one this script can't follow.
-  const alone = jobs.filter(j => {
-    const text = readFileSync(j.file, 'utf8');
-    const names = word => [...text.matchAll(new RegExp(`^${word}\\s+([\\w.]+)`, 'gm'))].map(m => m[1]);
-    const defs = new Set(names('def'));
-    return !j.of.key || j.file === 'PROOF.bend' || names('law').some(l => !defs.has(l));
-  });
+  const alone = jobs.filter(needsOwn);
   const rest = jobs.filter(j => !alone.includes(j));
   const imported = new Set(rest.flatMap(j => j.of.files.slice().filter(f => f !== join(root, j.file))));
   const roots = rest.filter(j => !imported.has(join(root, j.file))).sort((a, b) => b.of.bytes - a.of.bytes);
@@ -141,14 +143,19 @@ function jointly() {
     left.get(r).forEach(f => group.files.add(f));
     group.roots.push(r);
   }
-  return [...alone, ...groups.map((g, n) => {
-    const file = `build/joint/joint${n}.bend`;
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, ['import Base', ...g.roots.map((r, i) => `import ../../${r.file} as J${i}`), '',
-      'def all_checked() -> Nat:', '  0n', ''].join('\n'));
-    return { file, covers: rest.filter(j => g.files.has(join(root, j.file))), args: [file, '--verdict'], bytes: g.bytes,
-      of: inputs(file, tools, root, reader), estimate: store.estimate(file, g.bytes) };
-  })];
+  return [...alone, ...groups.map(g => runOf(g.roots))];
+}
+
+let made = 0;
+function runOf(roots) {
+  const files = new Set(roots.flatMap(r => r.of.files));
+  const file = `build/joint/joint${made++}.bend`;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, ['import Base', ...roots.map((r, i) => `import ../../${r.file} as J${i}`), '',
+    'def all_checked() -> Nat:', '  0n', ''].join('\n'));
+  const of = inputs(file, tools, root);
+  return { file, roots, of, covers: jobs.filter(j => files.has(join(root, j.file)) && !needsOwn(j)),
+    args: [file, '--verdict'], estimate: store.estimate('', of.bytes) };
 }
 
 const plan = [...negatives, ...(opt.joint ? jointly() : jobs)];
@@ -171,7 +178,7 @@ const settle = (job, result) => {
     failed.push([job.file, 'a file changed while it was checked; run it again']);
     return say('AGAIN', job.file, took(result));
   }
-  if (result.kind !== 'memory' && result.kind !== 'killed') store.cost(job.file, result.seconds, result.mb, job.of.bytes);
+  if (!job.covers && result.kind !== 'memory' && result.kind !== 'killed') store.cost(job.file, result.seconds, result.mb, job.of.bytes);
   const entry = { file: job.file, verdict: PASS, date: new Date().toISOString(), seconds: Math.round(result.seconds), mb: Math.round(result.mb) };
   if (job.expected) {
     if (result.kind === 'fail' && result.text.includes(`Location: ${job.location}`) && job.expected.test(result.text)) {
@@ -185,12 +192,18 @@ const settle = (job, result) => {
   if (result.kind === 'pass') {
     if (job.covers) {
       for (const j of job.covers) if (j.of.key) store.put({ ...entry, file: j.file, key: jointKey(j.of.key), run: job.of.files.map(f => relative(root, f)) });
-      together.push(...job.covers.map(j => j.file));
+      job.covers.forEach(j => together.add(j.file));
       return say('ok', job.file, `${job.covers.length} files, ${took(result)}`);
     }
     if (job.of.key) store.put({ ...entry, key: job.of.key });
     passed.push(job.file);
     return say('ok', job.file, took(result));
+  }
+  if (result.kind === 'memory' && job.roots?.length > 1) {
+    // Too much for one run: two halves, each with files that share most.
+    say('SPLIT', job.file, took(result));
+    const half = Math.ceil(job.roots.length / 2);
+    return [job.roots.slice(0, half), job.roots.slice(half)].map(runOf);
   }
   const why = { time: `stopped after ${opt.timeout} minutes`, memory: `took more than ${(memory / 1024).toFixed(1)} GB alone`,
     killed: 'was killed', broken: 'gave no verdict' }[result.kind];
@@ -208,7 +221,9 @@ await runAll(plan, { ...limits, bend: tools.bend, done: settle, skip: job => {
 rmSync('build/negative', { recursive: true, force: true });
 
 console.log(`\n${passed.length} passed now, ${known.length} passed before and unchanged` +
-  `${opt.joint ? `, ${together.length} only together with others` : ''}, ${failed.length} failed; ${Math.round((Date.now() - began) / 1000)} s.`);
+  `${opt.joint ? `, ${together.size} only together with others` : ''}, ${failed.length} failed; ${Math.round((Date.now() - began) / 1000)} s.`);
+const open = jobs.filter(j => !passed.includes(j.file) && !together.has(j.file)).map(j => j.file);
+if (open.length) console.log(`Not passed: ${open.join(', ')}`);
 if (failed.length) {
   console.log('\nFAILED');
   for (const [file, why] of failed) console.log(`\n- ${file}\n${why.split('\n').slice(0, 25).map(l => `    ${l.slice(0, 400)}`).join('\n')}`);

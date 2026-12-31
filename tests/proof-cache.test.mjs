@@ -30,7 +30,7 @@ const walk = f => {
 };
 walk(fs.realpathSync(top));
 const all = [...seen].map(f => fs.readFileSync(f, 'utf8')).join('\\n');
-const eat = Number(/EAT (\\d+)/.exec(all)?.[1] || 0), ms = Number(/WAIT (\\d+)/.exec(all)?.[1] || 0);
+const eat = [...all.matchAll(/EAT (\\d+)/g)].reduce((n, m) => n + Number(m[1]), 0), ms = Number(/WAIT (\\d+)/.exec(all)?.[1] || 0);
 const held = Buffer.alloc(eat * 1048576, 1);
 setTimeout(() => {
   if (all.includes('SILENT')) process.exit(0);
@@ -231,6 +231,22 @@ if (!real) {
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(r.ran, files);
     assert.ok(readFileSync(join(s.dir, 'tools/bin/runs'), 'utf8').trim().split('\n').length > 4, 'one was stopped and run again');
+  });
+
+  test('a group that is too large is split, and says what is left', () => {
+    const s = setup();
+    for (const f of ['E', 'F']) s.write(`${f}.bend`, `# ${f} EAT 300 WAIT 1500\n`);
+    const files = ['E.bend', 'F.bend'];
+    const r = s.run(files, ['--joint', '--jobs', '1', '--memory', '0.55']);
+    assert.match(r.out, /SPLIT/);
+    assert.match(r.out, / 2 only together with others, 0 failed/);
+    assert.equal(r.code, 0, r.out);
+    s.write('F.bend', '# F EAT 310 WAIT 1500 WRONG\n');
+    s.write('E.bend', '# E EAT 310 WAIT 1500\n');
+    const t = s.run(files, ['--joint', '--jobs', '1', '--memory', '0.55']);
+    assert.match(t.out, / 1 only together with others, 1 failed/);
+    assert.match(t.out, /Not passed: F\.bend\n/);
+    assert.equal(t.code, 1);
   });
 }
 
