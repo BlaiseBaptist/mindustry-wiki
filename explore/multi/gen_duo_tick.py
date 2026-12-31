@@ -174,10 +174,10 @@ o.append(f'''def room_back(+ds: +List<Nat>, +s: Nat, +h: Po.Room(ds, Nil{{}}, s,
 def ord_back(+ds: +List<Nat>, {d5}, or: Or.Ord(ds, Nil{{}}, {a5})) -> Or.Ord(Nil{{}}, {BK}, {a5}):
 {opn}  ''' + '('.join([''] + [f'Equal.trans(Nat, Tu.tally({BK}, {m}), Nat.add(Tu.tally(ds, {m}), 0n), {v}, Tk.tally_back(ds, {m}), c{i}), ' for i, (m, v) in enumerate(zip(cn, va))]) + f'room_back(ds, {SL}, r7)' + ')' * 8 + f'''
 
-def few_room(+l: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.add(l, s)), 10n)) -> T.Le(l, 46n):
-  @lin{{{{ l <= 46 ||| 0 + (l + s) <= 10 :: h }}}}
+def few_room(+l: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.add(l, s)), 10n)) -> T.Le(l, 62n):
+  @lin{{{{ l <= 62 ||| 0 + (l + s) <= 10 :: h }}}}
 
-def few_left(+rest: +List<Nat>, {d5}, or: Or.Ord(Nil{{}}, rest, {a5})) -> T.Le(Tu.tally(rest, Tu.Each{{}}), 46n):
+def few_left(+rest: +List<Nat>, {d5}, or: Or.Ord(Nil{{}}, rest, {a5})) -> T.Le(Tu.tally(rest, Tu.Each{{}}), 62n):
 {opn}  few_room(Tu.tally(rest, Tu.Each{{}}), {SL}, r7)
 
 # ---- The feeds ----

@@ -200,10 +200,10 @@ def ord_back(+ds: +List<Nat>, +n6: Nat, +n7: Nat, +n8: Nat, +n9: Nat, +n10: Nat,
   (c7, r7) = r6
   (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{6n}), Nat.add(Tu.tally(ds, Tu.Of{6n}), 0n), Po.awake(n6), Tk.tally_back(ds, Tu.Of{6n}), c0), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{7n}), Nat.add(Tu.tally(ds, Tu.Of{7n}), 0n), Po.awake(n7), Tk.tally_back(ds, Tu.Of{7n}), c1), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{8n}), Nat.add(Tu.tally(ds, Tu.Of{8n}), 0n), Po.awake(n8), Tk.tally_back(ds, Tu.Of{8n}), c2), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{9n}), Nat.add(Tu.tally(ds, Tu.Of{9n}), 0n), Po.awake(n9), Tk.tally_back(ds, Tu.Of{9n}), c3), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{10n}), Nat.add(Tu.tally(ds, Tu.Of{10n}), 0n), Po.awake(n10), Tk.tally_back(ds, Tu.Of{10n}), c4), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{0n}), Nat.add(Tu.tally(ds, Tu.Of{0n}), 0n), 0n, Tk.tally_back(ds, Tu.Of{0n}), c5), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Of{1n}), Nat.add(Tu.tally(ds, Tu.Of{1n}), 0n), 0n, Tk.tally_back(ds, Tu.Of{1n}), c6), (Equal.trans(Nat, Tu.tally(List.reverse.go(&2, Nat, ds, Nil{}), Tu.Past{16n}), Nat.add(Tu.tally(ds, Tu.Past{16n}), 0n), 0n, Tk.tally_back(ds, Tu.Past{16n}), c7), room_back(ds, Nat.add(Po.slept(n6), Nat.add(Po.slept(n7), Nat.add(Po.slept(n8), Nat.add(Po.slept(n9), Po.slept(n10))))), r7)))))))))
 
-def few_room(+l: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.add(l, s)), 10n)) -> T.Le(l, 46n):
-  @lin{{ l <= 46 ||| 0 + (l + s) <= 10 :: h }}
+def few_room(+l: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.add(l, s)), 10n)) -> T.Le(l, 62n):
+  @lin{{ l <= 62 ||| 0 + (l + s) <= 10 :: h }}
 
-def few_left(+rest: +List<Nat>, +n6: Nat, +n7: Nat, +n8: Nat, +n9: Nat, +n10: Nat, or: Or.Ord(Nil{}, rest, n6, n7, n8, n9, n10)) -> T.Le(Tu.tally(rest, Tu.Each{}), 46n):
+def few_left(+rest: +List<Nat>, +n6: Nat, +n7: Nat, +n8: Nat, +n9: Nat, +n10: Nat, or: Or.Ord(Nil{}, rest, n6, n7, n8, n9, n10)) -> T.Le(Tu.tally(rest, Tu.Each{}), 62n):
   (c0, r0) = or
   (c1, r1) = r0
   (c2, r2) = r1
