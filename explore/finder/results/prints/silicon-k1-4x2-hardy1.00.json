@@ -1,0 +1,14 @@
+{
+  "name": "silicon-k1-4x2-hardy1.00",
+  "tiles": [
+    {"block":"silicon-smelter","x":1,"y":0,"rot":0},
+    {"block":"conveyor","x":0,"y":0,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":2},
+    {"block":"power-node","x":0,"y":1,"rot":0,"links":[]},
+    {"block":"conveyor","x":3,"y":1,"rot":1}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":0,"from":"south","rate":1.500000}, {"item":"sand","x":3,"y":0,"from":"south","rate":3.000000}],
+  "outlets": [{"x":3,"y":1,"side":"north"}],
+  "nodes": [[0,1]],
+  "want": 1.5
+}
