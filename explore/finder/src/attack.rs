@@ -81,3 +81,49 @@ pub fn attack(run_: &mut Runner, p: &Part, parts: &[u32], e: &Effort, seed: u64,
     }
     None
 }
+
+/// Supply in lumps with pauses, more than the law asks: on each inlet by itself, the others late or early, and on all; in the
+/// order of placing, reversed and at random. After it only the guarantee comes. A run that never gets back to its rate.
+pub fn lumps(run_: &mut Runner, p: &Part, parts: &[u32], times: u32, seed: u64) -> Option<Stage> {
+    let r = run_.r;
+    let mut rng = Rng(seed);
+    let n = r.inputs.len();
+    for t in 0..times { for which in 0..=n { for order in 0..3u64 {
+        let part = if t % 3 == 0 { parts[0] } else { parts[rng.below(parts.len())] };
+        let comes = r.inputs.iter().enumerate().map(|(i, &x)| {
+            let (a, b) = (r.need[x as usize] * part, PARTS * r.time);
+            if i == which || which == n { Come::Lumps(a, b, rng.below(1 << 20) as u32) } else if (t + i as u32) % 2 == 0 { Come::Late(a, b) } else { Come::Flood }
+        }).collect();
+        let st = Stage { part, comes, order: if order < 2 { order } else { 2 + rng.below(1 << 20) as u64 }, float: rng.below(2) == 1, seed: if t % 2 == 0 { 0 } else { 1 + rng.below(1 << 20) as u64 }, beam: rng.below(2) == 1, script: None };
+        if matches!(run_.run_stage(p, &st), End::Slow | End::Behind | End::Leak) { return Some(st); }
+    } } }
+    None
+}
+
+/// Simple supplies, the same for ever, but each run with another order of placing and of neighbours and other counters:
+/// some prints only fail in a few of thousands of those.
+pub fn orders(run_: &mut Runner, p: &Part, parts: &[u32], times: u32, seed: u64, stop: &dyn Fn() -> bool) -> Option<Stage> {
+    let r = run_.r;
+    let mut rng = Rng(seed);
+    for t in 0..times {
+        if stop() { return None; }
+        let part = if t % 2 == 0 { parts[0] } else { parts[rng.below(parts.len())] };
+        let late: Vec<Come> = r.inputs.iter().map(|&i| Come::Late(r.need[i as usize] * part, PARTS * r.time)).collect();
+        let (comes, script) = match t % 4 {
+            0 => (vec![Come::Flood; r.inputs.len()], None),
+            1 => (late, None),
+            _ => {
+                let habits = r.inputs.iter().map(|&i| match rng.below(4) {
+                    0 => Habit::Late,
+                    1 => Habit::Flood,
+                    // up to twice what is guaranteed
+                    _ => { let gap = PARTS * r.time / (r.need[i as usize] * part); Habit::Every((gap / 2 + rng.below(gap as usize / 2 + 1) as u32).max(1)) }
+                }).collect();
+                (late, Some(Script { legs: vec![], round: vec![Leg { ticks: 20 * (1 + rng.below(60) as u32), habits }] }))
+            }
+        };
+        let st = Stage { part, comes, order: match t % 5 { 0 => 0, 1 => 1, _ => 2 + rng.below(1 << 20) as u64 }, float: rng.below(2) == 1, seed: 1 + rng.below(1 << 20) as u64, beam: rng.below(2) == 1, script };
+        if matches!(run_.run_stage(p, &st), End::Slow | End::Behind | End::Leak) { return Some(st); }
+    }
+    None
+}

@@ -16,7 +16,7 @@ pub const PARTS: u32 = 60;
 
 /// What is asked of a print: more than k - 1 machines' worth of product (`part` 0), or `part` / PARTS of a machine's; with
 /// `upto` every smaller request too. More stages may come while a search runs.
-pub struct Ask { pub k: u32, pub part: u32, pub upto: bool, pub ticks: u32, pub stages: RwLock<Vec<Arc<Stage>>> }
+pub struct Ask { pub k: u32, pub part: u32, pub upto: bool, /** lumps with pauses must not stop a print for good either (`attack::lumps`) */ pub hardy: bool, pub ticks: u32, pub stages: RwLock<Vec<Arc<Stage>>> }
 
 /// The supplies to try at a guarantee of `part` / PARTS machines: all late, one early and the rest late, one late and the rest early, and rough ones.
 pub fn supplies(r: &Recipe, part: u32, rough: u32) -> Vec<Vec<Come>> {
@@ -38,7 +38,7 @@ impl Ask {
         let n = r.inputs.len();
         let plain = |part: u32, comes: Vec<Come>| Stage { part, comes, order, float: false, seed: 0, beam: false, script: None };
         let mut stages = vec![plain(part, vec![Come::Flood; n])];
-        let ask = Ask { k, part, upto, ticks, stages: RwLock::new(vec![]) };
+        let ask = Ask { k, part, upto, hardy: false, ticks, stages: RwLock::new(vec![]) };
         if part > 0 {
             // the late supplies at the request itself and, for all smaller ones, at a few of them
             let low: Vec<u32> = if upto { [0, 12, 30, 46, 76].iter().map(|x| (part * (100 - x) / 100).max(1)).collect() } else { vec![part] };
@@ -206,6 +206,7 @@ impl<'a> Runner<'a> {
             step = (1..).map(|i| i * long).find(|x| x % 20 == 0).unwrap();
             most = begin + (most / step + 1).max(4) * step;
         }
+        if w.feeds.iter().any(|f| matches!(f.come, Come::Lumps(..))) { begin = LUMPS_END; most += begin; }
         let part = st.part;
         let (mut next, mut at, mut sold) = (step, 0u32, 0u64);
         if begin == 0 { w.key(&mut self.saved); } else { self.saved.clear(); }
@@ -216,7 +217,7 @@ impl<'a> Runner<'a> {
                 let (l, t) = line[if t < line.len() { t } else { begin as usize + (t - begin as usize) % (line.len() - begin as usize) }];
                 w.tick_with(&|i, f| f.must() || l.habits[i].brings(f.level, t));
             }
-            if w.now == most / 2 { half = made(w); }
+            if w.now == begin + (most - begin) / 2 { half = made(w); }
             if let Some(e) = w.event.get() { return End::Event(e); }
             if (0..n).any(|i| i != product && w.sold[i] > 0) { return End::Leak; }
             if w.now < begin || (w.now - begin) % step != 0 { continue; }
@@ -229,7 +230,7 @@ impl<'a> Runner<'a> {
         }
         // a machine's store of slack for each machine
         let slack = 12 * amount * w.each().len() as u64;
-        if part == 0 { End::Unsettled } else if self.a.enough(part, self.r, made(w) - half + slack, (most - most / 2) as u64) { End::Kept } else { End::Behind }
+        if part == 0 { End::Unsettled } else if self.a.enough(part, self.r, made(w) - half + slack, (most - begin - (most - begin) / 2) as u64) { End::Kept } else { End::Behind }
     }
     /// A print that reach alone ruled out has to fail when it runs.
     fn dead(&mut self, p: &Part) {

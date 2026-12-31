@@ -25,13 +25,15 @@ QUICK (6) and BEAMS (200) for the adversary, SHOW, OUT (folder for prints), BELO
 4. **Hostile supplies.** What is left has to pass more runs, dividing tiles in the same way: all inlets as late as allowed, one early
    and the rest late and the reverse, rough patterns, other orders of placing and of neighbours, the unloaders' counters, and both timings
    (exact, and the game's rounding).
-5. **Adversary.** The cheapest print so far is attacked by a beam search. A supply that breaks it becomes one more run that all prints
+5. **Adversary.** The cheapest print so far runs with simple supplies in hundreds of orders of placing and of neighbours, and is attacked by a beam search.
+   For `hardy` rows also by lumps with long pauses, on each inlet by itself and on all, in the order of placing, reversed and at random. A supply that breaks it becomes one more run that all prints
    of the box have to pass, and the search goes on. The winner of the box is attacked for longer.
 
 ## What the tables say
 
 `needs`: K machines. `load`: `any` is every request that needs K machines (above K-1), `to L` a print for every request up to L machines'
-worth, `at L` for that request alone. `rate`: product a second at that load. `result`: `none` means the box was searched
+worth, `at L` for that request alone, `hardy L` as `to L`, and lumps don't stop it for good: until tick 12,000 items
+run ahead of the rate by up to 40 and then nothing comes until the rate has caught up. The law doesn't ask that. `rate`: product a second at that load. `result`: `none` means the box was searched
 completely and has no such print; `complete` that it was searched completely and `cheapest` is the lowest cost; `cut at x` that time ran out.
 `slow`, `leak`: parts ruled out by an exact run. `behind`: ruled out by a long run that didn't repeat. `far`: the only free tile for a node is out of reach of something
 (6 tiles, edge to edge). `open`: parts below the cheapest cost that nothing

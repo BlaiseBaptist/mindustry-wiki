@@ -99,15 +99,19 @@ pub enum Come {
     Even(u32, u32),
     /// at random, the same again every `PERIOD` ticks, but never owing an item: seed, chance of 16 for each stretch
     Rough(u32, u32, u32),
+    /// more than the law allows: until LUMPS_END items run ahead of the rate in lumps and then nothing comes for a while,
+    /// never behind since the start; after it as Late
+    Lumps(u32, u32, u32),
 }
+pub const LUMPS_END: u32 = 12_000;
 /// A multiple of 20 and 4, the clocks that the key doesn't hold.
 pub const PERIOD: u32 = 960;
 #[derive(Clone, Debug)]
-pub struct Feed { pub entry: u8, pub back: u8, pub item: u8, pub come: Come, pub level: u32, pub owed: u32, pub fed: u64 }
+pub struct Feed { pub entry: u8, pub back: u8, pub item: u8, pub come: Come, pub level: u32, pub owed: u32, pub fed: u64, /** items that came, for Lumps */ pub came: u32 }
 
 impl Feed {
     /// Without an item now a whole one would be owed.
-    pub fn must(&self) -> bool { match self.come { Come::Flood => true, Come::Late(n, d) | Come::Even(n, d) | Come::Rough(n, d, _) => self.owed + n >= d } }
+    pub fn must(&self) -> bool { match self.come { Come::Flood => true, Come::Late(n, d) | Come::Even(n, d) | Come::Rough(n, d, _) | Come::Lumps(n, d, _) => self.owed + n >= d } }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -294,7 +298,7 @@ impl World {
         for &(item, entry, at, rot) in &leads {
             let mut b = blank(K::Belt, at.0, at.1, 1, NO);
             b.rot = rot;
-            feeds.push(Feed { entry, back: info.len() as u8, item, come: Come::Flood, level: 0, owed: 0, fed: 0 });
+            feeds.push(Feed { entry, back: info.len() as u8, item, come: Come::Flood, level: 0, owed: 0, fed: 0, came: 0 });
             info.push(b);
         }
         for (q, d) in voids { let mut b = blank(K::Void, q.0, q.1, 1, NO); b.rot = d; info.push(b); }
@@ -484,8 +488,9 @@ impl World {
             let f = &self.feeds[i];
             let (entry, back, item) = (f.entry, f.back, f.item);
             let came = comes(i, f);
-            if let Come::Late(n, d) | Come::Even(n, d) | Come::Rough(n, d, _) = f.come { let f = &mut self.feeds[i]; f.owed += n; if came { f.owed = f.owed.saturating_sub(d); } }
-            if came { self.feeds[i].level += 1; }
+            if let Come::Late(n, d) | Come::Even(n, d) | Come::Rough(n, d, _) | Come::Lumps(n, d, _) = f.come { let f = &mut self.feeds[i]; f.owed += n; if came { f.owed = f.owed.saturating_sub(d); } }
+            if came { self.feeds[i].level += 1; self.feeds[i].came += 1; }
+            if self.now == LUMPS_END && matches!(self.feeds[i].come, Come::Lumps(..)) { self.feeds[i].owed = 0; }
             while self.feeds[i].level > 0 && self.give(entry, back, item) { self.feeds[i].level -= 1; self.feeds[i].fed += 1; }
             self.feeds[i].level = self.feeds[i].level.min(5);
         }
@@ -508,15 +513,24 @@ impl World {
             self.cursor += 1;
         }
         // Full: five items wait after the tick, and nothing is owed (AnySupply).
-        for f in &mut self.feeds { if f.level == 5 && matches!(f.come, Come::Late(..) | Come::Rough(..)) { f.owed = 0; } }
+        for f in &mut self.feeds { if f.level == 5 && matches!(f.come, Come::Late(..) | Come::Rough(..) | Come::Lumps(..)) { f.owed = 0; } }
         self.warm = true;
     }
     pub fn tick(&mut self) {
         // the count of ticks before this one, within the period
-        let now = self.now % PERIOD;
+        let (now, t) = (self.now % PERIOD, self.now);
         self.tick_with(&|_, f| match f.come {
             Come::Flood => true,
             Come::Late(n, d) | Come::Even(n, d) => f.owed + n >= d,
+            Come::Lumps(n, d, seed) => {
+                if t >= LUMPS_END { return f.owed + n >= d; }
+                let due = ((t as u64 + 1) * n as u64 / d as u64) as u32;
+                // a stretch as long as the lump lasts: half of them begin with one
+                let most = [3, 6, 12, 12, 20, 40][seed as usize % 6];
+                let span = (most as u64 * d as u64 / n as u64).clamp(20, 2000) as u32;
+                let ahead = Rng((seed as u64) << 32 | (t / span) as u64).below(2) as u32 * most;
+                f.came < due + ahead
+            }
             Come::Rough(n, d, seed) => f.owed + n >= d || {
                 // stretches of 8 to 120 ticks, each with its own density
                 let span = [8, 20, 48, 120][seed as usize % 4];

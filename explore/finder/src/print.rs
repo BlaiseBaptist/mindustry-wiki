@@ -67,7 +67,7 @@ pub fn json(r: &Recipe, g: &Geo, p: &Part, order: &[u8], name: &str, w: f64) -> 
             T::Gate(u) => (if u { "underflow-gate" } else { "overflow-gate" }, 0, String::new()),
             T::Sorter(i, inv) => (if inv { "inverted-sorter" } else { "sorter" }, 0, item(r, i)),
             T::Unloader(i) => ("unloader", 0, item(r, i)),
-            T::Span(k, to) => (if k { "phase-conveyor" } else { "bridge-conveyor" }, 0, if to == NONE { String::new() } else { let t = g.cells[to as usize]; format!(",\"to\":[{},{}]", t.0, t.1) }),
+            T::Span(k, to) => (if k { "phase-conveyor" } else { "bridge-conveyor" }, 0, if to == NONE { ",\"to\":null".to_string() } else { let t = g.cells[to as usize]; format!(",\"to\":[{},{}]", t.0, t.1) }),
         };
         tiles.push(format!("{{\"block\":\"{name}\",\"x\":{x},\"y\":{y},\"rot\":{rot}{more}}}"));
     }
