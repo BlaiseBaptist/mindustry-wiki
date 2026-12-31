@@ -11,9 +11,7 @@ Checked on random runs:
   held   no press ever holds more than one graphite.
 Why d must be counted for all three: below full speed press A takes up to half of the coal and works
 ahead, so B and C each fall behind without end while the total doesn't.
-Open for a proof: a bound for d while coal is turned away and C is still empty. The queue then keeps A
-and B full, and the unloader brings C coal in at least one of four actions (22 ticks, C needs one in 45);
-but how uneven B and C are must enter the bound, since the line alone allows an idle C with 28 coal around.
+The invariant that a tick keeps is in trial3_step.py.
 
   python3 explore/graphite/proof/trial3.py RUNS TICKS [SEED]
 """

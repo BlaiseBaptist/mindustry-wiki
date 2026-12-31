@@ -23,8 +23,8 @@ PressAway, PressBring, PressLoop2 (turns of the blocks), PressFeed2, PressTick2 
 compiled print is that plant for every order), PressUp2 (fractions).
 
 Copied unchanged: GenBlocks, GenLaw, GenRecipes, GenUp, GenCopies, GenBest, GEN.md and tests/model/gen.bend from claude/bend2-recipe
-bdcfb3e; KilnSize from claude/bend2-metaglass 82b6d96; 27 files Floor*.bend and tests/model/floorgraphite.bend from
-claude/bend2-floor 7ab25f3 (their verdicts seen here too).
+bdcfb3e; KilnSize from claude/bend2-metaglass 82b6d96; 28 files Floor*.bend and tests/model/floorgraphite.bend from
+claude/bend2-floor 16ff6b50 (their verdicts seen here too).
 
 ## Found and tested, not proved: tests/fixtures/banks/graphite/README.md
 3x2, 5x2, 8x2, 5x4, 6x4, 5x6 (6, 10, 16, 20, 24, 30 tiles; costs 107, 215, 379, 431, 594, 650). Smaller than what the calculator makes for 2
@@ -35,11 +35,12 @@ allows. The patterns are in explore/graphite/sim/cases.
 
 ## Missing, and where to pick it up
 1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. Not begun in Bend; it needs about as many files as two presses did.
-   Computed: every 16-tile print found without an unloader jams for good (8 in 4x4, none in 8x2), so the unloader's turns must be
+   Computed: with up to 200 of cost besides the presses, every 16-tile print without an unloader jams (8 in 4x4, none in 8x2), so the unloader's turns must be
    proved. The three presses' lag must be counted together, not one by one as in PressTwin: below full speed press A works ahead.
-   explore/graphite/proof/trial3.py has a model of the print and the inequalities that held in 360 random runs (12000 ticks each):
-   the three together owe at most 653 ticks of work. Still to be found: a bound for the time in which coal is turned away while the
-   third press is empty. The model wasn't compared with the simulator. claude/bend2-auto's checked certificates would do all
+   explore/graphite/proof/trial3_step.py has an invariant (seven linear bounds) that one tick kept from each of 780,000 random
+   states that meet it with d at its bound, at every speed, and that held in 40 long runs. So the idea of the proof is there; missing in
+   Bend are the unloader's turn, the second sorter, press C without a belt, the tick, and that the compiled print is this plant. The
+   Python model wasn't compared with the simulator. claude/bend2-auto's checked certificates would do all
    larger prints at once, but take silicon only and no unloader, junction or router. With AnyUp, best_for and graphite_size give
    the best answer at once, as in PressBest2.
 2. Least cost for two presses: exclude 210 to 214, two presses with at most two blocks of 4 together: conveyor (1), titanium, armored or

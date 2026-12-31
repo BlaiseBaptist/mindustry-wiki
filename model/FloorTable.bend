@@ -224,3 +224,27 @@ law size:
 
 def size(r, k, rows, its, iy, u, power, sg, one, ev, ck, some, z, y):
   +w => +bs => +d => +n => want => pn => h => size_rate(w, r, bs, d, n, k, rows, its, iy, u, power, sg, one, ev, ck, some, z, y, want, pn, h)
+
+# The same with the number of ports given as po, so that the kernel can compare
+# the scan's type with y's as it is written, without going through the scan again.
+law size_ports:
+  for +r: G.Recipe
+  for +k: FF.Orb
+  for +rows: +List<Nat>
+  for +its: +List<Nat>
+  for +iy: Yes(Dr.inputs(its, r))
+  for +po: Nat
+  for +pe: {po == 1n+Dr.len_of(its) : Nat}
+  for +u: Nat
+  for +power: Bool
+  for +sg: Yes(X.single(r, k))
+  for +one: Yes(V.one_step(r))
+  for +ev: Yes(O.even(k))
+  for +ck: Yes(FF.clock(k))
+  for +some: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k))))
+  for +z: Yes(Li.alike(G.makers_of(r), 1n+u, power))
+  for +y: Yes(scanned(rows, T.Job{u, power, po, False{}}, 1n))
+  Best.Size(r, speed(k), m => limit(rows, u, power, m))
+
+def size_ports(r, k, rows, its, iy, po, pe, u, power, sg, one, ev, ck, some, z, y):
+  size(r, k, rows, its, iy, u, power, sg, one, ev, ck, some, z, (%pe : Yes(scanned(rows, T.Job{u, power, _, False{}}, 1n)); y))
