@@ -130,6 +130,17 @@ def oven_none(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +v0: T
   (+b, b2) = b1
   @lin{{W <= 0 ;; W: w ;; V: v ;; W <= 2*V := b ;; V <= 0 := v0}}@
 
+def oven_most(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p0, p, c, w, v)) -> T.Le(w, Nat.mul(2n, v)):
+  (a, +b1) = h
+  (+b, b2) = b1
+  b
+
+def oven_last(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p0, p, c, w, v)) -> Did(t, w, p0, p):
+  (a, +b1) = h
+  (b, +b2) = b1
+  (e, +d) = b2
+  d
+
 def oven_did(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +wx: Nat, +px: U32, +v0: T.Le(v, 0n), +h: Oven(t, p0, p, c, w, v), +d: Did(t, wx, p, px)) -> Did(t, wx, p0, px):
   (a, +b1) = h
   (b, +b2) = b1
@@ -197,18 +208,20 @@ def lack_bake(+warm: Bool, +m: Nat, +u: Nat, +ov: Nat, +ox: Nat, +v: Nat, +w: Na
 
 # Work done and work begun make blast compound: h0, c0 are from the start of the tick.
 def Keep(+h0: Nat, +c0: Nat, +o0: Nat, +w: Nat, +c: Nat, +hh: Nat, +ov: Nat) -> Data:
-  M.Both(Same(Nat.add(Nat.add(w, c), Nat.add(Nat.mul(80n, h0), o0)), Nat.add(Nat.add(Nat.mul(80n, hh), c0), ov)), T.Le(h0, hh))
+  M.Both(Same(Nat.add(Nat.add(w, c), Nat.add(Nat.mul(80n, h0), o0)), Nat.add(Nat.add(Nat.mul(80n, hh), c0), ov)), M.Both(T.Le(h0, hh), T.Le(o0, ov)))
 
 def keep_old(+h0: Nat, +c0: Nat, +o0: Nat, +w: Nat, +c: Nat, +hh: Nat, +ov: Nat, +h: Keep(h0, c0, o0, w, c, hh, ov)) -> T.Le(h0, hh):
-  (a, +b) = h
+  (a, +b1) = h
+  (+b, c1) = b1
   b
 
-def keep_on(+h0: Nat, +c0: Nat, +o0: Nat, +w: Nat, +c: Nat, +hh: Nat, +ov: Nat, +w1: Nat, +c1: Nat, +h1: Nat, +ox: Nat, +up: T.Le(hh, h1), +sm: Same(Nat.add(Nat.add(w1, c1), Nat.add(Nat.mul(80n, hh), ov)), Nat.add(Nat.add(Nat.mul(80n, h1), Nat.add(w, c)), ox)), +h: Keep(h0, c0, o0, w, c, hh, ov)) -> Keep(h0, c0, o0, w1, c1, h1, ox):
+def keep_on(+h0: Nat, +c0: Nat, +o0: Nat, +w: Nat, +c: Nat, +hh: Nat, +ov: Nat, +w1: Nat, +c1: Nat, +h1: Nat, +ox: Nat, +up: T.Le(hh, h1), +uo: T.Le(ov, ox), +sm: Same(Nat.add(Nat.add(w1, c1), Nat.add(Nat.mul(80n, hh), ov)), Nat.add(Nat.add(Nat.mul(80n, h1), Nat.add(w, c)), ox)), +h: Keep(h0, c0, o0, w, c, hh, ov)) -> Keep(h0, c0, o0, w1, c1, h1, ox):
   (+y1, +y2) = sm
-  (+x, +old) = h
+  (+x, +old2) = h
   (+x1, +x2) = x
+  (+old, +oldo) = old2
   ((@lin{{(W1 + C1) + (80*O0 + G0) <= (80*O2 + C0) + OX ;; OV: ov ;; OX: ox ;; G0: o0 ;; W: w ;; C: c ;; W1: w1 ;; C1: c1 ;; O0: h0 ;; O1: hh ;; O2: h1 ;; C0: c0 ;; (W + C) + (80*O0 + G0) <= (80*O1 + C0) + OV := x1 ;; (W1 + C1) + (80*O1 + OV) <= (80*O2 + (W + C)) + OX := y1}}@,
-    @lin{{(80*O2 + C0) + OX <= (W1 + C1) + (80*O0 + G0) ;; OV: ov ;; OX: ox ;; G0: o0 ;; W: w ;; C: c ;; W1: w1 ;; C1: c1 ;; O0: h0 ;; O1: hh ;; O2: h1 ;; C0: c0 ;; (80*O1 + C0) + OV <= (W + C) + (80*O0 + G0) := x2 ;; (80*O2 + (W + C)) + OX <= (W1 + C1) + (80*O1 + OV) := y2}}@), A.le_trans(h0, hh, h1, old, up))
+    @lin{{(80*O2 + C0) + OX <= (W1 + C1) + (80*O0 + G0) ;; OV: ov ;; OX: ox ;; G0: o0 ;; W: w ;; C: c ;; W1: w1 ;; C1: c1 ;; O0: h0 ;; O1: hh ;; O2: h1 ;; C0: c0 ;; (80*O1 + C0) + OV <= (W + C) + (80*O0 + G0) := x2 ;; (80*O2 + (W + C)) + OX <= (W1 + C1) + (80*O1 + OV) := y2}}@), (A.le_trans(h0, hh, h1, old, up), A.le_trans(o0, ov, ox, oldo, uo)))
 
 def Dues(+fire: Bool, +v: Nat, +mi: Nat, +k: Nat) -> Data:
   Either<&2, &2, T.Le(v, 0n), Due(fire, mi, k)>
@@ -390,7 +403,7 @@ def put3(o: Sold, {COMMON}, {GB}, +sn: Sent_far(Nat.add(sold, size(bo)), tt, o),
       {result(tt='A.pred(tt)',k_lc=lre('c','Sk{a1, a2, f}','bc','lc','ec',D6),k_ls=lre('s','Sk{s1, s2, h}','bs','ls','es',D7),
         k_lk=f"lack_go({WM}, m, dm, ov, {VV}, {WW}, {NC}, {NS}, {MM}, {X}, {CC}, {NC}, {NS}, {MM}, {X1}, {CC}, A.le_refl({NC}), A.le_refl({NS}), @lin{{C + 80*(A + MM) <= 80*(B + MM) + C ;; C: {CC} ;; MM: {MM} ;; A: {X} ;; B: {X1} ;; A <= B := xx}}@, k_lk)",
         k_sh=f"shop_down({D3}, m, dm, ov, q, k, tt, {MM}, {CC}, {S}, bo, lo, Nat.add(x, s0), bx, lx, ord_first3(1n+{OA}, od), fr, xx, k_sh)",
-        k_kp=f"keep_on(h0, c0, ov0, {WW}, {CC}, {H}, ov, {WW}, {CC}, {H1}, ov, @lin{{((SO + S0) + N) + MM <= ((XX + S0) + NX) + MM ;; S0: s0 ;; XX: x ;; NX: size(bx) ;; MM: {MM} ;; SO: sold ;; N: size(bo) ;; SO + N <= XX + NX := sm2}}@, "
+        k_kp=f"keep_on(h0, c0, ov0, {WW}, {CC}, {H}, ov, {WW}, {CC}, {H1}, ov, @lin{{((SO + S0) + N) + MM <= ((XX + S0) + NX) + MM ;; S0: s0 ;; XX: x ;; NX: size(bx) ;; MM: {MM} ;; SO: sold ;; N: size(bo) ;; SO + N <= XX + NX := sm2}}@, A.le_refl(ov), "
           f"(@lin{{WC + (80*(((SO + S0) + N) + MM) + OV) <= (80*(((XX + S0) + NX) + MM) + WC) + OV ;; WC: Nat.add({WW}, {CC}) ;; S0: s0 ;; XX: x ;; NX: size(bx) ;; MM: {MM} ;; SO: sold ;; N: size(bo) ;; SO + N <= XX + NX := sm2}}@, "
           f"@lin{{(80*(((XX + S0) + NX) + MM) + WC) + OV <= WC + (80*(((SO + S0) + N) + MM) + OV) ;; WC: Nat.add({WW}, {CC}) ;; S0: s0 ;; XX: x ;; NX: size(bx) ;; MM: {MM} ;; SO: sold ;; N: size(bo) ;; XX + NX <= SO + N := sm1}}@), k_kp)",
         od=f"ord_turn3({OA}, bx, 0n, {{==}}, od)")}
@@ -446,7 +459,7 @@ for i in (0,1):
         f"@lin{{{pl('AX','O')} + N <= {pl('AA','O')} + N ;; AX: ax ;; AA: {a} ;; O: {oa} ;; N: size(bc) ;; R: r ;; AX + R <= AA := ra1}}@, @lin{{{pl('AX','O')} + N <= {pl('AA','O')} + N ;; AX: sx ;; AA: {s_} ;; O: {os_} ;; N: size(bs) ;; R: r ;; AX + R <= AA := rs1}}@, "
         f"@lin{{{pl('CX','CO')} + (80*{h0e} + OV) <= (80*{h1e} + (OO + OV)) + {pl('C','CO')} ;; OO: oo_ ;; CX: cx ;; C: {c_} ;; CO: {oc} ;; WX: wx ;; {VG} ;; WX + CX <= (80*R + C) + OO := rc2 ;; (MI + N) + R <= MX + NX := rg1}}@, "
         f"@lin{{{pl('CX','CO')} + 80*(XX + (MX + MO)) <= 80*(XX + {pl('MX','MO')}) + (CX + CO) ;; CX: cx ;; CO: {oc} ;; XX: {x1} ;; MX: mx ;; MO: {om}}}@, why, k_lk)")
-    kp=(f"keep_on(h0, c0, ov0, {WW}, {CC}, {H}, ov, {ww1}, {cc1}, {h1}, Nat.add(oo_, ov), @lin{{{h0e} <= {h1e} ;; {VG} ;; (MI + N) + R <= MX + NX := rg1}}@, "
+    kp=(f"keep_on(h0, c0, ov0, {WW}, {CC}, {H}, ov, {ww1}, {cc1}, {h1}, Nat.add(oo_, ov), @lin{{{h0e} <= {h1e} ;; {VG} ;; (MI + N) + R <= MX + NX := rg1}}@, @lin{{OV <= OO + OV ;; OO: oo_}}@, "
         f"(@lin{{({pl('WX','W2' if S1 else 'W1')} + {pl('CX','CO')}) + (80*{h0e} + OV) <= (80*{h1e} + ((W1 + W2) + {pl('C','CO')})) + (OO + OV) ;; OO: oo_ ;; WX: wx ;; W1: w1 ;; W2: w2 ;; CX: cx ;; C: {c_} ;; CO: {oc} ;; {VG} ;; WX + CX <= (80*R + C) + OO := rc2 ;; (MI + N) + R <= MX + NX := rg1}}@, "
         f"@lin{{(80*{h1e} + ((W1 + W2) + {pl('C','CO')})) + (OO + OV) <= ({pl('WX','W2' if S1 else 'W1')} + {pl('CX','CO')}) + (80*{h0e} + OV) ;; OO: oo_ ;; WX: wx ;; W1: w1 ;; W2: w2 ;; CX: cx ;; C: {c_} ;; CO: {oc} ;; {VG} ;; (80*R + C) + OO <= WX + CX := rc1 ;; MX + NX <= (MI + N) + R := rg2 ;; {'W1' if S1 else 'W2'} <= 0 := wz}}@), k_kp)")
     pz="p01" if S1 else "p02"
