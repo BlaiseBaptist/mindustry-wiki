@@ -10,6 +10,7 @@ Titanium by belt, oil by conduit, plastanium out. Serpulo, v160.9. Each compress
 | 3 | k3-5x4 | 20 | 1054 | tested | 36 (5x3, 2 copies) | 1458 | none found; proved: 16 tiles at least |
 | 4 | k4-5x5 | 25 | 1397 | tested | 36 (5x3, 2 copies) | 1458 | none found; proved: 20 tiles at least |
 | 5 | k5-6x5 | 30 | 1788 | tested | 48 | 2011 | none found from 25 tiles on; proved: 26 tiles at least |
+| 6 | k6-6x6 | 36 | 2216 | tested | 60 | 2479 | none found from 30 tiles on; proved: 30 tiles at least |
 
 (For 2 the last kernel runs are still open.)
 
@@ -19,8 +20,9 @@ Titanium by belt, oil by conduit, plastanium out. Serpulo, v160.9. Each compress
 The costs are the least the search found, not proved.
 
 Tests: explore/plast/test.sh (uneven supply, neighbour orders, building orders, lumps with pauses, both timings) and
-explore/plast/game.sh (54 cases of 7200 ticks each in the real game: exact, too much and lumpy supply; k4 55 cases of 3600). All passed.
+explore/plast/game.sh (54 cases of 7200 ticks each in the real game: exact, too much and lumpy supply; k4 and k6 54 cases of 3600). All passed.
 Of the 1152 neighbour orders of k4-5x5, 768 repeat at full speed for ever under the nominal timing; in the other 384 no repeat
-was found, but no compressor paused in 1,000,000 ticks either.
+was found, but no compressor paused in 1,000,000 ticks either. k6-6x6: 600 random orders of 1990656, 312 repeat at full speed,
+288 show no repeat and no pause in 200,000 ticks.
 Search: explore/plast/finder, the program of claude/bend2-finder (a7fe78f0) with a net of pipes added (from claude/bend2-fluids
 cd4d5367): `scan.sh`, rows in explore/plast/results.

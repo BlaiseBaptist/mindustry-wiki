@@ -26,3 +26,9 @@ plastanium	6	12x3	36	8	hardy 6.00	6.0000	0	0	0	0	0	0	0	0	-	none	0.0
 plastanium	6	9x4	36	6	hardy 6.00	6.0000	34	104	2977	86	24	0	0	0	-	none	35.3
 plastanium	6	9x4	36	7	hardy 6.00	6.0000	0	0	0	0	0	0	0	0	-	none	0.0
 plastanium	6	9x4	36	8	hardy 6.00	6.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	6	6x6	36	6	hardy 6.00	6.0000	30	129	87248	14701	1827	1	0	1	2216	complete	76.8
+#   oil Some(([((2, 1), PipeBridge(None)), ((2, 4), Hub), ((3, 4), Hub), ((2, 5), PipeBridge(Some(8))), ((3, 5), Hub)], [(33, 1)]))
+#   cheapest 2216: machines [(0, 0), (3, 0), (1, 2), (3, 2), (0, 4), (4, 4)] dists [] in (2, 0)S out (5, 2)E (0, 3)W | (2, 0)=Span(true, 255) (5, 0)=Node (5, 1)=Unloader(255) (0, 2)=Unloader(255) (5, 2)=Sorter(0, false) (0, 3)=Sorter(0, false) (5, 3)=Gate(true)
+plastanium	6	6x6	36	7	hardy 6.00	6.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	6	6x6	36	8	hardy 6.00	6.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done 6 30 36

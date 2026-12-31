@@ -10,9 +10,9 @@ NOT FINISHED: one compressor is complete (proved); two are written out and wait 
 | 3 | 5x4 | 20 | 1054 | tested | none found; at least 16 proved | 36, 1458 |
 | 4 | 5x5 | 25 | 1397 | tested | none found; at least 20 proved | 36, 1458 |
 | 5 | 6x5 | 30 | 1788 | tested | none found; at least 26 proved | 48, 2011 |
-| 6 | @@K6 |
+| 6 | 6x6 | 36 | 2216 | tested | none found; at least 30 proved | 60, 2479 |
 
-Kernel runs still open: PlastDay, PlastPlan, PlastRise, PlastSecond, PlastTop, tests/model/plast.bend. Until then two is only quick-checked.
+Kernel runs still open: PlastRise, PlastSecond, PlastTop, tests/model/plast.bend. Until then two is only quick-checked.
 
 ## Proved (kernel said ALL PROOFS CHECK, seen on the final text, but for those above; files in explore/plast/verify.txt)
 - PlastFirst.one_compressor, PlastSecond.two_compressors: `GenUp.AnyUp` up to 1 and up to 2 plastanium a second. Any
@@ -32,13 +32,13 @@ Kernel runs still open: PlastDay, PlastPlan, PlastRise, PlastSecond, PlastTop, t
 
 ## Tested (explore/plast/test.sh, game.sh, both timings)
 - Uneven supply, neighbour orders, tiles as placed, reversed and in random orders, lumps with long pauses, each inlet by
-  itself: k1 to k5 passed. Real game: k1, k2, k3, k5 54 cases of 7200 ticks, k4 55 of 3600; no tick differs.
+  itself: k1 to k6 passed. Real game, 54 cases each: k1, k2, k3, k5 of 7200 ticks, k4, k6 of 3600; no tick differs.
 - k4, nominal timing: 768 of 1152 neighbour orders repeat at full speed for ever; the other 384 show no repeat, but no
-  pause in 1,000,000 ticks.
+  pause in 1,000,000 ticks. k6: of 600 random orders 312 repeat at full speed, 288 no repeat, no pause in 200,000.
 - Found and thrown out: a 5x5 for four of cost 1392 (jams), a 6x6 for six of cost 2211 (titanium leaks out).
 
 ## Searched (computed, explore/plast/finder and scan.sh, results/)
-- None smaller for 1 and 2; for 3 none below 20 tiles, for 4 none in 17 to 24, for 5 none in 25 to 28.
+- None smaller for 1 and 2; for 3 none below 20 tiles, for 4 none in 17 to 24, for 5 none in 25 to 28, for 6 none in 30 to 35.
   The search leaves out prints that its quick tests reject, so "none found" is no proof.
 
 ## Files not mine
