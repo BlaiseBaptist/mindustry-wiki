@@ -1,0 +1,77 @@
+{
+ "name": "multi-press-3x5",
+ "tiles": [
+  {
+   "block": "multi-press",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 3,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 4,
+   "rot": 0,
+   "links": [
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "block": "conduit",
+   "x": 1,
+   "y": 3,
+   "rot": 3
+  },
+  {
+   "block": "conduit",
+   "x": 1,
+   "y": 4,
+   "rot": 3
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 3,
+   "from": "west",
+   "rate": 6
+  },
+  {
+   "item": "water",
+   "x": 1,
+   "y": 4,
+   "from": "north",
+   "rate": 6.5
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 3,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   0,
+   4
+  ]
+ ],
+ "want": 4
+}

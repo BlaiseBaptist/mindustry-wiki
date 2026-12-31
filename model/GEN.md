@@ -74,7 +74,7 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 `GenEvery.best_of_all` finds the best print from any one that works. Arguments: `Solid` of the recipe (`{==}`), the working print `d` in `n` copies, and `rows`: for each number of copies 1, 2, .. up to `bound(d, n)` (the score of that answer, rounded down) either the smallest print that works in so many copies, or that none does (`Row`). For silicon RuleHome gets those from a search; for other recipes a session has to prove them. So it asks for areas only, one number of copies at a time, and compares the scores itself. `GenBest.best_print` asks for less where one limit in the number of makers is known.
 
-It can't be had for nothing. "If something works, it can't be that nothing is best" is true, but the usual proof isn't accepted by Bend: it needs one hypothesis twice, and a function may be used once. It is for prints without liquids.
+It can't be had for nothing. "If something works, it can't be that nothing is best" is true, but the usual proof isn't accepted by Bend: it needs one hypothesis twice, and a function may be used once. `GenEveryWet` and `GenEveryPour` have the same for prints with liquids (written by `explore/recipe/every.py`).
 
 ## Several kinds of maker in a print
 
@@ -134,6 +134,12 @@ The order of work is that for prints with a liquid, with `AnyPour` in place of `
 `GenSame.request` and `GenSameBlocks.e_Design` rewrite a request and a design.
 `GenSameBlocks.same_init` and `same_step` say the two machines agree tick for
 tick. Designs with a large power node are not covered: `Blocks` can't say them.
+
+## Before you claim anything
+
+- Use every law with `~` arguments once, in a law without them or in a test. `--verdict` checks a template only where it is used.
+- Try each print with supply in lumps and long pauses, each inlet by itself, and in reversed and random building order (`sim2 adversary --tiles reversed`, `--tiles 7`). `explore/recipe/prints` has the prints of the tests here and their results.
+- An unlinked phase conveyor or bridge must be stored as linked to nowhere, or the game links it to a neighbor when it is pasted.
 
 ## Still to come
 

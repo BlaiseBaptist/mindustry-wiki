@@ -51,7 +51,7 @@ def plast_best(claim: Up.AnyUp(Rs.plastanium(), Wet.dry_print(plast()), R.Rate{1
 
 # Graphite with water in 3x5: coal in on the left, graphite out on the right, water from above through two conduits.
 def press_with(pipes: +List<W.Pipes>) -> Wet.Print:
-  Wet.Print{Up.Print{15n, 285n, G.Design{G.Layout{3n, 5n, [tile(G.Factory{Rs.multi_press()}, 0n, 0n, Game.East{}, []),
+  Wet.Print{Up.Print{15n, 287n, G.Design{G.Layout{3n, 5n, [tile(G.Factory{Rs.multi_press()}, 0n, 0n, Game.East{}, []),
       tile(G.Titanium{}, 0n, 3n, Game.South{}, []), tile(G.Conveyor{}, 2n, 3n, Game.East{}, []), tile(G.Node{}, 0n, 4n, Game.East{}, [Game.Link{1n, 1n}])]},
     [G.Inlet{0n, 3n, Game.West{}, 1n, R.Rate{6n, 0n}}], [P.Outlet{2n, 3n, Game.East{}}], [Game.Link{0n, 4n}]}},
     pipes, [W.Source{1n, 4n, Game.North{}, R.Rate{6n, 0n}}]}
