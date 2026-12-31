@@ -1,0 +1,1 @@
+3 mixers in 7x3: 549390 runs from 33 starts in 500 s, best score 1.842 of 1.9, cheapest none

@@ -6,16 +6,17 @@ NOT FINISHED: one mixer is proved; two mixers are proved except that the kernel 
 - `PyraAny.pyra_any : GenUp.AnyUp(pyratite, 4x2 print of 8 tiles and cost 89, 3/4 a second)`: for every rate up to 3/4, every arrival
   pattern that keeps the guarantee, every neighbour order: under Nominal timing the pyratite is delivered, under Float the mixer does
   the work for it, never behind by more than one constant.
+- `PyraBest.one_mixer : GenBest.Best`: up to 3/4 a second one copy of the 4x2 scores lowest of all answers, in any number of copies.
 - `PyraSize.eight`: no legal print that makes pyratite has fewer than 8 tiles (small and large power nodes).
 - `PyraPairClose.held`: the same claim as pyra_any for the 4x3 with two mixers (12 tiles, cost 174) up to 3/2 a second, for any belt tables that
   pass the check of PyraTable. The tables of PyraBelt and PyraSlow pass it. Under Float the work of both mixers is counted together.
 - `tests/model/pyra.bend`: both prints keep the rules (GenLaw.legal) for these rates, not with less supply; sizes and costs.
 
 ## Only the quick check (`--check-only`) seen so far, kernel run going
-- `PyraBest.one_mixer : GenBest.Best`: up to 3/4 a second one copy of the 4x2 scores lowest of all answers, in any number of copies.
 - `PyraPairAny.pyra_pair_any : AnyUp(pyratite, 4x3, 3/2 a second)`: PyraPairClose.held with the tables put in.
 - `PyraPairBest.two_mixers : GenBest.Best`: over 3/4 and up to 3/2 a second one copy of the 4x3 scores lowest. The size limit is
-  `FloorPyratite.pyratite_size` (copied unchanged from claude/bend2-floor e92e5fc3).
+  `FloorPyratite.pyratite_size` (copied unchanged from claude/bend2-floor 16ff6b50).
+- `PyraFile.one_file`, `two_file : GenFiles.BestFile`: the same two answers as blueprint files.
 - Least cost is not proved for either: a 4x3 of cost 169 passed every test but has no proof.
 
 ## Tested or computed (explore/pyratite/PRINTS.md)
@@ -47,4 +48,4 @@ Text is written by explore/pyratite/gen_*.py and fill.py. A trap: with a big tab
 number inside the table check, or it runs the whole check; PyraAny.slow_ok exchanges them by an equation.
 
 Copied unchanged: GenLaw, GenRecipes, GenUp, GenBlocks, GenBest, GenCopies from claude/bend2-recipe 272aa5a; Floor*, KilnSize from claude/bend2-floor
-e92e5fc3; explore/sim2 from t3/finish-bend-proof 2fedf1b.
+16ff6b50; GenFile, GenFiles, GenPlace, GenGenerate from t3/finish-bend-proof 4bacee4e; explore/sim2 from t3/finish-bend-proof 2fedf1b.

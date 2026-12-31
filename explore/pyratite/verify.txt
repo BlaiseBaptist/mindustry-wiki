@@ -84,6 +84,8 @@ model/PyraPairNext.bend
 model/PyraPairRuns.bend
 model/PyraPairStart.bend
 model/PyraPairClose.bend
+model/PyraRise.bend
 model/PyraPairAny.bend
 model/PyraPairBest.bend
+model/PyraFile.bend
 tests/model/pyra.bend

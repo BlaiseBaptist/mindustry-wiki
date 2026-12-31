@@ -1,0 +1,1 @@
+3 mixers in 6x3: 1160917 runs from 69 starts in 500 s, best score 1.820 of 1.9, cheapest none

@@ -1,0 +1,1 @@
+4 mixers in 5x5: 147181 runs from 8 starts in 150 s, best score 1.850 of 1.9, cheapest none
