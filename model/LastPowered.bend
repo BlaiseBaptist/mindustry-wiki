@@ -57,7 +57,7 @@ def begun(+w: Nat, +h: Nat, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +us: +List<B
 # With the lights as they are the print starts as its clean copy does.
 def begins(+plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +vs: +List<P.Inlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>,
     +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>},
-    +ok: Yes(V.can(plan)), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(R.aims(V.starts(plan, lx, ly), eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly)))) ->
+    +ok: Yes(V.can(plan)), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(V.safe(V.starts(plan, lx, ly), e, eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly)))) ->
     {B.init(B.Job{Last.filled(V.stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr)), M.Nominal{}, W.luck()}) == K.fresh(W.copy(plan, ins, outs, w, h, ts), K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))), W.luck()) : B.Live}:
   +us = {W.clean(plan, ts) : +List<B.Tile>}
   +mu = {BP.move_tiles(us, lx, ly) : +List<B.Tile>}
@@ -74,7 +74,7 @@ def begins(+plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +
   begun(w, h, lx, ly, ts, us, W.own(ins, vs), ins, outs, gr, Nil{}, on, W.luck(), V.can_do(plan, ts, lx, ly, ok, b), c,
     Equal.trans(+List<B.Tile>, Z.cuts(ts), Z.cuts(rl), Z.cuts(mu), R.cuts_relink(ts, ps), Equal.cong(+List<B.Tile>, +List<B.Tile>, z => Z.cuts(z), rl, mu, cd)), fi,
     {%cd : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, _}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}
-      V.pairs_same(w, h, ts, ps, mi, mt, gr, Nil{}, V.starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
+      V.pairs_safe(w, h, ts, ps, mi, mt, gr, Nil{}, V.starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
         dy : Yes(Z.dry(mi, B.shift(rl)))}) : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, mu}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}}, {==})
 
 # ---- The smelters ----
@@ -295,7 +295,7 @@ law works_bright:
 
 def bright_go(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +vs: +List<P.Inlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>,
     +four: Last.Needs_four(q, n), +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>}, +tr: Marks, dims: Dims(tr, plan, ins, outs),
-    +ok: Yes(V.can(plan)), +o4: T.Le(J.ovens(plan), 4n), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(R.aims(V.starts(plan, lx, ly), eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly))),
+    +ok: Yes(V.can(plan)), +o4: T.Le(J.ovens(plan), 4n), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(V.safe(V.starts(plan, lx, ly), e, eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly))),
     o: L.works(q, V.stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr), n)) -> Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))))):
   +d = {V.stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr) : B.Design}
   +ps = {V.tos(plan, lx, ly) : +List<Maybe<&2, Game.Link>>}

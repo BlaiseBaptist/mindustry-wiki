@@ -414,6 +414,341 @@ def pairs_same(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ps: +List<Maybe<&2, Game.L
     Q.tail_bare(t4, ins, outs, yt), Equal.trans(Bool, R.roles(B.shift_links(ss), B.shift_link(e), B.shift_to(eto), t4, tos_up(ps)), R.roles(ss, e, eto, ts, ps), True{},
       Equal.sym(Bool, R.roles(ss, e, eto, ts, ps), R.roles(B.shift_links(ss), B.shift_link(e), B.shift_to(eto), t4, tos_up(ps)), roles_up(ss, e, eto, ts, ps)), r))
 
+# ---- A stored link that leads nowhere ----
+
+# to leads from x, y neither along its row nor along its column.
+def askew(+x: Nat, +y: Nat, to: Maybe<&2, Game.Link>) -> Bool:
+  match to:
+    case None{}:
+      False{}
+    case Some{Game.Link{u, v}}:
+      Bool.not(Nat.is_eq(x, u) || Nat.is_eq(y, v))
+
+def askew_at(e: Game.Link, to: Maybe<&2, Game.Link>) -> Bool:
+  match e:
+    case Game.Link{x, y}:
+      askew(x, y, to)
+
+def wiped(c: Bool, to: Maybe<&2, Game.Link>) -> Maybe<&2, Game.Link>:
+  match c:
+    case True{}:
+      None{}
+    case False{}:
+      to
+
+# The tile at the place e without its stored link, if that leads nowhere.
+def wipe(+e: Game.Link, t: B.Tile) -> B.Tile:
+  match t:
+    case B.Tile{b, +x, +y, r, i, +to, ls}:
+      B.Tile{b, x, y, r, i, wiped(D.same_spot(e, Game.Link{x, y}) && askew(x, y, to), to), ls}
+
+def wipes(+e: Game.Link, ts: +List<B.Tile>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{t, r}:
+      wipe(e, t) <> wipes(e, r)
+
+def spot_if(c: Bool, +e: Game.Link, s: Maybe<&2, B.Spot>) -> Maybe<&2, B.Spot>:
+  match c s:
+    case False{} s:
+      s
+    case True{} None{}:
+      None{}
+    case True{} Some{B.Spot{k, t}}:
+      Some{B.Spot{k, wipe(e, t)}}
+
+def covers_wipe(+e: Game.Link, t: B.Tile, +x: Nat, +y: Nat) -> {B.covers(wipe(e, t), x, y) == B.covers(t, x, y) : Bool}:
+  match t:
+    case B.Tile{b, u, v, r, i, to, ls}:
+      {==}
+
+def NearSpot(+e: Game.Link, +s: Maybe<&2, B.Spot>, +s2: Maybe<&2, B.Spot>) -> Type:
+  &c:Bool -> {s2 == spot_if(c, e, s) : Maybe<&2, B.Spot>}
+
+def hit_near(c: Bool, +e: Game.Link, +k: Nat, +t: B.Tile, +p: Maybe<&2, B.Spot>, +q: Maybe<&2, B.Spot>, h: NearSpot(e, p, q)) -> NearSpot(e, B.hit(c, k, t, _ => p), B.hit(c, k, wipe(e, t), _ => q)):
+  match c:
+    case True{}:
+      (True{}, {==})
+    case False{}:
+      h
+
+def find_near(ts: +List<B.Tile>, +tl: +List<B.Tile>, +e: Game.Link, +k: Nat, +x: Nat, +y: Nat) -> NearSpot(e, B.find(Z.cat(ts, tl), k, x, y), B.find(Z.cat(wipes(e, ts), tl), k, x, y)):
+  match ts:
+    case Nil{}:
+      (False{}, {==})
+    case Con{+t, +r}:
+      %Equal.sym(Bool, B.covers(wipe(e, t), x, y), B.covers(t, x, y), covers_wipe(e, t, x, y)) : NearSpot(e, B.find(t <> Z.cat(r, tl), k, x, y), B.hit(_, k, wipe(e, t), _ => B.find(Z.cat(wipes(e, r), tl), 1n+k, x, y)))
+      hit_near(B.covers(t, x, y), e, k, t, B.find(Z.cat(r, tl), 1n+k, x, y), B.find(Z.cat(wipes(e, r), tl), 1n+k, x, y), find_near(r, tl, e, 1n+k, x, y))
+
+# Not pointed at along a row or a column by a link that leads neither along the one nor the other.
+def not_back(+x: Nat, +y: Nat, +qx: Nat, +qy: Nat, +tx: Nat, +ty: Nat, qto: Maybe<&2, Game.Link>, +a: Yes(askew(qx, qy, qto)), +ex: Yes(Nat.is_eq(qx, tx)), +ey: Yes(Nat.is_eq(qy, ty)), +al: Yes(Nat.is_eq(x, tx) || Nat.is_eq(y, ty))) -> {B.points_at(qto, x, y) == False{} : Bool}:
+  match qto:
+    case None{}:
+      {==}
+    case Some{Game.Link{+u, +v}}:
+      K.no_true(Nat.is_eq(u, x) && Nat.is_eq(v, y), D.not_if(Nat.is_eq(u, x) && Nat.is_eq(v, y), +p => D.both_ways(Nat.is_eq(qx, u) || Nat.is_eq(qy, v), a,
+        D.or_do(Nat.is_eq(x, tx), Nat.is_eq(y, ty), Yes(Nat.is_eq(qx, u) || Nat.is_eq(qy, v)), al,
+          +k => D.or_l(Nat.is_eq(qx, u), Nat.is_eq(qy, v), {%Equal.sym(Nat, u, x, A.eq_of_is_eq(u, x, M.left(Nat.is_eq(u, x), Nat.is_eq(v, y), p))) : Yes(Nat.is_eq(qx, _))
+            %Equal.sym(Nat, x, tx, A.eq_of_is_eq(x, tx, k)) : Yes(Nat.is_eq(qx, _))
+            ex : Yes(Nat.is_eq(qx, u))}),
+          +k => D.or_r(Nat.is_eq(qx, u), Nat.is_eq(qy, v), {%Equal.sym(Nat, v, y, A.eq_of_is_eq(v, y, M.right(Nat.is_eq(u, x), Nat.is_eq(v, y), p))) : Yes(Nat.is_eq(qy, _))
+            %Equal.sym(Nat, y, ty, A.eq_of_is_eq(y, ty, k)) : Yes(Nat.is_eq(qy, _))
+            ey : Yes(Nat.is_eq(qy, v))})))))
+
+def six(s: Bool, a: Bool, b: Bool, c: Bool, d: Bool, f: Bool, +g: Bool, h: @+a1:Yes(a) -> @+b1:Yes(b) -> @+c1:Yes(c) -> {g == False{} : Bool}) ->
+    {(s && (a && (b && (c && (d && (f && Bool.not(g))))))) == (s && (a && (b && (c && (d && (f && True{})))))) : Bool}:
+  match s a b c:
+    case False{} a b c:
+      {==}
+    case True{} False{} b c:
+      {==}
+    case True{} True{} False{} c:
+      {==}
+    case True{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{}:
+      Equal.cong(Bool, Bool, z => d && (f && Bool.not(z)), g, False{}, h({==}, {==}, {==}))
+
+def hit_wiped(w: Bool, +b: B.Block, +x: Nat, +y: Nat, +tx: Nat, +ty: Nat, +k: Nat, +qb: B.Block, +qx: Nat, +qy: Nat, +r: Game.Rot, +i: Maybe<&2, M.Item>, +qto: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +a: Yes(Bool.not(w) || askew(qx, qy, qto))) ->
+    {B.link_hit(Some{B.Spot{k, B.Tile{qb, qx, qy, r, i, qto, ls}}}, b, x, y, tx, ty) == B.link_hit(Some{B.Spot{k, B.Tile{qb, qx, qy, r, i, wiped(w, qto), ls}}}, b, x, y, tx, ty) : Maybe<&2, B.Way>}:
+  match w:
+    case False{}:
+      {==}
+    case True{}:
+      Equal.cong(Bool, Maybe<&2, B.Way>, z => B.way_or(z, B.Way{k, B.link_dir(x, y, tx, ty)}),
+        B.same_span(b, qb) && (Nat.is_eq(qx, tx) && (Nat.is_eq(qy, ty) && ((Nat.is_eq(x, tx) || Nat.is_eq(y, ty)) && (Nat.is_le(B.dist(x, tx), B.reach(b)) && (Nat.is_le(B.dist(y, ty), B.reach(b)) && Bool.not(B.points_at(qto, x, y))))))),
+        B.same_span(b, qb) && (Nat.is_eq(qx, tx) && (Nat.is_eq(qy, ty) && ((Nat.is_eq(x, tx) || Nat.is_eq(y, ty)) && (Nat.is_le(B.dist(x, tx), B.reach(b)) && (Nat.is_le(B.dist(y, ty), B.reach(b)) && True{}))))),
+        six(B.same_span(b, qb), Nat.is_eq(qx, tx), Nat.is_eq(qy, ty), Nat.is_eq(x, tx) || Nat.is_eq(y, ty), Nat.is_le(B.dist(x, tx), B.reach(b)), Nat.is_le(B.dist(y, ty), B.reach(b)), B.points_at(qto, x, y),
+          +a1 => +b1 => +c1 => not_back(x, y, qx, qy, tx, ty, qto, a, a1, b1, c1)))
+
+def and_or(a: Bool, b: Bool) -> Yes(Bool.not(a && b) || b):
+  match a b:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} b:
+      {==}
+
+def hit_if(c: Bool, +e: Game.Link, s: Maybe<&2, B.Spot>, +b: B.Block, +x: Nat, +y: Nat, +tx: Nat, +ty: Nat) -> {B.link_hit(s, b, x, y, tx, ty) == B.link_hit(spot_if(c, e, s), b, x, y, tx, ty) : Maybe<&2, B.Way>}:
+  match c s:
+    case False{} s:
+      {==}
+    case True{} None{}:
+      {==}
+    case True{} Some{B.Spot{+k, B.Tile{+qb, +qx, +qy, +r, +i, +qto, +ls}}}:
+      hit_wiped(D.same_spot(e, Game.Link{qx, qy}) && askew(qx, qy, qto), b, x, y, tx, ty, k, qb, qx, qy, r, i, qto, ls, and_or(D.same_spot(e, Game.Link{qx, qy}), askew(qx, qy, qto)))
+
+def hit_by(+e: Game.Link, +s: Maybe<&2, B.Spot>, +s2: Maybe<&2, B.Spot>, h: NearSpot(e, s, s2), +b: B.Block, +x: Nat, +y: Nat, +tx: Nat, +ty: Nat) -> {B.link_hit(s, b, x, y, tx, ty) == B.link_hit(s2, b, x, y, tx, ty) : Maybe<&2, B.Way>}:
+  (+c, q) = h
+  %Equal.sym(Maybe<&2, B.Spot>, s2, spot_if(c, e, s), q) : {B.link_hit(s, b, x, y, tx, ty) == B.link_hit(_, b, x, y, tx, ty) : Maybe<&2, B.Way>}
+  hit_if(c, e, s, b, x, y, tx, ty)
+
+def way_wipe(+e: Game.Link, +ts: +List<B.Tile>, +tl: +List<B.Tile>, t: B.Tile) -> {B.link_way(Z.cat(ts, tl), t) == B.link_way(Z.cat(wipes(e, ts), tl), t) : Maybe<&2, B.Way>}:
+  match t:
+    case B.Tile{+b, +x, +y, r, i, None{}, ls}:
+      {==}
+    case B.Tile{+b, +x, +y, r, i, Some{Game.Link{+tx, +ty}}, ls}:
+      hit_by(e, B.find(Z.cat(ts, tl), 0n, tx, ty), B.find(Z.cat(wipes(e, ts), tl), 0n, tx, ty), find_near(ts, tl, e, 0n, tx, ty), b, x, y, tx, ty)
+
+def never_all(a: Bool, b: Bool, c: Bool, +w: B.Way) -> {B.way_or(a && (b && (c && False{})), w) == None{} : Maybe<&2, B.Way>}:
+  match a b c:
+    case False{} b c:
+      {==}
+    case True{} False{} c:
+      {==}
+    case True{} True{} False{}:
+      {==}
+    case True{} True{} True{}:
+      {==}
+
+def off_line(s: Maybe<&2, B.Spot>, +b: B.Block, +x: Nat, +y: Nat, +tx: Nat, +ty: Nat, +a: Yes(Bool.not(Nat.is_eq(x, tx) || Nat.is_eq(y, ty)))) -> {B.link_hit(s, b, x, y, tx, ty) == None{} : Maybe<&2, B.Way>}:
+  match s:
+    case None{}:
+      {==}
+    case Some{B.Spot{+k, B.Tile{+qb, +qx, +qy, r, i, +qto, ls}}}:
+      %Equal.sym(Bool, Nat.is_eq(x, tx) || Nat.is_eq(y, ty), False{}, K.no_true(Nat.is_eq(x, tx) || Nat.is_eq(y, ty), a)) :
+        {B.way_or(B.same_span(b, qb) && (Nat.is_eq(qx, tx) && (Nat.is_eq(qy, ty) && (_ && (Nat.is_le(B.dist(x, tx), B.reach(b)) && (Nat.is_le(B.dist(y, ty), B.reach(b)) && Bool.not(B.points_at(qto, x, y))))))), B.Way{k, B.link_dir(x, y, tx, ty)}) == None{} : Maybe<&2, B.Way>}
+      never_all(B.same_span(b, qb), Nat.is_eq(qx, tx), Nat.is_eq(qy, ty), B.Way{k, B.link_dir(x, y, tx, ty)})
+
+def way_askew(w: Bool, +ps: +List<B.Tile>, +b: B.Block, +x: Nat, +y: Nat, +r: Game.Rot, +i: Maybe<&2, M.Item>, to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +a: Yes(Bool.not(w) || askew(x, y, to))) ->
+    {B.link_way(ps, B.Tile{b, x, y, r, i, to, ls}) == B.link_way(ps, B.Tile{b, x, y, r, i, wiped(w, to), ls}) : Maybe<&2, B.Way>}:
+  match w to:
+    case False{} to:
+      {==}
+    case True{} None{}:
+      {==}
+    case True{} Some{Game.Link{+tx, +ty}}:
+      off_line(B.find(ps, 0n, tx, ty), b, x, y, tx, ty, a)
+
+def way_self(+e: Game.Link, +ps: +List<B.Tile>, t: B.Tile) -> {B.link_way(ps, t) == B.link_way(ps, wipe(e, t)) : Maybe<&2, B.Way>}:
+  match t:
+    case B.Tile{+b, +x, +y, +r, +i, +to, +ls}:
+      way_askew(D.same_spot(e, Game.Link{x, y}) && askew(x, y, to), ps, b, x, y, r, i, to, ls, and_or(D.same_spot(e, Game.Link{x, y}), askew(x, y, to)))
+
+def ways_tail(us: +List<B.Tile>, +e: Game.Link, +ts: +List<B.Tile>, +tl: +List<B.Tile>) -> {Z.ways(us, Z.cat(ts, tl)) == Z.ways(us, Z.cat(wipes(e, ts), tl)) : +List<Maybe<&2, B.Way>>}:
+  match us:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %way_wipe(e, ts, tl, t) : {Z.ways(t <> r, Z.cat(ts, tl)) == _ <> Z.ways(r, Z.cat(wipes(e, ts), tl)) : +List<Maybe<&2, B.Way>>}
+      %ways_tail(r, e, ts, tl) : {Z.ways(t <> r, Z.cat(ts, tl)) == B.link_way(Z.cat(ts, tl), t) <> _ : +List<Maybe<&2, B.Way>>}
+      {==}
+
+def ways_wipe(us: +List<B.Tile>, +e: Game.Link, +ts: +List<B.Tile>, +tl: +List<B.Tile>) -> {Z.ways(Z.cat(us, tl), Z.cat(ts, tl)) == Z.ways(Z.cat(wipes(e, us), tl), Z.cat(wipes(e, ts), tl)) : +List<Maybe<&2, B.Way>>}:
+  match us:
+    case Nil{}:
+      ways_tail(tl, e, ts, tl)
+    case Con{+t, +r}:
+      +ps = {Z.cat(ts, tl) : +List<B.Tile>}
+      +qs = {Z.cat(wipes(e, ts), tl) : +List<B.Tile>}
+      %way_self(e, qs, t) : {Z.ways(t <> Z.cat(r, tl), ps) == _ <> Z.ways(Z.cat(wipes(e, r), tl), qs) : +List<Maybe<&2, B.Way>>}
+      %way_wipe(e, ts, tl, t) : {Z.ways(t <> Z.cat(r, tl), ps) == _ <> Z.ways(Z.cat(wipes(e, r), tl), qs) : +List<Maybe<&2, B.Way>>}
+      %ways_wipe(r, e, ts, tl) : {Z.ways(t <> Z.cat(r, tl), ps) == B.link_way(ps, t) <> _ : +List<Maybe<&2, B.Way>>}
+      {==}
+
+def cuts_wipe(ts: +List<B.Tile>, +e: Game.Link) -> {Z.cuts(ts) == Z.cuts(wipes(e, ts)) : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+b, +x, +y, +r, +i, +to, +ls}, +s}:
+      Equal.cong(+List<B.Tile>, +List<B.Tile>, z => Z.cut(B.Tile{b, x, y, r, i, to, ls}) <> z, Z.cuts(s), Z.cuts(wipes(e, s)), cuts_wipe(s, e))
+
+def relinks_wipe(ts: +List<B.Tile>, ps: +List<Maybe<&2, Game.Link>>, +e: Game.Link) -> {R.relinks(ts, ps) == R.relinks(wipes(e, ts), ps) : +List<B.Tile>}:
+  match ts ps:
+    case Nil{} ps:
+      {==}
+    case Con{B.Tile{+b, +x, +y, +r, +i, +to, +ls}, +s} Nil{}:
+      Equal.cong(+List<B.Tile>, +List<B.Tile>, z => B.Tile{b, x, y, r, i, None{}, Nil{}} <> z, R.relinks(s, Nil{}), R.relinks(wipes(e, s), Nil{}), relinks_wipe(s, Nil{}, e))
+    case Con{B.Tile{+b, +x, +y, +r, +i, +to, +ls}, +s} Con{+o, +q}:
+      Equal.cong(+List<B.Tile>, +List<B.Tile>, z => B.Tile{b, x, y, r, i, o, Nil{}} <> z, R.relinks(s, q), R.relinks(wipes(e, s), q), relinks_wipe(s, q, e))
+
+def wiped_up(c: Bool, to: Maybe<&2, Game.Link>) -> {wiped(c, B.shift_to(to)) == B.shift_to(wiped(c, to)) : Maybe<&2, Game.Link>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def askew_up(+x: Nat, +y: Nat, to: Maybe<&2, Game.Link>) -> {askew(4n+x, 4n+y, B.shift_to(to)) == askew(x, y, to) : Bool}:
+  match to:
+    case None{}:
+      {==}
+    case Some{Game.Link{u, v}}:
+      {==}
+
+def wipes_up(ts: +List<B.Tile>, +ex: Nat, +ey: Nat) -> {wipes(Game.Link{4n+ex, 4n+ey}, B.shift(ts)) == B.shift(wipes(Game.Link{ex, ey}, ts)) : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+b, +x, +y, +r, +i, +to, +ls}, +s}:
+      +c = {D.same_spot(Game.Link{ex, ey}, Game.Link{x, y}) : Bool}
+      +end = {B.shift(wipes(Game.Link{ex, ey}, B.Tile{b, x, y, r, i, to, ls} <> s)) : +List<B.Tile>}
+      %Equal.sym(+List<B.Tile>, wipes(Game.Link{4n+ex, 4n+ey}, B.shift(s)), B.shift(wipes(Game.Link{ex, ey}, s)), wipes_up(s, ex, ey)) : {B.Tile{b, 4n+x, 4n+y, r, i, wiped(c && askew(4n+x, 4n+y, B.shift_to(to)), B.shift_to(to)), B.shift_links(ls)} <> _ == end : +List<B.Tile>}
+      %Equal.sym(Bool, askew(4n+x, 4n+y, B.shift_to(to)), askew(x, y, to), askew_up(x, y, to)) : {B.Tile{b, 4n+x, 4n+y, r, i, wiped(c && _, B.shift_to(to)), B.shift_links(ls)} <> B.shift(wipes(Game.Link{ex, ey}, s)) == end : +List<B.Tile>}
+      %Equal.sym(Maybe<&2, Game.Link>, wiped(c && askew(x, y, to), B.shift_to(to)), B.shift_to(wiped(c && askew(x, y, to), to)), wiped_up(c && askew(x, y, to), to)) : {B.Tile{b, 4n+x, 4n+y, r, i, _, B.shift_links(ls)} <> B.shift(wipes(Game.Link{ex, ey}, s)) == end : +List<B.Tile>}
+      {==}
+
+# The print with that link wiped out has the same linked pairs.
+def pairs_wiped(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +gr: +List<Game.Link>, +ex: Nat, +ey: Nat, +y: Yes(Z.dry(ins, B.shift(ts)))) ->
+    {Z.pairs(B.Design{B.Layout{w, h, ts}, ins, outs, gr}) == Z.pairs(B.Design{B.Layout{w, h, wipes(Game.Link{ex, ey}, ts)}, ins, outs, gr}) : +List<Maybe<&2, B.Way>>}:
+  +e4 = {Game.Link{4n+ex, 4n+ey} : Game.Link}
+  +t4 = {B.shift(ts) : +List<B.Tile>}
+  +u4 = {wipes(e4, t4) : +List<B.Tile>}
+  +cy = {cuts_wipe(t4, e4) : {Z.cuts(t4) == Z.cuts(u4) : +List<B.Tile>}}
+  +yu = {dry_same(u4, t4, ins, y, Equal.sym(+List<B.Tile>, Z.cuts(t4), Z.cuts(u4), cy)) : Yes(Z.dry(ins, u4))}
+  +tl = {Q.tail_of(t4, ins, outs) : +List<B.Tile>}
+  +was = {Z.ways(Z.cat(t4, tl), Z.cat(t4, tl)) : +List<Maybe<&2, B.Way>>}
+  %wipes_up(ts, ex, ey) : {was == Z.ways(Z.cat(_, Q.tail_of(_, ins, outs)), Z.cat(_, Q.tail_of(_, ins, outs))) : +List<Maybe<&2, B.Way>>}
+  %tail_same(t4, u4, ins, outs, y, yu, cy) : {was == Z.ways(Z.cat(u4, _), Z.cat(u4, _)) : +List<Maybe<&2, B.Way>>}
+  ways_wipe(t4, e4, t4, tl)
+
+# The end's stored link leads to none of the linked phase conveyors, or it leads nowhere.
+def safe(+ss: +List<Game.Link>, e: Game.Link, +eto: Maybe<&2, Game.Link>) -> Bool:
+  match e:
+    case Game.Link{+x, +y}:
+      R.aims(ss, eto) || (askew(x, y, eto) && Bool.not(D.among(ss, Game.Link{x, y})))
+
+def wiped_if(c: Bool, to: Maybe<&2, Game.Link>, +h: Yes(c)) -> {wiped(c, to) == None{} : Maybe<&2, Game.Link>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({to == None{} : Maybe<&2, Game.Link>}, M.clash(h))
+
+def kept_if(c: Bool, +to: Maybe<&2, Game.Link>, +h: Yes(Bool.not(c))) -> {wiped(c, to) == to : Maybe<&2, Game.Link>}:
+  match c:
+    case True{}:
+      Empty.absurd({None{} == to : Maybe<&2, Game.Link>}, M.clash(h))
+    case False{}:
+      {==}
+
+def turned_to(+ex: Nat, +ey: Nat, +x: Nat, +y: Nat, +eto: Maybe<&2, Game.Link>, +q: {Game.Link{ex, ey} == Game.Link{x, y} : Game.Link}, +a: Yes(askew(ex, ey, eto))) -> Yes(askew(x, y, eto)):
+  %q : Yes(askew_at(_, eto))
+  a
+
+def role_wiped(+ss: +List<Game.Link>, +ex: Nat, +ey: Nat, +eto: Maybe<&2, Game.Link>, t: B.Tile, +to2: Maybe<&2, Game.Link>, +a: Yes(askew(ex, ey, eto)), +n: Yes(Bool.not(D.among(ss, Game.Link{ex, ey}))), +h: Yes(R.role(ss, Game.Link{ex, ey}, eto, t, to2))) ->
+    Yes(R.role(ss, Game.Link{ex, ey}, None{}, wipe(Game.Link{ex, ey}, t), to2)):
+  match t:
+    case B.Tile{+b, +x, +y, +r, +i, +to, +ls}:
+      +e = {Game.Link{ex, ey} : Game.Link}
+      +c = {Game.Link{x, y} : Game.Link}
+      +k = {D.same_spot(e, c) && askew(x, y, to) : Bool}
+      +s = {D.among(ss, c) && R.same_to(to, to2) : Bool}
+      +f = {D.same_spot(e, c) && (R.same_to(to, eto) && R.same_to(None{}, to2)) : Bool}
+      +s2 = {D.among(ss, c) && R.same_to(wiped(k, to), to2) : Bool}
+      +f2 = {D.same_spot(e, c) && (R.same_to(wiped(k, to), None{}) && R.same_to(None{}, to2)) : Bool}
+      D.or_do(Bool.not(K.bridges(b)), R.is_phase(b) && (s || f), Yes(Bool.not(K.bridges(b)) || (R.is_phase(b) && (s2 || f2))), h,
+        +z => D.or_l(Bool.not(K.bridges(b)), R.is_phase(b) && (s2 || f2), z),
+        +z => D.or_r(Bool.not(K.bridges(b)), R.is_phase(b) && (s2 || f2), M.joined(R.is_phase(b), s2 || f2, M.left(R.is_phase(b), s || f, z), D.or_do(s, f, Yes(s2 || f2), M.right(R.is_phase(b), s || f, z),
+          +g => D.or_l(s2, f2, {%Equal.sym(Maybe<&2, Game.Link>, wiped(k, to), to, kept_if(k, to, D.not_if(k, +j => D.both_ways(D.among(ss, e), n, R.among_spot(ss, e, c, M.left(D.same_spot(e, c), askew(x, y, to), j), M.left(D.among(ss, c), R.same_to(to, to2), g)))))) : Yes(D.among(ss, c) && R.same_to(_, to2))
+            g : Yes(s2)}),
+          +g => D.or_r(s2, f2, {%Equal.sym(Maybe<&2, Game.Link>, wiped(k, to), None{}, wiped_if(k, to, M.joined(D.same_spot(e, c), askew(x, y, to), M.left(D.same_spot(e, c), R.same_to(to, eto) && R.same_to(None{}, to2), g),
+              {%Equal.sym(Maybe<&2, Game.Link>, to, eto, R.to_true(to, eto, M.left(R.same_to(to, eto), R.same_to(None{}, to2), M.right(D.same_spot(e, c), R.same_to(to, eto) && R.same_to(None{}, to2), g)))) : Yes(askew(x, y, _))
+                turned_to(ex, ey, x, y, eto, D.spot_true(e, c, M.left(D.same_spot(e, c), R.same_to(to, eto) && R.same_to(None{}, to2), g)), a) : Yes(askew(x, y, to))}))) : Yes(D.same_spot(e, c) && (R.same_to(_, None{}) && R.same_to(None{}, to2)))
+            M.joined(D.same_spot(e, c), R.same_to(None{}, to2), M.left(D.same_spot(e, c), R.same_to(to, eto) && R.same_to(None{}, to2), g), M.right(R.same_to(to, eto), R.same_to(None{}, to2), M.right(D.same_spot(e, c), R.same_to(to, eto) && R.same_to(None{}, to2), g))) : Yes(f2)})))))
+
+def roles_wiped(+ss: +List<Game.Link>, +ex: Nat, +ey: Nat, +eto: Maybe<&2, Game.Link>, ts: +List<B.Tile>, ps: +List<Maybe<&2, Game.Link>>, +a: Yes(askew(ex, ey, eto)), +n: Yes(Bool.not(D.among(ss, Game.Link{ex, ey}))), +h: Yes(R.roles(ss, Game.Link{ex, ey}, eto, ts, ps))) ->
+    Yes(R.roles(ss, Game.Link{ex, ey}, None{}, wipes(Game.Link{ex, ey}, ts), ps)):
+  match ts ps:
+    case Nil{} ps:
+      {==}
+    case Con{+t, +r} Nil{}:
+      +e = {Game.Link{ex, ey} : Game.Link}
+      +j = {R.role(ss, e, eto, t, None{}) : Bool}
+      +w = {R.roles(ss, e, eto, r, Nil{}) : Bool}
+      M.joined(R.role(ss, e, None{}, wipe(e, t), None{}), R.roles(ss, e, None{}, wipes(e, r), Nil{}), role_wiped(ss, ex, ey, eto, t, None{}, a, n, M.left(j, w, h)), roles_wiped(ss, ex, ey, eto, r, Nil{}, a, n, M.right(j, w, h)))
+    case Con{+t, +r} Con{+o, +s}:
+      +e = {Game.Link{ex, ey} : Game.Link}
+      +j = {R.role(ss, e, eto, t, o) : Bool}
+      +w = {R.roles(ss, e, eto, r, s) : Bool}
+      M.joined(R.role(ss, e, None{}, wipe(e, t), o), R.roles(ss, e, None{}, wipes(e, r), s), role_wiped(ss, ex, ey, eto, t, o, a, n, M.left(j, w, h)), roles_wiped(ss, ex, ey, eto, r, s, a, n, M.right(j, w, h)))
+
+def dry_links(+ts: +List<B.Tile>, +ps: +List<Maybe<&2, Game.Link>>, +ins: +List<P.Inlet>, +y: Yes(Z.dry(ins, B.shift(R.relinks(ts, ps))))) -> Yes(Z.dry(ins, B.shift(ts))):
+  +us = {R.relinks(ts, ps) : +List<B.Tile>}
+  dry_same(B.shift(ts), B.shift(us), ins, y, Equal.trans(+List<B.Tile>, Z.cuts(B.shift(ts)), B.shift(Z.cuts(ts)), Z.cuts(B.shift(us)), Z.shift_cut(ts),
+    Equal.trans(+List<B.Tile>, B.shift(Z.cuts(ts)), B.shift(Z.cuts(us)), Z.cuts(B.shift(us)), Equal.cong(+List<B.Tile>, +List<B.Tile>, z => B.shift(z), Z.cuts(ts), Z.cuts(us), R.cuts_relink(ts, ps)),
+      Equal.sym(+List<B.Tile>, Z.cuts(B.shift(us)), B.shift(Z.cuts(us)), Z.shift_cut(us)))))
+
+# As pairs_same, for every end that is safe.
+def pairs_safe(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ps: +List<Maybe<&2, Game.Link>>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +gr: +List<Game.Link>, +gr2: +List<Game.Link>, +ss: +List<Game.Link>, e: Game.Link, +eto: Maybe<&2, Game.Link>, +a: Yes(safe(ss, e, eto)), +r: Yes(R.roles(ss, e, eto, ts, ps)),
+    +y: Yes(Z.dry(ins, B.shift(R.relinks(ts, ps))))) ->
+    {Z.pairs(B.Design{B.Layout{w, h, ts}, ins, outs, gr}) == Z.pairs(B.Design{B.Layout{w, h, R.relinks(ts, ps)}, ins, outs, gr2}) : +List<Maybe<&2, B.Way>>}:
+  match e:
+    case Game.Link{+ex, +ey}:
+      +us = {wipes(Game.Link{ex, ey}, ts) : +List<B.Tile>}
+      +ku = {askew(ex, ey, eto) : Bool}
+      +kn = {Bool.not(D.among(ss, Game.Link{ex, ey})) : Bool}
+      +was = {Z.pairs(B.Design{B.Layout{w, h, ts}, ins, outs, gr}) : +List<Maybe<&2, B.Way>>}
+      +rl = {relinks_wipe(ts, ps, Game.Link{ex, ey}) : {R.relinks(ts, ps) == R.relinks(us, ps) : +List<B.Tile>}}
+      D.or_do(R.aims(ss, eto), ku && kn, {was == Z.pairs(B.Design{B.Layout{w, h, R.relinks(ts, ps)}, ins, outs, gr2}) : +List<Maybe<&2, B.Way>>}, a,
+        +z => pairs_same(w, h, ts, ps, ins, outs, gr, gr2, ss, Game.Link{ex, ey}, eto, z, r, y),
+        +z => {%Equal.sym(+List<B.Tile>, R.relinks(ts, ps), R.relinks(us, ps), rl) : {was == Z.pairs(B.Design{B.Layout{w, h, _}, ins, outs, gr2}) : +List<Maybe<&2, B.Way>>}
+          Equal.trans(+List<Maybe<&2, B.Way>>, was, Z.pairs(B.Design{B.Layout{w, h, us}, ins, outs, gr}), Z.pairs(B.Design{B.Layout{w, h, R.relinks(us, ps)}, ins, outs, gr2}), pairs_wiped(w, h, ts, ins, outs, gr, ex, ey, dry_links(ts, ps, ins, y)),
+            pairs_same(w, h, us, ps, ins, outs, gr, gr2, ss, Game.Link{ex, ey}, None{}, {==}, roles_wiped(ss, ex, ey, eto, ts, ps, M.left(ku, kn, z), M.right(ku, kn, z), r), {%rl : Yes(Z.dry(ins, B.shift(_)))
+              y : Yes(Z.dry(ins, B.shift(R.relinks(us, ps))))})) : {was == Z.pairs(B.Design{B.Layout{w, h, R.relinks(ts, ps)}, ins, outs, gr2}) : +List<Maybe<&2, B.Way>>}})
+
 # ---- Power ----
 
 # The smelters and the linked phase conveyors of the plan have power.
@@ -482,7 +817,7 @@ def Full(+plan: +List<W.Slot>, +ins: +List<P.Inlet>) -> Type:
 
 # What the linked phase conveyors are and what the end stores. e: where the end stands.
 def Linked(+plan: +List<W.Slot>, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +e: Game.Link, +eto: Maybe<&2, Game.Link>) -> Data:
-  M.Both(Yes(R.aims(starts(plan, lx, ly), eto)), Yes(R.roles(starts(plan, lx, ly), e, eto, ts, tos(plan, lx, ly))))
+  M.Both(Yes(safe(starts(plan, lx, ly), e, eto)), Yes(R.roles(starts(plan, lx, ly), e, eto, ts, tos(plan, lx, ly))))
 
 # d: the print as it stands, with the inlets' own rates.
 def stood(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>) -> B.Design:
@@ -516,7 +851,7 @@ law planned_fails:
 
 def planned(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +vs: +List<P.Inlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>,
     +four: Last.Needs_four(q, n), run: W.Runs(plan, ins, outs), +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>},
-    +ok: Yes(can(plan)), +b: Yes(built_to(plan, ts, lx, ly)), +a: Yes(R.aims(starts(plan, lx, ly), eto)), +r: Yes(R.roles(starts(plan, lx, ly), e, eto, ts, tos(plan, lx, ly))),
+    +ok: Yes(can(plan)), +b: Yes(built_to(plan, ts, lx, ly)), +a: Yes(safe(starts(plan, lx, ly), e, eto)), +r: Yes(R.roles(starts(plan, lx, ly), e, eto, ts, tos(plan, lx, ly))),
     +p: Yes(bright(plan, K.lights(B.site(stood(w, h, ts, ins, outs, lx, ly, gr))))), o: L.works(q, stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr), n)) -> Empty:
   +us = {W.clean(plan, ts) : +List<B.Tile>}
   +mu = {BP.move_tiles(us, lx, ly) : +List<B.Tile>}
@@ -533,7 +868,7 @@ def planned(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet
   U.ended(q, n, w, h, lx, ly, ts, us, W.own(ins, vs), ins, outs, gr, Nil{}, W.lit(plan, on), W.luck(), four, can_do(plan, ts, lx, ly, ok, b), c,
     Equal.trans(+List<B.Tile>, Z.cuts(ts), Z.cuts(rl), Z.cuts(mu), R.cuts_relink(ts, ps), Equal.cong(+List<B.Tile>, +List<B.Tile>, z => Z.cuts(z), rl, mu, cd)), fi,
     {%cd : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, _}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}
-      pairs_same(w, h, ts, ps, mi, mt, gr, Nil{}, starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
+      pairs_safe(w, h, ts, ps, mi, mt, gr, Nil{}, starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
         dy : Yes(Z.dry(mi, B.shift(rl)))}) : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, mu}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}},
     lit_is(plan, on, p), X.soaks_faults(K.fresh(ev, W.lit(plan, on), W.luck()), run(w, h, ts, on)), o)
 
