@@ -1,0 +1,79 @@
+import Base
+import ./Arith.bend as A
+import ./PulvSize.bend as Si
+import ./PulvSold2.bend as So
+import ./PulvToil2.bend as To
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# From items a second to ticks of work: the sizes for two pulverizers.
+# Written by explore/pulver/proof/pre.py from size2.src.
+
+# rn / (1 + rp) sand a second is asked for, gn / (1 + gd) scrap a second is
+# guaranteed. p is 1 + rp and q is 1 + gd. Each pulverizer is asked for half.
+#= K = Nat.mul(3n, Nat.mul(p, q))
+#= X2 = Nat.mul(rn, q)
+#= C1 = Nat.mul(2n, p)
+#: rq = Nat.mul(rn, q)
+#: pq = Nat.mul(p, q)
+#: ro = Nat.mul(Nat.mul(rn, 1n), q)
+#: p3q = Nat.mul(Nat.mul(3n, p), q)
+#: gnp = Nat.mul(gn, p)
+#: r1q = Nat.mul(Nat.mul(1n, rn), q)
+#: cgn = Nat.mul(Nat.mul(2n, p), gn)
+#: pgn = Nat.mul(p, gn)
+
+def fits_work(+rn: Nat, +p: Nat, +q: Nat, +top: T.Le(Nat.mul(rn, 1n), Nat.mul(3n, p))) -> T.Le($X2, Nat.mul(1n, $K)):
+  @lin{rq <= 1(3pq) | ro <= p3q : A.mul_le_mul_r(Nat.mul(rn, 1n), Nat.mul(3n, p), q, top)
+    | rq <= ro : A.le_of_eq(Nat.mul(rn, q), Nat.mul(Nat.mul(rn, 1n), q), Equal.cong(Nat, Nat, z => Nat.mul(z, q), rn, Nat.mul(rn, 1n), Equal.sym(Nat, Nat.mul(rn, 1n), rn, A.mul_one(rn))))
+    | p3q <= 3pq : A.le_of_eq(Nat.mul(Nat.mul(3n, p), q), Nat.mul(3n, Nat.mul(p, q)), A.mul_assoc(3n, p, q))}
+
+def fits_scrap(+rn: Nat, +gn: Nat, +p: Nat, +q: Nat, +en: T.Le(Nat.mul(Nat.mul(1n, rn), q), Nat.mul(gn, p))) -> T.Le(Nat.mul(2n, $X2), Nat.mul(1n, Nat.mul($C1, gn))):
+  +h = {Si.fits_scrap(rn, gn, p, q, en) : @le{2rq <= cgn}}
+  @lin{2rq <= 1cgn | 2rq <= cgn : h}
+
+def scrap_is(+p: Nat, +q: Nat) -> {Nat.mul($C1, Nat.mul(60n, q)) == Nat.mul(40n, $K) : Nat}:
+  %A.one_mul($K) : {Nat.mul($C1, Nat.mul(60n, q)) == Nat.mul(40n, _) : Nat}
+  Si.scrap_is(p, q)
+
+# ---- Out of the units ----
+
+#: tx = Nat.mul(ti, Nat.mul(rn, q))
+#: sk = Nat.mul(so, Nat.mul(3n, Nat.mul(p, q)))
+#: ua = Nat.mul(Nat.mul(rn, ti), q)
+#: ub = Nat.mul(Nat.mul(p, so), q)
+
+def in_x(+rn: Nat, +ti: Nat, +q: Nat) -> @le{ua <= tx}:
+  A.le_of_eq(Nat.mul(Nat.mul(rn, ti), q), Nat.mul(ti, Nat.mul(rn, q)),
+    Equal.trans(Nat, Nat.mul(Nat.mul(rn, ti), q), Nat.mul(rn, Nat.mul(ti, q)), Nat.mul(ti, Nat.mul(rn, q)), A.mul_assoc(rn, ti, q), Si.turn(rn, ti, q)))
+
+#= MidN = Nat.add(Nat.mul(60n, Nat.mul(Nat.mul(p, so), q)), Nat.mul(660n, Nat.mul(p, q)))
+#: u2 = Nat.mul(Nat.mul(Nat.mul(rn, ti), q), 2n)
+#: m2 = Nat.mul(Nat.add(Nat.mul(60n, Nat.mul(Nat.mul(p, so), q)), Nat.mul(660n, Nat.mul(p, q))), 2n)
+def sold_q(+rn: Nat, +ti: Nat, +so: Nat, +p: Nat, +q: Nat, +h: So.Sells($K, $X2, 0n, ti, so)) -> T.Le(Nat.mul(Nat.mul(rn, ti), q), $MidN):
+  R.le_mul_cancel(Nat.mul(Nat.mul(rn, ti), q), $MidN, 1n,
+    @lin{u2 <= m2 | 2(0 + tx) <= 40sk + 440(3pq) : h | ua <= tx : in_x(rn, ti, q) | ua <= tx : in_x(rn, ti, q) | 40sk <= 40(3ub) : A.mul_le_mul_l(40n, Nat.mul(so, $K), Nat.mul(3n, Nat.mul(Nat.mul(p, so), q)), Si.in_k(so, p, q))
+      | u2 <= 2ua : A.le_of_eq(Nat.mul(Nat.mul(Nat.mul(rn, ti), q), 2n), Nat.mul(2n, Nat.mul(Nat.mul(rn, ti), q)), A.mul_comm(Nat.mul(Nat.mul(rn, ti), q), 2n))
+      | 2(60ub + 660pq) <= m2 : A.le_of_eq(Nat.mul(2n, $MidN), Nat.mul($MidN, 2n), A.mul_comm(2n, $MidN))})
+
+def sold_plain(+rn: Nat, +ti: Nat, +so: Nat, +p: Nat, +gd: Nat, +h: So.Sells(Nat.mul(3n, Nat.mul(p, 1n+gd)), Nat.mul(rn, 1n+gd), 0n, ti, so)) ->
+    T.Le(Nat.mul(rn, ti), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(660n, p))):
+  %Equal.sym(Nat, Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, Nat.mul(p, so)), A.mul_assoc(60n, p, so)) : T.Le(Nat.mul(rn, ti), Nat.add(_, Nat.mul(660n, p)))
+  R.le_mul_cancel(Nat.mul(rn, ti), Nat.add(Nat.mul(60n, Nat.mul(p, so)), Nat.mul(660n, p)), gd, (%Si.over_q(60n, 660n, Nat.mul(p, so), p, 1n+gd) : T.Le(Nat.mul(Nat.mul(rn, ti), 1n+gd), _)
+    sold_q(rn, ti, so, p, 1n+gd, h)))
+
+# 40 ticks of work for a sand: 20 times what 2 ticks are.
+#= F = Nat.mul(20n, Nat.mul(2n, Nat.mul(rn, ti)))
+#= Two = Nat.mul(2n, Nat.mul(rn, ti))
+#= Tri = Nat.add(Nat.mul(3n, Nat.mul(p, so)), Nat.mul(480n, p))
+#: v2 = Nat.mul(Nat.mul(2n, Nat.mul(rn, ti)), q)
+def two_over(+rn: Nat, +ti: Nat, +so: Nat, +p: Nat, +q: Nat, +h: To.Sells($K, $X2, 0n, ti, so)) -> T.Le(Nat.mul($Two, q), Nat.add(Nat.mul(3n, Nat.mul(Nat.mul(p, so), q)), Nat.mul(480n, Nat.mul(p, q)))):
+  @lin{v2 <= 3ub + 480pq | 2(0 + tx) <= 1sk + 160(3pq) : h | ua <= tx : in_x(rn, ti, q) | ua <= tx : in_x(rn, ti, q) | sk <= 3ub : Si.in_k(so, p, q)
+    | v2 <= 2ua : A.le_of_eq(Nat.mul($Two, q), Nat.mul(2n, Nat.mul(Nat.mul(rn, ti), q)), A.mul_assoc(2n, Nat.mul(rn, ti), q))}
+
+def toil_plain(+rn: Nat, +ti: Nat, +so: Nat, +p: Nat, +gd: Nat, +h: To.Sells(Nat.mul(3n, Nat.mul(p, 1n+gd)), Nat.mul(rn, 1n+gd), 0n, ti, so)) ->
+    T.Le(Nat.mul(Nat.mul(40n, rn), ti), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(20n, Nat.mul(480n, p)))):
+  %Equal.sym(Nat, Nat.mul(Nat.mul(40n, rn), ti), $F, Si.forty(rn, ti)) : T.Le(_, Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(20n, Nat.mul(480n, p))))
+  %Si.sixty(p, so, Nat.mul(480n, p)) : T.Le($F, _)
+  A.mul_le_mul_l(20n, $Two, $Tri, R.le_mul_cancel($Two, $Tri, gd, (%Si.over_q(3n, 480n, Nat.mul(p, so), p, 1n+gd) : T.Le(Nat.mul($Two, 1n+gd), _)
+    two_over(rn, ti, so, p, 1n+gd, h))))
