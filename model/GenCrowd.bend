@@ -195,3 +195,9 @@ law pasted:
 def pasted(q, n, w, h, us, ins, outs, gs, p, o, k):
   +ts = G.shift(us)
   pasted_go(q, n, w, h, us, ins, outs, gs, o, linked(q, n, w, h, us, ins, outs, gs, Pa.file_links(ts), p, M.right(Pa.queue_ok(ts), W.lit_with(ts, gs, Pa.file_links(ts)), o), k))
+
+# The same for a design as a whole.
+def pasted_print(+q: L.Request, d: G.Design, +n: Nat, +p: M.Yes(Re.powered(d)), +o: M.Yes(paste_ok(d)), k: L.works(q, d, n)) -> works_pasted(q, d, n):
+  match d:
+    case G.Design{G.Layout{+w, +h, +us}, +ins, +outs, +gs}:
+      pasted(q, n, w, h, us, ins, outs, gs, p, o, k)
