@@ -1,0 +1,60 @@
+[328, 4162, 1134, 310, 0, 5933] (named, unfed, stuck, twice far or held, open, cuts), 3539955 tests; 23.880091585s
+Tap: 211
+Trail: 99
+SetTrail: 0
+Gate: 18
+SHAPE Trail 2 [Link(1, 1)] [2] | [Hub, End] [8] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 2 [Link(1, 1)] [4] | [Hub, End] [8] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 2 * | [Hub, End] [8] | * | * | * | [Link(1, 2)] [2]
+SHAPE Trail 2 * | [Hub, End] [8] | * | * | * | [Link(1, 2)] [4]
+SHAPE Trail 2 [Link(1, 1)] [2] | [Hub, End] [8] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 2 [Link(1, 1)] [4] | [Hub, End] [8] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 2 [Link(1, 1)] [15] | [Hub, End] [8] | * | * | [Link(0, 2)] [2] | *
+SHAPE Trail 2 [Link(1, 1)] [15] | [Hub, End] [8] | * | * | [Link(0, 2)] [4] | *
+SHAPE Trail 2 * | [Link(5, 0)] [2] | * | * | * | [Hub, End] [8]
+SHAPE Trail 2 * | [Link(5, 0)] [4] | * | * | * | [Hub, End] [8]
+SHAPE Trail 2 * | [Link(5, 0)] [15] | * | * | [Link(5, 1)] [2] | [Hub, End] [8]
+SHAPE Trail 2 * | [Link(5, 0)] [15] | * | * | [Link(5, 1)] [4] | [Hub, End] [8]
+SHAPE Trail 2 [Link(4, 0)] [2] | * | * | * | [Link(5, 1)] [15] | [Hub, End] [8]
+SHAPE Trail 2 [Link(4, 0)] [4] | * | * | * | [Link(5, 1)] [15] | [Hub, End] [8]
+SHAPE Trail 2 [Link(4, 0)] [15] | * | * | * | [Link(5, 1)] [2] | [Hub, End] [8]
+SHAPE Trail 2 [Link(4, 0)] [15] | * | * | * | [Link(5, 1)] [4] | [Hub, End] [8]
+SHAPE Trail 2 [Hub, End] [8] | [Link(0, 3)] [2] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 2 [Hub, End] [8] | [Link(0, 3)] [4] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 3 [Hub, End] [8] | * | * | * | [Link(0, 2)] [2] | *
+SHAPE Trail 3 [Hub, End] [8] | * | * | * | [Link(0, 2)] [4] | *
+SHAPE Trail 2 [Hub, End] [8] | [Link(0, 3)] [2] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 2 [Hub, End] [8] | [Link(0, 3)] [4] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 2 [Hub, End] [8] | [Link(0, 3)] [15] | * | * | * | [Link(1, 2)] [2]
+SHAPE Trail 2 [Hub, End] [8] | [Link(0, 3)] [15] | * | * | * | [Link(1, 2)] [4]
+SHAPE Trail 4 [Link(4, 0)] [2] | * | * | * | [Hub, End] [8] | *
+SHAPE Trail 4 [Link(4, 0)] [4] | * | * | * | [Hub, End] [8] | *
+SHAPE Trail 2 [Link(4, 0)] [15] | * | * | * | [Hub, End] [8] | [Link(4, 3)] [2]
+SHAPE Trail 2 [Link(4, 0)] [15] | * | * | * | [Hub, End] [8] | [Link(4, 3)] [4]
+SHAPE Trail 2 * | [Link(5, 0)] [2] | * | * | [Hub, End] [8] | [Link(4, 3)] [15]
+SHAPE Trail 2 * | [Link(5, 0)] [4] | * | * | [Hub, End] [8] | [Link(4, 3)] [15]
+SHAPE Trail 2 * | [Link(5, 0)] [15] | * | * | [Hub, End] [8] | [Link(4, 3)] [2]
+SHAPE Trail 2 * | [Link(5, 0)] [15] | * | * | [Hub, End] [8] | [Link(4, 3)] [4]
+SHAPE Trail 1 [Hub, End] [15] | [Hub] [8] | * | * | [Link(0, 2)] [4] | *
+SHAPE Gate 6 [End] [7] | [Gate] [8] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 2 [Link(4, 0)] [15] | * | * | * | [End] [4] | [Hub] [8]
+SHAPE Gate 4 [Link(4, 0)] [15] | * | * | * | [End] [7] | [Gate] [8]
+SHAPE Trail 2 [Hub] [8] | [End] [2] | * | * | * | [Link(1, 2)] [15]
+SHAPE Gate 4 [Gate] [8] | [End] [7] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 1 [Hub] [8] | [Hub, End] [15] | * | * | * | [Link(1, 2)] [2]
+SHAPE Trail 2 [Link(4, 0)] [15] | * | * | * | [End] [2] | [Hub] [8]
+SHAPE Trail 2 [End] [4] | [Hub] [8] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 1 * | [Link(5, 0)] [15] | * | * | [Hub] [8] | [End] [4]
+SHAPE Gate 4 * | [Link(5, 0)] [15] | * | * | [Gate] [8] | [End] [7]
+SHAPE Trail 2 * | [Link(5, 0)] [4] | * | * | [Hub] [8] | [Hub, End] [15]
+SHAPE Trail 2 [End] [2] | [Hub] [8] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 2 [End] [4] | [Belt(1), Arm(1)] [8] | * | * | [Link(0, 2)] [15] | *
+SHAPE Trail 1 [Hub, End] [15] | [Hub] [8] | * | * | [Link(0, 2)] [2] | *
+SHAPE Trail 1 * | [Link(5, 0)] [2] | * | * | [Hub] [8] | [Hub, End] [15]
+SHAPE Trail 1 [Hub] [8] | [End] [4] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 2 [Belt(3), Arm(3)] [8] | [End] [2] | * | * | * | [Link(1, 2)] [15]
+SHAPE Trail 2 [Belt(3), Arm(3)] [8] | [End] [15] | * | * | * | [Link(1, 2)] [2]
+SHAPE Trail 2 [Belt(3), Arm(3)] [8] | [End] [15] | * | * | * | [Link(1, 2)] [4]
+SHAPE Trail 1 [Link(4, 0)] [4] | * | [Hub, End] [8] | * | [Link(2, 2)] [15] | *
+SHAPE Trail 1 [Link(4, 0)] [15] | * | [Hub, End] [8] | * | [Link(2, 2)] [2] | *
+SHAPE Trail 1 [Link(4, 0)] [15] | * | [Hub, End] [8] | * | [Link(2, 2)] [4] | *

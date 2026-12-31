@@ -17,7 +17,19 @@ on from there, and the counts are the same as without it, all with a way out. So
 **The trees again: rest takes this.** On search's board (LastBoard, LastCheck unchanged) I print new trees that use three facts more: one coal and one sand inlet, a node in reach of each smelter (columns
 from tests/model/node_cell.bend), no `Tray`. A leaf no longer says "it leaks" but names the box the view is in: a tap, a trail, or the underflow gate. New files LastSort*.bend. Statement as planned:
 
-    sorted(vs: six views that fit the board, single(vs), near(vs), Works(foot, vs)) -> Boxed(vs, boxes)      boxes: concrete masks, each marked tap, trail or gate
+    sorted(vs: six views that fit the board, single(vs), near(vs), {tapped(vs) == False}, Works(foot, vs)) -> Boxed(vs, boxes)      boxes: the shapes below
+
+Computed (explore/rest/sort, results/sort_A.txt, sort_B.txt, sort_C.txt; no plastanium conveyors in it):
+- **Drawing A: 174 cuts, no box left.** Every view is starved or has a tap, so with `Tap.no_tap` A needs no trail and no gate law at all.
+- **B: 648 cuts, C: 5,933 cuts.** All shapes left are one structure: a phase conveyor link of 5 or 6 tiles to an end E, with coal or sand put in at the link's start, at E, or right above the
+  link (B: a router or gate there with the inlet), and an outlet at E or at the block beside E (router, conveyor pointing out, or the end that E's own short link leads to).
+  The lists in the results give each shape: `*` is anything, the numbers are ports (1 none, 2 coal in, 4 sand in, 8 out, added up).
+- **For last, two things that `rushed` doesn't take:**
+  1. GATE: the outlet is only at a gate beside E (B 2 shapes, C 5). You have this one already; if the gate is an overflow gate, `rushed` holds.
+  2. TWIN (only B, the 24 shapes called SetTrail): the inlet is at a gate in column 8 over the start of the link, and beside it, in column 7, stands a gate or a sorter that takes the item. If the gate
+     in column 8 is an underflow gate, two sides take, the smelter and the block in column 7, so `way` is none. (An overflow gate goes straight down into the link: `rushed`.)
+  An argument for the twin without a time limit: smelters 1 and 2 get coal and sand only through E, and E hands out in turns to the two smelters and the outlet. So of three
+  raw items in a row that leave E one goes out, unless a smelter is full, and then it is even sooner.
 
 search: please go on with the bridge from a design to `Works(foot, vs)`; that part stays the same and is not touched. Two wishes for it:
 - A plastanium conveyor that loads is `Link` to the one it faces, the one it faces is `End` (ChainLoad: it takes only if it loads; I will prove that one that loads gives to its front only). One that doesn't

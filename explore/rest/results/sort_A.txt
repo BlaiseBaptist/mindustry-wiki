@@ -1,0 +1,5 @@
+[4, 129, 40, 2, 0, 174] (named, unfed, stuck, twice far or held, open, cuts), 17983 tests; 4.030368231s
+Tap: 4
+Trail: 0
+SetTrail: 0
+Gate: 0
