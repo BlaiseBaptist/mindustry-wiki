@@ -51,14 +51,14 @@ def design(i, f, ls, plan):
     for j, p in enumerate(order): on.append('True{}' if t[p][0] in ('Smelter', 'Phase') else var('o', j))
     for j, p in enumerate(order): qs.append((var('e', j), var('n', j)) if t[p][0] in ('Overflow', 'Underflow', 'Sorter', 'Inverted') else ('False{}', 'False{}'))
     ins = [f'P.Inlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}, M.{I[v]}{{}}, Rate.Rate{{11n, 0n}}}}' for p, d, v in ports if v != 4]
-    outs = [f'P.Outlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}}}' for p, d, v in ports if v == 4]; w, h = (2, 11) if f & 2 else (11, 2)
-    text = f'B.Design{{B.Layout{{{w}n, {h}n, [' + ',\n    '.join(ts) + f']}},\n    [{", ".join(ins)}], [{", ".join(outs)}], gr}}'
-    return text, dv + [('gr', '+List<Game.Link>')], vs[len(dv):], on, qs, order
+    outs = [f'P.Outlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}}}' for p, d, v in ports if v == 4]
+    text = f'B.Design{{B.Layout{{w, h, [' + ',\n    '.join(ts) + f']}},\n    [{", ".join(ins)}], [{", ".join(outs)}], gr}}'
+    return text, [('w', 'Nat'), ('h', 'Nat')] + dv + [('gr', '+List<Game.Link>')], vs[len(dv):], on, qs, order
 
 def sig(vs): return ', '.join(f'+{v}: {t}' for v, t in vs)
 def args(vs, but={}): return ', '.join(but.get(v, v) for v, _ in vs)
 
-SENT = {'Game.Rot': 'Game.East{}', 'Maybe<&2, M.Item>': 'None{}', 'Maybe<&2, Game.Link>': 'None{}', '+List<Game.Link>': 'Nil{}', 'Bool': 'False{}', '+List<Bool>': 'Nil{}', '+List<W.Bits>': 'Nil{}'}
+SENT = {'Nat': '0n', 'Game.Rot': 'Game.East{}', 'Maybe<&2, M.Item>': 'None{}', 'Maybe<&2, Game.Link>': 'None{}', '+List<Game.Link>': 'Nil{}', 'Bool': 'False{}', '+List<Bool>': 'Nil{}', '+List<W.Bits>': 'Nil{}'}
 
 def split(s):
     out = []; d = b = 0
@@ -117,7 +117,7 @@ def laws(d, line, row, live):
     cases = []
     for c, (n, b) in enumerate(runs):
         but = choice(asked, c); fr = [v for v in fl if v[0] not in but]; vs = used + fr; at = f'{nm}_parts({args(used)}), {nm}_feeds()'
-        o += f'def {nm}_run{c}({sig(vs)}) -> M.Yes(W.soaked({b}n, B.Live{{{plant()}, F.fast({n}n, {at}, {state(but)})}})):\n  {{==}}\n\n'
+        o += f'def {nm}_run{c}({sig(vs)}) -> M.Yes(W.soaked({b}n, B.Live{{B.Plant{{{nm}_parts({args(used)}), {nm}_feeds()}}, F.fast({n}n, {at}, {state(but)})}})):\n  {{==}}\n\n'
         cases.append(f'W.soaks_fast({n}n, {b}n, {at}, {state(but)}, {nm}_run{c}({args(vs)}))')
     vs = used + [v for v in fl if v[0] not in dict(asked)]
     o += f'def {nm}_runs({sig(vs)}{", " if vs and asked else ""}' + ', '.join(f'{v}: Bool' for v, _ in asked) + f') -> W.Soaks(B.Live{{{plant()}, {state({})}}}):\n'

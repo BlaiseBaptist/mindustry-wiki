@@ -378,17 +378,16 @@ def force_tick_is(-R: Type, +x: B.Tick, -k: @+v:B.Tick -> R) -> {force_tick(R, x
         force_bool_is(R, a2, +v2 => force_bool(R, a3, +v3 => k(B.Tick{a0, a1, v2, v3}))),
         force_bool_is(R, a3, +v3 => k(B.Tick{a0, a1, a2, v3})))))
 
+# The cells of a state are written out already when a tick ends.
 def force_state(-R: Type, x: B.State, k: @+v:B.State -> R) -> R:
   match x:
     case B.State{a0, a1, a2, a3, a4, a5}:
-      force_cells(R, a0, +v0 => force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{v0, v1, v2, v3, v4, v5})))))))
+      force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, v1, v2, v3, v4, v5}))))))
 
 def force_state_is(-R: Type, +x: B.State, -k: @+v:B.State -> R) -> {force_state(R, x, k) == k(x) : R}:
   match x:
     case B.State{+a0, +a1, +a2, +a3, +a4, +a5}:
-      Equal.trans(R, force_cells(R, a0, +v0 => force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{v0, v1, v2, v3, v4, v5}))))))), force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, v1, v2, v3, v4, v5})))))), k(B.State{a0, a1, a2, a3, a4, a5}),
-        force_cells_is(R, a0, +v0 => force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{v0, v1, v2, v3, v4, v5}))))))),
-        Equal.trans(R, force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, v1, v2, v3, v4, v5})))))), force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, v2, v3, v4, v5}))))), k(B.State{a0, a1, a2, a3, a4, a5}),
+      Equal.trans(R, force_nats(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, v1, v2, v3, v4, v5})))))), force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, v2, v3, v4, v5}))))), k(B.State{a0, a1, a2, a3, a4, a5}),
         force_nats_is(R, a1, +v1 => force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, v1, v2, v3, v4, v5})))))),
         Equal.trans(R, force_nats(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, v2, v3, v4, v5}))))), force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, a2, v3, v4, v5})))), k(B.State{a0, a1, a2, a3, a4, a5}),
         force_nats_is(R, a2, +v2 => force_nat(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, v2, v3, v4, v5}))))),
@@ -396,7 +395,7 @@ def force_state_is(-R: Type, +x: B.State, -k: @+v:B.State -> R) -> {force_state(
         force_nat_is(R, a3, +v3 => force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, a2, v3, v4, v5})))),
         Equal.trans(R, force_bool(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, a2, a3, v4, v5}))), force_bool(R, a5, +v5 => k(B.State{a0, a1, a2, a3, a4, v5})), k(B.State{a0, a1, a2, a3, a4, a5}),
         force_bool_is(R, a4, +v4 => force_bool(R, a5, +v5 => k(B.State{a0, a1, a2, a3, v4, v5}))),
-        force_bool_is(R, a5, +v5 => k(B.State{a0, a1, a2, a3, a4, v5})))))))
+        force_bool_is(R, a5, +v5 => k(B.State{a0, a1, a2, a3, a4, v5}))))))
 
 # ---- Handing over ----
 # A gate's choice is used many times over, and each time it would ask the blocks around again, so it is written out first.
