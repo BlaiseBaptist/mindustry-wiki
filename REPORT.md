@@ -34,7 +34,7 @@ Also: tests/model/kiln.bend and kilns.bend: the prints for 1 to 4 kilns are lega
 - `split` goes through all states of the simulator for 1 to 3 kilns: never behind for good. For 4 it ran out of memory; for 5 it is undecided.
 - The cheapest prints known for 3 and 4 kilns have plain outlet belts: 380 and 508. Tested only; the proofs are for 382 and 512.
 - Nothing smaller: the boxes between the proved limits and our prints that can hold the kilns at all are 8x2, 4x4 (3 kilns); 10x2,
-  5x4, 11x2 (4); 13x2 (5); 15x2, 6x5, 16x2, 8x4, 17x2 (6). Searched, none left, but 28 of the 236 placements in 17x2 are still being searched.
+  5x4, 11x2 (4); 13x2 (5); 15x2, 6x5, 16x2, 8x4, 17x2 (6). Searched, none left (17x2: all 236 placements).
 - Dropped: the 3x4 for two kilns, which stops for good after a lump of lead (found by bend2-overdrive).
 
 ## Missing, and where to pick it up
