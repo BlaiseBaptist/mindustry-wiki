@@ -1,14 +1,14 @@
 {
   "name": "chain1-6x2",
   "tiles": [
-    {"block":"junction","x":0,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":0,"rot":0,"item":"coal"},
     {"block":"pyratite-mixer","x":1,"y":0,"rot":0},
     {"block":"blast-mixer","x":3,"y":0,"rot":0},
-    {"block":"overflow-gate","x":0,"y":1,"rot":0},
+    {"block":"conveyor","x":0,"y":1,"rot":0},
     {"block":"sorter","x":5,"y":1,"rot":0,"item":"spore-pod"},
     {"block":"power-node","x":5,"y":0,"rot":0,"links":[[1,0],[3,0]]}
   ],
-  "inlets": [{"item":"coal","x":0,"y":0,"from":"west","rate":0.75}, {"item":"lead","x":0,"y":0,"from":"south","rate":1.5}, {"item":"sand","x":0,"y":1,"from":"north","rate":1.5}, {"item":"spore-pod","x":5,"y":1,"from":"east","rate":0.75}],
+  "inlets": [{"item":"coal","x":0,"y":0,"from":"south","rate":0.75}, {"item":"lead","x":0,"y":0,"from":"west","rate":1.5}, {"item":"sand","x":0,"y":1,"from":"north","rate":1.5}, {"item":"spore-pod","x":5,"y":1,"from":"east","rate":0.75}],
   "outlets": [{"x":5,"y":1,"side":"north"}],
   "nodes": [[5,0]],
   "want": 0.75

@@ -1,5 +1,5 @@
 //! Looks through all prints of a box with one pyratite mixer (P) and one blast mixer (B): coal, lead, sand and spore
-//! pods come in, blast compound goes out. usage: chain W H OUTDIR [threads]
+//! pods come in, blast compound goes out. usage: chain W H OUTDIR [threads] [only cheaper than]
 //! A layout is P, B, a power node and on every other tile nothing or one of: conveyor, sorter or inverted sorter for one
 //! of the six items, overflow or underflow gate, junction. First only where items can get by the blocks' rules (BLOCKS.md):
 //! each raw item needs a side of the box from which it gets to its mixer, pyratite has to get to B, blast compound out,
@@ -134,6 +134,8 @@ fn main() {
         c[n as usize] = C::Node; bases.push(c);
     } } }
     let free_n = (w * h - 9) as u32; let all = (kinds.len() as u64).pow(free_n);
+    // Only what is cheaper than the best so far is run.
+    let least = AtomicU64::new(a.get(5).map_or(u64::MAX, |x| x.parse().unwrap()));
     let next = AtomicUsize::new(0); let count: [AtomicU64; 5] = Default::default();
     std::fs::create_dir_all(&a[3]).unwrap();
     let best = Mutex::new(BTreeMap::<(u8, u32), Vec<String>>::new());
@@ -145,7 +147,7 @@ fn main() {
             let mut k = code; for &n in &free { l.c[n] = kinds[(k % kinds.len() as u64) as usize]; k /= kinds.len() as u64 }
             let mut tried = 0;
             l.ports(&free, &mut |ins, out| { count[4].fetch_add(1, Relaxed); tried += 1; if tried > 6 { return }
-                let mut p = l.print(ins, out); let g = grade(&p); count[g as usize].fetch_add(1, Relaxed);
+                let mut p = l.print(ins, out); if p.cost() as u64 >= least.load(Relaxed) { return } let g = grade(&p); if g == 3 { least.fetch_min(p.cost() as u64, Relaxed); } count[g as usize].fetch_add(1, Relaxed);
                 if g >= 2 { let cost = p.cost(); p.name = format!("chain-{w}x{h}-g{g}-{cost}"); let mut b = best.lock().unwrap(); let v = b.entry((g, cost)).or_default(); if v.len() < 12 { v.push(p.json()); std::fs::write(format!("{}/{w}x{h}-g{g}-c{cost}-{}.json", a[3], v.len()), p.json()).unwrap() } } });
         }
         eprintln!("{}/{} by reach {} fails {} steady {} orders {} pauses {}", i + 1, bases.len(), count[4].load(Relaxed), count[0].load(Relaxed), count[1].load(Relaxed), count[2].load(Relaxed), count[3].load(Relaxed));
