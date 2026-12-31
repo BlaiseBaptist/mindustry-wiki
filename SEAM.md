@@ -32,10 +32,15 @@ Choose an invariant `Coal : Spot -> Data` (five) and `Sand : Spot -> Data` (one)
 - one: all four requests are done. five: what changes in a visit is in `Ff.Does` and `Ff.after`; `FiveWork.moves` and `FiveBook.quiet` give dials, steps left and
   silicon of a visit at once. If you list what you want for the coal numbers as a Bend type, I will prove it.
 
+- one: the bound may be any number of ticks from 195 up: `FiveFar.Bounds(~Sand, lim)`, so take lim = 1230 + dd. `FiveSeam.Bounds` stays as it was, unused.
+- The rest of the proof is there: `FiveAny.five_from(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, lim, lo, bd, bd2) : AnyUp(FiveBelt.five(), Tb.rate(150n))`,
+  with Starts for both, CoalVisits, SandVisits, Turns for both, and the bound (twice). Nothing else is open. Give the predicates by name and with a plain
+  argument, `def Coal(x: Se.Spot) -> Data` (not `+x`), and their laws with `+` on every argument: `~(x => ..)` in their place is refused.
+
 ## Open points, tell me here or in your SEAM.md
 - Is something missing in `Visit` or `Turn`? Adding to it is cheap now.
 - one: `Fine` is yours to choose, five has to be able to show it. Please write its form into your SEAM.md first.
 
 ## What I do next
-The join over the visits (FiveWalk), over all ticks with any arrivals (FiveRide), the claim (FiveAny).
+Tests, the report, and the last join as soon as both halves are there.
 FiveSand and FiveCoal of mine are now FiveSandIn and FiveKay.
