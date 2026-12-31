@@ -293,8 +293,34 @@ def exit(s):
     s = '\n'.join(l for l in s.split('\n') if not re.match(r'import \./(AutoBooks|AutoGauge|AutoPlan|GenAutoLand|Game2)\.bend', l))
     return imports(s, 'import ./GenAutoFirm.bend as Fm\nimport ./GenPhaseDoor.bend as Dn\n')
 
+def dawn(s):
+    """The part of AutoMorn about one line, from evening to morning: GenAutoDawn."""
+    s = general(ported('AutoMorn'))
+    a = s.index('# ---- The head of a line, between two ticks ----'); b = s.index('def Fronts('); c = s.index('# ---- A head in the evening ----'); d = s.index('# ---- The whole print ----')
+    s = s[:s.index('# ---- What never changes ----')] + s[a:b] + s[c:d]
+    def cut(s, a, b): return s[:s.index(a)] + s[s.index(b):]
+    s = cut(s, 'def none_due(', 'def wake_get(')
+    s = cut(s, '# A night takes one tick off the wait.', 'def dawn_thru(')
+    s = re.sub(r'(?<![\w.])(none_due|lag_night|Ni\.lag_fall)\(', lambda m: 'Lg.' + m[1].split('.')[-1] + '(', s)
+    s = re.sub(r'\bPl\.(Lip|Onto|Thru)\b', r'C.\1', s)
+    # the side of the end
+    s = s.replace('j, js}', 'j, side}')
+    s = s.replace('Sigma<&2, &2, Nat, +r => M.Both(', 'Sigma<&2, &2, Nat, +r => Sigma<&2, &2, Game.Rot, +side => M.Both(').replace('>>>>>)>', '>>>>>>)>')
+    a = s.index('def Front('); b = s.index('\n\n', a); s = s[:b].rstrip() + '>' + s[b:]
+    s = s.replace('+r: Nat, +h: Nat, +e1:', '+r: Nat, +h: Nat, +side: Game.Rot, +e1:').replace('+r: Nat, +h: Nat, +gl:', '+r: Nat, +h: Nat, +side: Game.Rot, +gl:').replace('+h: Nat, +j: Nat, +ps:', '+h: Nat, +j: Nat, +side: Game.Rot, +ps:').replace('+g: Nat, +j: Nat, +get:', '+g: Nat, +j: Nat, +side: Game.Rot, +get:').replace('+n2: Nat, +r: Nat, +gl:', '+n2: Nat, +r: Nat, +side: Game.Rot, +gl:')
+    s = s.replace('(n2, (r, (', '(n2, (r, (side, (').replace('d), low))))))))))', 'd), low)))))))))))').replace('fr2, n2, r, h,\n', 'fr2, n2, r, h, side,\n').replace('item, n2, r, h, j, (%gt', 'item, n2, r, h, j, side, (%gt').replace('n2, r, h, gl, gt', 'n2, r, h, side, gl, gt').replace('n2, r, h, j, S.h', 'n2, r, h, j, side, S.h').replace('n2, r, g, j, get)', 'n2, r, g, j, side, get)').replace('n2, r, h, j, gt)', 'n2, r, h, j, side, gt)').replace('n2, r, gl, gt', 'n2, r, side, gl, gt')
+    s = s.replace('+tie: Sp.Ties(zs, zs, 0n), a: Ti.Linked', '+tie: Sp.Ties(zs, zs, 0n), +side: Game.Rot, a: Ti.Linked').replace('Ti.Tailed(zs, far, item, j)', 'Ti.Tailed(zs, far, item, j, side)')
+    s = s.replace('      (k1, k2) = kj\n', '      (k1, kt) = kj\n      (+side, k2) = kt\n').replace('st, nil, tie, Ti.linked', 'st, nil, tie, side, Ti.linked').replace('far, item, j, k2', 'far, item, j, side, k2')
+    s = s.replace('      (+r, h7) = h6\n      (gl, h8) = h7', '      (+r, hs) = h6\n      (+side, h7) = hs\n      (gl, h8) = h7')
+    s = s.replace('Sp.r_owed(r0)', 'Sp.item_owed(r0, item)').replace('Nat.mul(Sp.r_m(r0), Sp.worth(item))', 'Sp.item_worth(r0)').replace('Sp.item_worth(r0))', 'Sp.item_worth(r0))')
+    s = '\n'.join(l for l in s.split('\n') if not re.match(r'import \./(AutoPlan|AutoNight|GenAutoGoes|GenAutoCaps|GenAutoScene)\.bend', l))
+    return imports(s + (Path(__file__).resolve().parent / 'dawn.txt').read_text(), 'import ./Game.bend as Game\n')
+
+# files that silicon hasn't
+NEW = ('AutoDawn',)
+
 def port(name):
-    s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
+    s = '' if name in NEW else ported(name)
     fix = globals().get(name[4:].lower())
     if fix: s = fix(s)
     Path(f'model/Gen{name}.bend').write_text(s)

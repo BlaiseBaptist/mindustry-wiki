@@ -1,0 +1,120 @@
+# ---- All lines ----
+
+# The plan has the blocks at the start of a line. A longer line needs its own case here, as in GenAutoInv.Front.
+def Root(+ks: +List<C.Spot>, x: C.Line) -> Data:
+  match x:
+    case C.Line{+item, Con{+j, Nil{}}, C.Onto{+quick}}:
+      Ti.Stem(ks, j, item, C.Onto{quick})
+    case C.Line{+item, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
+      M.Both({f == far : Nat}, Ti.Stem(ks, j, item, C.Thru{far}))
+    case o:
+      Empty
+
+def Roots(+ks: +List<C.Spot>, ls: +List<C.Line>) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{+x, r}:
+      M.Both(Root(ks, x), Roots(ks, r))
+
+# The credit g of a line is at most its cap.
+def Within(+a: Sp.Caps, x: C.Line, +g: Nat) -> Data:
+  match x:
+    case C.Line{+item, blocks, lip}:
+      Sp.Under(a, item, g)
+
+def Withins(+a: Sp.Caps, ls: +List<C.Line>, gs: +List<Nat>) -> Data:
+  match ls gs:
+    case Nil{} Nil{}:
+      Unit
+    case Con{+x, r} Con{+g, s}:
+      M.Both(Within(a, x, g), Withins(a, r, s))
+    case _ _:
+      Empty
+
+# The rule of the next tick has the same rates.
+def Rates(+a: Sp.Rule, +b: Sp.Rule) -> Data:
+  M.Both({Sp.r_mk(a) == Sp.r_mk(b) : G.Maker}, M.Both({Sp.r_m(a) == Sp.r_m(b) : Nat}, {Sp.r_owed(a) == Sp.r_owed(b) : Nat}))
+
+def rates_owed(+a: Sp.Rule, +b: Sp.Rule, +item: Nat, h: Rates(a, b)) -> {Sp.item_owed(a, item) == Sp.item_owed(b, item) : Nat}:
+  (e1, h2) = h
+  (e2, e3) = h2
+  %e3 : {Sp.item_owed(a, item) == Nat.mul(C.need(Sp.r_mk(b), item), _) : Nat}
+  %e1 : {Sp.item_owed(a, item) == Nat.mul(C.need(_, item), Sp.r_owed(a)) : Nat}
+  {==}
+
+def rates_worth(+a: Sp.Rule, +b: Sp.Rule, h: Rates(a, b)) -> {Sp.item_worth(a) == Sp.item_worth(b) : Nat}:
+  (e1, h2) = h
+  (e2, e3) = h2
+  %e2 : {Sp.item_worth(a) == Nat.mul(_, G.ticks_of(Sp.r_mk(b))) : Nat}
+  %e1 : {Sp.item_worth(a) == Nat.mul(Sp.r_m(a), G.ticks_of(_)) : Nat}
+  {==}
+
+def Dawn_line(+ru: Sp.Rule, +a: Sp.Caps, +ys: +List<C.Spot>, +x: C.Line) -> Data:
+  Sigma<&2, &2, Nat, +g => M.Both(Within(a, x, g), In.Front(ru, ys, x, g))>
+
+def dawn_onto(+ru: Sp.Rule, +a: Sp.Caps, +ys: +List<C.Spot>, +zs: +List<C.Spot>, +j: Nat, +item: Nat, +quick: Bool, d: Dawn(ys, j, item, C.Onto{quick}, Sp.item_owed(ru, item), Sp.item_worth(ru), a, zs)) -> Dawn_line(ru, a, ys, C.Line{item, [j], C.Onto{quick}}):
+  (+g, d1) = d
+  (un, fr) = d1
+  (g, (un, fr))
+
+def dawn_two(+ru: Sp.Rule, +a: Sp.Caps, +ys: +List<C.Spot>, +zs: +List<C.Spot>, +j: Nat, +item: Nat, +f: Nat, +far: Nat, +ef: {f == far : Nat}, d: Dawn(ys, j, item, C.Thru{far}, Sp.item_owed(ru, item), Sp.item_worth(ru), a, zs)) -> Dawn_line(ru, a, ys, C.Line{item, [j, f], C.Thru{far}}):
+  (+g, d1) = d
+  (un, fr) = d1
+  (g, (un, (ef, fr)))
+
+def dawn_line(x: C.Line, +e: S.Hall, +ru: Sp.Rule, +zs: +List<C.Spot>, +cs: +List<G.Cell>, +w: G.Work, +sm: Rates(S.h_r(e), ru), +st: Pu.Stand(e, None{}, zs, w), +nil: {Se.todo_of(w) == Nil{} : +List<Nat>}, +tie: Sp.Ties(zs, zs, 0n), ro: Root(S.p_kinds(S.h_p(e)), x)) -> Dawn_line(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), x):
+  match x:
+    case C.Line{+item, Nil{}, +lip}:
+      Empty.absurd(Dawn_line(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), C.Line{item, Nil{}, lip}), ro)
+    case C.Line{+item, Con{+j, Nil{}}, C.Onto{+quick}}:
+      dawn_onto(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), zs, j, item, quick,
+        (%rates_owed(S.h_r(e), ru, item, sm) : Dawn(Wa.wake_all(zs, cs), j, item, C.Onto{quick}, _, Sp.item_worth(ru), Sp.r_cap(S.h_r(e)), zs)
+          %rates_worth(S.h_r(e), ru, sm) : Dawn(Wa.wake_all(zs, cs), j, item, C.Onto{quick}, Sp.item_owed(S.h_r(e), item), _, Sp.r_cap(S.h_r(e)), zs)
+          dawn_is(zs, cs, j, item, C.Onto{quick}, Sp.item_owed(S.h_r(e), item), Sp.item_worth(S.h_r(e)), Sp.r_cap(S.h_r(e)), even_is(C.Onto{quick}, e, zs, w, j, item, ro, st, nil, tie))))
+    case C.Line{+item, Con{+j, Nil{}}, C.Thru{+far}}:
+      Empty.absurd(Dawn_line(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), C.Line{item, [j], C.Thru{far}}), ro)
+    case C.Line{+item, Con{+j, Con{+f, Nil{}}}, C.Onto{+quick}}:
+      Empty.absurd(Dawn_line(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), C.Line{item, [j, f], C.Onto{quick}}), ro)
+    case C.Line{+item, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
+      (ef, rs) = ro
+      dawn_two(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), zs, j, item, f, far, ef,
+        (%rates_owed(S.h_r(e), ru, item, sm) : Dawn(Wa.wake_all(zs, cs), j, item, C.Thru{far}, _, Sp.item_worth(ru), Sp.r_cap(S.h_r(e)), zs)
+          %rates_worth(S.h_r(e), ru, sm) : Dawn(Wa.wake_all(zs, cs), j, item, C.Thru{far}, Sp.item_owed(S.h_r(e), item), _, Sp.r_cap(S.h_r(e)), zs)
+          dawn_is(zs, cs, j, item, C.Thru{far}, Sp.item_owed(S.h_r(e), item), Sp.item_worth(S.h_r(e)), Sp.r_cap(S.h_r(e)), even_is(C.Thru{far}, e, zs, w, j, item, rs, st, nil, tie))))
+    case C.Line{+item, Con{+j, Con{+f, Con{+g, +r}}}, +lip}:
+      Empty.absurd(Dawn_line(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), C.Line{item, j <> (f <> (g <> r)), lip}), ro)
+
+# gs: the credits of the next tick, one for each line.
+def Dawns(+ru: Sp.Rule, +a: Sp.Caps, +ys: +List<C.Spot>, +ls: +List<C.Line>) -> Data:
+  Sigma<&2, &2, +List<Nat>, +gs => M.Both(Withins(a, ls, gs), In.Fronts(ru, ys, ls, gs))>
+
+def dawns_more(+ru: Sp.Rule, +a: Sp.Caps, +ys: +List<C.Spot>, +x: C.Line, +r: +List<C.Line>, d: Dawn_line(ru, a, ys, x), ds: Dawns(ru, a, ys, r)) -> Dawns(ru, a, ys, x <> r):
+  (+g, d1) = d
+  (un, fr) = d1
+  (+gs, d2) = ds
+  (us, fs) = d2
+  (g <> gs, ((un, us), (fr, fs)))
+
+# All lines from the evening to the next morning. The rule ru of the next tick has no caps and a new clock.
+law dawns_are:
+  for ls: +List<C.Line>
+  for +e: S.Hall
+  for +ru: Sp.Rule
+  for +zs: +List<C.Spot>
+  for +cs: +List<G.Cell>
+  for +w: G.Work
+  for +sm: Rates(S.h_r(e), ru)
+  for +st: Pu.Stand(e, None{}, zs, w)
+  for +nil: {Se.todo_of(w) == Nil{} : +List<Nat>}
+  for +tie: Sp.Ties(zs, zs, 0n)
+  for ro: Roots(S.p_kinds(S.h_p(e)), ls)
+  Dawns(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), ls)
+
+def dawns_are(ls, e, ru, zs, cs, w, sm, st, nil, tie, ro):
+  match ls:
+    case Nil{}:
+      (Nil{}, (Unit{}, Unit{}))
+    case Con{+x, +r}:
+      (r1, r2) = ro
+      dawns_more(ru, Sp.r_cap(S.h_r(e)), Wa.wake_all(zs, cs), x, r, dawn_line(x, e, ru, zs, cs, w, sm, st, nil, tie, r1), dawns_are(r, e, ru, zs, cs, w, sm, st, nil, tie, r2))
