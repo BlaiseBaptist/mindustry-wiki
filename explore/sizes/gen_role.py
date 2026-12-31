@@ -262,6 +262,7 @@ o+='''def sm_role(t: B.Tile, +ts: +List<B.Tile>, h: Yes(PF.sm(t))) -> {role_of(t
 '''
 SZ={'Smelter':2,'Distributor':2,'Driver':3}
 o+=fn('sizes','b: B.Block','{B.size(b) == 1n : Nat} | ({B.size(b) == 2n : Nat} | {B.size(b) == 3n : Nat})',lambda b:'Inr{Inr{{==}}}' if b=='Driver' else 'Inr{Inl{{==}}}' if b in SZ else 'Inl{{==}}')
+o+=fn('sm_size','b: B.Block, h: Yes(PF.smelts(b))','{B.size(b) == 2n : Nat}',lambda b:'{==}' if b=='Smelter' else bad(b,'{B.size(B.%s{}) == 2n : Nat}'%b,'h'))
 o+=fn('two_go',pre+', +ts: +List<B.Tile>, s: Yes(Bool.not(PF.smelts(b))), h: Yes(Nat.is_eq(B.size(b), 2n))',f'{{role_of({TB}, ts) == K.Any{{}} : K.Role}}',lambda b:'{==}' if b=='Distributor' else bad(b,f'{{role_of({T%b}, ts) == K.Any{{}} : K.Role}}','s' if b=='Smelter' else 'h'))
 o+='''def two_role(t: B.Tile, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.sm(t))), h: Yes(Nat.is_eq(B.size(B.block_of(t)), 2n))) -> {role_of(t, ts) == K.Any{} : K.Role}:
   match t:

@@ -871,6 +871,45 @@ def sizes(b: B.Block) -> {B.size(b) == 1n : Nat} | ({B.size(b) == 2n : Nat} | {B
     case B.Void{}:
       Inl{{==}}
 
+def sm_size(b: B.Block, h: Yes(PF.smelts(b))) -> {B.size(b) == 2n : Nat}:
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      Empty.absurd({B.size(B.Node{}) == 2n : Nat}, A.false_true(h))
+    case B.Conveyor{}:
+      Empty.absurd({B.size(B.Conveyor{}) == 2n : Nat}, A.false_true(h))
+    case B.Titanium{}:
+      Empty.absurd({B.size(B.Titanium{}) == 2n : Nat}, A.false_true(h))
+    case B.Armored{}:
+      Empty.absurd({B.size(B.Armored{}) == 2n : Nat}, A.false_true(h))
+    case B.Plastanium{}:
+      Empty.absurd({B.size(B.Plastanium{}) == 2n : Nat}, A.false_true(h))
+    case B.Junction{}:
+      Empty.absurd({B.size(B.Junction{}) == 2n : Nat}, A.false_true(h))
+    case B.Bridge{}:
+      Empty.absurd({B.size(B.Bridge{}) == 2n : Nat}, A.false_true(h))
+    case B.Phase{}:
+      Empty.absurd({B.size(B.Phase{}) == 2n : Nat}, A.false_true(h))
+    case B.Sorter{}:
+      Empty.absurd({B.size(B.Sorter{}) == 2n : Nat}, A.false_true(h))
+    case B.Inverted{}:
+      Empty.absurd({B.size(B.Inverted{}) == 2n : Nat}, A.false_true(h))
+    case B.Router{}:
+      Empty.absurd({B.size(B.Router{}) == 2n : Nat}, A.false_true(h))
+    case B.Distributor{}:
+      Empty.absurd({B.size(B.Distributor{}) == 2n : Nat}, A.false_true(h))
+    case B.Overflow{}:
+      Empty.absurd({B.size(B.Overflow{}) == 2n : Nat}, A.false_true(h))
+    case B.Underflow{}:
+      Empty.absurd({B.size(B.Underflow{}) == 2n : Nat}, A.false_true(h))
+    case B.Unloader{}:
+      Empty.absurd({B.size(B.Unloader{}) == 2n : Nat}, A.false_true(h))
+    case B.Driver{}:
+      Empty.absurd({B.size(B.Driver{}) == 2n : Nat}, A.false_true(h))
+    case B.Void{}:
+      Empty.absurd({B.size(B.Void{}) == 2n : Nat}, A.false_true(h))
+
 def two_go(b: B.Block, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.smelts(b))), h: Yes(Nat.is_eq(B.size(b), 2n))) -> {role_of(B.Tile{b, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}:
   match b:
     case B.Smelter{}:
