@@ -4,9 +4,9 @@ import sys,os
 from events import *;from prover import *;from tree import setup,order,primed
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','model')
 GROUPS=dict(Idle=('smelters',['calm','idle','pause']),Tick=('the change to the next tick',['tick']),Six=('the unloader 6',['six']),
-  Eight=('the unloader 8',['eight']),End=('the phase end P and the conveyor O outside',['end','out']))
+  Eight=('the unloader 8',['eight']),End=('the phase end P and the conveyor O outside',['end','out']),More=('blocks that make nothing worse',['more']))
 SA=['s'+x for x in 'lhare']
-TITLE=dict(calm='A smelter works, or a clock runs on: nothing gets worse.',idle='A smelter without sand stands still.',pause='A smelter stands still for another reason; the main line has to allow it.',
+TITLE=dict(more='A smelter works, or a clock runs on, and the smelters hold no less than before.',calm='A smelter works, or a clock runs on: nothing gets worse.',idle='A smelter without sand stands still.',pause='A smelter stands still for another reason; the main line has to allow it.',
  tick='The next tick: everyone waits for a visit again, up to 5 more is asked, items come. If items are thrown away, O and the inlet are full.',
  six_no='6 has its turn and moves nothing.',eight_no='8 has its turn and moves nothing.',six='6 moves one sand.',eight='8 moves one sand.',
  end_no='P keeps its sand: it has none, or nobody takes it.',end='P gives one sand.',out_send='O sends one sand to P.',out_wait='O sends nothing.')
@@ -19,7 +19,7 @@ import ./Timing.bend as T
 GEN='# Written by explore/other/bend/gen.py; explore/other/sand/INVARIANT.md explains the lines.\n'
 def params(vs):return ', '.join('+%s: Nat'%v for v in vs)
 def base():
-    pf={'c <= 130':'hc','x6 <= 17':'h6','x8 <= 11':'h8'};g=['195 + c <= 1225','195 + c + x6 <= 1165 + 39','195 + c + x8 <= 1165 + 39','195 + c + x6 + x8 <= 1105 + 39 + 39']
+    pf={'c <= 120':'hc','x6 <= 17':'h6','x8 <= 11':'h8'};g=['195 + c <= 1225','195 + c + x6 <= 1165 + 39','195 + c + x8 <= 1165 + 39','195 + c + x6 + x8 <= 1105 + 39 + 39']
     START=pair([lin(l,cert(list(pf),l),pf) for l in g])
     I=inv();o=HEAD+'''
 # The sand half of the print with five smelters (FiveBelt.five): the invariant, on plain numbers.
@@ -33,8 +33,8 @@ def base():
 # it 1 if it sends in the next tick, else 0. z: the tens of P's sand that count, 4, or 2 once P is visited.
 
 '''
-    for k,t in (('main','n is at most 1225 (1025 ticks behind), less what A and R may still lack until 6 and 8 have their turns.'),('small','Ranges.'),('count','No sand gets lost: what is behind is in the print or was asked for just now.'),
-                ('arm','While P isn\'t full O brings enough. This is what the count becomes when items are thrown away.'),('mode','Nearly no sand outside the smelters; or open: P gives it away as fast as it comes; or full: E, H, both and L are supplied.')):
+    for k,t in (('main','n is at most 1225 (1025 ticks behind), less what A and R may still lack until 6 and 8 have their turns.'),('small','Ranges.'),('count','No sand gets lost: what is behind is in the print or was asked for just now, but for 40.'),
+                ('arm','While P isn\'t full O brings enough. This is what the count becomes when items are thrown away.'),('mode','Open: P gives sand away as fast as it comes; or full: E, H, both and L are supplied.')):
         o+='# %s\ndef %s(%s) -> Data:\n  %s\n\n'%(t,k.capitalize(),params(NUM),typ(I[k]))
     al=', '.join(NUM);o+='def Inv(%s) -> Data:\n  %s\n\n'%(params(NUM),conj(['%s(%s)'%(k.capitalize(),al) for k in I]))
     o+='# sl sh sa sr se: the sand in the smelters. L and A never lose sand but to their craft, so 39 steps are left without it.\ndef Stock(%s) -> Data:\n  %s\n\n'%(params(list('lhare')+SA),conj([le(l) for l in STOCK]))
@@ -49,8 +49,8 @@ def cmp(+a: Nat, +b: Nat) -> St.OneOf(T.Le(a, b), T.Le(Nat.add(1n, b), a)):
   cmp_go(a, b, A.le_or_gt(a, b))
 
 # The empty print before the first visit: no sand, 39 steps left everywhere, nobody visited, so n is 200 - 5.
-def start(+c: Nat, +x6: Nat, +x8: Nat, +t: Nat, +hc: T.Le(c, 130n), +h6: T.Le(x6, 17n), +h8: T.Le(x8, 11n), +ht: T.Le(t, 1n)) -> Inv(39n, 39n, 39n, 39n, 39n, 195n, c, x6, x8, 0n, 0n, 0n, 0n, 1n, 4n, t):
-  (@START, ((h6, (h8, ({==}, ({==}, ({==}, ({==}, ({==}, (ht, {==})))))))), ({==}, (Inr{({==}, {==})}, Inl{{==}}))))
+def start(+c: Nat, +x6: Nat, +x8: Nat, +t: Nat, +hc: T.Le(c, 120n), +h6: T.Le(x6, 17n), +h8: T.Le(x8, 11n), +ht: T.Le(t, 1n)) -> Inv(39n, 39n, 39n, 39n, 39n, 195n, c, x6, x8, 0n, 0n, 0n, 0n, 1n, 4n, t):
+  (@START, ((h6, (h8, ({==}, ({==}, ({==}, ({==}, ({==}, (ht, {==})))))))), ({==}, (Inr{({==}, {==})}, Inl{({==}, {==})}))))
 '''
     return o.replace('@START',START)
 def dests(items,var):
