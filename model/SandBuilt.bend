@@ -8,8 +8,8 @@ import ./Rate.bend as R
 import ./Rule.bend as Rule
 import ./SandRule.bend as Sr
 import ./SwapAny.bend as An
-import ./SwapBuilt.bend as Sb
 import ./SwapOrders.bend as Od
+import ./SwapPair.bend as Sb
 import ./SwapRule.bend as Ru
 import ./Table.bend as Tb
 
