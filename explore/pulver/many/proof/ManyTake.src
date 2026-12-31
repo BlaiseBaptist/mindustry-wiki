@@ -1,0 +1,297 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Machine.bend as M
+import ./PulvClock.bend as C
+import ./PulvManyBelt.bend as Mb
+import ./PulvManyBooks.bend as Bo
+import ./PulvManyCook.bend as Co
+import ./PulvManyExits.bend as Ex
+import ./PulvManyFour.bend as F
+import ./PulvManyMill.bend as Mi
+import ./PulvManyMills.bend as Ms
+import ./PulvManyOrder.bend as On
+import ./PulvManyPair.bend as Pa
+import ./PulvManyRoll.bend as Ro
+import ./PulvManySand.bend as Sa
+import ./PulvManyScrap.bend as Sc
+import ./PulvManyState.bend as Fs
+import ./PulvManyTurns.bend as Or
+import ./PyraLine.bend as Li
+import ./PyraOrder.bend as O
+import ./PyraTable.bend as Ta
+import ./Timing.bend as T
+#include state.inc
+#use Fs: a_of w_of y_of made_of nap_of count_of flag sum4 Mok Ride Sand Scrap pair_keeps Sum Good whole Fine
+
+# A turn of the belt that brings the scrap, in the 4x2 of PulvManyFour: a pulverizer
+# with less than 10 takes the front item, or all four have 10.
+# Written by explore/pulver/many/proof/pre.py from ManyTake.src.
+
+def got(gone: Bool, +d: Nat) -> Nat:
+  match gone:
+    case True{}:
+      d
+    case False{}:
+      0n
+
+def side(gone: Bool, +new: B.Sides, +old: B.Sides) -> B.Sides:
+  match gone:
+    case True{}:
+      new
+    case False{}:
+      old
+
+# c: the belt falls asleep, stuck: its front item was refused.
+def next(c: Bool, stuck: Bool, +e: Nat) -> Nat:
+  match c stuck:
+    case True{} +stuck:
+      e
+    case False{} True{}:
+      15n
+    case False{} False{}:
+      A.pred(e)
+
+def Fits(gone: Bool, +d: Nat, +a: Nat) -> Data:
+  match gone:
+    case True{}:
+      M.Both(@le{d <= 1}, Sc.Fit(d, a))
+    case False{}:
+      Unit
+
+def fits(gone: Bool, go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, +can: Co.may(gone, go), sh: Sc.Shared(go, d0, d1, d2, d3, a0, a1, a2, a3)) -> M.Both(Fits(gone, d0, a0), M.Both(Fits(gone, d1, a1), M.Both(Fits(gone, d2, a2), Fits(gone, d3, a3)))):
+  match gone go:
+    case True{} True{}:
+      (+one, (f0, (f1, (f2, f3)))) = sh
+      +le = {A.le_of_eq(Nat.add(d0, Nat.add(d1, Nat.add(d2, d3))), 1n, one) : @le{d0 + (d1 + (d2 + d3)) <= 1}}
+      ((@lin{d0 <= 1 | d0 + (d1 + (d2 + d3)) <= 1 : le}, f0), ((@lin{d1 <= 1 | d0 + (d1 + (d2 + d3)) <= 1 : le}, f1), ((@lin{d2 <= 1 | d0 + (d1 + (d2 + d3)) <= 1 : le}, f2), (@lin{d3 <= 1 | d0 + (d1 + (d2 + d3)) <= 1 : le}, f3))))
+    case True{} False{}:
+      Empty.absurd(M.Both(Fits(True{}, d0, a0), M.Both(Fits(True{}, d1, a1), M.Both(Fits(True{}, d2, a2), Fits(True{}, d3, a3)))), M.clash(can))
+    case False{} +go:
+      (Unit{}, (Unit{}, (Unit{}, Unit{})))
+
+def fit0(+gone: Bool, +go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, h: M.Both(Fits(gone, d0, a0), M.Both(Fits(gone, d1, a1), M.Both(Fits(gone, d2, a2), Fits(gone, d3, a3))))) -> Fits(gone, d0, a0):
+  (f0, (f1, (f2, f3))) = h
+  f0
+
+def fit1(+gone: Bool, +go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, h: M.Both(Fits(gone, d0, a0), M.Both(Fits(gone, d1, a1), M.Both(Fits(gone, d2, a2), Fits(gone, d3, a3))))) -> Fits(gone, d1, a1):
+  (f0, (f1, (f2, f3))) = h
+  f1
+
+def fit2(+gone: Bool, +go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, h: M.Both(Fits(gone, d0, a0), M.Both(Fits(gone, d1, a1), M.Both(Fits(gone, d2, a2), Fits(gone, d3, a3))))) -> Fits(gone, d2, a2):
+  (f0, (f1, (f2, f3))) = h
+  f2
+
+def fit3(+gone: Bool, +go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, h: M.Both(Fits(gone, d0, a0), M.Both(Fits(gone, d1, a1), M.Both(Fits(gone, d2, a2), Fits(gone, d3, a3))))) -> Fits(gone, d3, a3):
+  (f0, (f1, (f2, f3))) = h
+  f3
+
+def fit_ten(d: Nat, +a: Nat, +a10: @le{a <= 10}, +one: @le{d <= 1}, h: Sc.Fit(d, a)) -> @le{d + a <= 10}:
+  match d:
+    case 0n:
+      a10
+    case 1n+0n:
+      A.succ_le_of_lt(a, 10n, h)
+    case 2n+c:
+      Empty.absurd(T.Le(2n+Nat.add(c, a), 10n), M.clash(one))
+
+def got_ten(gone: Bool, +d: Nat, +a: Nat, +a10: @le{a <= 10}, h: Fits(gone, d, a)) -> T.Le(Nat.add(got(gone, d), a), 10n):
+  match gone:
+    case True{}:
+      (one, fit) = h
+      fit_ten(d, a, a10, one, fit)
+    case False{}:
+      a10
+
+#: gd = got(gone, d)
+def mok_got(r: Run, +gone: Bool, +d: Nat, +t: M.Timing, +u: Nat, +h: Nat, +o: U32, +a: Nat, +p: U32, +turn: Nat, +fit: Fits(gone, d, a), m: Mok(t, u, h, o, Mill{a, p, turn}, r)) -> Mok(t, u, h, o, Mill{Nat.add(got(gone, d), a), p, turn}, r):
+  match r:
+    case Run{+w, +left, +y, +made}:
+      (wound, (tal, (yet, (+a10, (+w39, full))))) = m
+      (wound, (tal, (yet, (got_ten(gone, d, a, a10, fit), (w39, @lin{39 <= 40(gd + a) + w | 39 <= 40a + w : full})))))
+
+def plus_one(n: Nat) -> {Nat.add(n, 1n) == 1n+n : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n++k:
+      Equal.cong(Nat, Nat, q => 1n+q, Nat.add(k, 1n), 1n+k, plus_one(k))
+
+def one_more(+d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, +one: {Nat.add(d0, Nat.add(d1, Nat.add(d2, d3))) == 1n : Nat}) -> {1n+sum4(a0, a1, a2, a3) == sum4(Nat.add(d0, a0), Nat.add(d1, a1), Nat.add(d2, a2), Nat.add(d3, a3)) : Nat}:
+  A.le_antisym(1n+sum4(a0, a1, a2, a3), sum4(Nat.add(d0, a0), Nat.add(d1, a1), Nat.add(d2, a2), Nat.add(d3, a3)),
+    @lin{1 + (a0 + (a1 + (a2 + a3))) <= (d0 + a0) + ((d1 + a1) + ((d2 + a2) + (d3 + a3))) | 1 <= d0 + (d1 + (d2 + d3)) : A.le_of_eq(1n, Nat.add(d0, Nat.add(d1, Nat.add(d2, d3))), Equal.sym(Nat, Nat.add(d0, Nat.add(d1, Nat.add(d2, d3))), 1n, one))},
+    @lin{(d0 + a0) + ((d1 + a1) + ((d2 + a2) + (d3 + a3))) <= 1 + (a0 + (a1 + (a2 + a3))) | d0 + (d1 + (d2 + d3)) <= 1 : A.le_of_eq(Nat.add(d0, Nat.add(d1, Nat.add(d2, d3))), 1n, one)})
+
+#= Rst = +k: Nat, +g: Nat, +l: Nat, +w: Nat, +d: Nat, +e: Nat, +u: Nat, +base: Nat, +gt: Nat
+#= rst = k, g, l, w, d, e, u, base, gt
+def books_got(gone: Bool, go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, $Rst, +x: Li.Pos, +b2: Li.Pos, +can: Co.may(gone, go), +cnt: {Nat.add(Li.count(b2), M.ones(gone)) == Li.count(x) : Nat}, sh: Sc.Shared(go, d0, d1, d2, d3, a0, a1, a2, a3), h: Bo.Books(k, g, l, sum4(a0, a1, a2, a3), w, d, Li.count(x), e, u, 1n, base, gt)) -> Bo.Books(k, g, l, sum4(Nat.add(got(gone, d0), a0), Nat.add(got(gone, d1), a1), Nat.add(got(gone, d2), a2), Nat.add(got(gone, d3), a3)), w, d, Li.count(b2), e, u, 1n, base, gt):
+  match gone go:
+    case True{} True{}:
+      (+one, more) = sh
+      %one_more(d0, d1, d2, d3, a0, a1, a2, a3, one) : Bo.Books(k, g, l, _, w, d, Li.count(b2), e, u, 1n, base, gt)
+      Bo.handed(k, g, l, sum4(a0, a1, a2, a3), w, d, Li.count(b2), e, u, 1n, base, gt, (%plus_one(Li.count(b2)) : Bo.Books(k, g, l, sum4(a0, a1, a2, a3), w, d, _, e, u, 1n, base, gt); (%Equal.sym(Nat, Nat.add(Li.count(b2), 1n), Li.count(x), cnt) : Bo.Books(k, g, l, sum4(a0, a1, a2, a3), w, d, _, e, u, 1n, base, gt); h)))
+    case True{} False{}:
+      Empty.absurd(Bo.Books(k, g, l, sum4(Nat.add(got(True{}, d0), a0), Nat.add(got(True{}, d1), a1), Nat.add(got(True{}, d2), a2), Nat.add(got(True{}, d3), a3)), w, d, Li.count(b2), e, u, 1n, base, gt), M.clash(can))
+    case False{} +go:
+      %A.add_zero(Li.count(b2)) : Bo.Books(k, g, l, sum4(a0, a1, a2, a3), w, d, _, e, u, 1n, base, gt)
+      %Equal.sym(Nat, Nat.add(Li.count(b2), 0n), Li.count(x), cnt) : Bo.Books(k, g, l, sum4(a0, a1, a2, a3), w, d, _, e, u, 1n, base, gt)
+      h
+
+# If the front item stays, all four are full.
+def Brim(stuck: Bool, +a: Nat) -> Data:
+  match stuck:
+    case True{}:
+      @le{40 <= a}
+    case False{}:
+      Unit
+
+def brim(stuck: Bool, gone: Bool, go: Bool, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +a3: Nat, +can: Co.may(gone, go), +jam: Co.may(stuck, Bool.not(go)), sh: Sc.Shared(go, d0, d1, d2, d3, a0, a1, a2, a3)) -> Brim(stuck, sum4(Nat.add(got(gone, d0), a0), Nat.add(got(gone, d1), a1), Nat.add(got(gone, d2), a2), Nat.add(got(gone, d3), a3))):
+  match stuck gone go:
+    case False{} +gone +go:
+      Unit{}
+    case True{} +gone True{}:
+      Empty.absurd(T.Le(40n, sum4(Nat.add(got(gone, d0), a0), Nat.add(got(gone, d1), a1), Nat.add(got(gone, d2), a2), Nat.add(got(gone, d3), a3))), M.clash(jam))
+    case True{} True{} False{}:
+      Empty.absurd(T.Le(40n, sum4(Nat.add(got(True{}, d0), a0), Nat.add(got(True{}, d1), a1), Nat.add(got(True{}, d2), a2), Nat.add(got(True{}, d3), a3))), M.clash(can))
+    case True{} False{} False{}:
+      (z0, (z1, (z2, (z3, (+n0, (+n1, (+n2, n3))))))) = sh
+      @lin{40 <= a0 + (a1 + (a2 + a3)) | 10 <= a0 : A.le_of_lt_false(a0, 10n, n0) | 10 <= a1 : A.le_of_lt_false(a1, 10n, n1) | 10 <= a2 : A.le_of_lt_false(a2, 10n, n2) | 10 <= a3 : A.le_of_lt_false(a3, 10n, n3)}
+
+def stays(n: Nat, +a: Nat, $Rst, +some: T.Le(1n, n), +u4: @le{u <= 4}, +full: @le{40 <= a}, h: Bo.Books(k, g, l, a, w, d, n, e, u, 1n, base, gt)) -> Bo.Books(k, g, l, a, w, d, n, 15n, u, 0n, base, gt):
+  match n:
+    case 0n:
+      Empty.absurd(Bo.Books(k, g, l, a, w, d, 0n, 15n, u, 0n, base, gt), M.clash(some))
+    case 1n++j:
+      Bo.refused(k, g, l, a, w, d, j, e, u, base, gt, u4, full, h)
+
+def books_next(c: Bool, stuck: Bool, +a: Nat, $Rst, +b2: Li.Pos, +g4: @le{g <= 40k}, +dry: Bo.Dry(1n, e, l), +held: Ro.Held(stuck, b2), +u4: @le{u <= 4}, +full: Brim(stuck, a), h: Bo.Books(k, g, l, a, w, d, Li.count(b2), e, u, 1n, base, gt)) -> Bo.Books(k, g, l, a, w, d, Li.count(b2), next(c, stuck, e), u, M.ones(c), base, gt):
+  match c stuck:
+    case True{} +stuck:
+      h
+    case False{} True{}:
+      stays(Li.count(b2), a, $rst, held, u4, full, h)
+    case False{} False{}:
+      Bo.rolled(e, k, g, l, a, w, d, Li.count(b2), u, base, gt, g4, dry, h)
+
+def dry_next(c: Bool, +stuck: Bool, +e: Nat, +l: Nat, +dry: Bo.Dry(1n, e, l)) -> Bo.Dry(M.ones(c), next(c, stuck, e), l):
+  match c:
+    case True{}:
+      dry
+    case False{}:
+      Unit{}
+
+def next_low(c: Bool, stuck: Bool, +e: Nat, +e15: @le{e <= 15}) -> T.Le(next(c, stuck, e), 15n):
+  match c stuck:
+    case True{} +stuck:
+      e15
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      A.le_trans(A.pred(e), e, 15n, Ms.pred_le(e), e15)
+
+#: c2 = Li.count(b2)
+#: cx = Li.count(x)
+#: go = M.ones(gone)
+def lim_next(+c: Bool, +stuck: Bool, +gone: Bool, +k: Nat, +g: Nat, +l: Nat, +x: Li.Pos, +b2: Li.Pos, +e: Nat, +cnt: {Nat.add(Li.count(b2), M.ones(gone)) == Li.count(x) : Nat}, lim: Bo.Limits(k, g, l, Li.count(x), e)) -> Bo.Limits(k, g, l, Li.count(b2), next(c, stuck, e)):
+  (g4, (l5, (+n3, e15))) = lim
+  (g4, (l5, (@lin{c2 <= 3 | cx <= 3 : n3 | c2 + go <= cx : A.le_of_eq(Nat.add(Li.count(b2), M.ones(gone)), Li.count(x), cnt)}, next_low(c, stuck, e, e15))))
+
+# A belt with items is awake.
+def awake_with(b: Li.Pos, +nap: Nat, +some: T.Le(1n, Li.count(b)), n: Ro.Napped(b, nap)) -> {nap == 0n : Nat}:
+  match b:
+    case Li.P0{}:
+      Empty.absurd({nap == 0n : Nat}, M.clash(some))
+    case Li.P1{p}:
+      n
+    case Li.P2{p, q}:
+      n
+    case Li.P3{p, q, r}:
+      n
+
+def not_asleep(+nap: Nat, +zero: {nap == 0n : Nat}, +now: {Nat.is_eq(nap, 60n) == True{} : Bool}) -> Empty:
+  M.clash((%zero : {Nat.is_eq(_, 60n) == True{} : Bool}; now))
+
+def left_nap(+b: Li.Pos, +low: U32, +nap: Nat, n: M.Both(Ro.Napped(b, nap), Ro.Drowsy(nap, low))) -> Ro.Napped(b, nap):
+  (n1, n2) = n
+  n1
+
+def ride_next(c: Bool, stuck: Bool, +rs: +List<Ta.Page>, +b: Li.Pos, +low: U32, +nap: Nat, +e: Nat, +held: Ro.Held(stuck, b), +now: {Nat.is_eq(nap, 60n) == c : Bool}, +r: Ro.Riding(rs, b, low, nap, Co.shut_for(stuck, Nat.sub(e, 1n), 15n))) -> Ro.Riding(rs, b, low, nap, next(c, stuck, e)):
+  match c stuck:
+    case True{} True{}:
+      Empty.absurd(Ro.Riding(rs, b, low, nap, e), not_asleep(nap, awake_with(b, nap, held, left_nap(b, low, nap, Sa.nap_of_ride(rs, b, low, nap, 15n, r))), now))
+    case True{} False{}:
+      Sa.ride_roll(True{}, rs, b, low, nap, e, r)
+    case False{} True{}:
+      r
+    case False{} False{}:
+      Sa.ride_roll(False{}, rs, b, low, nap, e, r)
+
+def four(+u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +m0: T.Le(u0, 1n), +m1: T.Le(u1, 1n), +m2: T.Le(u2, 1n), +m3: T.Le(u3, 1n)) -> T.Le(sum4(u0, u1, u2, u3), 4n):
+  @lin{u0 + (u1 + (u2 + u3)) <= 4 | u0 <= 1 : m0 | u1 <= 1 : m1 | u2 <= 1 : m2 | u3 <= 1 : m3}
+
+# ---- The belt in ----
+
+def ord8(c: Bool, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +n8: Nat, +n9: Nat, +n10: Nat, h: Or.After8(c, f, done, rest, u0, u1, u2, u3, u8, u9, u10, n8, n9, n10)) -> Or.Ord(f, Sa.put(c, 8n, done), Sa.left(c, rest), u0, u1, u2, u3, 0n, u9, u10, n8, n9, n10):
+  match c:
+    case True{}:
+      h
+    case False{}:
+      h
+
+def work8(gone: Bool, c: Bool, $Con, +a0: Nat, +p0: U32, +t0: Nat, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +a3: Nat, +p3: U32, +t3: Nat, +ks: Pa.Kept, +kn: Pa.Kept, +e4: Bool, +n4: Bool, +w4: Bool, +s4: Bool, +e6: Bool, +n6: Bool, +w6: Bool, +s6: Bool, +e7: Bool, +n7: Bool, +w7: Bool, +s7: Bool, +x: Li.Pos, +low: U32, +nap: Nat, +b9: Li.Pos, +l9: U32, +z9: Nat, +b10: Li.Pos, +l10: U32, +z10: Nat, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +ft: B.Sides, +gt: B.Sides, +b2: Li.Pos, +low2: U32, +nap2: Nat) -> {G.requeue(c, Ro.belt(1n, b2, low2, nap2), 8n, Co.after(gone, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold))) == whole(St{Mill{Nat.add(got(gone, d0), a0), p0, t0}, Mill{Nat.add(got(gone, d1), a1), p1, t1}, Mill{Nat.add(got(gone, d2), a2), p2, t2}, Mill{Nat.add(got(gone, d3), a3), p3, t3}, ks, kn, side(gone, ft, B.Sides{e4, n4, w4, s4}), side(gone, gt, B.Sides{e6, n6, w6, s6}), B.Sides{e7, n7, w7, s7}, Band{b2, low2, nap2}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, sold}, Sa.put(c, 8n, done), Sa.left(c, rest)) : G.Work}:
+  match gone c:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def end8(+c: Bool, $Con, +f: Nat, +a0: Nat, +p0: U32, +t0: Nat, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +a3: Nat, +p3: U32, +t3: Nat, +ks: Pa.Kept, +kn: Pa.Kept, +e4: Bool, +n4: Bool, +w4: Bool, +s4: Bool, +e6: Bool, +n6: Bool, +w6: Bool, +s6: Bool, +e7: Bool, +n7: Bool, +w7: Bool, +s7: Bool, +x: Li.Pos, +low: U32, +nap: Nat, +b9: Li.Pos, +l9: U32, +z9: Nat, +b10: Li.Pos, +l10: U32, +z10: Nat, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +r0: Run, +r1: Run, +r2: Run, +r3: Run, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +u9: Nat, +u10: Nat, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +ft: B.Sides, +gt: B.Sides, +gone: Bool, +stuck: Bool, +b2: Li.Pos, +low2: U32, +nap2: Nat, +now: {Nat.is_eq(nap2, 60n) == c : Bool}, +ordn: Or.Ord(f, Sa.put(c, 8n, done), Sa.left(c, rest), u0, u1, u2, u3, 0n, u9, u10, nap2, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10})),
+  +k0: Mok(t, u0, h0, o0, Mill{Nat.add(got(gone, d0), a0), p0, t0}, r0), +k1: Mok(t, u1, h1, o1, Mill{Nat.add(got(gone, d1), a1), p1, t1}, r1), +k2: Mok(t, u2, h2, o2, Mill{Nat.add(got(gone, d2), a2), p2, t2}, r2), +k3: Mok(t, u3, h3, o3, Mill{Nat.add(got(gone, d3), a3), p3, t3}, r3), +ss: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, Band{b9, l9, z9}), +sn: Sand(rb, z, kn, w_of(r2), w_of(r3), qn, u2, u3, u10, Band{b10, l10, z10}), +ride: Ro.Riding(ra, b2, low2, nap2, next(c, stuck, e)), +lim: Bo.Limits(k, g, l, Li.count(b2), next(c, stuck, e)), +dry: Bo.Dry(M.ones(c), next(c, stuck, e), l), +cold: Bo.Cold(B.warm_of(tk), k, d), +books: Bo.Books(k, g, l, sum4(Nat.add(got(gone, d0), a0), Nat.add(got(gone, d1), a1), Nat.add(got(gone, d2), a2), Nat.add(got(gone, d3), a3)), sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, Li.count(b2), next(c, stuck, e), sum4(u0, u1, u2, u3), M.ones(c), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3))), +su: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made_of(r3)), Band{b9, l9, z9}, Band{b10, l10, z10}, ks, kn)) -> Fine($con, f, G.settle(8n, G.Moved{Ro.belt(1n, b2, low2, nap2), Co.after(gone, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold))})):
+  %Equal.sym(Bool, Nat.is_eq(nap2, 60n), c, now) : Fine($con, f, G.requeue(_, Ro.belt(1n, b2, low2, nap2), 8n, Co.after(gone, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold))))
+  %Equal.sym(G.Work, G.requeue(c, Ro.belt(1n, b2, low2, nap2), 8n, Co.after(gone, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold))), whole(St{Mill{Nat.add(got(gone, d0), a0), p0, t0}, Mill{Nat.add(got(gone, d1), a1), p1, t1}, Mill{Nat.add(got(gone, d2), a2), p2, t2}, Mill{Nat.add(got(gone, d3), a3), p3, t3}, ks, kn, side(gone, ft, B.Sides{e4, n4, w4, s4}), side(gone, gt, B.Sides{e6, n6, w6, s6}), B.Sides{e7, n7, w7, s7}, Band{b2, low2, nap2}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, sold}, Sa.put(c, 8n, done), Sa.left(c, rest)), work8(gone, c, $con, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, x, low, nap, b9, l9, z9, b10, l10, z10, nb, sold, done, rest, d0, d1, d2, d3, ft, gt, b2, low2, nap2)) : Fine($con, f, _)
+  (St{Mill{Nat.add(got(gone, d0), a0), p0, t0}, Mill{Nat.add(got(gone, d1), a1), p1, t1}, Mill{Nat.add(got(gone, d2), a2), p2, t2}, Mill{Nat.add(got(gone, d3), a3), p3, t3}, ks, kn, side(gone, ft, B.Sides{e4, n4, w4, s4}), side(gone, gt, B.Sides{e6, n6, w6, s6}), B.Sides{e7, n7, w7, s7}, Band{b2, low2, nap2}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, sold}, (Gh{r0, r1, r2, r3, d, next(c, stuck, e), qs, qn, u0, u1, u2, u3, 0n, u9, u10}, (Sa.left(c, rest), (Sa.put(c, 8n, done), ({==}, (ordn, (k0, (k1, (k2, (k3, (ss, (sn, ((ride, (lim, ((%Equal.sym(Bool, Nat.is_eq(nap2, 60n), c, now) : Bo.Dry(M.ones(_), next(c, stuck, e), l); dry), (cold, (%Equal.sym(Bool, Nat.is_eq(nap2, 60n), c, now) : Bo.Books(k, g, l, sum4(Nat.add(got(gone, d0), a0), Nat.add(got(gone, d1), a1), Nat.add(got(gone, d2), a2), Nat.add(got(gone, d3), a3)), sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, Li.count(b2), next(c, stuck, e), sum4(u0, u1, u2, u3), M.ones(_), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3))); books))))), su)))))))))))))
+
+def fin8($Con, +f: Nat, +a0: Nat, +p0: U32, +t0: Nat, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +a3: Nat, +p3: U32, +t3: Nat, +ks: Pa.Kept, +kn: Pa.Kept, +e4: Bool, +n4: Bool, +w4: Bool, +s4: Bool, +e6: Bool, +n6: Bool, +w6: Bool, +s6: Bool, +e7: Bool, +n7: Bool, +w7: Bool, +s7: Bool, +x: Li.Pos, +low: U32, +nap: Nat, +b9: Li.Pos, +l9: U32, +z9: Nat, +b10: Li.Pos, +l10: U32, +z10: Nat, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +r0: Run, +r1: Run, +r2: Run, +r3: Run, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +u9: Nat, +u10: Nat, +d0: Nat, +d1: Nat, +d2: Nat, +d3: Nat, +ft: B.Sides, +gt: B.Sides, +go: Bool, +sh: Sc.Shared(go, d0, d1, d2, d3, a0, a1, a2, a3), +r: G.Moved, +was8: {Nat.is_eq(nap, 60n) == False{} : Bool}, +ord: Or.Ord(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, 1n, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10})), +k0: Mok(t, u0, h0, o0, Mill{a0, p0, t0}, r0), +k1: Mok(t, u1, h1, o1, Mill{a1, p1, t1}, r1), +k2: Mok(t, u2, h2, o2, Mill{a2, p2, t2}, r2), +k3: Mok(t, u3, h3, o3, Mill{a3, p3, t3}, r3), +ss: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, Band{b9, l9, z9}), +sn: Sand(rb, z, kn, w_of(r2), w_of(r3), qn, u2, u3, u10, Band{b10, l10, z10}),
+  +lim: Bo.Limits(k, g, l, Li.count(x), e), +g4: @le{g <= 40k}, +dry: Bo.Dry(1n, e, l), +cold: Bo.Cold(B.warm_of(tk), k, d), +books: Bo.Books(k, g, l, sum4(a0, a1, a2, a3), sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, Li.count(x), e, sum4(u0, u1, u2, u3), 1n, base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3))), +su: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made_of(r3)), Band{b9, l9, z9}, Band{b10, l10, z10}, ks, kn), rolled: Ro.Rolled($Parts, tk, B.Lane{8n, Some{6n}, Game.South{}}, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), go, ra, sp, 15n, 5n, 1n, x, e, r)) -> Fine($con, f, G.settle(8n, r)):
+  (+b2, x1) = rolled
+  (+low2, x2) = x1
+  (+nap2, x3) = x2
+  (+gone, x4) = x3
+  (+stuck, x5) = x4
+  (its, (+can, (+jam, (+cnt, (+held, ride))))) = x5
+  %Equal.sym(G.Moved, r, G.Moved{Ro.belt(1n, b2, low2, nap2), Co.after(gone, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold))}, its) : Fine($con, f, G.settle(8n, _))
+  end8(Nat.is_eq(nap2, 60n), $con, f, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, x, low, nap, b9, l9, z9, b10, l10, z10, nb, sold, done, rest, r0, r1, r2, r3, d, e, qs, qn, u0, u1, u2, u3, u9, u10, d0, d1, d2, d3, ft, gt, gone, stuck, b2, low2, nap2, {==}, ord8(Nat.is_eq(nap2, 60n), f, done, rest, u0, u1, u2, u3, 0n, u9, u10, nap2, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), Or.ord_belt8(Nat.is_eq(nap2, 60n), f, done, rest, u0, u1, u2, u3, 0n, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), nap2, was8, {==}, ord)),
+    mok_got(r0, gone, d0, t, u0, h0, o0, a0, p0, t0, fit0(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, fits(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, can, sh)), k0), mok_got(r1, gone, d1, t, u1, h1, o1, a1, p1, t1, fit1(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, fits(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, can, sh)), k1), mok_got(r2, gone, d2, t, u2, h2, o2, a2, p2, t2, fit2(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, fits(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, can, sh)), k2), mok_got(r3, gone, d3, t, u3, h3, o3, a3, p3, t3, fit3(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, fits(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, can, sh)), k3), ss, sn, ride_next(Nat.is_eq(nap2, 60n), stuck, ra, b2, low2, nap2, e, held, {==}, ride), lim_next(Nat.is_eq(nap2, 60n), stuck, gone, k, g, l, x, b2, e, cnt, lim), dry_next(Nat.is_eq(nap2, 60n), stuck, e, l, dry), cold,
+    books_next(Nat.is_eq(nap2, 60n), stuck, sum4(Nat.add(got(gone, d0), a0), Nat.add(got(gone, d1), a1), Nat.add(got(gone, d2), a2), Nat.add(got(gone, d3), a3)), k, g, l, sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, e, sum4(u0, u1, u2, u3), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3)), b2, g4, dry, held, four(u0, u1, u2, u3, On.most0(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, 1n, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), ord), On.most1(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, 1n, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), ord), On.most2(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, 1n, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), ord), On.most3(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, 1n, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), ord)), brim(stuck, gone, go, d0, d1, d2, d3, a0, a1, a2, a3, can, jam, sh),
+      books_got(gone, go, d0, d1, d2, d3, a0, a1, a2, a3, k, g, l, sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, e, sum4(u0, u1, u2, u3), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3)), x, b2, can, cnt, sh, books)), su)
+
+def lim_g(+k: Nat, +g: Nat, +l: Nat, +n: Nat, +e: Nat, lim: Bo.Limits(k, g, l, n, e)) -> @le{g <= 40k}:
+  (g4, more) = lim
+  g4
+
+def go8($Con, +f: Nat, +a0: Nat, +p0: U32, +t0: Nat, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +a3: Nat, +p3: U32, +t3: Nat, +ks: Pa.Kept, +kn: Pa.Kept, +e4: Bool, +n4: Bool, +w4: Bool, +s4: Bool, +e6: Bool, +n6: Bool, +w6: Bool, +s6: Bool, +e7: Bool, +n7: Bool, +w7: Bool, +s7: Bool, +x: Li.Pos, +low: U32, +nap: Nat, +b9: Li.Pos, +l9: U32, +z9: Nat, +b10: Li.Pos, +l10: U32, +z10: Nat, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +r0: Run, +r1: Run, +r2: Run, +r3: Run, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +u9: Nat, +u10: Nat, +u: Nat, +road: Mb.Road(ra, sp, 15n, 5n), +clear: Ro.Clear(ra), own: M.Both({Nat.is_eq(nap, 60n) == False{} : Bool}, {u == 1n : Nat}), +ord: Or.Ord(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, u, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10})), +k0: Mok(t, u0, h0, o0, Mill{a0, p0, t0}, r0), +k1: Mok(t, u1, h1, o1, Mill{a1, p1, t1}, r1), +k2: Mok(t, u2, h2, o2, Mill{a2, p2, t2}, r2), +k3: Mok(t, u3, h3, o3, Mill{a3, p3, t3}, r3), +ss: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, Band{b9, l9, z9}), +sn: Sand(rb, z, kn, w_of(r2), w_of(r3), qn, u2, u3, u10, Band{b10, l10, z10}),
+  sc: Scrap(tk, ra, k, g, l, base, sum4(a0, a1, a2, a3), sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), sum4(u0, u1, u2, u3), sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3)), d, e, u, Band{x, low, nap}), +su: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made_of(r3)), Band{b9, l9, z9}, Band{b10, l10, z10}, ks, kn), handed: Sc.Handed($prs, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, x, low, nap, b9, l9, z9, b10, l10, z10, nb, tk, done, rest, sold, Li.offer(1n, $Parts, tk, B.Lane{8n, Some{6n}, Game.South{}}, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold)))) -> Fine($con, f, G.settle(8n, G.update(Some{G.Track{sp, False{}, Game.South{}, Some{6n}, False{}}}, Ro.belt(1n, x, low, nap), $Parts, tk, 8n, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold)))):
+  (+no, +one) = own
+  (+ride, (+lim, (dry, (+cold, books)))) = sc
+  (+go, y1) = handed
+  (+d0, y2) = y1
+  (+d1, y3) = y2
+  (+d2, y4) = y3
+  (+d3, y5) = y4
+  (+ft, y6) = y5
+  (+gt, y7) = y6
+  (ask, +sh) = y7
+  fin8($con, f, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, x, low, nap, b9, l9, z9, b10, l10, z10, nb, sold, done, rest, r0, r1, r2, r3, d, e, qs, qn, u0, u1, u2, u3, u9, u10, d0, d1, d2, d3, ft, gt, go, sh, G.update(Some{G.Track{sp, False{}, Game.South{}, Some{6n}, False{}}}, Ro.belt(1n, x, low, nap), $Parts, tk, 8n, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold)), no, (%one : Or.Ord(1n+f, done, Con{8n, rest}, u0, u1, u2, u3, _, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10})); ord), k0, k1, k2, k3, ss, sn, lim, lim_g(k, g, l, Li.count(x), e, lim),
+    (%no : Bo.Dry(Nat.add(1n, M.ones(_)), e, l); (%one : Bo.Dry(Nat.add(_, M.ones(Nat.is_eq(nap, 60n))), e, l); dry)), cold, (%no : Bo.Books(k, g, l, sum4(a0, a1, a2, a3), sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, Li.count(x), e, sum4(u0, u1, u2, u3), Nat.add(1n, M.ones(_)), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3))); (%one : Bo.Books(k, g, l, sum4(a0, a1, a2, a3), sum4(w_of(r0), w_of(r1), w_of(r2), w_of(r3)), d, Li.count(x), e, sum4(u0, u1, u2, u3), Nat.add(_, M.ones(Nat.is_eq(nap, 60n))), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y_of(r3), h3))); books)), su,
+    Ro.belt_turn(x, $Parts, tk, B.Lane{8n, Some{6n}, Game.South{}}, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), work(Mill{Nat.add(d0, a0), p0, t0}, Mill{Nat.add(d1, a1), p1, t1}, Mill{Nat.add(d2, a2), p2, t2}, Mill{Nat.add(d3, a3), p3, t3}, ks, kn, ft, gt, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold), go, ra, sp, 15n, 5n, 1n, low, nap, e, road, clear, ride, ask))
+
+def turn8($Con, +f: Nat, +a0: Nat, +p0: U32, +t0: Nat, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +a3: Nat, +p3: U32, +t3: Nat, +ks: Pa.Kept, +kn: Pa.Kept, +e4: Bool, +n4: Bool, +w4: Bool, +s4: Bool, +e6: Bool, +n6: Bool, +w6: Bool, +s6: Bool, +e7: Bool, +n7: Bool, +w7: Bool, +s7: Bool, +x: Li.Pos, +low: U32, +nap: Nat, +b9: Li.Pos, +l9: U32, +z9: Nat, +b10: Li.Pos, +l10: U32, +z10: Nat, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +r0: Run, +r1: Run, +r2: Run, +r3: Run, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +u9: Nat, +u10: Nat, +u: Nat, +road: Mb.Road(ra, sp, 15n, 5n), +clear: Ro.Clear(ra), good: Good($con, 1n+f, St{Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, sold}, Gh{r0, r1, r2, r3, d, e, qs, qn, u0, u1, u2, u3, u, u9, u10}, Con{8n, rest}, done)) -> Fine($con, f, G.settle(8n, G.update(Some{G.Track{sp, False{}, Game.South{}, Some{6n}, False{}}}, Ro.belt(1n, x, low, nap), $Parts, tk, 8n, work(Mill{a0, p0, t0}, Mill{a1, p1, t1}, Mill{a2, p2, t2}, Mill{a3, p3, t3}, ks, kn, B.Sides{e4, n4, w4, s4}, B.Sides{e6, n6, w6, s6}, B.Sides{e7, n7, w7, s7}, Band{x, low, nap}, Band{b9, l9, z9}, Band{b10, l10, z10}, nb, done, rest, sold)))):
+  (+ord, (k0, (k1, (k2, (k3, (ss, (sn, (sc, su)))))))) = good
+  go8($con, f, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, x, low, nap, b9, l9, z9, b10, l10, z10, nb, sold, done, rest, r0, r1, r2, r3, d, e, qs, qn, u0, u1, u2, u3, u9, u10, u, road, clear, On.own8(1n+f, done, rest, u0, u1, u2, u3, u, u9, u10, nap, nap_of(Band{b9, l9, z9}), nap_of(Band{b10, l10, z10}), ord), ord, k0, k1, k2, k3, ss, sn, sc, su, Sc.scrap_goes($prs, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, x, low, nap, b9, l9, z9, b10, l10, z10, nb, tk, done, rest, sold))
