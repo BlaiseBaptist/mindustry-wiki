@@ -1,4 +1,5 @@
 import Base
+import ./Arith.bend as A
 import ./FourRuns.bend as F
 import ./Game.bend as Game
 import ./GenBlocks.bend as G
@@ -143,26 +144,42 @@ def steps(k: Nat) -> +List<T.Step>:
     case 17n+j:
       []
 
-# The last line first. Each is one computation without unknowns.
-def lines() -> T.Lines(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 17n):
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  (({==}, ((({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), (({==}, ({==}, {==})), Unit{})))), ({==}, {==}))),
-  Unit{})))))))))))))))))
+def page0() -> T.Page(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 0n):
+  {==}
+
+def page4() -> T.Page(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 4n):
+  {==}
+
+def page8() -> T.Page(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 8n):
+  {==}
+
+def page12() -> T.Page(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 12n):
+  {==}
+
+def page16() -> T.Page(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 1n, 16n):
+  {==}
+
+def none_past(+lo: Nat, +i: Nat, lt: M.Yes(Nat.is_lt(i, 0n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(i, lo)):
+  Empty.absurd(T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(i, lo)), A.not_lt_zero(i, lt))
+
+def from16(+k: Nat, +lt: M.Yes(Nat.is_lt(k, 1n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(k, 16n)):
+  T.turn(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 1n, 0n, 16n, page16(), +i => l => none_past(17n, i, l), k, lt, A.lt_or_ge(k, 1n))
+
+def from12(+k: Nat, +lt: M.Yes(Nat.is_lt(k, 5n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(k, 12n)):
+  T.turn(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 1n, 12n, page12(), +i => l => from16(i, l), k, lt, A.lt_or_ge(k, 4n))
+
+def from8(+k: Nat, +lt: M.Yes(Nat.is_lt(k, 9n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(k, 8n)):
+  T.turn(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 5n, 8n, page8(), +i => l => from12(i, l), k, lt, A.lt_or_ge(k, 4n))
+
+def from4(+k: Nat, +lt: M.Yes(Nat.is_lt(k, 13n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(k, 4n)):
+  T.turn(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 9n, 4n, page4(), +i => l => from8(i, l), k, lt, A.lt_or_ge(k, 4n))
+
+def from0(+k: Nat, +lt: M.Yes(Nat.is_lt(k, 17n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, Nat.add(k, 0n)):
+  T.turn(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, 4n, 13n, 0n, page0(), +i => l => from4(i, l), k, lt, A.lt_or_ge(k, 4n))
+
+def line(+k: Nat, lt: M.Yes(Nat.is_lt(k, 17n))) -> T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, k):
+  %A.add_zero(k) : T.Line(~st, ~pend, ~steps, draws(), O.rolls(), sorts(), 17n, 34n, 35n, 9n, _)
+  from0(k, lt)
 
 def start() -> X.Live:
   O.mixed_start(M.Nominal{}, F.T21{})
@@ -176,7 +193,7 @@ law runs:
   for +n: Nat
   for +can: O.Can(r, n)
   for +w: +List<L.Day>
-  L.Behind(r, n, O.late(r), w, L.total(w, start(), sorts()))
+  L.Behind(r, n, C.lag(R.num(r), 35n, 1n, 9n), w, L.total(w, start(), sorts()))
 
 def runs(r, n, can, w):
-  T.steady(~st, ~pend, ~steps, ~draws(), ~O.rolls(), ~among, sorts(), 17n, 34n, 35n, 9n, lines(), 1n, start(), +v => dawn(v), r, n, can, w)
+  T.steady(~st, ~pend, ~steps, ~draws(), ~O.rolls(), ~among, ~sorts(), ~17n, ~34n, ~35n, ~9n, ~line, 1n, start(), +v => dawn(v), r, n, can, w)

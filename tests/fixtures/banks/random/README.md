@@ -47,5 +47,5 @@ is the cheapest that passed the tests.
   nine kinds of luck (the game's own numbers, always the same item, runs of one item, all machines alike or each its own), and for scrap an even
   belt, a flood and lumps of up to 600 ticks. 20,000 ticks each. No machine stood still after the start, no outlet gave what it isn't for, and at
   most 1 item waited in a machine.
-- The real game (`explore/random/check/src/bin/game.rs`, `explore/sim2/game`): 288 runs of 6,000 ticks and 96 of 12,000 with the game's own draws, uneven
+- The real game (`explore/random/check/src/bin/game.rs`, `explore/sim2/game`): 288 runs of 6,000 ticks and 78 of 12,000 with the game's own draws, uneven
   scrap, several neighbour orders, counters and clocks. The game was in the same state as the simulator after every tick.

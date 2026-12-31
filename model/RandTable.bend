@@ -95,13 +95,167 @@ def Line(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step
   M.Both({lasts(rolls, ss, Q.play(q, ss, Q.Out{st(k), L.zero(), True{}})) == results(~st, steps(k), work) : +List<Q.Out>},
     M.Both(AllSound(~pend, size, b, k, steps(k)), M.Both({X.draws_in(st(k)) == ds : +List<+List<Nat>>}, M.Yes(C.low(pend(k), b)))))
 
-# The lines 0 to m - 1, the last one first.
-def Lines(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, m: Nat) -> Data:
+def put_back(m: Nat, j: Nat, h: M.Yes(Nat.is_le(m, j))) -> {Nat.add(Nat.sub(j, m), m) == j : Nat}:
+  match m j:
+    case 0n 0n:
+      {==}
+    case 0n 1n++j:
+      A.add_zero(1n+j)
+    case 1n+m 0n:
+      Empty.absurd({Nat.add(Nat.sub(0n, 1n+m), 1n+m) == 0n : Nat}, M.clash(h))
+    case 1n++m 1n++j:
+      %A.add_comm(1n+m, Nat.sub(j, m)) : {_ == 1n+j : Nat}
+      %A.add_comm(Nat.sub(j, m), m) : {1n+_ == 1n+j : Nat}
+      Equal.cong(Nat, Nat, x => 1n+x, Nat.add(Nat.sub(j, m), m), j, put_back(m, j, h))
+
+def rest_lt(m: Nat, +n: Nat, j: Nat, h: M.Yes(Nat.is_le(m, j)), lt: M.Yes(Nat.is_lt(j, Nat.add(m, n)))) -> M.Yes(Nat.is_lt(Nat.sub(j, m), n)):
+  match m j:
+    case 0n 0n:
+      lt
+    case 0n 1n+j:
+      lt
+    case 1n+m 0n:
+      Empty.absurd(M.Yes(Nat.is_lt(Nat.sub(0n, 1n+m), n)), M.clash(h))
+    case 1n+m 1n+j:
+      rest_lt(m, n, j, h, lt)
+
+# ---- Pages of lines ----
+
+# What a line says, as one equation: what is computed (row) and what the table has (good).
+type Row is Data:
+  Row{ends: +List<Q.Out>, draws: +List<+List<Nat>>, sums: +List<+List<Nat>>, fine: Bool}
+
+def had(~pend: Nat -> +List<Nat>, +k: Nat, ss: +List<Step>) -> +List<+List<Nat>>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Step{j, made, gave}, r}:
+      L.plus(made, pend(k)) <> had(~pend, k, r)
+
+def left(~pend: Nat -> +List<Nat>, ss: +List<Step>) -> +List<+List<Nat>>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Step{j, made, gave}, r}:
+      L.plus(gave, pend(j)) <> left(~pend, r)
+
+def in_range(+size: Nat, +b: Nat, ss: +List<Step>) -> Bool:
+  match ss:
+    case Nil{}:
+      True{}
+    case Con{Step{j, made, gave}, r}:
+      (Nat.is_lt(j, size) && C.low(made, b)) && in_range(size, b, r)
+
+def row(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +k: Nat) -> Row:
+  Row{lasts(rolls, ss, Q.play(q, ss, Q.Out{st(k), L.zero(), True{}})), X.draws_in(st(k)), had(~pend, k, steps(k)), in_range(size, b, steps(k)) && C.low(pend(k), b)}
+
+def good(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +k: Nat) -> Row:
+  Row{results(~st, steps(k), work), ds, left(~pend, steps(k)), True{}}
+
+def rows(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, m: Nat, +lo: Nat) -> +List<Row>:
   match m:
     case 0n:
-      Unit
-    case 1n++k:
-      M.Both(Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k), Lines(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k))
+      Nil{}
+    case 1n+k:
+      row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, lo) <> rows(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, 1n+lo)
+
+def goods(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, m: Nat, +lo: Nat) -> +List<Row>:
+  match m:
+    case 0n:
+      Nil{}
+    case 1n+k:
+      good(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, lo) <> goods(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, 1n+lo)
+
+# The m lines from lo on. For numbers its proof is {==}.
+def Page(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +m: Nat, +lo: Nat) -> Data:
+  {rows(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, m, lo) == goods(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, m, lo) : +List<Row>}
+
+def ends_in(r: Row) -> +List<Q.Out>:
+  match r:
+    case Row{e, d, s, f}:
+      e
+
+def draws_in(r: Row) -> +List<+List<Nat>>:
+  match r:
+    case Row{e, d, s, f}:
+      d
+
+def sums_in(r: Row) -> +List<+List<Nat>>:
+  match r:
+    case Row{e, d, s, f}:
+      s
+
+def fine_in(r: Row) -> Bool:
+  match r:
+    case Row{e, d, s, f}:
+      f
+
+def head_row(xs: +List<Row>, or: Row) -> Row:
+  match xs:
+    case Nil{}:
+      or
+    case Con{x, r}:
+      x
+
+def tail_row(xs: +List<Row>) -> +List<Row>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      r
+
+def head_sum(xs: +List<+List<Nat>>) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      x
+
+def tail_sum(xs: +List<+List<Nat>>) -> +List<+List<Nat>>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      r
+
+def all_sound(~pend: Nat -> +List<Nat>, +size: Nat, +b: Nat, +k: Nat, ss: +List<Step>, +e: {had(~pend, k, ss) == left(~pend, ss) : +List<+List<Nat>>}, +f: M.Yes(in_range(size, b, ss))) -> AllSound(~pend, size, b, k, ss):
+  match ss:
+    case Nil{}:
+      Unit{}
+    case Con{Step{+j, +made, +gave}, +r}:
+      +g = {M.left(Nat.is_lt(j, size) && C.low(made, b), in_range(size, b, r), f) : M.Yes(Nat.is_lt(j, size) && C.low(made, b))}
+      ((M.left(Nat.is_lt(j, size), C.low(made, b), g), ((%e : {L.plus(made, pend(k)) == head_sum(_) : +List<Nat>}; {==}), M.right(Nat.is_lt(j, size), C.low(made, b), g))),
+        all_sound(~pend, size, b, k, r, (%e : {had(~pend, k, r) == tail_sum(_) : +List<+List<Nat>>}; {==}), M.right(Nat.is_lt(j, size) && C.low(made, b), in_range(size, b, r), f)))
+
+def row_line(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +k: Nat, +e: {row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k) == good(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k) : Row}) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k):
+  +f = {(%Equal.sym(Row, row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k), good(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k), e) : M.Yes(fine_in(_)); {==}) : M.Yes(in_range(size, b, steps(k)) && C.low(pend(k), b))}
+  ((%e : {ends_in(row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k)) == ends_in(_) : +List<Q.Out>}; {==}),
+    (all_sound(~pend, size, b, k, steps(k), (%e : {sums_in(row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k)) == sums_in(_) : +List<+List<Nat>>}; {==}), M.left(in_range(size, b, steps(k)), C.low(pend(k), b), f)),
+      ((%e : {draws_in(row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k)) == draws_in(_) : +List<+List<Nat>>}; {==}), M.right(in_range(size, b, steps(k)), C.low(pend(k), b), f))))
+
+# Line j of a page.
+def page_line(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, m: Nat, +lo: Nat, j: Nat, lt: M.Yes(Nat.is_lt(j, m)), +e: Page(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, m, lo)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, Nat.add(j, lo)):
+  match m j:
+    case 0n j:
+      Empty.absurd(Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, Nat.add(j, lo)), A.not_lt_zero(j, lt))
+    case 1n++i 0n:
+      row_line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, lo, (%e : {row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, lo) == head_row(_, row(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, lo)) : Row}; {==}))
+    case 1n++i 1n++t:
+      %A.add_succ(t, lo) : Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, _)
+      page_line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, i, 1n+lo, t, lt, (%e : {rows(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, i, 1n+lo) == tail_row(_) : +List<Row>}; {==}))
+
+# The first m lines from lo on are on a page, the other n somewhere else.
+def turn(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +m: Nat, +n: Nat, +lo: Nat, page: Page(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, m, lo), more: @+i:Nat -> M.Yes(Nat.is_lt(i, n)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, Nat.add(i, Nat.add(m, lo))),
+  +j: Nat, +lt: M.Yes(Nat.is_lt(j, Nat.add(m, n))), o: M.Yes(Nat.is_lt(j, m)) | M.Yes(Nat.is_le(m, j))) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, Nat.add(j, lo)):
+  match o:
+    case Inl{x}:
+      page_line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, m, lo, j, x, page)
+    case Inr{+x}:
+      +i = {Nat.sub(j, m) : Nat}
+      +e = {put_back(m, j, x) : {Nat.add(i, m) == j : Nat}}
+      %e : Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, Nat.add(_, lo))
+      %Equal.sym(Nat, Nat.add(Nat.add(i, m), lo), Nat.add(i, Nat.add(m, lo)), A.add_assoc(i, m, lo)) : Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, _)
+      more(i, rest_lt(m, n, j, x, lt))
 
 # ---- Every draw is one of these ----
 
@@ -219,36 +373,6 @@ def went(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, +size: Nat, +q: Nat, +wor
   (+e, sound) = f3
   went_at(~st, ~pend, size, q, work, b, ss, k, v, ds, has, s, p, same, e, sound)
 
-def same_way(+k: Nat, +i: Nat, +e: M.Yes(Nat.is_eq(k, i))) -> M.Yes(Nat.is_eq(i, k)):
-  A.is_eq_of_eq(i, k, Equal.sym(Nat, k, i, A.eq_of_is_eq(k, i, e)))
-
-def below(k: Nat, i: Nat, lt: M.Yes(Nat.is_lt(k, 1n+i)), e: {Nat.is_eq(k, i) == False{} : Bool}) -> M.Yes(Nat.is_lt(k, i)):
-  match k i:
-    case 0n 0n:
-      Empty.absurd(M.Yes(Nat.is_lt(0n, 0n)), A.true_false(e))
-    case 0n 1n+j:
-      {==}
-    case 1n++m 0n:
-      Empty.absurd(M.Yes(Nat.is_lt(1n+m, 0n)), A.not_lt_zero(m, lt))
-    case 1n+m 1n+j:
-      below(m, j, lt, e)
-
-def line_at(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +i: Nat, +k: Nat, lt: M.Yes(Nat.is_lt(k, 1n+i)), x: Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, i), more: M.Yes(Nat.is_lt(k, i)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k), b2: Bool, +e: {Nat.is_eq(k, i) == b2 : Bool}) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k):
-  match b2:
-    case True{}:
-      %A.eq_of_is_eq(i, k, same_way(k, i, e)) : Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, _)
-      x
-    case False{}:
-      more(below(k, i, lt, e))
-
-def line_pick(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, m: Nat, +k: Nat, lt: M.Yes(Nat.is_lt(k, m)), ls: Lines(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, m)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k):
-  match m:
-    case 0n:
-      Empty.absurd(Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k), A.not_lt_zero(k, lt))
-    case 1n++i:
-      (x, more) = ls
-      line_at(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, i, k, lt, x, l => line_pick(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, i, k, l, more), Nat.is_eq(k, i), {==})
-
 # A line of the table is a round for every arrival and every draw.
 def round_of(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, +ds: +List<+List<Nat>>, +rolls: +List<+List<Nat>>, +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +k: Nat, +v: C.Days(1n+q), line: Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k), one_of: Among(ds, X.dealt(ds, L.rolls_of(end_day(q, v))), rolls)) ->
     C.Went(st, pend, size, 1n+q, work, b, ss, k, v):
@@ -323,7 +447,7 @@ def runs_long(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, +size: Nat, +q: Nat,
 
 
 def runs_cut(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, ~ds: +List<+List<Nat>>, ~rolls: +List<+List<Nat>>,
-  ~among: @+rs:+List<Nat> -> Among(ds, X.dealt(ds, rs), rolls), +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +ls: Lines(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, size),
+  ~among: @+rs:+List<Nat> -> Among(ds, X.dealt(ds, rs), rolls), ~ss: +List<L.Sort>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~line: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k),
   +g: Nat, +w: +List<L.Day>, +le: T.Le(L.days(w), 1n+g), +k: Nat, +lt: M.Yes(Nat.is_lt(k, size)), +a: Nat, +d: Nat, +n: Nat, +rate: T.Le(Nat.mul(a, 1n+q), Nat.mul(d, Nat.mul(n, work))),
   more: @+z:+List<L.Day> -> @+lz:T.Le(L.days(z), g) -> @+j:Nat -> @+lj:M.Yes(Nat.is_lt(j, size)) -> C.Fine(a, d, n, 1n+q, b, pend(j), L.days(z), L.total(z, st(j), ss)),
   c: C.Cut(1n+q, w)) -> C.Fine(a, d, n, 1n+q, b, pend(k), L.days(w), L.total(w, st(k), ss)):
@@ -332,25 +456,25 @@ def runs_cut(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<
       (+v, y) = x
       (+z, u) = y
       (+short, +e) = u
-      +line = line_pick(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, size, k, lt, ls)
+      +line = line(k, lt)
       runs_short(~st, ~pend, size, q, work, b, ss, g, w, le, k, lt, a, d, n, rate, more, calm_of(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, line), v, z, short, e, round_of(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, v, line, among(L.rolls_of(end_day(q, v)))))
     case Inr{x}:
       (+v, y) = x
       (+z, +e) = y
-      runs_long(~st, ~pend, size, q, work, b, ss, g, w, le, k, lt, a, d, n, rate, more, v, z, e, round_of(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, v, line_pick(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, size, k, lt, ls), among(L.rolls_of(end_day(q, v)))))
+      runs_long(~st, ~pend, size, q, work, b, ss, g, w, le, k, lt, a, d, n, rate, more, v, z, e, round_of(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, v, line(k, lt), among(L.rolls_of(end_day(q, v)))))
 
 def runs(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, ~ds: +List<+List<Nat>>, ~rolls: +List<+List<Nat>>,
-  ~among: @+rs:+List<Nat> -> Among(ds, X.dealt(ds, rs), rolls), +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +ls: Lines(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, size),
+  ~among: @+rs:+List<Nat> -> Among(ds, X.dealt(ds, rs), rolls), ~ss: +List<L.Sort>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~line: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k),
   f: Nat, +w: +List<L.Day>, +le: T.Le(L.days(w), f), +k: Nat, +lt: M.Yes(Nat.is_lt(k, size)), +a: Nat, +d: Nat, +n: Nat, +rate: T.Le(Nat.mul(a, 1n+q), Nat.mul(d, Nat.mul(n, work)))) -> C.Fine(a, d, n, 1n+q, b, pend(k), L.days(w), L.total(w, st(k), ss)):
   match f:
     case 0n:
       match w:
         case Nil{}:
-          C.fine_nil(a, d, n, 1n+q, b, pend(k), calm_of(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, line_pick(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, size, k, lt, ls)))
+          C.fine_nil(a, d, n, 1n+q, b, pend(k), calm_of(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k, line(k, lt)))
         case Con{x, r}:
           Empty.absurd(C.Fine(a, d, n, 1n+q, b, pend(k), L.days(x <> r), L.total(x <> r, st(k), ss)), A.false_true(le))
     case 1n++g:
-      runs_cut(~st, ~pend, ~steps, ~ds, ~rolls, ~among, ss, size, q, work, b, ls, g, w, le, k, lt, a, d, n, rate, +z => +lz => +j => +lj => runs(~st, ~pend, ~steps, ~ds, ~rolls, ~among, ss, size, q, work, b, ls, g, z, lz, j, lj, a, d, n, rate), C.cut(1n+q, w))
+      runs_cut(~st, ~pend, ~steps, ~ds, ~rolls, ~among, ~ss, ~size, ~q, ~work, ~b, ~line, g, w, le, k, lt, a, d, n, rate, +z => +lz => +j => +lj => runs(~st, ~pend, ~steps, ~ds, ~rolls, ~among, ~ss, ~size, ~q, ~work, ~b, ~line, g, z, lz, j, lj, a, d, n, rate), C.cut(1n+q, w))
 
 # ---- From the start ----
 
@@ -414,12 +538,12 @@ def dawn_cut(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, +size: Nat, +b: Nat, 
 # What the table is good for. st: the states, size of them. A round is 1n+q days with work
 # ticks of work. pend: what is on its way. first: the way from the start x into the table.
 def steady(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~steps: Nat -> +List<Step>, ~ds: +List<+List<Nat>>, ~rolls: +List<+List<Nat>>,
-  ~among: @+rs:+List<Nat> -> Among(ds, X.dealt(ds, rs), rolls), +ss: +List<L.Sort>, +size: Nat, +q: Nat, +work: Nat, +b: Nat, +ls: Lines(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, size),
+  ~among: @+rs:+List<Nat> -> Among(ds, X.dealt(ds, rs), rolls), ~ss: +List<L.Sort>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~line: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> Line(~st, ~pend, ~steps, ds, rolls, ss, size, q, work, b, k),
   +h: Nat, +x: X.Live, first: @+v:C.Days(h) -> C.Dawn(st, pend, size, h, b, ss, x, v), +r: R.Rate, +n: Nat, +rate: T.Le(Nat.mul(R.num(r), 1n+q), Nat.mul(R.den(r), Nat.mul(n, work))), +w: +List<L.Day>) ->
     L.Behind(r, n, C.lag(R.num(r), 1n+q, h, b), w, L.total(w, x, ss)):
   C.behind(r, n, C.lag(R.num(r), 1n+q, h, b), w, L.total(w, x, ss),
     dawn_cut(~st, ~pend, size, b, ss, 1n+q, h, x, w, R.num(r), R.den(r), n,
-      +z => +j => +lj => runs(~st, ~pend, ~steps, ~ds, ~rolls, ~among, ss, size, q, work, b, ls, L.days(z), z, A.le_refl(L.days(z)), j, lj, R.num(r), R.den(r), n, rate),
+      +z => +j => +lj => runs(~st, ~pend, ~steps, ~ds, ~rolls, ~among, ~ss, ~size, ~q, ~work, ~b, ~line, L.days(z), z, A.le_refl(L.days(z)), j, lj, R.num(r), R.den(r), n, rate),
       first, C.cut(h, w)))
 
 # ---- The smallest use ----
@@ -437,8 +561,12 @@ def one_roll() -> +List<+List<Nat>>:
 def bare_among(+rs: +List<Nat>) -> Among(no_draws(), X.dealt(no_draws(), rs), one_roll()):
   Inl{{==}}
 
-def bare_lines() -> Lines(~C.bare_at, ~C.nothing, ~bare_steps, no_draws(), one_roll(), C.no_sorts(), 1n, 19n, 0n, 0n, 1n):
-  (({==}, ((({==}, ({==}, {==})), Unit{}), ({==}, {==}))), Unit{})
+def bare_page() -> Page(~C.bare_at, ~C.nothing, ~bare_steps, no_draws(), one_roll(), C.no_sorts(), 1n, 19n, 0n, 0n, 1n, 0n):
+  {==}
+
+def bare_line(+k: Nat, lt: M.Yes(Nat.is_lt(k, 1n))) -> Line(~C.bare_at, ~C.nothing, ~bare_steps, no_draws(), one_roll(), C.no_sorts(), 1n, 19n, 0n, 0n, k):
+  %A.add_zero(k) : Line(~C.bare_at, ~C.nothing, ~bare_steps, no_draws(), one_roll(), C.no_sorts(), 1n, 19n, 0n, 0n, _)
+  page_line(~C.bare_at, ~C.nothing, ~bare_steps, no_draws(), one_roll(), C.no_sorts(), 1n, 19n, 0n, 0n, 1n, 0n, k, lt, bare_page())
 
 def bare_dawn(+v: C.Days(20n)) -> C.Dawn(C.bare_at, C.nothing, 1n, 20n, 0n, C.no_sorts(), C.bare(), v):
   dawn_of(~C.bare_at, ~C.nothing, 1n, 20n, 0n, C.no_sorts(), C.bare(), v, 0n, 0n, Nil{}, Nil{}, {==}, {==}, {==}, {==})
@@ -448,4 +576,4 @@ law bare_steady:
   L.Behind(R.Rate{0n, 0n}, 1n, 0n, w, L.total(w, C.bare(), C.no_sorts()))
 
 def bare_steady(w):
-  steady(~C.bare_at, ~C.nothing, ~bare_steps, ~no_draws(), ~one_roll(), ~bare_among, C.no_sorts(), 1n, 19n, 0n, 0n, bare_lines(), 20n, C.bare(), +v => bare_dawn(v), R.Rate{0n, 0n}, 1n, {==}, w)
+  steady(~C.bare_at, ~C.nothing, ~bare_steps, ~no_draws(), ~one_roll(), ~bare_among, ~C.no_sorts(), ~1n, ~19n, ~0n, ~0n, ~bare_line, 20n, C.bare(), +v => bare_dawn(v), R.Rate{0n, 0n}, 1n, {==}, w)
