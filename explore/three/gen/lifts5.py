@@ -204,13 +204,25 @@ def one_more(+q: Fl.Gear, +s: F.Strip, +next: M.Load, h: Fl.Next(q, Fm.X{{}}, 0n
   (%M.snd({{F.s_nap(Fm.fuller(Fm.X{{}}, s, next)) == 0n : Nat}}, {{again == Fm.wakes(s) : Bool}}, Fl.more_awake(q, Fm.X{{}}, 1n, s, Fm.fuller(Fm.X{{}}, s, next), again, fi)) : Fl.More(q, Fm.X{{}}, 1n, s, Fm.fuller(Fm.X{{}}, s, next), _)
     fi)
 
+def some_le(a: Nat, h: {{Nat.is_eq(a, 0n) == False{{}} : Bool}}) -> T.Le(1n, a):
+  match a:
+    case 0n:
+      Empty.absurd(T.Le(1n, 0n), A.true_false(h))
+    case 1n++b:
+      A.zero_le(b)
+
+def more_many(+q: Fl.Gear, +s0: F.Strip, +s: F.Strip, +woke: Bool, h: Fl.More(q, Fm.X{{}}, 1n, s0, s, woke)) -> {{Dr.many(F.s_due(s)) == 1n+Dr.many(F.s_due(s0)) : Nat}}:
+  (a, r) = h
+  (b, r2) = r
+  b
+
 def six_si({TURN}, {FACTS("2n")}, {G4}, {OK8}, {LOW}, +tu: Ff.Turn6(z, {LAST}, M.Silicon{{}}), +q: S.Order, +qa: Nat, +qr: Nat, +qh: Nat, +next: M.Load, +gg: Fm.Trio, +some: {{Nat.is_eq({MH}, 0n) == False{{}} : Bool}},
   +mo: Fl.More(Ff.e_q(e), Fm.X{{}}, 1n, {SJ}, {NS}, Fm.wakes({SJ})), +eq: {{{W("2n")} == Hi.put_six(Ff.e_b(e), ({NOW6} - {FULL} : U32), M.Silicon{{}}, S.trio(q, qa, qr, qh), {AS}, {TDS}) : B.Work}}) -> Ff.Holds(e, n, z0, {W("2n")}):
   Co.add(e, n, z0, z, ms, rest, Ff.Six{{{ARM}, Ff.Sil6{{next, gg}}}}, {TDS}, {W("2n")}, eq,
     (%Equal.sym(Nat, Nat.sub({MH}, 1n), A.pred({MH}), less_of({MH})) : Ff.Facts(e, {CORE(mh="_",sj=NS,u=ARM)}, Con{{2n, F.z_done(z)}}, {TDS})
       Hm.hold_six_si(e, {Z}, F.z_done(z), rest, Co.fit_of(e, gear), A.pred({MH}), {ARM}, ((q, (qa, (qr, (qh, {{==}})))), ok), {NS}, Fm.wakes({SJ}), mo, (%pred_of({MH}, some) : Ff.Facts(e, {CORE(mh="_")}, F.z_done(z), Con{{2n, rest}})
         facts))),
-    Hm.fuel_put_sj(n, {Z}, 2n, rest, {NS}, Fm.wakes({SJ}), fuel, Inr{{({{==}}, {{==}})}}), (lt, (tu, ({{==}}, {{==}}))), {NEW("2n")}, (facts, runs))
+    Hm.fuel_put_sj(n, {Z}, 2n, rest, {NS}, Fm.wakes({SJ}), fuel, Inr{{({{==}}, {{==}})}}), (lt, (tu, ({{==}}, ({{==}}, (some_le({MH}, some), more_many(Ff.e_q(e), {SJ}, {NS}, Fm.wakes({SJ}), mo)))))), {NEW("2n")}, (facts, runs))
 
 def six_from(f: Si.From, {TURN}, {FACTS("2n")}, {G4}, {OK8}, {LOW}, +tu: Ff.Turn6(z, {LAST}, M.Silicon{{}}), +q: S.Order, +qa: Nat, +qr: Nat, +qh: Nat, +next: M.Load, +gg: Fm.Trio, +some: {{Nat.is_eq(Si.made(f, z), 0n) == False{{}} : Bool}},
   +pu: Fm.Pushed(Fm.X{{}}, {SJ}, next), +eq: {{{W("2n")} == Hi.put_six(Ff.e_b(e), ({NOW6} - {FULL} : U32), M.Silicon{{}}, S.trio(q, qa, qr, qh), Si.taken(f, Si.laid(z, next, gg)), {TDS}) : B.Work}}) -> Ff.Holds(e, n, z0, {W("2n")}):

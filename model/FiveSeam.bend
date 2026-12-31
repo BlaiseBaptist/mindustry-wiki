@@ -26,44 +26,44 @@ import ./Timing.bend as T
 # owed: the parts asked for in a tick, at most 5 m. b, c: the beat of the phase
 # conveyor in this tick, and the number of the tick before it (0..19). z: the print.
 # lag: the parts of work the smelters are behind. gc, gs: the work, in parts, that the
-# coal and the sand stand for that are due but not in the print; a coal is
-# worth 40 m, a sand 20 m. wc, ws: the coal and the sand that wait at the inlets.
+# coal and the sand stand for that are due but not in the print yet, what waits
+# at the inlets included; a coal is worth 40 m, a sand 20 m.
 type Spot is Data:
-  Spot{f: Du.Fix, m: Nat, owed: Nat, b: F.Beat, c: Nat, z: F.Z, lag: Nat, gc: Nat, gs: Nat, wc: Nat, ws: Nat}
+  Spot{f: Du.Fix, m: Nat, owed: Nat, b: F.Beat, c: Nat, z: F.Z, lag: Nat, gc: Nat, gs: Nat}
 
 def s_f(x: Spot) -> Du.Fix:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       f
 
 def s_m(x: Spot) -> Nat:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       m
 
 def s_owed(x: Spot) -> Nat:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       owed
 
 def s_b(x: Spot) -> F.Beat:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       b
 
 def s_c(x: Spot) -> Nat:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       c
 
 def s_z(x: Spot) -> F.Z:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       z
 
 def s_lag(x: Spot) -> Nat:
   match x:
-    case Spot{f, m, owed, b, c, z, lag, gc, gs, wc, ws}:
+    case Spot{f, m, owed, b, c, z, lag, gc, gs}:
       lag
 
 def env(+x: Spot) -> Ff.Env:
@@ -85,8 +85,8 @@ def works(ev: Ff.Ev) -> Nat:
 
 def visited(+ev: Ff.Ev, x: Spot) -> Spot:
   match x:
-    case Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs, +wc, +ws}:
-      Spot{f, m, owed, b, c, Ff.after(Du.env(f, b, c), ev, z), Nat.sub(lag, Nat.mul(m, works(ev))), gc, gs, wc, ws}
+    case Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs}:
+      Spot{f, m, owed, b, c, Ff.after(Du.env(f, b, c), ev, z), Nat.sub(lag, Nat.mul(m, works(ev))), gc, gs}
 
 # ev is what the block does that is visited now; it wasn't visited in this tick before.
 # rest: who is still listed after it. Facts: the order, the silicon, the belts' lanes.
@@ -96,14 +96,14 @@ def Visit(+ev: Ff.Ev, +x: Spot) -> Data:
 
 # ---- The next tick ----
 
-# r8, k8: the coal that waits and that came in, s: the coal belt then, woke: it slept;
-# r9, k9: the same for sand; hc, hs: what gc and gs become.
+# k8: the coal that came in, s: the coal belt then, woke: it slept; k9: the sand
+# that came in; hc, hs: what gc and gs become.
 type Feed is Data:
-  Feed{r8: Nat, k8: Nat, s: F.Strip, woke: Bool, r9: Nat, k9: Nat, hc: Nat, hs: Nat}
+  Feed{k8: Nat, s: F.Strip, woke: Bool, k9: Nat, hc: Nat, hs: Nat}
 
 def Fed(+f: Du.Fix, +m: Nat, +owed: Nat, +b: F.Beat, +c: Nat, +z: F.Z, +gc: Nat, +gs: Nat, h: Feed) -> Type:
   match h:
-    case Feed{+r8, +k8, +s, +woke, +r9, +k9, +hc, +hs}:
+    case Feed{+k8, +s, +woke, +k9, +hc, +hs}:
       In.InGrew(M.Coal{}, 13n, Co.d_o(Du.f_d(f)), Co.d_v(Du.f_d(f)), k8, F.z_k(z), s, woke) &
         (Sd.Kept(k9, F.k_n(F.z_y(z))) &
           (Arr.Arrival(gc, owed, Nat.mul(m, 40n), k8, hc, CoalFull(f, b, c, z, s)) &
@@ -116,18 +116,18 @@ def CoalFull(+f: Du.Fix, +b: F.Beat, +c: Nat, +z: F.Z, +s: F.Strip) -> Data:
 # The first moment of the tick after one that ended with z. b, c: of the new tick.
 def begun(+f: Du.Fix, +m: Nat, +owed: Nat, +b: F.Beat, +c: Nat, +z: F.Z, +lag: Nat, h: Feed) -> Spot:
   match h:
-    case Feed{+r8, +k8, +s, +woke, +r9, +k9, +hc, +hs}:
-      Spot{f, m, owed, b, c, Tk.z_in(z, s, k9), Nat.add(lag, owed), hc, hs, Nat.min(r8, 5n), Nat.min(r9, 5n)}
+    case Feed{+k8, +s, +woke, +k9, +hc, +hs}:
+      Spot{f, m, owed, b, c, Tk.z_in(z, s, k9), Nat.add(lag, owed), hc, hs}
 
 def turned(x: Spot, +h: Feed) -> Spot:
   match x:
-    case Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs, +wc, +ws}:
+    case Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs}:
       begun(f, m, owed, F.after(b), B.later(c), z, lag, h)
 
 # Everyone was visited who isn't asleep, and it is fed.
 def Turn(x: Spot, +h: Feed) -> Type:
   match x:
-    case Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs, +wc, +ws}:
+    case Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs}:
       Ff.Facts(Du.env(f, b, c), Ff.core(z), F.z_done(z), Nil{}) & Fed(f, m, owed, F.after(b), B.later(c), z, gc, gs, h)
 
 # ---- What each half shows ----

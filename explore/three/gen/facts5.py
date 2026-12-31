@@ -242,8 +242,8 @@ def Does6(+e: Env, +z: F.Z, +m: F.Arm, u: Lift6) -> Data:
       M.Both(M.No(U32.is_lt(now(e, F.z_u(z)), P.full(e_t(e)))), M.Both(Turn6(z, F.m_last(F.z_u(z)), En.item(o)),
         Sigma<&2, &2, S.Order, +g => Sigma<&2, &2, Nat, +ua => Sigma<&2, &2, Nat, +ur => Sigma<&2, &2, Nat, +uh => Sigma<&2, &2, S.Order, +q => Sigma<&2, &2, Nat, +qa => Sigma<&2, &2, Nat, +qr => Sigma<&2, &2, Nat, +qh =>
           M.Both({F.m_ps(F.z_u(z)) == S.trio(g, ua, ur, uh) : +List<B.Partner>}, M.Both({m == F.Arm{G.clock(x, now(e, F.z_u(z)), P.full(e_t(e))), En.item(o), S.trio(q, qa, qr, qh)} : F.Arm}, M.Both(G.Why(o, x, z, ua, ur, uh), G.Mem(x, ua, ur, uh, qa, qr, qh))))>>>>>>>>))
-    case Sil6{next, gg}:
-      M.Both(M.No(U32.is_lt(now(e, F.z_u(z)), P.full(e_t(e)))), M.Both(Turn6(z, F.m_last(F.z_u(z)), M.Silicon{}), M.Both({F.m_time(m) == (now(e, F.z_u(z)) - P.full(e_t(e)) : U32) : U32}, {F.m_last(m) == M.Silicon{} : M.Item})))
+    case Sil6{+next, gg}:
+      M.Both(M.No(U32.is_lt(now(e, F.z_u(z)), P.full(e_t(e)))), M.Both(Turn6(z, F.m_last(F.z_u(z)), M.Silicon{}), M.Both({F.m_time(m) == (now(e, F.z_u(z)) - P.full(e_t(e)) : U32) : U32}, M.Both({F.m_last(m) == M.Silicon{} : M.Item}, M.Both(T.Le(1n, F.p_made(F.z_h(z))), {Dr.many(F.s_due(Fm.fuller(Fm.X{}, F.z_j(z), next))) == 1n+Dr.many(F.s_due(F.z_j(z))) : Nat})))))
 
 def Does8(+e: Env, +z: F.Z, +m: F.Arm, u: Lift8) -> Data:
   match u:
@@ -260,8 +260,9 @@ def Does(+e: Env, ev: Ev, +z: F.Z) -> Data:
   match ev:
     case Cook{+w, o}:
       match o:
-        case Ov.Out{+a, +s, +m, +qq, turn, +left, +did, +n, strip, woke, g}:
-          Ck.Did(e_t(e), F.had_of(e_b(e)), F.p_coal(F.pot(w, z)), F.p_sand(F.pot(w, z)), F.p_made(F.pot(w, z)), F.p_left(F.pot(w, z)), F.p_prog(F.pot(w, z)), a, s, Nat.add(m, n), left, qq, did)
+        case Ov.Out{+a, +s, +m, +qq, turn, +left, +did, +n, +strip, woke, g}:
+          M.Both(Ck.Did(e_t(e), F.had_of(e_b(e)), F.p_coal(F.pot(w, z)), F.p_sand(F.pot(w, z)), F.p_made(F.pot(w, z)), F.p_left(F.pot(w, z)), F.p_prog(F.pot(w, z)), a, s, Nat.add(m, n), left, qq, did),
+            {Dr.many(F.s_due(strip)) == Nat.add(n, Dr.many(F.s_due(Fm.my_lane(Ov.src(w), z)))) : Nat})
     case Coal{+s, +g}:
       Co.Moves(e_d(e), z, F.z_k(z), s, g)
     case Roll{+w, +s, +sd}:
