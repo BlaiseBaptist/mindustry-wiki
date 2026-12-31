@@ -210,3 +210,27 @@ def mix_in(~A: Data, ~S: Data, ~eq: A -> A -> Bool, ~fit: S -> A -> Bool, ~same:
     case Con{+t, +l}:
       mix_in.if(~A, ~S, ~eq, ~fit, ~same, ~refl, fit(s, t), s, t, l, u, r, us, {==}, took_fits(~A, ~S, ~fit, s, t <> l, u, r, e), e, h,
         +w => +m => +v => +k => mix_in(~A, ~S, ~eq, ~fit, ~same, ~refl, s, l, u, w, v, m, k))
+
+# ---- Used once ----
+
+def bit_same(+a: Bool, +b: Bool, +h: Yes(Bool.not(Bool.xor(a, b)))) -> {a == b : Bool}:
+  match a b:
+    case True{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+    case True{} False{}:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(h))
+    case False{} True{}:
+      Empty.absurd({False{} == True{} : Bool}, M.clash(h))
+
+def bit_self(+a: Bool) -> Yes(Bool.not(Bool.xor(a, a))):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def bits_mix(+s: Bool, +ts: +List<Bool>, +u: Bool, +r: +List<Bool>, +us: +List<Bool>, +e: {take(~Bool, ~Bool, ~(a => b => Bool.not(Bool.xor(a, b))), s, ts) == Some{Pull{u, r}} : Maybe<&2, Pull<Bool>>},
+    +h: Yes(mixed(~Bool, ~(a => b => Bool.not(Bool.xor(a, b))), r, us))) -> Yes(mixed(~Bool, ~(a => b => Bool.not(Bool.xor(a, b))), ts, u <> us)):
+  mix_in(~Bool, ~Bool, ~(a => b => Bool.not(Bool.xor(a, b))), ~(a => b => Bool.not(Bool.xor(a, b))), ~bit_same, ~bit_self, s, ts, u, r, us, e, h)
