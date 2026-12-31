@@ -1,5 +1,14 @@
 NOT FINISHED: FiveBelt.five up to 7.5 silicon a second is proved but for coal. All of the sand half is joined to the print.
 
+PAUSED on 31 December 2026, in the middle of the coal half (explore/other/coal2). Nothing is running.
+- Proved (ALL PROOFS CHECK seen): the sand half up to FiveSandGlueJoin, and both tests. FiveSandGlueRide and Any pass only --check-only.
+- Coal is computed only (Z3, own rules), no Bend yet: with a lag bound of 1854 all lines but the count are kept; flow.py adds two facts on the coal in the print while more waits at the inlet.
+- Open: no coal may be lost below THETA + 104 (THETA: highest lag at a coal stop). The waiting lines fail at THETA 1450 and below; with A full a loss is possible from about 1390, otherwise from 982.
+- Was running, stopped unfinished: ice4.py (Z3, climb.cpp and an integer program look for one line against the loss) at lag bounds 1204 and 1404. Not closed.
+  The global integer program still fitted the 400 hardest steps at 1404, so this form is not refuted; the quick step choice between rounds gets stuck (0.5 left).
+- Next: let the global program make the choices in ice4.py; if one line isn't enough, try two (A full, A not full). The same for the stop lines (E: 10 short with one line).
+  climb.cpp must be built first: g++ -O2 -shared -fPIC -o climb.so climb.cpp, path SP in ice4.py.
+
 Branch claude/bend2-other, from t3/finish-bend-proof. SEAM.md has the exact form for sessions three and five.
 
 ## The step from the print to the sand laws (verdicts seen, but for Ride and Any)
