@@ -65,8 +65,8 @@ mixers are proved to keep up, but not that nothing under 15 tiles does (`model/F
 differ from the table's: an overflow gate stands in place of the router, 3 dearer, same size.
 
 Cryofluid: up to four no smaller box has a print (for 24 tiles down to 12 with phase conduits allowed as well, up to three mixers). The one with four may not be the
-cheapest in its box. Five and six were found at chosen places for the mixers, so smaller or cheaper ones are possible; `explore/fluids/log/places-cryofluid.txt`
-says which boxes were gone through since. Six melters: every box up to 18 tiles, and 19x1, was gone through and has none; two copies score 19.2.
+cheapest in its box. Five and six were found at chosen places for the mixers, so smaller or cheaper ones are possible.
+A quick search (`explore/fluids/places.py`, not complete) found none for five in 9x4 and 13x3 and for six in 8x5, 10x4, 7x6 and 14x3. Six melters: every box up to 18 tiles, and 19x1, was gone through and has none; two copies score 19.2.
 
 ## Tests
 

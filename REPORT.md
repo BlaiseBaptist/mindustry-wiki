@@ -1,4 +1,10 @@
-NOT FINISHED: one machine is complete for all five recipes and two machines for three of them; for two cryofluid mixers one argument is open, and from three machines on (slag: two) nothing is proved.
+NOT FINISHED, PAUSED on 31 December 2026 for three days. Nothing is running.
+Proved: the best print for one machine of all five recipes; for two centrifuges, cultivators and spore presses; two cryofluid mixers keep up in the 5x3.
+Open for two mixers: that no single print under 15 tiles works (argument `small`). Nothing is proved from three machines on (slag: two).
+Was running: a quick search for six mixers under 45 tiles. 8x5, 10x4, 7x6 and 14x3 gave none (32, 102, 90 and 49 places ran out of time); 11x4 was stopped.
+For five mixers 9x4 and 13x3 gave none (32 and 24 out of time). A search for three mixers with phase conduits gave none up to 22 tiles. None of this is complete.
+All tests of the new prints for five (8x5) and six (9x5) passed. All verdicts were seen; no proof was half done.
+Next step: 11x4 with `python3 explore/fluids/places.py cryofluid 6 x 5 4 1 11,4`, then `small` ("Missing", 1), then the final call, which is still owed.
 
 Session fluids, branch claude/bend2-fluids, issue #75: the recipes with a liquid in or out. Serpulo, v160.9.
 Score = width x height x copies x 1.2^(copies - 1), then fewer copies. Costs are shown but not proved least.
