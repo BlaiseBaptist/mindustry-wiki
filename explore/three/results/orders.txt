@@ -1,0 +1,4 @@
+explore/five/candidates/k5-7x4-18.json: Float: no failure found: 2 beams, 3835804 ticks, 2 random ones of 6912 orders; lost at most 986, after tick 6000 0; one after the other [[986, 0], [956, 3], [973, 0]]
+explore/five/candidates/k5-7x4-18.json: Nominal: no failure found: 2 beams, 1497756 ticks, 2 random ones of 6912 orders; lost at most 961, after tick 6000 0; one after the other [[953, 0], [974, 0], [962, 2]]
+explore/five/candidates/k5-7x4-18.json: Float: no failure found: 2 beams, 3830339 ticks, 2 random ones of 6912 orders; lost at most 973, after tick 6000 0; one after the other [[973, 0], [981, 0], [976, 0]]
+explore/five/candidates/k5-7x4-18.json: Nominal: no failure found: 2 beams, 1518182 ticks, 2 random ones of 6912 orders; lost at most 979, after tick 6000 0; one after the other [[949, 0], [974, 0], [982, 0]]

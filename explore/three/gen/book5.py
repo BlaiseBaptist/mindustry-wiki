@@ -1,0 +1,235 @@
+"""Writes model/FiveBook.bend: the work and the silicon of a tick, from the record of its visits."""
+P='arhle'; UP=dict(zip(P,'ARHLE')); AT=dict(a='0n',r='3n',h='5n',l='7n',e='9n'); LN=dict(a='j',r='c',h='i',l='i',e='c')
+o=[]; w=o.append
+w('''import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Craft.bend as Cr
+import ./Drift.bend as Dr
+import ./FiveCook.bend as Ck
+import ./FiveEightGo.bend as G8
+import ./FiveEnd.bend as En5
+import ./FiveFacts.bend as Ff
+import ./FiveGive.bend as Fg
+import ./FiveKay.bend as Co
+import ./FiveLink.bend as Lk
+import ./FiveMoves.bend as Fm
+import ./FiveOven.bend as Ov
+import ./FiveQuiet.bend as Qu
+import ./FiveSeam.bend as Se
+import ./FiveShip.bend as Sh
+import ./FiveSixGo.bend as G
+import ./FiveState.bend as F
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./PhaseEnd.bend as En
+import ./Stock.bend as St
+import ./Timing.bend as T
+
+# The work and the silicon of a tick, from the record of its visits: each smelter
+# works once or not at all, its dial shows it, and the silicon that leaves or
+# stays holds all the work. Written by explore/three/gen/book5.py.
+
+# p: the dials, n: the steps left of the five crafts, s: all silicon, sold too.
+type Till is Data:
+  Till{pa: U32, pr: U32, ph: U32, pl: U32, pe: U32, n: Nat, s: Nat}
+
+def many(+s: F.Strip) -> Nat:
+  Dr.many(F.s_due(s))
+
+def lefts(+a: Nat, +r: Nat, +h: Nat, +l: Nat, +e: Nat) -> Nat:
+  Nat.add(a, Nat.add(r, Nat.add(h, Nat.add(l, e))))
+
+def goods(+x: Nat, +a: Nat, +r: Nat, +h: Nat, +l: Nat, +e: Nat, +c: Nat, +j: Nat, +i: Nat) -> Nat:
+  Nat.add(x, Nat.add(Nat.add(a, Nat.add(r, Nat.add(h, Nat.add(l, e)))), Nat.add(c, Nat.add(j, i))))
+
+def till_of(c: Ff.Core, +sold: Nat) -> Till:
+  match c:
+    case Ff.Core{ma, mr, mh, ml, me, la, lr, lh, ll, le, pa, pr, ph, pl, pe, sc, sj, si, sk, n1, n2, u, v, ys}:
+      Till{pa, pr, ph, pl, pe, lefts(la, lr, lh, ll, le), goods(sold, ma, mr, mh, ml, me, many(sc), many(sj), many(si))}
+
+def till(+z: F.Z) -> Till:
+  till_of(Ff.core(z), F.z_sold(z))
+
+def dial(w: F.Who, t: Till) -> U32:
+  match w t:''')
+for p in P: w(f'    case F.{UP[p]}{{}} Till{{pa, pr, ph, pl, pe, n, s}}:\n      p{p}')
+w('''
+def t_n(t: Till) -> Nat:
+  match t:
+    case Till{pa, pr, ph, pl, pe, n, s}:
+      n
+
+def t_s(t: Till) -> Nat:
+  match t:
+    case Till{pa, pr, ph, pl, pe, n, s}:
+      s
+
+def same(+x: F.Z, +y: F.Z, +e: {Ff.core(x) == Ff.core(y) : Ff.Core}, +f: {F.z_sold(x) == F.z_sold(y) : Nat}) -> {till(x) == till(y) : Till}:
+  %e : {till_of(Ff.core(x), F.z_sold(x)) == till_of(_, F.z_sold(y)) : Till}
+  %f : {till_of(Ff.core(x), F.z_sold(x)) == till_of(Ff.core(x), _) : Till}
+  {==}
+
+# ---- Coal and sand that move sell nothing ----
+
+def sold_put(w: F.Who, +x: F.Pot, +z: F.Z) -> {F.z_sold(F.set_pot(w, x, z)) == F.z_sold(z) : Nat}:
+  match w:''')
+for p in P: w(f'    case F.{UP[p]}{{}}:\n      {{==}}')
+w('''
+def sold_either(b: Bool, +x: F.Z, +y: F.Z, +n: Nat, +e: {F.z_sold(x) == n : Nat}, +f: {F.z_sold(y) == n : Nat}) -> {F.z_sold(Fg.either(b, x, y)) == n : Nat}:
+  match b:
+    case True{}:
+      e
+    case False{}:
+      f
+
+def sold_fed(+o: En.Ore, +w: F.Who, +z: F.Z) -> {F.z_sold(Fg.fed(o, w, z)) == F.z_sold(z) : Nat}:
+  sold_put(w, Fg.more(o, F.pot(w, z)), z)
+
+def sold_shift(+o: En.Ore, +to: F.Who, +from: F.Who, +z: F.Z) -> {F.z_sold(G.shift(o, to, from, z)) == F.z_sold(z) : Nat}:
+  Equal.trans(Nat, F.z_sold(G.shift(o, to, from, z)), F.z_sold(Fg.fed(o, to, z)), F.z_sold(z), sold_put(from, G.drop(o, F.pot(from, z)), Fg.fed(o, to, z)), sold_fed(o, to, z))
+
+def sold_pour(n: Nat, +z: F.Z) -> {F.z_sold(Co.pour(n, z)) == F.z_sold(z) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n++m:
+      Equal.trans(Nat, F.z_sold(Co.one_coal(Co.pour(m, z))), F.z_sold(Co.pour(m, z)), F.z_sold(z),
+        sold_either(Fg.room(En.Coal{}, F.L{}, Co.pour(m, z)), Fg.fed(En.Coal{}, F.L{}, Co.pour(m, z)), Fg.fed(En.Coal{}, F.H{}, Co.pour(m, z)), F.z_sold(Co.pour(m, z)), sold_fed(En.Coal{}, F.L{}, Co.pour(m, z)), sold_fed(En.Coal{}, F.H{}, Co.pour(m, z))), sold_pour(m, z))
+
+def sold_eats(x: En5.Went, +z: F.Z) -> {F.z_sold(En5.eats(x, z)) == F.z_sold(z) : Nat}:
+  match x:
+    case En5.Kept{}:
+      {==}
+    case En5.East{}:
+      sold_fed(En.Sand{}, F.E{}, z)
+    case En5.Gate{}:
+      sold_either(Fg.room(En.Sand{}, F.H{}, z), Fg.fed(En.Sand{}, F.H{}, z), Fg.fed(En.Sand{}, F.L{}, z), F.z_sold(z), sold_fed(En.Sand{}, F.H{}, z), sold_fed(En.Sand{}, F.L{}, z))
+
+def sold_filled(b: Bool, +z: F.Z) -> {F.z_sold(Lk.filled(b, z)) == F.z_sold(z) : Nat}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def sold_moved(+o: En.Ore, x: G.Way6, +z: F.Z) -> {F.z_sold(G.moved(o, x, z)) == F.z_sold(z) : Nat}:
+  match x:
+    case G.Keep{}:
+      {==}
+    case G.AR{}:
+      sold_shift(o, F.A{}, F.R{}, z)
+    case G.AH{}:
+      sold_shift(o, F.A{}, F.H{}, z)
+    case G.RH{}:
+      sold_shift(o, F.R{}, F.H{}, z)
+    case G.HR{}:
+      sold_shift(o, F.H{}, F.R{}, z)
+
+def sold_moved8(+o: En.Ore, x: G8.Way8, +z: F.Z) -> {F.z_sold(G8.moved8(o, x, z)) == F.z_sold(z) : Nat}:
+  match x:
+    case G8.Stay{}:
+      {==}
+    case G8.Go{+p, +q}:
+      sold_shift(o, G8.who(p), G8.who(q), z)
+
+# ---- Any visit but a smelter's leaves the till as it is ----
+
+''')
+# sums
+V=['x','a','r','h','l','e','c','j','i']
+def go(names,sub={}):
+    # returns T expr of goods with var indexes
+    t=lambda n: sub.get(n) or f'T.V{{{names.index(n)}n}}'
+    return f'T.Plus{{{t("x")}, T.Plus{{T.Plus{{{t("a")}, T.Plus{{{t("r")}, T.Plus{{{t("h")}, T.Plus{{{t("l")}, {t("e")}}}}}}}}}, T.Plus{{{t("c")}, T.Plus{{{t("j")}, {t("i")}}}}}}}}}'
+ARG='+x: Nat, +a: Nat, +r: Nat, +h: Nat, +l: Nat, +e: Nat, +c: Nat, +j: Nat, +i: Nat'
+GD=lambda d={}: 'goods('+', '.join(d.get(v,v) for v in V)+')'
+for k in 'cji':
+    names=V+['y','m']
+    A_=go(names); B_=go(names,{'x':'T.V{9n}',k:'T.V{10n}'})
+    h1='T.Claim{T.Plus{T.V{9n}, T.V{10n}}, T.Plus{T.V{0n}, T.V{%dn}}}'%names.index(k); h2='T.Claim{T.Plus{T.V{0n}, T.V{%dn}}, T.Plus{T.V{9n}, T.V{10n}}}'%names.index(k)
+    vs='['+', '.join(names)+']'
+    w(f'''def ship_{k}({ARG}, +y: Nat, +m: Nat, +q: {{Nat.add(y, m) == Nat.add(x, {k}) : Nat}}) -> {{{GD({'x':'y',k:'m'})} == {GD()} : Nat}}:
+  A.le_antisym({GD({'x':'y',k:'m'})}, {GD()}, T.lin(T.Claim{{{B_}, {A_}}}, [{h1}], {vs}, (A.le_of_eq(Nat.add(y, m), Nat.add(x, {k}), q), Unit{{}}), {{==}}),
+    T.lin(T.Claim{{{A_}, {B_}}}, [{h2}], {vs}, (A.le_of_eq(Nat.add(x, {k}), Nat.add(y, m), Equal.sym(Nat, Nat.add(y, m), Nat.add(x, {k}), q)), Unit{{}}), {{==}}))
+''')
+names=V+['m']
+A_=go(names); B_=go(names,{'h':'T.V{9n}','j':'T.Plus{T.K{1n}, T.V{7n}}'}); vs='['+', '.join(names)+']'
+w(f'''def carry({ARG}, +m: Nat, +q: {{h == 1n+m : Nat}}) -> {{{GD({'h':'m','j':'1n+j'})} == {GD()} : Nat}}:
+  A.le_antisym({GD({'h':'m','j':'1n+j'})}, {GD()}, T.lin(T.Claim{{{B_}, {A_}}}, [T.Claim{{T.Plus{{T.K{{1n}}, T.V{{9n}}}}, T.V{{3n}}}}], {vs}, (A.le_of_eq(1n+m, h, Equal.sym(Nat, h, 1n+m, q)), Unit{{}}), {{==}}),
+    T.lin(T.Claim{{{A_}, {B_}}}, [T.Claim{{T.V{{3n}}, T.Plus{{T.K{{1n}}, T.V{{9n}}}}}}], {vs}, (A.le_of_eq(h, 1n+m, q), Unit{{}}), {{==}}))
+
+def sub_one(+a: Nat, h: T.Le(1n, a)) -> {{a == 1n+Nat.sub(a, 1n) : Nat}}:
+  Equal.sym(Nat, 1n+Nat.sub(a, 1n), a, A.add_sub_of_le(1n, a, h))
+''')
+PRJ=dict(x='F.z_sold(y)',c='many(F.z_c(y))',j='many(F.z_j(y))',i='many(F.z_i(y))',**{p:f'F.p_made(F.z_{p}(y))' for p in P})
+def TL(d={},pd={},n=None):
+    g='goods('+', '.join(d.get(v,PRJ[v]) for v in V)+')'
+    return 'Till{'+', '.join(pd.get(p,f'F.p_prog(F.z_{p}(y))') for p in P)+', '+(n or LEFTS)+', '+g+'}'
+LEFTS='lefts('+', '.join(f'F.p_left(F.z_{p}(y))' for p in P)+')'
+def put(d,hole): # goal rewriting S
+    return TL().replace('goods('+', '.join(PRJ[v] for v in V)+')',hole)
+w('def at_still(ev: Ff.Ev) -> Bool:\n  match ev:\n    case Ff.Cook{a, b}:\n      False{}\n    case c:\n      True{}\n')
+w('def roll_same(w: Sh.Ship, +e: Ff.Env, +y: F.Z, +s: F.Strip, +sd: Nat, +q: {Nat.add(sd, many(s)) == Nat.add(F.z_sold(y), many(Sh.strip(w, y))) : Nat}) -> {till(Sh.after(w, y, s, sd)) == till(y) : Till}:\n  match w:')
+for S,k in (('Cee','c'),('Jay','j'),('Eye','i')):
+    args=', '.join(PRJ[v] for v in V)
+    d={'x':'sd',k:'many(s)'}
+    g2='goods('+', '.join(d.get(v,PRJ[v]) for v in V)+')'; g1='goods('+args+')'
+    w(f'''    case Sh.{S}{{}}:
+      %Equal.sym(Nat, {g2}, {g1}, ship_{k}({args}, sd, many(s), q)) : {{{put(0,'_')} == till(y) : Till}}
+      {{==}}''')
+args=', '.join(PRJ[v] for v in V); d={'h':'Nat.sub(F.p_made(F.z_h(y)), 1n)','j':'many(Fm.fuller(Fm.X{}, F.z_j(y), next))'}
+g3='goods('+', '.join(d.get(v,PRJ[v]) for v in V)+')'; d2=dict(d,j='1n+many(F.z_j(y))'); g2='goods('+', '.join(d2.get(v,PRJ[v]) for v in V)+')'
+w(f'''
+def six_same(+e: Ff.Env, +m: F.Arm, +y: F.Z, u: Ff.Lift6, does: Ff.Does6(e, y, m, u)) -> {{till(Ff.after(e, Ff.Six{{m, u}}, y)) == till(y) : Till}}:
+  match u:
+    case Ff.Wait6{{}}:
+      {{==}}
+    case Ff.Idle6{{}}:
+      {{==}}
+    case Ff.Ore6{{+o, +x}}:
+      same(G.moved(o, x, y), y, Ff.core_moved(o, x, y), sold_moved(o, x, y))
+    case Ff.Sil6{{+next, +gg}}:
+      (a, (b, (c, (d, (+some, more))))) = does
+      %Equal.sym(Nat, many(Fm.fuller(Fm.X{{}}, F.z_j(y), next)), 1n+many(F.z_j(y)), more) : {{{put(0,'goods('+', '.join({**d,'j':'_'}.get(v,PRJ[v]) for v in V)+')')} == till(y) : Till}}
+      %Equal.sym(Nat, {g2}, goods({args}), carry({args}, Nat.sub(F.p_made(F.z_h(y)), 1n), sub_one(F.p_made(F.z_h(y)), some))) : {{{put(0,'_')} == till(y) : Till}}
+      {{==}}
+
+def eight_same(+e: Ff.Env, +m: F.Arm, +y: F.Z, u: Ff.Lift8) -> {{till(Ff.after(e, Ff.Eight{{m, u}}, y)) == till(y) : Till}}:
+  match u:
+    case Ff.Wait8{{}}:
+      {{==}}
+    case Ff.Idle8{{}}:
+      {{==}}
+    case Ff.Ore8{{+o, +x}}:
+      same(G8.moved8(o, x, y), y, Ff.core_moved8(o, x, y), sold_moved8(o, x, y))
+
+def bare_same(w: Qu.Bare, +y: F.Z) -> {{till(Qu.after(w, y)) == till(y) : Till}}:
+  match w:
+    case Qu.B17{{}}:
+      {{==}}
+    case Qu.B18{{}}:
+      {{==}}
+
+def quiet(+e: Ff.Env, ev: Ff.Ev, +y: F.Z, +n: {{at_still(ev) == True{{}} : Bool}}, does: Ff.Does(e, ev, y)) -> {{till(Ff.after(e, ev, y)) == till(y) : Till}}:
+  match ev:
+    case Ff.Cook{{+w, +o}}:
+      Empty.absurd({{till(Ff.after(e, Ff.Cook{{w, o}}, y)) == till(y) : Till}}, A.false_true(n))
+    case Ff.Coal{{+s, +g}}:
+      same(Co.pour(g, y), y, Ff.core_pour(g, y), sold_pour(g, y))
+    case Ff.Roll{{+w, +s, +sd}}:
+      roll_same(w, e, y, s, sd, does)
+    case Ff.End{{}}:
+      same(En5.eats(En5.goes(Ff.e_l(e), y), y), y, Ff.core_eats(En5.goes(Ff.e_l(e), y), y), sold_eats(En5.goes(Ff.e_l(e), y), y))
+    case Ff.Link{{}}:
+      same(Lk.filled(Lk.sends(Ff.e_b(e), y), y), y, Ff.core_filled(Lk.sends(Ff.e_b(e), y), y), sold_filled(Lk.sends(Ff.e_b(e), y), y))
+    case Ff.Six{{+m, +u}}:
+      six_same(e, m, y, u, does)
+    case Ff.Eight{{+m, +u}}:
+      eight_same(e, m, y, u)
+    case Ff.Bare{{+w}}:
+      bare_same(w, y)
+    case Ff.Outlet{{+w}}:
+      {{==}}
+''')
+open('model/FiveBook.bend','w').write('\n'.join(o))

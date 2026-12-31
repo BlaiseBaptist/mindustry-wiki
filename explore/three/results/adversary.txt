@@ -1,0 +1,8 @@
+explore/five/candidates/k5-7x4-18.json: Float: no failure found: 40 beams, 96646839 ticks, 40 random ones of 6912 orders; lost at most 991, after tick 6000 79; one after the other [[989, 0], [981, 1, 0], [977, 0]]
+explore/five/candidates/k5-7x4-18.json: Nominal: no failure found: 40 beams, 51009135 ticks, 40 random ones of 6912 orders; lost at most 1003, after tick 6000 66; one after the other [[979, 0], [979, 0], [982, 0]]
+explore/five/candidates/k5-7x4-18.json: Float: no failure found: 40 beams, 96594819 ticks, 40 random ones of 6912 orders; lost at most 999, after tick 6000 18; one after the other [[984, 0], [986, 0], [984, 0]]
+explore/five/candidates/k5-7x4-18.json: Nominal: no failure found: 40 beams, 52311796 ticks, 40 random ones of 6912 orders; lost at most 994, after tick 6000 62; one after the other [[1001, 4, 0], [984, 0], [1001, 4, 0]]
+explore/five/candidates/k5-7x4-18.json: Float: no failure found: 40 beams, 96841252 ticks, 40 random ones of 6912 orders; lost at most 993, after tick 6000 17; one after the other [[976, 0], [981, 0], [977, 0]]
+explore/five/candidates/k5-7x4-18.json: Nominal: no failure found: 40 beams, 50876749 ticks, 40 random ones of 6912 orders; lost at most 991, after tick 6000 18; one after the other [[985, 0], [990, 1, 0], [976, 0]]
+explore/five/candidates/k5-7x4-18.json: Float: no failure found: 40 beams, 97015346 ticks, 40 random ones of 6912 orders; lost at most 986, after tick 6000 45; one after the other [[986, 0], [973, 0], [973, 0]]
+explore/five/candidates/k5-7x4-18.json: Nominal: no failure found: 40 beams, 50511728 ticks, 40 random ones of 6912 orders; lost at most 991, after tick 6000 49; one after the other [[969, 0], [974, 0], [972, 0]]
