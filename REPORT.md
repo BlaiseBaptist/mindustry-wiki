@@ -32,18 +32,21 @@ misses no print, SizesSeen6, 6b, 7, 7b, 7c run it in the kernel, SizesLimit and 
 From claude/bend2-cross 173abbf, unchanged: Beside, Leak*, NoTight, RuleRooms3, Tight. From claude/bend-small c30de83: the
 laws of SizesPorts.
 
-## Between 7.95 and 8.0/s the table has 35 tiles, but 32 seem to do (tested, not proved)
+## Between 7.95 and 8.0/s the table has 35 tiles, but 32 seem enough (tested, not proved)
 
 The table's own 32-tile print, k6-8x4-eight, is given up to 7.95/s. It makes just 8.0/s with all the supply it takes. At exactly
 8.0 it falls behind for ever in runs of 400 million ticks (claude/bend-eight), so 35 may be right there. Below that, at 7.99, no test
 has failed. A request between 7.95 and 8.0 is rounded up to 160 units, where the table takes 35 tiles. So nothing is claimed at
 160 units, `No_32` starts at 161, and a row "below 8.0" is needed before Rooms can be proved for such requests.
-Tests with uneven supply and other building orders are going on.
+Uneven supply (`sim2 adversary` of t3, lumps with long pauses, each inlet by itself; 60 beams, both timings; results/lumps-*) at 7.99:
+- k6-8x4-eight: no failure with the tiles built as placed, reversed and in 3 random orders. At 8.4 it fails, as it should.
+- k6-8x4-eight-top FAILS when built in reverse and in 2 of the 3 random orders: it stays at 7.5 to 7.7/s even without bad supply later.
+  Don't use it. (As placed it passes, also at 8.0 for 1.6 billion ticks in the two worst cases known.)
 
 ## Computed, not proved
 
 - Nothing on 9x4, 6x6 or 19x2 works with seven smelters at any rate (whole search by claude/bend-small).
-- 17x2 over 7.95/s: 5 of 12 parts done (2.7 to 4.5 million runs each), nothing works.
+- 17x2 over 7.95/s: 7 of 12 parts done (2.7 to 4.5 million runs each), nothing works.
 - 8x4 over 8.0/s: 7,000 of 9,208 port choices searched by claude/bend-small, nothing works. The rest is open.
 - With a large node as the only node (explore/sizes/large.py): six smelters leave nothing on up to 33 tiles and 4 drawings
   on 17x2; seven leave nothing below 40. So it doesn't seem to make a smaller print possible here.
@@ -52,7 +55,7 @@ Tests with uneven supply and other building orders are going on.
 
 ALL PROOFS CHECK, seen on the final text: Sizes6 (778 s), Sizes7 (1039 s), SizesFits, SizesMore, SizesReach, SizesNear, SizesSeen6, 6b, 7,
 7b, 7c, SizesRooms6, SizesRooms7, tests/model/sizes.bend. SizesPorts, SizesDraw, SizesLists, SizesLimit and SizesRooms are checked as
-imports of these. No new law has template (~) arguments. A verdict of Sizes6 or Sizes7 takes 2 GB and up to 18 minutes.
+imports of these. No new law has template (~) arguments. A verdict of Sizes6 or Sizes7 takes about 4 GB and up to 18 minutes.
 
 ## Next
 

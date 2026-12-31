@@ -1,0 +1,11 @@
+tiles placed: k6-8x4-eight-top.json: Float at 7.99/s: no failure found: 60 beams, 331794618 ticks, 60 random ones of 884736 orders; lost at most 2375, after tick 6000 119; one after the other [[2317, 1, 1, 0], [2310, 18, 0, 0, 0], [2317, 1, 1, 0]]
+tiles reversed: k6-8x4-eight-top.json: Float at 7.99/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4000000 on loses 1306639.7 smelter-ticks and gives 499998 silicon every 4000000 ticks (seen, no repeat)
+tiles 1: k6-8x4-eight-top.json: Float at 7.99/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4000000 on loses 1041232.7 smelter-ticks and gives 506637 silicon every 4000000 ticks (seen, no repeat)
+tiles 2: k6-8x4-eight-top.json: Float at 7.99/s: no failure found: 60 beams, 325150884 ticks, 60 random ones of 884736 orders; lost at most 2363, after tick 6000 95; one after the other [[2322, 30, 0, 0], [2308, 27, 0, 0], [2313, 25, 7, 0]]
+tiles 3: k6-8x4-eight-top.json: Float at 7.99/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4000000 on loses 783784.7 smelter-ticks and gives 513073 silicon every 4000000 ticks (seen, no repeat)
+tiles placed: k6-8x4-eight-top.json: Nominal at 7.99/s: no failure found: 60 beams, 270819514 ticks, 60 random ones of 884736 orders; lost at most 2360, after tick 6000 91; one after the other [[2346, 12, 2, 0], [2326, 30, 0, 0], [2346, 12, 2, 0]]
+tiles reversed: k6-8x4-eight-top.json: Nominal at 7.99/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4096 on loses 313.6 smelter-ticks and gives 120 silicon every 960 ticks
+tiles 1: k6-8x4-eight-top.json: Nominal at 7.99/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4096 on loses 78.4 smelter-ticks and gives 30 silicon every 240 ticks
+tiles 2: k6-8x4-eight-top.json: Nominal at 7.99/s: no failure found: 60 beams, 211276368 ticks, 60 random ones of 884736 orders; lost at most 2357, after tick 6000 54; one after the other [[2354, 0], [2357, 0, 0], [2319, 16, 3, 0]]
+tiles 3: k6-8x4-eight-top.json: Nominal at 7.99/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4096 on loses 390.4 smelter-ticks and gives 182 silicon every 1440 ticks
+finished
