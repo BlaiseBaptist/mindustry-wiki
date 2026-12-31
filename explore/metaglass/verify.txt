@@ -5,6 +5,7 @@ model/KilnPairLine.bend
 model/KilnPairOven.bend
 model/KilnPairLoop.bend
 model/KilnPairFeed.bend
+model/KilnPairTick.bend
 model/KilnLine.bend
 model/KilnTick.bend
 model/KilnAny.bend
