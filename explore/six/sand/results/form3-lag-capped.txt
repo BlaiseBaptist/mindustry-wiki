@@ -1,0 +1,8 @@
+cap750 ce=0 FIXED top 751 rounds 20 cuts 10524 36s
+   -:751 e:740 ab:746 abd:638 cf:691 cef:589 abde:428 abcdef:6 a:780 c:805 ac:761 ce:717 ae:723 !:751 !abc:667 !abcdef:226 !abcde:371 !abcdf:384 !abcef:370 !abcd:528 !abce:510 !abcf:528 !ab:746 !a:780 !c:790 !ac:761 N:6 A:30 O:32
+cap800 ce=0 FIXED top 801 rounds 22 cuts 11630 38s
+   -:801 e:759 ab:766 abd:638 cf:741 cef:589 abde:428 abcdef:6 a:814 c:855 ac:794 ce:733 ae:733 !:801 !abc:683 !abcdef:242 !abcde:387 !abcdf:400 !abcef:386 !abcd:544 !abce:526 !abcf:544 !ab:766 !a:814 !c:840 !ac:794 N:6 A:30 O:32
+cap850 ce=0 FIXED top 851 rounds 15 cuts 8815 29s
+   -:851 e:759 ab:786 abd:638 cf:748 cef:589 abde:428 abcdef:6 a:844 c:905 ac:844 ce:733 ae:733 !:851 !abc:733 !abcdef:292 !abcde:437 !abcdf:450 !abcef:436 !abcd:594 !abce:576 !abcf:594 !ab:786 !a:844 !c:890 !ac:844 N:6 A:47 O:32
+cap900 ce=0 FIXED top 901 rounds 19 cuts 11395 34s
+   -:901 e:801 ab:806 abd:639 cf:754 cef:593 abde:428 abcdef:6 a:884 c:926 ac:880 ce:760 ae:755 !:901 !abc:769 !abcdef:298 !abcde:473 !abcdf:486 !abcef:472 !abcd:630 !abce:613 !abcf:632 !ab:806 !a:884 !c:926 !ac:880 N:6 A:53 O:32

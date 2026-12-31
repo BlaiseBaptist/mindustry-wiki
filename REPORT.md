@@ -1,5 +1,5 @@
 NOT FINISHED: six smelters (branch claude/bend2-six, from claude/bend2-four 9893016). AnyUp is not proved for any print with six
-smelters. Stopped as agreed: two sets of lines for the sand of six() failed, both for a reason I understand. A decision is needed.
+smelters. Stopped as agreed: three sets of lines for the sand of six() failed, each for a reason I understand.
 
 # Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text, no open argument)
 - model/SixPrint.bend: `good : Tb.Good(6n, six())` and `ports : KeepUp.TwoPorts(six())`. six() is a 7x5, 35 tiles, cost 742.
@@ -35,12 +35,15 @@ Tiles placed, reversed and in three random orders; full and half rate; exact and
 - Form 1, one line for each set of smelters: failed. Nothing says that D, E, F are full while Q is blocked.
 - Form 2, open or full as in FiveSand: failed. The source lines for D, E, F hold (the part expected to be hard). But the line for
   {A,B,C} can't get under 852, and the count needs it at 700 or less when supply is thrown away. Then all constants run away.
+- Form 3, own constants for the full state and lag counted against what Q hands over: failed. One visit still breaks one line, supply
+  thrown away while Q is blocked. The full line for {A,B,C} can't get under 869, and again 700 is needed. With nothing given: past 5000.
 - The lines fail, not the print: an attacker stays about 500 smelter ticks away from the state that breaks them.
 - Kept by every visit: C holds at most 70 more than F; A and B at most 70 more than each other and than D.
+  And facts on smelters emptied in the middle of a craft (sand/facts.py), which should hold behind any unloader. True, but not enough.
 
 # What is missing
-- Sand: a third form of lines, or another print. Not started: own constants for the full state, and a line that uses that lag only grows
-  when supply comes, which Q hands to D, E, F.
+- Sand: ONE statement, "the lag never passes 800". Taken as given, all lines of form 3 hold together; at 850 they don't (computed). The lines
+  themselves only give 1090. The attacker finds at most 716. Pick up at sand/NOTES.md, form 3.
 - Coal: nothing new. It has D behind both unloaders. V for one group by queue order is tested, not proved (PLAN.md, pot/).
 - No Bend file for either half yet.
 

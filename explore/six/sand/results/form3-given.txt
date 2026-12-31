@@ -1,0 +1,7 @@
+2 KA=30 KO=40 ce=0 aq=5 FIXED top 1092 rounds 37 cuts 16732 61s
+   -:1092 e:947 ab:935 abd:725 cf:840 cef:639 abde:470 abcdef:6 a:1046 c:1026 ac:980 ce:844 ae:832 !:1092 !abc:869 !abcdef:298 !abcde:512 !abcdf:497 !abcef:509 !abcd:708 !abce:685 !abcf:708 !ab:935 !a:1046 !c:1026 !ac:980 N:6 A:53 O:32
+ chain of A
+  A      53 <- Owait  from !abcdef lag 763 a1/0 b1/0 c1/39 d8/9 e8/3 f7/4 o=4 ws=0 ds=15 bo=1 q=10 t=0 kS=2 uS=0 kT=6 uT=4 unv abcdfQO
+  !abcdef 298 <- tick1  from LC   lag 789 a1/8 b2/20 c3/34 d8/18 e8/0 f7/3 o=8 ws=0 ds=1 bo=1 q=10 t=2 kS=4 uS=3 kT=4 uT=3 unv 
+ chain of O
+  O      32 <- Q_e    from LC   lag 572 a2/17 b1/39 c2/16 d10/39 e8/0 f10/39 o=9 ws=0 ds=0 bo=1 q=1 t=1 kS=1 uS=0 kT=1 uT=0 unv bcdefSTQ
