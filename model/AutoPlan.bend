@@ -633,3 +633,21 @@ def is_link_to(b: B.Part, far: Nat) -> Bool:
       Nat.is_eq(to, far)
     case o:
       False{}
+
+# The numbers of the line that starts at a first block of this kind.
+def lip_ok(+k: Nat, +item: M.Item, lip: Lip) -> Bool:
+  match lip:
+    case Onto{+quick}:
+      line_ok(k, item, quick)
+    case Thru{far}:
+      link_ok(k, item)
+
+# The inlet gives the item to the block j and to no other. Before a phase
+# conveyor it has to stand itself.
+def Gives(+parts: +List<B.Part>, +entry: Maybe<&2, Nat>, +j: Nat, +item: M.Item, lip: Lip, +dir: Game.Rot, +back: Nat) -> Data:
+  match lip:
+    case Onto{quick}:
+      M.Both(M.Yes(every(Feeds{j, item}, Mo.outs(3n, parts, entry, B.part_at(parts, entry), dir, B.supply(back), item))),
+        M.Yes(some(Opens{j, False{}}, Mo.outs(3n, parts, entry, B.part_at(parts, entry), dir, B.supply(back), item))))
+    case Thru{far}:
+      M.Both({entry == Some{j} : Maybe<&2, Nat>}, M.Yes(opens_up(B.part_at(parts, Some{j}), dir)))
