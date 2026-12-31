@@ -1,6 +1,6 @@
 # The law for any recipe
 
-First version: recipes with items and power, one kind of maker in a print. Liquids and prints with several kinds of maker come later; the section at the end says what will change.
+Recipes with items and power, with one or several kinds of maker in a print. Liquids come later; the section at the end says what is missing.
 
 ## The files
 
@@ -9,6 +9,8 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
 | `GenBlocks.bend` | The tick model of `Blocks.bend` with the recipe as data: `Maker`, `Recipe`, `Design`, `Job`, `init`, `step`, `report`. |
 | `GenLaw.bend` | The official law: `Request`, `legal`, `offers`, `keeps_any`, `works(q, d, n)`. It is `Rule.works` for any recipe. |
 | `GenUp.bend` | `AnyUp(recipe, print, top)`: the claim to prove about one print. |
+| `GenCopies.bend` | `copies_work`: from `AnyUp` to `works` for every request and enough copies. Proved, no open argument but the claim. |
+| `GenBest.bend` | What the best answer is (`Best`, `Least`), and `best_for`, `best_print`, `best_cost`: it follows from the claim and a size limit. |
 | `GenRecipes.bend` | The recipes themselves, with the numbers of `explore/facts/facts.json`. |
 
 `GenBlocks.bend` is written by `python3 explore/recipe/port.py plan/blocks.py > model/GenBlocks.bend` from `Blocks.bend` and the hand-written parts in `explore/recipe/parts/`. `GenRecipes.bend` is written by `python3 explore/recipe/recipes.py`. Change those, not the results.
@@ -40,8 +42,25 @@ First version: recipes with items and power, one kind of maker in a print. Liqui
    The result is a pair: the goal under Nominal timing, and what `GenLaw.Floats` asks under Float.
    - If the recipe has no toils (graphite, metaglass, crucible silicon) that is the goal again, so the claim is "delivered under both timings".
    - Otherwise it is the makers' work: one clause for each toil, then `Unit`.
+6. Then `GenCopies.copies_work(print, top, q, core, still, claim, n, want, fit, enough)` gives `works(q, design_of(print, q, n), n)`:
+   - `core`: four checks, `({==}, ({==}, ({==}, {==})))`; `still`: `r => {==}`. The second fails if an inlet's belt carries less than `top` uses, so it also checks step 4. `still` needs a case split if an inlet is a phase conveyor.
+   - `claim`: what step 5 proved.
+   - `want`: something is asked for; `fit`: the budget has what is used; `enough`: n copies at `top` make it.
+   `tests/model/gen-copies.bend` does this for a press and for a kiln, with the claim as an argument.
 
 Every session that proves a limit should prove it about `GenLaw.works`, and say so if it leaves out the large node.
+
+## How to prove that it is the best
+
+`GenBest.Best(q, d, n)`: d in n copies serves q, and nothing that serves q in any number of copies scores lower, or the same with fewer copies. `Least` also compares the total cost.
+
+1. `one`: what one maker makes a second, `Best.speed(maker)`. `makers_for(w, one)` is how many makers w needs, rounded up.
+2. `limit`: a function from a number of makers to tiles, least at 1. Prove `Size(recipe, one, limit)`: a copy whose share needs k makers covers at least `limit(k)` tiles. It is about every design that meets `GenLaw.works`, also those with idle makers or a large node.
+3. `best_for(limit, least, one, some, print, top, q, core, still, claim, size, n, want, fit, enough, K, need, low)` gives `Best` for every request that needs K makers. `low` is `{==}` if the print's area is the best that the limit allows.
+4. Where the limit is too low for some numbers of copies: `floor_rooms` takes a separate proof for just those (`Rooms`), and its result goes into `best_print`.
+5. `best_cost` turns this into `Least`, from the least cost of a print of that area (`Cheapest`).
+
+`tests/model/gen-best.bend` does this for one graphite press in 3x2, with the claim and the size limit as arguments.
 
 ## Why the two groups
 
@@ -49,14 +68,75 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 `recipes.py` sets the toils from this. To leave out a toil never makes the law easier: without toils it asks for the delivery under Float.
 
+## Requests that nothing serves
+
+`GenGenerate.bend`: a request for more than its budgets allow (`nothing_unfit`) or for nothing (`nothing_idle`, for recipes with an input) is served by no design. `verdict` puts that together with a session's `best_print`: every request is served by nothing, or it has its best print. It takes the best print of the fitting requests as an argument. `served_or_never` needs less: with one print that keeps up at some rate (`AnyUp`), every request is served by enough copies of it, or by nothing at all. 
+
+`GenEvery.best_of_all` finds the best print from any one that works. Arguments: `Solid` of the recipe (`{==}`), the working print `d` in `n` copies, and `rows`: for each number of copies 1, 2, .. up to `bound(d, n)` (the score of that answer, rounded down) either the smallest print that works in so many copies, or that none does (`Row`). For silicon RuleHome gets those from a search; for other recipes a session has to prove them. So it asks for areas only, one number of copies at a time, and compares the scores itself. `GenBest.best_print` asks for less where one limit in the number of makers is known.
+
+It can't be had for nothing. "If something works, it can't be that nothing is best" is true, but the usual proof isn't accepted by Bend: it needs one hypothesis twice, and a function may be used once. It is for prints without liquids.
+
+## Several kinds of maker in a print
+
+A recipe may have more than one maker. `CHAINS` in `recipes.py` lists such recipes: the first maker makes the goal, what the others make is made inside the print. To add one, add a line there and run it. The makers are then named `kiln_in_metaglass_from_scrap` and so on, since their items are places in this recipe's list.
+
+- What is made inside is not an input: no inlet may bring it, and no budget is needed for it. It must not leave either: only the goal may.
+- `uses` is what one item of the goal takes from outside, through all steps.
+- The toils are the late makers' only (the first group above). That is enough: if those do all the work that the goal needs, what they take in has to come out again, and only the goal may leave a print that holds only so much. This is an argument, not a proof. If no maker is late, the goal has to be delivered under Float.
+- `GenCopies` and `GenBest` take such prints as they are. In `GenBest`, `one` is the speed of the maker of the goal; a size limit may count the others too.
+- `tests/model/gen-chain.bend` has a 3x3 print of a kiln and a pulverizer.
+
+## Liquids
+
+`GenLiquids.bend` has the law for makers that drink a liquid from outside, `GenWetRecipes.bend` four such recipes (multi-press, plastanium compressor, coal centrifuge, cultivator) with what they drink, and `GenWet.bend` the laws about it. `GenBlocks` knows nothing of liquids. A print is an item design, its pipes and one source for each liquid: `Wet{dry, pipes, sources}`.
+
+`GenLiquids.works(o, w, n)` is `GenLaw.works` for the item design together with `plumbed`, which a computation settles:
+
+- The pipes stand on free tiles, bridges link to bridges of their kind within range, and all ports look out of the box around everything.
+- Each source is at a pipe on the edge that takes it (as for items, not at a maker), and the liquid gets from there to every maker that drinks it. No open conduit ends on an empty tile.
+- A source brings at least what is used, at most the copy's share of the budget, and at most 600 a second (`PIPE_MAX_EXTERNAL` of the planner).
+
+What this takes for granted, and doesn't prove about the game:
+
+- A maker that is reached always has enough. The game moves liquids in 32-bit floats. At exactly the rate that is used a tank can run dry and slow its maker down now and then, so test a print in `explore/sim2` of session sims, with a little more than it uses.
+- Every maker that drinks has to be reached, also one that would stand idle. So a limit from this law says nothing about prints with a maker left dry.
+- A phase conduit has its power.
+
+To prove a best print with a liquid:
+
+1. Prove `Up.AnyUp` for the item design alone, as for any recipe.
+2. `Laid` (`r => {==}`), `Core` and `Placed` are computations, see `tests/model/gen-wet.bend`. A budget of liquid is the argument `water`.
+3. For the limit either use `dry_floor`: what no item print beats, no print with pipes beats, since pipes only make the box bigger. Or prove `GenWet.Size`, where the pipes count, and use `floor`.
+4. `GenWet.best_print` puts it together, `best_cost` adds the total cost, with the pipes' cost in it.
+
+
+## Recipes whose goal is a liquid
+
+`GenPour.bend` is the law for slag (melter), oil (spore press) and cryofluid (mixer); the recipes are at the end of `GenWetRecipes.bend`. It is written by `explore/recipe/pour.py`: change `explore/recipe/parts/pour*.bend`, not the file. Wanted is in units of the liquid a second. A design is a `Well`: a print with pipes and no item outlet, and the `drain` where the liquid leaves. What counts:
+
+- For cryofluid, the ticks in which the makers work. For slag and oil, their crafts: once in 838861 crafts of a melter and 419430 of a press the floats make a craft one tick shorter, and it then gives that much less liquid. So "delivered" is short by less than one part in 8 million there, and the law doesn't say more.
+- The pipes lead from every maker to the drain (`drained`), and a copy gives at most 600/s.
+- No pipe takes both what is made and what is drunk, junctions excepted. This is stricter than the game, where a pipe that stays full of one liquid refuses the other. A best print proved here is best among prints that keep to it.
+- What is made is taken away at once; pipes that are too slow aren't noticed.
+
+The order of work is that for prints with a liquid, with `AnyPour` in place of `AnyUp`, `GenPour.Core`, `Laid` and `Size`, and `small`: top is at most 600/s. See `tests/model/gen-pour.bend`. One drink a recipe: with two, `GenLiquids` wouldn't notice that they mix (no such recipe on Serpulo so far).
+
 ## Tested, not proved
 
-`node --test tests/gen-clock.mjs` checks the two groups again and runs a press and a kiln at full speed under Float.
+`node --test tests/gen-clock.mjs` checks the two groups again and runs a press, a kiln and a kiln with a pulverizer at full speed.
 
-`node --test tests/gen-traces.mjs` runs 11 prints of each of the nine recipes in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges and both nodes. Phase and plastanium conveyors are compared only for silicon, in the old model.
+`node --test tests/gen-traces.mjs` runs 16 prints of each of the nine recipes with one maker and 8 of each of the six with two, and 132 with pipes, in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges, phase, plastanium and armored conveyors, junctions, underflow gates and both nodes. Mass drivers are compared only for silicon, in the old model.
+
+## Silicon
+
+`GenSame.to_general` and `GenSame.from_general`: a design of `Blocks` meets
+`GenLaw.works` with the recipe of silicon if and only if it meets `Rule.works`.
+`GenSame.request` and `GenSameBlocks.e_Design` rewrite a request and a design.
+`GenSameBlocks.same_init` and `same_step` say the two machines agree tick for
+tick. Designs with a large power node are not covered: `Blocks` can't say them.
 
 ## Still to come
 
-- A proof that for silicon this law is `Rule.works`.
-- From `AnyUp` to `works` for any request and number of copies, and the generator.
-- Liquids; more than one kind of maker in a print.
+- The rows of `GenEvery.best_of_all` without a session's proof: a procedure that decides for any recipe whether a design works (`AnySupply.any_decided` for silicon).
+- Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 10 smelters or 15 kilns needs this.
+- Makers that give a liquid to another maker of the print, and separators, which draw what they make at random.

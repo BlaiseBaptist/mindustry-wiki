@@ -394,20 +394,25 @@ def wound(+p: U32, +whole: U32) -> U32:
 def paced(+gain: U32, +whole: U32, p: U32) -> U32:
   wound(M.rounded((p + gain : U32)), whole)
 
-# Whether the maker of this name went from progress p to c's.
-def turned(+k: G.Maker, +name: Nat, p: U32, c: G.Cell) -> Nat:
-  match c:
-    case G.Craft{old, held, p2, turn}:
-      M.ones(Nat.is_eq(G.name_of(k), name) && U32.is_eq(p2, paced(G.gain_of(k), G.whole_of(k), p)))
-    case o:
-      0n
+# A maker and its craft progress.
+type Turn is Data:
+  Turn{maker: G.Maker, progress: U32}
 
-def worked(xs: +List<G.Cell>, ys: +List<G.Cell>, +name: Nat) -> Nat:
+# The makers of a print in the order of their cells, which no tick changes.
+def turns(cs: +List<G.Cell>) -> +List<Turn>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{G.Craft{k, held, p, turn}, r}:
+      Turn{k, p} <> turns(r)
+    case Con{c, r}:
+      turns(r)
+
+# How many makers of this name took a full step from xs to ys.
+def worked(xs: +List<Turn>, ys: +List<Turn>, +name: Nat) -> Nat:
   match xs ys:
-    case Con{G.Craft{+k, held, p, turn}, r} Con{y, s}:
-      Nat.add(turned(k, name, p, y), worked(r, s, name))
-    case Con{c, r} Con{y, s}:
-      worked(r, s, name)
+    case Con{Turn{+k, p}, r} Con{Turn{k2, p2}, s}:
+      Nat.add(M.ones(Nat.is_eq(G.name_of(k), name) && U32.is_eq(p2, paced(G.gain_of(k), G.whole_of(k), p))), worked(r, s, name))
     case _ _:
       0n
 
@@ -415,7 +420,7 @@ def worked(xs: +List<G.Cell>, ys: +List<G.Cell>, +name: Nat) -> Nat:
 def between(a: G.State, b: G.State, +name: Nat) -> Nat:
   match a b:
     case G.State{xs, o1, l1, c1, w1, f1} G.State{ys, o2, l2, c2, w2, f2}:
-      M.deliver(f2, worked(xs, ys, name))
+      M.deliver(f2, worked(turns(xs), turns(ys), name))
 
 def gauge_of(x: G.Live) -> Nat:
   match x:

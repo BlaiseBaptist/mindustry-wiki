@@ -8,8 +8,8 @@ import ./PyraTable.bend as Ta
 # Written by explore/pyratite/gen_belt.py. The kernel checks that nothing that can
 # happen to the belt leads out of the list; the pages only make it faster.
 
-def outs() -> +List<Ta.Page>:
-  [Ta.Page{[Ta.Row{Li.P0{}, 536870912, 0n, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}, Ta.Ix{0n, 1n}},
+def outs_0() -> Ta.Page:
+  Ta.Page{[Ta.Row{Li.P0{}, 536870912, 0n, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}, Ta.Ix{0n, 1n}},
     Ta.Row{Li.P1{0}, 536870912, 29n, Ta.Ix{0n, 2n}, Ta.Ix{0n, 2n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P1{18790482}, 18790482, 28n, Ta.Ix{0n, 3n}, Ta.Ix{0n, 3n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P1{37580964}, 37580964, 27n, Ta.Ix{0n, 4n}, Ta.Ix{0n, 4n}, Ta.Ix{0n, 0n}},
@@ -38,7 +38,16 @@ def outs() -> +List<Ta.Page>:
     Ta.Row{Li.P1{469762176}, 469762176, 4n, Ta.Ix{0n, 27n}, Ta.Ix{0n, 27n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P1{488552672}, 488552672, 3n, Ta.Ix{0n, 28n}, Ta.Ix{0n, 28n}, Ta.Ix{0n, 0n}},
     Ta.Row{Li.P1{507343168}, 507343168, 2n, Ta.Ix{0n, 29n}, Ta.Ix{0n, 29n}, Ta.Ix{0n, 0n}},
-    Ta.Row{Li.P1{526133664}, 526133664, 1n, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}}]}]
+    Ta.Row{Li.P1{526133664}, 526133664, 1n, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}, Ta.Ix{0n, 0n}}]}
 
-def outs_closed() -> M.Yes(Ta.pages_fine(outs(), outs(), 18790482, 29n, False{})):
+def outs() -> +List<Ta.Page>:
+  [outs_0()]
+
+def outs_ok_0() -> M.Yes(Ta.page_fine(outs_0(), outs(), 18790482, 29n, False{})):
   {==}
+
+def outs_all(+p0: Ta.Page, +rs: +List<Ta.Page>, +sp: U32, +most: Nat, +jam: Bool, +h0: M.Yes(Ta.page_fine(p0, rs, sp, most, jam))) -> M.Yes(Ta.pages_fine([p0], rs, sp, most, jam)):
+  Ta.both(Ta.page_fine(p0, rs, sp, most, jam), Ta.pages_fine([], rs, sp, most, jam), h0, {==})
+
+def outs_closed() -> M.Yes(Ta.pages_fine([outs_0()], outs(), 18790482, 29n, False{})):
+  outs_all(outs_0(), outs(), 18790482, 29n, False{}, outs_ok_0())
