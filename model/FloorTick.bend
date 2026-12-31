@@ -34,12 +34,13 @@ def Le(+a: Nat, +b: Nat) -> Data:
 
 def says_visit(a: W.Mark, +parts: +List<G.Part>, +feeds: +List<G.Feed>, +gauge: Nat, +t: B.Tick, +i: Nat, +w: G.Work, +k: Nat, +g: Nat, +y: Yes(W.says(a, G.Plant{parts, feeds, gauge}, G.cells_of(w), k, g))) ->
     Yes(W.says(a, G.Plant{parts, feeds, gauge}, G.cells_of(G.visit(List.get(&2, G.Cell, G.cells_of(w), i), List.get(&2, G.Part, parts, i), parts, t, i, w)), k, g)):
-  +cs = {G.cells_of(w) : +List<G.Cell>}
-  +v = {G.visit(List.get(&2, G.Cell, cs, i), List.get(&2, G.Part, parts, i), parts, t, i, w) : G.Work}
   match a:
     case W.Bare{}:
+      +cs = {G.cells_of(w) : +List<G.Cell>}
       KD.visit_ok(List.get(&2, G.Cell, cs, i), List.get(&2, G.Part, parts, i), parts, t, i, w, k, KD.seen_at(cs, i, k, y), y)
     case W.Lone{}:
+      +cs = {G.cells_of(w) : +List<G.Cell>}
+      +v = {G.visit(List.get(&2, G.Cell, cs, i), List.get(&2, G.Part, parts, i), parts, t, i, w) : G.Work}
       +al = {R.and_l(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)), F.good(cs, k, g), y) : Yes(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)))}
       +lo = {R.and_l(F.lone(parts, k), F.off_feeds(feeds, k), al) : Yes(F.lone(parts, k))}
       +gd = {R.and_r(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)), F.good(cs, k, g), y) : Yes(F.good(cs, k, g))}
@@ -62,11 +63,11 @@ def say_visit(ms: +List<W.Mark>, +parts: +List<G.Part>, +feeds: +List<G.Feed>, +
 
 def says_pour(a: W.Mark, +parts: +List<G.Part>, +feeds: +List<G.Feed>, +gauge: Nat, +t: B.Tick, +levels: +List<Nat>, +acc: G.Pour, +k: Nat, +g: Nat, +y: Yes(W.says(a, G.Plant{parts, feeds, gauge}, G.cells_of(G.work_of(acc)), k, g))) ->
     Yes(W.says(a, G.Plant{parts, feeds, gauge}, G.cells_of(G.work_of(G.pour(feeds, parts, t, levels, acc))), k, g)):
-  +cs = {G.cells_of(G.work_of(acc)) : +List<G.Cell>}
   match a:
     case W.Bare{}:
       KD.pour_ok(feeds, parts, t, levels, acc, k, y)
     case W.Lone{}:
+      +cs = {G.cells_of(G.work_of(acc)) : +List<G.Cell>}
       +al = {R.and_l(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)), F.good(cs, k, g), y) : Yes(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)))}
       R.and_i(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)), F.good(G.cells_of(G.work_of(G.pour(feeds, parts, t, levels, acc))), k, g), al,
         F.pour_good(feeds, parts, t, levels, acc, k, g, R.and_l(F.lone(parts, k), F.off_feeds(feeds, k), al), R.and_r(F.lone(parts, k), F.off_feeds(feeds, k), al), R.and_r(Bool.and(F.lone(parts, k), F.off_feeds(feeds, k)), F.good(cs, k, g), y)))
@@ -298,25 +299,37 @@ def visit_in(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +Lis
   +e: {List.get(&2, G.Cell, cells, i) == cell : Maybe<&2, G.Cell>}, +y: In(k, D.Crew{parts, ms}, None{}, b, n, G.Work{cells, done, i <> r, sold, wrong, lost}, 0n),
   +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g))) ->
     In(k, D.Crew{parts, ms}, None{}, b, n, G.visit(cell, List.get(&2, G.Part, parts, i), parts, t, i, G.Work{cells, done, r, sold, wrong, lost}), 0n):
-  +u = {D.Crew{parts, ms} : D.Crew}
-  +s = {Nat.mul(sold, D.ticks(k)) : Nat}
-  +t0 = {D.total(k, cells, None{}) : Nat}
-  +ti = {D.turn_of(u, i) : Nat}
-  +td = {D.turns(u, r) : Nat}
-  +dn = {D.turns(u, done) : Nat}
-  +q = {Nat.mul(D.count(k), td) : Nat}
-  +qi = {Nat.mul(D.count(k), ti) : Nat}
-  +y0 = {(%A.mul_add(D.count(k), ti, td) : Yes(Bool.and(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, _)), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n))); y) :
-    Yes(Bool.and(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n)))}
-  +y1 = {R.and_l(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n), y0) : Le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b)}
-  +y2 = {R.and_r(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n), y0) : Le(Nat.add(dn, Nat.add(ti, td)), n)}
   match cell:
     case None{}:
+      +u = {D.Crew{parts, ms} : D.Crew}
+      +s = {Nat.mul(sold, D.ticks(k)) : Nat}
+      +t0 = {D.total(k, cells, None{}) : Nat}
+      +ti = {D.turn_of(u, i) : Nat}
+      +td = {D.turns(u, r) : Nat}
+      +dn = {D.turns(u, done) : Nat}
+      +q = {Nat.mul(D.count(k), td) : Nat}
+      +qi = {Nat.mul(D.count(k), ti) : Nat}
+      +y0 = {(%A.mul_add(D.count(k), ti, td) : Yes(Bool.and(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, _)), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n))); y) :
+        Yes(Bool.and(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n)))}
+      +y1 = {R.and_l(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n), y0) : Le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b)}
+      +y2 = {R.and_r(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n), y0) : Le(Nat.add(dn, Nat.add(ti, td)), n)}
       R.and_i(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, q)), 0n), b), Nat.is_le(Nat.add(Nat.add(ti, dn), td), n),
         A.le_trans(Nat.add(Nat.add(s, Nat.add(t0, q)), 0n), Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b,
           U.plain([s, t0, qi, q], U.P{U.P{U.V{0n}, U.P{U.V{1n}, U.V{3n}}}, U.O{}}, U.P{U.P{U.V{0n}, U.P{U.V{1n}, U.P{U.V{2n}, U.V{3n}}}}, U.O{}}, {==}), y1),
         A.le_trans(Nat.add(Nat.add(ti, dn), td), Nat.add(dn, Nat.add(ti, td)), n, U.plain([dn, ti, td], U.P{U.P{U.V{1n}, U.V{0n}}, U.V{2n}}, U.P{U.V{0n}, U.P{U.V{1n}, U.V{2n}}}, {==}), y2))
     case Some{+c}:
+      +u = {D.Crew{parts, ms} : D.Crew}
+      +s = {Nat.mul(sold, D.ticks(k)) : Nat}
+      +t0 = {D.total(k, cells, None{}) : Nat}
+      +ti = {D.turn_of(u, i) : Nat}
+      +td = {D.turns(u, r) : Nat}
+      +dn = {D.turns(u, done) : Nat}
+      +q = {Nat.mul(D.count(k), td) : Nat}
+      +qi = {Nat.mul(D.count(k), ti) : Nat}
+      +y0 = {(%A.mul_add(D.count(k), ti, td) : Yes(Bool.and(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, _)), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n))); y) :
+        Yes(Bool.and(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n)))}
+      +y1 = {R.and_l(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n), y0) : Le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b)}
+      +y2 = {R.and_r(Nat.is_le(Nat.add(Nat.add(s, Nat.add(t0, Nat.add(qi, q))), 0n), b), Nat.is_le(Nat.add(dn, Nat.add(ti, td)), n), y0) : Le(Nat.add(dn, Nat.add(ti, td)), n)}
       +w = {G.Work{cells, done, r, sold, wrong, lost} : G.Work}
       +n1 = {Nat.add(dn, td) : Nat}
       +t1 = {D.total(k, cells, Some{i}) : Nat}
