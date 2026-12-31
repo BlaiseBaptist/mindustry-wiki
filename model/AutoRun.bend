@@ -99,21 +99,29 @@ def credit_set(+r: Sp.Rule, +item: M.Item, +quick: Bool, +g: Nat, +g2: Nat, +d: 
       (ja, fu) = x3
       Inr{(a, (b, (o, (ja, full_set(ys, i, Sp.Head{False{}, item, quick, d, g2}, item, fu, Unit{})))))}
 
+def credit_low(+r: Sp.Rule, +item: M.Item, +quick: Bool, +g: Nat, +g2: Nat, +d: Dr.Due, +ys: +List<Sp.Spot>, c: Credit(r, item, quick, g, g2, d, ys)) -> T.Le(g2, g):
+  match c:
+    case Inl{e}:
+      A.le_of_eq(g2, g, e)
+    case Inr{x}:
+      (a, x1) = x
+      a
+
 # w: the work at the end of the update, ys: its spots with the old one.
 def head_close(+e: S.Hall, +i: Nat, +item: M.Item, +quick: Bool, +due: Dr.Due, +g: Nat, +xs: +List<Sp.Spot>, +n: Nat, +top: Nat, +w: B.Work, +ys: +List<Sp.Spot>, +p: B.Part, +c: B.Cell, +c0: B.Cell, +load: M.Load, +d: Dr.Due,
   +so: M.Yes(Co.solid(item)), +st: Pu.Stand(e, Some{i}, ys, w), +sum: {Co.more_here(Nat.mul(Dr.many(d), Nat.mul(Sp.r_m(S.h_r(e)), Sp.worth(item))), Co.five(ys, item, Sp.r_m(S.h_r(e)))) == Co.more_here(Nat.mul(Dr.many(due), Nat.mul(Sp.r_m(S.h_r(e)), Sp.worth(item))), Co.five(xs, item, Sp.r_m(S.h_r(e)))) : Co.Five},
   +get: {List.get(&2, Sp.Spot, ys, i) == Some{Sp.Head{True{}, item, quick, due, g}} : Maybe<&2, Sp.Spot>}, +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), ys, 0n, 0n), +fu: Pu.Fuel(n, top, w),
   +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}, +gc: {List.get(&2, B.Cell, B.cells_of(w), i) == Some{c} : Maybe<&2, B.Cell>}, +go: {List.get(&2, B.Cell, S.h_olds(e), i) == Some{c0} : Maybe<&2, B.Cell>}, +ac: {B.cell_asleep(c) == False{} : Bool},
-  +ep: {p == Sp.belt_part(quick, p) : B.Part}, +nm: M.No(Sp.is_melt(c0)), +q: Sp.Queue(i, Sp.Head{True{}, item, quick, due, g}, c, Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w)),
+  +ep: {p == Sp.belt_part(quick, p) : B.Part}, +nm: M.No(Sp.is_melt(c0)), +un: Sp.Under(Sp.r_cap(S.h_r(e)), item, g), +q: Sp.Queue(i, Sp.Head{True{}, item, quick, due, g}, c, Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w)),
   +row: Dr.Row(Sp.r_o(S.h_r(e)), Sp.r_v(S.h_r(e), quick), Sp.apart(quick), item, d, load), +tall: T.Le(Dr.rear(d), Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick))), cu: Cutting(S.h_r(e), item, quick, g, d, ys)) ->
     Headed(e, i, item, quick, g, xs, n, top, B.settle(i, B.Moved{B.Belt{load, Dr.lowest(load), 0n}, w})):
   (+g2, k) = cu
-  (calm, cr) = k
+  (calm, +cr) = k
   +x = {Sp.Head{True{}, item, quick, due, g} : Sp.Spot}
   +y = {Sp.Head{False{}, item, quick, d, g2} : Sp.Spot}
   +dd = {B.Belt{load, Dr.lowest(load), 0n} : B.Cell}
   (List.set(&2, Sp.Spot, ys, i, y), (d, (g2, (Ed.stand_end(e, ys, w, i, p, c, c0, x, y, dd, get, gp, go, De.track_plain(quick, p, ep), {==}, {==}, {==}, {==},
-      (nm, ((ep, ({==}, (row, (A.le_trans(Dr.rear(d), Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick)), 1n+Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick)), tall, A.le_succ(Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick)))),
+      ((nm, Sp.under_low(Sp.r_cap(S.h_r(e)), item, g, g2, credit_low(S.h_r(e), item, quick, g, g2, d, ys, cr), un)), ((ep, ({==}, (row, (A.le_trans(Dr.rear(d), Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick)), 1n+Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick)), tall, A.le_succ(Dr.roof(Dr.many(d), Sp.whole(quick), Sp.apart(quick)))),
         (A.le_refl(T.val(Dr.lowest(load))), Inl{{==}}))))), calm)), q, st),
     (Fw.flow_set(xs, ys, i, item, quick, True{}, due, d, g, g2, Sp.r_m(S.h_r(e)), so, get, sum),
       (Ta.get_set(ys, i, x, y, get), (Ta.outlets_same(Pl.p_outs(S.h_p(e)), ys, 0n, 0n, i, x, y, get, {==}, ou),

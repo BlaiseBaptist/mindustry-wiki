@@ -66,42 +66,77 @@ type Spot is Data:
   Rest{}
 
 # What doesn't change while the print runs. now: the number of the tick.
+# How much credit a head may have: any, or at most c for coal and s for sand.
+type Caps is Data:
+  Free{}
+  Tied{c: Nat, s: Nat}
+
 type Rule is Data:
-  Rule{t: M.Timing, o: U32, g: U32, vq: Nat, vs: Nat, m: Nat, owed: Nat, now: Nat}
+  Rule{t: M.Timing, o: U32, g: U32, vq: Nat, vs: Nat, m: Nat, owed: Nat, now: Nat, cap: Caps}
 
 def r_t(e: Rule) -> M.Timing:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       t
 
 def r_o(e: Rule) -> U32:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       o
 
 def r_g(e: Rule) -> U32:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       g
 
 def r_v(e: Rule, quick: Bool) -> Nat:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       by(quick, vq, vs)
 
 def r_m(e: Rule) -> Nat:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       m
 
 def r_owed(e: Rule) -> Nat:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       owed
+
+def r_cap(e: Rule) -> Caps:
+  match e:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
+      cap
+
+def Under(a: Caps, item: M.Item, +h: Nat) -> Data:
+  match a item:
+    case Free{} i:
+      Unit
+    case Tied{+c, +s} M.Coal{}:
+      T.Le(h, c)
+    case Tied{+c, +s} M.Sand{}:
+      T.Le(h, s)
+    case Tied{+c, +s} M.Silicon{}:
+      Unit
+
+def under_low(a: Caps, item: M.Item, +h: Nat, +g: Nat, +le: T.Le(g, h), +u: Under(a, item, h)) -> Under(a, item, g):
+  match a item:
+    case Free{} i:
+      Unit{}
+    case Tied{+c, +s} M.Coal{}:
+      A.le_trans(g, h, c, le, u)
+    case Tied{+c, +s} M.Sand{}:
+      A.le_trans(g, h, s, le, u)
+    case Tied{+c, +s} M.Silicon{}:
+      Unit{}
+
+def under_none(+a: Caps, +item: M.Item, +h: Nat, +u: Under(a, item, h)) -> Under(a, item, 0n):
+  under_low(a, item, h, 0n, A.zero_le(h), u)
 
 def r_now(e: Rule) -> Nat:
   match e:
-    case Rule{t, o, g, vq, vs, m, owed, now}:
+    case Rule{t, o, g, vq, vs, m, owed, now, cap}:
       now
 
 # ---- Reading parts and cells ----
@@ -247,7 +282,7 @@ def Fit(+e: Rule, +part: B.Part, spot: Spot, +cell: B.Cell, +c0: B.Cell) -> Data
     case Melt{+fresh, +did, out, g, +coal, +sand, +made, +steps, +rest}:
       Melts(e, part, cell, c0, fresh, did, coal, sand, made, steps, rest)
     case Head{+fresh, +item, +quick, +due, +h}:
-      M.Both(M.No(is_melt(c0)), M.Both(Runs(e, item, quick, part, cell, due),
+      M.Both(M.Both(M.No(is_melt(c0)), Under(r_cap(e), item, h)), M.Both(Runs(e, item, quick, part, cell, due),
         Li.Calm(h, r_owed(e), Nat.mul(r_m(e), worth(item)), room(quick, False{}), 0n, togo(fresh, Dr.rear(due)))))
     case Drain{+fresh, +quick, +side, +due, +s}:
       M.Both(M.No(is_melt(c0)), M.Both(Runs(e, M.Silicon{}, quick, part, cell, due),

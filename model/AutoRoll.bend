@@ -60,7 +60,7 @@ def head_found(+e: S.Hall, +i: Nat, +item: M.Item, +quick: Bool, +due: Dr.Due, +
   (+fit, q) = r4
   +ru = {Bo.head_runs(S.h_r(e), p, c, c0, True{}, item, quick, due, g, fit) : Sp.Runs(S.h_r(e), item, quick, p, c, due)}
   Ru.head_close(e, i, item, quick, due, g, xs, n, top, w, ys, p, c, c0, load, d, so, st, sum, get, ou, fu, g1, g2, g3, awake_belt(S.h_r(e), item, quick, p, c, due, some, ru),
-    De.part_is(S.h_r(e), item, quick, p, c, due, ru), Bo.head_belt(S.h_r(e), p, c, c0, True{}, item, quick, due, g, fit), q, row, tall, cu)
+    De.part_is(S.h_r(e), item, quick, p, c, due, ru), Bo.head_belt(S.h_r(e), p, c, c0, True{}, item, quick, due, g, fit), Bo.head_under(S.h_r(e), p, c, c0, True{}, item, quick, due, g, fit), q, row, tall, cu)
 
 # What the update kept, and how the last item moved.
 def held_full(+e: S.Hall, +i: Nat, +ys: +List<Sp.Spot>, +w: B.Work, +item: M.Item, +quick: Bool, +d: Dr.Due, +last: Nat, +x: Dr.Site, +st: Pu.Stand(e, Some{i}, ys, w), +re: M.Yes(Pl.reaches(Pl.p_kinds(S.h_p(e)), 0n, Dr.doors(x))), +it: {Dr.item_of(x) == item : M.Item},

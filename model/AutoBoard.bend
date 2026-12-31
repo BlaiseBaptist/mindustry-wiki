@@ -83,7 +83,13 @@ def head_runs(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fresh: Bool, +i
 
 def head_belt(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fresh: Bool, +item: M.Item, +quick: Bool, +due: Dr.Due, +g: Nat, h: Sp.Fit(r, p, Sp.Head{fresh, item, quick, due, g}, c, c0)) -> M.No(Sp.is_melt(c0)):
   (a, h1) = h
-  a
+  (b, u) = a
+  b
+
+def head_under(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fresh: Bool, +item: M.Item, +quick: Bool, +due: Dr.Due, +g: Nat, h: Sp.Fit(r, p, Sp.Head{fresh, item, quick, due, g}, c, c0)) -> Sp.Under(Sp.r_cap(r), item, g):
+  (a, h1) = h
+  (b, u) = a
+  u
 
 def grew_runs(+r: Sp.Rule, +item: M.Item, +quick: Bool, +p: B.Part, +c: B.Cell, +due: Dr.Due, +in: Bool, +next: M.Load, h: Pu.Grew(r, item, quick, p, c, due, in, next)) ->
     Sp.Runs(r, item, quick, p, B.Belt{next, Sp.low_of(c), 0n}, En.added(due, Sp.apart(quick), Pu.path(in, quick))):
@@ -114,7 +120,7 @@ def head_by(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +w: B.Work, +j:
   ((%Equal.sym(B.Work, Mo.land(Mo.Door{Some{j}, dir, f, Some{p}}, item, t, w), B.put(j, d, B.cell_asleep(c), w), land) : Pu.Stand(e, v, List.set(&2, Sp.Spot, xs, j, y), _)
     Se.stand_put(e, v, xs, w, j, p, c, c0, Sp.Head{fresh, item, quick, due, g}, y, d, get, gp, go, De.track_plain(quick, p, De.part_is(S.h_r(e), item, quick, p, c, due, head_runs(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit))),
       {==}, {==}, {==}, {==}, {==},
-      (head_belt(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit), (ru, free_calm(S.h_r(e), item, quick, du, fresh || B.cell_asleep(c), long, runs_tall(S.h_r(e), item, quick, p, d, du, ru)))), q, all)),
+      ((head_belt(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit), Sp.under_none(Sp.r_cap(S.h_r(e)), item, g, head_under(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit))), (ru, free_calm(S.h_r(e), item, quick, du, fresh || B.cell_asleep(c), long, runs_tall(S.h_r(e), item, quick, p, d, du, ru)))), q, all)),
     (De.grew_many(S.h_r(e), item, quick, p, c, due, False{}, next, grew), grew_grown(S.h_r(e), item, quick, p, c, due, False{}, next, grew)))
 
 law head_is:
