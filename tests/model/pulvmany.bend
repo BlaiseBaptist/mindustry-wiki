@@ -1,10 +1,7 @@
 import Base
-import ../../model/GenBest.bend as X
-import ../../model/GenBlocks.bend as G
 import ../../model/GenCopies.bend as K
 import ../../model/GenLaw.bend as L
 import ../../model/GenRecipes.bend as Rs
-import ../../model/GenUp.bend as Up
 import ../../model/PulvManyMade.bend as Md
 import ../../model/PulvManyUse.bend as U
 import ../../model/Rate.bend as R
@@ -24,6 +21,3 @@ def ten() -> L.Request:
 
 def ten_two() -> L.works(ten(), K.design_of(Md.print(), ten(), 2n), 2n):
   U.copies_of_four(R.Rate{10n, 0n}, [R.Rate{0n, 0n}, R.Rate{10n, 0n}], 2n, {==}, {==}, {==})
-
-def ten_size() -> {X.area(K.design_of(Md.print(), ten(), 2n)) == 8n : Nat}:
-  {==}

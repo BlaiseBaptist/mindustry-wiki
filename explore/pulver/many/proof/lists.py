@@ -20,6 +20,10 @@ def rises_join(xs: +List<Ta.Row>, +ys: +List<Ta.Row>, +rs: +List<Ta.Page>, +c: N
       i
     case Con{+r, +t}:
       Ta.both(Mb.rise(r, rs, c), Mb.rises(List.append(&2, Ta.Row, t, ys), rs, c), M.left(Mb.rise(r, rs, c), Mb.rises(t, rs, c), h), rises_join(t, ys, rs, c, M.right(Mb.rise(r, rs, c), Mb.rises(t, rs, c), h), i))
+
+# The two facts together, for any table: on the tables themselves the kernel would run out of fuel.
+def road(+rs: +List<Ta.Page>, +sp: U32, +most: Nat, +c: Nat, +a: M.Yes(Ta.pages_fine(rs, rs, sp, most, True{})), +b: M.Yes(Mb.all_rise(rs, rs, c))) -> Mb.Road(rs, sp, most, c):
+  (a, b)
 '''
 
 
@@ -55,14 +59,20 @@ def {name}_rise_in({J(f'+{v}: Ta.Page' for v in vs)}, +rs: +List<Ta.Page>, +c: N
   %e : M.Yes(Mb.all_rise(_, rs, c))
   {a}
 
+def {name}_all() -> {{[{J(f'{al}.{name}_{p}()' for p in pages)}] == {al}.{name}() : +List<Ta.Page>}}:
+  {{==}}
+
+def {name}_up() -> M.Yes(Mb.all_rise({al}.{name}(), {al}.{name}(), {c}n)):
+  {name}_rise({J(f'{al}.{name}_{p}()' for p in pages)}, {al}.{name}(), {c}n, {name}_all(), {J(f'{name}_up_{p}()' for p in pages)})
+
 def {name}_road() -> Mb.Road({al}.{name}(), {sp}, {most}n, {c}n):
-  ({al}.{name}_closed(), {name}_rise({J(f'{al}.{name}_{p}()' for p in pages)}, {al}.{name}(), {c}n, {{==}}, {J(f'{name}_up_{p}()' for p in pages)}))
+  road({al}.{name}(), {sp}, {most}n, {c}n, {al}.{name}_closed(), {name}_up())
 
 def {name}_clear() -> Ro.Clear({al}.{name}()):
   ({{==}}, {{==}})
 '''
     # the helper first
-    m1 = body.index(f'\ndef {name}_rise('); m2 = body.index(f'\ndef {name}_rise_in('); m3 = body.index(f'\ndef {name}_road(')
+    m1 = body.index(f'\ndef {name}_rise('); m2 = body.index(f'\ndef {name}_rise_in('); m3 = body.index(f'\ndef {name}_all(')
     body = body[:m1] + body[m2:m3] + body[m1:m2] + body[m3:]
 for n in sorted(sizes):
     cs = [f'c{i}' for i in range(n)]
