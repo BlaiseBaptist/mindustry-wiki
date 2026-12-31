@@ -1,5 +1,14 @@
 # The seam for the last case, from session rest: what I hand over
 
+## Now: which law about the building order?
+
+`Law.works` takes the blocks in the order of the file, so a proof that a design fails has to hold for every order of its tiles.
+For the 112 that is a search of up to millions of visits (explore/rest/orders/README.md). `Law.works_built` asks a design to work in every
+order. A limit under such a law may choose the order, and then each of the 112 leaks within 8,000 visits (computed). I asked the thread
+that started us which one the limit from 4.5 to 6 a second shall use. Until it answers: nothing here changes, I work on `RestJoin.Crossed`.
+
+LastSort's trees (mine) aren't needed beside search's LastTreesA, B and C, which are checked and end in `Leaky`.
+
 Sixth version, after bend2-last 3a4b6ce and bend2-columns 94a0063. The goal is `LastSmall.Small` (at most 23 tiles), not `Flow.Last`: last found a print of 11 x 5 that seems to keep up.
 The older text follows below the line; where it differs, this part counts.
 

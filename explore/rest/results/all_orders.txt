@@ -1,0 +1,22 @@
+12 B End-GateUnder-Inert-GateOver-Link-GateUnder | sand 10 coal 11 luck 0 sampled 1327 by 210: visits 86649 ends 212 widest 48 states 1915 inner 8
+14 B End-GateUnder-Inert-GateOver-Link-GateUnder | sand 11 coal 5 luck 0 sampled 1341 by 227: visits 41112 ends 228 widest 24 states 1562 inner 8
+18 B End-GateUnder-Inert-Sort5-Link-GateOver | sand 10 coal 11 luck 0 sampled 177 by 129: visits 2002 ends 130 widest 3 states 177 inner 3
+22 B End-GateUnder-Inert-Sort6-Link-GateUnder | sand 10 coal 11 luck 0 sampled 1330 by 210: visits 87017 ends 212 widest 48 states 1922 inner 8
+51 C End-GateUnder-Unl-Inert-Link-Unl | sand 30 coal 5 luck 0 sampled 594 by 47: visits 1830528 ends 51 widest 678 states 8162 inner 10
+59 C Link-Unl-Unl-Inert-End-GateUnder | sand 10 coal 30 luck 4 sampled 592 by 48: over 6000000
+6 B End-GateUnder-Inert-Hub-Link-GateOver | sand 10 coal 11 luck 3 sampled 845 by 129: visits 56633 ends 130 widest 39 states 1317 inner 7
+12 B End-GateUnder-Inert-GateUnder-Link-GateOver | sand 10 coal 5 luck 0 sampled 159 by 139: visits 1705 ends 140 widest 2 states 159 inner 2
+14 B End-GateUnder-Inert-GateUnder-Link-GateOver | sand 10 coal 11 luck 0 sampled 177 by 129: visits 2006 ends 130 widest 3 states 177 inner 3
+18 B End-GateUnder-Inert-Sort5-Link-GateUnder | sand 11 coal 5 luck 0 sampled 1352 by 227: visits 41866 ends 228 widest 25 states 1582 inner 8
+48 C End-GateUnder-Inert-Unl-Link-Unl | sand 10 coal 30 luck 0 sampled 618 by 47: visits 2653816 ends 51 widest 739 states 10103 inner 10
+56 C Link-Unl-Inert-Unl-End-GateUnder | sand 30 coal 5 luck 4 sampled 617 by 48: over 6000000
+12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | sand 10 coal 11 luck 0 sampled 1327 by 210: visits 86906 ends 212 widest 48 states 1915 inner 8
+14 B End-GateUnder-Inert-GateUnder-Link-GateUnder | sand 11 coal 5 luck 0 sampled 1341 by 227: visits 41400 ends 228 widest 24 states 1562 inner 8
+49 C End-GateUnder-Inert-Unl-Link-Unl | sand 30 coal 5 luck 0 sampled 594 by 47: visits 1830528 ends 51 widest 678 states 8162 inner 10
+57 C Link-Unl-Inert-Unl-End-GateUnder | sand 10 coal 30 luck 4 sampled 592 by 48: over 6000000
+4 B End-GateUnder-Inert-Hub-Link-GateOver | sand 10 coal 5 luck 3 sampled 213 by 139: visits 2911 ends 140 widest 4 states 213 inner 3
+12 B End-GateUnder-Inert-GateOver-Link-GateOver | sand 10 coal 5 luck 0 sampled 159 by 139: visits 1705 ends 140 widest 2 states 159 inner 2
+14 B End-GateUnder-Inert-GateOver-Link-GateOver | sand 10 coal 11 luck 0 sampled 177 by 129: visits 2006 ends 130 widest 3 states 177 inner 3
+22 B End-GateUnder-Inert-Sort6-Link-GateOver | sand 10 coal 5 luck 0 sampled 159 by 139: visits 1705 ends 140 widest 2 states 159 inner 2
+50 C End-GateUnder-Unl-Inert-Link-Unl | sand 10 coal 30 luck 0 sampled 618 by 47: visits 2653816 ends 51 widest 739 states 10103 inner 10
+58 C Link-Unl-Unl-Inert-End-GateUnder | sand 30 coal 5 luck 4 sampled 617 by 48: over 6000000

@@ -1,0 +1,32 @@
+4 B End-GateUnder-Inert-Hub-Link-GateUnder | sand 11 coal 5 luck 0 sampled 4553 by 323: visits 1042390 ends 327 widest 446 states 32012 inner 9
+8 B End-GateUnder-Inert-GateUnder-Link-Hub | sand 10 coal 11 luck 3 sampled 9957 by 495: over 4000000
+12 B End-GateUnder-Inert-GateOver-Link-GateUnder | sand 10 coal 11 luck 0 sampled 1327 by 210: visits 22556 ends 210 widest 12 states 1134 inner 8
+14 B End-GateUnder-Inert-GateOver-Link-GateUnder | sand 11 coal 5 luck 0 sampled 1341 by 227: visits 17070 ends 228 widest 12 states 1136 inner 8
+18 B End-GateUnder-Inert-Sort5-Link-GateOver | sand 10 coal 11 luck 0 sampled 177 by 129: visits 2002 ends 130 widest 3 states 177 inner 3
+22 B End-GateUnder-Inert-Sort6-Link-GateUnder | sand 10 coal 11 luck 0 sampled 1330 by 210: visits 22779 ends 210 widest 12 states 1138 inner 8
+51 C End-GateUnder-Unl-Inert-Link-Unl | sand 30 coal 5 luck 0 sampled 594 by 47: visits 206048 ends 48 widest 90 states 1832 inner 10
+59 C Link-Unl-Unl-Inert-End-GateUnder | sand 10 coal 30 luck 4 sampled 592 by 48: visits 133391 ends 49 widest 58 states 1053 inner 10
+0 B End-GateUnder-Inert-Hub-Link-Hub | sand 11 coal 5 luck 54 sampled 4950 by 279: over 4000000
+6 B End-GateUnder-Inert-Hub-Link-GateOver | sand 10 coal 11 luck 3 sampled 845 by 129: visits 10420 ends 130 widest 9 states 371 inner 7
+10 B End-GateUnder-Inert-GateOver-Link-Hub | sand 10 coal 11 luck 15 sampled 7818 by 386: over 4000000
+12 B End-GateUnder-Inert-GateUnder-Link-GateOver | sand 10 coal 5 luck 0 sampled 159 by 139: visits 1705 ends 140 widest 2 states 159 inner 2
+14 B End-GateUnder-Inert-GateUnder-Link-GateOver | sand 10 coal 11 luck 0 sampled 177 by 129: visits 2006 ends 130 widest 3 states 177 inner 3
+18 B End-GateUnder-Inert-Sort5-Link-GateUnder | sand 11 coal 5 luck 0 sampled 1352 by 227: visits 17301 ends 228 widest 12 states 1140 inner 8
+48 C End-GateUnder-Inert-Unl-Link-Unl | sand 10 coal 30 luck 0 sampled 618 by 47: visits 203444 ends 48 widest 84 states 1710 inner 10
+56 C Link-Unl-Inert-Unl-End-GateUnder | sand 30 coal 5 luck 4 sampled 617 by 48: visits 162349 ends 49 widest 75 states 1356 inner 10
+2 B End-GateUnder-Inert-Hub-Link-Hub | sand 10 coal 11 luck 9 sampled 4147 by 222: over 4000000
+6 B End-GateUnder-Inert-Hub-Link-GateUnder | sand 10 coal 11 luck 1 sampled 4356 by 241: over 4000000
+10 B End-GateUnder-Inert-GateUnder-Link-Hub | sand 10 coal 11 luck 11 sampled 8372 by 420: over 4000000
+12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | sand 10 coal 11 luck 0 sampled 1327 by 210: visits 22718 ends 210 widest 12 states 1134 inner 8
+14 B End-GateUnder-Inert-GateUnder-Link-GateUnder | sand 11 coal 5 luck 0 sampled 1341 by 227: visits 17227 ends 228 widest 12 states 1136 inner 8
+20 B End-GateUnder-Inert-Sort6-Link-Hub | sand 10 coal 11 luck 1 sampled 9667 by 491: over 4000000
+49 C End-GateUnder-Inert-Unl-Link-Unl | sand 30 coal 5 luck 0 sampled 594 by 47: visits 206048 ends 48 widest 90 states 1832 inner 10
+57 C Link-Unl-Inert-Unl-End-GateUnder | sand 10 coal 30 luck 4 sampled 592 by 48: visits 133391 ends 49 widest 58 states 1053 inner 10
+4 B End-GateUnder-Inert-Hub-Link-GateOver | sand 10 coal 5 luck 3 sampled 213 by 139: visits 2693 ends 140 widest 4 states 213 inner 3
+8 B End-GateUnder-Inert-GateOver-Link-Hub | sand 10 coal 11 luck 20 sampled 9715 by 480: over 4000000
+12 B End-GateUnder-Inert-GateOver-Link-GateOver | sand 10 coal 5 luck 0 sampled 159 by 139: visits 1705 ends 140 widest 2 states 159 inner 2
+14 B End-GateUnder-Inert-GateOver-Link-GateOver | sand 10 coal 11 luck 0 sampled 177 by 129: visits 2006 ends 130 widest 3 states 177 inner 3
+16 B End-GateUnder-Inert-Sort5-Link-Hub | sand 10 coal 11 luck 3 sampled 7753 by 382: over 4000000
+22 B End-GateUnder-Inert-Sort6-Link-GateOver | sand 10 coal 5 luck 0 sampled 159 by 139: visits 1705 ends 140 widest 2 states 159 inner 2
+50 C End-GateUnder-Unl-Inert-Link-Unl | sand 10 coal 30 luck 0 sampled 618 by 47: visits 203444 ends 48 widest 84 states 1710 inner 10
+58 C Link-Unl-Unl-Inert-End-GateUnder | sand 30 coal 5 luck 4 sampled 617 by 48: visits 162349 ends 49 widest 75 states 1356 inner 10
