@@ -1,0 +1,191 @@
+#= WorkA = G.Work{cells(z, a0, p1, t0, r, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= Dumped = G.dump(fi, $Parts, $tk, 0n, ws,
+#= Base = +r: Ride, +low: U32, +n1: Nat, +n3: Nat, +left: Nat, +d: Nat, +row: S.Row, +f1: Nat, +n: Nat, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= base_ = r, low, n1, n3, left, d, row, f1, n, rest, done, m
+#= Five = U.Three(rest, 0n <> done, nap1(r, n1), n3, 0n, f1)
+
+# The maker keeps no liquid in this model, so its timer for the outside does nothing.
+def dump_same(f: Bool, $Env, +a: Nat, +p: U32, +turn: Nat, +j: G.Work) ->
+    {G.dump(f, $Parts, $tk, 0n, ws, G.Moved{G.Craft{maker(z), [a, 0n], p, turn}, j}) == G.Moved{G.Craft{maker(z), [a, 0n], p, turn}, j} : G.Moved}:
+  match f:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# After its turn the maker is a new state.
+def maker_ends($Env, $Sup, +a0: Nat, +p1: U32, +t0: Nat, +a: Nat, +p: U32, +turn: Nat, $Base, five: $Five, st: S.Stock($Z, g, l, a, left, d, row, 0n, f1, 0n),
+  made: M.Both(M.Both(Owes(z, k, base, left, d, n), C.Wound(z, left, p)), Did(0n, z, p0, p, was, n)), way: M.Both(Rides(o1, v, r, row, low), Cool(w, k, d)), few: T.Le(Nat.add(M.len(rest), 0n), m)) ->
+    Fine($env, $sup, m, G.settle(0n, $Dumped G.Moved{G.Craft{maker(z), [a, 0n], p, turn}, $WorkA}))):
+  %Equal.sym(G.Moved, $Dumped G.Moved{G.Craft{maker(z), [a, 0n], p, turn}, $WorkA}), G.Moved{G.Craft{maker(z), [a, 0n], p, turn}, $WorkA}, dump_same(fi, $env, a, p, turn, $WorkA)) :
+    Fine($env, $sup, m, G.settle(0n, _))
+  ($X, (Gh{left, d, row, 0n, f1, n}, (rest, (0n <> done, ({==}, ((five, (st, (made, way))), few))))))
+
+def fewer(+x: Nat, +m: Nat, +o: @le{x + 1 <= m}) -> @le{x + 0 <= m}:
+  @lin{x + 0 <= m | x + 1 <= m : o}
+
+# ---- What the law counts ----
+
+def did_not(+z: C.Brew, +p0: U32, +p: U32, +was: Nat, +n: Nat, o: Did(1n, z, p0, p, was, n)) -> Did(0n, z, p0, p, was, n):
+  (a, b) = o
+  %Equal.sym(Nat, n, was, b) : T.Le(_, Nat.add(seen(z, p0, p), was))
+  A.le_add_l(seen(z, p0, p), was)
+
+def eq_same(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
+  M.u32_same(x)
+
+# A full step is seen as one, whether it ends the craft or not.
+def step_on(+z: C.Brew, +p: U32, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == True{} : Bool}) -> {C.one_step(z, p, C.cut(z, C.stepped(z, p))) == True{} : Bool}:
+  %Equal.sym(Bool, U32.is_lt(C.stepped(z, p), C.full(z)), True{}, e) : {U32.is_eq(C.cut(z, C.stepped(z, p)), M.lower(M.pick(_, C.stepped(z, p), (C.stepped(z, p) - C.full(z) : U32)), C.full(z))) == True{} : Bool}
+  eq_same(C.cut(z, C.stepped(z, p)))
+
+def step_over(+z: C.Brew, +p: U32, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}) -> {C.one_step(z, p, C.cut(z, (C.stepped(z, p) - C.full(z) : U32))) == True{} : Bool}:
+  %Equal.sym(Bool, U32.is_lt(C.stepped(z, p), C.full(z)), False{}, e) : {U32.is_eq(C.cut(z, (C.stepped(z, p) - C.full(z) : U32)), M.lower(M.pick(_, C.stepped(z, p), (C.stepped(z, p) - C.full(z) : U32)), C.full(z))) == True{} : Bool}
+  eq_same(C.cut(z, (C.stepped(z, p) - C.full(z) : U32)))
+
+def one_more(b: Bool, +was: Nat, +e: {b == True{} : Bool}) -> T.Le(1n+was, Nat.add(M.ones(b), was)):
+  match b:
+    case True{}:
+      A.le_refl(was)
+    case False{}:
+      Empty.absurd(T.Le(1n+was, was), A.false_true(e))
+
+# A tick at work that doesn't end the craft counts for the mixer only.
+def did_on(t: Bool, +z: C.Brew, +m: {C.by_tick(z) == t : Bool}, +p0: U32, +p: U32, +was: Nat, +n: Nat, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == True{} : Bool}, o: Did(1n, z, p0, p, was, n)) ->
+    Did(0n, z, p0, C.cut(z, C.stepped(z, p)), was, Nat.add(M.ones(t), n)):
+  match t:
+    case False{}:
+      (a, b) = o
+      %Equal.sym(Nat, n, was, b) : T.Le(_, Nat.add(seen(z, p0, C.cut(z, C.stepped(z, p))), was))
+      A.le_add_l(seen(z, p0, C.cut(z, C.stepped(z, p))), was)
+    case True{}:
+      (a, b) = o
+      %Equal.sym(Nat, n, was, b) : T.Le(1n+_, Nat.add(seen(z, p0, C.cut(z, C.stepped(z, p))), was))
+      %a : T.Le(1n+was, Nat.add(seen(z, _, C.cut(z, C.stepped(z, p))), was))
+      %Equal.sym(Bool, C.by_tick(z), True{}, m) : T.Le(1n+was, Nat.add(M.ones(P.seen_as(_, z, p, C.cut(z, C.stepped(z, p)))), was))
+      one_more(C.one_step(z, p, C.cut(z, C.stepped(z, p))), was, step_on(z, p, e))
+
+#= Fresh = C.cut(z, (C.stepped(z, p) - C.full(z) : U32))
+# The end of a craft counts for all.
+def seen_over(t: Bool, +z: C.Brew, +p: U32, +low: T.Under(p, C.full(z)), +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}) -> {P.seen_as(t, z, p, $Fresh) == True{} : Bool}:
+  match t:
+    case False{}:
+      C.falls(z, p, low, e)
+    case True{}:
+      step_over(z, p, e)
+
+def did_over(+z: C.Brew, +p0: U32, +p: U32, +was: Nat, +n: Nat, +low: T.Under(p, C.full(z)), +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}, o: Did(1n, z, p0, p, was, n)) -> Did(0n, z, p0, $Fresh, was, 1n+n):
+  (a, b) = o
+  %Equal.sym(Nat, n, was, b) : T.Le(1n+_, Nat.add(seen(z, p0, $Fresh), was))
+  %a : T.Le(1n+was, Nat.add(seen(z, _, $Fresh), was))
+  one_more(P.seen_as(C.by_tick(z), z, p, $Fresh), was, seen_over(C.by_tick(z), z, p, low, e))
+
+#: nk = Nat.mul(new, k)
+#: lk = Nat.mul(left, k)
+def owes_on(t: Bool, +k: Nat, +c: Nat, +base: Nat, +left: Nat, +new: Nat, +d: Nat, +y: Nat, +n: Nat, went: C.Went(t, left, new), +less: T.Le(d, Nat.add(y, Nat.mul(1n, k))), o: P.owes(t, k, c, base, left, d, n)) -> P.owes(t, k, c, base, new, y, Nat.add(M.ones(t), n)):
+  match t:
+    case False{}:
+      S.paid_on(k, c, base, left, new, d, y, n, less, (%went : T.Le(Nat.add(Nat.mul(1n, k), Nat.mul(new, k)), Nat.mul(_, k)); @lin{1k + nk <= k + nk}), o)
+    case True{}:
+      S.spent_on(k, base, d, y, n, less, o)
+
+def owes_over(t: Bool, +k: Nat, +c: Nat, +base: Nat, +left: Nat, +d: Nat, +y: Nat, +n: Nat, +less: T.Le(d, Nat.add(y, Nat.mul(C.Ends(t, left), k))), o: P.owes(t, k, c, base, left, d, n)) -> P.owes(t, k, c, base, c, y, 1n+n):
+  match t:
+    case False{}:
+      S.paid_over(k, c, base, left, d, y, n, less, o)
+    case True{}:
+      S.spent_on(k, base, d, y, n, less, o)
+
+def on_sum(+k: Nat, +left: Nat, +new: Nat, +o: T.Le(left, 1n+new)) -> @le{lk <= nk + 1k}:
+  @lin{lk <= nk + 1k | lk <= k + nk : A.mul_le_mul_r(left, 1n+new, k, o)}
+
+# ---- A craft in work ----
+
+#= HypB = +gear: $Gear, +sz: $Sizes, +five: $Five, +st: S.Stock($Z, g, l, 1n+b, left, d, row, 1n, f1, 0n), +owes: Owes(z, k, base, left, d, n), +wound: C.Wound(z, left, p), +did: Did(1n, z, p0, p, was, n), +ride: Rides(o1, v, r, row, low), +few: T.Le(Nat.add(M.len(rest), 1n), m)
+#= hypb = gear, sz, five, st, owes, wound, did, ride, few
+#= WorkB = G.Work{cells(z, 1n+b, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= EnvT = +z: C.Brew, +ws: +List<B.Way>, +fi: Bool, +be: Bool, +tt: Bool, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +E: Nat, +h: Nat
+#= envt = z, ws, fi, be, tt, s, f3, al, o1, gp, v, k, E, h
+#= hot = z, ws, fi, be, tt, True{}, s, f3, al, o1, gp, v, k, E, h
+#= tkh = B.Tick{fi, be, tt, True{}}
+#= DumpH = G.dump(fi, $Parts, $tkh, 0n, ws,
+#= On = $DumpH G.Moved{G.Craft{maker(z), [1n+b, 0n], C.cut(z, C.stepped(z, p)), turn}, $WorkB})
+#= Ov = $DumpH G.Moved{G.Craft{maker(z), [b, 0n], $Fresh, turn}, $WorkB})
+
+def goes_on($EnvT, $Sup, +b: Nat, +p: U32, +turn: Nat, $Base, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == True{} : Bool}, $HypB,
+  next: M.Both(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, p)))), work: S.Worked($Z, g, l, 1n+b, A.pred(left), d, row, f1, Nat.mul(1n, k))) -> Fine($hot, $sup, m, G.settle(0n, $On)):
+  (went, wound2) = next
+  (+y, more) = work
+  (+two, more2) = more
+  (+less, both) = more2
+  (kept, st2) = both
+  maker_ends($hot, $sup, 1n+b, p, turn, 1n+b, C.cut(z, C.stepped(z, p)), turn, r, low, n1, n3, A.pred(left), y, two, f1, Nat.add(M.ones(C.by_tick(z)), n), rest, done, m, five, st2,
+    ((owes_on(C.by_tick(z), k, C.span(z), base, left, A.pred(left), d, y, n, went, less, owes), wound2), did_on(C.by_tick(z), z, {==}, p0, p, was, n, e, did)),
+    (P.rides_kept(r, row, two, s, gp, o1, v, E, h, low, gear, ride, kept), Unit{}), fewer(M.len(rest), m, few))
+
+def goes_over($EnvT, $Sup, +b: Nat, +p: U32, +turn: Nat, $Base, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}, $HypB,
+  +wound2: C.Wound(z, C.span(z), $Fresh), work: S.Worked($Z, g, l, b, C.span(z), d, row, f1, Nat.mul(C.Ends(C.by_tick(z), left), k))) -> Fine($hot, $sup, m, G.settle(0n, $Ov)):
+  (+y, more) = work
+  (+two, more2) = more
+  (+less, both) = more2
+  (kept, st2) = both
+  maker_ends($hot, $sup, 1n+b, p, turn, b, $Fresh, turn, r, low, n1, n3, C.span(z), y, two, f1, 1n+n, rest, done, m, five, st2,
+    ((owes_over(C.by_tick(z), k, C.span(z), base, left, d, y, n, less, owes), wound2), did_over(z, p0, p, was, n, C.low_of(z, left, p, wound), e, did)),
+    (P.rides_kept(r, row, two, s, gp, o1, v, E, h, low, gear, ride, kept), Unit{}), fewer(M.len(rest), m, few))
+
+def over_by($EnvT, $Sup, +b: Nat, +p: U32, +turn: Nat, $Base, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}, $HypB,
+  end: M.Both(M.Both(T.Le(left, C.Ends(C.by_tick(z), left)), T.Le(1n, C.Ends(C.by_tick(z), left))), C.Wound(z, C.span(z), $Fresh))) -> Fine($hot, $sup, m, G.settle(0n, $Ov)):
+  ((most, some), wound2) = end
+  goes_over($envt, $sup, b, p, turn, $base_, e, $hypb, wound2, S.stock_over($Z, g, l, b, left, d, row, f1, Nat.mul(C.Ends(C.by_tick(z), left), k), sz,
+    A.mul_le_mul_r(left, C.Ends(C.by_tick(z), left), k, most), A.mul_le_mul_r(1n, C.Ends(C.by_tick(z), left), k, some), st))
+
+# ---- The maker's turn ----
+
+def sub_zero(b: Nat) -> {Nat.sub(b, 0n) == b : Nat}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+c:
+      {==}
+
+def went_sum(t: Bool, +k: Nat, +left: Nat, +new: Nat, both: C.Went(t, left, new)) -> @le{lk <= nk + 1k}:
+  on_sum(k, left, new, C.went_most(t, left, new, both))
+
+#= Heat = $DumpH G.heat(c, maker(z), [1n+b, 0n], C.stepped(z, p), C.full(z), turn, $Parts, $tkh, 0n, ws, $WorkB))
+def heats(c: Bool, $EnvT, $Sup, +b: Nat, +p: U32, +turn: Nat, $Base, +ec: {U32.is_lt(C.stepped(z, p), C.full(z)) == c : Bool}, $HypB) -> Fine($hot, $sup, m, G.settle(0n, $Heat)):
+  match c:
+    case True{}:
+      +next = {C.wound_on(z, left, p, wound, ec) : M.Both(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, p))))}
+      goes_on($envt, $sup, b, p, turn, $base_, ec, $hypb, next, S.stock_work($Z, g, l, b, left, d, row, f1, A.pred(left), sz,
+        went_sum(C.by_tick(z), k, left, A.pred(left), T.first(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, p))), next)), st))
+    case False{}:
+      %Equal.sym(Nat, Nat.sub(b, 0n), b, sub_zero(b)) : Fine($hot, $sup, m, G.settle(0n, $DumpH G.Moved{G.Craft{maker(z), [_, 0n], $Fresh, turn}, $WorkB})))
+      over_by($envt, $sup, b, p, turn, $base_, ec, $hypb, C.wound_over(z, left, p, wound, ec))
+
+#= Cook = $DumpH G.cook(c, maker(z), [1n+b, 0n], p, turn, C.gain(z), C.full(z), $Parts, $tkh, 0n, ws, $WorkB))
+def cooks(c: Bool, $EnvT, +ec: {c == True{} : Bool}, $Sup, +b: Nat, +p: U32, +turn: Nat, $Base, $HypB) -> Fine($hot, $sup, m, G.settle(0n, $Cook)):
+  match c:
+    case True{}:
+      heats(U32.is_lt(C.stepped(z, p), C.full(z)), $envt, $sup, b, p, turn, $base_, {==}, $hypb)
+    case False{}:
+      Empty.absurd(Fine($hot, $sup, m, G.settle(0n, $DumpH G.cook(False{}, maker(z), [1n+b, 0n], p, turn, C.gain(z), C.full(z), $Parts, $tkh, 0n, ws, $WorkB)))), A.false_true(ec))
+
+def one_there(b: Nat) -> {(Nat.is_le(1n, 1n+b) && True{}) == True{} : Bool}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+c:
+      {==}
+
+#= HypA = +gear: $Gear, +sz: $Sizes, +five: $Five, +st: S.Stock($Z, g, l, a, left, d, row, 1n, f1, 0n), +owes: Owes(z, k, base, left, d, n), +wound: C.Wound(z, left, p), +did: Did(1n, z, p0, p, was, n), +ride: Rides(o1, v, r, row, low), +few: T.Le(Nat.add(M.len(rest), 1n), m), +cool: Cool(w, k, d)
+def maker_turn(w: Bool, a: Nat, $EnvT, $Sup, +p: U32, +turn: Nat, $Base, $HypA) ->
+    Fine($env, $sup, m, G.visit(Some{G.Craft{maker(z), [a, 0n], p, turn}}, Some{$Oven}, $Parts, $tk, 0n, G.Work{cells(z, a, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}})):
+  match w a:
+    case False{} +a:
+      maker_ends(z, ws, fi, be, tt, False{}, s, f3, al, o1, gp, v, k, E, h, $sup, a, p, turn, a, p, turn, $base_, five, S.stock_cold($Z, g, l, a, left, d, row, 1n, f1, sz, cool, st),
+        ((owes, wound), did_not(z, p0, p, was, n, did)), (ride, cool), fewer(M.len(rest), m, few))
+    case True{} 0n:
+      maker_ends($hot, $sup, 0n, p, turn, 0n, p, turn, $base_, five, S.stock_wait($Z, g, l, left, d, row, 1n, f1, st),
+        ((owes, wound), did_not(z, p0, p, was, n, did)), (ride, Unit{}), fewer(M.len(rest), m, few))
+    case True{} 1n++b:
+      cooks((Nat.is_le(1n, 1n+b) && True{}), $envt, one_there(b), $sup, b, p, turn, $base_, $hypb)
