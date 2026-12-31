@@ -45,29 +45,63 @@ The last column says whether you find the proof on the shared branch already or 
 | --- | --- | --- |
 | **Every request has an answer.** There is a best design, or no design at all serves it. The same for blueprint files: a best file exists and could be found by a search. The search is far too slow to run. | RuleGenerate, RuleFiles, RuleLaw | shared |
 | **They keep up.** The 4x2, 2x6, 6x3 and 6x4 make their full rate (1.5, 3, 4.5 and 6) and every lower one, however unevenly coal and sand come. | OneAny, TwoAny, ThreeAny, FourSmelters | shared |
+| **New silicon prints without a new proof.** For prints of belts, sorters, gates and phase conveyor inlets, a table of numbers for the print is enough: if the checker computes that it fits, the print keeps up. It works for the four prints above and four more, among them a 6x2 for 129 items and a 4x3 for 130 that do 3 a second. | AutoPrints | shared |
 | **Copies.** Enough copies of any print that keeps up do the job. So two 6x4 give up to 12 a second and three up to 18. That these are the best is not proved. | RuleGenerate, ManyCopies | RuleGenerate shared; the rest only claude/bend2-designs |
-| **Building order.** The 4x2, 2x6, 6x3 and 6x4 also work when their blocks were built in another order than the file's. | BuiltNamed, BuiltSmall, BuiltBig | shared |
+| **Building order.** The 4x2, 2x6, 6x3 and 6x4 also work when their blocks were built in another order than the file's. The 6x4 does so too when its file lists tiles, inlets and outlets in another order; for other prints with one power node that holds for tiles and outlets. | BuiltNamed, BuiltSmall, BuiltBig, SwapBuilt, SwapAny | shared |
 | **Pasting.** The game adds power links of its own when you paste. The 4x2, 2x6, 6x3 and 6x4 still work then, in any building order, if nothing else that uses power is near; with other blocks near, if the node is built last, as the game does by itself. Up to 3 a second no pasted file is better than theirs either. A node built early among ten or more power users can fill up and leave a smelter dark. | PasteLinks, PasteBuiltOne, PasteBuiltTwo, PasteBuiltThree, PasteBuiltFour, PasteCrowd, PasteBest | shared |
 | **Files.** The files the calculator gives for the 4x2, 2x6 and 6x3 are the best ones, byte for byte. The file for the 6x4 does the job; that it is the best depends on gap 1. | WiringFiles, WiringFile4 | only claude/bend2-wiring |
-| **Large power nodes** don't help: also among designs that use them, the 4x2 and the 2x6 are the best up to 3 a second. The same is shown up to 7.5 a second, with the gaps below still open there too. | LargeNode, LargeBest, LargeBest45 | only claude/bend2-largenode |
+| **Large power nodes** and surge towers don't help: also among designs that use them, the 4x2, 2x6 and 6x3 are the best up to 4.5 a second. The same is shown up to 7.5 a second, with the gaps below still open there too. | LargeNode, LargeBest, LargeBest45 | shared |
 | **Cost, one smelter.** No working print for up to 1.5 a second costs less than 66 items, and the 4x2 costs 66. | Cheapest | shared |
 | **Cost, two smelters.** A 4x3 for 126 items, one less than the 2x6, keeps its rate from 30/19 (1.58) to 2 silicon a second, as long as supply never falls behind the promised rate. But if the sand stops for longer (1 second at the top rate, 10 at the lowest), it can jam and never start again (tested). The 2x6 recovers. So stay with the 2x6. | GateAny | shared |
-| **Metaglass.** Up to 2 a second, what one kiln makes, one 4x2 print is the best, and its file too. | KilnBest, GenKiln | shared |
-| **Graphite.** Up to 2/3 a second, what one press makes, one 3x2 print is the best, in cost too. From there to 4/3 a second, two presses, one 5x2 print is the best. | PressLeast, PressBest2 | only claude/bend2-graphite |
-| **Pyratite.** Up to 3/4 a second, what one mixer makes, one 4x2 print is the best. | PyraBest | only claude/bend2-pyratite |
-| **The least size for any recipe** with one kind of machine: how many tiles a print needs at least, for any number of machines. For graphite the best prints known for 1 to 6 presses are exactly that small. For machines of 2x2 tiles with power the limit is exact for one and two; from three on the best prints known are larger. | FloorTable, FloorGraphite, FloorMetaglass | only claude/bend2-floor |
+| **The least size for any recipe** with one kind of machine: how many tiles a print needs at least, for any number of machines, and the lowest score over all numbers of copies. The best prints known are exactly that small for 1 to 6 graphite presses, and for one and two kilns or pyratite mixers. For three machines of 2x2 tiles with power the limit is 16, or 18 if one more thing is shown. | FloorTable, FloorGraphite, FloorMetaglass, FloorDeep | shared |
 | **Any recipe with items and power.** Once one print is proved to keep up, enough copies serve every request that can be served at all; with a size limit besides, it is the best, and so is its file. The same rules are written down for recipes that take or make a liquid, and for prints with their own water. How liquids flow is taken for granted there, not proved. | GenGenerate, GenBest, GenFiles, GenLiquids, GenSprings | shared |
+| **Pasting any recipe.** A print that works, and passes two short calculations, still works when it is pasted among other blocks, with every link the game adds. This doesn't cover prints whose node also feeds pumps. | GenCrowd | shared |
 | **Units.** One ground, air or naval factory for a dagger, crawler, flare, mono, risso or retusa: the 4x3 print with a conveyor for each item is the best, in cost too. For a nova it is a print of 15 tiles. | UnitBest, UnitNova | shared |
 | **Chains.** Crafters that touch and feed each other keep their full rate however unevenly the raw items come: 2 pulverizers and a smelter (silicon from scrap, 1.5 a second), 1 or 2 pulverizers and a kiln (metaglass, 1.5 or 2), 1 pulverizer and a pyratite mixer (0.75). This is about the crafters alone, not about whole prints with belts and gates, and no chain print is proved to be the best. | LinkChains, LinkSize, ChainRule | shared |
 | **Power of its own.** A plant with its own generators never runs short of power, if its fuel comes in time and it starts with enough in its batteries. | Lasting | shared |
 
+## Other recipes
+
+The best print for one machine, or for two or three that work side by side. "Best" and "proved" mean the same as above: it keeps up with uneven supply, and no other print, in any number of copies, scores lower. Where the rate says "to", less than that range is done by fewer machines.
+
+| Making | A second | Machines | Best print | Files | Where |
+| --- | --- | --- | --- | --- | --- |
+| Metaglass | up to 2 | 1 kiln | 4x2 | KilnBest | shared |
+| | 2 to 4 | 2 kilns | 2x6 | KilnPairBest | only claude/bend2-metaglass |
+| Graphite | up to 2/3 | 1 press | 3x2, the cheapest too | PressLeast | shared |
+| | 2/3 to 4/3 | 2 presses | 5x2 | PressBest2 | shared |
+| | up to 4 | 1 multi-press | 3x4, among prints of multi-presses | MultiBest | only claude/bend2-multi |
+| Sand from scrap | up to 1.5 | 1 pulverizer | 3x1 | PulvBest | shared |
+| | 1.5 to 3 | 2 pulverizers | 4x1 | PulvBest2 | shared |
+| Pyratite | up to 3/4 | 1 mixer | 4x2 | PyraBest | only claude/bend2-pyratite |
+| | 3/4 to 1.5 | 2 mixers | 4x3 | PyraPairBest | only claude/bend2-pyratite |
+| Blast compound | up to 3/4 | 1 mixer | 4x2 | BlastBest | only claude/bend2-blast |
+| | 3/4 to 1.5 | 2 mixers | 2x6 | BlastPairBest | only claude/bend2-blast |
+| Phase fabric | up to 1/2 | 1 weaver | 4x2 | WeaverBest | only claude/bend2-phase |
+| | 1/2 to 1 | 2 weavers | 4x3 | WeaverPairBest | only claude/bend2-phase |
+| Surge alloy | up to 4/5 | 1 smelter | 5x3 | SurgeBest | only claude/bend2-surge |
+| | 4/5 to 8/5 | 2 smelters | 6x4 | SurgePairBest | only claude/bend2-surge |
+| Plastanium | up to 1 | 1 compressor | 2x4 | PlastBest | only claude/bend2-plast |
+| Silicon in crucibles | up to 4 | 1 crucible | 3x4, among prints of crucibles | MultiCruBest | only claude/bend2-multi |
+| | 16/3 to 32/3 | 2 crucibles | 6x4, among prints of crucibles | MultiDuoBest | only claude/bend2-multi |
+| Slag | up to 12 | 1 melter | 2x2 | FluidBest | shared |
+| Oil from spore pods | up to 18 | 1 spore press | 4x2 | FluidBest | shared |
+| | 18.2 to 36 | 2 spore presses | 4x3 | FluidDuoBest | only claude/bend2-fluids |
+| Cryofluid | up to 12 | 1 mixer | 4x2 | FluidBest | shared |
+| Coal from oil | up to 2 | 1 centrifuge | 4x2 | FluidPodBest | shared |
+| | 2 to 4 | 2 centrifuges | 6x2 | FluidTwinBest | only claude/bend2-fluids |
+| Spore pods | up to 3/5 | 1 cultivator | 4x2 | FluidPodBest | shared |
+| | 3/5 to 6/5 | 2 cultivators | 6x2 | FluidTwinBest | only claude/bend2-fluids |
+
+A row that is only on a branch passed when its session checked it. Whether it also passes on top of the shared branch is in [BRANCHES.md](BRANCHES.md).
+
 ## What is open
 
 1. **4.5 to 6 a second.** The 6x4 does the job; that is proved. Open is whether a smaller print could. Any print with four smelters needs at least 24 tiles, except perhaps an 11x2 of 22 tiles with its smelters in one of ten arrangements. Complete computer searches found none that works. The proof is partly there: such a print leaks if coal or sand has a trail to the outlet (`LastFamily`), and the rest is being worked on. In the files the gap is `LastSmall.Small`: no such print of at most 23 tiles works. If only prints count that work in whatever order they are built, a little less has to be shown (`LastAnyBuild`); that is open too. (`RuleClosed` still names it `Flow.Last`, which asks the same of boxes of any size. That is more than needed, and probably false: with room beside the smelters such a print can work.)
-2. **6 to 7.5 a second.** No print under 28 tiles can do it; that is proved. Open is a proof that the 7x4 keeps up when supply is uneven (`AnyUp` of `FiveBelt.five`). The bookkeeping for sand is done (`FiveSand`), on plain numbers; that the print really follows it, and the coal half, are missing. See "Tests with bad supply" below.
-3. **Above 7.5 a second** no print is proved to be the best. A print with ten smelters (10x6) looked fine in most tests, but when its blocks are built in reverse order a certain supply stops one smelter for good. So it should not be handed out.
+2. **6 to 7.5 a second.** No print under 28 tiles can do it; that is proved. Open is a proof that the 7x4 keeps up when supply is uneven (`AnyUp` of `FiveBelt.five`). All of that is proved but two halves: that enough coal, and enough sand, is always on its way inside the print (`FiveAny`, with the two halves stated in `FiveSeam`). The bookkeeping for sand is done on plain numbers (`FiveSand`), not yet for the print itself. See "Tests with bad supply" below.
+3. **Above 7.5 a second** no single print is proved to keep up (two 6x4 do the job, but may not be the best). What is proved is how small a single print can be: at least 32 tiles above 7.5, and 36 above 9 (`Sizes6`, `Sizes7`, small power nodes only). The smallest prints known have 32 tiles up to 8 a second, 35 up to 9 and 40 up to 10.5. That the last two can't be beaten is shown only on the condition that a list of drawings with fewer tiles doesn't work. A print with ten smelters (10x6) looked fine in most tests, but when its blocks are built in reverse order a certain supply stops one smelter for good. So it should not be handed out.
 4. **The cheapest print for two smelters.** Below 30/19 (1.58) and above 2 silicon a second nothing is known to be cheaper than the 2x6 for 127. That is proved only on the condition that every cheaper design has one of a few listed faults (`Cheap`); every one that was tried has. In between the 4x3 for 126 is cheaper and works, but doesn't survive a pause in the sand; see the table.
-5. **Other recipes.** Best prints are proved only for the few rates in the table above. For more machines the size limit is there, but not that a print of that size keeps up.
+5. **Other recipes.** Beyond the rates in the table above there are prints that passed tests and limits on their size, but no proof that they are the best. For three kilns or three blast mixers the 6x3 is proved to keep up; that nothing under 18 tiles can is open (the proved limit is 16). For four pulverizers the same is true of the 4x2, with 7 tiles open.
 
 ### Tests with bad supply
 
