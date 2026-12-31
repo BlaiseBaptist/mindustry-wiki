@@ -1,0 +1,83 @@
+# ---- Titanium from the belt in ----
+
+def room(+a: Nat) -> Bool:
+  Nat.is_lt(a, 10n)
+
+#= Lane5 = B.Lane{5n, Some{2n}, Game.North{}}
+#= From5 = B.From{5n, True{}, False{}, False{}, False{}, False{}}
+#= Via5 = B.onward(Some{2n}, B.Under{}, $From5)
+#= OvenA = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_a(oa)}}
+#= OvenB = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_b(ob)}}
+#= TakesA = G.accepts(2n, $Parts, cells($cell), Some{0n}, $OvenA, Some{oven($pressA)}, Game.West{}, $Via5, 0n)
+#= TakesB = G.accepts(2n, $Parts, cells($cell), Some{1n}, $OvenB, Some{oven($pressB)}, Game.North{}, $Via5, 0n)
+def a_asked(c: Bool, $Plant, $Cells, +ec: {room(a0) == c : Bool}) -> {$TakesA == c : Bool}:
+  match c:
+    case True{}:
+      %Equal.sym(Bool, room(a0), True{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a0, m0, p0, t0))) == True{} : Bool}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, room(a0), False{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a0, m0, p0, t0))) == False{} : Bool}
+      {==}
+
+def b_asked(c: Bool, $Plant, $Cells, +ec: {room(a1) == c : Bool}) -> {$TakesB == c : Bool}:
+  match c:
+    case True{}:
+      %Equal.sym(Bool, room(a1), True{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a1, m1, p1, t1))) == True{} : Bool}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, room(a1), False{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a1, m1, p1, t1))) == False{} : Bool}
+      {==}
+
+#= ToA = G.Work{cells(1n+a0, m0, p0, t0, $pressB, $in_, $out_, n7), $Tail
+#= ToB = G.Work{cells($pressA, 1n+a1, m1, p1, t1, $in_, $out_, n7), $Tail
+def gift(ca: Bool, cb: Bool, $Cells, $Lists) -> Maybe<&2, G.Work>:
+  match ca cb:
+    case True{} cb:
+      Some{$ToA}
+    case False{} True{}:
+      Some{$ToB}
+    case False{} False{}:
+      None{}
+
+#= Gives = G.exits(True{}, $Parts, tk, $Lane5, 0n, $Now)
+#= PlanT = B.plan(B.Under{}, False{}, Game.North{}, $TakesB, False{}, $TakesA, $Off)
+#= Gate5 = G.hand(3n, $Parts, tk, Some{2n}, $Gate2, Some{$Bits}, Game.North{}, $From5, 0n, $Now)
+def picks_a(cb: Bool, $Plant, $Cells, +ea: {$TakesA == True{} : Bool}) -> {B.plan(B.Under{}, False{}, Game.North{}, cb, False{}, $TakesA, $Off) == B.Go{Game.West{}, None{}} : B.Pick}:
+  %Equal.sym(Bool, $TakesA, True{}, ea) : {B.plan(B.Under{}, False{}, Game.North{}, cb, False{}, _, $Off) == B.Go{Game.West{}, None{}} : B.Pick}
+  {==}
+
+def to_a($Plant, $Cells, $Lists, +ea: {room(a0) == True{} : Bool}) -> {$Gate5 == $ToA : G.Work}:
+  Equal.trans(G.Work, $Gate5, G.hand(2n, $Parts, tk, Some{0n}, $OvenA, Some{oven($pressA)}, Game.West{}, $Via5, 0n, $Now), $ToA,
+    hands_on(2n, $Parts, tk, Some{2n}, B.Under{}, None{}, by_gate(), Game.North{}, $From5, 0n, $Now, Game.West{}, picks_a($TakesB, $plant, $cell, a_asked(True{}, $plant, $cell, ea))),
+    (%Equal.sym(Bool, room(a0), True{}, ea) : {G.stored(G.guard(True{} && _, oven(1n+a0, m0, p0, t0)), False{}, Some{0n}, $Now) == $ToA : G.Work}
+      {==}))
+
+def picks_b($Plant, $Cells, +ea: {$TakesA == False{} : Bool}, +eb: {$TakesB == True{} : Bool}) -> {$PlanT == B.Go{Game.North{}, None{}} : B.Pick}:
+  %Equal.sym(Bool, $TakesA, False{}, ea) : {B.plan(B.Under{}, False{}, Game.North{}, $TakesB, False{}, _, $Off) == B.Go{Game.North{}, None{}} : B.Pick}
+  %Equal.sym(Bool, $TakesB, True{}, eb) : {B.plan(B.Under{}, False{}, Game.North{}, _, False{}, False{}, $Off) == B.Go{Game.North{}, None{}} : B.Pick}
+  {==}
+
+def to_b($Plant, $Cells, $Lists, +ea: {room(a0) == False{} : Bool}, +eb: {room(a1) == True{} : Bool}) -> {$Gate5 == $ToB : G.Work}:
+  Equal.trans(G.Work, $Gate5, G.hand(2n, $Parts, tk, Some{1n}, $OvenB, Some{oven($pressB)}, Game.North{}, $Via5, 0n, $Now), $ToB,
+    hands_on(2n, $Parts, tk, Some{2n}, B.Under{}, None{}, by_gate(), Game.North{}, $From5, 0n, $Now, Game.North{}, picks_b($plant, $cell, a_asked(False{}, $plant, $cell, ea), b_asked(True{}, $plant, $cell, eb))),
+    (%Equal.sym(Bool, room(a1), True{}, eb) : {G.stored(G.guard(True{} && _, oven(1n+a1, m1, p1, t1)), False{}, Some{1n}, $Now) == $ToB : G.Work}
+      {==}))
+
+#= Taking = G.sent(B.going(
+#= TakingT = ), $Parts, tk, Some{2n}, Game.North{}, $From5, 0n, $Now)
+#= PlanO = B.plan(B.Under{}, False{}, Game.North{},
+# A gets it while it has room, else B, else nobody.
+def gives(ca: Bool, cb: Bool, $Plant, $Cells, $Lists, +ea: {room(a0) == ca : Bool}, +eb: {room(a1) == cb : Bool}) -> {$Gives == gift(ca, cb, $cell, $lists) : Maybe<&2, G.Work>}:
+  match ca cb:
+    case True{} +cb:
+      %Equal.sym(B.Pick, $PlanT, B.Go{Game.West{}, None{}}, picks_a($TakesB, $plant, $cell, a_asked(True{}, $plant, $cell, ea))) : {$Taking _$TakingT == Some{$ToA} : Maybe<&2, G.Work>}
+      %Equal.sym(G.Work, $Gate5, $ToA, to_a($plant, $cell, $lists, ea)) : {Some{_} == Some{$ToA} : Maybe<&2, G.Work>}
+      {==}
+    case False{} True{}:
+      %Equal.sym(B.Pick, $PlanT, B.Go{Game.North{}, None{}}, picks_b($plant, $cell, a_asked(False{}, $plant, $cell, ea), b_asked(True{}, $plant, $cell, eb))) : {$Taking _$TakingT == Some{$ToB} : Maybe<&2, G.Work>}
+      %Equal.sym(G.Work, $Gate5, $ToB, to_b($plant, $cell, $lists, ea, eb)) : {Some{_} == Some{$ToB} : Maybe<&2, G.Work>}
+      {==}
+    case False{} False{}:
+      %Equal.sym(Bool, $TakesA, False{}, a_asked(False{}, $plant, $cell, ea)) : {$Taking $PlanO $TakesB, False{}, _, $Off)$TakingT == None{} : Maybe<&2, G.Work>}
+      %Equal.sym(Bool, $TakesB, False{}, b_asked(False{}, $plant, $cell, eb)) : {$Taking $PlanO _, False{}, False{}, $Off)$TakingT == None{} : Maybe<&2, G.Work>}
+      {==}

@@ -51,16 +51,8 @@ def nap_of(r: P.Ride, +nap: Nat) -> Nat:
     case P.R3{p, q, z}:
       0n
 
-def belt(+item: Nat, r: P.Ride, +low: U32, +nap: Nat) -> G.Cell:
-  match r:
-    case P.R0{}:
-      G.Belt{G.Empty{}, M.one(), nap}
-    case P.R1{p}:
-      G.Belt{G.One{item, p}, low, 0n}
-    case P.R2{p, q}:
-      G.Belt{G.Two{item, p, item, q}, low, 0n}
-    case P.R3{p, q, z}:
-      G.Belt{G.Three{item, p, item, q, item, z}, low, 0n}
+def belt(+item: Nat, +r: P.Ride, +low: U32, +nap: Nat) -> G.Cell:
+  G.Belt{load_of(item, r), low_of(r, low), nap_of(r, nap)}
 
 # One more item at y, the last.
 def more(r: P.Ride, +y: U32) -> P.Ride:

@@ -20,3 +20,9 @@ plastanium	4	5x5	25	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
 plastanium	4	5x5	25	6	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
 # done (candidates tested with 6 lumps, 100 orders, 6 beams) 4 25 32
 # again with ROUGH=30 SHUFFLES=600 QUICK=12 BEAMS=1600: the first 5x5 (1392) jams with other building orders
+plastanium	4	5x5	25	4	hardy 4.00	4.0000	56	104	682010	37056	116920	743	0	12	1397	complete	107.3
+#   oil Some(([((1, 2), PipeBridge(None)), ((3, 2), PipeBridge(Some(11))), ((4, 2), Hub)], [(14, 0)]))
+#   cheapest 1397: machines [(0, 0), (3, 0), (0, 3), (3, 3)] dists [] in (2, 4)N out (2, 0)S | (2, 0)=Sorter(0, true) (2, 1)=Gate(true) (0, 2)=Node (2, 2)=Junction (2, 3)=Junction (2, 4)=Router
+plastanium	4	5x5	25	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	5x5	25	6	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done 4 25 30
