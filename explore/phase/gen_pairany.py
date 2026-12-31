@@ -206,18 +206,13 @@ import ./GenUp.bend as U
 import ./Machine.bend as M
 import ./WeaverAny.bend as An
 import ./PyraBelt.bend as Tb
-import ./WeaverOne.bend as On
-import ./WeaverPace.bend as Pc
+import ./WeaverEven.bend as Ev
 import ./WeaverPairClose.bend as C
 import ./WeaverQuick.bend as Q
 import ./WeaverRise.bend as Ri
 import ./PyraSlow.bend as Ts
 import ./PyraTable.bend as Ta
 import ./Rate.bend as R
-
-# The rows of the quick table keep to the pace of WeaverPace.bend.
-def ins_pace() -> M.Yes(Pc.pages_pace(Tb.ins(), On.quick())):
-  {==}
 
 # THE 4x3 FOR TWO PHASE WEAVERS (12 tiles, cost 674) KEEPS UP AT EVERY RATE UP TO
 # 1 PHASE FABRIC A SECOND, whatever pattern sand and thorium come in as long as
@@ -229,4 +224,4 @@ law weaver_pair_any:
 def weaver_pair_any():
   +r => +some => +le => +rs => +h => +gs => +g => +fit => +l =>
     C.held(TABLES_, rs, gs, r, l, le, h, g)
-""".replace('TABLES_', ', '.join({'rsI': 'Tb.ins()', 'rsO': 'Ts.slow()', 'okI': 'An.ins_ok()', 'okO': 'An.slow_ok()', 'upO': 'Ri.slow_rises()', 'paI': 'ins_pace()', 'skI': 'Q.ins_step()'}.get(n, '{==}') for n, _ in TBL)))
+""".replace('TABLES_', ', '.join({'rsI': 'Tb.ins()', 'rsO': 'Ts.slow()', 'okI': 'An.ins_ok()', 'okO': 'An.slow_ok()', 'upO': 'Ri.slow_rises()', 'paI': 'Ev.ins_pace()', 'skI': 'Q.ins_step()'}.get(n, '{==}') for n, _ in TBL)))

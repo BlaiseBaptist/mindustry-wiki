@@ -60,6 +60,7 @@ model/FloorRows.bend
 model/FloorSideTwo.bend
 model/FloorPhase.bend
 model/WeaverPace.bend
+model/WeaverEven.bend
 model/PyraGate.bend
 model/WeaverPair.bend
 model/WeaverPairExit.bend
