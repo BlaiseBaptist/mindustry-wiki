@@ -5,8 +5,12 @@ import ./FluidClock.bend as C
 import ./FluidDuo.bend as Du
 import ./FluidDuoSums.bend as S
 import ./FluidDuoTick.bend as Dt
+import ./FluidDuoFeed.bend as Fe
+import ./FluidDuoBelt.bend as Be
+import ./FluidDuoNight.bend as Ni
 import ./FluidDuoDay.bend as Dd
 import ./FluidOne.bend as P
+import ./FluidSums.bend as F
 import ./FluidTick.bend as Tk
 import ./Game.bend as Game
 import ./GenBlocks.bend as G
@@ -14,134 +18,160 @@ import ./Machine.bend as M
 import ./Rate.bend as R
 import ./Timing.bend as T
 
-# The whole tick of the two makers of FluidDuo: the feed, both makers, the belt outside.
+# The whole tick of the two makers of FluidDuo: the feed, both makers, the belts outside.
 # Written by explore/fluids/proof/pre.py from duodusk.src.
 
 def crafts(y: Dd.Gh) -> Nat:
   match y:
-    case Dd.Gh{left, lefu, n}:
+    case Dd.Gh{left, lefu, n, row}:
       n
 
 def seen(+z: C.Brew, x: Dd.St, +p: U32, +q: U32) -> Nat:
   match x:
-    case Dd.St{a, b, p2, q2, ph}:
+    case Dd.St{a, b, p2, q2, r, low, n4, n5, tl}:
       Nat.add(P.seen(z, p, p2), P.seen(z, q, q2))
 
+#= Fly = +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat
+#= fly = o1, gp, v, E, h
+#= Q = Nat.mul(C.span(z), k)
 # r: how the tick ended. new: what is owed unless the inlet is full.
-def Dusk(+z: C.Brew, +k: Nat, +new: Nat, +base: Nat, +n: Nat, +p: U32, +q: U32, +now: Nat, +r: G.After) -> Type:
-  &lv:Nat -> &x:Dd.St -> &y:Dd.Gh -> {r == G.After{Dd.state(z, x, lv, now, True{}), 0n} : G.After} & M.Both(Dd.Good(z, k, Tk.kept(Nat.is_le(5n, lv), new), lv, base, True{}, x, y), T.Le(crafts(y), Nat.add(seen(z, x, p, q), n)))
+def Dusk(+z: C.Brew, $Fly, +k: Nat, +new: Nat, +base: Nat, +n: Nat, +p: U32, +q: U32, +now: Nat, +re: G.After) -> Type:
+  &lv:Nat -> &x:Dd.St -> &y:Dd.Gh -> {re == G.After{Dd.state(z, x, lv, now, True{}), 0n} : G.After} & M.Both(Dd.Good(z, o1, v, E, h, k, Tk.kept(Nat.is_le(5n, lv), new), lv, base, True{}, x, y), T.Le(crafts(y), Nat.add(seen(z, x, p, q), n)))
 
-# What is known when the feed is done.
 #= Way = +z: C.Brew, +ws: +List<B.Way>, +vs: +List<B.Way>, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool
 #= Say = z, ws, vs, fi, be, tt, w
-#= Num = +k: Nat, +base: Nat, +x: Nat, +n: Nat, +g: Nat, +new: Nat, +now: Nat, +ph: Du.Ph, +a: Nat, +b: Nat, +l: Nat, +lv: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat
-#= Nom = k, base, x, n, g, new, now, ph, a, b, l, lv, p, q, left, lefu
 #= T = B.Tick{fi, be, tt, w}
-def Fed(+z: C.Brew, +w: Bool, $Num) -> Data:
-  M.Both(M.Both(M.Both(T.Le(a, 10n), T.Le(b, 10n)), M.Both(M.Both(C.Wound(z, left, p), C.Wound(z, lefu, q)), S.Short(C.span(z), left, lefu))),
-    M.Both(M.Both(S.Near(k, C.span(z), base, n, left, lefu), M.Both(Dd.Cold(w, base), T.Le(lv, 5n))),
-      M.Both(S.Here(k, C.span(z), Nat.add(base, x), n, a, b, l, Nat.add(g, x)), S.Here(k, C.span(z), Nat.add(base, x), n, a, b, lv, Tk.kept(Nat.is_le(5n, lv), new)))))
-
-def Sized(+z: C.Brew, +k: Nat, +x: Nat, +g: Nat) -> Data:
-  M.Both({C.by_tick(z) == False{} : Bool}, M.Both(T.Le(g, Nat.mul(1n, Nat.mul(C.span(z), k))), M.Both(T.Le(x, Nat.mul(2n, k)), T.Le(k, Nat.mul(C.span(z), k)))))
+#= Env = z, ws, vs, $T
+#= Num = +k: Nat, +base: Nat, +x: Nat, +n: Nat, +g: Nat, +new: Nat, +now: Nat, +a: Nat, +b: Nat, +p: U32, +q: U32, +n5: Nat, +left: Nat, +lefu: Nat
+#= num = k, base, x, n, g, new, now, a, b, p, q, n5, left, lefu
+#= Rid = +r: P.Ride, +low: U32, +n4: Nat, +tl: Du.Tail, +row: F.Row, +l: Nat, +lv: Nat, +all: Nat
+#= rid_ = r, low, n4, tl, row, l, lv, all
+#= tot = Nat.add(Nat.add(a, b), n)
+#= on = S.on(row, $tot)
+#= Const = +gear: P.Gear(43003360, $fly), +sz: S.Sizes(k, $Q, E, h), +some: T.Le(1n, E), +nt: {C.by_tick(z) == False{} : Bool}, +hg: T.Le(g, $Q), +hx: T.Le(x, Nat.mul(2n, k))
+#= const = gear, sz, some, nt, hg, hx
+#= Know = +near: S.Near(k, $Q, base, n, left, lefu), +cold: Dd.Cold(w, base), +sa: T.Le(left, C.span(z)), +sb: T.Le(lefu, C.span(z)), +wa: C.Wound(z, left, p), +wb: C.Wound(z, lefu, q), +la: T.Le(a, 10n), +lb: T.Le(b, 10n), +dues: S.Dues(row, k, $Q, base, $tot), +spaced: S.Spaced(row, h), +rid: P.Rides(o1, v, r, row, low), +aw: Du.Awake(tl, P.nap1(r, n4)), +six: T.Le(l, 6n), +cnt: {Nat.add(l, $on) == all : Nat}, +heara: S.Here($Q, Nat.add(base, x), all, Nat.add(g, x)), +hearb: S.Here($Q, Nat.add(base, x), Nat.add(lv, $on), Tk.kept(Nat.is_le(5n, lv), new)), +ent: S.Enter(lv, k, $Q, Nat.add(base, x), $on, E), +five: T.Le(lv, 5n)
+#= know = near, cold, sa, sb, wa, wb, la, lb, dues, spaced, rid, aw, six, cnt, heara, hearb, ent, five
+#= End = Dusk(z, $fly, k, new, Nat.add(base, x), n, p, q, now,
+#= Cell = P.belt1(r, low, n4)
 
 def sums(+s: Nat, +u: Nat, +n: Nat, +f: Nat, +h: Nat, +os: T.Le(s, f), +ou: T.Le(u, h)) -> T.Le(Nat.add(s, Nat.add(u, n)), Nat.add(Nat.add(f, h), n)):
   @lin{s + (u + n) <= (f + h) + n | s <= f : os | u <= h : ou}
 
 #= Two = +a2: Nat, +left2: Nat, +p2: U32, +s: Nat, +b2: Nat, +lefu2: Nat, +q2: U32, +u: Nat
-#= Dos = a2, left2, p2, s, b2, lefu2, q2, u
-#= End = Dusk(z, k, new, Nat.add(base, x), n, p, q, now,
-def at_night($Way, $Num, $Two, +size: Sized(z, k, x, g), +fed: Fed(z, w, $Nom), wait: T.Le(l, 0n) | Du.Full(a, b), one: Dt.Step(z, w, a, left, p, a2, left2, p2, s), two: Dt.Step(z, w, b, lefu, q, b2, lefu2, q2, u), +j: G.Work, last: Dd.Napped(z, ws, vs, $T, a2, b2, p2, q2, j)) ->
+#= two = a2, left2, p2, s, b2, lefu2, q2, u
+#= n2 = Nat.add(s, Nat.add(u, n))
+
+# Everybody had a turn: what is true in the evening.
+def evening($Way, $Fly, $Num, $Two, +on1: Nat, +lv: Nat, +k1: Dt.Did(z, a, left, p, a2, left2, p2, s), +k2: Dt.Did(z, b, lefu, q, b2, lefu2, q2, u), +near2: S.Near(k, $Q, Nat.add(base, x), $n2, left2, lefu2),
+  +hearb: S.Here($Q, Nat.add(base, x), Nat.add(lv, on1), Tk.kept(Nat.is_le(5n, lv), new)), +ent: S.Enter(lv, k, $Q, Nat.add(base, x), on1, E), +five: T.Le(lv, 5n), +j: G.Work, got: Ni.Night($Env, p2, q2, $fly, k, $Q, base, x, $n2, left2, lefu2, on1, j)) ->
     $End G.close(G.Pour{[lv], j}, now, False{})):
-  (+nt, z1) = size
-  (+hg, z2) = z1
-  (+hx, +hc) = z2
-  (+f1, f2) = fed
-  (+ten, f3) = f1
-  (+la, +lb) = ten
-  (+f4, f5) = f2
-  (+near, f6) = f4
-  (+cold, +five) = f6
-  (+here, +kept) = f5
-  (+k1, ua) = one
-  (+k2, ub) = two
-  (+ph2, l1) = last
-  (+done, l2) = l1
-  (+its, +same) = l2
-  +ea = {Dt.items(z, a, left, p, a2, left2, p2, s, k1) : {Nat.add(s, a2) == a : Nat}}
-  +eb = {Dt.items(z, b, lefu, q, b2, lefu2, q2, u, k2) : {Nat.add(u, b2) == b : Nat}}
-  +n2 = {Nat.add(s, Nat.add(u, n)) : Nat}
-  +sh = {(Dt.short(z, a, left, p, a2, left2, p2, s, k1), Dt.short(z, b, lefu, q, b2, lefu2, q2, u, k2)) : S.Short(C.span(z), left2, lefu2)}
-  %Equal.sym(G.Work, j, Du.work(z, a2, b2, p2, q2, Du.belt(ph2), done, []), its) : $End G.close(G.Pour{[lv], _}, now, False{}))
-  %same : Dusk(z, k, new, Nat.add(base, x), n, p, q, now, G.After{G.State{Du.cells(z, a2, b2, p2, q2, Du.belt(ph2)), List.reverse.go(&2, Nat, done, Nil{}), [lv], now, True{}, False{}}, 0n})
-  (lv, (Dd.St{a2, b2, p2, q2, ph2}, (Dd.Gh{left2, lefu2, n2}, ((%same : {G.After{G.State{Du.cells(z, a2, b2, p2, q2, Du.belt(ph2)), List.reverse.go(&2, Nat, done, Nil{}), [lv], now, True{}, False{}}, 0n} == G.After{G.State{Du.cells(z, a2, b2, p2, q2, Du.belt(ph2)), _, [lv], now, True{}, False{}}, 0n} : G.After}; {==}),
-    (((Dd.near_day(k, C.span(z), base, x, n, a, b, l, Nat.add(g, x), left, lefu, a2, b2, left2, lefu2, s, u, w, la, lb, ea, eb, Dd.owed_few(g, x, k, C.span(z), hg, hx, hc), hx, hc, sh, cold, near,
-          S.here_made(k, C.span(z), Nat.add(base, x), n, a, b, l, Nat.add(g, x), a2, b2, s, u, ea, eb, here), wait, ua, ub),
-        S.here_made(k, C.span(z), Nat.add(base, x), n, a, b, lv, Tk.kept(Nat.is_le(5n, lv), new), a2, b2, s, u, ea, eb, kept)),
-      ((sh, (Dt.winds(z, a, left, p, a2, left2, p2, s, k1), Dt.winds(z, b, lefu, q, b2, lefu2, q2, u, k2))), ((A.le_trans(a2, a, 10n, Dd.part_le(s, a2, a, ea), la), A.le_trans(b2, b, 10n, Dd.part_le(u, b2, b, eb), lb)), (Unit{}, five)))),
+  (+a3, g1) = got
+  (+b3, g2) = g1
+  (+r3, g3) = g2
+  (+row3, g4) = g3
+  (+low3, g5) = g4
+  (+nap3, g6) = g5
+  (+n53, g7) = g6
+  (+tl3, g8) = g7
+  (+done, g9) = g8
+  (+its, more) = g9
+  ((same, awake), (tens, ((dues, spaced), (cnt3_, rid)))) = more
+  +ordered = {same : {List.reverse.go(&2, Nat, done, Nil{}) == 0n <> 1n <> Du.list(tl3) : +List<Nat>}}
+  +cnt3 = {Equal.sym(Nat, S.on(row3, Nat.add(Nat.add(a3, b3), $n2)), on1, cnt3_) : {on1 == S.on(row3, Nat.add(Nat.add(a3, b3), $n2)) : Nat}}
+  %Equal.sym(G.Work, j, Du.work(z, a3, b3, p2, q2, P.belt1(r3, low3, nap3), n53, done, []), its) : $End G.close(G.Pour{[lv], _}, now, False{}))
+  (lv, (Dd.St{a3, b3, p2, q2, r3, low3, nap3, n53, tl3}, (Dd.Gh{left2, lefu2, $n2, row3},
+    ((%Equal.sym(+List<Nat>, List.reverse.go(&2, Nat, done, Nil{}), 0n <> 1n <> Du.list(tl3), ordered) : {G.After{G.State{Du.cells(z, a3, b3, p2, q2, P.belt1(r3, low3, nap3), n53), _, [lv], now, True{}, False{}}, 0n} == G.After{G.State{Du.cells(z, a3, b3, p2, q2, P.belt1(r3, low3, nap3), n53), 0n <> 1n <> Du.list(tl3), [lv], now, True{}, False{}}, 0n} : G.After}; {==}),
+    ((((near2, (%cnt3 : S.Here($Q, Nat.add(base, x), Nat.add(lv, _), Tk.kept(Nat.is_le(5n, lv), new)); hearb)), (%cnt3 : S.Enter(lv, k, $Q, Nat.add(base, x), _, E); ent)),
+      (((dues, spaced), rid), ((((Dt.short(z, a, left, p, a2, left2, p2, s, k1), Dt.short(z, b, lefu, q, b2, lefu2, q2, u, k2)), (Dt.winds(z, a, left, p, a2, left2, p2, s, k1), Dt.winds(z, b, lefu, q, b2, lefu2, q2, u, k2))), tens), ((Unit{}, five), awake)))),
       sums(s, u, n, P.seen(z, p, p2), P.seen(z, q, q2), Dt.counted(z, a, left, p, a2, left2, p2, s, k1), Dt.counted(z, b, lefu, q, b2, lefu2, q2, u, k2)))))))
 
-# ---- The turns in their order ----
+# Both makers had their turns.
+def makers_done($Way, $Fly, $Num, $Rid, $Two, $Const, $Know, one: Dt.Step(z, w, a, left, p, a2, left2, p2, s), two: Dt.Step(z, w, b, lefu, q, b2, lefu2, q2, u)) ->
+    $End G.close(G.Pour{[lv], G.run(22n, Du.parts(z, ws, vs), $T, Du.work(z, a2, b2, p2, q2, $Cell, n5, [1n, 0n], Du.list(tl)))}, now, False{})):
+  (+k1, ua) = one
+  (+k2, ub) = two
+  +ea = {Dt.items(z, a, left, p, a2, left2, p2, s, k1) : {Nat.add(s, a2) == a : Nat}}
+  +eb = {Dt.items(z, b, lefu, q, b2, lefu2, q2, u, k2) : {Nat.add(u, b2) == b : Nat}}
+  +hk = {S.tick_q(k, $Q, E, h, sz) : T.Le(Nat.mul(20n, k), $Q)}
+  +near2 = {Dd.near_day(w, k, C.span(z), base, x, n, a, b, left, lefu, left2, lefu2, s, u, l, all, Nat.add(g, x), row, la, lb, six, cnt, Dd.owed_few(g, x, k, $Q, hg, hx, hk), hx, hk,
+    (Dt.short(z, a, left, p, a2, left2, p2, s, k1), Dt.short(z, b, lefu, q, b2, lefu2, q2, u, k2)), cold, near, heara, ua, ub) : S.Near(k, $Q, Nat.add(base, x), $n2, left2, lefu2)}
+  +same = {Equal.sym(Nat, Nat.add(Nat.add(a2, b2), $n2), $tot, Dd.same_tot(a, b, n, a2, b2, s, u, ea, eb)) : {$tot == Nat.add(Nat.add(a2, b2), $n2) : Nat}}
+  evening($Say, $fly, $num, $two, $on, lv, k1, k2, near2, hearb, ent, five, G.run(22n, Du.parts(z, ws, vs), $T, Du.work(z, a2, b2, p2, q2, $Cell, n5, [1n, 0n], Du.list(tl))),
+    Ni.nights(tl, $Env, p2, q2, $fly, k, $Q, base, x, $n2, left2, lefu2, $on, 18n, a2, b2, r, row, low, n4, n5, gear, sz, some, hx, near2,
+      A.le_trans(a2, a, 10n, Dd.part_le(s, a2, a, ea), la), A.le_trans(b2, b, 10n, Dd.part_le(u, b2, b, eb), lb),
+      (%same : S.Dues(row, k, $Q, base, _); dues), spaced, (%same : {S.on(row, _) == $on : Nat}; {==}), rid, aw))
 
-#= Parts = Du.parts(z, ws, vs)
-#= V1 = G.visit(Some{G.Craft{P.maker(z), [b, 0n], q, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), vs}}, $Parts, $T, 1n, Du.work(z, a2, b, p2, q, Du.belt(ph), [0n], Dd.tail(ph)))
-#= V0 = G.visit(Some{G.Craft{P.maker(z), [a, 0n], p, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}}, $Parts, $T, 0n, Du.work(z, a, b, p, q, Du.belt(ph), [], 1n <> Dd.tail(ph)))
-def after_one($Way, $Num, +a2: Nat, +left2: Nat, +p2: U32, +s: Nat, +size: Sized(z, k, x, g), +fed: Fed(z, w, $Nom), wait: T.Le(l, 0n) | Du.Full(a, b), one: Dt.Step(z, w, a, left, p, a2, left2, p2, s), +j: G.Work, turned: Dt.Turned1(z, ws, vs, fi, be, tt, w, Du.belt(ph), [0n], Dd.tail(ph), a2, p2, b, lefu, q, j)) ->
-    $End G.close(G.Pour{[lv], G.run(18n, $Parts, $T, j)}, now, False{})):
+#= V1 = G.visit(Some{G.Craft{P.maker(z), [b, 0n], q, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), vs}}, Du.parts(z, ws, vs), $T, 1n, Du.work(z, a2, b, p2, q, $Cell, n5, [0n], Du.list(tl)))
+#= V0 = G.visit(Some{G.Craft{P.maker(z), [a, 0n], p, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}}, Du.parts(z, ws, vs), $T, 0n, Du.work(z, a, b, p, q, $Cell, n5, [], 1n <> Du.list(tl)))
+def after_one($Way, $Fly, $Num, $Rid, +a2: Nat, +left2: Nat, +p2: U32, +s: Nat, $Const, $Know, one: Dt.Step(z, w, a, left, p, a2, left2, p2, s), +j: G.Work, turned: Dt.Turned1($Say, $Cell, n5, [0n], Du.list(tl), a2, p2, b, lefu, q, j)) ->
+    $End G.close(G.Pour{[lv], G.run(22n, Du.parts(z, ws, vs), $T, j)}, now, False{})):
   (+b2, t1) = turned
   (+lefu2, t2) = t1
   (+q2, t3) = t2
   (+u, t4) = t3
   (+its, two) = t4
-  %Equal.sym(G.Work, j, Du.work(z, a2, b2, p2, q2, Du.belt(ph), [1n, 0n], Dd.tail(ph)), its) : $End G.close(G.Pour{[lv], G.run(18n, $Parts, $T, _)}, now, False{}))
-  at_night($Say, $Nom, $Dos, size, fed, wait, one, two, G.run(18n, $Parts, $T, Du.work(z, a2, b2, p2, q2, Du.belt(ph), [1n, 0n], Dd.tail(ph))), Dd.last_turn(ph, z, ws, vs, $T, a2, b2, p2, q2))
+  %Equal.sym(G.Work, j, Du.work(z, a2, b2, p2, q2, $Cell, n5, [1n, 0n], Du.list(tl)), its) : $End G.close(G.Pour{[lv], G.run(22n, Du.parts(z, ws, vs), $T, _)}, now, False{}))
+  makers_done($Say, $fly, $num, $rid_, $two, $const, $know, one, two)
 
-def two_wound(+z: C.Brew, +w: Bool, $Num, h: Fed(z, w, $Nom)) -> M.Both(C.Wound(z, left, p), C.Wound(z, lefu, q)):
-  ((o, (x, y)), more) = h
-  x
-
-def two_short(+z: C.Brew, +w: Bool, $Num, h: Fed(z, w, $Nom)) -> S.Short(C.span(z), left, lefu):
-  ((o, (x, y)), more) = h
-  y
-
-def nominal(+z: C.Brew, +k: Nat, +x: Nat, +g: Nat, h: Sized(z, k, x, g)) -> {C.by_tick(z) == False{} : Bool}:
-  (a, b) = h
-  a
-
-def after_zero($Way, $Num, +size: Sized(z, k, x, g), +fed: Fed(z, w, $Nom), wait: T.Le(l, 0n) | Du.Full(a, b), +j: G.Work, turned: Dt.Turned0(z, ws, vs, fi, be, tt, w, Du.belt(ph), [], 1n <> Dd.tail(ph), b, q, a, left, p, j)) ->
-    $End G.close(G.Pour{[lv], G.run(19n, $Parts, $T, j)}, now, False{})):
+def after_zero($Way, $Fly, $Num, $Rid, $Const, $Know, +j: G.Work, turned: Dt.Turned0($Say, $Cell, n5, [], 1n <> Du.list(tl), b, q, a, left, p, j)) ->
+    $End G.close(G.Pour{[lv], G.run(23n, Du.parts(z, ws, vs), $T, j)}, now, False{})):
   (+a2, t1) = turned
   (+left2, t2) = t1
   (+p2, t3) = t2
   (+s, t4) = t3
   (+its, one) = t4
-  %Equal.sym(G.Work, j, Du.work(z, a2, b, p2, q, Du.belt(ph), [0n], 1n <> Dd.tail(ph)), its) : $End G.close(G.Pour{[lv], G.run(19n, $Parts, $T, _)}, now, False{}))
-  after_one($Say, $Nom, a2, left2, p2, s, size, fed, wait, one, $V1,
-    Dt.turn1(w, b, z, ws, vs, fi, be, tt, Du.belt(ph), [0n], Dd.tail(ph), a2, p2, lefu, q, nominal(z, k, x, g, size), T.second(C.Wound(z, left, p), C.Wound(z, lefu, q), two_wound(z, w, $Nom, fed)), T.second(T.Le(left, C.span(z)), T.Le(lefu, C.span(z)), two_short(z, w, $Nom, fed))))
+  %Equal.sym(G.Work, j, Du.work(z, a2, b, p2, q, $Cell, n5, [0n], 1n <> Du.list(tl)), its) : $End G.close(G.Pour{[lv], G.run(23n, Du.parts(z, ws, vs), $T, _)}, now, False{}))
+  after_one($Say, $fly, $num, $rid_, a2, left2, p2, s, $const, $know, one, $V1,
+    Dt.turn1(w, b, z, ws, vs, fi, be, tt, $Cell, n5, [0n], Du.list(tl), a2, p2, lefu, q, nt, wb, sb))
 
-def turns($Way, $Num, +size: Sized(z, k, x, g), +fed: Fed(z, w, $Nom), wait: T.Le(l, 0n) | Du.Full(a, b)) ->
-    $End G.close(G.Pour{[lv], G.run(20n, $Parts, $T, Du.work(z, a, b, p, q, Du.belt(ph), [], Du.order(ph)))}, now, False{})):
-  %Equal.sym(+List<Nat>, Du.order(ph), 0n <> 1n <> Dd.tail(ph), Dd.order_is(ph)) : $End G.close(G.Pour{[lv], G.run(20n, $Parts, $T, Du.work(z, a, b, p, q, Du.belt(ph), [], _))}, now, False{}))
-  after_zero($Say, $Nom, size, fed, wait, $V0,
-    Dt.turn0(w, a, z, ws, vs, fi, be, tt, Du.belt(ph), [], 1n <> Dd.tail(ph), b, q, left, p, nominal(z, k, x, g, size), T.first(C.Wound(z, left, p), C.Wound(z, lefu, q), two_wound(z, w, $Nom, fed)), T.first(T.Le(left, C.span(z)), T.Le(lefu, C.span(z)), two_short(z, w, $Nom, fed))))
+def turns($Way, $Fly, $Num, $Rid, $Const, $Know) ->
+    $End G.close(G.Pour{[lv], G.run(24n, Du.parts(z, ws, vs), $T, Du.work(z, a, b, p, q, $Cell, n5, [], 0n <> 1n <> Du.list(tl)))}, now, False{})):
+  after_zero($Say, $fly, $num, $rid_, $const, $know, $V0,
+    Dt.turn0(w, a, z, ws, vs, fi, be, tt, $Cell, n5, [], 1n <> Du.list(tl), b, q, left, p, nt, wa, sa))
 
-# ---- The tick ----
+# ---- The feed ----
 
-def min_five(+l: Nat, or: {Nat.is_le(l, 5n) == True{} : Bool} | {Nat.is_lt(5n, l) == True{} : Bool}) -> T.Le(Nat.min(l, 5n), 5n):
-  match l or:
-    case 0n or:
-      {==}
-    case 1n or:
-      {==}
-    case 2n or:
-      {==}
-    case 3n or:
-      {==}
-    case 4n or:
-      {==}
-    case 5n++q or:
-      %Equal.sym(Nat, Nat.min(5n+q, 5n), 5n, Tk.cap_five(q)) : T.Le(_, 5n)
-      {==}
+#= At = B.tick_of(B.later(clock), w)
+#= Bef = +z: C.Brew, +ws: +List<B.Way>, +vs: +List<B.Way>, +clock: Nat, +w: Bool
+#= bef = z, ws, vs, clock, w
+#= Nun = +k: Nat, +base: Nat, +x: Nat, +n: Nat, +g: Nat, +new: Nat, +a: Nat, +b: Nat, +p: U32, +q: U32, +n5: Nat, +left: Nat, +lefu: Nat
+#= nun = k, base, x, n, g, new, a, b, p, q, n5, left, lefu
+#= Mak = +near: S.Near(k, $Q, base, n, left, lefu), +cold: Dd.Cold(w, base), +sa: T.Le(left, C.span(z)), +sb: T.Le(lefu, C.span(z)), +wa: C.Wound(z, left, p), +wb: C.Wound(z, lefu, q), +la: T.Le(a, 10n), +lb: T.Le(b, 10n)
+#= mak = near, cold, sa, sb, wa, wb, la, lb
+#= Tot = +heara: S.Here($Q, Nat.add(base, x), all, Nat.add(g, x)), +hearn: S.Here($Q, Nat.add(base, x), all, new)
+#= Yet = Dusk(z, $fly, k, new, Nat.add(base, x), n, p, q, B.later(clock),
+# What waits is cut, and the turns begin.
+def sorted_as($Bef, $Fly, $Nun, +r: P.Ride, +low: U32, +n4: Nat, +tl: Du.Tail, +row: F.Row, +l: Nat, +all: Nat, $Const, $Mak, +dues: S.Dues(row, k, $Q, base, $tot), +spaced: S.Spaced(row, h), +rid: P.Rides(o1, v, r, row, low), +aw: Du.Awake(tl, P.nap1(r, n4)), +six: T.Le(l, 6n), +cnt: {Nat.add(l, $on) == all : Nat}, +heara: S.Here($Q, Nat.add(base, x), all, Nat.add(g, x)), got: Dd.Cut(k, $Q, Nat.add(base, x), $on, E, l, new)) ->
+    $Yet G.close(G.Pour{[Nat.min(l, 5n)], G.run(24n, Du.parts(z, ws, vs), $At, Du.work(z, a, b, p, q, $Cell, n5, [], 0n <> 1n <> Du.list(tl)))}, B.later(clock), False{})):
+  (+lv, g1) = got
+  (+its, g2) = g1
+  ((hearb, ent), five) = g2
+  %Equal.sym(Nat, Nat.min(l, 5n), lv, its) : $Yet G.close(G.Pour{[_], G.run(24n, Du.parts(z, ws, vs), $At, Du.work(z, a, b, p, q, $Cell, n5, [], 0n <> 1n <> Du.list(tl)))}, B.later(clock), False{}))
+  turns(z, ws, vs, B.fire_of($At), B.beat_of($At), B.tock_of($At), w, $fly, k, base, x, n, g, new, B.later(clock), a, b, p, q, n5, left, lefu, r, low, n4, tl, row, l, lv, all, $const, $mak, dues, spaced, rid, aw, six, cnt, heara, hearb, ent, five)
+
+def sorted($Bef, $Fly, $Nun, +r: P.Ride, +low: U32, +n4: Nat, +tl: Du.Tail, +row: F.Row, +l: Nat, +all: Nat, $Const, $Mak, $Tot, +dues: S.Dues(row, k, $Q, base, $tot), +spaced: S.Spaced(row, h), +rid: P.Rides(o1, v, r, row, low), +aw: Du.Awake(tl, P.nap1(r, n4)), +six: T.Le(l, 6n), +cnt: {Nat.add(l, $on) == all : Nat}, +wt: F.Waits(l, E, h, row)) ->
+    $Yet G.close(G.Pour{[Nat.min(l, 5n)], G.run(24n, Du.parts(z, ws, vs), $At, Du.work(z, a, b, p, q, $Cell, n5, [], 0n <> 1n <> Du.list(tl)))}, B.later(clock), False{})):
+  sorted_as($bef, $fly, $nun, r, low, n4, tl, row, l, all, $const, $mak, dues, spaced, rid, aw, six, cnt, heara,
+    Dd.cut(l, k, $Q, Nat.add(base, x), $on, E, h, new, sz, (%Equal.sym(Nat, Nat.add(l, $on), all, cnt) : S.Here($Q, Nat.add(base, x), _, new); hearn), S.enter_wait(l, row, k, $Q, base, x, $tot, E, h, hx, sz, wt, dues)))
+
+def poured($Bef, $Fly, $Nun, +f: G.Fill, +old: G.Work, +all: Nat, $Const, $Mak, $Tot, pour: Fe.Poured(z, ws, vs, $At, a, b, p, q, n5, 43003360, $fly, k, $Q, base, $tot, all, f)) ->
+    $Yet G.close(G.ran(Du.parts(z, ws, vs), $At, G.absorb(G.capped(1n, f), G.Pour{Nil{}, old})), B.later(clock), False{})):
+  (+l1, r1) = pour
+  (+c1, r2) = r1
+  (+r, r3) = r2
+  (+row, r4) = r3
+  (+low, r5) = r4
+  (+n4, r6) = r5
+  (+todo, r7) = r6
+  (+its, r8) = r7
+  (order, facts) = r8
+  (+tl, o1_) = order
+  (+lst, aw) = o1_
+  (((dues, spaced), (due, rid)), ((cnt, six), wt)) = facts
+  %Equal.sym(G.Fill, f, G.Fill{l1, c1, Du.work(z, a, b, p, q, $Cell, n5, [], todo)}, its) : $Yet G.close(G.ran(Du.parts(z, ws, vs), $At, G.absorb(G.capped(1n, _), G.Pour{Nil{}, old})), B.later(clock), False{}))
+  %Equal.sym(+List<Nat>, todo, 0n <> 1n <> Du.list(tl), lst) : $Yet G.close(G.Pour{[Nat.min(l1, 5n)], G.run(24n, Du.parts(z, ws, vs), $At, Du.work(z, a, b, p, q, $Cell, n5, [], _))}, B.later(clock), False{}))
+  sorted($bef, $fly, $nun, r, low, n4, tl, row, l1, all, $const, $mak, heara, hearn, dues, spaced, rid, aw, six, cnt, wt)
 
 def six(o: Bool, +l: Nat, +h: T.Le(l, 5n)) -> T.Le(Nat.add(M.ones(o), l), 6n):
   match o:
@@ -150,94 +180,34 @@ def six(o: Bool, +l: Nat, +h: T.Le(l, 5n)) -> T.Le(Nat.add(M.ones(o), l), 6n):
     case False{}:
       A.le_trans(l, 5n, 6n, h, {==})
 
-#= Bef = +z: C.Brew, +ws: +List<B.Way>, +vs: +List<B.Way>, +o: Bool, +clock: Nat, +w: Bool, +gauge: Nat, +k: Nat, +base: Nat, +x: Nat, +n: Nat, +g: Nat, +new: Nat, +ph: Du.Ph, +a: Nat, +b: Nat, +l: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat
-#= Dow = z, ws, vs, o, clock, w, gauge, k, base, x, n, g, new, ph, a, b, l, p, q, left, lefu
-#= At = B.tick_of(B.later(clock), w)
-#= Yet = Dusk(z, k, new, Nat.add(base, x), n, p, q, B.later(clock),
+def here_all(+qq: Nat, +base: Nat, +g: Nat, +o: Nat, +l: Nat, +on1: Nat, +h: S.Here(qq, base, Nat.add(o, Nat.add(l, on1)), g)) -> S.Here(qq, base, Nat.add(Nat.add(o, l), on1), g):
+  %Equal.sym(Nat, Nat.add(Nat.add(o, l), on1), Nat.add(o, Nat.add(l, on1)), A.add_assoc(o, l, on1)) : S.Here(qq, base, _, g)
+  h
 
-# The balance before the tick, as Good says it.
-def Before(+z: C.Brew, +w: Bool, +k: Nat, +base: Nat, +n: Nat, +g: Nat, +a: Nat, +b: Nat, +l: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat) -> Data:
-  M.Both(M.Both(S.Near(k, C.span(z), base, n, left, lefu), S.Here(k, C.span(z), base, n, a, b, l, g)),
-    M.Both(M.Both(S.Short(C.span(z), left, lefu), M.Both(C.Wound(z, left, p), C.Wound(z, lefu, q))), M.Both(M.Both(T.Le(a, 10n), T.Le(b, 10n)), M.Both(Dd.Cold(w, base), T.Le(l, 5n)))))
+#= Feed = G.Feed{Some{4n}, Game.South{}, 5n, 0n, R.Rate{M.ones(o), 0n}}
+#= Was = +r: P.Ride, +low: U32, +n4: Nat, +tl: Du.Tail, +row: F.Row, +l: Nat
+#= was = r, low, n4, tl, row, l
+def begun($Bef, $Fly, $Nun, $Was, +o: Bool, +gauge: Nat, $Const, $Mak, +here: S.Here($Q, base, Nat.add(l, $on), g), +en: S.Enter(l, k, $Q, base, $on, E), +dues: S.Dues(row, k, $Q, base, $tot), +spaced: S.Spaced(row, h), +rid: P.Rides(o1, v, r, row, low), +five: T.Le(l, 5n), +aw: Du.Awake(tl, P.nap1(r, n4)), +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(M.ones(o), $Q)))) ->
+    $Yet G.tick(G.Plant{Du.parts(z, ws, vs), [$Feed], gauge}, Dd.state(z, Dd.St{a, b, p, q, r, low, n4, n5, tl}, l, clock, w))):
+  poured($bef, $fly, $nun, G.fill.go(6n, Du.parts(z, ws, vs), $At, Some{4n}, Game.South{}, 5n, 1n, 0n, G.Fill{Nat.add(M.ones(o), l), 0n, Du.work(z, a, b, p, q, $Cell, n5, [], 0n <> 1n <> Du.list(tl))}), Du.work(z, a, b, p, q, $Cell, n5, [], 0n <> 1n <> Du.list(tl)), Nat.add(Nat.add(M.ones(o), l), $on), $const, $mak,
+    here_all($Q, Nat.add(base, x), Nat.add(g, x), M.ones(o), l, $on, S.here_fed($Q, base, Nat.add(l, $on), g, M.ones(o), x, Nat.add(g, x), Dd.owed_least(g, x, Nat.mul(M.ones(o), $Q)), here)),
+    here_all($Q, Nat.add(base, x), new, M.ones(o), l, $on, S.here_fed($Q, base, Nat.add(l, $on), g, M.ones(o), x, new, owe, here)),
+    Fe.fills(z, ws, vs, $At, a, b, p, q, n5, 43003360, $fly, k, $Q, base, $tot, Nat.add(Nat.add(M.ones(o), l), $on), r, low, n4, 0n <> 1n <> Du.list(tl), Nat.add(M.ones(o), l), row, gear, sz, some, (tl, ({==}, aw)),
+      ((dues, spaced), (S.enter_all(l, k, $Q, base, $on, g, E, h, sz, hg, here, en), rid)), ({==}, six(o, l, five))))
 
-def fed_all($Bef, +a1: Nat, +b1: Nat, +l1: Nat, +lv: Nat, +size: Sized(z, k, x, g), +bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu), +same: {Nat.add(Nat.add(a1, b1), l1) == Nat.add(Nat.add(a, b), Nat.add(M.ones(o), l)) : Nat}, +ten: M.Both(T.Le(a1, 10n), T.Le(b1, 10n)), +five: T.Le(lv, 5n), +kept: S.Here(k, C.span(z), Nat.add(base, x), n, a1, b1, lv, Tk.kept(Nat.is_le(5n, lv), new))) ->
-    Fed(z, w, k, base, x, n, g, new, B.later(clock), ph, a1, b1, l1, lv, p, q, left, lefu):
-  ((near, here), ((sh, wound), (tens, (cold, few)))) = bef
-  ((ten, (wound, sh)), ((near, (cold, five)), (S.here_fed(k, C.span(z), base, n, a, b, l, g, M.ones(o), x, Nat.add(g, x), a1, b1, l1, Dd.owed_least(g, x, Nat.mul(M.ones(o), Nat.mul(C.span(z), k))), same, here), kept)))
-
-def cut($Bef, +a1: Nat, +b1: Nat, +l1: Nat, +size: Sized(z, k, x, g), +bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu), +same: {Nat.add(Nat.add(a1, b1), l1) == Nat.add(Nat.add(a, b), Nat.add(M.ones(o), l)) : Nat}, +ten: M.Both(T.Le(a1, 10n), T.Le(b1, 10n)), wait: T.Le(l1, 0n) | Du.Full(a1, b1), set: Dd.Settled(k, C.span(z), Nat.add(base, x), n, a1, b1, l1, new)) ->
-    $Yet G.close(G.Pour{[Nat.min(l1, 5n)], G.run(20n, $Parts, $At, Du.work(z, a1, b1, p, q, Du.belt(ph), [], Du.order(ph)))}, B.later(clock), False{})):
-  (+lv, s1) = set
-  (+its, +kept) = s1
-  %Equal.sym(Nat, Nat.min(l1, 5n), lv, its) : $Yet G.close(G.Pour{[_], G.run(20n, $Parts, $At, Du.work(z, a1, b1, p, q, Du.belt(ph), [], Du.order(ph)))}, B.later(clock), False{}))
-  turns(z, ws, vs, B.fire_of($At), B.beat_of($At), B.tock_of($At), w, k, base, x, n, g, new, B.later(clock), ph, a1, b1, l1, lv, p, q, left, lefu, size,
-    fed_all($Dow, a1, b1, l1, lv, size, bef, same, ten, (%its : T.Le(_, 5n); min_five(l1, A.le_or_gt(l1, 5n))), kept), wait)
-
-def near_of(+z: C.Brew, +w: Bool, +k: Nat, +base: Nat, +n: Nat, +g: Nat, +a: Nat, +b: Nat, +l: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat, bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu)) -> S.Near(k, C.span(z), base, n, left, lefu):
-  ((near, here), more) = bef
-  near
-
-def here_of(+z: C.Brew, +w: Bool, +k: Nat, +base: Nat, +n: Nat, +g: Nat, +a: Nat, +b: Nat, +l: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat, bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu)) -> S.Here(k, C.span(z), base, n, a, b, l, g):
-  ((near, here), more) = bef
-  here
-
-def ten_full(+z: C.Brew, +k: Nat, +x: Nat, +g: Nat, +base: Nat, +n: Nat, +left: Nat, +lefu: Nat, size: Sized(z, k, x, g), +near: S.Near(k, C.span(z), base, n, left, lefu)) -> S.Here(k, C.span(z), Nat.add(base, x), n, 10n, 10n, 5n, 0n):
-  (nt, (hg, (hx, hc))) = size
-  S.here_full(k, C.span(z), base, n, x, left, lefu, hx, hc, near)
-
-def twice(+l: Nat, +a: Nat, +b: Nat, h: T.Le(l, 0n) | Du.Full(a, b)) -> (T.Le(l, 0n) | Du.Full(a, b)) & (T.Le(l, 0n) | Du.Full(a, b)):
-  match h:
-    case Inl{+o}:
-      (Inl{o}, Inl{o})
-    case Inr{+f}:
-      (Inr{f}, Inr{f})
-
-#= Fact = +facts: M.Both({Nat.add(Nat.add(a1, b1), l1) == Nat.add(Nat.add(a, b), Nat.add(M.ones(o), l)) : Nat}, M.Both(T.Le(a1, 10n), T.Le(b1, 10n)))
-def sorted_two($Bef, +a1: Nat, +b1: Nat, +l1: Nat, +size: Sized(z, k, x, g), +bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu), +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(M.ones(o), Nat.mul(C.span(z), k)))), $Fact, waits: (T.Le(l1, 0n) | Du.Full(a1, b1)) & (T.Le(l1, 0n) | Du.Full(a1, b1))) ->
-    $Yet G.close(G.Pour{[Nat.min(l1, 5n)], G.run(20n, $Parts, $At, Du.work(z, a1, b1, p, q, Du.belt(ph), [], Du.order(ph)))}, B.later(clock), False{})):
-  (+same, +ten) = facts
-  (w1, w2) = waits
-  cut($Dow, a1, b1, l1, size, bef, same, ten, w1, Dd.settled(k, C.span(z), Nat.add(base, x), n, a1, b1, l1, new,
-    S.here_fed(k, C.span(z), base, n, a, b, l, g, M.ones(o), x, new, a1, b1, l1, owe, same, here_of(z, w, k, base, n, g, a, b, l, p, q, left, lefu, bef)),
-    ten_full(z, k, x, g, base, n, left, lefu, size, near_of(z, w, k, base, n, g, a, b, l, p, q, left, lefu, bef)), w2, Tk.cap_at(l1)))
-
-def sorted($Bef, +a1: Nat, +b1: Nat, +l1: Nat, +size: Sized(z, k, x, g), +bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu), +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(M.ones(o), Nat.mul(C.span(z), k)))), $Fact, wait: T.Le(l1, 0n) | Du.Full(a1, b1)) ->
-    $Yet G.close(G.Pour{[Nat.min(l1, 5n)], G.run(20n, $Parts, $At, Du.work(z, a1, b1, p, q, Du.belt(ph), [], Du.order(ph)))}, B.later(clock), False{})):
-  sorted_two($Dow, a1, b1, l1, size, bef, owe, facts, twice(l1, a1, b1, wait))
-
-# How the feed ends, as FluidDuo.Poured says it, for any f.
-def Pours(+z: C.Brew, +p: U32, +q: U32, +c: G.Cell, +todo: +List<Nat>, +a: Nat, +b: Nat, +lv: Nat, +f: G.Fill) -> Type:
-  &a2:Nat -> &b2:Nat -> &l2:Nat -> &c2:Nat -> {f == G.Fill{l2, c2, Du.work(z, a2, b2, p, q, c, [], todo)} : G.Fill} &
-    M.Both({Nat.add(Nat.add(a2, b2), l2) == Nat.add(Nat.add(a, b), lv) : Nat}, M.Both(T.Le(a2, 10n), T.Le(b2, 10n))) & (T.Le(l2, 0n) | Du.Full(a2, b2))
-
-def poured($Bef, +f: G.Fill, +size: Sized(z, k, x, g), +bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu), +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(M.ones(o), Nat.mul(C.span(z), k)))), pour: Pours(z, p, q, Du.belt(ph), Du.order(ph), a, b, Nat.add(M.ones(o), l), f)) ->
-    $Yet G.close(G.ran($Parts, $At, G.absorb(G.capped(1n, f), G.Pour{Nil{}, Du.work(z, a, b, p, q, Du.belt(ph), [], Du.order(ph))})), B.later(clock), False{})):
-  (+a1, r1) = pour
-  (+b1, r2) = r1
-  (+l1, r3) = r2
-  (+c1, r4) = r3
-  (+its, r5) = r4
-  (+facts, wait) = r5
-  %Equal.sym(G.Fill, f, G.Fill{l1, c1, Du.work(z, a1, b1, p, q, Du.belt(ph), [], Du.order(ph))}, its) : $Yet G.close(G.ran($Parts, $At, G.absorb(G.capped(1n, _), G.Pour{Nil{}, Du.work(z, a, b, p, q, Du.belt(ph), [], Du.order(ph))})), B.later(clock), False{}))
-  sorted($Dow, a1, b1, l1, size, bef, owe, facts, wait)
-
-def ten_of(+z: C.Brew, +w: Bool, +k: Nat, +base: Nat, +n: Nat, +g: Nat, +a: Nat, +b: Nat, +l: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat, bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu)) -> M.Both(M.Both(T.Le(a, 10n), T.Le(b, 10n)), T.Le(l, 5n)):
-  (one, (two, (tens, (cold, few)))) = bef
-  (tens, few)
-
-def fills($Bef, +ten: M.Both(M.Both(T.Le(a, 10n), T.Le(b, 10n)), T.Le(l, 5n))) -> Pours(z, p, q, Du.belt(ph), Du.order(ph), a, b, Nat.add(M.ones(o), l), Du.rounds(6n, z, ws, vs, $At, p, q, Du.belt(ph), Du.order(ph), a, b, Nat.add(M.ones(o), l), 0n)):
-  Du.pours(6n, z, ws, vs, $At, p, q, Du.belt(ph), Du.order(ph), a, b, Nat.add(M.ones(o), l), 0n,
-    T.first(T.Le(a, 10n), T.Le(b, 10n), T.first(M.Both(T.Le(a, 10n), T.Le(b, 10n)), T.Le(l, 5n), ten)), T.second(T.Le(a, 10n), T.Le(b, 10n), T.first(M.Both(T.Le(a, 10n), T.Le(b, 10n)), T.Le(l, 5n), ten)),
-    Inl{six(o, l, T.second(M.Both(T.Le(a, 10n), T.Le(b, 10n)), T.Le(l, 5n), ten))})
-
-#= Feed = G.Feed{Some{2n}, Game.South{}, 4n, 0n, R.Rate{M.ones(o), 0n}}
 # o: whether the outside brings an item. g: what is owed before, new: after, unless the inlet is full.
 law tick_ok:
-  for +z: C.Brew, +ws: +List<B.Way>, +vs: +List<B.Way>, +o: Bool, +clock: Nat, +w: Bool, +gauge: Nat, +k: Nat, +base: Nat, +x: Nat, +n: Nat, +g: Nat, +new: Nat, +ph: Du.Ph, +a: Nat, +b: Nat, +l: Nat, +p: U32, +q: U32, +left: Nat, +lefu: Nat
-  for +size: Sized(z, k, x, g)
-  for +bef: Before(z, w, k, base, n, g, a, b, l, p, q, left, lefu)
-  for +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(M.ones(o), Nat.mul(C.span(z), k))))
-  $Yet G.tick(G.Plant{$Parts, [$Feed], gauge}, Dd.state(z, Dd.St{a, b, p, q, ph}, l, clock, w)))
+  for +z: C.Brew, +ws: +List<B.Way>, +vs: +List<B.Way>, +clock: Nat, +w: Bool, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, +k: Nat, +base: Nat, +x: Nat, +n: Nat, +g: Nat, +new: Nat, +a: Nat, +b: Nat, +p: U32, +q: U32, +n5: Nat, +left: Nat, +lefu: Nat, +r: P.Ride, +low: U32, +n4: Nat, +tl: Du.Tail, +row: F.Row, +l: Nat, +o: Bool, +gauge: Nat
+  for +gear: P.Gear(43003360, $fly)
+  for +sz: S.Sizes(k, $Q, E, h)
+  for +some: T.Le(1n, E)
+  for +nt: {C.by_tick(z) == False{} : Bool}
+  for +hg: T.Le(g, $Q)
+  for +hx: T.Le(x, Nat.mul(2n, k))
+  for +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(M.ones(o), $Q)))
+  for good: Dd.Good(z, o1, v, E, h, k, g, l, base, w, Dd.St{a, b, p, q, r, low, n4, n5, tl}, Dd.Gh{left, lefu, n, row})
+  $Yet G.tick(G.Plant{Du.parts(z, ws, vs), [$Feed], gauge}, Dd.state(z, Dd.St{a, b, p, q, r, low, n4, n5, tl}, l, clock, w)))
 
-def tick_ok(z, ws, vs, o, clock, w, gauge, k, base, x, n, g, new, ph, a, b, l, p, q, left, lefu, size, bef, owe):
-  poured($Dow, Du.rounds(6n, z, ws, vs, $At, p, q, Du.belt(ph), Du.order(ph), a, b, Nat.add(M.ones(o), l), 0n), size, bef, owe, fills($Dow, ten_of(z, w, k, base, n, g, a, b, l, p, q, left, lefu, bef)))
+def tick_ok(z, ws, vs, clock, w, o1, gp, v, E, h, k, base, x, n, g, new, a, b, p, q, n5, left, lefu, r, low, n4, tl, row, l, o, gauge, gear, sz, some, nt, hg, hx, owe, good):
+  (((near, here), en), (((dues, spaced), rid), ((((sa, sb), (wa, wb)), (la, lb)), ((cold, five), aw)))) = good
+  begun($bef, $fly, $nun, $was, o, gauge, $const, $mak, here, en, dues, spaced, rid, five, aw, owe)

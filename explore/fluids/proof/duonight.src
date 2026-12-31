@@ -1,0 +1,158 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./FluidClock.bend as C
+import ./FluidOne.bend as P
+import ./FluidSums.bend as F
+import ./FluidDuo.bend as Du
+import ./FluidDuoSums.bend as S
+import ./FluidDuoBelt.bend as Be
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./Timing.bend as T
+
+# The end of a tick of FluidDuo: the turns of the two belts outside, in either order,
+# each awake or asleep. Written by explore/fluids/proof/pre.py from duonight.src.
+
+#= Env = +z: C.Brew, +ws: +List<B.Way>, +vs: +List<B.Way>, +t: B.Tick, +p: U32, +q: U32
+#= env = z, ws, vs, t, p, q
+#= Fly = +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat
+#= fly = o1, gp, v, E, h
+#= Sup = +k: Nat, +qq: Nat, +base: Nat, +x0: Nat, +n: Nat, +left: Nat, +lefu: Nat
+#= sup = k, qq, base, x0, n, left, lefu
+#= tot = Nat.add(Nat.add(a, b), n)
+#= Parts = Du.parts(z, ws, vs)
+#= Facts = M.Both(M.Both(T.Le(a, 10n), T.Le(b, 10n)), M.Both(M.Both(S.Dues(row, k, qq, Nat.add(base, x0), $tot), S.Spaced(row, h)), M.Both({S.on(row, $tot) == all : Nat}, P.Rides(o1, v, r, row, low))))
+#= All = $Env, $Fly, $Sup, +all: Nat
+#= al = $env, $fly, $sup, all
+
+# Nobody is left to have a turn; the order is as before.
+def Night($All, +j: G.Work) -> Type:
+  &a:Nat -> &b:Nat -> &r:P.Ride -> &row:F.Row -> &low:U32 -> &nap:Nat -> &n5:Nat -> &tl:Du.Tail -> &done:+List<Nat> -> {j == Du.work(z, a, b, p, q, P.belt1(r, low, nap), n5, done, []) : G.Work} & M.Both(M.Both({List.reverse.go(&2, Nat, done, Nil{}) == 0n <> 1n <> Du.list(tl) : +List<Nat>}, Du.Awake(tl, P.nap1(r, nap))), $Facts)
+
+#= Belt = +a: Nat, +b: Nat, +r: P.Ride, +row: F.Row, +low: U32, +nap: Nat
+#= belt = a, b, r, row, low, nap
+#= W = Du.work(z, a, b, p, q, P.belt1(r, low, nap), n5,
+#= Order5 = +done: +List<Nat>, +yes: Du.Tail, +no: Du.Tail, +eyes: {List.reverse.go(&2, Nat, 5n <> done, Nil{}) == 0n <> 1n <> Du.list(yes) : +List<Nat>}, +eno: {List.reverse.go(&2, Nat, done, Nil{}) == 0n <> 1n <> Du.list(no) : +List<Nat>}, +ayes: Du.Awake(yes, P.nap1(r, nap)), +ano: Du.Awake(no, P.nap1(r, nap))
+def nod5(c0: Bool, $All, +fuel: Nat, $Belt, +n5: Nat, +new: Nat, $Order5, +facts: $Facts) ->
+    Night($al, G.run(1n+fuel, $Parts, t, G.requeue(c0, Du.nod(new), 5n, $W done, [])))):
+  match c0:
+    case True{}:
+      (a, (b, (r, (row, (low, (nap, (new, (no, (done, ({==}, ((eno, ano), facts)))))))))))
+    case False{}:
+      (a, (b, (r, (row, (low, (nap, (new, (yes, (5n <> done, ({==}, ((eyes, ayes), facts)))))))))))
+
+def dozed(+n5: Nat) -> Nat:
+  M.doze(Nat.is_lt(n5, 60n), n5)
+
+# Belt 5 has the last turn.
+def last5($All, +fuel: Nat, $Belt, +n5: Nat, $Order5, +facts: $Facts) -> Night($al, G.run(2n+fuel, $Parts, t, $W done, [5n]))):
+  nod5(Nat.is_eq(dozed(n5), 60n), $al, fuel, $belt, n5, dozed(n5), done, yes, no, eyes, eno, ayes, ano, facts)
+
+def then5_at($All, +fuel: Nat, $Belt, +n5: Nat, +c: G.Cell, +j: G.Work, at: Be.Placed($env, n5, c, [5n], [1n, 0n], a, b, r, low, nap, j), +facts: $Facts) -> Night($al, G.run(2n+fuel, $Parts, t, j)):
+  match at:
+    case Inl{x}:
+      (+aw, its) = x
+      %Equal.sym(G.Work, j, $W 4n <> [1n, 0n], [5n]), its) : Night($al, G.run(2n+fuel, $Parts, t, _))
+      last5($al, fuel, $belt, n5, [4n, 1n, 0n], Du.T45{}, Du.T4{}, {==}, {==}, aw, aw, facts)
+    case Inr{x}:
+      (+aw, its) = x
+      %Equal.sym(G.Work, j, $W [1n, 0n], M.swap([5n])), its) : Night($al, G.run(2n+fuel, $Parts, t, _))
+      last5($al, fuel, $belt, n5, [1n, 0n], Du.T5{}, Du.T0{}, {==}, {==}, aw, aw, facts)
+
+# Belt 4 had its turn, belt 5 comes after it.
+def then5($All, +fuel: Nat, +n5: Nat, +c: G.Cell, +j: G.Work, got: Be.Rolled($env, n5, c, [5n], [1n, 0n], 43003360, $fly, $sup, all, j)) -> Night($al, G.run(2n+fuel, $Parts, t, j)):
+  (+a, g1) = got
+  (+b, g2) = g1
+  (+r, g3) = g2
+  (+row, g4) = g3
+  (+low, g5) = g4
+  (+nap, g6) = g5
+  (at, facts) = g6
+  then5_at($al, fuel, $belt, n5, c, j, at, facts)
+
+#= Order4 = +done: +List<Nat>, +yes: Du.Tail, +no: Du.Tail, +eyes: {List.reverse.go(&2, Nat, 4n <> done, Nil{}) == 0n <> 1n <> Du.list(yes) : +List<Nat>}, +eno: {List.reverse.go(&2, Nat, done, Nil{}) == 0n <> 1n <> Du.list(no) : +List<Nat>}
+def last4_at($All, +fuel: Nat, $Belt, +n5: Nat, +c: G.Cell, $Order4, ayes: @+m:Nat -> @+e:{Nat.is_eq(m, 60n) == False{} : Bool} -> Du.Awake(yes, m), ano: @+m:Nat -> @+e:{Nat.is_eq(m, 60n) == True{} : Bool} -> Du.Awake(no, m), +j: G.Work, at: Be.Placed($env, n5, c, [], done, a, b, r, low, nap, j), +facts: $Facts) -> Night($al, G.run(1n+fuel, $Parts, t, j)):
+  match at:
+    case Inl{x}:
+      (+aw, its) = x
+      %Equal.sym(G.Work, j, $W 4n <> done, []), its) : Night($al, G.run(1n+fuel, $Parts, t, _))
+      (a, (b, (r, (row, (low, (nap, (n5, (yes, (4n <> done, ({==}, ((eyes, ayes(P.nap1(r, nap), aw)), facts)))))))))))
+    case Inr{x}:
+      (+aw, its) = x
+      %Equal.sym(G.Work, j, $W done, M.swap([])), its) : Night($al, G.run(1n+fuel, $Parts, t, _))
+      (a, (b, (r, (row, (low, (nap, (n5, (no, (done, ({==}, ((eno, ano(P.nap1(r, nap), aw)), facts)))))))))))
+
+# Belt 4 had the last turn.
+def last4($All, +fuel: Nat, +n5: Nat, +c: G.Cell, $Order4, ayes: @+m:Nat -> @+e:{Nat.is_eq(m, 60n) == False{} : Bool} -> Du.Awake(yes, m), ano: @+m:Nat -> @+e:{Nat.is_eq(m, 60n) == True{} : Bool} -> Du.Awake(no, m), +j: G.Work, got: Be.Rolled($env, n5, c, [], done, 43003360, $fly, $sup, all, j)) -> Night($al, G.run(1n+fuel, $Parts, t, j)):
+  (+a, g1) = got
+  (+b, g2) = g1
+  (+r, g3) = g2
+  (+row, g4) = g3
+  (+low, g5) = g4
+  (+nap, g6) = g5
+  (at, facts) = g6
+  last4_at($al, fuel, $belt, n5, c, done, yes, no, eyes, eno, ayes, ano, j, at, facts)
+
+# ---- Belt 4's turn ----
+
+#= Hyps = +gear: P.Gear(43003360, $fly), +sz: S.Sizes(k, qq, E, h), +some: T.Le(1n, E), +hx: T.Le(x0, Nat.mul(2n, k)), +near: S.Near(k, qq, Nat.add(base, x0), n, left, lefu)
+#= hyps = gear, sz, some, hx, near
+#= On = +oka: T.Le(a, 10n), +okb: T.Le(b, 10n), +dues: S.Dues(row, k, qq, base, $tot), +spaced: S.Spaced(row, h), +cnt: {S.on(row, $tot) == all : Nat}, +rid: P.Rides(o1, v, r, row, low)
+#= on = oka, okb, dues, spaced, cnt, rid
+def turn4($All, $Belt, +n5: Nat, +rest: +List<Nat>, +done: +List<Nat>, $Hyps, $On) ->
+    Be.Rolled($env, n5, P.belt1(r, low, nap), rest, done, 43003360, $fly, $sup, all, G.visit(Some{P.belt1(r, low, nap)}, Some{G.Track{43003360, False{}, Game.South{}, Some{2n}, False{}}}, $Parts, t, 4n, $W done, rest))):
+  Be.belt_turn(r, row, $env, n5, rest, done, $fly, $sup, all, a, b, low, nap, $hyps, $on)
+
+#= Visit4 = G.visit(Some{P.belt1(r, low, nap)}, Some{G.Track{43003360, False{}, Game.South{}, Some{2n}, False{}}}, $Parts, t, 4n,
+def first5(c0: Bool, $All, +fuel: Nat, $Belt, +n5: Nat, +new: Nat, $Hyps, $On) -> Night($al, G.run(2n+fuel, $Parts, t, G.requeue(c0, Du.nod(new), 5n, $W [1n, 0n], [4n])))):
+  match c0:
+    case True{}:
+      last4($al, fuel, new, P.belt1(r, low, nap), [1n, 0n], Du.T4{}, Du.T0{}, {==}, {==}, +m => +e => e, +m => +e => e, $Visit4 Du.work(z, a, b, p, q, P.belt1(r, low, nap), new, [1n, 0n], [])), turn4($al, $belt, new, [], [1n, 0n], $hyps, $on))
+    case False{}:
+      last4($al, fuel, new, P.belt1(r, low, nap), [5n, 1n, 0n], Du.T54{}, Du.T5{}, {==}, {==}, +m => +e => e, +m => +e => e, $Visit4 Du.work(z, a, b, p, q, P.belt1(r, low, nap), new, [5n, 1n, 0n], [])), turn4($al, $belt, new, [], [5n, 1n, 0n], $hyps, $on))
+
+# A sleeping belt is empty.
+def Bare(+r: P.Ride, +row: F.Row) -> Data:
+  M.Both({r == P.R0{} : P.Ride}, {row == F.W0{} : F.Row})
+
+def bare(r: P.Ride, row: F.Row, +o1: U32, +v: Nat, +low: U32, +nap: Nat, rid: P.Rides(o1, v, r, row, low), sleeps: {Nat.is_eq(P.nap1(r, nap), 60n) == True{} : Bool}) -> Bare(r, row):
+  match r row:
+    case P.R0{} F.W0{}:
+      ({==}, {==})
+    case P.R0{} F.W1{e}:
+      Empty.absurd(Bare(P.R0{}, F.W1{e}), rid)
+    case P.R0{} F.W2{e, f}:
+      Empty.absurd(Bare(P.R0{}, F.W2{e, f}), rid)
+    case P.R0{} F.W3{e, f, i}:
+      Empty.absurd(Bare(P.R0{}, F.W3{e, f, i}), rid)
+    case P.R1{x} row:
+      Empty.absurd(Bare(P.R1{x}, row), M.clash(sleeps))
+    case P.R2{x, y} row:
+      Empty.absurd(Bare(P.R2{x, y}, row), M.clash(sleeps))
+    case P.R3{x, y, m} row:
+      Empty.absurd(Bare(P.R3{x, y, m}, row), M.clash(sleeps))
+
+def dues_bare(+row: F.Row, +k: Nat, +qq: Nat, +base: Nat, +tot: Nat, +h: Nat, +e: {row == F.W0{} : F.Row}) -> M.Both(S.Dues(row, k, qq, base, tot), S.Spaced(row, h)):
+  %Equal.sym(F.Row, row, F.W0{}, e) : M.Both(S.Dues(_, k, qq, base, tot), S.Spaced(_, h))
+  (Unit{}, Unit{})
+
+def asleep($All, $Belt, $On, both: Bare(r, row)) -> $Facts:
+  (er, ew) = both
+  ((oka, okb), (dues_bare(row, k, qq, Nat.add(base, x0), $tot, h, ew), (cnt, rid)))
+
+# ---- All of it ----
+
+def nights(tl: Du.Tail, $All, +fuel: Nat, $Belt, +n5: Nat, $Hyps, $On, +aw: Du.Awake(tl, P.nap1(r, nap))) -> Night($al, G.run(4n+fuel, $Parts, t, $W [1n, 0n], Du.list(tl)))):
+  match tl:
+    case Du.T45{}:
+      then5($al, 1n+fuel, n5, P.belt1(r, low, nap), $Visit4 $W [1n, 0n], [5n])), turn4($al, $belt, n5, [5n], [1n, 0n], $hyps, $on))
+    case Du.T54{}:
+      first5(Nat.is_eq(dozed(n5), 60n), $al, 1n+fuel, $belt, n5, dozed(n5), $hyps, $on)
+    case Du.T4{}:
+      last4($al, 2n+fuel, n5, P.belt1(r, low, nap), [1n, 0n], Du.T4{}, Du.T0{}, {==}, {==}, +m => +e => e, +m => +e => e, $Visit4 $W [1n, 0n], [])), turn4($al, $belt, n5, [], [1n, 0n], $hyps, $on))
+    case Du.T5{}:
+      last5($al, 2n+fuel, $belt, n5, [1n, 0n], Du.T5{}, Du.T0{}, {==}, {==}, aw, aw, asleep($al, $belt, $on, bare(r, row, o1, v, low, nap, rid, aw)))
+    case Du.T0{}:
+      (a, (b, (r, (row, (low, (nap, (n5, (Du.T0{}, ([1n, 0n], ({==}, (({==}, aw), asleep($al, $belt, $on, bare(r, row, o1, v, low, nap, rid, aw)))))))))))))

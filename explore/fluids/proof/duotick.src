@@ -76,57 +76,57 @@ def dump_same0(f: Bool, $Way, +w: Bool, +e: Nat, +y: U32, +j: G.Work) -> {G.dump
     case False{}:
       {==}
 
-def set0($Way, +w: Bool, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +e0: Nat, +y0: U32, +e: Nat, +y: U32) -> {G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, ws, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e0, b, y0, q, c, done, todo)})) == Du.work(z, e, b, y, q, c, 0n <> done, todo) : G.Work}:
-  %Equal.sym(G.Moved, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, ws, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e0, b, y0, q, c, done, todo)}), G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e0, b, y0, q, c, done, todo)}, dump_same0(fi, $Say, w, e, y, Du.work(z, e0, b, y0, q, c, done, todo))) : {G.settle(0n, _) == Du.work(z, e, b, y, q, c, 0n <> done, todo) : G.Work}
+def set0($Way, +w: Bool, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +e0: Nat, +y0: U32, +e: Nat, +y: U32) -> {G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, ws, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e0, b, y0, q, c, n5, done, todo)})) == Du.work(z, e, b, y, q, c, n5, 0n <> done, todo) : G.Work}:
+  %Equal.sym(G.Moved, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, ws, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e0, b, y0, q, c, n5, done, todo)}), G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e0, b, y0, q, c, n5, done, todo)}, dump_same0(fi, $Say, w, e, y, Du.work(z, e0, b, y0, q, c, n5, done, todo))) : {G.settle(0n, _) == Du.work(z, e, b, y, q, c, n5, 0n <> done, todo) : G.Work}
   {==}
 
 # j: what the turn comes to.
-def Turned0($Way, +w: Bool, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +e: Nat, +left: Nat, +y: U32, +j: G.Work) -> Type:
-  &e2:Nat -> &left2:Nat -> &y2:U32 -> &s:Nat -> {j == Du.work(z, e2, b, y2, q, c, 0n <> done, todo) : G.Work} & Step(z, w, e, left, y, e2, left2, y2, s)
+def Turned0($Way, +w: Bool, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +e: Nat, +left: Nat, +y: U32, +j: G.Work) -> Type:
+  &e2:Nat -> &left2:Nat -> &y2:U32 -> &s:Nat -> {j == Du.work(z, e2, b, y2, q, c, n5, 0n <> done, todo) : G.Work} & Step(z, w, e, left, y, e2, left2, y2, s)
 
-def goes0($Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +most: T.Le(left, C.span(z)), next: M.Both(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, y))))) ->
-    Turned0($Say, True{}, c, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.Moved{G.Craft{P.maker(z), [1n+m, 0n], C.cut(z, C.stepped(z, y)), 0n}, Du.work(z, 1n+m, b, y, q, c, done, todo)}))):
+def goes0($Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +most: T.Le(left, C.span(z)), next: M.Both(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, y))))) ->
+    Turned0($Say, True{}, c, n5, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.Moved{G.Craft{P.maker(z), [1n+m, 0n], C.cut(z, C.stepped(z, y)), 0n}, Du.work(z, 1n+m, b, y, q, c, n5, done, todo)}))):
   (went, wound2) = next
   +less = {went_less(C.by_tick(z), left, A.pred(left), nt, went) : T.Le(1n+A.pred(left), left)}
-  (1n+m, (A.pred(left), (C.cut(z, C.stepped(z, y)), (0n, (set0($Say, True{}, c, done, todo, b, q, 1n+m, y, 1n+m, C.cut(z, C.stepped(z, y))),
+  (1n+m, (A.pred(left), (C.cut(z, C.stepped(z, y)), (0n, (set0($Say, True{}, c, n5, done, todo, b, q, 1n+m, y, 1n+m, C.cut(z, C.stepped(z, y))),
     (({==}, (wound2, (A.le_trans(A.pred(left), left, C.span(z), A.le_trans(A.pred(left), 1n+A.pred(left), left, A.le_succ(A.pred(left)), less), most), A.zero_le(P.seen(z, y, C.cut(z, C.stepped(z, y))))))), Inl{same_left(left, A.pred(left), C.span(z), less)}))))))
 
-def over0($Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == False{} : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +low: T.Under(y, C.full(z)), end: M.Both(M.Both(T.Le(left, C.Ends(C.by_tick(z), left)), T.Le(1n, C.Ends(C.by_tick(z), left))), C.Wound(z, C.span(z), C.cut(z, (C.stepped(z, y) - C.full(z) : U32))))) ->
-    Turned0($Say, True{}, c, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.Moved{G.Craft{P.maker(z), [m, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, 1n+m, b, y, q, c, done, todo)}))):
+def over0($Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == False{} : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +low: T.Under(y, C.full(z)), end: M.Both(M.Both(T.Le(left, C.Ends(C.by_tick(z), left)), T.Le(1n, C.Ends(C.by_tick(z), left))), C.Wound(z, C.span(z), C.cut(z, (C.stepped(z, y) - C.full(z) : U32))))) ->
+    Turned0($Say, True{}, c, n5, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.Moved{G.Craft{P.maker(z), [m, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, 1n+m, b, y, q, c, n5, done, todo)}))):
   ((all, some), wound2) = end
-  (m, (C.span(z), (C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), (1n, (set0($Say, True{}, c, done, todo, b, q, 1n+m, y, m, C.cut(z, (C.stepped(z, y) - C.full(z) : U32))),
+  (m, (C.span(z), (C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), (1n, (set0($Say, True{}, c, n5, done, todo, b, q, 1n+m, y, m, C.cut(z, (C.stepped(z, y) - C.full(z) : U32))),
     (({==}, (wound2, (A.le_refl(C.span(z)), over_seen(z, y, low, ec)))), Inl{less_one(left, C.span(z), ends_some(C.by_tick(z), left, nt, some))}))))))
 
-def heats0(c0: Bool, $Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == c0 : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
-    Turned0($Say, True{}, c, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.heat(c0, P.maker(z), [1n+m, 0n], C.stepped(z, y), C.full(z), 0n, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, Du.work(z, 1n+m, b, y, q, c, done, todo))))):
+def heats0(c0: Bool, $Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == c0 : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
+    Turned0($Say, True{}, c, n5, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.heat(c0, P.maker(z), [1n+m, 0n], C.stepped(z, y), C.full(z), 0n, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, Du.work(z, 1n+m, b, y, q, c, n5, done, todo))))):
   match c0:
     case True{}:
-      goes0($Say, c, done, todo, b, q, m, left, y, nt, most, C.wound_on(z, left, y, wound, ec))
+      goes0($Say, c, n5, done, todo, b, q, m, left, y, nt, most, C.wound_on(z, left, y, wound, ec))
     case False{}:
-      %Equal.sym(Nat, Nat.sub(m, 0n), m, Cr.sub_zero(m)) : Turned0($Say, True{}, c, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.Moved{G.Craft{P.maker(z), [_, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, 1n+m, b, y, q, c, done, todo)})))
-      over0($Say, c, done, todo, b, q, m, left, y, ec, nt, C.low_of(z, left, y, wound), C.wound_over(z, left, y, wound, ec))
+      %Equal.sym(Nat, Nat.sub(m, 0n), m, Cr.sub_zero(m)) : Turned0($Say, True{}, c, n5, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.Moved{G.Craft{P.maker(z), [_, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, 1n+m, b, y, q, c, n5, done, todo)})))
+      over0($Say, c, n5, done, todo, b, q, m, left, y, ec, nt, C.low_of(z, left, y, wound), C.wound_over(z, left, y, wound, ec))
 
-def cooks0(c0: Bool, $Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +ec: {c0 == True{} : Bool}, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
-    Turned0($Say, True{}, c, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.cook(c0, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, Du.work(z, 1n+m, b, y, q, c, done, todo))))):
+def cooks0(c0: Bool, $Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +ec: {c0 == True{} : Bool}, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
+    Turned0($Say, True{}, c, n5, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.cook(c0, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, Du.work(z, 1n+m, b, y, q, c, n5, done, todo))))):
   match c0:
     case True{}:
-      heats0(U32.is_lt(C.stepped(z, y), C.full(z)), $Say, c, done, todo, b, q, m, left, y, {==}, nt, wound, most)
+      heats0(U32.is_lt(C.stepped(z, y), C.full(z)), $Say, c, n5, done, todo, b, q, m, left, y, {==}, nt, wound, most)
     case False{}:
-      Empty.absurd(Turned0($Say, True{}, c, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.cook(False{}, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, Du.work(z, 1n+m, b, y, q, c, done, todo))))), A.false_true(ec))
+      Empty.absurd(Turned0($Say, True{}, c, n5, done, todo, b, q, 1n+m, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, G.cook(False{}, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 0n, ws, Du.work(z, 1n+m, b, y, q, c, n5, done, todo))))), A.false_true(ec))
 
-def rests0($Way, +w: Bool, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +e: Nat, +left: Nat, +y: U32, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z)), idle: {e == 0n : Nat} | {w == False{} : Bool}) ->
-    Turned0($Say, w, c, done, todo, b, q, e, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, ws, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e, b, y, q, c, done, todo)}))):
-  (e, (left, (y, (0n, (set0($Say, w, c, done, todo, b, q, e, y, e, y), (({==}, (wound, (most, A.zero_le(P.seen(z, y, y))))), Inr{idle}))))))
+def rests0($Way, +w: Bool, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +e: Nat, +left: Nat, +y: U32, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z)), idle: {e == 0n : Nat} | {w == False{} : Bool}) ->
+    Turned0($Say, w, c, n5, done, todo, b, q, e, left, y, G.settle(0n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, ws, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, e, b, y, q, c, n5, done, todo)}))):
+  (e, (left, (y, (0n, (set0($Say, w, c, n5, done, todo, b, q, e, y, e, y), (({==}, (wound, (most, A.zero_le(P.seen(z, y, y))))), Inr{idle}))))))
 
-def turn0(w: Bool, e: Nat, $Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
-    Turned0($Say, w, c, done, todo, b, q, e, left, y, G.visit(Some{G.Craft{P.maker(z), [e, 0n], y, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}}, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, Du.work(z, e, b, y, q, c, done, todo))):
+def turn0(w: Bool, e: Nat, $Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +b: Nat, +q: U32, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
+    Turned0($Say, w, c, n5, done, todo, b, q, e, left, y, G.visit(Some{G.Craft{P.maker(z), [e, 0n], y, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}}, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 0n, Du.work(z, e, b, y, q, c, n5, done, todo))):
   match w e:
     case False{} +e:
-      rests0($Say, False{}, c, done, todo, b, q, e, left, y, wound, most, Inr{{==}})
+      rests0($Say, False{}, c, n5, done, todo, b, q, e, left, y, wound, most, Inr{{==}})
     case True{} 0n:
-      rests0($Say, True{}, c, done, todo, b, q, 0n, left, y, wound, most, Inl{{==}})
+      rests0($Say, True{}, c, n5, done, todo, b, q, 0n, left, y, wound, most, Inl{{==}})
     case True{} 1n++m:
-      cooks0((Nat.is_le(1n, 1n+m) && True{}), $Say, c, done, todo, b, q, Cr.one_there(m), m, left, y, nt, wound, most)
+      cooks0((Nat.is_le(1n, 1n+m) && True{}), $Say, c, n5, done, todo, b, q, Cr.one_there(m), m, left, y, nt, wound, most)
 
 # ---- Maker 1 ----
 
@@ -137,54 +137,54 @@ def dump_same1(f: Bool, $Way, +w: Bool, +e: Nat, +y: U32, +j: G.Work) -> {G.dump
     case False{}:
       {==}
 
-def set1($Way, +w: Bool, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +e0: Nat, +y0: U32, +e: Nat, +y: U32) -> {G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, vs, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e0, p, y0, c, done, todo)})) == Du.work(z, a, e, p, y, c, 1n <> done, todo) : G.Work}:
-  %Equal.sym(G.Moved, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, vs, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e0, p, y0, c, done, todo)}), G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e0, p, y0, c, done, todo)}, dump_same1(fi, $Say, w, e, y, Du.work(z, a, e0, p, y0, c, done, todo))) : {G.settle(1n, _) == Du.work(z, a, e, p, y, c, 1n <> done, todo) : G.Work}
+def set1($Way, +w: Bool, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +e0: Nat, +y0: U32, +e: Nat, +y: U32) -> {G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, vs, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e0, p, y0, c, n5, done, todo)})) == Du.work(z, a, e, p, y, c, n5, 1n <> done, todo) : G.Work}:
+  %Equal.sym(G.Moved, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, vs, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e0, p, y0, c, n5, done, todo)}), G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e0, p, y0, c, n5, done, todo)}, dump_same1(fi, $Say, w, e, y, Du.work(z, a, e0, p, y0, c, n5, done, todo))) : {G.settle(1n, _) == Du.work(z, a, e, p, y, c, n5, 1n <> done, todo) : G.Work}
   {==}
 
 # j: what the turn comes to.
-def Turned1($Way, +w: Bool, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +e: Nat, +left: Nat, +y: U32, +j: G.Work) -> Type:
-  &e2:Nat -> &left2:Nat -> &y2:U32 -> &s:Nat -> {j == Du.work(z, a, e2, p, y2, c, 1n <> done, todo) : G.Work} & Step(z, w, e, left, y, e2, left2, y2, s)
+def Turned1($Way, +w: Bool, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +e: Nat, +left: Nat, +y: U32, +j: G.Work) -> Type:
+  &e2:Nat -> &left2:Nat -> &y2:U32 -> &s:Nat -> {j == Du.work(z, a, e2, p, y2, c, n5, 1n <> done, todo) : G.Work} & Step(z, w, e, left, y, e2, left2, y2, s)
 
-def goes1($Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +most: T.Le(left, C.span(z)), next: M.Both(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, y))))) ->
-    Turned1($Say, True{}, c, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.Moved{G.Craft{P.maker(z), [1n+m, 0n], C.cut(z, C.stepped(z, y)), 0n}, Du.work(z, a, 1n+m, p, y, c, done, todo)}))):
+def goes1($Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +most: T.Le(left, C.span(z)), next: M.Both(C.Went(C.by_tick(z), left, A.pred(left)), C.Wound(z, A.pred(left), C.cut(z, C.stepped(z, y))))) ->
+    Turned1($Say, True{}, c, n5, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.Moved{G.Craft{P.maker(z), [1n+m, 0n], C.cut(z, C.stepped(z, y)), 0n}, Du.work(z, a, 1n+m, p, y, c, n5, done, todo)}))):
   (went, wound2) = next
   +less = {went_less(C.by_tick(z), left, A.pred(left), nt, went) : T.Le(1n+A.pred(left), left)}
-  (1n+m, (A.pred(left), (C.cut(z, C.stepped(z, y)), (0n, (set1($Say, True{}, c, done, todo, a, p, 1n+m, y, 1n+m, C.cut(z, C.stepped(z, y))),
+  (1n+m, (A.pred(left), (C.cut(z, C.stepped(z, y)), (0n, (set1($Say, True{}, c, n5, done, todo, a, p, 1n+m, y, 1n+m, C.cut(z, C.stepped(z, y))),
     (({==}, (wound2, (A.le_trans(A.pred(left), left, C.span(z), A.le_trans(A.pred(left), 1n+A.pred(left), left, A.le_succ(A.pred(left)), less), most), A.zero_le(P.seen(z, y, C.cut(z, C.stepped(z, y))))))), Inl{same_left(left, A.pred(left), C.span(z), less)}))))))
 
-def over1($Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == False{} : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +low: T.Under(y, C.full(z)), end: M.Both(M.Both(T.Le(left, C.Ends(C.by_tick(z), left)), T.Le(1n, C.Ends(C.by_tick(z), left))), C.Wound(z, C.span(z), C.cut(z, (C.stepped(z, y) - C.full(z) : U32))))) ->
-    Turned1($Say, True{}, c, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.Moved{G.Craft{P.maker(z), [m, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, a, 1n+m, p, y, c, done, todo)}))):
+def over1($Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == False{} : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +low: T.Under(y, C.full(z)), end: M.Both(M.Both(T.Le(left, C.Ends(C.by_tick(z), left)), T.Le(1n, C.Ends(C.by_tick(z), left))), C.Wound(z, C.span(z), C.cut(z, (C.stepped(z, y) - C.full(z) : U32))))) ->
+    Turned1($Say, True{}, c, n5, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.Moved{G.Craft{P.maker(z), [m, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, a, 1n+m, p, y, c, n5, done, todo)}))):
   ((all, some), wound2) = end
-  (m, (C.span(z), (C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), (1n, (set1($Say, True{}, c, done, todo, a, p, 1n+m, y, m, C.cut(z, (C.stepped(z, y) - C.full(z) : U32))),
+  (m, (C.span(z), (C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), (1n, (set1($Say, True{}, c, n5, done, todo, a, p, 1n+m, y, m, C.cut(z, (C.stepped(z, y) - C.full(z) : U32))),
     (({==}, (wound2, (A.le_refl(C.span(z)), over_seen(z, y, low, ec)))), Inl{less_one(left, C.span(z), ends_some(C.by_tick(z), left, nt, some))}))))))
 
-def heats1(c0: Bool, $Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == c0 : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
-    Turned1($Say, True{}, c, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.heat(c0, P.maker(z), [1n+m, 0n], C.stepped(z, y), C.full(z), 0n, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, Du.work(z, a, 1n+m, p, y, c, done, todo))))):
+def heats1(c0: Bool, $Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +m: Nat, +left: Nat, +y: U32, +ec: {U32.is_lt(C.stepped(z, y), C.full(z)) == c0 : Bool}, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
+    Turned1($Say, True{}, c, n5, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.heat(c0, P.maker(z), [1n+m, 0n], C.stepped(z, y), C.full(z), 0n, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, Du.work(z, a, 1n+m, p, y, c, n5, done, todo))))):
   match c0:
     case True{}:
-      goes1($Say, c, done, todo, a, p, m, left, y, nt, most, C.wound_on(z, left, y, wound, ec))
+      goes1($Say, c, n5, done, todo, a, p, m, left, y, nt, most, C.wound_on(z, left, y, wound, ec))
     case False{}:
-      %Equal.sym(Nat, Nat.sub(m, 0n), m, Cr.sub_zero(m)) : Turned1($Say, True{}, c, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.Moved{G.Craft{P.maker(z), [_, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, a, 1n+m, p, y, c, done, todo)})))
-      over1($Say, c, done, todo, a, p, m, left, y, ec, nt, C.low_of(z, left, y, wound), C.wound_over(z, left, y, wound, ec))
+      %Equal.sym(Nat, Nat.sub(m, 0n), m, Cr.sub_zero(m)) : Turned1($Say, True{}, c, n5, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.Moved{G.Craft{P.maker(z), [_, 0n], C.cut(z, (C.stepped(z, y) - C.full(z) : U32)), 0n}, Du.work(z, a, 1n+m, p, y, c, n5, done, todo)})))
+      over1($Say, c, n5, done, todo, a, p, m, left, y, ec, nt, C.low_of(z, left, y, wound), C.wound_over(z, left, y, wound, ec))
 
-def cooks1(c0: Bool, $Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +ec: {c0 == True{} : Bool}, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
-    Turned1($Say, True{}, c, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.cook(c0, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, Du.work(z, a, 1n+m, p, y, c, done, todo))))):
+def cooks1(c0: Bool, $Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +ec: {c0 == True{} : Bool}, +m: Nat, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
+    Turned1($Say, True{}, c, n5, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.cook(c0, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, Du.work(z, a, 1n+m, p, y, c, n5, done, todo))))):
   match c0:
     case True{}:
-      heats1(U32.is_lt(C.stepped(z, y), C.full(z)), $Say, c, done, todo, a, p, m, left, y, {==}, nt, wound, most)
+      heats1(U32.is_lt(C.stepped(z, y), C.full(z)), $Say, c, n5, done, todo, a, p, m, left, y, {==}, nt, wound, most)
     case False{}:
-      Empty.absurd(Turned1($Say, True{}, c, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.cook(False{}, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, Du.work(z, a, 1n+m, p, y, c, done, todo))))), A.false_true(ec))
+      Empty.absurd(Turned1($Say, True{}, c, n5, done, todo, a, p, 1n+m, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, G.cook(False{}, P.maker(z), [1n+m, 0n], y, 0n, C.gain(z), C.full(z), Du.parts(z, ws, vs), B.Tick{fi, be, tt, True{}}, 1n, vs, Du.work(z, a, 1n+m, p, y, c, n5, done, todo))))), A.false_true(ec))
 
-def rests1($Way, +w: Bool, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +e: Nat, +left: Nat, +y: U32, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z)), idle: {e == 0n : Nat} | {w == False{} : Bool}) ->
-    Turned1($Say, w, c, done, todo, a, p, e, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, vs, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e, p, y, c, done, todo)}))):
-  (e, (left, (y, (0n, (set1($Say, w, c, done, todo, a, p, e, y, e, y), (({==}, (wound, (most, A.zero_le(P.seen(z, y, y))))), Inr{idle}))))))
+def rests1($Way, +w: Bool, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +e: Nat, +left: Nat, +y: U32, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z)), idle: {e == 0n : Nat} | {w == False{} : Bool}) ->
+    Turned1($Say, w, c, n5, done, todo, a, p, e, left, y, G.settle(1n, G.dump(fi, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, vs, G.Moved{G.Craft{P.maker(z), [e, 0n], y, 0n}, Du.work(z, a, e, p, y, c, n5, done, todo)}))):
+  (e, (left, (y, (0n, (set1($Say, w, c, n5, done, todo, a, p, e, y, e, y), (({==}, (wound, (most, A.zero_le(P.seen(z, y, y))))), Inr{idle}))))))
 
-def turn1(w: Bool, e: Nat, $Way, +c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
-    Turned1($Say, w, c, done, todo, a, p, e, left, y, G.visit(Some{G.Craft{P.maker(z), [e, 0n], y, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), vs}}, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, Du.work(z, a, e, p, y, c, done, todo))):
+def turn1(w: Bool, e: Nat, $Way, +c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, +a: Nat, +p: U32, +left: Nat, +y: U32, +nt: {C.by_tick(z) == False{} : Bool}, +wound: C.Wound(z, left, y), +most: T.Le(left, C.span(z))) ->
+    Turned1($Say, w, c, n5, done, todo, a, p, e, left, y, G.visit(Some{G.Craft{P.maker(z), [e, 0n], y, 0n}}, Some{G.Oven{True{}, True{}, C.gain(z), C.full(z), vs}}, Du.parts(z, ws, vs), B.Tick{fi, be, tt, w}, 1n, Du.work(z, a, e, p, y, c, n5, done, todo))):
   match w e:
     case False{} +e:
-      rests1($Say, False{}, c, done, todo, a, p, e, left, y, wound, most, Inr{{==}})
+      rests1($Say, False{}, c, n5, done, todo, a, p, e, left, y, wound, most, Inr{{==}})
     case True{} 0n:
-      rests1($Say, True{}, c, done, todo, a, p, 0n, left, y, wound, most, Inl{{==}})
+      rests1($Say, True{}, c, n5, done, todo, a, p, 0n, left, y, wound, most, Inl{{==}})
     case True{} 1n++m:
-      cooks1((Nat.is_le(1n, 1n+m) && True{}), $Say, c, done, todo, a, p, Cr.one_there(m), m, left, y, nt, wound, most)
+      cooks1((Nat.is_le(1n, 1n+m) && True{}), $Say, c, n5, done, todo, a, p, Cr.one_there(m), m, left, y, nt, wound, most)

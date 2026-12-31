@@ -72,12 +72,12 @@ def maker(i):
     # my / other
     me, nr = ('ws', 'vs')[i], str(i)
     def W(a, p, d='done'):
-        return f'Du.work(z, a, {a}, p, {p}, c, {d}, todo)' if i else f'Du.work(z, {a}, b, {p}, q, c, {d}, todo)'
+        return f'Du.work(z, a, {a}, p, {p}, c, n5, {d}, todo)' if i else f'Du.work(z, {a}, b, {p}, q, c, n5, {d}, todo)'
     oth = '+a: Nat, +p: U32' if i else '+b: Nat, +q: U32'
     otv = 'a, p' if i else 'b, q'
     x, y = ('b', 'q') if i else ('a', 'p')
-    st = f'+c: G.Cell, +done: +List<Nat>, +todo: +List<Nat>, {oth}'
-    sv = f'c, done, todo, {otv}'
+    st = f'+c: G.Cell, +n5: Nat, +done: +List<Nat>, +todo: +List<Nat>, {oth}'
+    sv = f'c, n5, done, todo, {otv}'
     PT = 'Du.parts(z, ws, vs)'
     def ended(w, r):
         return f'G.settle({i}n, G.dump(fi, {PT}, B.Tick{{fi, be, tt, {w}}}, {i}n, {me}, {r}))'

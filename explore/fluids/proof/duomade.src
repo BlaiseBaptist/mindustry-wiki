@@ -1,0 +1,57 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./FluidAny.bend as An
+import ./FluidClock.bend as C
+import ./FluidDuo.bend as Du
+import ./FluidDuoDay.bend as Dd
+import ./FluidDuoAny.bend as Da
+import ./FluidMade.bend as Md
+import ./FluidOne.bend as P
+import ./FourRuns.bend as Fo
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenCopies.bend as Co
+import ./GenLaw.bend as GL
+import ./GenLiquids.bend as W
+import ./GenPour.bend as Gp
+import ./GenUp.bend as Up
+import ./GenWet.bend as Wet
+import ./GenWetRecipes.bend as Rs
+import ./Machine.bend as M
+import ./Ports.bend as Po
+import ./Rate.bend as R
+
+# The print with two spore presses, 4x3, and what it compiles to for every order of
+# neighbours. Written by explore/fluids/proof/pre.py from duomade.src.
+#
+# The spores come in from the north on the overflow gate at (1, 2). South of it stands
+# the first press, east of it the second. The oil runs off through the conduit at
+# (2, 0), which touches both, to the south.
+
+def dry() -> Up.Print:
+  Up.Print{12n, 143n, G.Design{G.Layout{4n, 3n, [Md.tile(G.Factory{Rs.spore_press()}, 0n, 0n, []), Md.tile(G.Factory{Rs.spore_press()}, 2n, 1n, []), Md.tile(G.Overflow{}, 1n, 2n, []), Md.tile(G.Node{}, 3n, 0n, [Game.Link{0n, 0n}, Game.Link{2n, 1n}])]},
+    [G.Inlet{1n, 2n, Game.North{}, 0n, R.Rate{6n, 0n}}], [], [Game.Link{3n, 0n}]}}
+
+def print() -> Gp.Print:
+  Gp.Print{Wet.Print{dry(), [W.Laid{W.Conduit{}, 2n, 0n, Game.South{}, None{}}], []}, Po.Outlet{2n, 0n, Game.South{}}}
+
+def top() -> R.Rate:
+  R.Rate{36n, 0n}
+
+def laid() -> Gp.Laid(Rs.oil(), Rs.oil_drinks(), print()):
+  r => {==}
+
+def core() -> Gp.Core(Rs.oil(), dry(), top()):
+  ({==}, ({==}, ({==}, {==})))
+
+def placed() -> Co.Placed(Rs.oil(), dry()):
+  r => {==}
+
+def dawn() -> G.State:
+  Dd.state(C.Oil{}, Dd.St{0n, 0n, 0, 0, Du.Nap{0n}}, 0n, 0n, False{})
+
+def aimed(+n: Nat, +d: Nat, +l: B.Luck) -> G.Live:
+  G.aim(P.name(C.Oil{}), Up.begin(Rs.oil(), dry(), [R.Rate{n, d}], M.Float{}, l))
+def look(+n: Nat, +d: Nat) -> {G.Live{Da.plant(C.Oil{}, [], [], R.per_tick(R.Rate{n, d})), dawn()} == aimed(n, d, B.Luck{[], []}) : G.Live}:
+  {==}
