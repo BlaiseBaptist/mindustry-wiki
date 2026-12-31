@@ -38,7 +38,7 @@ law metaglass_size:
   Best.Size(Re.metaglass(), Ta.speed(metaglass_kind()), m => Rows.two_limit(m))
 
 def metaglass_size():
-  Ta.size(Re.metaglass(), metaglass_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 2n], {==}, 1n, True{}, metaglass_single(), {==}, metaglass_even(), metaglass_clock(), {==}, {==}, Rows.two_from_1())
+  Ta.size_ports(Re.metaglass(), metaglass_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 2n], {==}, 3n, {==}, 1n, True{}, metaglass_single(), {==}, metaglass_even(), metaglass_clock(), {==}, {==}, Rows.two_from_1())
 
 law metaglass_floor:
   for +w: Rate.Rate

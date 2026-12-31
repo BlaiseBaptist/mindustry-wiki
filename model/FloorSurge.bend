@@ -38,7 +38,7 @@ law surge_alloy_size:
   Best.Size(Re.surge_alloy(), Ta.speed(surge_alloy_kind()), m => Rows.surge_limit(m))
 
 def surge_alloy_size():
-  Ta.size(Re.surge_alloy(), surge_alloy_kind(), [15n, 24n, 33n, 42n, 54n], [0n, 1n, 2n, 3n], {==}, 2n, True{}, surge_alloy_single(), {==}, surge_alloy_even(), surge_alloy_clock(), {==}, {==}, Rows.surge_from_1())
+  Ta.size_ports(Re.surge_alloy(), surge_alloy_kind(), [15n, 24n, 33n, 42n, 54n], [0n, 1n, 2n, 3n], {==}, 5n, {==}, 2n, True{}, surge_alloy_single(), {==}, surge_alloy_even(), surge_alloy_clock(), {==}, {==}, Rows.surge_from_1())
 
 law surge_alloy_floor:
   for +w: Rate.Rate

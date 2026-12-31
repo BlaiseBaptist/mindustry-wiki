@@ -38,7 +38,7 @@ law pyratite_size:
   Best.Size(Re.pyratite(), Ta.speed(pyratite_kind()), m => Rows.mixer_limit(m))
 
 def pyratite_size():
-  Ta.size(Re.pyratite(), pyratite_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 1n, 2n], {==}, 1n, True{}, pyratite_single(), {==}, pyratite_even(), pyratite_clock(), {==}, {==}, Rows.mixer_from_1())
+  Ta.size_ports(Re.pyratite(), pyratite_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 1n, 2n], {==}, 4n, {==}, 1n, True{}, pyratite_single(), {==}, pyratite_even(), pyratite_clock(), {==}, {==}, Rows.mixer_from_1())
 
 law pyratite_floor:
   for +w: Rate.Rate

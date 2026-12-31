@@ -38,7 +38,7 @@ law blast_compound_size:
   Best.Size(Re.blast_compound(), Ta.speed(blast_compound_kind()), m => Rows.two_limit(m))
 
 def blast_compound_size():
-  Ta.size(Re.blast_compound(), blast_compound_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 2n], {==}, 1n, True{}, blast_compound_single(), {==}, blast_compound_even(), blast_compound_clock(), {==}, {==}, Rows.two_from_1())
+  Ta.size_ports(Re.blast_compound(), blast_compound_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 2n], {==}, 3n, {==}, 1n, True{}, blast_compound_single(), {==}, blast_compound_even(), blast_compound_clock(), {==}, {==}, Rows.two_from_1())
 
 law blast_compound_floor:
   for +w: Rate.Rate

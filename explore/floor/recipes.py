@@ -164,7 +164,7 @@ law {n}_size:
   Best.Size(Re.{n}(), Ta.speed({n}_kind()), m => Rows.{g}_limit(m))
 
 def {n}_size():
-  Ta.size(Re.{n}(), {n}_kind(), [{', '.join(str(x)+'n' for x in rows)}], [{', '.join(str(x)+'n' for x in its)}], {{==}}, {u}n, {b(p)}, {n}_single(), {{==}}, {n}_even(), {n}_clock(), {{==}}, {{==}}, Rows.{g}_from_1())
+  Ta.size_ports(Re.{n}(), {n}_kind(), [{', '.join(str(x)+'n' for x in rows)}], [{', '.join(str(x)+'n' for x in its)}], {{==}}, {po}n, {{==}}, {u}n, {b(p)}, {n}_single(), {{==}}, {n}_even(), {n}_clock(), {{==}}, {{==}}, Rows.{g}_from_1())
 
 law {n}_floor:
   for +w: Rate.Rate

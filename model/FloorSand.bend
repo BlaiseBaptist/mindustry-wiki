@@ -38,7 +38,7 @@ law sand_size:
   Best.Size(Re.sand(), Ta.speed(sand_kind()), m => Rows.one_limit(m))
 
 def sand_size():
-  Ta.size(Re.sand(), sand_kind(), [3n, 4n, 6n, 7n, 8n, 10n, 12n], [1n], {==}, 0n, True{}, sand_single(), {==}, sand_even(), sand_clock(), {==}, {==}, Rows.one_from_1())
+  Ta.size_ports(Re.sand(), sand_kind(), [3n, 4n, 6n, 7n, 8n, 10n, 12n], [1n], {==}, 2n, {==}, 0n, True{}, sand_single(), {==}, sand_even(), sand_clock(), {==}, {==}, Rows.one_from_1())
 
 law sand_floor:
   for +w: Rate.Rate

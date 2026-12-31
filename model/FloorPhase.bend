@@ -38,7 +38,7 @@ law phase_fabric_size:
   Best.Size(Re.phase_fabric(), Ta.speed(phase_fabric_kind()), m => Rows.two_limit(m))
 
 def phase_fabric_size():
-  Ta.size(Re.phase_fabric(), phase_fabric_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 1n], {==}, 1n, True{}, phase_fabric_single(), {==}, phase_fabric_even(), phase_fabric_clock(), {==}, {==}, Rows.two_from_1())
+  Ta.size_ports(Re.phase_fabric(), phase_fabric_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 1n], {==}, 3n, {==}, 1n, True{}, phase_fabric_single(), {==}, phase_fabric_even(), phase_fabric_clock(), {==}, {==}, Rows.two_from_1())
 
 law phase_fabric_floor:
   for +w: Rate.Rate

@@ -38,7 +38,7 @@ law silicon_size:
   Best.Size(Re.silicon(), Ta.speed(silicon_kind()), m => Rows.two_limit(m))
 
 def silicon_size():
-  Ta.size(Re.silicon(), silicon_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 1n], {==}, 1n, True{}, silicon_single(), {==}, silicon_even(), silicon_clock(), {==}, {==}, Rows.two_from_1())
+  Ta.size_ports(Re.silicon(), silicon_kind(), [8n, 12n, 16n, 20n, 26n, 30n, 36n], [0n, 1n], {==}, 3n, {==}, 1n, True{}, silicon_single(), {==}, silicon_even(), silicon_clock(), {==}, {==}, Rows.two_from_1())
 
 law silicon_floor:
   for +w: Rate.Rate

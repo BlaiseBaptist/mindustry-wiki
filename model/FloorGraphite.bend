@@ -38,7 +38,7 @@ law graphite_size:
   Best.Size(Re.graphite(), Ta.speed(graphite_kind()), m => Rows.press_limit(m))
 
 def graphite_size():
-  Ta.size(Re.graphite(), graphite_kind(), [6n, 10n, 16n, 20n, 24n, 30n, 36n], [1n], {==}, 1n, False{}, graphite_single(), {==}, graphite_even(), graphite_clock(), {==}, {==}, Rows.press_from_1())
+  Ta.size_ports(Re.graphite(), graphite_kind(), [6n, 10n, 16n, 20n, 24n, 30n, 36n], [1n], {==}, 2n, {==}, 1n, False{}, graphite_single(), {==}, graphite_even(), graphite_clock(), {==}, {==}, Rows.press_from_1())
 
 law graphite_floor:
   for +w: Rate.Rate
