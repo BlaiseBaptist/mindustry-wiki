@@ -1,11 +1,23 @@
 # The seam for the last case, from session rest: what I hand over
 
-## Now: which law about the building order?
+## Now: prints that must work in whatever order they are built (decided by the thread that started us)
 
-`Law.works` takes the blocks in the order of the file, so a proof that a design fails has to hold for every order of its tiles.
-For the 112 that is a search of up to millions of visits (explore/rest/orders/README.md). `Law.works_built` asks a design to work in every
-order. A limit under such a law may choose the order, and then each of the 112 leaks within 8,000 visits (computed). I asked the thread
-that started us which one the limit from 4.5 to 6 a second shall use. Until it answers: nothing here changes, I work on `RestJoin.Crossed`.
+**model/LastAnyBuild.bend** (ALL PROOFS CHECK), to import:
+
+- `rearranged(ts, us) : Bool`: us are the tiles ts, each as often, in any order. `tile_true`: tiles it takes for the same are equal.
+- `laid(d, us)`: d with the tiles us, in the same box, with the same ports and grid. `Built(q, d, n)`: `L.works(q, laid(d, us), n)` for every such us.
+- `SmallBuilt()`: `LastSmall.Small` with `Built` in place of `L.works`. `small_built : Small() -> SmallBuilt()`, `built_works : Built(q, d, n) -> L.works(q, d, n)`:
+  what is proved against `L.works` counts here. `rule_built` gives `Built` from `Rule.works` in every order.
+- `one_order_fails(q, d, n, us, same, no, b)`: to refute d it is enough that one order us of d's own tiles fails. A listed shape carries over like this: d has the
+  tiles of the shape in some order ts; `rearranged(ts, us)` with us the order written out for the shape; then only that written-out design has to fail.
+- `all_lit(parts)`: a refutation has to leave every smelter lit in its order (an order can take power away where two nodes are linked from one end only).
+  `Built` doesn't ask for that itself, so show it with each refutation.
+
+In words: no print of at most 23 tiles works in whatever order it is built. SmallBuilt is not proved yet.
+
+My 112: a run at full supply for each, in stages (explore/rest/orders/built_gen.py, on `Last.run_off`). In the best order tried each leaks by tick 439 (computed).
+For a run in stages write the ticks left as a sum (`Nat.add(8n, ...)`); from a plain number the kernel unfolds the whole run and gives up.
+Still to do for them: from a print whose view is one of the 112 to one of the written-out tile lists (rotations, the node's links, the box, mirror images).
 
 LastSort's trees (mine) aren't needed beside search's LastTreesA, B and C, which are checked and end in `Leaky`.
 

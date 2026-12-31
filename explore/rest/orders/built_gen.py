@@ -139,7 +139,7 @@ def begun() -> {{B.init(B.Job{{full(), M.Nominal{{}}, luck()}}) == {live} : B.Li
   Last.begun(full(), luck(), site(), B.Plant{{parts(), feeds()}}, state(), {{==}}, {{==}}, {{==}}, {{==}}, {{==}})
 '''
     at = lambda j: live if j == 0 else f'B.Live{{B.Plant{{parts(), feeds()}}, at{j*STEP}()}}'
-    m = (n-1)//STEP; left = lambda j: f'{n - j*STEP}n'
+    m = (n-1)//STEP; left = lambda j: f'{n - m*STEP}n' if j == m else f'Nat.add({STEP}n, {left(j+1)})'  # as a sum: from a plain number the kernel unfolds the whole run
     for j in range(1, m+1): o += f'\ndef at{j*STEP}() -> B.State:\n  {xs[j][1]}\n'
     for j in range(m, -1, -1):
         o += f'\ndef from{j*STEP}() -> M.Yes(Last.faulted(C.run(~B.Live, ~B.step, {left(j)}, {at(j)}))):\n  '
