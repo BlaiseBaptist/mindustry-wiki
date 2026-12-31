@@ -6,6 +6,7 @@
 //! runs of `judge` is written to OUTDIR for `sim2 adversary`.
 use sim2::print::{Inlet, Outlet, Print};
 use sim2::*;
+mod traps;
 use std::collections::HashSet;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -180,7 +181,31 @@ impl Task {
             _ => (z.below(self.w as usize) as i32, 0, 3),
         }
     }
+    /// A gene that draws the print again (SEED=file); links of nodes are worked out anew.
+    fn read(&self, p: &Print) -> Gene {
+        let mut g = Gene { smelters: vec![], cells: vec![EMPTY; (self.w * self.h) as usize], ports: [(0, 0, 0); 2], nodes: vec![] };
+        for t in &p.tiles {
+            match t.block {
+                Block::Smelter => g.smelters.push((t.x, t.y)),
+                Block::Node => g.nodes.push((t.x, t.y)),
+                _ => {
+                    let to = t.to.map_or((0, 0), |(x, y)| {
+                        let (dx, dy) = (x - t.x, y - t.y);
+                        (if dx > 0 { 0 } else if dy > 0 { 1 } else if dx < 0 { 2 } else { 3 }, dx.abs() + dy.abs())
+                    });
+                    g.cells[(t.y * self.w + t.x) as usize] = Cell { block: t.block, rot: t.rot, item: t.item, to, out: p.outlets.iter().any(|o| (o.x, o.y) == (t.x, t.y)) };
+                }
+            }
+        }
+        for i in &p.inlets { g.ports[if i.item == COAL { 0 } else { 1 }] = (i.x, i.y, i.from); }
+        g
+    }
     fn start(&self, z: &mut Dice) -> Gene {
+        if let Ok(f) = std::env::var("SEED") {
+            let mut g = self.read(&Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap());
+            for _ in 0..1 + z.below(6) { g = self.change(&g, z); }
+            return g;
+        }
         let smelters = self.tiling(z);
         let cells = (0..self.w * self.h).map(|_| self.cell(z)).collect();
         let mut g = Gene { smelters, cells, ports: [(0, 0, 0); 2], nodes: vec![] };
@@ -455,7 +480,7 @@ fn main() {
             let mut best = (cost, g.clone());
             for i in 0..steps {
                 if i % 64 == 0 && Instant::now() > end { break; }
-                let heat = 0.06 * (1.0 - i as f64 / steps as f64).powi(2) + 0.002;
+                let heat = std::env::var("HEAT").map_or(0.06, |h| h.parse::<f64>().unwrap()) * (1.0 - i as f64 / steps as f64).powi(2) + 0.002;
                 let m = t.change(&g, &mut z);
                 let c = t.cost(&t.print(&m), cost);
                 if c <= cost || z.unit() < ((cost - c) / heat).exp() { g = m; cost = c; }
@@ -463,7 +488,14 @@ fn main() {
                     best = (cost, g.clone());
                     if cost < 1e-3 {
                         let p = t.print(&g);
-                        let j = judge(&p, t.ask);
+                        let mut j = judge(&p, t.ask);
+                        if j == 0.0 {
+                            let mut d = traps::Dice(z.0);
+                            let runs = 1500;
+                            for r in 0..runs {
+                                if traps::trap(&p, 1.0, t.ask / 1.5, r % 3, &mut d).map_or(true, |m| m.0 > 0.0) { j = 1.0 - r as f64 / runs as f64; break; }
+                            }
+                        }
                         let mut st = state.lock().unwrap();
                         st.5 = st.5.min(j);
                         if j == 0.0 && st.2.insert(p.json()) {

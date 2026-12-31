@@ -1,0 +1,7 @@
+k2-cost126.json: jams [1392, 1364, 1348] of [1398, 1372, 1356] runs (placed, reversed, random tiles), at most 8000 smelter ticks lost while recovering ["placed tiles 0 neighbors 609346 Float: 8000 of 8000 smelter ticks lost after round 1", "random tiles 832002 neighbors 4150 Float: 8000 of 8000 smelter ticks lost after round 1", "reversed tiles 0 neighbors 689817 Float: 8000 of 8000 smelter ticks lost after round 2"]
+k10-10x6-cost994.json: jams [0, 0, 0] of [51, 42, 52] runs (placed, reversed, random tiles), at most 76 smelter ticks lost while recovering []
+k10-10x6.json: jams [0, 0, 0] of [52, 42, 52] runs (placed, reversed, random tiles), at most 385 smelter ticks lost while recovering []
+ten.json: jams [0, 0, 0] of [50, 52, 63] runs (placed, reversed, random tiles), at most 85 smelter ticks lost while recovering []
+eight.json: jams [0, 0, 0] of [79, 84, 97] runs (placed, reversed, random tiles), at most 88 smelter ticks lost while recovering []
+nine.json: jams [0, 0, 0] of [77, 77, 92] runs (placed, reversed, random tiles), at most 46 smelter ticks lost while recovering []
+k8-6x9.json: jams [0, 0, 0] of [203, 180, 200] runs (placed, reversed, random tiles), at most 0 smelter ticks lost while recovering []
