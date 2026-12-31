@@ -67,8 +67,16 @@ def e_Cell(x: B.Cell) -> B.Cell:
     case B.Still{}:
       B.Still{}
 
-# Nothing but a bridge can hand an item to such a block: none, one that takes nothing, or a bridge without a link.
-def dull(part: Maybe<&2, B.Part>) -> Bool:
+def walled(e: M.Exit) -> Bool:
+  match e:
+    case M.Wall{}:
+      True{}
+    case o:
+      False{}
+
+# Nothing but a bridge can hand an item, moving in dir, to such a block: none, one that takes nothing, a bridge without a link, or a
+# conveyor that comes the other way.
+def dull(part: Maybe<&2, B.Part>, +dir: Game.Rot) -> Bool:
   match part:
     case None{}:
       True{}
@@ -78,13 +86,15 @@ def dull(part: Maybe<&2, B.Part>) -> Bool:
       True{}
     case Some{B.Span{a, b, None{}, c, d}}:
       True{}
+    case Some{B.Track{a, b, rot, c, d}}:
+      walled(M.meet(0n, dir, rot))
     case o:
       False{}
 
 def four_ok(+parts: +List<B.Part>, near: B.Four) -> Bool:
   match near:
     case B.Four{e, n, w, s}:
-      dull(B.part_at(parts, e)) || dull(B.part_at(parts, w))
+      dull(B.part_at(parts, e), Game.East{}) || dull(B.part_at(parts, w), Game.West{})
 
 def part_ok(+parts: +List<B.Part>, x: B.Part) -> Bool:
   match x:
@@ -492,8 +502,17 @@ def no_guard(b: Bool, c: B.Cell) -> {B.taken(B.guard(b && False{}, c)) == False{
     case False{}:
       {==}
 
+def wall_no(e: M.Exit, -armored: Bool, -belt: Bool, -load: M.Load, -item: M.Item, -low: U32, h: M.Yes(walled(e))) -> {B.taken(B.belt_take(e, armored, belt, load, item, low)) == False{} : Bool}:
+  match e:
+    case M.Wall{}:
+      {==}
+    case M.Into{k, side}:
+      Empty.absurd({B.taken(B.belt_take(M.Into{k, side}, armored, belt, load, item, low)) == False{} : Bool}, M.clash(h))
+    case M.Sink{}:
+      Empty.absurd({B.taken(B.belt_take(M.Sink{}, armored, belt, load, item, low)) == False{} : Bool}, M.clash(h))
+
 # A dull block refuses what a gate or sorter offers.
-def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +at: Maybe<&2, Nat>, +kind: B.Valve, +f: B.From, +item: M.Item, h: M.Yes(dull(part))) ->
+def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +at: Maybe<&2, Nat>, +kind: B.Valve, +f: B.From, +item: M.Item, h: M.Yes(dull(part, dir))) ->
     {B.accepts(fuel, parts, cells, me, part, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}:
   match fuel:
     case 0n:
@@ -530,8 +549,6 @@ def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<
               {==}
         case Some{B.Span{a, b, Some{w}, c, d}}:
           Empty.absurd({B.accepts(1n+p, parts, cells, me, Some{B.Span{a, b, Some{w}, c, d}}, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}, M.clash(h))
-        case Some{B.Track{+a0, +a1, +a2, +a3, +a4}}:
-          Empty.absurd({B.accepts(1n+p, parts, cells, me, Some{B.Track{a0, a1, a2, a3, a4}}, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}, M.clash(h))
         case Some{B.Oven{+a0, +a1, +a2, +a3}}:
           Empty.absurd({B.accepts(1n+p, parts, cells, me, Some{B.Oven{a0, a1, a2, a3}}, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}, M.clash(h))
         case Some{B.Hub{+a0}}:
@@ -544,6 +561,28 @@ def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<
           Empty.absurd({B.accepts(1n+p, parts, cells, me, Some{B.Gate{a0, a1, a2}}, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}, M.clash(h))
         case Some{B.Sink{}}:
           Empty.absurd({B.accepts(1n+p, parts, cells, me, Some{B.Sink{}}, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}, M.clash(h))
+        case Some{B.Track{a, +b, rot, c, d}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{load, low, nap}}:
+              wall_no(M.meet(0n, dir, rot), b, B.belt_of(B.onward(at, kind, f)), load, item, low, h)
+            case Some{B.Smelt{+a0, +a1, +a2, +a3, +a4}}:
+              {==}
+            case Some{B.Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6}}:
+              {==}
+            case Some{B.Lanes{+a0, +a1, +a2, +a3, +a4}}:
+              {==}
+            case Some{B.Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7}}:
+              {==}
+            case Some{B.Lift{+a0, +a1, +a2}}:
+              {==}
+            case Some{B.Tray{+a0, +a1, +a2, +a3, +a4, +a5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+            case Some{B.Flips{+a0, +a1, +a2, +a3}}:
+              {==}
 
 def side_same(p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item,
     ih: {B.accepts(p, eL_Part(parts), eL_Cell(cells), to, eM_Part(B.part_at(parts, to)), eM_Cell(B.cell_at(cells, to)), dir, f, item) == B.accepts(p, parts, cells, to, B.part_at(parts, to), B.cell_at(cells, to), dir, f, item) : Bool}) ->
@@ -932,7 +971,7 @@ def either(a: Bool, -b: Bool, -P: Type, h: M.Yes(a || b), x: M.Yes(a) -> P, y: M
     case False{}:
       y(h)
 
-def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +e: Maybe<&2, Nat>, +n: Maybe<&2, Nat>, +w: Maybe<&2, Nat>, +s: Maybe<&2, Nat>, +me: Maybe<&2, Nat>, +f: B.From, +item: M.Item, h: M.Yes(dull(B.part_at(parts, e)) || dull(B.part_at(parts, w)))) ->
+def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +e: Maybe<&2, Nat>, +n: Maybe<&2, Nat>, +w: Maybe<&2, Nat>, +s: Maybe<&2, Nat>, +me: Maybe<&2, Nat>, +f: B.From, +item: M.Item, h: M.Yes(dull(B.part_at(parts, e), Game.East{}) || dull(B.part_at(parts, w), Game.West{}))) ->
     M.Yes(fine(kind, dir, B.accepts(p, parts, cells, B.pick4(B.Four{e, n, w, s}, B.right(dir)), B.part_at(parts, B.pick4(B.Four{e, n, w, s}, B.right(dir))), B.cell_at(cells, B.pick4(B.Four{e, n, w, s}, B.right(dir))), B.right(dir), B.onward(me, kind, f), item), B.accepts(p, parts, cells, B.pick4(B.Four{e, n, w, s}, B.left(dir)), B.part_at(parts, B.pick4(B.Four{e, n, w, s}, B.left(dir))), B.cell_at(cells, B.pick4(B.Four{e, n, w, s}, B.left(dir))), B.left(dir), B.onward(me, kind, f), item))):
   match kind:
     case B.Over{}:
@@ -944,7 +983,7 @@ def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells
         case Game.West{}:
           {==}
         case Game.South{}:
-          either(dull(B.part_at(parts, e)), dull(B.part_at(parts, w)), M.Yes(Bool.not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Over{}, f), item) && B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Over{}, f), item))), h, v => two_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Over{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Over{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Over{}, f, item, v)), v => one_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Over{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Over{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Over{}, f, item, v)))
+          either(dull(B.part_at(parts, e), Game.East{}), dull(B.part_at(parts, w), Game.West{}), M.Yes(Bool.not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Over{}, f), item) && B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Over{}, f), item))), h, v => two_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Over{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Over{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Over{}, f, item, v)), v => one_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Over{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Over{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Over{}, f, item, v)))
     case B.Under{}:
       match dir:
         case Game.East{}:
@@ -954,13 +993,13 @@ def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells
         case Game.West{}:
           {==}
         case Game.South{}:
-          either(dull(B.part_at(parts, e)), dull(B.part_at(parts, w)), M.Yes(Bool.not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Under{}, f), item) && B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Under{}, f), item))), h, v => two_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Under{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Under{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Under{}, f, item, v)), v => one_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Under{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Under{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Under{}, f, item, v)))
+          either(dull(B.part_at(parts, e), Game.East{}), dull(B.part_at(parts, w), Game.West{}), M.Yes(Bool.not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Under{}, f), item) && B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Under{}, f), item))), h, v => two_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Under{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Under{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Under{}, f, item, v)), v => one_not(B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Under{}, f), item), B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Under{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Under{}, f, item, v)))
     case B.Sort{}:
       match dir:
         case Game.East{}:
           {==}
         case Game.North{}:
-          either(dull(B.part_at(parts, e)), dull(B.part_at(parts, w)), M.Yes(Bool.not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Sort{}, f), item) && B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Sort{}, f), item))), h, v => one_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Sort{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Sort{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Sort{}, f, item, v)), v => two_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Sort{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Sort{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Sort{}, f, item, v)))
+          either(dull(B.part_at(parts, e), Game.East{}), dull(B.part_at(parts, w), Game.West{}), M.Yes(Bool.not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Sort{}, f), item) && B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Sort{}, f), item))), h, v => one_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Sort{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Sort{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Sort{}, f, item, v)), v => two_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Sort{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Sort{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Sort{}, f, item, v)))
         case Game.West{}:
           {==}
         case Game.South{}:
@@ -970,7 +1009,7 @@ def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells
         case Game.East{}:
           {==}
         case Game.North{}:
-          either(dull(B.part_at(parts, e)), dull(B.part_at(parts, w)), M.Yes(Bool.not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Invert{}, f), item) && B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Invert{}, f), item))), h, v => one_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Invert{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Invert{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Invert{}, f, item, v)), v => two_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Invert{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Invert{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Invert{}, f, item, v)))
+          either(dull(B.part_at(parts, e), Game.East{}), dull(B.part_at(parts, w), Game.West{}), M.Yes(Bool.not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Invert{}, f), item) && B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Invert{}, f), item))), h, v => one_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Invert{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Invert{}, f), item), dull_no(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, me, B.Invert{}, f, item, v)), v => two_not(B.accepts(p, parts, cells, e, B.part_at(parts, e), B.cell_at(cells, e), Game.East{}, B.onward(me, B.Invert{}, f), item), B.accepts(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, B.onward(me, B.Invert{}, f), item), dull_no(p, parts, cells, w, B.part_at(parts, w), B.cell_at(cells, w), Game.West{}, me, B.Invert{}, f, item, v)))
         case Game.West{}:
           {==}
         case Game.South{}:

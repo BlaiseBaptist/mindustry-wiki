@@ -32,6 +32,7 @@ fn foot(ov: [i32; 4], w: i32) -> Foot {
     Foot { ov, pos, side, near, opt }
 }
 fn toward2(pos: &[(i32, i32)], a: usize, b: usize) -> usize { let (p, q) = (pos[a], pos[b]); if q.0 > p.0 { 0 } else if q.1 > p.1 { 1 } else if q.0 < p.0 { 2 } else { 3 } }
+static EXACT: AtomicBool = AtomicBool::new(false);
 static LINE: AtomicU64 = AtomicU64::new(0);
 fn reaches(f: &Foot, j: usize, q: usize) -> bool { let c = 2 * f.pos[j].0 + 1; let o = f.ov[q]; let g = (2 * o - c).max(0) + (c - 2 * o - 4).max(0); g * g < 144 }
 fn back(d: usize) -> usize { (d + 2) % 4 }
@@ -177,9 +178,12 @@ impl Env {
         for i in 0..2 { if self.twice(s, i) { return Some(Leaf::Twice(i)) } }
         for q in 0..4 { if self.far(s, q) { return Some(Leaf::Far(q)) } }
         for q in 0..4 { for i in 0..2 { if self.unfed(s, i, q) { return Some(Leaf::Unfed(i, q)) } } if self.stuck(s, q) { return Some(Leaf::Stuck(q)) } }
-        if self.tap(s) { return Some(Leaf::Named(Name::Tap)) } if self.trails(s) { return Some(Leaf::Named(Name::Trail)) } if self.gate(s) { return Some(Leaf::Named(Name::Gate)) }
+        if self.tap(s) { return Some(Leaf::Named(Name::Tap)) } if EXACT.load(Relaxed) && !self.one_view(s) { return None }
+        if self.trails(s) { return Some(Leaf::Named(Name::Trail)) } if self.gate(s) { return Some(Leaf::Named(Name::Gate)) }
         None
     }
+    /// Nothing is left to choose: one kind on each tile, one port on each open side; an outlet on a dull tile may be there or not.
+    fn one_view(&self, s: &St) -> bool { (0..6).all(|j| s.c[j].count_ones() == 1 && (0..4).all(|d| s.p[j][d].count_ones() == 1 || s.p[j][d] == 9 && s.c[j] & !self.t[j].inert == 0)) }
     fn is_shut(&self, s: &St) -> bool { MEM.with(|m| { if let Some(&r) = m.borrow().get(s) { return r } let r = self.shut(s).is_some(); let mut m = m.borrow_mut(); if m.len() > 3_000_000 { m.clear() } m.insert(*s, r); r }) }
     fn cuts(&self, s: &St, on: u8) -> Vec<(Cut, St, St)> {
         let mut v = vec![];
@@ -208,7 +212,7 @@ impl Env {
             let mut m = 0.0; for j in 0..6 { if r.c[j] == 0 { return 0.0 } m += (r.c[j].count_ones() as f64).log2(); for d in 0..4 { if r.p[j][d] == 0 { return 0.0 } m += w * (r.p[j][d].count_ones() as f64).log2() } }
             (m * POW.load(Relaxed) as f64 / 100.0).exp2() };
         let best = open.into_iter().map(|(c, a, b)| (left_over(&a) + left_over(&b), c, a, b)).min_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-        match best { _ if self.settrail(&s) => Tree::Leaf(Leaf::Named(Name::SetTrail)), Some((_, c, a, b)) => { if FREE.fetch_update(Relaxed, Relaxed, |n| if n > 0 { Some(n - 1) } else { None }).is_ok() {
+        match best { _ if self.settrail(&s) && (!EXACT.load(Relaxed) || self.one_view(&s)) => Tree::Leaf(Leaf::Named(Name::SetTrail)), Some((_, c, a, b)) => { if FREE.fetch_update(Relaxed, Relaxed, |n| if n > 0 { Some(n - 1) } else { None }).is_ok() {
                 let (x, y) = std::thread::scope(|sc| { let h = sc.spawn(|| { let r = self.solve(a, on, &mut vec![]); FREE.fetch_add(1, Relaxed); r }); let y = self.solve(b, on, left); (h.join().unwrap(), y) }); return c.tree(x, y) }
             let x = self.solve(a, on, left); let y = self.solve(b, on, left); c.tree(x, y) } _ => { if on == 63 && OPEN.fetch_add(1, Relaxed) < 400 { println!("OPEN {}", self.show(&s, on)) } left.push(s); Tree::Left } }
     }
@@ -253,6 +257,7 @@ fn count(t: &Tree, n: &mut [u64; 6]) { match t { Tree::Leaf(l) => n[match l { Le
 fn main() {
     let a: Vec<String> = std::env::args().collect(); let t0 = Instant::now();
     if let Some(x) = a.get(3) { PORTS.store(x.parse().unwrap(), Relaxed) } if let Some(x) = a.get(4) { POW.store(x.parse().unwrap(), Relaxed) }
+    EXACT.store(std::env::var("EXACT").is_ok(), Relaxed); // EXACT=1: a trail or gate leaf holds one view only
     LINE.store(if std::env::var("FREE").is_ok() { 0 } else { 1 }, Relaxed); // FREE=1: links between any two tiles, in any direction (does not close)
     let f = foot(match &a[1][..] { "A" => [0, 3, 5, 8], "B" => [0, 3, 5, 9], _ => [0, 3, 6, 9] }, 11);
     let mut tests = vec![Test::Is(Inert), Test::Is(Hub), Test::Is(Cross), Test::Is(Gate), Test::Gates, Test::Sorts, Test::Unls, Test::Is(End), Test::Links, Test::Spans, Test::Belts, Test::Is(Tray), Test::Tracks];
@@ -269,7 +274,7 @@ fn main() {
     let mut shapes: Vec<(Name, St, usize)> = vec![];
     for (x, s) in &names { if *x == Name::Tap { continue }
         if let Some(y) = shapes.iter_mut().find(|y| y.0 == *x && inside(s, &y.1)) { y.2 += 1; continue }
-        let w = e.widen(*x, *s, &st); shapes.push((*x, w, 1)) }
+        let w = if EXACT.load(Relaxed) { let mut r = *s; for j in 0..6 { if s.c[j] & !e.t[j].inert == 0 { for d in 0..4 { if e.f.side[j][d] == S::Out && s.p[j][d] & 9 != 0 { r.p[j][d] = 9 } } } } r } else { e.widen(*x, *s, &st) }; shapes.push((*x, w, 1)) }
     if a.len() > 2 && a[2] != "-" { let bs: Vec<St> = shapes.iter().map(|x| x.1).collect(); let mut o = String::new(); e.b_tree(&t, &st, &bs, &mut o);
         let rs: Vec<String> = (0..6).map(|j| format!("[{}]", (0..4).filter(|&q| reaches(&e.f, j, q)).map(|q| format!("{q}n")).collect::<Vec<_>>().join(", "))).collect();
         std::fs::write(&a[2], format!("FOOT\n{}\nREACH\n[{}]\nFULL\n{}\nTREE\n{o}\n{}", e.b_foot(), rs.join(", "), e.b_mask(&st), bs.iter().map(|b| format!("BOX\n{}\n", e.b_mask(b))).collect::<String>())).unwrap() }

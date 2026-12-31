@@ -9,7 +9,7 @@ usage: BEND=.../bend runs_gen.py GROUP LINE...    (from the top of the repositor
 The clang in PATH must be the system's, not the one that comes with Lean.
 """
 import os, re, subprocess, sys, tempfile
-STEP = 60
+STEP = 45
 MODS = {'Blocks': 'B', 'Cycle': 'C', 'Game': 'Game', 'LastBlank': 'Blank', 'LastBlankN': 'BlankN', 'LastCanon': 'Canon', 'LastOpen': 'Open', 'LastOpenT': 'OpenT', 'LastQuick': 'Quick', 'LastTurn': 'Turn', 'Machine': 'M', 'Ports': 'P', 'Rate': 'Rate'}
 HEAD = 'import Base\n' + ''.join(f'import ./{m}.bend as {a}\n' for m, a in MODS.items()) + '\n'
 KIND = {'Phase': 'Phase', 'Over': 'Overflow', 'Under': 'Underflow', 'Router': 'Router', 'Inv': 'Inverted', 'Unl': 'Unloader'}

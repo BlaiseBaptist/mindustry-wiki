@@ -34,8 +34,16 @@ def e_Cell(x: B.Cell) -> B.Cell:
     case B.Flips{e, n, w, s}:
       @CUT
 ''' + ''.join(f'    case {plain(c, n)}:\n      {plain(c, n)}\n' for c, n in CELL.items()) + '''
-# Nothing but a bridge can hand an item to such a block: none, one that takes nothing, or a bridge without a link.
-def dull(part: Maybe<&2, B.Part>) -> Bool:
+def walled(e: M.Exit) -> Bool:
+  match e:
+    case M.Wall{}:
+      True{}
+    case o:
+      False{}
+
+# Nothing but a bridge can hand an item, moving in dir, to such a block: none, one that takes nothing, a bridge without a link, or a
+# conveyor that comes the other way.
+def dull(part: Maybe<&2, B.Part>, +dir: Game.Rot) -> Bool:
   match part:
     case None{}:
       True{}
@@ -45,13 +53,15 @@ def dull(part: Maybe<&2, B.Part>) -> Bool:
       True{}
     case Some{B.Span{a, b, None{}, c, d}}:
       True{}
+    case Some{B.Track{a, b, rot, c, d}}:
+      walled(M.meet(0n, dir, rot))
     case o:
       False{}
 
 def four_ok(+parts: +List<B.Part>, near: B.Four) -> Bool:
   match near:
     case B.Four{e, n, w, s}:
-      dull(B.part_at(parts, @P)) || dull(B.part_at(parts, @Q))
+      dull(B.part_at(parts, @P), Game.@DP{}) || dull(B.part_at(parts, @Q), Game.@DQ{})
 
 def part_ok(+parts: +List<B.Part>, x: B.Part) -> Bool:
   match x:
@@ -110,8 +120,17 @@ ACC = '''def no_guard(b: Bool, c: B.Cell) -> {B.taken(B.guard(b && False{}, c)) 
     case False{}:
       {==}
 
+def wall_no(e: M.Exit, -armored: Bool, -belt: Bool, -load: M.Load, -item: M.Item, -low: U32, h: M.Yes(walled(e))) -> {B.taken(B.belt_take(e, armored, belt, load, item, low)) == False{} : Bool}:
+  match e:
+    case M.Wall{}:
+      {==}
+    case M.Into{k, side}:
+      Empty.absurd({B.taken(B.belt_take(M.Into{k, side}, armored, belt, load, item, low)) == False{} : Bool}, M.clash(h))
+    case M.Sink{}:
+      Empty.absurd({B.taken(B.belt_take(M.Sink{}, armored, belt, load, item, low)) == False{} : Bool}, M.clash(h))
+
 # A dull block refuses what a gate or sorter offers.
-def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +at: Maybe<&2, Nat>, +kind: B.Valve, +f: B.From, +item: M.Item, h: M.Yes(dull(part))) ->
+def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +at: Maybe<&2, Nat>, +kind: B.Valve, +f: B.From, +item: M.Item, h: M.Yes(dull(part, dir))) ->
     {B.accepts(fuel, parts, cells, me, part, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}:
   match fuel:
     case 0n:
@@ -132,7 +151,13 @@ def dull_no(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<
               no_guard(Nat.is_lt(Nat.add(a0, Nat.add(a1, a2)), 10n), B.stock_add(item, a0, a1, a2, a3, a4, a5, a6, a7))
 ''' + ''.join(f'            case Some{{{con(c, n)}}}:\n              {{==}}\n' for c, n in {**CELL, 'Flips': 4}.items() if c != 'Stock') + '''        case Some{B.Span{a, b, Some{w}, c, d}}:
           Empty.absurd({B.accepts(1n+p, parts, cells, me, Some{B.Span{a, b, Some{w}, c, d}}, cell, dir, B.onward(at, kind, f), item) == False{} : Bool}, M.clash(h))
-''' + ''.join(f'        case Some{{{con(c, n)}}}:\n          Empty.absurd({{B.accepts(1n+p, parts, cells, me, Some{{{plain(c, n)}}}, cell, dir, B.onward(at, kind, f), item) == False{{}} : Bool}}, M.clash(h))\n' for c, n in {**PART, 'Gate': 3, 'Sink': 0}.items() if c not in ('Fixed', 'Lifter', 'Span')) + f'''
+''' + ''.join(f'        case Some{{{con(c, n)}}}:\n          Empty.absurd({{B.accepts(1n+p, parts, cells, me, Some{{{plain(c, n)}}}, cell, dir, B.onward(at, kind, f), item) == False{{}} : Bool}}, M.clash(h))\n' for c, n in {**PART, 'Gate': 3, 'Sink': 0}.items() if c not in ('Fixed', 'Lifter', 'Span', 'Track')) + '''        case Some{B.Track{a, +b, rot, c, d}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{load, low, nap}}:
+              wall_no(M.meet(0n, dir, rot), b, B.belt_of(B.onward(at, kind, f)), load, item, low, h)
+''' + ''.join(f'            case Some{{{con(c, n)}}}:\n              {{==}}\n' for c, n in {**CELL, 'Flips': 4}.items() if c != 'Belt') + f'''
 def side_same(p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item,
     ih: {{B.accepts(p, {EP}, eL_Cell(cells), to, eM_Part(B.part_at(parts, to)), eM_Cell(B.cell_at(cells, to)), dir, f, item) == {side('p','cells','to','dir','f',False)} : Bool}}) ->
     {{{side('p','cells','to','dir','f',True)} == {side('p','cells','to','dir','f',False)} : Bool}}:
@@ -432,7 +457,7 @@ def fine_rows():
             no = lambda dd, hh: f'dull_no(p, parts, cells, {FOUR[dd]}, B.part_at(parts, {FOUR[dd]}), B.cell_at(cells, {FOUR[dd]}), Game.{dd}{{}}, me, B.{k}{{}}, f, item, {hh})'
             byr, byl = f'v => one_not({R}, {L}, {no(r, "v")})', f'v => two_not({R}, {L}, {no(l, "v")})'
             n, s = (byr, byl) if r == PAIR[0] else (byl, byr)
-            o += f'          either(dull(B.part_at(parts, {FOUR[PAIR[0]]})), dull(B.part_at(parts, {FOUR[PAIR[1]]})), M.Yes(Bool.not({R} && {L})), h, {n}, {s})\n'
+            o += f'          either(dull(B.part_at(parts, {FOUR[PAIR[0]]}), Game.{PAIR[0]}{{}}), dull(B.part_at(parts, {FOUR[PAIR[1]]}), Game.{PAIR[1]}{{}}), M.Yes(Bool.not({R} && {L})), h, {n}, {s})\n'
     return o
 cw = 'B.cells_of(w)'
 fr = lambda a, r, l, st: f'B.plan(kind, {st}, dir, {a}, {r}, {l}, {AT})'
@@ -491,7 +516,7 @@ def same_hand(fuel: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Maybe<&2, Nat>,
 long_ = (lambda pk: hframe(pk, f'B.flip(me, {pk}, {AT}, e_Work(w))'))(fr(*[side('p', '@@', f'B.pick4(near, {d})', d, ON, True).replace('eL_Cell(@@)', '_') for d in DIRS], 'B.straight(kind, set_of(kind, set), item)'))
 HAND = HAND.replace('@LONG', long_)
 k_go = lambda txt: txt
-HAND = HAND.replace('def gate_fine(', f'''def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +e: Maybe<&2, Nat>, +n: Maybe<&2, Nat>, +w: Maybe<&2, Nat>, +s: Maybe<&2, Nat>, +me: Maybe<&2, Nat>, +f: B.From, +item: M.Item, h: M.Yes(dull(B.part_at(parts, {FOUR[PAIR[0]]})) || dull(B.part_at(parts, {FOUR[PAIR[1]]})))) ->
+HAND = HAND.replace('def gate_fine(', f'''def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +e: Maybe<&2, Nat>, +n: Maybe<&2, Nat>, +w: Maybe<&2, Nat>, +s: Maybe<&2, Nat>, +me: Maybe<&2, Nat>, +f: B.From, +item: M.Item, h: M.Yes(dull(B.part_at(parts, {FOUR[PAIR[0]]}), Game.{PAIR[0]}{{}}) || dull(B.part_at(parts, {FOUR[PAIR[1]]}), Game.{PAIR[1]}{{}}))) ->
     M.Yes(fine(kind, dir, {OLD('p', 'cells')[1].replace('near', 'B.Four{e, n, w, s}')}, {OLD('p', 'cells')[2].replace('near', 'B.Four{e, n, w, s}')})):
   match kind:
 {fine_rows()}
@@ -619,7 +644,7 @@ def after_same(+m: B.Plant, r: B.After) -> {B.after(e_Plant(m), e_After(r)) == e
 '''
 
 MARKS = {'@LOW': ('east', 'north'), '@UP': ('East', 'North'), '@OTHER': ('North', 'East'), '@CUT': ('B.Flips{False{}, n, w, s}', 'B.Flips{e, False{}, w, s}'), '@TOGGLE': ('e, Bool.not(n)', 'Bool.not(e), n'),
-         '@WHERE': ('North or south', 'East or west'), '@P': ('n', 'e'), '@Q': ('s', 'w')}
+         '@WHERE': ('North or south', 'East or west'), '@P': ('n', 'e'), '@Q': ('s', 'w'), '@DP': ('North', 'East'), '@DQ': ('South', 'West')}
 def marked(t):
     for k, v in MARKS.items(): t = t.replace(k, v[NORTH])
     return t
