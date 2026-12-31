@@ -21,7 +21,7 @@ import ./GenLaw.bend as L
 import ./GenUp.bend as U
 import ./GenRecipes.bend as Rs
 
-# The best print known for three mixers, the 6x3 of 18 tiles with a titanium outlet belt, cost 176, keeps up at every
+# The best print known for three mixers, the 6x3 of 18 tiles with a titanium outlet belt, cost 172, keeps up at every
 # rate up to the mixers' 2.25 blast compound a second, whatever pattern spore pods and pyratite come in, for
 # every luck: under Nominal timing it delivers, under Float the mixers do the work for it (AnyUp of GenUp for the recipe blast compound).
 # It never falls more than 49 items, or 2240 ticks of work, behind. Written by explore/blast/three/any3.py.
@@ -620,9 +620,9 @@ def out_work(+l: B.Luck, +a: Nat, +p: Nat, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Na
   (Nat.mul(Nat.mul(60n, 1n+p), 2240n), +w => fair => out_work.at(w, l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le,
     owes_fair(w, M.Float{}, Tr.gear(M.Float{}, l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 10n, en, An.sixty(ed), fn, An.sixty(fd), Tr.u0(), fair)))
 
-# The 6x3 with three mixers: 18 tiles, cost 176.
+# The 6x3 with three mixers: 18 tiles, cost 172.
 def trio() -> U.Print:
-  U.Print{18n, 176n, Tr.three_fed(R.Rate{9n, 3n}, R.Rate{9n, 3n})}
+  U.Print{18n, 172n, Tr.three_fed(R.Rate{9n, 3n}, R.Rate{9n, 3n})}
 
 def Meets(+rs: +List<R.Rate>, +r: R.Rate) -> Data:
   U.Enough(L.inlets(U.base_of(trio())), rs, Rs.blast_compound(), r, G.tiles_of(U.base_of(trio())))

@@ -516,9 +516,9 @@ def {Q}({RB}) -> {SF(f'G.init({JOB(t)})')}:
     owes_fair(w, {t}, gear({t}, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}}), {nm}, en, An.sixty(ed), fn, An.sixty(fd), u0(), fair)))
 ''')
 P(f'''
-# The 6x3 with three mixers: 18 tiles, cost 176.
+# The 6x3 with three mixers: 18 tiles, cost 172.
 def trio() -> U.Print:
-  U.Print{{18n, 176n, Tr.three_fed(R.Rate{{9n, 3n}}, R.Rate{{9n, 3n}})}}
+  U.Print{{18n, 172n, Tr.three_fed(R.Rate{{9n, 3n}}, R.Rate{{9n, 3n}})}}
 
 def Meets(+rs: +List<R.Rate>, +r: R.Rate) -> Data:
   U.Enough(L.inlets(U.base_of(trio())), rs, Rs.blast_compound(), r, G.tiles_of(U.base_of(trio())))
@@ -570,7 +570,7 @@ def trio_any():
   +r => +some => +le => +rs => +h => +gs => +g => +fit => +l =>
     held(rs, gs, r, l, le, h, g)
 ''')
-NOTE='''# The best print known for three mixers, the 6x3 of 18 tiles with a titanium outlet belt, cost 176, keeps up at every
+NOTE='''# The best print known for three mixers, the 6x3 of 18 tiles with a titanium outlet belt, cost 172, keeps up at every
 # rate up to the mixers' 2.25 blast compound a second, whatever pattern spore pods and pyratite come in, for
 # every luck: under Nominal timing it delivers, under Float the mixers do the work for it (AnyUp of GenUp for the recipe blast compound).
 # It never falls more than 49 items, or 2240 ticks of work, behind. Written by explore/blast/three/any3.py.'''
