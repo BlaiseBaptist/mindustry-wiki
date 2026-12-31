@@ -52,9 +52,9 @@ def warm_is(+e: Ff.Env, h: Ff.Gear(e)) -> {B.warm_of(Ff.e_k(e)) == F.had_of(Ff.e
   r
 
 # One more visit on the record.
-def add(+e: Ff.Env, +n: Nat, +z0: F.Z, +z: F.Z, +ms: +List<Ff.Mark>, +ev: Ff.Ev, +todo: +List<Nat>, +w: B.Work, +eq: {w == F.work_at(Ff.e_b(e), Ff.after(e, ev, z), todo) : B.Work}, +fa: Ff.Facts(e, Ff.core(Ff.after(e, ev, z)), F.z_done(Ff.after(e, ev, z)), todo),
-  +fu: Ff.Fuel(n, Ff.core(Ff.after(e, ev, z)), todo), +dz: Ff.Does(e, ev, z), +fr: {L.count(F.z_done(z), Ff.at(ev)) == 0n : Nat}, +ru: Ff.Runs(e, ms, z0, z)) -> Ff.Holds(e, n, z0, w):
-  (Ff.after(e, ev, z), (todo, (Con{Ff.Mark{ev, z}, ms}, (eq, (fa, (fu, ({==}, (dz, (fr, ru)))))))))
+def add(+e: Ff.Env, +n: Nat, +z0: F.Z, +z: F.Z, +ms: +List<Ff.Mark>, +rest: +List<Nat>, +ev: Ff.Ev, +todo: +List<Nat>, +w: B.Work, +eq: {w == F.work_at(Ff.e_b(e), Ff.after(e, ev, z), todo) : B.Work}, +fa: Ff.Facts(e, Ff.core(Ff.after(e, ev, z)), F.z_done(Ff.after(e, ev, z)), todo),
+  +fu: Ff.Fuel(n, Ff.core(Ff.after(e, ev, z)), todo), +dz: Ff.Does(e, ev, z), +fr: {L.count(F.z_done(z), Ff.at(ev)) == 0n : Nat}, +ru: M.Both(Ff.Facts(e, Ff.core(z), F.z_done(z), Con{Ff.at(ev), rest}), Ff.Runs(e, ms, z0, z))) -> Ff.Holds(e, n, z0, w):
+  (Ff.after(e, ev, z), (todo, (Con{Ff.Mark{ev, z}, ms}, (eq, (fa, (fu, ({==}, (dz, (fr, ((rest, M.fst(Ff.Facts(e, Ff.core(z), F.z_done(z), Con{Ff.at(ev), rest}), Ff.Runs(e, ms, z0, z), ru)), M.snd(Ff.Facts(e, Ff.core(z), F.z_done(z), Con{Ff.at(ev), rest}), Ff.Runs(e, ms, z0, z), ru)))))))))))
 
 def new_of(+e: Ff.Env, +c: Ff.Core, +i: Nat, +rest: +List<Nat>, +done: +List<Nat>, +l: M.Yes(Od.listed(Ff.places(c), i)), h: Ff.Facts(e, c, done, Con{i, rest})) -> {L.count(done, i) == 0n : Nat}:
   (+od, r) = h
@@ -210,9 +210,9 @@ def cee_at(+e: Ff.Env, {VARS}, +done: +List<Nat>, +todo: +List<Nat>, h: Sa.Facts
         RD=f'Ov.ready(Ff.e_k(e), F.{X}{{}}, z)'
         w(f'''
 def turn_{x}_all({TURN}, {FACTS}, {OV}, +eq: {{{W0} == F.work_at(Ff.e_b(e), Ov.after(F.{X}{{}}, z, {OUT}), Ov.still(F.{X}{{}}, rest, {OUT})) : B.Work}}, +did: {DID("F.had_of(Ff.e_b(e))")}, +cr: Cr.Craft(Ff.e_t(e), left, qq), +fd: Ck.Fired(Ff.e_fire(e), m, k, {HAND}), +fi: Fl.Filled(Ff.e_q(e), {SRC}, k, {LAN}, strip, woke)) -> Ff.Holds(e, n, z0, {W0}):
-  add(e, n, z0, z, ms, Ff.Cook{{F.{X}{{}}, {OUT}}}, M.wake(woke, {j}n, rest), {W0}, eq,
+  add(e, n, z0, z, ms, rest, Ff.Cook{{F.{X}{{}}, {OUT}}}, M.wake(woke, {j}n, rest), {W0}, eq,
     Ho.hold_{x}_pot(e, {Z}, F.z_done(z), rest, fit_of(e, gear), m, k, left, qq, strip, woke, cr, yield_work(F.p_made({PT}), F.p_left({PT}), Nat.add(m, k), left, yields(Ff.e_t(e), F.had_of(Ff.e_b(e)), F.p_coal({PT}), F.p_sand({PT}), F.p_made({PT}), F.p_left({PT}), F.p_prog({PT}), a, s, Nat.add(m, k), left, qq, d, did)), fd, fi, put_or(k, Ff.e_q(e), {SRC}, {LAN}, strip, woke, fi), facts),
-    Hm.fuel_put_{s}(n, {Z}, {i}n, rest, strip, woke, fuel, put_or(k, Ff.e_q(e), {SRC}, {LAN}, strip, woke, fi)), did, new_of(e, Ff.core(z), {i}n, rest, F.z_done(z), {{==}}, facts), runs)
+    Hm.fuel_put_{s}(n, {Z}, {i}n, rest, strip, woke, fuel, put_or(k, Ff.e_q(e), {SRC}, {LAN}, strip, woke, fi)), did, new_of(e, Ff.core(z), {i}n, rest, F.z_done(z), {{==}}, facts), (facts, runs))
 
 def turn_{x}_out({TURN}, {FACTS}, o: Ov.Out, +eq: {{{W0} == F.work_at(Ff.e_b(e), Ov.after(F.{X}{{}}, z, o), Ov.still(F.{X}{{}}, rest, o)) : B.Work}}, +y: Ov.Fact(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), F.{X}{{}}, z, rest, Ff.e_q(e), o)) -> Ff.Holds(e, n, z0, {W0}):
   match o:

@@ -289,7 +289,7 @@ def Runs(+e: Env, ms: +List<Mark>, +z0: F.Z, +z: F.Z) -> Data:
     case Nil{}:
       {z == z0 : F.Z}
     case Con{Mark{+ev, +y}, r}:
-      M.Both({z == after(e, ev, y) : F.Z}, M.Both(Does(e, ev, y), M.Both({L.count(F.z_done(y), at(ev)) == 0n : Nat}, Runs(e, r, z0, y))))
+      M.Both({z == after(e, ev, y) : F.Z}, M.Both(Does(e, ev, y), M.Both({L.count(F.z_done(y), at(ev)) == 0n : Nat}, M.Both(Sigma<&2, &2, +List<Nat>, +rest => Facts(e, core(y), F.z_done(y), Con{at(ev), rest})>, Runs(e, r, z0, y)))))
 
 def Holds(+e: Env, +n: Nat, +z0: F.Z, +w: B.Work) -> Data:
   Sigma<&2, &2, F.Z, +z => Sigma<&2, &2, +List<Nat>, +todo => Sigma<&2, &2, +List<Mark>, +ms =>

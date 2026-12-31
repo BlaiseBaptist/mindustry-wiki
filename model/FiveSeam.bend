@@ -89,8 +89,10 @@ def visited(+ev: Ff.Ev, x: Spot) -> Spot:
       Spot{f, m, owed, b, c, Ff.after(Du.env(f, b, c), ev, z), Nat.sub(lag, Nat.mul(m, works(ev))), gc, gs, wc, ws}
 
 # ev is what the block does that is visited now; it wasn't visited in this tick before.
+# rest: who is still listed after it. Facts: the order, the silicon, the belts' lanes.
 def Visit(+ev: Ff.Ev, +x: Spot) -> Data:
-  M.Both(Ff.Does(env(x), ev, s_z(x)), {L.count(F.z_done(s_z(x)), Ff.at(ev)) == 0n : Nat})
+  M.Both(Ff.Does(env(x), ev, s_z(x)), M.Both({L.count(F.z_done(s_z(x)), Ff.at(ev)) == 0n : Nat},
+    Sigma<&2, &2, +List<Nat>, +rest => Ff.Facts(env(x), Ff.core(s_z(x)), F.z_done(s_z(x)), Con{Ff.at(ev), rest})>))
 
 # ---- The next tick ----
 

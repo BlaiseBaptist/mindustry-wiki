@@ -132,12 +132,12 @@ for v,i,H,arm,wz,corel in (('six','2n','Six','u','F.z_u(z)','core_six'),('eight'
 # The end of a visit that moves no silicon: m, u: the unloader and what it did.
 def {v}_ends({TURN}, {FACTS(i)}, +m: F.Arm, +u: Ff.{U}, +co: {{Ff.core({on}) == Ff.core(z) : Ff.Core}}, +dn: {{F.z_done({on}) == F.z_done(z) : +List<Nat>}}, +ar: {AR},
   +eq: {{{W(i)} == F.work_at(Ff.e_b(e), F.set_done(Con{{{i}, F.z_done({on})}}, F.set_hoist(F.{H}{{}}, m, {on})), rest) : B.Work}}, +dz: Ff.Does{v.replace("six","6").replace("eight","8")}(e, z, m, u)) -> Ff.Holds(e, n, z0, {W(i)}):
-  Co.add(e, n, z0, z, ms, Ff.{V}{{m, u}}, rest, {W(i)}, (%dn : {{{W(i)} == F.work_at(Ff.e_b(e), F.set_done(Con{{{i}, _}}, F.set_hoist(F.{H}{{}}, m, {on})), rest) : B.Work}}
+  Co.add(e, n, z0, z, ms, rest, Ff.{V}{{m, u}}, rest, {W(i)}, (%dn : {{{W(i)} == F.work_at(Ff.e_b(e), F.set_done(Con{{{i}, _}}, F.set_hoist(F.{H}{{}}, m, {on})), rest) : B.Work}}
       eq),
     (%Equal.sym(Ff.Core, Ff.core({AF}), {CR}, {corel}(z, {on}, m, Con{{{i}, F.z_done(z)}}, co)) : Ff.Facts(e, _, Con{{{i}, F.z_done(z)}}, rest)
       Ho.hold_{v}(e, {Z}, F.z_done(z), rest, m, ar, facts)),
     (%Equal.sym(Ff.Core, Ff.core({AF}), {CR}, {corel}(z, {on}, m, Con{{{i}, F.z_done(z)}}, co)) : Ff.Fuel(n, _, rest)
-      Hm.fuel_plain(n, Ff.core(z), {i}, rest, fuel)), dz, {NEW(i)}, runs)
+      Hm.fuel_plain(n, Ff.core(z), {i}, rest, fuel)), dz, {NEW(i)}, (facts, runs))
 ''')
 # ------- six
 E4='Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e)'
@@ -206,11 +206,11 @@ def one_more(+q: Fl.Gear, +s: F.Strip, +next: M.Load, h: Fl.Next(q, Fm.X{{}}, 0n
 
 def six_si({TURN}, {FACTS("2n")}, {G4}, {OK8}, {LOW}, +tu: Ff.Turn6(z, {LAST}, M.Silicon{{}}), +q: S.Order, +qa: Nat, +qr: Nat, +qh: Nat, +next: M.Load, +gg: Fm.Trio, +some: {{Nat.is_eq({MH}, 0n) == False{{}} : Bool}},
   +mo: Fl.More(Ff.e_q(e), Fm.X{{}}, 1n, {SJ}, {NS}, Fm.wakes({SJ})), +eq: {{{W("2n")} == Hi.put_six(Ff.e_b(e), ({NOW6} - {FULL} : U32), M.Silicon{{}}, S.trio(q, qa, qr, qh), {AS}, {TDS}) : B.Work}}) -> Ff.Holds(e, n, z0, {W("2n")}):
-  Co.add(e, n, z0, z, ms, Ff.Six{{{ARM}, Ff.Sil6{{next, gg}}}}, {TDS}, {W("2n")}, eq,
+  Co.add(e, n, z0, z, ms, rest, Ff.Six{{{ARM}, Ff.Sil6{{next, gg}}}}, {TDS}, {W("2n")}, eq,
     (%Equal.sym(Nat, Nat.sub({MH}, 1n), A.pred({MH}), less_of({MH})) : Ff.Facts(e, {CORE(mh="_",sj=NS,u=ARM)}, Con{{2n, F.z_done(z)}}, {TDS})
       Hm.hold_six_si(e, {Z}, F.z_done(z), rest, Co.fit_of(e, gear), A.pred({MH}), {ARM}, ((q, (qa, (qr, (qh, {{==}})))), ok), {NS}, Fm.wakes({SJ}), mo, (%pred_of({MH}, some) : Ff.Facts(e, {CORE(mh="_")}, F.z_done(z), Con{{2n, rest}})
         facts))),
-    Hm.fuel_put_sj(n, {Z}, 2n, rest, {NS}, Fm.wakes({SJ}), fuel, Inr{{({{==}}, {{==}})}}), (lt, (tu, ({{==}}, {{==}}))), {NEW("2n")}, runs)
+    Hm.fuel_put_sj(n, {Z}, 2n, rest, {NS}, Fm.wakes({SJ}), fuel, Inr{{({{==}}, {{==}})}}), (lt, (tu, ({{==}}, {{==}}))), {NEW("2n")}, (facts, runs))
 
 def six_from(f: Si.From, {TURN}, {FACTS("2n")}, {G4}, {OK8}, {LOW}, +tu: Ff.Turn6(z, {LAST}, M.Silicon{{}}), +q: S.Order, +qa: Nat, +qr: Nat, +qh: Nat, +next: M.Load, +gg: Fm.Trio, +some: {{Nat.is_eq(Si.made(f, z), 0n) == False{{}} : Bool}},
   +pu: Fm.Pushed(Fm.X{{}}, {SJ}, next), +eq: {{{W("2n")} == Hi.put_six(Ff.e_b(e), ({NOW6} - {FULL} : U32), M.Silicon{{}}, S.trio(q, qa, qr, qh), Si.taken(f, Si.laid(z, next, gg)), {TDS}) : B.Work}}) -> Ff.Holds(e, n, z0, {W("2n")}):

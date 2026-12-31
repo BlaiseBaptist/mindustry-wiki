@@ -118,8 +118,8 @@ def lane_{x}(+e: Ff.Env, {VARS}, +done: +List<Nat>, +todo: +List<Nat>, h: Sa.Fac
 
 def roll_{x}_all({TURN}, {FACTS(I)}, +s: F.Strip, +sd: Nat, +eq: {EQ}, +mo: {MO}, h: Left(Ff.e_q(e), {SH}, z, s, sd)) -> Ff.Holds(e, n, z0, {W(I)}):
   (+la, (+fa, sum)) = h
-  Co.add(e, n, z0, z, ms, Ff.Roll{{{SH}, s, sd}}, Sh.todo_of({off}, rest), {W(I)}, eq, {hold},
-    Hm.fuel_s{x}(n, {Z}, {I}, rest, s, fuel), sum, {NEW(I)}, runs)
+  Co.add(e, n, z0, z, ms, rest, Ff.Roll{{{SH}, s, sd}}, Sh.todo_of({off}, rest), {W(I)}, eq, {hold},
+    Hm.fuel_s{x}(n, {Z}, {I}, rest, s, fuel), sum, {NEW(I)}, (facts, runs))
 
 def roll_{x}_in({TURN}, {FACTS(I)}, h: Sh.Ships(Ff.e_q(e), {HR}, {W(I)})) -> Ff.Holds(e, n, z0, {W(I)}):
   (+s, y) = h
@@ -175,11 +175,11 @@ def core_coal(+z: F.Z, +y: F.Z, +s: F.Strip, +dn: +List<Nat>, +e: {{Ff.core(y) =
   Equal.cong(Ff.Core, Ff.Core, c => with_kay(s, c), Ff.core(y), Ff.core(z), e)
 
 def coal_mo({TURN}, {FACTS("13n")}, +s: F.Strip, +g: Nat, +eq: {EQ}, +mo: Cl.Moves(Ff.e_d(e), z, F.z_k(z), s, g)) -> Ff.Holds(e, n, z0, {W("13n")}):
-  Co.add(e, n, z0, z, ms, Ff.Coal{{s, g}}, {TD}, {W("13n")}, eq,
+  Co.add(e, n, z0, z, ms, rest, Ff.Coal{{s, g}}, {TD}, {W("13n")}, eq,
     (%Equal.sym(Ff.Core, Ff.core(Cl.after(z, s, g)), {COREK}, core_coal(z, Cl.pour(g, z), s, {DN}, Ff.core_pour(g, z))) : Ff.Facts(e, _, {DN}, {TD})
       Ho.hold_coal(e, {Z}, F.z_done(z), rest, s, coal_left(Ff.e_d(e), z, F.z_k(z), s, g, mo), coal_low(Ff.e_d(e), z, F.z_k(z), s, g, mo), facts)),
     (%Equal.sym(Ff.Core, Ff.core(Cl.after(z, s, g)), {COREK}, core_coal(z, Cl.pour(g, z), s, {DN}, Ff.core_pour(g, z))) : Ff.Fuel(n, _, {TD})
-      Hm.fuel_sk(n, {Z}, 13n, rest, s, fuel)), mo, {NEW("13n")}, runs)
+      Hm.fuel_sk(n, {Z}, 13n, rest, s, fuel)), mo, {NEW("13n")}, (facts, runs))
 
 def coal_in({TURN}, {FACTS("13n")}, h: Cl.Coals(Ff.e_d(e), {HRC}, {W("13n")})) -> Ff.Holds(e, n, z0, {W("13n")}):
   (+s, y) = h
@@ -197,22 +197,22 @@ law('turn_coal','13n',f'coal_in({HEAD}, Cl.coal_goes(Ff.e_d(e), Ff.e_t(e), Ff.e_
 w('\n# ---- The empty belts and the ways out ----\n')
 for q,i,f in (('B17',17,'n1'),('B18',18,'n2')):
     I=f'{i}n'; WB=f'Qu.{q}{{}}'
-    law(f'turn_{i}',I,f'''Co.add(e, n, z0, z, ms, Ff.Bare{{{WB}}}, Sh.todo_of(Qu.rests({WB}, z), rest), {W(I)}, Qu.bare_goes({WB}, Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest),
-    Ho.hold_{f}(e, {Z}, F.z_done(z), rest, Qu.dozed(F.z_{f}(z)), facts), Hm.fuel_{f}(n, {Z}, {I}, rest, Qu.dozed(F.z_{f}(z)), fuel), Unit{{}}, {NEW(I)}, runs)''')
+    law(f'turn_{i}',I,f'''Co.add(e, n, z0, z, ms, rest, Ff.Bare{{{WB}}}, Sh.todo_of(Qu.rests({WB}, z), rest), {W(I)}, Qu.bare_goes({WB}, Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest),
+    Ho.hold_{f}(e, {Z}, F.z_done(z), rest, Qu.dozed(F.z_{f}(z)), facts), Hm.fuel_{f}(n, {Z}, {I}, rest, Qu.dozed(F.z_{f}(z)), fuel), Unit{{}}, {NEW(I)}, (facts, runs))''')
 for i in (19,20,21):
     I=f'{i}n'; WB=f'Qu.O{i}{{}}'
-    law(f'turn_{i}',I,f'''Co.add(e, n, z0, z, ms, Ff.Outlet{{{WB}}}, rest, {W(I)}, Qu.outlet_goes({WB}, Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest),
-    Ho.hold_out{i}(e, {Z}, F.z_done(z), rest, facts), Hm.fuel_plain(n, Ff.core(z), {I}, rest, fuel), Unit{{}}, {NEW(I)}, runs)''')
+    law(f'turn_{i}',I,f'''Co.add(e, n, z0, z, ms, rest, Ff.Outlet{{{WB}}}, rest, {W(I)}, Qu.outlet_goes({WB}, Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest),
+    Ho.hold_out{i}(e, {Z}, F.z_done(z), rest, facts), Hm.fuel_plain(n, Ff.core(z), {I}, rest, fuel), Unit{{}}, {NEW(I)}, (facts, runs))''')
 w('\n# ---- The phase end and the phase conveyor outside ----\n')
 YS='F.k_seen(F.z_y(z))'
 CORL='Ff.Core{'+', '.join('True{}' if a=='ys' else PROJ[a] for a in N)+'}'
 AE='Ff.after(e, Ff.End{}, z)'; AL='Ff.after(e, Ff.Link{}, z)'
 GO='En5.goes(Ff.e_l(e), z)'; SX='En5.six(Ff.e_l(e))'
-law('turn_end','12n',f'''Co.add(e, n, z0, z, ms, Ff.End{{}}, rest, {W("12n")}, En5.end_goes(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest),
+law('turn_end','12n',f'''Co.add(e, n, z0, z, ms, rest, Ff.End{{}}, rest, {W("12n")}, En5.end_goes(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest),
     (%Equal.sym(Ff.Core, Ff.core({AE}), Ff.core(z), core_end(e, z)) : Ff.Facts(e, _, Con{{12n, F.z_done(z)}}, rest)
       Ho.hold_end(e, {Z}, F.z_done(z), rest, facts)),
     (%Equal.sym(Ff.Core, Ff.core({AE}), Ff.core(z), core_end(e, z)) : Ff.Fuel(n, _, rest)
-      Hm.fuel_plain(n, Ff.core(z), 12n, rest, fuel)), Unit{{}}, {NEW("12n")}, runs)''')
+      Hm.fuel_plain(n, Ff.core(z), 12n, rest, fuel)), Unit{{}}, {NEW("12n")}, (facts, runs))''')
 i0=len(out)-1
 out[i0]=f'''
 def core_end(+e: Ff.Env, +z: F.Z) -> {{Ff.core({AE}) == Ff.core(z) : Ff.Core}}:
@@ -237,9 +237,9 @@ def not_seen(b: Bool, +n: Nat, +a: {{M.ones(b) == n : Nat}}, +z: {{n == 0n : Nat
     case True{{}}:
       Empty.absurd({{True{{}} == False{{}} : Bool}}, A.false_true(A.le_of_eq(1n, 0n, Equal.trans(Nat, 1n, n, 0n, a, z))))
 '''+out[i0]
-law('turn_link','14n',f'''Co.add(e, n, z0, z, ms, Ff.Link{{}}, rest, {W("14n")}, Lk.link_beats(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, Co.warm_is(e, gear), not_seen({YS}, L.count(F.z_done(z), 14n), seen_of(Ff.e_d(e), {Z}, F.z_done(z), Con{{14n, rest}}, rest_of(e, Ff.core(z), F.z_done(z), Con{{14n, rest}}, facts)), {NEW("14n")})),
+law('turn_link','14n',f'''Co.add(e, n, z0, z, ms, rest, Ff.Link{{}}, rest, {W("14n")}, Lk.link_beats(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, Co.warm_is(e, gear), not_seen({YS}, L.count(F.z_done(z), 14n), seen_of(Ff.e_d(e), {Z}, F.z_done(z), Con{{14n, rest}}, rest_of(e, Ff.core(z), F.z_done(z), Con{{14n, rest}}, facts)), {NEW("14n")})),
     (%Equal.sym(Ff.Core, Ff.core({AL}), {CORL}, core_link(e, z)) : Ff.Facts(e, _, Con{{14n, F.z_done(z)}}, rest)
       Ho.hold_link(e, {Z}, F.z_done(z), rest, facts)),
     (%Equal.sym(Ff.Core, Ff.core({AL}), {CORL}, core_link(e, z)) : Ff.Fuel(n, _, rest)
-      Hm.fuel_plain(n, Ff.core(z), 14n, rest, fuel)), Unit{{}}, {NEW("14n")}, runs)''')
+      Hm.fuel_plain(n, Ff.core(z), 14n, rest, fuel)), Unit{{}}, {NEW("14n")}, (facts, runs))''')
 open('model/FiveRolls.bend','w').write(''.join(out))
