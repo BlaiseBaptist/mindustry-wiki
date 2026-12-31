@@ -8,6 +8,7 @@ import ./Craft.bend as Cr
 import ./Drift.bend as Dr
 import ./Law.bend as Lw
 import ./Machine.bend as M
+import ./PhaseEnd.bend as En
 import ./Timing.bend as T
 
 # The work of a tick, as the laws of the game count it on the crafts' clocks,
@@ -71,6 +72,17 @@ def lazy_other(+p: B.Part, +c: B.Cell, h: Sp.Lazy(p, c)) -> M.No(Sp.is_melt(c)):
     case Inr{x}:
       (b, e) = x
       Equal.cong(B.Cell, Bool, y => Sp.is_melt(y), c, B.Still{}, e)
+
+def ore_other(o: En.Ore, +n: Nat, +tk: M.Item, +tu: Nat, +count: Nat, +had: Bool) -> M.No(Sp.is_melt(En.stock(o, n, tk, tu, count, had))):
+  match o:
+    case En.Coal{}:
+      {==}
+    case En.Sand{}:
+      {==}
+
+def stock_other(+c: B.Cell, +item: M.Item, +n: Nat, +count: Nat, +had: Bool, +e: {c == Sp.stock_cell(item, n, count, had, c) : B.Cell}) -> M.No(Sp.is_melt(c)):
+  %Equal.sym(B.Cell, c, Sp.stock_cell(item, n, count, had, c), e) : M.No(Sp.is_melt(_))
+  ore_other(Sp.ore(item), n, Sp.take_of(c), Sp.scan_of(c), count, had)
 
 # did: the smelters that worked, work: what the laws count.
 def Counts(+t: M.Timing, +did: Nat, +work: Nat) -> Data:
@@ -182,10 +194,15 @@ def block(x: Sp.Spot, +r: Sp.Rule, +p: B.Part, +c0: B.Cell, +os: +List<B.Cell>, 
       skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
     case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
       (nm, h1) = fit
-      skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
+      (a, h2) = h1
+      (ep, ec) = a
+      skip(Sp.r_t(r), did, c0, os, c, cs, nm, stock_other(c, lit, lk, M.ones(odd), had, ec), h)
     case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
-      (nm, h1) = fit
-      skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
+      (a, h1) = fit
+      (nm, u) = a
+      (b, h2) = h1
+      (ep, ec) = b
+      skip(Sp.r_t(r), did, c0, os, c, cs, nm, stock_other(c, lit, lk, Sp.count_of(c), Sp.had_of(c), ec), h)
     case Sp.Rest{}:
       (nm, h1) = fit
       (nc, e) = h1
