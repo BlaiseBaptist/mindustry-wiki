@@ -50,3 +50,31 @@ law no_tight:
 
 def no_tight():
   {==}
+
+# The 6x4 of cost 277, sand through a phase conveyor, with its own certificate.
+law yes_four:
+  {Au.ok(Tb.four(), Ap.ks_four(), [8n, 9n], 4n, Pl.Onto{True{}}, 11n, Pl.Thru{5n}, 4n, 12n) == True{} : Bool}
+
+def yes_four():
+  {==}
+
+# Its phase conveyor taken for a belt.
+law no_belt:
+  {Au.ok(Tb.four(), Ap.ks_four(), [8n, 9n], 4n, Pl.Onto{True{}}, 5n, Pl.Onto{True{}}, 4n, 12n) == False{} : Bool}
+
+def no_belt():
+  {==}
+
+# The link going to another block.
+law no_far:
+  {Au.ok(Tb.four(), Ap.ks_four(), [8n, 9n], 4n, Pl.Onto{True{}}, 11n, Pl.Thru{4n}, 4n, 12n) == False{} : Bool}
+
+def no_far():
+  {==}
+
+# The certificate of the 6x4 of cost 310 for the one of cost 277.
+law no_twin:
+  {Au.ok(Tb.four(), Ap.ks_four2(), [8n, 9n], 11n, Pl.Thru{4n}, 12n, Pl.Thru{5n}, 4n, 13n) == False{} : Bool}
+
+def no_twin():
+  {==}
