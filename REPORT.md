@@ -8,7 +8,8 @@ most three tiles of other blocks. These cost at most 8 together and are of ten k
 
 **model/CheapTest.bend**, `shown_fails(p, q, d, top, two, u, e, w: Rule.works(q, d, 1n)) -> Empty`: a request that needs two smelters and is at most
 `top` is not kept by d if `shown(p, top, d)` computes to true. p is one of `Starved` (raw items reach one smelter at most), `Unfed` (the same by marks
-that tell coal from sand), `Spills` (a fault at full supply), `Stops` (allowed arrivals ending in a round with at most 1 silicon in 40 ticks).
+that tell coal from sand), `Spills` (a fault at full supply), `Escapes` (a trail out for coal or sand, for any order of the tiles; by claude/bend2-last's
+`family_faults`), `Stops` (allowed arrivals ending in a round with at most 1 silicon in 40 ticks).
 
 **model/Cheap.bend**. `Evidence(low, top, cap)`: for each q over low and up to top, and each legal 12-tile d of cost at most cap that is as `few_parts` and
 `few_small` say, there is a p with `shown(p, top, d)`. OPEN ARGUMENT of all three:
@@ -27,23 +28,25 @@ Random orders are samples, not all orders. That designs without a path are alway
 - 4,336 of the 6,224 have a path out for coal or sand, and every one faults. The other 1,888 stall or starve.
 - Of these 1,888 at full supply, 1,768 stop. In 40 random goes each (600 ticks, any arrivals, a new order of updates every tick) none ever started
   again. Mostly both smelters are full of one item and lack the other. So "stuck" looks like a state that one step can't leave. 120 go on slowly.
-- A dead end: a router doesn't limit these prints to 7.5 items a second. It waits 8 ticks only before a router, sorter or gate
-  (`Blocks.hub_send`); to a smelter or belt it hands on at once. An earlier version of this report said otherwise.
+- Trails: of the 4,336 with a path out, 1,880 have a trail as `Escapes` asks for. 2,352 have one only through a sorter with an item set,
+  32 one later than tick 39, 72 none (junctions, plastanium). Counted in Rust (`rushed`), not with the Bend test itself.
+- Jams, in every order: the 1,888 others have 125,952 orders that can matter (blocks that update, and the inlets). With coal at full supply
+  and sand as late as allowed at 3 a second, the smelters never get over 25 more sand than coal in 107,744 of them (4,000 ticks each).
+  A craft takes 2 sand and 1 coal, so then only a bounded number of crafts can ever happen. In 18,208 this supply doesn't show it.
+- A dead end: a router doesn't limit these prints to 7.5 items a second (see `Blocks.hub_send`), as an early version of this report said.
 
 ## Missing, and where to pick it up
-1. `Evidence` for paths out: session last builds that law for any tile order (LastLead, LastQuiet). It would be one more kind of `Proof`.
-2. A jam law. `stuck` in explore/cheap/src/main.rs is an exact test on one state: routers and belts whose first item no taker will ever
-   take are frozen, and each smelter lacks an item that can't reach it past the frozen blocks. 1,656 of the 1,768 stopped prints meet it at
-   the end of the file-order run (the rest have junctions, plastanium or two carriers). To prove: one step in any order keeps it, and then
-   at most a fixed number of silicon comes. It is like Handover.certifies, with frozen blocks. That every order gets there is open.
-3. From a design to a finite list: the checked case tree of claude/bend2-columns (LastBoard, LastCheck), for 6x2 and 4x3.
-A run per design and tile order is too much for the kernel.
+1. Trails through a set sorter: LastQuiet's marks `raws` made finer, so that they say which item can stand before the sorter; then LastTrail.pick_way.
+2. A jam law by counting: sand handed to smelters stays within a constant of coal handed to them. The reason: coal always waits at the
+   shared router, and the sand belt needs some ticks after each item, so coal gets in between. For any order, over generic prints like Handover.energy.
+3. The 18,208 orders where 2 doesn't show it (gates without a router, silicon in the router, junctions, plastanium). No argument known.
+4. The 104 leaks left over, and that designs without a path are always `Unfed`.
+5. From a design to a finite list: the checked case tree of claude/bend2-columns (LastBoard, LastCheck), for 6x2 and 4x3.
+A run per design and tile order is too much for the kernel: some 125,952 runs of up to 2,000 ticks.
 
 ## Files and verdicts
-Copied unchanged from claude/bend2-cost ca560b8: Cramped, Cheapest, Choked, Loads, LoadsClosed. No existing file changed.
+Copied unchanged from claude/bend2-cost ca560b8: Cramped, Cheapest, Choked, Loads, LoadsClosed. From claude/bend2-last 3a4b6ce:
+LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily (not run again here). t3/finish-bend-proof da5e351 is merged in.
 ALL PROOFS CHECK (`--verdict`) seen on: model/CheapParts, model/CheapTest, model/Cheap. The five copies were not all run again here.
 tests/model/cheap.bend: ALL PROOFS CHECK too (`spill_fails`, `parted_fails`: two prints refuted for every request over 1.5 and up to 3).
 explore/cheap/stops.bend: only `--check-only` passed; the full verdict ran out of fuel.
-
-## Work in progress
-`stuck` is tested (`cheap 8 fast jam`), nothing of it is proved. Next step: write it in Bend and prove that one step keeps it (2).

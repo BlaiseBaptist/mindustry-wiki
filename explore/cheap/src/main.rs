@@ -127,6 +127,29 @@ fn trail(d: &Design) -> String {
         if !full.is_empty() && best.as_ref().map_or(true, |b| full.len() < b.len()) { best = Some(full); } }
     best.map_or("none".into(), |b| b.iter().map(|&k| format!("{:?}{}", w.parts[k].b, if k >= d.tiles.len() && w.parts[k].b != Void { "'" } else { "" })).collect::<Vec<_>>().join(">"))
 }
+/// Is there a trail as LastSplit.rushed asks for (which neighbor comes first is free)? "yes", "late" (after tick 39), or what stands in its way.
+fn rushed(d: &Design) -> String {
+    let w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap();
+    let belt = |k: usize| matches!(w.parts[k].b, Conveyor | Titanium | Armored);
+    // best time over all simple paths. ban: no set sorters.
+    fn go(w: &World, item: u8, at: (usize, u8, u8), t: u32, ban: bool, used: &mut Vec<usize>, best: &mut u32) {
+        let b = w.parts[at.0].b; if b == Void { *best = (*best).min(t); return; }
+        if used.contains(&at.0) || matches!(b, Junction | Plastanium | Smelter) { return; }
+        if ban && matches!(b, Sorter | Inverted) && w.parts[at.0].set < 3 { return; }
+        used.push(at.0);
+        for n in steps(w, item, at) { let nb = w.parts[n.0].b;
+            // An overflow gate and an unset inverted sorter send straight on.
+            let out = nb == Void && matches!(b, Conveyor | Titanium | Armored);
+            let c = if out { 0 } else { match b { Conveyor => 30, Titanium | Armored => 13, Router => if nb == Router || is_gate(nb) { 8 } else { 1 }, _ => 0 } };
+            go(w, item, n, t + c, ban, used, best); }
+        used.pop();
+    }
+    let mut r = [9999u32; 2];
+    for (i, ban) in [(0, true), (1, false)] { for f in &w.feeds { let e = f.entry as usize; let g = is_gate(w.parts[e].b);
+        let due = if d.ins.iter().any(|_| belt(e) && w.parts[e].b == Conveyor) { 15 } else { 6 };
+        go(&w, f.item, (e, if g || w.parts[e].b == Junction { f.dir } else { 0 }, g as u8), due, ban, &mut vec![], &mut r[i]); } }
+    if r[0] <= 39 { "yes".into() } else if r[0] < 9999 { format!("late {}", r[0]) } else if r[1] <= 39 { "set sorter".into() } else if r[1] < 9999 { format!("set sorter, late {}", r[1]) } else { "other".into() }
+}
 fn path(w: &World, item: u8, s: (usize, u8, u8)) -> Vec<usize> {
     // Grow the reach by one block at a time: a block is one step on if it is reached from the last one alone.
     let mut from: Vec<((usize, u8, u8), usize)> = vec![(s, 99)]; let mut i = 0;
@@ -148,6 +171,20 @@ fn sig(d: &Design) -> String {
     v.sort(); v.join(" | ")
 }
 
+/// Coal at full supply and sand as late as allowed (how 1), at full supply (0), or both as they like in every tick: longest row of sand items
+/// the smelters get without a coal item between, and the most by which sand is ahead of coal.
+fn rows(d: &Design, how: u8, seed: u64) -> (u32, i32) {
+    let mut w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap(); let mut r = seed.wrapping_mul(0x9E3779B97F4A7C15) | 1;
+    let mut debts: Vec<Debt> = w.feeds.iter().map(|f| Debt { num: if f.item == SAND { 360 } else { 180 }, den: 3600, owed: 0 }).collect();
+    let (mut row, mut most, mut ahead, mut top) = (0u32, 0u32, 0i32, 0i32);
+    for _ in 0..4000 { let old = w.got.clone();
+        let bring: Vec<bool> = (0..2).map(|i| if w.feeds[i].item == COAL { how < 2 || debts[i].must() || rnd(&mut r) % 3 == 0 } else { how == 0 || debts[i].must() || (how == 2 && rnd(&mut r) % 12 == 0) }).collect();
+        w.tick(&bring); if w.fault { return (99, 99); }
+        for i in 0..2 { debts[i].after(bring[i], w.levels[i] >= 5); }
+        let s: u32 = (0..w.got.len()).map(|k| w.got[k][0] - old[k][0]).sum(); let c: u32 = (0..w.got.len()).map(|k| w.got[k][1] - old[k][1]).sum();
+        if c > 0 { row = 0; } row += s; most = most.max(row); ahead += s as i32 - c as i32; top = top.max(ahead); }
+    (most, top)
+}
 /// The flood until the state repeats: how it ends, when the smelter that stands last got something, and what each got.
 fn death(d: &Design, seed: u64) -> (String, u32) {
     let mut w = World::new(&d.tiles, &d.ins, &d.outs, false).unwrap();
@@ -287,6 +324,19 @@ fn main() {
                     if a2.iter().any(|x| x == "sig") { how += " | "; how += &sig(&d); }
                     if a2.iter().any(|x| x == "leaks") { how = format!("{} | {how}", leaks(&d)); }
                     if a2.iter().any(|x| x == "load") { how = format!("{} | {how}", load(&d)); }
+                    // every order of the blocks that update, both orders of the inlets: does full supply alone end it, for some neighbor order?
+                    if a2.iter().any(|x| x == "every") { if leaks(&d) != "tight" { continue; }
+                        let live: Vec<usize> = (0..d.tiles.len()).filter(|&k| !matches!(d.tiles[k].b, Node) && !is_gate(d.tiles[k].b)).collect(); let still: Vec<usize> = (0..d.tiles.len()).filter(|k| !live.contains(k)).collect();
+                        let mut all: Vec<Vec<usize>> = vec![vec![]]; for &k in &live { all = all.iter().flat_map(|v| (0..=v.len()).map(|p| { let mut u = v.clone(); u.insert(p, k); u }).collect::<Vec<_>>()).collect(); }
+                        for sw in [false, true] { for v in &all { let mut q = d.clone(); q.tiles = v.iter().chain(still.iter()).map(|&k| d.tiles[k].clone()).collect(); if sw { q.ins.swap(0, 1); }
+                            if a2.iter().any(|x| x == "rows") { let b = |v: i32| if v <= 2 { "<=2" } else if v <= 5 { "<=5" } else if v <= 12 { "<=12" } else if v <= 25 { "<=25" } else { "more" };
+                                let r = rows(&q, 1, 1); mine.push((format!("ahead {} {} |", b(r.1), if b(r.1) == "more" { kinds(&d) } else { String::new() }), 0, show(&q))); continue; }
+                            let mut got = String::from("NONE"); let mut t9 = 0;
+                            for l in 0..std::env::var("TRIES").map_or(60u64, |x| x.parse().unwrap()) { let r = death(&q, l); if r.0 == "fault" || !r.0.contains("runs") { if r.0 != "no loop" { got = format!("luck {}", if l == 0 { "0" } else if l < 8 { "1-7" } else { "8-59" }); t9 = r.1; break; } } }
+                            mine.push((format!("{got} | {}", if got == "NONE" { kinds(&d) } else { String::new() }), t9, show(&q))); } }
+                        continue; }
+                    if a2.iter().any(|x| x == "nets") { if leaks(&d) == "tight" { mine.push((format!("{} |", sig(&d)), 0, show(&d))); } continue; }
+                    if a2.iter().any(|x| x == "rushed") { if leaks(&d) != "tight" { mine.push((format!("{} |", rushed(&d)), 0, show(&d))); } continue; }
                     if a2.iter().any(|x| x == "trail") { how = format!("{} | {how}", trail(&d)); }
                     mine.push((format!("{how} | {}", kinds(&d)), t, show(&d)));
                 } } } }

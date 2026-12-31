@@ -9,6 +9,9 @@ import ./Every.bend as E
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Last.bend as Last
+import ./LastFamily.bend as Family
+import ./LastSplit.bend as Split
+import ./LastQuiet.bend as Quiet
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./Ports.bend as P
@@ -18,7 +21,7 @@ import ./Service.bend as Service
 import ./Slope.bend as Sl
 import ./Timing.bend as T
 
-# Four kinds of evidence that a print can't serve a request for more than one smelter a copy. Each is
+# Five kinds of evidence that a print can't serve a request for more than one smelter a copy. Each is
 # a value that a computer can find and a test, `shown`, that looks at it and at the print. If the test
 # says yes, the print doesn't meet the official law (shown_fails).
 
@@ -42,6 +45,8 @@ def wanted_two(q: Rate.Request, +two: Needs_two(q)) -> H.Wanted(q):
 # Unfed: with these marks of what may ever stand where (Handover.certifies), at most one smelter has power,
 #   coal, sand and a way out.
 # Spills: at full supply and with these neighbor orders, coal or sand leaves the print within so many ticks.
+# Escapes: a trail of blocks from an inlet to an outlet that coal or sand runs through before there is any
+#   silicon (LastSplit.rushed). It holds for the print in whatever order its tiles stand.
 # Stops: the inlets are connected for these rates and guarantee them. The arrivals `run` and then
 #   `round` for ever keep that promise, and each round makes at most 1 silicon in 40 ticks.
 #   A Haul has one entry for each feed and one more for each rate (Any.on_time); the feeds come first.
@@ -49,6 +54,7 @@ type Proof is Data:
   Starved{}
   Unfed{marks: +List<H.Mark>}
   Spills{luck: B.Luck, ticks: Nat}
+  Escapes{trail: Split.Trail}
   Stops{luck: B.Luck, rates: +List<Rate.Rate>, run: +List<Any.Haul>, round: +List<Any.Haul>}
 
 def starved(+d: B.Design) -> Bool:
@@ -115,6 +121,8 @@ def shown(p: Proof, +top: Rate.Rate, +d: B.Design) -> Bool:
       unfed(d, ms)
     case Spills{l, k}:
       spills(d, l, k)
+    case Escapes{+t}:
+      Split.rushed(d, t)
     case Stops{+l, +rs, +w, +v}:
       rates_do(L.inlets(d), rs, B.tiles_of(d), top) && stops(d, l, rs, w, v)
 
@@ -144,6 +152,19 @@ def spills_fails(+q: Rate.Request, +d: B.Design, +two: Needs_two(q), +ok: M.Yes(
     Last.first_of(Service.delivers(~B.Live, ~B.step, ~B.silicon, r, B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}), 1n),
       L.busy(B.init(B.Job{L.supplied(d, rs), M.Float{}, l}), q, 1n),
       Any.any_keeps(L.Filed{}, q, d, 1n, ok, h, rs, Last.offers_full(d, M.split(q, 0n), ok), l)))
+
+# ---- Escapes ----
+
+def escapes_fails(+q: Rate.Request, +d: B.Design, +two: Needs_two(q), +ok: M.Yes(L.legal(d, M.split(q, 0n))), +t: Split.Trail, +e: M.Yes(Split.rushed(d, t)), h: Any.keeps_any(L.Filed{}, q, d, 1n)) -> Empty:
+  +rs = Last.tops(L.inlets(d), B.tiles_of(d))
+  +l = Split.luck_of(t)
+  +r = Rate.per_tick(T.wanted_of(q))
+  +y = {Rule.by_blocks(q, d, 1n, ok) : M.Yes(B.legal(d, M.split(q, 0n)))}
+  +raw = {Family.raw_supplied(d, rs, Family.inlets_fine(M.split(q, 0n), d, ok)) : M.Yes(Quiet.all_raw(Family.site_feeds(B.site(Last.filled(d)))))}
+  Last.fault_ends(B.init(Split.job_of(d, l)), r, 1n, 100n, H.wanted_tick(T.wanted_of(q), wanted_two(q, two)), Family.family_faults(d, t, raw, e),
+    Last.first_of(Service.delivers(~B.Live, ~B.step, ~B.silicon, r, B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}), 1n),
+      L.busy(B.init(B.Job{L.supplied(d, rs), M.Float{}, l}), q, 1n),
+      Any.any_keeps(L.Filed{}, q, d, 1n, y, h, rs, Last.offers_full(d, M.split(q, 0n), y), l)))
 
 # ---- Stops ----
 
@@ -275,6 +296,9 @@ def shown_fails(p, q, d, top, two, u, e, w):
     case Spills{+l, +k}:
       (+ok, h) = w
       spills_fails(q, d, two, Rule.by_blocks(q, d, 1n, ok), l, k, e, h)
+    case Escapes{+t}:
+      (+ok, h) = w
+      escapes_fails(q, d, two, ok, t, e, h)
     case Stops{+l, +rs, +r, +v}:
       (ok, h) = w
       stops_fails(q, d, top, two, u, l, rs, r, v, e, h)
