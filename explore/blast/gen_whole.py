@@ -130,11 +130,11 @@ seat = lambda k, v: f'Or.Seat({k}, Nil{{}}, {REV}, {v}, {v})'
 s += f'''def Turned(+done: +List<Nat>, {dn(U + V)}, +s: Nat, +o: Nat) -> Data:
   M.Both(Bo.Ord(32n, Nil{{}}, {REV}, 1n, v1, v2, v3, v1, v2, v3, s, o), {both([f'{{{u} == 0n : Nat}}' for u in U])})
 
-def ord_turned.at(+done: +List<Nat>, {dn(U + V)}, +s: Nat, +o: Nat, {', '.join(f't{i}: M.Both({seat(k, v)}, {{{u} == 0n : Nat}})' for i, (k, v, u) in enumerate(KS))}, rf: M.Both(Or.Room(Nil{{}}, {REV}, s, 6n), Or.Fuel({REV}, o, 32n))) -> Turned(done, {', '.join(U + V)}, s, o):
+def ord_turned.at(+done: +List<Nat>, {dn(U + V)}, +s: Nat, +o: Nat, {', '.join(f't{i}: M.Both({seat(k, v)}, {{{u} == 0n : Nat}})' for i, (k, v, u) in enumerate(KS))}, rf: M.Both(Or.Room(Nil{{}}, {REV}, s, 7n), Or.Fuel({REV}, o, 32n))) -> Turned(done, {', '.join(U + V)}, s, o):
 ''' + ''.join(f'  (a{i}, b{i}) = t{i}\n' for i in range(5)) + f'''  ({nest([f'a{i}' for i in range(5)] + ['rf'])}, {nest([f'b{i}' for i in range(4)])})
 
 def ord_turned(+f: Nat, +done: +List<Nat>, {dn(U + V)}, +s: Nat, +o: Nat, h: Bo.Ord(f, done, Nil{{}}, {', '.join(U + V)}, s, o), +go: T.Le(o, 1n)) -> Turned(done, {', '.join(U + V)}, s, o):
-{opn('h', ['h0', 'h1', 'h2', 'h3', 'hp', '+hr', 'hf'])}  +room = {{(%Equal.sym(Nat, Tu.tally({REV}, Tu.Each{{}}), Nat.add(Tu.tally(done, Tu.Each{{}}), 0n), Tu.tally_turn(done, Nil{{}}, Tu.Each{{}})) : T.Le(Nat.add(_, s), 6n); @lin{{{{ d + 0 + s <= 6 ||| d + (0 + s) <= 6 :: hr ||| d := Tu.tally(done, Tu.Each{{}}) }}}}) : Or.Room(Nil{{}}, {REV}, s, 6n)}}
+{opn('h', ['h0', 'h1', 'h2', 'h3', 'hp', '+hr', 'hf'])}  +room = {{(%Equal.sym(Nat, Tu.tally({REV}, Tu.Each{{}}), Nat.add(Tu.tally(done, Tu.Each{{}}), 0n), Tu.tally_turn(done, Nil{{}}, Tu.Each{{}})) : T.Le(Nat.add(_, s), 7n); @lin{{{{ d + 0 + s <= 7 ||| d + (0 + s) <= 7 :: hr ||| d := Tu.tally(done, Tu.Each{{}}) }}}}) : Or.Room(Nil{{}}, {REV}, s, 7n)}}
   ord_turned.at(done, {', '.join(U + V)}, s, o, {', '.join(f'Pw.turned({k}, done, {v}, {u}, h{i if i < 4 else "p"})' for i, (k, v, u) in enumerate(KS))}, (room, Bf.fuel_room({REV}, s, o, room, go)))
 
 '''

@@ -118,7 +118,7 @@ def ord_less(+f: Nat, +done: +List<Nat>, +todo: +List<Nat>, {', '.join(f'+{n}: N
   (h3, r3) = r2
   (hp, r7) = r3
   (hr, hf) = r7
-  (h0, (h1, (h2, (h3, (hp, (@lin{{{{ d + (e + s2) <= 6 ||| d + (e + s) <= 6 :: hr ||| s2 <= s :: g ||| d := Tu.tally(done, Tu.Each{{}}) ||| e := Tu.tally(todo, Tu.Each{{}}) }}}},
+  (h0, (h1, (h2, (h3, (hp, (@lin{{{{ d + (e + s2) <= 7 ||| d + (e + s) <= 7 :: hr ||| s2 <= s :: g ||| d := Tu.tally(done, Tu.Each{{}}) ||| e := Tu.tally(todo, Tu.Each{{}}) }}}},
     @lin{{{{ e + (e + 0) + o2 <= f ||| e + (e + 0) + o <= f :: hf ||| o2 <= o :: k ||| e := Tu.tally(todo, Tu.Each{{}}) }}}}))))))
 
 '''

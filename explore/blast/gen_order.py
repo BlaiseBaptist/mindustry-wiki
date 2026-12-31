@@ -1,7 +1,7 @@
 # Writes model/BlastOrder.bend: the counts of the update order of the 4x2 of BlastOne.bend.
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
-B = (1, 2, 3); K = (0,) + B; END = 8; TOP = 6      # belts; blocks counted; number of blocks; blocks that have a turn
+B = (1, 2, 3); K = (0,) + B; END = 8; TOP = 7      # belts; blocks counted; number of blocks; most entries of the order
 U = [f'u{i}' for i in K]; W = [f'w{i}' for i in K]; V = [f'v{i}' for i in B]; Z = [f'z{i}' for i in B]
 D = lambda l: ', '.join(f'+{n}: Nat' for n in l); J = ', '.join
 of = lambda i: f'Tu.Of{{{i}n}}'; past = f'Tu.Past{{{END}n}}'

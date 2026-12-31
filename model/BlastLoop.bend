@@ -59,7 +59,7 @@ def ord_less(+f: Nat, +done: +List<Nat>, +todo: +List<Nat>, +u0: Nat, +u1: Nat, 
   (h3, r3) = r2
   (hp, r7) = r3
   (hr, hf) = r7
-  (h0, (h1, (h2, (h3, (hp, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{6n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{3n}}}, T.K{6n}}, T.Claim{T.V{2n}, T.V{3n}}], [Tu.tally(done, Tu.Each{}), Tu.tally(todo, Tu.Each{}), s2, s], (hr, (g, Unit{})), {==}),
+  (h0, (h1, (h2, (h3, (hp, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{7n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{3n}}}, T.K{7n}}, T.Claim{T.V{2n}, T.V{3n}}], [Tu.tally(done, Tu.Each{}), Tu.tally(todo, Tu.Each{}), s2, s], (hr, (g, Unit{})), {==}),
     T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{0n}, T.K{0n}}}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{0n}, T.K{0n}}}, T.V{3n}}, T.V{2n}}, T.Claim{T.V{1n}, T.V{3n}}], [Tu.tally(todo, Tu.Each{}), o2, f, o], (hf, (k, Unit{})), {==})))))))
 
 def vis_4(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +C1: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +f: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +C: On.Bt, +O: On.Bt, +x: Nat, +y: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, inv: Inv(tm, late, codes, t, rsS, rsO, N, D, q, C1, V, top, E0, E1, p0, sum0, lag0, 1n+f, s, c, p, tn, S, C, O, x, y, done, 4n <> todo, sold, r, lag, lagS, wk, u0, u1, u2, u3)) -> Res(tm, late, codes, t, rsS, rsO, N, D, q, C1, V, top, E0, E1, p0, sum0, lag0, f, Se.visit(tm, late, codes, t, 4n, Bl.work(Bl.Mx{s, c, p, tn}, S, C, O, x, y, done, todo, sold))):

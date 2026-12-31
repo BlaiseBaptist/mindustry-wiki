@@ -137,8 +137,8 @@ U = ['u0', 'u1', 'u2', 'u3']; V = ['v1', 'v2', 'v3']
 add = lambda v, i, w: f'Nat.add({v}, M.ones({w}))' if v[1:] == str(i) else v
 s += '''# ---- The order ----
 
-def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 6n), +go: T.Le(o, 1n)) -> Or.Fuel(todo, o, 32n):
-  @lin{{ r + (r + 0) + o <= 32 ||| r + s <= 6 :: h ||| o <= 1 :: go ||| r := Tu.tally(todo, Tu.Each{}) }}
+def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 7n), +go: T.Le(o, 1n)) -> Or.Fuel(todo, o, 32n):
+  @lin{{ r + (r + 0) + o <= 32 ||| r + s <= 7 :: h ||| o <= 1 :: go ||| r := Tu.tally(todo, Tu.Each{}) }}
 
 '''
 for X, i, *_ in FEEDB:
@@ -153,7 +153,7 @@ for X, i, *_ in FEEDB:
   (h3, r3) = r2
   (hp, r7) = r3
   (hr, hf) = r7
-  +room = {{Or.room_wake(woke, {i}n, Nil{{}}, todo, s, s2, 6n, hr, gs) : Or.Room(Nil{{}}, M.wake(woke, {i}n, todo), s2, 6n)}}
+  +room = {{Or.room_wake(woke, {i}n, Nil{{}}, todo, s, s2, 7n, hr, gs) : Or.Room(Nil{{}}, M.wake(woke, {i}n, todo), s2, 7n)}}
   {seats}(Or.none_more(Tu.Past{{8n}}, woke, {i}n, Nil{{}}, todo, 0n, 0n, {{==}}, hp), (room, fuel_room(M.wake(woke, {i}n, todo), s2, o, room, go)))))))
 
 '''

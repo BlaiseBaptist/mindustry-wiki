@@ -179,8 +179,8 @@ def filled_2(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +s: Nat
 
 # ---- The order ----
 
-def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 6n), +go: T.Le(o, 1n)) -> Or.Fuel(todo, o, 32n):
-  @lin{{ r + (r + 0) + o <= 32 ||| r + s <= 6 :: h ||| o <= 1 :: go ||| r := Tu.tally(todo, Tu.Each{}) }}
+def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 7n), +go: T.Le(o, 1n)) -> Or.Fuel(todo, o, 32n):
+  @lin{{ r + (r + 0) + o <= 32 ||| r + s <= 7 :: h ||| o <= 1 :: go ||| r := Tu.tally(todo, Tu.Each{}) }}
 
 def ord_woke_1(+woke: Bool, +todo: +List<Nat>, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +v1: Nat, +v2: Nat, +v3: Nat, +s: Nat, +o: Nat, +s2: Nat, h: Bo.Ord(32n, Nil{}, todo, u0, u1, u2, u3, v1, v2, v3, s, o), +gs: T.Le(Nat.add(M.ones(woke), s2), s), +go: T.Le(o, 1n)) ->
     Bo.Ord(32n, Nil{}, M.wake(woke, 1n, todo), u0, Nat.add(u1, M.ones(woke)), u2, u3, Nat.add(v1, M.ones(woke)), v2, v3, s2, o):
@@ -190,7 +190,7 @@ def ord_woke_1(+woke: Bool, +todo: +List<Nat>, +u0: Nat, +u1: Nat, +u2: Nat, +u3
   (h3, r3) = r2
   (hp, r7) = r3
   (hr, hf) = r7
-  +room = {Or.room_wake(woke, 1n, Nil{}, todo, s, s2, 6n, hr, gs) : Or.Room(Nil{}, M.wake(woke, 1n, todo), s2, 6n)}
+  +room = {Or.room_wake(woke, 1n, Nil{}, todo, s, s2, 7n, hr, gs) : Or.Room(Nil{}, M.wake(woke, 1n, todo), s2, 7n)}
   (Or.none_more(Tu.Of{0n}, woke, 1n, Nil{}, todo, 1n, u0, {==}, h0), (Or.one_more(woke, 1n, Nil{}, todo, v1, u1, {==}, h1), (Or.none_more(Tu.Of{2n}, woke, 1n, Nil{}, todo, v2, u2, {==}, h2), (Or.none_more(Tu.Of{3n}, woke, 1n, Nil{}, todo, v3, u3, {==}, h3), (Or.none_more(Tu.Past{8n}, woke, 1n, Nil{}, todo, 0n, 0n, {==}, hp), (room, fuel_room(M.wake(woke, 1n, todo), s2, o, room, go)))))))
 
 def ord_woke_2(+woke: Bool, +todo: +List<Nat>, +u0: Nat, +u1: Nat, +u2: Nat, +u3: Nat, +v1: Nat, +v2: Nat, +v3: Nat, +s: Nat, +o: Nat, +s2: Nat, h: Bo.Ord(32n, Nil{}, todo, u0, u1, u2, u3, v1, v2, v3, s, o), +gs: T.Le(Nat.add(M.ones(woke), s2), s), +go: T.Le(o, 1n)) ->
@@ -201,6 +201,6 @@ def ord_woke_2(+woke: Bool, +todo: +List<Nat>, +u0: Nat, +u1: Nat, +u2: Nat, +u3
   (h3, r3) = r2
   (hp, r7) = r3
   (hr, hf) = r7
-  +room = {Or.room_wake(woke, 2n, Nil{}, todo, s, s2, 6n, hr, gs) : Or.Room(Nil{}, M.wake(woke, 2n, todo), s2, 6n)}
+  +room = {Or.room_wake(woke, 2n, Nil{}, todo, s, s2, 7n, hr, gs) : Or.Room(Nil{}, M.wake(woke, 2n, todo), s2, 7n)}
   (Or.none_more(Tu.Of{0n}, woke, 2n, Nil{}, todo, 1n, u0, {==}, h0), (Or.none_more(Tu.Of{1n}, woke, 2n, Nil{}, todo, v1, u1, {==}, h1), (Or.one_more(woke, 2n, Nil{}, todo, v2, u2, {==}, h2), (Or.none_more(Tu.Of{3n}, woke, 2n, Nil{}, todo, v3, u3, {==}, h3), (Or.none_more(Tu.Past{8n}, woke, 2n, Nil{}, todo, 0n, 0n, {==}, hp), (room, fuel_room(M.wake(woke, 2n, todo), s2, o, room, go)))))))
 
