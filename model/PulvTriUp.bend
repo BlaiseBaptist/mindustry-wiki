@@ -48,7 +48,7 @@ def tal_start(t: M.Timing) -> Co.Tally(t, 0n, C.ticks(t), 0n):
 def yet_start(t: M.Timing) -> Fs.Yet(0n, t, 0n, 0, 0):
   match t:
     case M.Float{}:
-      {==}
+      Unit{}
     case M.Nominal{}:
       Unit{}
 
@@ -69,7 +69,7 @@ def ride_start(+rs: +List<Ta.Page>, +e: Nat, c: Ro.Clear(rs)) -> Ro.Riding(rs, L
 def good_start(+t: M.Timing, +sp: U32, +s2: U32, +c0: +List<Nat>, +c1: +List<Nat>, +c2: +List<Nat>, +ra: +List<Ta.Page>, +rb: +List<Ta.Page>, +k: Nat, +c: Nat, +ok: M.Yes(Fr.book_leads(ra, sp)), +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +west: Bool, +u: Nat, +v: Nat) -> Fs.Good(t, sp, s2, c0, c1, c2, B.tick_of(0n, False{}), ra, rb, k, Nat.mul(c, 0n), 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0, 0, 0, 48n, Fs.St{F.Mill{0n, 0, 0n}, F.Mill{0n, 0, 0n}, F.Mill{0n, 0, 0n}, Pa.Free{True{}}, B.Sides{False{}, False{}, False{}, False{}}, F.Lift{0, west, u, v}, F.Band{Li.P0{}, M.one(), 0n}, F.Band{Li.P0{}, M.one(), 0n}, F.Band{Li.P0{}, M.one(), 0n}, 0n, 0n}, Fs.Gh{Fs.Run{39n, C.ticks(t), 0n, 0n}, Fs.Run{39n, C.ticks(t), 0n, 0n}, Fs.Run{39n, C.ticks(t), 0n, 0n}, 0n, 13n, 6n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n}, Nil{}, [11n, 10n, 9n, 8n, 7n, 5n, 4n, 2n, 1n, 0n]):
   %Equal.sym(Nat, Nat.mul(c, 0n), 0n, A.mul_zero(c)) : Fs.Good(t, sp, s2, c0, c1, c2, B.tick_of(0n, False{}), ra, rb, k, _, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0, 0, 0, 48n, Fs.St{F.Mill{0n, 0, 0n}, F.Mill{0n, 0, 0n}, F.Mill{0n, 0, 0n}, Pa.Free{True{}}, B.Sides{False{}, False{}, False{}, False{}}, F.Lift{0, west, u, v}, F.Band{Li.P0{}, M.one(), 0n}, F.Band{Li.P0{}, M.one(), 0n}, F.Band{Li.P0{}, M.one(), 0n}, 0n, 0n}, Fs.Gh{Fs.Run{39n, C.ticks(t), 0n, 0n}, Fs.Run{39n, C.ticks(t), 0n, 0n}, Fs.Run{39n, C.ticks(t), 0n, 0n}, 0n, 13n, 6n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n}, Nil{}, [11n, 10n, 9n, 8n, 7n, 5n, 4n, 2n, 1n, 0n])
   (ord_start(), (mok_start(t), (mok_start(t), (mok_start(t), ((Pa.pair_start(0n), ride_start(rb, 0n, cb)), (({==}, Unit{}),
-    (((ride_start(ra, 15n, ca), ({==}, {==})), (near_start(t), ({==}, (A.zero_le(Nat.mul(3n, k)), (Po.begins(k, Bk.mode(0n, 0n, 0n), Bk.rest(0n, 0n, 0n, 39n, 39n, 39n)), S.done_start(k)))))), {==})))))))
+    (((ride_start(ra, 15n, ca), ({==}, {==})), (near_start(t), (Unit{}, (A.zero_le(Nat.mul(3n, k)), (Po.begins(k, Bk.mode(0n, 0n, 0n), Bk.rest(0n, 0n, 0n, 39n, 39n, 39n)), S.done_start(k)))))), {==})))))))
 
 # ---- For all arrivals ----
 
