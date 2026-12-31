@@ -194,3 +194,203 @@ k = drop(k, gone)
 k = re.sub(r'(?<![\w.])(' + '|'.join(gone) + r')(?=\()', r'Kp.\1', k)
 k = index(lists(k)).replace('An.Keep(', 'Ay.Keep(')
 write('SandKeep', imports(k, ['import ./AutoKeep.bend as Kp', 'import ./SandAny.bend as Ay']), '# AutoKeep with sand first: a print that passes the checks starts well.')
+
+# ---- The ports ----
+p = read('AutoPorts')
+p = swap(p, [('M.Coal', 'M.Sand')])
+p = re.sub(r'\bK\.two_fed\(', 'two_fed(', p)
+i = p.index('def beam_at(')
+two = """# The feeds with sand first: the rates x of sand and y of coal.
+def two_fed(+fs: +List<B.Feed>, +x: R.Rate, +y: R.Rate) -> +List<B.Feed>:
+  [K.fed_by(K.first_fed(fs), M.Sand{}, x), K.fed_by(K.first_fed(K.after_fed(fs)), M.Coal{}, y)]
+
+"""
+write('SandPorts', p[:i] + two + p[i:], '# AutoPorts for a print with its sand inlet first.')
+
+# ---- For one request, whatever order the blocks were built in ----
+FILED = 'B.order(places, 0n)'
+
+def defs(s):
+    # the top definitions and what stands between them
+    return re.split(r'(?m)^(?=def |law |# )', s)
+
+def name_of(x):
+    m = re.match(r'(?:def|law) ([\w.]+)', x)
+    return m and m.group(1)
+
+def sure(sand):
+    s = read('Auto')
+    keep = ['mind_of', 'begins', 'steady_one', 'sound_site', 'for_luck', 'for_enough'] + (['ok', 'good_site', 'settled', 'aim_of', 'aim_owes', 'aim_part', 'begin_is', 'live_site', 'site_at', 'asks'] if sand else [])
+    b = defs(s[s.index('# ---- The speeds of the game ----'):])
+    first = {name_of(x) for x in b} - {None} - set(keep)
+    if not sand: first |= {'begin_is', 'live_site', 'ok', 'good_site', 'settled', 'site_at', 'asks'}
+    first -= set(keep)
+    b = [x for x in b if name_of(x) in keep]
+    # who depends on the order
+    dep = {name_of(x) for x in b if FILED in x} - {'good_site', 'live_site', 'begin_is', 'ok'}
+    more = True
+    while more:
+        more = False
+        for x in b:
+            if name_of(x) not in dep and any(re.search(r'(?<![\w.])' + n + r'\(', x[4:]) for n in dep) and name_of(x) not in ('good_site', 'live_site', 'begin_is', 'ok'):
+                dep.add(name_of(x)); more = True
+    out = []
+    for x in b:
+        n = name_of(x)
+        if n in dep:
+            x = x.replace(FILED, 'ord')
+            head = x[:4] + n
+            x = head + re.sub(r'(?<![\w.])(' + '|'.join(map(re.escape, dep)) + r')\(', r'\1(ord, ', x[len(head):])
+            if x.startswith('law '): x = x.replace(':\n', ':\n  for +ord: +List<Nat>\n', 1)
+            elif re.search(r'(?m)^law ' + re.escape(n) + r'\b', s): x = head + '(ord, ' + x[len(head) + 1:]
+            else: x = head + '(+ord: +List<Nat>, ' + x[len(head) + 1:]
+        out.append(x)
+    s = ''.join(out)
+    s = re.sub(r'(?<![\w.])(' + '|'.join(map(re.escape, first)) + r')\(', r'Au.\1(', s)
+    return s, dep
+
+
+END = """# What the check asks, for the order ord.
+def good_in(+ord: +List<Nat>, +x: B.Site, PARAMS) -> Bool:
+GOODBODY
+
+def in_order(+ord: +List<Nat>, x: B.Site, PARAMS, +n: Nat, +nl: M.Listed(n, B.order(B.places_of(x), 0n)), +so: M.Yes(L.shuffled(ord, B.order(B.places_of(x), 0n))), +h: M.Yes(Au.good_site(x, NAMES))) -> M.Yes(good_in(ord, x, NAMES)):
+  match x:
+    case B.Site{+places, +feeds, +nodes, +own}:
+      +t = Bool.not(B.has_tray(places))
+      M.joined(t, CHECKNEW, M.left(t, CHECKOLD, h), Ao.checks_in(CHECKARGS, B.order(places, 0n), ord, n, nl, so, M.right(t, CHECKOLD, h)))
+
+"""
+
+SOUND = """def sound_go(+ord: +List<Nat>, x: B.Site, +p: Tb.Print, PARAMS, +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == x : B.Site}, +hp: M.Yes(Po.ports_ok(Tb.base_of(p))), +hq: M.Yes(B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), +c1: R.Le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n}), +c2: R.Le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n}),
+  +hg: M.Yes(good_in(ord, x, NAMES))) -> Keeps(ord, p, Tb.rate(Nat.mul(30n, k))):
+  match x:
+    case B.Site{+places, +feeds, +nodes, +own}:
+      sound_site(ord, p, places, feeds, nodes, own, NAMES, e0, hp, hq, c1, c2, hg)
+
+# os: the order of the file, n: a number above all of its blocks' numbers.
+law sound:
+  for +p: Tb.Print
+LAWPARAMS
+  for +os: +List<Nat>
+  for +n: Nat
+  for +nl: M.Listed(n, os)
+  for +eo: {B.order(B.places_of(B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), 0n) == os : +List<Nat>}
+  for +h: M.Yes(Au.ok(p, NAMES))
+  AnyBuilt(p, Tb.rate(Nat.mul(30n, k)), os)
+
+def sound(p, NAMES, os, n, nl, eo, h):
+  +ord => +so => (
+    +x = B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))
+    +a1 = Po.ports_ok(Tb.base_of(p))
+    +a2 = B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))
+    +a3 = R.is_le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n})
+    +a4 = R.is_le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n})
+    +gs = Au.good_site(x, NAMES)
+    +u = {M.left(a1 && (a2 && (a3 && a4)), gs, h) : M.Yes(a1 && (a2 && (a3 && a4)))}
+    +v = {M.right(a1, a2 && (a3 && a4), u) : M.Yes(a2 && (a3 && a4))}
+    +y = {M.right(a2, a3 && a4, v) : M.Yes(a3 && a4)}
+    sound_go(ord, x, p, NAMES, {==}, M.left(a1, a2 && (a3 && a4), u), M.left(a2, a3 && a4, v), M.left(a3, a4, y), M.right(a3, a4, y),
+      in_order(ord, x, NAMES, n,
+        (%Equal.sym(+List<Nat>, B.order(B.places_of(x), 0n), os, eo) : M.Listed(n, _); nl),
+        (%Equal.sym(+List<Nat>, B.order(B.places_of(x), 0n), os, eo) : M.Yes(L.shuffled(ord, _)); so),
+        M.right(a1 && (a2 && (a3 && a4)), gs, h))))
+"""
+
+KEEPS = """# d keeps up, built in the order ord, at every rate up to top.
+def Keeps(+ord: +List<Nat>, +p: Tb.Print, +top: R.Rate) -> Type:
+  @+r:R.Rate -> @+some:Tb.positive(r) -> @+le:R.Le(r, top) ->
+    @+c:R.Rate -> @+s:R.Rate -> @+h:K.Enough(Tb.base_of(p), r, c, s) ->
+    @+gc:R.Rate -> @+gd:R.Rate -> @+g:K.Enough(Tb.base_of(p), r, gc, gd) ->
+    @+fit:M.Yes(S9.suits(L.inlets(Tb.made(p, c, s)), L.inlets(Tb.made(p, gc, gd)))) -> @+l:B.Luck ->
+      Up.SteadyAny(Bd.begin(p, c, s, M.Nominal{}, l, ord), Bd.begin(p, c, s, M.Float{}, l, ord), r, S9.asked(Tb.made(p, gc, gd)))
+
+def AnyBuilt(+p: Tb.Print, +top: R.Rate, +os: +List<Nat>) -> Type:
+  @+ord:+List<Nat> -> @+so:M.Yes(L.shuffled(ord, os)) -> Keeps(ord, p, top)
+
+"""
+
+def begin_in(s):
+    m = re.search(r'(?ms)^law begin_is:\n(.*?)\n\ndef begin_is\((.*?)\):', s)
+    pre, names = m.group(1), m.group(2)
+    lines = pre.split('\n'); goal = lines[-1].strip()
+    a, b = re.match(r'\{(.*) == (K\.begin\(.*\)) : B\.Live\}$', goal).groups()
+    return 'law begin_in:\n  for +ord: +List<Nat>\n' + '\n'.join(lines[:-1]) + f"\n  {{{a.replace(FILED, 'ord')} == {built(b)} : B.Live}}\n\ndef begin_in(ord, {names}):\n  Equal.cong(B.Live, B.Live, x => L.reorder(x, ord), {a}, {b}, Au.begin_is({names}))\n\n"
+
+def built(s):
+    out, i = '', 0
+    while True:
+        j = s.find('K.begin(', i)
+        if j < 0: return out + s[i:]
+        e = close(s, j + 7); out += s[i:j] + 'Bd.begin(' + s[j + 8:e - 1] + ', ord)'; i = e
+
+def coal_sure(sand):
+    a = read('Auto')
+    s, dep = sure(sand)
+    k = s.index('law sound_site:')
+    # sound_site's own goal
+    s = re.sub(r'  Up\.AnyUp\(p, Tb\.rate\(Nat\.mul\(30n, k\)\)\)\n', '  Keeps(ord, p, Tb.rate(Nat.mul(30n, k)))\n', s)
+    s = re.sub(r'(?<![\w.])Au\.good_site\(', 'good_in(ord, ', s) if not sand else s
+    good = re.search(r'(?ms)^def good_site\(\+x: B\.Site, (.*?)\) -> Bool:\n(.*?)\n\n', a)
+    params, body = good.groups()
+    names = ', '.join(x.split(':')[0].strip('+ ') for x in args(params))
+    chk = body[body.index('Kp.checks('):]
+    ca = args(chk[len('Kp.checks('):-1])
+    ca.remove(FILED)
+    f = lambda t: (t.replace('LAWPARAMS', '\n'.join('  for ' + x for x in args(params))).replace('PARAMS', params).replace('NAMES', names)
+        .replace('GOODBODY', body.replace(FILED, 'ord')).replace('CHECKNEW', chk.replace(FILED, 'ord')).replace('CHECKOLD', chk).replace('CHECKARGS', ', '.join(ca)))
+    s = s.replace('Au.begin_is(', 'begin_in(ord, ')
+    s = built(s)
+    return KEEPS + begin_in(a) + f(END) + s.rstrip('\n') + '\n\n' + f(SOUND)
+
+ALL = [l for l in read('Auto').split('\n') if l.startswith('import ')] + ['import ./Auto.bend as Au', 'import ./AutoOrder.bend as Ao', 'import ./BuiltUp.bend as Bd', 'import ./Law.bend as L', 'import ./AutoSpot.bend as Sp']
+write('CoalSure', imports('\n' + coal_sure(False), ALL), """# Auto's law for every order in which the blocks may have been built (sound): a print that
+# passes Auto.ok keeps up in all of them.""")
+
+OWN = ['good_site', 'settled', 'aim_of', 'aim_owes', 'aim_part', 'begin_is', 'live_site', 'site_at', 'asks', 'ok']
+
+def turn_args(s, name, at):
+    # the arguments at places at and at + 1 of every call of name change places
+    out, i = '', 0
+    while True:
+        m = re.compile(r'(?<![\w.])' + re.escape(name) + r'\(').search(s, i)
+        if not m: return out + s[i:]
+        e = close(s, m.end() - 1); a = [turn_args(x, name, at) for x in args(s[m.end():e - 1])]
+        a[at], a[at + 1] = a[at + 1], a[at]
+        out += s[i:m.end()] + ', '.join(a) + ')'; i = e
+
+def sand_sure():
+    a = read('Auto')
+    b = defs(a[a.index('# ---- The speeds of the game ----'):])
+    own = {n: ''.join(x for x in b if name_of(x) == n) for n in OWN}
+    s = coal_sure(False)
+    s = re.sub(r'\bAu\.(' + '|'.join(OWN) + r')\(', r'\1(', s)
+    front = ''.join(own[n] for n in ['live_site', 'site_at', 'asks', 'begin_is', 'aim_of', 'aim_owes', 'aim_part', 'settled', 'good_site', 'ok'])
+    front = re.sub(r'(?<![\w.])(live_of|tray_no|two_zeros|full|fed_twice)\(', r'Au.\1(', front)
+    s = s.replace(KEEPS, '')
+    s = front + KEEPS + s
+    s = swap(s, [('K.first_fed(feeds)', 'K.first_fed(K.after_fed(feeds))')]) if False else s.replace('K.first_fed(K.after_fed(feeds))', '@@').replace('K.first_fed(feeds)', 'K.first_fed(K.after_fed(feeds))').replace('@@', 'K.first_fed(feeds)')
+    s = s.replace('Tb.first_cap', '@@').replace('Tb.second_cap', 'Tb.first_cap').replace('@@', 'Tb.second_cap')
+    for n, at in [('K.two_fed', 1), ('Tb.made', 1), ('Po.refed', 1), ('Po.site_is', 1), ('Po.placed_same', 1), ('K.begin', 1), ('Bd.begin', 1)]: s = turn_args(s, n, at)
+    s = s.replace('K.two_fed(', 'Po.two_fed(').replace('K.Enough(', 'Enough(').replace('Kp.keep_new(', 'Ks.keep_new(')
+    s = lists(s)
+    s = re.sub(r'S9\.seen\(w, ([01])n,', lambda m: f'S9.seen(w, {1 - int(m[1])}n,', s)
+    # settled: the two halves change places
+    i = s.index('def settled('); j = s.index('\n  Th.both_settled(', i); e = close(s, j + len('\n  Th.both_settled'))
+    c = args(s[j + len('\n  Th.both_settled('):e - 1])
+    ya, yb = f'M.Yes({c[1]})', f'M.Yes({c[0]})'
+    call = f'Th.both_settled({c[1]}, {c[0]}, {c[3]}, {c[2]}, {", ".join(c[4:])})'
+    s = s[:j] + f'\n  turned({ya}, {yb}, {call})' + s[e:]
+    s = s[:i] + "def turned(-A: Data, -B: Data, h: M.Both(A, B)) -> M.Both(B, A):\n  (a, b) = h\n  (b, a)\n\n" + s[i:]
+    enough = """# c of coal and s of sand are enough for r silicon a second, and the inlet blocks carry them.
+# The first inlet is the one of sand.
+def Enough(+d: B.Design, +r: R.Rate, +c: R.Rate, +s: R.Rate) -> Data:
+  M.Both(M.Both(R.Le(r, c), R.Le(R.scale(2n, r), s)), M.Both(R.Le(c, Tb.second_cap(d)), R.Le(s, Tb.first_cap(d))))
+
+"""
+    return enough + s
+
+more = ['import ./SandPorts.bend as Po', 'import ./SandAny.bend as An', 'import ./SandKeep.bend as Ks', 'import ./AutoKeep.bend as Kp', 'import ./AutoRide.bend as Rd']
+base = [l for l in ALL if l.split(' as ')[-1] not in ('Po', 'An')]
+write('SandSure', imports('\n' + sand_sure(), base + more), """# CoalSure for a print whose sand inlet is listed before its coal inlet. Its rates c and s are
+# those of coal and of sand, as there; the inlets' list has s first.""")
