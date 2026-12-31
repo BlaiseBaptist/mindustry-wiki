@@ -11,6 +11,8 @@ Titanium by belt, oil by conduit, plastanium out. Serpulo, v160.9. Each compress
 | 4 | k4-5x5 | 25 | 1397 | tested | 36 (5x3, 2 copies) | 1458 | none found; proved: 20 tiles at least |
 | 5 | k5-6x5 | 30 | 1788 | tested | 48 | 2011 | none found from 25 tiles on; proved: 26 tiles at least |
 
+(For 2 the last kernel runs are still open.)
+
 "Proved": checked by the Bend kernel, for any arrivals that keep the guarantee, every neighbour order and both timings
 (model/PlastFirst.bend, PlastSecond.bend); that nothing smaller works, with large power nodes and all pipes counted
 (PlastSize.bend); together PlastBest.bend (up to 1 a second) and PlastTop.bend (over 1, up to 2 a second).

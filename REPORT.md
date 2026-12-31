@@ -1,4 +1,4 @@
-NOT FINISHED: one and two compressors are complete (proved); three and more have tested prints, but no proof that they keep up.
+NOT FINISHED: one compressor is complete (proved); two are written out and wait for the last kernel runs; three and more have tested prints, but no proof that they keep up.
 
 # Plastanium (session bend2-plast, issue #75)
 
@@ -12,7 +12,9 @@ NOT FINISHED: one and two compressors are complete (proved); three and more have
 | 5 | 6x5 | 30 | 1788 | tested | none found; at least 26 proved | 48, 2011 |
 | 6 | @@K6 |
 
-## Proved (kernel said ALL PROOFS CHECK, seen on the final text; files in explore/plast/verify.txt)
+Kernel runs still open: PlastDay, PlastPlan, PlastRise, PlastSecond, PlastTop, tests/model/plast.bend. Until then two is only quick-checked.
+
+## Proved (kernel said ALL PROOFS CHECK, seen on the final text, but for those above; files in explore/plast/verify.txt)
 - PlastFirst.one_compressor, PlastSecond.two_compressors: `GenUp.AnyUp` up to 1 and up to 2 plastanium a second. Any
   arrivals that keep the guarantee, every neighbour order, both timings. No open argument.
 - PlastSize.plast_floor: with 1 to 8 compressors at least 8, 12, 16, 20, 26, 30, 31, 35 tiles. Large power nodes,
@@ -23,8 +25,8 @@ NOT FINISHED: one and two compressors are complete (proved); three and more have
   craft now and then takes 61 ticks.
 
 ## Not proved
-- The least cost (346, 694, ...) is what the search found. For one compressor only a print of cost 345 would be
-  cheaper: one conveyor as inlet and outlet at once. Not excluded by a proof.
+- The least cost (346, 694, ...) is what the search found. For one compressor I only see room for a print of 345
+  (one conveyor as inlet and outlet at once); no proof excludes it.
 - Prints for three and more: only computed and tested.
 - `best` takes as arguments that the supply has enough titanium and oil (`fit`, `oil`); nothing else is assumed.
 
