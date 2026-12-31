@@ -1,0 +1,26 @@
+phase/k1-4x2                 thorium  room   810 | most debt when starved   132, allowed   210 | (line) kept by   13, apart by  3870 | (end) kept by   - |  1838 ticks with one starved
+phase/k1-4x2                 sand     room   180 | most debt when starved   140, allowed   156 | (line) kept by   15, apart by   396 | (end) kept by   - | 10048 ticks with one starved
+phase/k2-4x3-proved          sand     room    60 | most debt when starved   438, allowed   516 | (line) kept by   10, apart by    36 | (end) kept by   - | 37018 ticks with one starved
+phase/k2-4x3-proved          thorium  room   690 | most debt when starved   936, allowed  1110 | (line) kept by   61, apart by  3030 | (end) kept by   - | 10703 ticks with one starved
+phase/k2-6x2                 thorium  room   690 | most debt when starved   233, allowed  1110 | (line) kept by   60, apart by  3030 | (end) kept by   - |  6107 ticks with one starved
+phase/k2-6x2                 sand     room    60 | most debt when starved   247, allowed   516 | (line) kept by    9, apart by    36 | (end) kept by   - | 15534 ticks with one starved
+phase/k4-6x4                 thorium  room   450 | most debt when starved  2459, allowed  2910 | (line) kept by   86, apart by  1350 | (end) kept by   - | 28543 ticks with one starved
+phase/k4-6x4                 sand     room    24 | most debt when starved   890, allowed  1236 | (line) kept by   35, apart by   336 | (end) kept by   9 | 47697 ticks with one starved
+metaglass/k2-2x6             lead     room   360 | most debt when starved    68, allowed   420 | (line) kept by   55, apart by  1125 | (end) kept by   - | 11903 ticks with one starved
+metaglass/k2-2x6             sand     room   360 | most debt when starved    70, allowed   420 | (line) kept by   61, apart by  1125 | (end) kept by   - | 14486 ticks with one starved
+metaglass/k3-6x3-fast        lead     room   330 | most debt when starved   612, allowed   720 | (line) kept by   52, apart by   825 | (end) kept by   - | 35242 ticks with one starved
+metaglass/k3-6x3-fast        sand     room   330 | most debt when starved   353, allowed   720 | (line) kept by   56, apart by   825 | (end) kept by   - | 26241 ticks with one starved
+metaglass/k3-6x3             lead     room   330 | most debt when starved   612, allowed   720 | (line) kept by   52, apart by   825 | (end) kept by   - | 35242 ticks with one starved
+metaglass/k3-6x3             sand     room   330 | most debt when starved   353, allowed   720 | (line) kept by   56, apart by   825 | (end) kept by   - | 26241 ticks with one starved
+metaglass/k4-6x4-fast        lead     room   300 | most debt when starved   907, allowed  1020 | (line) kept by   29, apart by   525 | (end) kept by   - | 39994 ticks with one starved
+metaglass/k4-6x4-fast        sand     room   300 | most debt when starved   904, allowed  1020 | (line) kept by   40, apart by   525 | (end) kept by   - | 51883 ticks with one starved
+metaglass/k4-6x4             lead     room   300 | most debt when starved   907, allowed  1020 | (line) kept by   29, apart by   525 | (end) kept by   - | 39994 ticks with one starved
+metaglass/k4-6x4             sand     room   300 | most debt when starved   904, allowed  1020 | (line) kept by   40, apart by   525 | (end) kept by   - | 51883 ticks with one starved
+multi/crucible-k1-3x4        coal     room   607 | most debt when starved    96, allowed   157 | (line) kept by   49, apart by  2160 | (end) kept by   - |   964 ticks with one starved
+multi/crucible-k1-3x4        sand     room   345 | most debt when starved    83, allowed   135 | (line) kept by   32, apart by   885 | (end) kept by   - |  1447 ticks with one starved
+multi/crucible-k1-3x4        pyratite room  2970 | most debt when starved     -, allowed   360 | (line) kept by  196, apart by 42885 | (end) kept by   - |     0 ticks with one starved
+multi/crucible-k2-6x4-one-out coal     room   517 | most debt when starved   719, allowed   832 | (line) kept by   48, apart by  1530 | (end) kept by   - | 13202 ticks with one starved
+multi/crucible-k2-6x4-one-out sand     room   255 | most debt when starved   488, allowed   585 | (line) kept by   25, apart by   435 | (end) kept by   - | 28082 ticks with one starved
+multi/crucible-k2-6x4-one-out pyratite room  2880 | most debt when starved     -, allowed  3060 | (line) kept by  181, apart by 40185 | (end) kept by   - |     0 ticks with one starved
+multi/press-k1-3x4           coal     room   190 | most debt when starved    47, allowed    60 | (line) kept by   10, apart by   255 | (end) kept by   - |  3986 ticks with one starved
+exit 0
