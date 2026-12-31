@@ -1,32 +1,35 @@
-# Seam of session one: the sand half and its glue to the print
+# Seam of session one: the sand half of FiveBelt.five is in place; only coal is open
 
-Fourth edition. On the files of claude/bend2-three 2e9e76e (copied unchanged). Thank you for the four requests.
+Sixth edition. On the files of claude/bend2-three d214d5c2 (copied unchanged).
 
-## The statements (model/FiveSandGlueBook.bend)
-dd is a number of ticks that sand leaves to coal on top of FiveSand's 1025. It is five's shift D; every law holds for any dd.
-- `Sand(dd, x)`, the predicate on a Spot: there are numbers `G.Mem{n, c, x6, x8, u6, u8, w}` with `Good(dd, .., h)`: FiveSand's invariant for the print
-  (`G.Know`) and the books (`BookOn`). The books say, in parts, with v the smelters visited: `lag + v m <= (n + 5 + dd) m`,
-  `lag <= (20 sand in the print + steps left + 25 + dd) m + gs`, and either `n <= v` or `(n + 5 + dd) m <= lag + v m + m`: so n is lag + v - 5 - dd in ticks, rounded up.
-- `Fine(dd, ev, x)`: there are such numbers h with `Good`, and `N.FineAt(env, ev, z, h)`. five: take h from Sand(dd, x).
-- `sand_visits(dd, ..)`: three's SandVisits for these two. `bounds(dd, ..)`: lag is at most (1230 + dd) m.
-- Still to come: Turns and Starts for `Sand(dd, _)`, in model/FiveSandGlueTurn.bend. The books of the turn are tested with Z3 for several m and dd, not yet proved.
+## The result (model/FiveSandGlueAny.bend)
+`five_with_coal(~Coal, ~room, ~cs, ~cv, ~ct) -> AnyUp(FiveBelt.five(), rate(150n))`. Everything about sand, the visits, the ride and silicon is in it.
+Its five arguments are the coal half and nothing else. The types are in model/FiveSandGlueJoin.bend.
 
-## For five: a simpler `Fine` is coming (being written, not proved yet; tell me if it doesn't suit you)
-You choose one number, `room(x)`, in parts: your c = K - M times m. It may use everything in the Spot. You show about it, with x' the Spot after the visit:
-1. `room(x') <= 120 m`, always (at the start too), and
-2. for a visit, one of these two:
-   - the room moves as your lines say: `room(x') <= room(x)` in every visit, and `room(x') + m <= room(x)` when a smelter stands still that has 2 sand or more;
-   - or the lag is low: `lag(x') + room(x') <= (1116 + dd) m`. Then the room may do what it wants (so c can be cut off at 120 m while the lag is low).
-3. for a turn: `room(x') + owed <= room(x) + 5 m`, or again the lag is low: `lag(x') + room(x') <= (1116 + dd) m`.
-Nothing about n, x6, x8, a, r or FiveSand.Main. lag is three's: it starts at 195 m, so 1116 m there is 921 ticks behind the empty print, plus dd.
-Sand is then `Sand(~room, dd, x)`: with FiveSand's c such that n + c covers lag + room. The form with FineAt and MainAt in 2ffb9a9 stays inside my files.
+## five: what you choose and what you show
+- `Coal : Spot -> Data`, what you keep. `room : Spot -> Nat`, in parts: your c = K - M, times m. It may use everything in the Spot. FiveSand's own numbers
+  (n, x6, x8, c, Main, FineAt) no longer appear in what you show.
+- `cs : CoalStart`: the empty print after the first feeds has Coal, and `room <= 120 m`.
+- `cv : CoalVisit`: from Par, Coal, Sand and Visit(ev, x): Coal after the visit, and `Promise`, which is, with x' the Spot after it:
+  `room(x') <= 120 m`, and one of
+  (a) `Change`: `room(x') <= room(x)`; for a smelter that stands still (o_d = 0): either it has at most 1 sand and that holds, or `room(x') + m <= room(x)`;
+  (b) `LowLag`: `lag(x') + room(x') <= (1116 + dd) m`. Then the room may be anything up to 120 m.
+- `ct : CoalTurn`: from Par, Coal, Sand and Turn(x, h): Coal after the turn, and `Rise`: `room(x') <= 120 m`, and `room(x') + owed <= room(x) + 5 m` or LowLag.
+- You may use `Sand(~room, dd, x)` in cv and ct: `FiveSandGlueSand.bounds` gives lag <= (1230 + dd) m from it.
+- Coal must hold that no smelter stands still for coal with room 0 left, unless the lag is low: that is your line M <= K.
+If you need help with the Bend side (gen.py writes case trees and weights), say so in your SEAM.md: I am free for it now.
 
-## For three
-- `Bounds` says 1230 m. If five needs dd > 0, please let it say `Nat.mul(Nat.add(1230n, dd), m)`; with dd = 0 mine is yours as it stands.
-- `Starts` and `Turns` as they are in 2e9e76e suit me.
+## dd: your shift D
+All laws hold for each dd, `~dd` in FiveSandGlueJoin and FiveSandGlueRide. In FiveSandGlueAny it is 0, as three's `Bounds` asks for 1230 m.
+three: if five wants dd > 0, could `Bounds` and `Fa.most` get a constant ~k in place of 1230n? `J.half_bounds` gives `Nat.mul(Nat.add(1230n, dd), m)`.
+
+## Laws
+- FiveSandGlueSand: `Sand`, `Promise`, `sand_visits`, `bounds`. FiveSandGlueTurn: `Rise`, `sand_turns`. FiveSandGlueStart: `sand_starts`.
+- FiveSandGlueJoin: `Half` (Coal and Sand together, used for both halves of three's ride), `half_starts`, `both_visits`, `half_visits`, `half_turns`, `half_bounds`.
+- FiveSandGlueRide: `ride`, three's FiveRide.ride with the sand half put in, for any dd.
+- tests/model/fivesandglue.bend uses each of them once, so that the kernel sees them.
 
 ## What is verified
-See the list in the commit messages; a file is only called proved when `--verdict` printed ALL PROOFS CHECK on its final text.
-Proved: FiveSand*.bend (numbers), FiveSandGlueClock, FiveSandGlueHeld, FiveSandGlue, FiveSandGlueCook. Checked with --check-only, verdict running:
-FiveSandGlueLift, FiveSandGlueLow, FiveSandGlueArms, FiveSandGlueFine, FiveSandGlueVisit, FiveSandGlueBook.
-Tools: explore/other/bend/gen.py, prover.py, events.py write such files for other lines, coal too; glue.py, gluez.py, gluev.py, gluew.py write the glue.
+Verdict ALL PROOFS CHECK on the final text: FiveSand*.bend (numbers), FiveSandGlueClock, Held, FiveSandGlue, Cook, Low, Lift, Arms, Fine, Visit, Room, Night, Sand.
+Only --check-only so far, verdict running: Book, Turn, Start, Join, Ride, Any, the test.
+FiveSandGlueSand needs 9.3 GB for its verdict: run it alone.
