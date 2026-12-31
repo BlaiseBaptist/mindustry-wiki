@@ -20,6 +20,17 @@ For the 4x2 with four pulverizers (`tests/fixtures/banks/pulver/k4-4x2.json`), i
 - `PulvManyFeed`: the supply before the turns. `PulvManyTick.tick_ok`: from the evening of a tick to the next. `PulvManySync`: the clock and what the supply owes.
 - `PulvManySold.runs, PulvManyToil.runs`: all ticks, the sand under Nominal and the work under Float timing. `PulvManyNums`: from ticks of work to items a second.
 - `PulvManyUp, PulvManyFirst.four_pulverizers`: AnyUp up to 6 sand a second. `PulvManyUse.copies_of_four`: the same in any number of copies, as GenLaw.works.
+- `PulvManyNeed.needs_four`: more than 4.5 and up to 6 a second needs four pulverizers. `PulvManyBest.best_four, file_four`: the best answer and its blueprint file,
+  with one open argument, `NoSeven` (no print of 7 tiles does it). `near_four, file_works`: what holds without it.
+
+Copied unchanged for the best answer: `Floor*` and `KilnSize` from `claude/bend2-floor` 16ff6b50, `GenFile, GenFiles, GenPlace` from `t3/finish-bend-proof` 4c045fc3,
+`PulvNeed` from `claude/bend2-pulver` ff2a86b6.
+
+`NoSeven`, why it should hold: the box is 7x1 (7 is prime). Four pulverizers must work, a node takes a tile, so two carrying blocks A and B are left. In a row each
+touches two tiles, so each has two pulverizers of its own. Scrap has one inlet (P10), say at A. B gets scrap only over a bridge or phase conveyor that starts at A, since
+pulverizers hand on sand only, and a linked start gives nothing to its own neighbours. So two of the four never get scrap. In Bend this needs "a machine that never
+gets one raw item makes nothing" (FloorFence.no_raw on claude/bend2-floor a1a6190d) and rules for a row. The finder agrees: none of the 138 candidates in
+explore/pulver/finder/k4.tsv of claude/bend2-pulver keeps up at 4.5 a second.
 
 Generators: `gen.sh` (mills.py), `loop.py`, `turns.py`, `tick.py`, `all.py` (Sync, Sold, Toil), `made.py`, `up.py` (Nums, Up, First; needs explore/pulver/proof of
 `claude/bend2-pulver` as its argument), `lists.py`. After each run `bal.py FILE.src` and then `chk.sh`.

@@ -1,7 +1,7 @@
 """Two pulverizers whose sand leaves on one plain conveyor: every state they can reach, whatever the order of turns and whichever works.
   python3 try_pair.py        Computed, not proved: it shows that the invariant of ManyPair.src is kept.
 w: ticks in which the craft surely doesn't end (39 anew), s: sand kept in the machine, q: visits of the belt until its entry has
-room (12 after an item), z: ticks to the next offer from the store (every 5th tick). The entry may also have room sooner."""
+room (12 after an item; the proof in ManyPair.src also covers an item put on in the same visit, this search doesn't), z: ticks to the next offer from the store (every 5th tick). The entry may also have room sooner."""
 from itertools import permutations
 def fits(w, s, q, z, f):
     """f: 1 for who still has a turn: A, B, belt. z counts to the next offer, 0 in the tick of it."""
