@@ -110,3 +110,10 @@ Seconds are for all searches of the box, on 4 cores.
 | 5x2 | 10 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
 | 6x2 | 12 | completely | 127 | 127 | 127 | 127 | 127 | 127 | 127 | 127 | 127 | 5.0 |
 | 4x3 | 12 | completely | 128 | 128 | 128 | 128 | 128 | 128 | 128 | 128 | 126 | 8.9 |
+
+## surge, 1 machine
+
+| box | tiles | searched | hardy 1.00 | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4x3 | 12 | completely | none |  |  |  |  |  |  |  |  | 0.1 |
+| 5x3 | 15 | completely | 243 | 243 | 243 | 243 | 243 | 243 | 243 | 243 | 243 | 29.9 |

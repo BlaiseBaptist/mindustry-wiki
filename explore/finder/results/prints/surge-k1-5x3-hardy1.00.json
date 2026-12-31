@@ -1,0 +1,16 @@
+{
+  "name": "surge-k1-5x3-hardy1.00",
+  "tiles": [
+    {"block":"surge-smelter","x":1,"y":0,"rot":0},
+    {"block":"conveyor","x":0,"y":0,"rot":0},
+    {"block":"conveyor","x":4,"y":0,"rot":2},
+    {"block":"power-node","x":0,"y":1,"rot":0,"links":[]},
+    {"block":"conveyor","x":4,"y":1,"rot":0},
+    {"block":"conveyor","x":0,"y":2,"rot":0},
+    {"block":"conveyor","x":4,"y":2,"rot":2}
+  ],
+  "inlets": [{"item":"copper","x":0,"y":0,"from":"south","rate":2.400000}, {"item":"lead","x":0,"y":2,"from":"west","rate":3.200000}, {"item":"titanium","x":4,"y":2,"from":"north","rate":1.600000}, {"item":"silicon","x":4,"y":0,"from":"south","rate":2.400000}],
+  "outlets": [{"x":4,"y":1,"side":"east"}],
+  "nodes": [[0,1]],
+  "want": 0.8
+}
