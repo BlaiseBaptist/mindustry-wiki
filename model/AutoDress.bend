@@ -52,6 +52,18 @@ def known(b: B.Block) -> Bool:
     case B.Void{}:
       True{}
 
+# One neighbour a side, where that matters.
+def single(b: B.Block, +ws: +List<B.Way>) -> Bool:
+  match b:
+    case B.Smelter{}:
+      True{}
+    case B.Node{}:
+      True{}
+    case B.Void{}:
+      True{}
+    case o:
+      Lu.spread(ws)
+
 def dress(b: B.Part, +t: M.Timing, +ws: +List<B.Way>) -> B.Part:
   match b:
     case B.Track{+y0, +y1, +y2, +y3, +y4}:
@@ -120,7 +132,7 @@ def bare_dress(b: B.Part, t: M.Timing, +ws: +List<B.Way>) -> {D.bare(dress(D.bar
 
 # ---- A block, with its neighbours in any order ----
 
-def part_dress(b: B.Block, +rot: Game.Rot, +it: Maybe<&2, M.Item>, +tl: B.Tile, +t: M.Timing, +places: +List<B.Tile>, +i: Nat, +on: Bool, +cs: +List<Nat>, +ws: +List<B.Way>, +kn: M.Yes(known(b)), +sp: M.Yes(Lu.spread(ws))) -> {B.part_of(b, rot, it, tl, t, places, i, on, B.permute(cs, ws)) == dress(D.bare(B.part_of(b, rot, it, tl, M.Nominal{}, places, i, on, ws)), t, B.permute(cs, ws)) : B.Part}:
+def part_dress(b: B.Block, +rot: Game.Rot, +it: Maybe<&2, M.Item>, +tl: B.Tile, +t: M.Timing, +places: +List<B.Tile>, +i: Nat, +on: Bool, +cs: +List<Nat>, +ws: +List<B.Way>, +kn: M.Yes(known(b)), +sp: M.Yes(single(b, ws))) -> {B.part_of(b, rot, it, tl, t, places, i, on, B.permute(cs, ws)) == dress(D.bare(B.part_of(b, rot, it, tl, M.Nominal{}, places, i, on, ws)), t, B.permute(cs, ws)) : B.Part}:
   match b:
     case B.Smelter{}:
       {==}
@@ -187,13 +199,13 @@ def nears(ts: +List<B.Tile>, +places: +List<B.Tile>) -> +List<Pl.Ways>:
     case Con{+t, r}:
       Pl.Ways{B.near(places, 0n, t)} <> nears(r, places)
 
-# Every block is one of the class, with one neighbour a side.
+# Every block is one of the class, with one neighbour a side where that matters.
 def plain_all(ts: +List<B.Tile>, +places: +List<B.Tile>) -> Bool:
   match ts:
     case Nil{}:
       True{}
     case Con{+t, r}:
-      (known(B.block_of(t)) && Lu.spread(B.near(places, 0n, t))) && plain_all(r, places)
+      (known(B.block_of(t)) && single(B.block_of(t), B.near(places, 0n, t))) && plain_all(r, places)
 
 # p is the bare b with the run's craft time and its neighbours in some order.
 def Worn(+t: M.Timing, +p: B.Part, +b: B.Part, +w: Pl.Ways) -> Data:
@@ -228,11 +240,11 @@ def parts_dressed(ts, k, places, t, on, orders, ok):
     case Nil{}:
       Unit{}
     case Con{+x, +r}:
-      +a = {M.left(known(B.block_of(x)) && Lu.spread(B.near(places, 0n, x)), plain_all(r, places), ok) : M.Yes(known(B.block_of(x)) && Lu.spread(B.near(places, 0n, x)))}
+      +a = {M.left(known(B.block_of(x)) && single(B.block_of(x), B.near(places, 0n, x)), plain_all(r, places), ok) : M.Yes(known(B.block_of(x)) && single(B.block_of(x), B.near(places, 0n, x)))}
       (one_dressed(B.part_of(B.block_of(x), B.rot_of(x), B.set_of(x), x, t, places, k, B.bool_at(on, k), B.permute(B.row_at(orders, k), B.near(places, 0n, x))),
           B.part_of(B.block_of(x), B.rot_of(x), B.set_of(x), x, M.Nominal{}, places, k, B.bool_at(on, k), B.near(places, 0n, x)), t, B.row_at(orders, k), B.near(places, 0n, x),
-          part_dress(B.block_of(x), B.rot_of(x), B.set_of(x), x, t, places, k, B.bool_at(on, k), B.row_at(orders, k), B.near(places, 0n, x), M.left(known(B.block_of(x)), Lu.spread(B.near(places, 0n, x)), a), M.right(known(B.block_of(x)), Lu.spread(B.near(places, 0n, x)), a))),
-        parts_dressed(r, 1n+k, places, t, on, orders, M.right(known(B.block_of(x)) && Lu.spread(B.near(places, 0n, x)), plain_all(r, places), ok)))
+          part_dress(B.block_of(x), B.rot_of(x), B.set_of(x), x, t, places, k, B.bool_at(on, k), B.row_at(orders, k), B.near(places, 0n, x), M.left(known(B.block_of(x)), single(B.block_of(x), B.near(places, 0n, x)), a), M.right(known(B.block_of(x)), single(B.block_of(x), B.near(places, 0n, x)), a))),
+        parts_dressed(r, 1n+k, places, t, on, orders, M.right(known(B.block_of(x)) && single(B.block_of(x), B.near(places, 0n, x)), plain_all(r, places), ok)))
 
 def dressed_bare(+t: M.Timing, ps: +List<B.Part>, bs: +List<B.Part>, ns: +List<Pl.Ways>, h: Dressed(t, ps, bs, ns)) -> {D.bare_all(ps) == bs : +List<B.Part>}:
   match ps bs ns:

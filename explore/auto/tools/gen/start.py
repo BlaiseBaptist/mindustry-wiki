@@ -311,7 +311,7 @@ for x in BL:
     elif x in KIND["quiet"][1:]: H+="flips_sound(rot, "+{"Sorter":"B.Sort{}","Inverted":"B.Invert{}","Overflow":"B.Over{}","Underflow":"B.Under{}"}[x]+", it, B.four(w2))\n"
     elif x=="Smelter": H+="oven_sound(t, on, w2, B.Smelt{0n, 0n, 0n, 0, 0n})\n"
     else: H+="Unit{}\n"
-K1="Ds.known(B.block_of(a)) && Lu.spread(B.near(places, 0n, a))"
+K1="Ds.known(B.block_of(a)) && Ds.single(B.block_of(a), B.near(places, 0n, a))"
 H+=f"""
 law valves_new:
   for tl: +List<B.Tile>
@@ -330,7 +330,7 @@ def valves_new(tl, i, places, t, on, orders, used, ok):
       Unit{{}}
     case Con{{+a, +r}}:
       (one_sound(B.block_of(a), B.rot_of(a), B.permute(B.row_at(orders, i), B.near(places, 0n, a)), B.row_at(used, i), B.rot_of(a), B.set_of(a), a, t, places, i, B.bool_at(on, i), B.permute(B.row_at(orders, i), B.near(places, 0n, a)),
-          M.left(Ds.known(B.block_of(a)), Lu.spread(B.near(places, 0n, a)), M.left({K1}, Ds.plain_all(r, places), ok))),
+          M.left(Ds.known(B.block_of(a)), Ds.single(B.block_of(a), B.near(places, 0n, a)), M.left({K1}, Ds.plain_all(r, places), ok))),
         valves_new(r, 1n+i, places, t, on, orders, used, M.right({K1}, Ds.plain_all(r, places), ok)))
 
 def flips_wake(rot: Game.Rot) -> {{S.nap(B.flips_of(rot)) == 0n : Nat}}:

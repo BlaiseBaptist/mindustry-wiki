@@ -17,7 +17,6 @@ import ./Craft.bend as Cr
 import ./Drift.bend as Dr
 import ./Game.bend as Game
 import ./Law.bend as L
-import ./Luck.bend as Lu
 import ./Machine.bend as M
 import ./Moves.bend as Mo
 import ./Timing.bend as T
@@ -879,8 +878,8 @@ def valves_new(tl, i, places, t, on, orders, used, ok):
       Unit{}
     case Con{+a, +r}:
       (one_sound(B.block_of(a), B.rot_of(a), B.permute(B.row_at(orders, i), B.near(places, 0n, a)), B.row_at(used, i), B.rot_of(a), B.set_of(a), a, t, places, i, B.bool_at(on, i), B.permute(B.row_at(orders, i), B.near(places, 0n, a)),
-          M.left(Ds.known(B.block_of(a)), Lu.spread(B.near(places, 0n, a)), M.left(Ds.known(B.block_of(a)) && Lu.spread(B.near(places, 0n, a)), Ds.plain_all(r, places), ok))),
-        valves_new(r, 1n+i, places, t, on, orders, used, M.right(Ds.known(B.block_of(a)) && Lu.spread(B.near(places, 0n, a)), Ds.plain_all(r, places), ok)))
+          M.left(Ds.known(B.block_of(a)), Ds.single(B.block_of(a), B.near(places, 0n, a)), M.left(Ds.known(B.block_of(a)) && Ds.single(B.block_of(a), B.near(places, 0n, a)), Ds.plain_all(r, places), ok))),
+        valves_new(r, 1n+i, places, t, on, orders, used, M.right(Ds.known(B.block_of(a)) && Ds.single(B.block_of(a), B.near(places, 0n, a)), Ds.plain_all(r, places), ok)))
 
 def flips_wake(rot: Game.Rot) -> {S.nap(B.flips_of(rot)) == 0n : Nat}:
   match rot:
