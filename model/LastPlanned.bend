@@ -413,3 +413,130 @@ def pairs_same(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ps: +List<Maybe<&2, Game.L
   R.all_ways(B.shift_links(ss), B.shift_link(e), B.shift_to(eto), t4, tos_up(ps), tl, Equal.trans(Bool, R.aims(B.shift_links(ss), B.shift_to(eto)), R.aims(ss, eto), True{}, Equal.sym(Bool, R.aims(ss, eto), R.aims(B.shift_links(ss), B.shift_to(eto)), aims_up(ss, eto)), a),
     Q.tail_bare(t4, ins, outs, yt), Equal.trans(Bool, R.roles(B.shift_links(ss), B.shift_link(e), B.shift_to(eto), t4, tos_up(ps)), R.roles(ss, e, eto, ts, ps), True{},
       Equal.sym(Bool, R.roles(ss, e, eto, ts, ps), R.roles(B.shift_links(ss), B.shift_link(e), B.shift_to(eto), t4, tos_up(ps)), roles_up(ss, e, eto, ts, ps)), r))
+
+# ---- Power ----
+
+# The smelters and the linked phase conveyors of the plan have power.
+def bright(plan: +List<W.Slot>, on: +List<Bool>) -> Bool:
+  match plan on:
+    case Nil{} on:
+      True{}
+    case Con{s, p} Con{b, r}:
+      (Bool.not(W.needs(s)) || b) && bright(p, r)
+    case Con{s, p} Nil{}:
+      False{}
+
+def lit_bit(a: Bool, b: Bool, +h: Yes(Bool.not(a) || b)) -> {b == a || b : Bool}:
+  match a b:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      Empty.absurd({False{} == True{} : Bool}, M.clash(h))
+    case False{} b:
+      {==}
+
+def lit_is(plan: +List<W.Slot>, on: +List<Bool>, +h: Yes(bright(plan, on))) -> {on == W.lit(plan, on) : +List<Bool>}:
+  match plan on:
+    case Nil{} on:
+      {==}
+    case Con{+s, +p} Con{+b, +r}:
+      %lit_bit(W.needs(s), b, M.left(Bool.not(W.needs(s)) || b, bright(p, r), h)) : {b <> r == _ <> W.lit(p, r) : +List<Bool>}
+      %lit_is(p, r, M.right(Bool.not(W.needs(s)) || b, bright(p, r), h)) : {b <> r == b <> _ : +List<Bool>}
+      {==}
+    case Con{+s, +p} Nil{}:
+      Empty.absurd({Nil{} == W.lit(s <> p, Nil{}) : +List<Bool>}, M.clash(h))
+
+# ---- The law ----
+
+# Every block of the plan is one that Blocks models.
+def can(plan: +List<W.Slot>) -> Bool:
+  match plan:
+    case Nil{}:
+      True{}
+    case Con{W.Slot{b, x, y, set, to}, p}:
+      B.modelled(b) && can(p)
+
+def modelled_or(+m: Bool, +i: Bool, +h: Yes(m)) -> Yes(m || i):
+  D.or_l(m, i, h)
+
+def can_do(plan: +List<W.Slot>, ts: +List<B.Tile>, +dx: Nat, +dy: Nat, +c: Yes(can(plan)), +h: Yes(built_to(plan, ts, dx, dy))) -> Yes(B.all_modelled(ts)):
+  match plan ts:
+    case Nil{} Nil{}:
+      {==}
+    case Con{W.Slot{+b, +x, +y, +set, +to}, +p} Con{B.Tile{+b2, +x2, +y2, +r0, +i, +to2, +ls}, +r}:
+      +s = {W.Slot{b, x, y, set, to} : W.Slot}
+      +t = {B.Tile{b2, x2, y2, r0, i, to2, ls} : B.Tile}
+      +f = {M.left(fits(s, t, dx, dy), built_to(p, r, dx, dy), h) : Yes(fits(s, t, dx, dy))}
+      M.joined(B.modelled(b2) || B.idle_driver(t), B.all_modelled(r),
+        modelled_or(B.modelled(b2), B.idle_driver(t), {%Equal.sym(B.Block, b2, b, block_true(b2, b, M.left(Nat.is_eq(code(b2), code(b)), D.same_spot(Game.Link{x2, y2}, Game.Link{Nat.add(dx, x), Nat.add(dy, y)}) && set_ok(set, i), f))) : Yes(B.modelled(_))
+          M.left(B.modelled(b), can(p), c) : Yes(B.modelled(b2))}),
+        can_do(p, r, dx, dy, M.right(B.modelled(b), can(p), c), M.right(fits(s, t, dx, dy), built_to(p, r, dx, dy), h)))
+    case Nil{} Con{t, r}:
+      Empty.absurd(Yes(B.all_modelled(t <> r)), M.clash(h))
+    case Con{s, p} Nil{}:
+      {==}
+
+# With every inlet at the most that its block carries the print is the one that was run.
+def Full(+plan: +List<W.Slot>, +ins: +List<P.Inlet>) -> Type:
+  @+ts:+List<B.Tile> -> @+vs:+List<P.Inlet> -> {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>}
+
+# What the linked phase conveyors are and what the end stores. e: where the end stands.
+def Linked(+plan: +List<W.Slot>, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +e: Game.Link, +eto: Maybe<&2, Game.Link>) -> Data:
+  M.Both(Yes(R.aims(starts(plan, lx, ly), eto)), Yes(R.roles(starts(plan, lx, ly), e, eto, ts, tos(plan, lx, ly))))
+
+# d: the print as it stands, with the inlets' own rates.
+def stood(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>) -> B.Design:
+  B.Design{B.Layout{w, h, ts}, BP.move_ins(ins, lx, ly), BP.move_outs(outs, lx, ly), gr}
+
+law planned_fails:
+  for +q: Rate.Request
+  for +n: Nat
+  for +plan: +List<W.Slot>
+  for +ins: +List<P.Inlet>
+  for +outs: +List<P.Outlet>
+  for +w: Nat
+  for +h: Nat
+  for +ts: +List<B.Tile>
+  for +vs: +List<P.Inlet>
+  for +lx: Nat
+  for +ly: Nat
+  for +gr: +List<Game.Link>
+  for +e: Game.Link
+  for +eto: Maybe<&2, Game.Link>
+  for +four: Last.Needs_four(q, n)
+  for run: W.Runs(plan, ins, outs)
+  for calm: W.Calm(plan, ins, outs)
+  for full: Full(plan, ins)
+  for +ok: Yes(can(plan))
+  for +b: Yes(built_to(plan, ts, lx, ly))
+  for +k: Linked(plan, ts, lx, ly, e, eto)
+  for +p: Yes(bright(plan, K.lights(B.site(stood(w, h, ts, ins, outs, lx, ly, gr)))))
+  for o: L.works(q, stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr), n)
+  Empty
+
+def planned(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +vs: +List<P.Inlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>,
+    +four: Last.Needs_four(q, n), run: W.Runs(plan, ins, outs), +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>},
+    +ok: Yes(can(plan)), +b: Yes(built_to(plan, ts, lx, ly)), +a: Yes(R.aims(starts(plan, lx, ly), eto)), +r: Yes(R.roles(starts(plan, lx, ly), e, eto, ts, tos(plan, lx, ly))),
+    +p: Yes(bright(plan, K.lights(B.site(stood(w, h, ts, ins, outs, lx, ly, gr))))), o: L.works(q, stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr), n)) -> Empty:
+  +us = {W.clean(plan, ts) : +List<B.Tile>}
+  +mu = {BP.move_tiles(us, lx, ly) : +List<B.Tile>}
+  +ps = {tos(plan, lx, ly) : +List<Maybe<&2, Game.Link>>}
+  +rl = {R.relinks(ts, ps) : +List<B.Tile>}
+  +mi = {BP.move_ins(ins, lx, ly) : +List<P.Inlet>}
+  +mt = {BP.move_outs(outs, lx, ly) : +List<P.Outlet>}
+  +on = {K.lights(B.site(stood(w, h, ts, ins, outs, lx, ly, gr))) : +List<Bool>}
+  +cd = {copy_same(plan, ts, lx, ly, b) : {rl == mu : +List<B.Tile>}}
+  +ev = {W.copy(plan, ins, outs, w, h, ts) : B.Design}
+  +cm = {Equal.trans(Bool, S.calm(BP.move(ev, lx, ly)), S.calm(ev), True{}, Equal.sym(Bool, S.calm(ev), S.calm(BP.move(ev, lx, ly)), S.calm_move(lx, ly, ev)), c) : Yes(S.calm(BP.move(ev, lx, ly)))}
+  +pl = {B.places_of(B.site(BP.move(ev, lx, ly))) : +List<B.Tile>}
+  +dy = {M.right(B.apart(pl), Z.dry(mi, B.shift(mu)), M.right(Bool.not(B.has_tray(pl)), B.apart(pl) && Z.dry(mi, B.shift(mu)), cm)) : Yes(Z.dry(mi, B.shift(mu)))}
+  U.ended(q, n, w, h, lx, ly, ts, us, W.own(ins, vs), ins, outs, gr, Nil{}, W.lit(plan, on), W.luck(), four, can_do(plan, ts, lx, ly, ok, b), c,
+    Equal.trans(+List<B.Tile>, Z.cuts(ts), Z.cuts(rl), Z.cuts(mu), R.cuts_relink(ts, ps), Equal.cong(+List<B.Tile>, +List<B.Tile>, z => Z.cuts(z), rl, mu, cd)), fi,
+    {%cd : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, _}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}
+      pairs_same(w, h, ts, ps, mi, mt, gr, Nil{}, starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
+        dy : Yes(Z.dry(mi, B.shift(rl)))}) : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, mu}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}},
+    lit_is(plan, on, p), X.soaks_faults(K.fresh(ev, W.lit(plan, on), W.luck()), run(w, h, ts, on)), o)
+
+def planned_fails(q, n, plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, four, run, calm, full, ok, b, k, p, o):
+  (+a, +r) = k
+  planned(q, n, plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, four, run, calm(w, h, ts), full(ts, vs), ok, b, a, r, p, o)
