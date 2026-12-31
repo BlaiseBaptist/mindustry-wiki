@@ -195,17 +195,21 @@ def plain_all(ts: +List<B.Tile>, +places: +List<B.Tile>) -> Bool:
     case Con{+t, r}:
       (known(B.block_of(t)) && Lu.spread(B.near(places, 0n, t))) && plain_all(r, places)
 
+# p is the bare b with the run's craft time and its neighbours in some order.
+def Worn(+t: M.Timing, +p: B.Part, +b: B.Part, +w: Pl.Ways) -> Data:
+  Sigma<&2, &2, +List<Nat>, +cs => {p == dress(b, t, B.permute(cs, ways_in(w))) : B.Part}>
+
 # ps: the run's blocks, bs: the bare ones, ns: their neighbours.
 def Dressed(+t: M.Timing, ps: +List<B.Part>, bs: +List<B.Part>, ns: +List<Pl.Ways>) -> Data:
   match ps bs ns:
     case Con{+p, +pr} Con{+b, +br} Con{+w, +nr}:
-      M.Both(M.Both(Sigma<&2, &2, +List<Nat>, +cs => {p == dress(b, t, B.permute(cs, ways_in(w))) : B.Part}>, {D.bare(p) == b : B.Part}), Dressed(t, pr, br, nr))
+      M.Both(M.Both(Worn(t, p, b, w), {D.bare(p) == b : B.Part}), Dressed(t, pr, br, nr))
     case Nil{} Nil{} Nil{}:
       Unit
     case _ _ _:
       Empty
 
-def one_dressed(+p: B.Part, +b: B.Part, +t: M.Timing, +cs: +List<Nat>, +ws: +List<B.Way>, +e: {p == dress(D.bare(b), t, B.permute(cs, ws)) : B.Part}) -> M.Both(Sigma<&2, &2, +List<Nat>, +cs2 => {p == dress(D.bare(b), t, B.permute(cs2, ws)) : B.Part}>, {D.bare(p) == D.bare(b) : B.Part}):
+def one_dressed(+p: B.Part, +b: B.Part, +t: M.Timing, +cs: +List<Nat>, +ws: +List<B.Way>, +e: {p == dress(D.bare(b), t, B.permute(cs, ws)) : B.Part}) -> M.Both(Worn(t, p, D.bare(b), Pl.Ways{ws}), {D.bare(p) == D.bare(b) : B.Part}):
   ((cs, e), (%Equal.sym(B.Part, p, dress(D.bare(b), t, B.permute(cs, ws)), e) : {D.bare(_) == D.bare(b) : B.Part}
     bare_dress(b, t, B.permute(cs, ws))))
 
