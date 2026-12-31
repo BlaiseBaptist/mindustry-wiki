@@ -1,0 +1,93 @@
+k1-4x2 float supply 1 direct: ok
+k1-4x2 float supply 1 belt: ok
+k1-4x2 float supply 1.03 direct: ok
+k1-4x2 float supply 1.5 direct: ok
+k1-4x2 nominal supply 1 direct: ok
+k1-4x2 nominal supply 1 belt: ok
+k1-4x2 nominal supply 1.03 direct: ok
+k1-4x2 nominal supply 1.5 direct: ok
+k1-4x2 float tiles reversed: ok
+k1-4x2 nominal tiles reversed: ok
+k1-4x2 float tiles 1: ok
+k1-4x2 nominal tiles 1: ok
+k1-4x2 float tiles 2: ok
+k1-4x2 nominal tiles 2: ok
+k1-4x2 float tiles 3: ok
+k1-4x2 nominal tiles 3: ok
+k2-2x6 float supply 1 direct: ok
+k2-2x6 float supply 1 belt: ok
+k2-2x6 float supply 1.03 direct: ok
+k2-2x6 float supply 1.5 direct: ok
+k2-2x6 nominal supply 1 direct: ok
+k2-2x6 nominal supply 1 belt: ok
+k2-2x6 nominal supply 1.03 direct: ok
+k2-2x6 nominal supply 1.5 direct: ok
+k2-2x6 float tiles reversed: ok
+k2-2x6 nominal tiles reversed: ok
+k2-2x6 float tiles 1: ok
+k2-2x6 nominal tiles 1: ok
+k2-2x6 float tiles 2: ok
+k2-2x6 nominal tiles 2: ok
+k2-2x6 float tiles 3: ok
+k2-2x6 nominal tiles 3: ok
+k3-6x3 float supply 1 direct: ok
+k3-6x3 float supply 1 belt: ok
+k3-6x3 float supply 1.03 direct: ok
+k3-6x3 float supply 1.5 direct: ok
+k3-6x3 nominal supply 1 direct: ok
+k3-6x3 nominal supply 1 belt: ok
+k3-6x3 nominal supply 1.03 direct: ok
+k3-6x3 nominal supply 1.5 direct: ok
+k3-6x3 float tiles reversed: ok
+k3-6x3 nominal tiles reversed: ok
+k3-6x3 float tiles 1: ok
+k3-6x3 nominal tiles 1: ok
+k3-6x3 float tiles 2: ok
+k3-6x3 nominal tiles 2: ok
+k3-6x3 float tiles 3: ok
+k3-6x3 nominal tiles 3: ok
+k4-6x4 float supply 1 direct: ok
+k4-6x4 float supply 1 belt: ok
+k4-6x4 float supply 1.03 direct: ok
+k4-6x4 float supply 1.5 direct: ok
+k4-6x4 nominal supply 1 direct: ok
+k4-6x4 nominal supply 1 belt: ok
+k4-6x4 nominal supply 1.03 direct: ok
+k4-6x4 nominal supply 1.5 direct: ok
+k4-6x4 float tiles reversed: ok
+k4-6x4 nominal tiles reversed: ok
+k4-6x4 float tiles 1: ok
+k4-6x4 nominal tiles 1: ok
+k4-6x4 float tiles 2: ok
+k4-6x4 nominal tiles 2: ok
+k4-6x4 float tiles 3: ok
+k4-6x4 nominal tiles 3: ok
+k5-7x4 float supply 1 direct: ok
+k5-7x4 float supply 1 belt: ok
+k5-7x4 float supply 1.03 direct: ok
+k5-7x4 float supply 1.5 direct: ok
+k5-7x4 nominal supply 1 direct: ok
+k5-7x4 nominal supply 1 belt: ok
+k5-7x4 nominal supply 1.03 direct: ok
+k5-7x4 nominal supply 1.5 direct: ok
+k5-7x4 float tiles reversed: ok
+k5-7x4 nominal tiles reversed: ok
+k5-7x4 float tiles 1: ok
+k5-7x4 nominal tiles 1: ok
+k5-7x4 float tiles 2: ok
+k5-7x4 nominal tiles 2: ok
+k5-7x4 float tiles 3: ok
+k5-7x4 nominal tiles 3: ok
+jam/k2-3x4 lump 1, placed: stopped for good (0 19 0 out)
+jam/k2-3x4 lump 1, reversed: stopped for good (0 19 0 out)
+jam/k2-3x4 lump 2, placed: stopped for good (0 12 0 out)
+jam/k2-3x4 lump 2, reversed: stopped for good (0 25 0 out)
+jam/k2-3x4 lump 3, placed: stopped for good (0 41 0 out)
+jam/k2-3x4 lump 3, reversed: stopped for good (0 41 0 out)
+jam/k2-3x4 lump 4, placed: stopped for good (0 24 0 out)
+jam/k2-3x4 lump 4, reversed: stopped for good (0 24 0 out)
+jam/k2-3x4 lump 17, placed: stopped for good (0 19 0 out)
+jam/k2-3x4 lump 17, reversed: stopped for good (0 19 0 out)
+jam/k2-3x4 lump 18, placed: stopped for good (0 25 0 out)
+jam/k2-3x4 lump 18, reversed: stopped for good (0 25 0 out)
+the real game: TOTAL 52 cases match on every tick, 0 differ, 576000 ticks

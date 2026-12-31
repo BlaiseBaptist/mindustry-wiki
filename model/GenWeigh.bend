@@ -1,6 +1,7 @@
 import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
+import ./Cycle.bend as C
 import ./Game.bend as Game
 import ./GenBlocks.bend as G
 import ./Machine.bend as M
@@ -25,27 +26,35 @@ type Weight is Data:
 
 # worth: what an item of each kind weighs. goal: the item that is asked for.
 # full: the ticks of a craft.
-type Side is Data:
-  Side{worth: +List<Nat>, goal: Nat, full: U32, kind: Weight}
+type Kit is Data:
+  Kit{worth: +List<Nat>, goal: Nat, full: U32}
 
-def worth_of(g: Side) -> +List<Nat>:
-  match g:
-    case Side{v, go, f, k}:
+type Side is Data:
+  Side{kit: Kit, kind: Weight}
+
+def worth_of(t: Kit) -> +List<Nat>:
+  match t:
+    case Kit{v, go, f}:
       v
 
-def go_of(g: Side) -> Nat:
-  match g:
-    case Side{v, go, f, k}:
+def goal_of(t: Kit) -> Nat:
+  match t:
+    case Kit{v, go, f}:
       go
 
-def f_of(g: Side) -> U32:
-  match g:
-    case Side{v, go, f, k}:
+def full_of(t: Kit) -> U32:
+  match t:
+    case Kit{v, go, f}:
       f
+
+def kit_of(g: Side) -> Kit:
+  match g:
+    case Side{t, k}:
+      t
 
 def kind_of(g: Side) -> Weight:
   match g:
-    case Side{v, go, f, k}:
+    case Side{t, k}:
       k
 
 def of_kind(k: Weight, v: +List<Nat>) -> +List<Nat>:
@@ -58,29 +67,29 @@ def of_kind(k: Weight, v: +List<Nat>) -> +List<Nat>:
       Nil{}
 
 def vec(+g: Side) -> +List<Nat>:
-  of_kind(kind_of(g), worth_of(g))
+  of_kind(kind_of(g), worth_of(kit_of(g)))
 
 def iw(+g: Side, i: Nat) -> Nat:
   G.nth0(vec(g), i)
 
 # What a craft makes weighs no more than its ticks.
-def pays(+g: Side, +k: G.Maker) -> Bool:
-  Nat.is_le(Nat.mul(G.count_of(k), G.nth0(worth_of(g), G.makes_of(k))), T.val(f_of(g)))
+def pays(+t: Kit, +mk: G.Maker) -> Bool:
+  Nat.is_le(Nat.mul(G.count_of(mk), G.nth0(worth_of(t), G.makes_of(mk))), T.val(full_of(t)))
 
-def fine(+g: Side, k: G.Maker, p: U32) -> Bool:
-  pays(g, k) && U32.is_lt(p, f_of(g))
+def fine(+t: Kit, +mk: G.Maker, +p: U32) -> Bool:
+  pays(t, mk) && U32.is_lt(p, full_of(t))
 
-def craft_weight(w: Weight, +g: Side, k: G.Maker, +p: U32) -> Nat:
+def craft_weight(w: Weight, +t: Kit, +mk: G.Maker, +p: U32) -> Nat:
   match w:
     case Count{}:
       T.val(p)
     case Bad{}:
-      M.ones(Bool.not(fine(g, k, p)))
+      M.ones(Bool.not(fine(t, mk, p)))
     case Turn{}:
       0n
 
-def rk(+g: Side, k: G.Maker, +p: U32) -> Nat:
-  craft_weight(kind_of(g), g, k, p)
+def rk(+g: Side, +mk: G.Maker, +p: U32) -> Nat:
+  craft_weight(kind_of(g), kit_of(g), mk, p)
 
 def turn_todo(k: Weight) -> Nat:
   match k:
@@ -620,7 +629,7 @@ def take_ok(+g: Side, part: Maybe<&2, G.Part>, cell: Maybe<&2, G.Cell>, +dir: Ga
           tray_take_ok(g, dock, front, last, count, full, cool, warm, turn, f, item)
         case Some{G.Still{}}:
           Unit{}
-    case Some{G.Sink{goal}}:
+    case Some{G.Sink{+goal}}:
       Unit{}
     case Some{G.Fixed{}}:
       Unit{}
@@ -637,7 +646,7 @@ def least2(a: Nat, b: Nat) -> Nat:
 # What a unit of the goal counts for once it has left: as little as the cheapest item a sink counts.
 def toll(p: G.Part, +g: Side, x: Nat) -> Nat:
   match p:
-    case G.Sink{goal}:
+    case G.Sink{+goal}:
       least2(iw(g, goal), x)
     case o:
       x
@@ -645,7 +654,7 @@ def toll(p: G.Part, +g: Side, x: Nat) -> Nat:
 def least(ps: +List<G.Part>, +g: Side) -> Nat:
   match ps:
     case Nil{}:
-      iw(g, go_of(g))
+      iw(g, goal_of(kit_of(g)))
     case Con{p, r}:
       toll(p, g, least(r, g))
 
