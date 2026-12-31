@@ -95,13 +95,10 @@ ${by(i => `[${inside(states[i]).map(nat).join(', ')}]`, '[]')}
 def steps(k: Nat) -> +List<T.Step>:
   match k:
 ${by(i => `[${rows[i].join(', ')}]`, '[]')}
-def Line(k: Nat) -> Data:
-  T.Line(${args}, k)
-
 `;
   const sound = '(({==}, ({==}, {==})), '.repeat(4) + 'Unit{}' + ')'.repeat(4);
-  for (let i = 0; i < n; i++) s += `def line${i}() -> Line(${i}n):\n  ({==}, (${sound}, ({==}, {==})))\n\n`;
-  s += `# The last line first.\ndef lines() -> T.Lines(${args}, ${n}n):\n  ${states.map((_, i) => `(line${n - 1 - i}(), `).join('')}Unit{}${')'.repeat(n)}\n\n`;
+  // All in one definition: a proof of each line by itself would have the kernel compute it three times.
+  s += `# The last line first. Each is one computation without unknowns.\ndef lines() -> T.Lines(${args}, ${n}n):\n${states.map(() => `  (({==}, (${sound}, ({==}, {==}))),\n`).join('')}  Unit{}${')'.repeat(n)}\n\n`;
   s += `def start() -> X.Live:
   O.${sorted ? 'sorted' : 'mixed'}_start(M.${timing}{}, F.${order}{}${sorted ? `, ${goal}n` : ''})
 
