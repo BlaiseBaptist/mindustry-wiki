@@ -3,6 +3,7 @@ cd /home/user/mindustry-wiki; export PATH=/opt/t/lean-4.34.0-linux/bin:/opt/t/be
 P=explore/graphite/proof
 python3 $P/clock.py > model/PressClock.bend
 python3 $P/turns.py > $P/turns.src
+python3 $P/size.py > model/PressSize.bend
 for p in $P/*.src; do b=$(basename $p .src); python3 $P/pre.py $p > /tmp/pre.out && { cmp -s /tmp/pre.out model/Press${b^}.bend || cp /tmp/pre.out model/Press${b^}.bend; }; done
 [ "$1" = gen ] && exit
 s=$(date +%s); timeout ${T:-900} bend model/$1.bend ${2:---verdict} 2>&1 | cut -c1-${W:-900} | tail -${N:-32}; echo "$(( $(date +%s)-s ))s"
