@@ -34,7 +34,7 @@ U, AR, TI = 'unloader', 'armored-conveyor', 'titanium-conveyor'
 # An unloader without a setting between two crucibles shares out all three inputs.
 add('crucible-k3-9x4', [(CR, 0, 0), (CR, 3, 1), (CR, 6, 0), (TI, 0, 3, 1), (AR, 1, 3, 3), (U, 2, 3), (AR, 3, 0, 1), (AR, 4, 0, 1), (U, 5, 0), (TI, 6, 3, 1), (TI, 7, 3, 1), (N, 8, 3)],
     [('sand', 3, 0, 's', 11), ('coal', 4, 0, 's', 7.3333333334), ('pyratite', 1, 3, 'n', 1.8333333334)], [(0, 3, 'n'), (6, 3, 'n'), (7, 3, 'n')], 14.6666)
-add('press-k2-6x4', [(MP, 0, 0), (MP, 3, 1), ('liquid-router', 3, 0), (TI, 4, 0, 3), (TI, 0, 3, 1), (N, 1, 3), ('overflow-gate', 2, 3)],
+add('press-k2-6x4', [(MP, 0, 0), (MP, 3, 1), ('liquid-router', 3, 0), ('conveyor', 4, 0, 3), ('conveyor', 0, 3, 1), (N, 1, 3), ('overflow-gate', 2, 3)],
     [('coal', 2, 3, 'n', 11), ('water', 3, 0, 's', 13)], [(0, 3, 'n'), (4, 0, 's')], 7.3333)
 
 PH = 'phase-conveyor'

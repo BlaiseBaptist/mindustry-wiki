@@ -4,8 +4,8 @@
     {"block": "multi-press", "x": 0, "y": 0, "rot": 0},
     {"block": "multi-press", "x": 3, "y": 1, "rot": 0},
     {"block": "liquid-router", "x": 3, "y": 0, "rot": 0},
-    {"block": "titanium-conveyor", "x": 4, "y": 0, "rot": 3},
-    {"block": "titanium-conveyor", "x": 0, "y": 3, "rot": 1},
+    {"block": "conveyor", "x": 4, "y": 0, "rot": 3},
+    {"block": "conveyor", "x": 0, "y": 3, "rot": 1},
     {"block": "power-node", "x": 1, "y": 3, "rot": 0, "links": [[1, 1], [4, 2]]},
     {"block": "overflow-gate", "x": 2, "y": 3, "rot": 0}
   ],
