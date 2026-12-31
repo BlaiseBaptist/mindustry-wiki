@@ -1,0 +1,5 @@
+model/GenLinePay.bend
+model/GenLineBank.bend
+model/GenLineTies.bend
+model/GenLineSum.bend
+tests/model/gen-lines.bend
