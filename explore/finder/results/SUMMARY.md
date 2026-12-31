@@ -46,3 +46,12 @@ Seconds are for all searches of the box, on 4 cores.
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 3x2 | 6 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
 | 4x2 | 8 | completely | 66 | 66 | 66 | 66 | 66 | 66 | 66 | 66 | 66 | 1.4 |
+
+## silicon, 2 machines
+
+| box | tiles | searched | hardy 2.00 | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x3 | 9 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 5x2 | 10 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 6x2 | 12 | completely | 127 | 127 | 127 | 127 | 127 | 127 | 127 | 127 | 127 | 5.0 |
+| 4x3 | 12 | completely | 128 | 128 | 128 | 128 | 128 | 128 | 128 | 128 | 126 | 8.9 |
