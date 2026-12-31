@@ -32,3 +32,60 @@ import ./PyraPair.bend as Pa
 import ./PyraSteps.bend as Se
 import ./Timing.bend as T
 '''
+# ---- The invariant (gen_pairinv.py and what follows) ----
+PG = '+List<Ta.Page>'
+ST = WST + [(n, 'Nat') for n in 'r0 r1 m lag lagS w0 w1 ua ub ul us uc uo'.split()]
+NUM = [('rsI', PG), ('rsO', PG)] + [(n, 'Nat') for n in 'e N D q qc C1 C2 V top E0 E1 E2'.split()] + [('g0','U32'),('g1','U32'),('sum0','Nat'),('lag0','Nat')]
+Z = 'Ta.Ix{0n, 0n}'
+FACT = [('mI','Nat'),('mO','Nat'),
+  ('okI','M.Yes(Ta.pages_fine(rsI, rsI, On.quick(), mI, True{}))'),('okO','M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, True{}))'),('upO','M.Yes(Ex.rises(rsO, rsO))')] + \
+  [(f'i{k}',f'M.Yes(Ta.at(rs{k}, {Z}, Li.P0{{}}, M.one()))') for k in 'IO'] + [(f'j{k}',f'{{Ta.wait(rs{k}, {Z}) == 0n : Nat}}') for k in 'IO'] + [
+  ('fE0','T.Le(E0, Nat.mul(5n, q))'),('fE1','T.Le(E1, Nat.mul(5n, q))'),('fE2','T.Le(E2, Nat.mul(5n, qc))'),
+  ('f5','T.Le(Nat.mul(mI, N), Nat.mul(5n, q))'),('f5C','T.Le(Nat.mul(mI, N), Nat.mul(5n, qc))'),
+  ('f4','T.Le(Nat.add(Nat.add(top, Nat.mul(2n, D)), Nat.mul(mI, N)), Nat.add(Nat.mul(26n, q), C1))'),('f4C','T.Le(Nat.add(Nat.add(top, Nat.mul(2n, D)), Nat.mul(mI, N)), Nat.add(Nat.mul(26n, qc), C2))'),
+  ('f9','T.Le(Nat.add(Nat.mul(11n, q), Nat.add(Nat.mul(8n, q), Nat.add(Nat.mul(158n, D), C1))), top)'),('f9C','T.Le(Nat.add(Nat.mul(10n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(158n, D), C2))), top)'),
+  ('fq','T.Le(Nat.mul(2n, q), Nat.mul(80n, D))'),('fc','T.Le(Nat.mul(1n, qc), Nat.mul(80n, D))'),('fV','T.Le(Nat.mul(80n, D), V)'),('fF','{B.fire_of(t) == Nat.is_eq(e, 0n) : Bool}')]
+SD, SA = dec(ST), arg(ST)
+def S_(**k): return arg(ST, **k)
+CTX, CTXA = dec(ENV + NUM), arg(ENV + NUM)
+CD, CA = f'{CTX}, {dec(FACT)}', f'{CTXA}, {arg(FACT)}'
+SL = lambda O='O': f'Or.slept(Lo.nap({O}))'
+COMP = ['vo','vq','vl','vs','vc','vk','vu','vp','vz','vw','vh','ve','vm','vn','vd']
+def inv(f, o=None, pre='', **k): return f'{pre}Inv({CTXA}, {f}, {o or SL(k.get("O", "O"))}, {S_(**k)})'
+RES = lambda w, pre='': f'{pre}Res({CTXA}, f, {w})'
+def split(ind='  ', plus=(), h='inv'):
+    s, prev = '', h
+    for j, n in enumerate(COMP[:-1]):
+        nx = COMP[-1] if j == len(COMP) - 2 else f'r_{j}'
+        s += f"{ind}({'+' if n in plus else ''}{n}, {'+' if nx in plus else ''}{nx}) = {prev}\n"; prev = nx
+    return s
+def pack(**k):
+    s = k.get('vd', 'vd')
+    for n in reversed(COMP[:-1]): s = f'({k.get(n, n)}, {s})'
+    return s
+UN = ['ua','ub','ul','us','uc','uo']
+def us(**k): return ', '.join(k.get(n, n) for n in UN)
+def aw(**k): return ', '.join(f"Or.awake(Lo.nap({k.get(n, n)}))" for n in 'LSCO')
+def naps(pre='', **k): return f"{pre}naps({', '.join(k.get(n, n) for n in 'LSCOxyz')})"
+RR = 'Nat.mul(Nat.add(r0, r1), D)'
+IN = {'L': ('rsI','q','C1','E0','a','ul','vl','f5','f4','fE0'), 'S': ('rsI','q','C1','E1','s','us','vs','f5','f4','fE1'), 'C': ('rsI','qc','C2','E2','c','uc','vc','f5C','f4C','fE2')}
+def inb(X, R=RR, lag='lag', a=None, u=None, x=None, pre='Lo.'):
+    rs, q, C, E, st, uu = IN[X][:6]
+    return f"{pre}In_b({x or X}, {rs}, N, {q}, {C}, {E}, {R}, {lag}, {a or f'Nat.add({st}0, {st}1)'}, {u or uu})"
+def linn(X, new, le, fact, pre=''):
+    """The naps after X has become new: at most le more."""
+    nm = 'LSCOxyz'
+    at = lambda n: f"Or.slept({'Lo.nap(%s)' % n if n in 'LSCO' else n})"
+    su = lambda k: 'o%s + (o%s + (o%s + (o%s + (o%s + (o%s + o%s)))))' % tuple('Z' if n == X and k else n for n in nm)
+    return su, at
+IMP2 = IMP + '''import ./PyraIn.bend as In
+import ./PyraLoop.bend as Lo
+import ./PyraOrder.bend as Or
+import ./PyraPairExit.bend as Ex
+import ./PyraPairOrder.bend as Od
+import ./PyraPairSteps.bend as St
+import ./PyraSums.bend as Su
+import ./PyraTable.bend as Ta
+import ./PyraTurns.bend as Tu
+'''
+def VIS(i, **k): return 'St.' + vis(i, **k)
