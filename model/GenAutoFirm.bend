@@ -69,7 +69,7 @@ def SiteMake(+e: S.Hall, +i: Nat, +near: +List<B.Way>, +o: Nat, +g: Nat) -> Data
       M.Both(M.Yes(D.all_ways(near, D.Drops{o, g, quick, side}, S.h_parts(e), i, G.makes_of(mk_of(e)))), M.Yes(D.some_way(near, D.Opens{o, side}, S.h_parts(e), i, G.makes_of(mk_of(e))))))>>
 
 def SiteTail(+e: S.Hall, +i: Nat, +near: +List<B.Way>, +item: Nat, +side: Game.Rot) -> Data:
-  M.Both(M.Both(M.Yes(Ok.used(mk_of(e), item)), M.Yes(C.line_ok(mk_of(e), k_of(e), item, C.Thru{0n}))),
+  M.Both(M.Both(M.Yes(Ok.used(mk_of(e), item)), M.Yes(C.line_ok(mk_of(e), k_of(e), Sp.r_short(S.h_r(e)), item, C.Thru{0n}))),
     M.Both(M.Both(M.Yes(by_link(S.p_kinds(S.h_p(e)), item)), M.Yes(Bool.not(Lu.has_dir(near, side)))),
       M.Both(M.Yes(D.all_ways(near, D.Makes{S.p_kinds(S.h_p(e)), True{}}, S.h_parts(e), i, item)), M.Yes(Ok.reaches_by(S.p_kinds(S.h_p(e)), 0n, near, S.h_parts(e), i, item)))))
 
@@ -78,7 +78,7 @@ def Site(+e: S.Hall, +i: Nat, +p: G.Part, x: C.Spot) -> Data:
     case C.Make{+fresh, +did, +o, +g, +held, +steps, +rest}:
       SiteMake(e, i, Sp.near_of(p), o, g)
     case C.Head{+fresh, +item, +quick, +due, +hh}:
-      M.Both(M.Both(M.Yes(Ok.used(mk_of(e), item)), M.Both(M.No(by_link(S.p_kinds(S.h_p(e)), item)), M.Yes(C.line_ok(mk_of(e), k_of(e), item, C.Onto{quick})))),
+      M.Both(M.Both(M.Yes(Ok.used(mk_of(e), item)), M.Both(M.No(by_link(S.p_kinds(S.h_p(e)), item)), M.Yes(C.line_ok(mk_of(e), k_of(e), Sp.r_short(S.h_r(e)), item, C.Onto{quick})))),
         M.Both(M.Yes(D.every(D.Makes{S.p_kinds(S.h_p(e)), True{}}, ends(e, i, p, item))), M.Yes(D.reaches(S.p_kinds(S.h_p(e)), 0n, ends(e, i, p, item)))))
     case C.Drain{+fresh, +quick, +side, +due, +s}:
       M.Both(M.Yes(Ok.is_con(ends(e, i, p, G.makes_of(mk_of(e))))), M.Yes(D.every(D.Sells{G.makes_of(mk_of(e))}, ends(e, i, p, G.makes_of(mk_of(e))))))
@@ -196,21 +196,21 @@ def spare_num(+owed: Nat, +m: Nat, +k: Nat, +n: Nat, +t: Nat, +st: Nat, +y: Nat,
     a), (%Equal.sym(Nat, Nat.mul(y, Nat.mul(m, t)), Nat.mul(m, Nat.mul(y, t)), eight(y, m, t)) : T.Le(Nat.mul(m, Nat.mul(st, Nat.mul(k, n))), _)
       b))
 
-def far_ok(+mk: G.Maker, +k: Nat, +item: Nat, quick: Bool, +h: M.Yes(C.line_ok(mk, k, item, C.Onto{quick}))) -> M.Yes(C.spare(mk, k, item, Li.wait(Bo.top(quick), C.room(quick, False{})), 4n)):
+def far_ok(+mk: G.Maker, +k: Nat, +short: Nat, +item: Nat, quick: Bool, +h: M.Yes(C.line_ok(mk, k, short, item, C.Onto{quick}))) -> M.Yes(C.spare(mk, k, item, Li.wait(Bo.top(quick), C.room(quick, False{})), 4n)):
   match quick:
     case True{}:
-      M.left(C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(True{}), Nat.add(C.apart(True{}), C.apart(True{}))), C.room(True{}, False{})), 4n), (C.plenty(mk, k, item, C.Onto{True{}}, Nat.sub(C.whole(True{}), C.room(True{}, False{})), 7n) && C.plenty(mk, k, item, C.Onto{True{}}, Nat.sub(Nat.add(C.whole(True{}), C.apart(True{})), C.room(True{}, False{})), 8n)),
-        M.right(C.spare(mk, k, item, Nat.sub(1n+C.whole(True{}), C.room(True{}, False{})), 1n), C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(True{}), Nat.add(C.apart(True{}), C.apart(True{}))), C.room(True{}, False{})), 4n) && (C.plenty(mk, k, item, C.Onto{True{}}, Nat.sub(C.whole(True{}), C.room(True{}, False{})), 7n) && C.plenty(mk, k, item, C.Onto{True{}}, Nat.sub(Nat.add(C.whole(True{}), C.apart(True{})), C.room(True{}, False{})), 8n)),
-          M.right(C.spare(mk, k, item, C.apart(True{}), 1n), C.spare(mk, k, item, Nat.sub(1n+C.whole(True{}), C.room(True{}, False{})), 1n) && (C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(True{}), Nat.add(C.apart(True{}), C.apart(True{}))), C.room(True{}, False{})), 4n) && (C.plenty(mk, k, item, C.Onto{True{}}, Nat.sub(C.whole(True{}), C.room(True{}, False{})), 7n) && C.plenty(mk, k, item, C.Onto{True{}}, Nat.sub(Nat.add(C.whole(True{}), C.apart(True{})), C.room(True{}, False{})), 8n))), h)))
+      M.left(C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(True{}), Nat.add(C.apart(True{}), C.apart(True{}))), C.room(True{}, False{})), 4n), (C.plenty(mk, k, short, item, C.Onto{True{}}, Nat.sub(C.whole(True{}), C.room(True{}, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{True{}}, Nat.sub(Nat.add(C.whole(True{}), C.apart(True{})), C.room(True{}, False{})), 8n)),
+        M.right(C.spare(mk, k, item, Nat.sub(1n+C.whole(True{}), C.room(True{}, False{})), 1n), C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(True{}), Nat.add(C.apart(True{}), C.apart(True{}))), C.room(True{}, False{})), 4n) && (C.plenty(mk, k, short, item, C.Onto{True{}}, Nat.sub(C.whole(True{}), C.room(True{}, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{True{}}, Nat.sub(Nat.add(C.whole(True{}), C.apart(True{})), C.room(True{}, False{})), 8n)),
+          M.right(C.spare(mk, k, item, C.apart(True{}), 1n), C.spare(mk, k, item, Nat.sub(1n+C.whole(True{}), C.room(True{}, False{})), 1n) && (C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(True{}), Nat.add(C.apart(True{}), C.apart(True{}))), C.room(True{}, False{})), 4n) && (C.plenty(mk, k, short, item, C.Onto{True{}}, Nat.sub(C.whole(True{}), C.room(True{}, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{True{}}, Nat.sub(Nat.add(C.whole(True{}), C.apart(True{})), C.room(True{}, False{})), 8n))), h)))
     case False{}:
-      M.left(C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(False{}), Nat.add(C.apart(False{}), C.apart(False{}))), C.room(False{}, False{})), 4n), (C.plenty(mk, k, item, C.Onto{False{}}, Nat.sub(C.whole(False{}), C.room(False{}, False{})), 7n) && C.plenty(mk, k, item, C.Onto{False{}}, Nat.sub(Nat.add(C.whole(False{}), C.apart(False{})), C.room(False{}, False{})), 8n)),
-        M.right(C.spare(mk, k, item, Nat.sub(1n+C.whole(False{}), C.room(False{}, False{})), 1n), C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(False{}), Nat.add(C.apart(False{}), C.apart(False{}))), C.room(False{}, False{})), 4n) && (C.plenty(mk, k, item, C.Onto{False{}}, Nat.sub(C.whole(False{}), C.room(False{}, False{})), 7n) && C.plenty(mk, k, item, C.Onto{False{}}, Nat.sub(Nat.add(C.whole(False{}), C.apart(False{})), C.room(False{}, False{})), 8n)),
-          M.right(C.spare(mk, k, item, C.apart(False{}), 1n), C.spare(mk, k, item, Nat.sub(1n+C.whole(False{}), C.room(False{}, False{})), 1n) && (C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(False{}), Nat.add(C.apart(False{}), C.apart(False{}))), C.room(False{}, False{})), 4n) && (C.plenty(mk, k, item, C.Onto{False{}}, Nat.sub(C.whole(False{}), C.room(False{}, False{})), 7n) && C.plenty(mk, k, item, C.Onto{False{}}, Nat.sub(Nat.add(C.whole(False{}), C.apart(False{})), C.room(False{}, False{})), 8n))), h)))
+      M.left(C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(False{}), Nat.add(C.apart(False{}), C.apart(False{}))), C.room(False{}, False{})), 4n), (C.plenty(mk, k, short, item, C.Onto{False{}}, Nat.sub(C.whole(False{}), C.room(False{}, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{False{}}, Nat.sub(Nat.add(C.whole(False{}), C.apart(False{})), C.room(False{}, False{})), 8n)),
+        M.right(C.spare(mk, k, item, Nat.sub(1n+C.whole(False{}), C.room(False{}, False{})), 1n), C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(False{}), Nat.add(C.apart(False{}), C.apart(False{}))), C.room(False{}, False{})), 4n) && (C.plenty(mk, k, short, item, C.Onto{False{}}, Nat.sub(C.whole(False{}), C.room(False{}, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{False{}}, Nat.sub(Nat.add(C.whole(False{}), C.apart(False{})), C.room(False{}, False{})), 8n)),
+          M.right(C.spare(mk, k, item, C.apart(False{}), 1n), C.spare(mk, k, item, Nat.sub(1n+C.whole(False{}), C.room(False{}, False{})), 1n) && (C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(False{}), Nat.add(C.apart(False{}), C.apart(False{}))), C.room(False{}, False{})), 4n) && (C.plenty(mk, k, short, item, C.Onto{False{}}, Nat.sub(C.whole(False{}), C.room(False{}, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{False{}}, Nat.sub(Nat.add(C.whole(False{}), C.apart(False{})), C.room(False{}, False{})), 8n))), h)))
 
-def far_is(+r: Sp.Rule, +item: Nat, +quick: Bool, +k: Nat, +hw: T.Le(Sp.r_owed(r), Nat.mul(Sp.r_m(r), k)), +h: M.Yes(C.line_ok(Sp.r_mk(r), k, item, C.Onto{quick}))) -> T.Le(Nat.mul(Li.wait(Bo.top(quick), C.room(quick, False{})), Sp.item_owed(r, item)), Nat.mul(4n, Sp.item_worth(r))):
-  spare_num(Sp.r_owed(r), Sp.r_m(r), k, C.need(Sp.r_mk(r), item), G.ticks_of(Sp.r_mk(r)), Li.wait(Bo.top(quick), C.room(quick, False{})), 4n, hw, far_ok(Sp.r_mk(r), k, item, quick, h))
+def far_is(+r: Sp.Rule, +item: Nat, +quick: Bool, +k: Nat, +hw: T.Le(Sp.r_owed(r), Nat.mul(Sp.r_m(r), k)), +h: M.Yes(C.line_ok(Sp.r_mk(r), k, Sp.r_short(r), item, C.Onto{quick}))) -> T.Le(Nat.mul(Li.wait(Bo.top(quick), C.room(quick, False{})), Sp.item_owed(r, item)), Nat.mul(4n, Sp.item_worth(r))):
+  spare_num(Sp.r_owed(r), Sp.r_m(r), k, C.need(Sp.r_mk(r), item), G.ticks_of(Sp.r_mk(r)), Li.wait(Bo.top(quick), C.room(quick, False{})), 4n, hw, far_ok(Sp.r_mk(r), k, Sp.r_short(r), item, quick, h))
 
-def long_is(+r: Sp.Rule, +item: Nat, +quick: Bool, +k: Nat, +hw: T.Le(Sp.r_owed(r), Nat.mul(Sp.r_m(r), k)), +h: M.Yes(C.line_ok(Sp.r_mk(r), k, item, C.Onto{quick}))) -> Bo.Long(r, item, quick):
+def long_is(+r: Sp.Rule, +item: Nat, +quick: Bool, +k: Nat, +hw: T.Le(Sp.r_owed(r), Nat.mul(Sp.r_m(r), k)), +h: M.Yes(C.line_ok(Sp.r_mk(r), k, Sp.r_short(r), item, C.Onto{quick}))) -> Bo.Long(r, item, quick):
   A.le_trans(Nat.mul(Li.wait(Bo.top(quick), C.room(quick, False{})), Sp.item_owed(r, item)), Nat.mul(4n, Sp.item_worth(r)), Nat.mul(5n, Sp.item_worth(r)), far_is(r, item, quick, k, hw, h),
     A.mul_le_mul_r(4n, 5n, Sp.item_worth(r), {==}))
 
