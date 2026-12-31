@@ -1,0 +1,130 @@
+#include three.inc
+import ./FourRuns.bend as Fo
+import ./GenLaw.bend as GL
+import ./GenUp.bend as Up
+import ./Ports.bend as Po
+import ./PulvAny2.bend as Ay
+import ./PulvGate.bend as Ga
+import ./Rate.bend as R
+
+# The compiled 4x1 for two pulverizers, for every order of neighbours.
+# Written by explore/pulver/proof/pre.py from made2.src, after PressMade2 of claude/bend2-graphite.
+
+# ---- The print ----
+
+def tile(b: G.Block, x: Nat, y: Nat, r: Game.Rot, l: +List<Game.Link>) -> G.Tile:
+  G.Tile{b, x, y, r, None{}, None{}, l}
+
+# From the west: a pulverizer, an unset sorter, a pulverizer, the node. Scrap comes
+# into the sorter from the north, sand leaves it to the south.
+def print() -> Up.Print:
+  Up.Print{4n, 122n, G.Design{G.Layout{4n, 1n, [tile(G.Factory{Rs.pulverizer()}, 0n, 0n, Game.East{}, []), tile(G.Factory{Rs.pulverizer()}, 2n, 0n, Game.East{}, []), tile(G.Sorter{}, 1n, 0n, Game.East{}, []),
+    tile(G.Node{}, 3n, 0n, Game.East{}, [Game.Link{0n, 0n}])]},
+    [G.Inlet{1n, 0n, Game.North{}, 1n, R.Rate{3n, 0n}}], [Po.Outlet{1n, 0n, Game.South{}}], [Game.Link{3n, 0n}]}}
+
+def way(to: Nat, d: Game.Rot) -> B.Way:
+  B.Way{to, d}
+
+def first() -> St:
+  St{0n, 0n, 0, 0n, 0n, 0n, 0, 0n, False{}, R0{}, M.one(), 0n, R0{}, M.one(), 0n, 0n, 0n}
+
+def dawn() -> G.State:
+  Ay.state(first(), [7n, 6n, 5n, 4n, 1n, 0n], 0n, 0n, False{})
+
+def places() -> +List<G.Tile>:
+  G.places_of(G.site(G.Design{G.Layout{4n, 1n, G.tiles_of(Up.base_of(print()))}, [G.Inlet{1n, 0n, Game.North{}, 1n, R.Rate{3n, 0n}}], [Po.Outlet{1n, 0n, Game.South{}}], [Game.Link{3n, 0n}]}))
+
+def track(+s: U32, +f: Maybe<&2, Nat>) -> G.Part:
+  G.Track{s, False{}, Game.South{}, f, G.belt_facing(G.tile_at(places(), f), Game.South{})}
+
+#= Feeds = [G.Feed{Some{4n}, Game.South{}, 6n, 1n, R.per_tick(R.Rate{n, d})}]
+#= Rn = +n: Nat, +d: Nat
+def live(+t: M.Timing, +w0: +List<B.Way>, +w1: +List<B.Way>, +near: B.Four, +f4: Maybe<&2, Nat>, +f5: Maybe<&2, Nat>, +f6: Maybe<&2, Nat>, $Rn) -> G.Live:
+  G.Live{G.Plant{[G.Oven{True{}, True{}, C.gain(t), C.full(t), w0}, G.Oven{True{}, True{}, C.gain(t), C.full(t), w1}, G.Gate{B.Sort{}, None{}, near}, G.Fixed{}, track(43003360, f4), track(18790482, f5), track(18790482, f6), G.Sink{0n}],
+    $Feeds, 0n}, dawn()}
+
+def ready(+t: M.Timing, +ob: Order2, $Rn) -> G.Live:
+  G.Live{G.Plant{parts(t, ob, 18790482, 43003360), $Feeds, 0n}, dawn()}
+
+#= Begin = Up.begin(Rs.sand(), print(), [R.Rate{n, d}], t, B.Luck{os, us})
+#= Os = +os: +List<B.Row>, +us: +List<B.Row>
+#= Row = B.row_at(os,
+#= Near1 = way(2n, Game.West{}), way(3n, Game.East{})
+#= W0 = B.permute($Row 0n), [way(2n, Game.East{})])
+#= W1 = B.permute($Row 1n), [$Near1])
+#= FO = B.four(B.permute($Row 2n), [way(0n, Game.West{}), way(1n, Game.East{}), way(4n, Game.North{}), way(5n, Game.South{})]))
+#= F4 = B.pick4(B.four(B.permute($Row 4n), [way(2n, Game.South{}), way(6n, Game.North{})])), Game.South{})
+#= F5 = B.pick4(B.four(B.permute($Row 5n), [way(2n, Game.North{}), way(7n, Game.South{})])), Game.South{})
+#= F6 = B.pick4(B.four(B.permute($Row 6n), [way(4n, Game.South{})])), Game.South{})
+def begins(t: M.Timing, $Os, $Rn) -> {live(t, $W0, $W1, $FO, $F4, $F5, $F6, n, d) == $Begin : G.Live}:
+  match t:
+    case M.Float{}:
+      {==}
+    case M.Nominal{}:
+      {==}
+
+def south4(o: Fo.Two) -> {B.pick4(B.four(Fo.two(o, way(2n, Game.South{}), way(6n, Game.North{}))), Game.South{}) == Some{2n} : Maybe<&2, Nat>}:
+  match o:
+    case Fo.T12{}:
+      {==}
+    case Fo.T21{}:
+      {==}
+
+def south5(o: Fo.Two) -> {B.pick4(B.four(Fo.two(o, way(2n, Game.North{}), way(7n, Game.South{}))), Game.South{}) == Some{7n} : Maybe<&2, Nat>}:
+  match o:
+    case Fo.T12{}:
+      {==}
+    case Fo.T21{}:
+      {==}
+
+def south6(+cs: +List<Nat>) -> {B.pick4(B.four(B.permute(cs, [way(4n, Game.South{})])), Game.South{}) == Some{4n} : Maybe<&2, Nat>}:
+  %Equal.sym(+List<B.Way>, B.permute(cs, [way(4n, Game.South{})]), [way(4n, Game.South{})], Fo.permute_one(cs, way(4n, Game.South{}))) : {B.pick4(B.four(_), Game.South{}) == Some{4n} : Maybe<&2, Nat>}
+  {==}
+
+def order(o: Fo.Two) -> Order2:
+  match o:
+    case Fo.T12{}:
+      T12{}
+    case Fo.T21{}:
+      T21{}
+
+#= Fronts = Some{2n}, Some{7n}, Some{4n}, n, d)
+def ready_is(t: M.Timing, ob: Fo.Two, $Rn) -> {ready(t, order(ob), n, d) == live(t, [way(2n, Game.East{})], Fo.two(ob, $Near1), Q.around(), $Fronts : G.Live}:
+  match t ob:
+    case M.Float{} Fo.T12{}:
+      {==}
+    case M.Float{} Fo.T21{}:
+      {==}
+    case M.Nominal{} Fo.T12{}:
+      {==}
+    case M.Nominal{} Fo.T21{}:
+      {==}
+
+#= Is = == live(t, w0, w1, fo, f4, f5, f6, n, d) : G.Live}
+def set_live(+t: M.Timing, +w0: +List<B.Way>, +v0: +List<B.Way>, +w1: +List<B.Way>, +v1: +List<B.Way>, +fo: B.Four, +f4: Maybe<&2, Nat>, +f5: Maybe<&2, Nat>, +f6: Maybe<&2, Nat>, $Rn,
+  e0: {w0 == v0 : +List<B.Way>}, e1: {w1 == v1 : +List<B.Way>}, e2: {fo == Q.around() : B.Four}, e4: {f4 == Some{2n} : Maybe<&2, Nat>}, e5: {f5 == Some{7n} : Maybe<&2, Nat>}, e6: {f6 == Some{4n} : Maybe<&2, Nat>}) ->
+    {live(t, v0, v1, Q.around(), $Fronts $Is:
+  %e0 : {live(t, _, v1, Q.around(), $Fronts $Is
+  %e1 : {live(t, w0, _, Q.around(), $Fronts $Is
+  %e2 : {live(t, w0, w1, _, $Fronts $Is
+  %e4 : {live(t, w0, w1, fo, _, Some{7n}, Some{4n}, n, d) $Is
+  %e5 : {live(t, w0, w1, fo, f4, _, Some{4n}, n, d) $Is
+  %e6 : {live(t, w0, w1, fo, f4, f5, _, n, d) $Is
+  {==}
+
+#= Ready = &ob:Order2 -> {ready(t, ob, n, d) ==
+def begins_at(+t: M.Timing, $Os, $Rn, q: &o:Fo.Two -> {$W1 == Fo.two(o, $Near1) : +List<B.Way>}) -> $Ready $Begin : G.Live}:
+  (+ob, e1) = q
+  +v0 = {[way(2n, Game.East{})] : +List<B.Way>}
+  +v1 = {Fo.two(ob, $Near1) : +List<B.Way>}
+  (order(ob), Equal.trans(G.Live, ready(t, order(ob), n, d), live(t, v0, v1, Q.around(), $Fronts, $Begin, ready_is(t, ob, n, d),
+    Equal.trans(G.Live, live(t, v0, v1, Q.around(), $Fronts, live(t, $W0, $W1, $FO, $F4, $F5, $F6, n, d), $Begin,
+      set_live(t, $W0, v0, $W1, v1, $FO, $F4, $F5, $F6, n, d, Fo.permute_one($Row 0n), way(2n, Game.East{})), e1, Ga.gate_four($Row 2n), 0n, 1n, 4n, 5n),
+        Fo.front_two($Row 4n), way(2n, Game.South{}), way(6n, Game.North{}), Game.South{}, Some{2n}, k => south4(k)),
+        Fo.front_two($Row 5n), way(2n, Game.North{}), way(7n, Game.South{}), Game.South{}, Some{7n}, k => south5(k)), south6($Row 6n))),
+      begins(t, os, us, n, d))))
+
+def begins_ready(+t: M.Timing, l: B.Luck, $Rn) -> $Ready Up.begin(Rs.sand(), print(), [R.Rate{n, d}], t, l) : G.Live}:
+  match l:
+    case B.Luck{+os, +us}:
+      begins_at(t, os, us, n, d, Fo.permute_two($Row 1n), $Near1))
