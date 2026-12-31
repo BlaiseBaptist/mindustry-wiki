@@ -6,6 +6,8 @@ import ./AutoOpen.bend as Op
 import ./AutoOutlet.bend as Ou
 import ./AutoPlan.bend as Pl
 import ./AutoPut.bend as Pu
+import ./AutoSell.bend as Sl
+import ./AutoSold.bend as Sd
 import ./AutoSpot.bend as Sp
 import ./AutoState.bend as S
 import ./AutoStep.bend as Se
@@ -27,39 +29,45 @@ import ./Timing.bend as T
 # i: the smelter, near: its neighbours, x0: its spot, that keeps its old value. xs:
 # the spots at the start. o: its outlet, that owes g rounds for an item.
 type Owner is Data:
-  Owner{e: S.Hall, t: B.Tick, i: Nat, near: +List<B.Way>, xs: +List<Sp.Spot>, x0: Sp.Spot, item: M.Item, m: Nat, o: Nat, g: Nat, quick: Bool, side: Bool, z: Pu.Sizes, n: Nat, top: Nat}
+  Owner{e: S.Hall, t: B.Tick, i: Nat, near: +List<B.Way>, xs: +List<Sp.Spot>, x0: Sp.Spot, item: M.Item, m: Nat, o: Nat, g: Nat, quick: Bool, side: Bool, z: Pu.Sizes, n: Nat, top: Nat, had: Nat}
 
 def oven(u: Owner) -> Ov.Oven:
   match u:
-    case Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top}:
+    case Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}:
       Ov.Oven{S.h_parts(e), t, i, near}
 
 def ts(u: Owner) -> M.Timing:
   match u:
-    case Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top}:
+    case Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}:
       Sp.r_t(S.h_r(e))
+
+# had: sold before.
+def had_of(u: Owner) -> Nat:
+  match u:
+    case Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}:
+      had
 
 # What was checked of its ways.
 def Fixed(+u: Owner) -> Data:
   match u:
-    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top}:
+    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top, +had}:
       M.Both(M.Both(M.Yes(Pl.is_melt(Some{x0})), T.Le(1n, g)), M.Both(M.Both(M.Yes(Sw.sort_of(List.get(&2, Sp.Spot, Pl.p_kinds(S.h_p(e)), o), quick, side)), Pu.Gears(S.h_r(e), z)),
         M.Yes(Pl.all_ways(near, Pl.Drops{o, g, quick, side}, S.h_parts(e), i))))
 
 def Now(+u: Owner, +k: Nat, +w: B.Work, +ys: +List<Sp.Spot>) -> Data:
   match u:
-    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top}:
+    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top, +had}:
       M.Both(Pu.Stand(e, Some{i}, ys, w), M.Both({Co.five(ys, item, m) == Co.more_worth(Nat.mul(40n, k), Co.five(xs, item, m)) : Co.Five},
         M.Both({List.get(&2, Sp.Spot, ys, i) == Some{x0} : Maybe<&2, Sp.Spot>}, M.Both(St.OneOf({k == 0n : Nat}, T.Le(1n, Ta.open_in(ys, o))),
           M.Both(Ta.Outlets(Pl.p_outs(S.h_p(e)), ys, o, Ou.given(g, k)), Pu.Fuel(Nat.add(k, n), top, w))))))
 
 # k silicon left.
 def Gives(+u: Owner, +k: Nat, +w: B.Work) -> Data:
-  M.Both(Fixed(u), Sigma<&2, &2, +List<Sp.Spot>, +ys => Now(u, k, w, ys)>)
+  M.Both(M.Both(Fixed(u), T.Le(had_of(u), Sl.sold_of(w))), Sigma<&2, &2, +List<Sp.Spot>, +ys => Now(u, k, w, ys)>)
 
 def gives_valves(+u: Owner, +k: Nat, +w: B.Work, +h: Gives(u, k, w)) -> Mo.Valves(Ov.parts_of(oven(u)), B.cells_of(w)):
   match u:
-    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top}:
+    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top, +had}:
       (l, s) = h
       (+ys, r) = s
       (+st, r1) = r
@@ -95,8 +103,8 @@ def worth_twice(+k: Nat, a: Co.Five) -> {Co.more_worth(40n, Co.more_worth(Nat.mu
       %A.add_comm(40n, Nat.mul(40n, k)) : {Co.Five{h, o, y, d, Nat.add(w, _)} == Co.Five{h, o, y, d, Nat.add(w, Nat.add(40n, Nat.mul(40n, k)))} : Co.Five}
       {==}
 
-def gives_on(+e: S.Hall, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +xs: +List<Sp.Spot>, +x0: Sp.Spot, +item: M.Item, +m: Nat, +o: Nat, +g: Nat, +quick: Bool, +side: Bool, +z: Pu.Sizes, +n: Nat, +top: Nat, +k: Nat, +v: B.Work, +ys: +List<Sp.Spot>, +fi: Fixed(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top}), +sum: {Co.five(ys, item, m) == Co.more_worth(Nat.mul(40n, k), Co.five(xs, item, m)) : Co.Five},
-  h: Sw.Stows(e, Some{i}, ys, i, x0, item, m, Nat.add(k, n), top, o, g, Ou.given(g, k), v)) -> Gives(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top}, 1n+k, v):
+def gives_on(+e: S.Hall, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +xs: +List<Sp.Spot>, +x0: Sp.Spot, +item: M.Item, +m: Nat, +o: Nat, +g: Nat, +quick: Bool, +side: Bool, +z: Pu.Sizes, +n: Nat, +top: Nat, +had: Nat, +k: Nat, +v: B.Work, +ys: +List<Sp.Spot>, +fi: M.Both(Fixed(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}), T.Le(had, Sl.sold_of(v))), +sum: {Co.five(ys, item, m) == Co.more_worth(Nat.mul(40n, k), Co.five(xs, item, m)) : Co.Five},
+  h: Sw.Stows(e, Some{i}, ys, i, x0, item, m, Nat.add(k, n), top, o, g, Ou.given(g, k), v)) -> Gives(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}, 1n+k, v):
   (+zs, h1) = h
   (st, h2) = h1
   (+five, h3) = h2
@@ -109,26 +117,41 @@ def gives_on(+e: S.Hall, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +xs: +List<Sp
     (get, (Inr{op}, ((%Equal.sym(Nat, Ou.given(g, 1n+k), Nat.add(Nat.mul(40n, Nat.mul(5n, g)), Ou.given(g, k)), Ou.given_more(g, k)) : Ta.Outlets(Pl.p_outs(S.h_p(e)), zs, o, _)
       ou), fu)))))))
 
+def gives_go(+e: S.Hall, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +xs: +List<Sp.Spot>, +x0: Sp.Spot, +item: M.Item, +m: Nat, +o: Nat, +g: Nat, +quick: Bool, +side: Bool, +z: Pu.Sizes, +n: Nat, +top: Nat, +had: Nat, +k: Nat, +w: B.Work, +v: B.Work, +h: Gives(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}, k, w), l: T.Le(had, Sl.sold_of(v)) & Ov.Sends(oven(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}), w, v)) -> Gives(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}, 1n+k, v):
+  (fh, s) = h
+  (+fi, hd) = fh
+  (+a, b) = fi
+  (+me, gs) = a
+  (c, ev) = b
+  (+so, gears) = c
+  (+ys, r) = s
+  (+st, r1) = r
+  (+sum, r2) = r1
+  (+get, r3) = r2
+  (op, r4) = r3
+  (+ou, fu) = r4
+  (+hv, l0) = l
+  (+y, l1) = l0
+  (nr, l2) = l1
+  gives_on(e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had, k, v, ys, (fi, hv), sum,
+    Sw.stows_is(e, Some{i}, ys, i, x0, item, m, Nat.add(k, n), top, o, g, quick, side, Ou.given(g, k), z, gears, w, t, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), v, get, me, gs, st, ou, fu, so, beyond_real(S.h_parts(e), i, y),
+      (%Equal.sym(+List<Mo.Door>, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), Pl.beyond(S.h_parts(e), i, y), same_beyond(S.h_parts(e), i, y)) : M.Yes(Pl.every(Pl.Drops{o, g, quick, side}, _))
+        near_all(near, y, Pl.Drops{o, g, quick, side}, S.h_parts(e), i, ev, nr)), l2))
+
+def sends_with(+x: Ov.Oven, +had: Nat, +w: B.Work, +v: B.Work, +y: B.Way, n: Mo.Near(y, Ov.near_of(x)), r: T.Le(had, Sl.sold_of(v)) & Mo.Landing(Ov.parts_of(x), Ov.tick_of(x), M.Silicon{}, Mo.beyond(Ov.parts_of(x), B.plain(Ov.me_of(x)), M.Silicon{}, y), w, v)) -> T.Le(had, Sl.sold_of(v)) & Ov.Sends(x, w, v):
+  (le, l) = r
+  (le, (y, (n, l)))
+
+def sends_sold(+x: Ov.Oven, +had: Nat, +w: B.Work, +v: B.Work, +h: T.Le(had, Sl.sold_of(w)), l: Ov.Sends(x, w, v)) -> T.Le(had, Sl.sold_of(v)) & Ov.Sends(x, w, v):
+  (+y, l1) = l
+  (nr, l2) = l1
+  sends_with(x, had, w, v, y, nr, Sd.pass_sold(had, Ov.parts_of(x), Ov.tick_of(x), M.Silicon{}, Mo.beyond(Ov.parts_of(x), B.plain(Ov.me_of(x)), M.Silicon{}, y), w, v, h, l2))
+
 def gives_pass(+u: Owner, +k: Nat, +w: B.Work, +v: B.Work, +h: Gives(u, k, w), l: Ov.Sends(oven(u), w, v)) -> Gives(u, 1n+k, v):
   match u:
-    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top}:
-      (+fi, s) = h
-      (+a, b) = fi
-      (+me, gs) = a
-      (c, ev) = b
-      (+so, gears) = c
-      (+ys, r) = s
-      (+st, r1) = r
-      (+sum, r2) = r1
-      (+get, r3) = r2
-      (op, r4) = r3
-      (+ou, fu) = r4
-      (+y, l1) = l
-      (nr, l2) = l1
-      gives_on(e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, k, v, ys, fi, sum,
-        Sw.stows_is(e, Some{i}, ys, i, x0, item, m, Nat.add(k, n), top, o, g, quick, side, Ou.given(g, k), z, gears, w, t, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), v, get, me, gs, st, ou, fu, so, beyond_real(S.h_parts(e), i, y),
-          (%Equal.sym(+List<Mo.Door>, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), Pl.beyond(S.h_parts(e), i, y), same_beyond(S.h_parts(e), i, y)) : M.Yes(Pl.every(Pl.Drops{o, g, quick, side}, _))
-            near_all(near, y, Pl.Drops{o, g, quick, side}, S.h_parts(e), i, ev, nr)), l2))
+    case Owner{+e, +t, +i, +near, +xs, +x0, +item, +m, +o, +g, +quick, +side, +z, +n, +top, +had}:
+      (+fh, s) = h
+      gives_go(e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had, k, w, v, (fh, s), sends_sold(oven(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}), had, w, v, M.snd(Fixed(Owner{e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had}), T.Le(had, Sl.sold_of(w)), fh), l))
 
 # ---- The books of one update ----
 
@@ -300,14 +323,14 @@ def books_more(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat
 def Cooked(+h: Owner, +p: Pot, +ready: Bool, r: B.Moved) -> Data:
   match r:
     case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
-      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(ts(h), p, ready, n, lf, did, fin, a, s, m, q), Gives(h, n, w))>>>>
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(ts(h), p, ready, n, lf, did, fin, a, s, m, q), M.Both(T.Le(n, 1n), Gives(h, n, w)))>>>>
     case o:
       Empty
 
 def Done(+h: Owner, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved) -> Data:
   match r:
     case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
-      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(ts(h), p, ready, n, lf, did, fin, a, s, m, q), M.Both(Gives(h, n, w), St.OneOf({fire == False{} : Bool}, St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(oven(h), w))))))>>>>
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(ts(h), p, ready, n, lf, did, fin, a, s, m, q), M.Both(M.Both(T.Le(n, 2n), Gives(h, n, w)), St.OneOf({fire == False{} : Bool}, St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(oven(h), w))))))>>>>
     case o:
       Empty
 
@@ -321,7 +344,7 @@ def lacked(+h: Owner, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat,
   %Equal.sym(Nat, s, y, es) : Cooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
   %Equal.sym(Nat, m, k, em) : Cooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
   %Equal.sym(U32, q, g, eq) : Cooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, k, _, turn}, w})
-  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, ts(h), ready, c, why), i)))))
+  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, ts(h), ready, c, why), ({==}, i))))))
 
 def worked(+h: Owner, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(ts(h), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(ts(h)) : U32)), Cr.full(ts(h))) == True{} : Bool} & ({a == 1n+x : Nat} & ({s == 2n+y : Nat} & ({m == k : Nat} & ({q == M.within(M.rounded((g + Cr.gain(ts(h)) : U32))) : U32} & Gives(h, 0n, w)))))) -> Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
   (lt, x1) = x0
@@ -333,19 +356,19 @@ def worked(+h: Owner, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat,
   %Equal.sym(Nat, s, 2n+y, es) : Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, _, m, q, turn}, w})
   %Equal.sym(Nat, m, k, em) : Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, _, q, turn}, w})
   %Equal.sym(U32, q, M.within(M.rounded((g + Cr.gain(ts(h)) : U32))), eq) : Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, k, _, turn}, w})
-  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, ts(h), ready, M.within(M.rounded((g + Cr.gain(ts(h)) : U32))), Cr.craft_on(ts(h), l, g, c, lt)), i)))))
+  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, ts(h), ready, M.within(M.rounded((g + Cr.gain(ts(h)) : U32))), Cr.craft_on(ts(h), l, g, c, lt)), ({==}, i))))))
 
 def sent(+h: Owner, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(ts(h), l, g), +o: Cr.Ended(ts(h), l, g, q), r: Ov.Kept(~Owner, ~e => n => w => Gives(e, n, w), ~oven, h, k, 0n, m, w)) -> Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, q, turn}, w}):
   match r:
     case Inl{z}:
       (em, i) = z
       %Equal.sym(Nat, m, k, em) : Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
-      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, ts(h), ready, q, o), i)))))
+      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, ts(h), ready, q, o), ({==}, i))))))
     case Inr{z}:
       (em, z1) = z
       (i, dry) = z1
       %Equal.sym(Nat, m, 1n+k, em) : Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
-      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, ts(h), ready, q, o), i)))))
+      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, ts(h), ready, q, o), ({==}, i))))))
 
 def ended(+h: Owner, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(ts(h), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(ts(h)) : U32)), Cr.full(ts(h))) == False{} : Bool} & ({a == x : Nat} & ({s == y : Nat} & ({q == M.within((M.rounded((g + Cr.gain(ts(h)) : U32)) - Cr.full(ts(h)) : U32)) : U32} & Ov.Kept(~Owner, ~e => n => w => Gives(e, n, w), ~oven, h, k, 0n, m, w))))) -> Cooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
   (lt, x1) = x0
@@ -393,27 +416,27 @@ def cooked(+h: Owner, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat,
     case B.Moved{B.Still{}, +w} z:
       Empty.absurd(Cooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Still{}, w}), z)
 
-def offers(+h: Owner, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, fire: Bool, m0: Nat, +b: Books(ts(h), p, ready, n, lf, did, fin, a, s, m0, q), x: Ov.Offers(~Owner, ~e => n => w => Gives(e, n, w), ~oven, h, fire, m0, n, m, w)) -> Done(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+def offers(+h: Owner, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, fire: Bool, m0: Nat, +b: Books(ts(h), p, ready, n, lf, did, fin, a, s, m0, q), +le: T.Le(n, 1n), x: Ov.Offers(~Owner, ~e => n => w => Gives(e, n, w), ~oven, h, fire, m0, n, m, w)) -> Done(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
   match fire m0 x:
     case True{} 1n++k Inl{z}:
       (em, i) = z
       %Equal.sym(Nat, m, k, em) : Done(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
-      (1n+n, (lf, (did, (fin, (books_more(ts(h), p, ready, n, lf, did, fin, a, s, k, q, b), (i, Inr{Inr{Inl{A.zero_le(n)}}}))))))
+      (1n+n, (lf, (did, (fin, (books_more(ts(h), p, ready, n, lf, did, fin, a, s, k, q, b), ((le, i), Inr{Inr{Inl{A.zero_le(n)}}}))))))
     case True{} 1n++k Inr{z}:
       (em, z1) = z
       (i, dry) = z1
       %Equal.sym(Nat, m, 1n+k, em) : Done(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
-      (n, (lf, (did, (fin, (b, (i, Inr{Inr{Inr{dry}}}))))))
+      (n, (lf, (did, (fin, (b, ((A.le_trans(n, 1n, 2n, le, {==}), i), Inr{Inr{Inr{dry}}}))))))
     case True{} 0n z:
       (em, i) = z
       %Equal.sym(Nat, m, 0n, em) : Done(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
-      (n, (lf, (did, (fin, (b, (i, Inr{Inl{{==}}}))))))
+      (n, (lf, (did, (fin, (b, ((A.le_trans(n, 1n, 2n, le, {==}), i), Inr{Inl{{==}}}))))))
     case False{} +k z:
       (em, i) = z
       %Equal.sym(Nat, m, k, em) : Done(h, p, ready, False{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
-      (n, (lf, (did, (fin, (b, (i, Inl{{==}}))))))
+      (n, (lf, (did, (fin, (b, ((A.le_trans(n, 1n, 2n, le, {==}), i), Inl{{==}}))))))
 
-def timed(+h: Owner, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: Books(ts(h), p, ready, n, lf, did, fin, a, s, m0, q), r: B.Moved, x0: Ov.Timed(~Owner, ~e => n => w => Gives(e, n, w), ~oven, h, fire, a, s, m0, q, n, r)) -> Done(h, p, ready, fire, r):
+def timed(+h: Owner, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: Books(ts(h), p, ready, n, lf, did, fin, a, s, m0, q), +le: T.Le(n, 1n), r: B.Moved, x0: Ov.Timed(~Owner, ~e => n => w => Gives(e, n, w), ~oven, h, fire, a, s, m0, q, n, r)) -> Done(h, p, ready, fire, r):
   match r x0:
     case B.Moved{B.Smelt{+a1, +s1, +m, +q1, +turn}, +w} z:
       (ea, z1) = z
@@ -422,7 +445,7 @@ def timed(+h: Owner, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: 
       %Equal.sym(Nat, a1, a, ea) : Done(h, p, ready, fire, B.Moved{B.Smelt{_, s1, m, q1, turn}, w})
       %Equal.sym(Nat, s1, s, es) : Done(h, p, ready, fire, B.Moved{B.Smelt{a, _, m, q1, turn}, w})
       %Equal.sym(U32, q1, q, eq) : Done(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, _, turn}, w})
-      offers(h, p, ready, turn, w, a, s, m, q, n, lf, did, fin, fire, m0, b, i)
+      offers(h, p, ready, turn, w, a, s, m, q, n, lf, did, fin, fire, m0, b, le, i)
     case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
       Empty.absurd(Done(h, p, ready, fire, B.Moved{B.Belt{q0, q1, q2}, w}), z)
     case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
@@ -445,8 +468,9 @@ def tock(+h: Owner, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m: Na
   (+lf, x2) = x1
   (+did, x3) = x2
   (+fin, x4) = x3
-  (b, i) = x4
-  timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, B.dump(fire, Ov.parts_of(oven(h)), Ov.tick_of(oven(h)), Ov.me_of(oven(h)), Ov.near_of(oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w}),
+  (+b, i0) = x4
+  (+le, i) = i0
+  timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, le, B.dump(fire, Ov.parts_of(oven(h)), Ov.tick_of(oven(h)), Ov.me_of(oven(h)), Ov.near_of(oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w}),
     Ov.dump_is(~Owner, ~e => n => w => Gives(e, n, w), ~oven, ~+e => +n => +w => +h => gives_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => gives_pass(e, n, w, v, h, l), h, fire, a, s, m, q, turn, n, w, i))
 
 def tick(+h: Owner, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved, x0: Cooked(h, p, ready, r)) -> Done(h, p, ready, fire, B.dump(fire, Ov.parts_of(oven(h)), Ov.tick_of(oven(h)), Ov.me_of(oven(h)), Ov.near_of(oven(h)), r)):

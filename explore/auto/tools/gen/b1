@@ -1,0 +1,162 @@
+type Pot is Data:
+  Pot{coal: Nat, sand: Nat, made: Nat, prog: U32, turn: Nat, left: Nat, seen: Bool, did: Nat}
+
+def p_coal(x: Pot) -> Nat:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      coal
+
+def p_sand(x: Pot) -> Nat:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      sand
+
+def p_made(x: Pot) -> Nat:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      made
+
+def p_prog(x: Pot) -> U32:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      prog
+
+def p_turn(x: Pot) -> Nat:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      turn
+
+def p_left(x: Pot) -> Nat:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      left
+
+def p_seen(x: Pot) -> Bool:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      seen
+
+def p_did(x: Pot) -> Nat:
+  match x:
+    case Pot{coal, sand, made, prog, turn, left, seen, did}:
+      did
+
+def Honest(t: M.Timing, +x: Nat, +y: Nat) -> Data:
+  match t:
+    case M.Float{}:
+      Unit
+    case M.Nominal{}:
+      T.Le(x, y)
+
+def Books(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32) -> Data:
+  M.Both(T.Le(a, p_coal(p)), M.Both(T.Le(s, p_sand(p)), M.Both(Cr.Craft(t, lf, q), M.Both(St.OneOf(M.Both({did == 1n : Nat}, {q == T.pace(t, p_prog(p)) : U32}), M.Both({did == 0n : Nat}, {q == p_prog(p) : U32})), M.Both(T.Le(Nat.add(m, n), Nat.add(p_made(p), fin)), M.Both(T.Le(Nat.add(p_made(p), fin), Nat.add(m, n)), M.Both(T.Le(Nat.add(p_left(p), Nat.mul(40n, fin)), 1n+lf), M.Both(T.Le(Nat.add(Nat.mul(40n, p_coal(p)), p_left(p)), Nat.add(Nat.mul(40n, a), Nat.add(lf, did))), M.Both(T.Le(Nat.add(Nat.mul(40n, a), lf), Nat.add(Nat.mul(40n, p_coal(p)), p_left(p))), M.Both(T.Le(Nat.add(Nat.mul(20n, p_sand(p)), p_left(p)), Nat.add(Nat.mul(20n, s), Nat.add(lf, did))), M.Both(T.Le(Nat.add(Nat.mul(20n, s), lf), Nat.add(Nat.mul(20n, p_sand(p)), p_left(p))), M.Both(Honest(t, Nat.add(did, lf), Nat.add(p_left(p), Nat.mul(40n, fin))), St.OneOf({did == 1n : Nat}, St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(p_coal(p), 0n), T.Le(p_sand(p), 1n))))))))))))))))
+
+def books_ca(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(a, p_coal(p)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x0
+
+def books_sa(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(s, p_sand(p)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x1
+
+def books_craft(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> Cr.Craft(t, lf, q):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x2
+
+def books_shift(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> St.OneOf(M.Both({did == 1n : Nat}, {q == T.pace(t, p_prog(p)) : U32}), M.Both({did == 0n : Nat}, {q == p_prog(p) : U32})):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x3
+
+def books_out(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(m, n), Nat.add(p_made(p), fin)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x4
+
+def books_all(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(p_made(p), fin), Nat.add(m, n)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x5
+
+def books_grow(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(p_left(p), Nat.mul(40n, fin)), 1n+lf):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x6
+
+def books_cx(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(40n, p_coal(p)), p_left(p)), Nat.add(Nat.mul(40n, a), Nat.add(lf, did))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x7
+
+def books_cy(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(40n, a), lf), Nat.add(Nat.mul(40n, p_coal(p)), p_left(p))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x8
+
+def books_sx(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(20n, p_sand(p)), p_left(p)), Nat.add(Nat.mul(20n, s), Nat.add(lf, did))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x9
+
+def books_sy(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(20n, s), lf), Nat.add(Nat.mul(20n, p_sand(p)), p_left(p))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x10
+
+def books_true(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> Honest(t, Nat.add(did, lf), Nat.add(p_left(p), Nat.mul(40n, fin))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x11
+
+def books_stall(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> St.OneOf({did == 1n : Nat}, St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(p_coal(p), 0n), T.Le(p_sand(p), 1n)))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x12
+
+def honest_same(t: M.Timing, +l: Nat) -> Honest(t, Nat.add(0n, l), Nat.add(l, Nat.mul(40n, 0n))):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      T.lin(T.Claim{T.V{0n}, T.Plus{T.V{0n}, T.Times{40n, T.K{0n}}}}, [], [l], Unit{}, {==})
+
+def honest_on(t: M.Timing, l: Nat, +ex: Cr.Exact(t, l)) -> Honest(t, Nat.add(1n, A.pred(l)), Nat.add(l, Nat.mul(40n, 0n))):
+  match t l:
+    case M.Float{} +r:
+      Unit{}
+    case M.Nominal{} 0n:
+      Empty.absurd(T.Le(1n, 0n), A.false_true(ex))
+    case M.Nominal{} 1n++r:
+      T.lin(T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{40n, T.K{0n}}}}, [], [r], Unit{}, {==})
+
+def honest_over(t: M.Timing, +l: Nat, +z: {l == 0n : Nat}) -> Honest(t, 40n, Nat.add(l, Nat.mul(40n, 1n))):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      %Equal.sym(Nat, l, 0n, z) : T.Le(40n, Nat.add(_, Nat.mul(40n, 1n)))
+      {==}
+
+def lacking(+ready: Bool, +x: Nat, +y: Nat, l: Ov.Lacks(ready, x, y)) -> St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(x, 0n), T.Le(y, 1n))):
+  match l:
+    case Inl{e}:
+      Inl{e}
+    case Inr{Inl{e}}:
+      Inr{Inl{e}}
+    case Inr{Inr{e}}:
+      Inr{Inr{e}}
+
+def books_lack(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +c: Cr.Craft(t, l, g), l0: Ov.Lacks(ready, x, y)) -> Books(t, Pot{x, y, k, g, u, l, sn, dd}, ready, 0n, l, 0n, 0n, x, y, k, g):
+  +why = {lacking(ready, x, y, l0) : St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(x, 0n), T.Le(y, 1n)))}
+  (A.le_refl(x), (A.le_refl(y), (c, (Inr{({==}, {==})}, (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{0n}}}, T.Plus{T.K{1n}, T.V{0n}}}, [], [l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}}, [], [y, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}}, [], [y, l], Unit{}, {==}), (honest_same(t, l), Inr{why}))))))))))))
+
+def books_on(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +q: U32, +o: Cr.On(t, l, g, q)) -> Books(t, Pot{x, y, k, g, u, l, sn, dd}, ready, 0n, A.pred(l), 1n, 0n, x, y, k, q):
+  +o2 = {M.snd(Cr.Craft(t, A.pred(l), q), M.Both({q == T.pace(t, g) : U32}, Cr.Exact(t, l)), o) : M.Both({q == T.pace(t, g) : U32}, Cr.Exact(t, l))}
+  +up = {St.pred_least(l) : T.Le(l, 1n+A.pred(l))}
+  +dn = {Cr.pred_le(l) : T.Le(A.pred(l), l)}
+  (A.le_refl(x), (A.le_refl(y), (M.fst(Cr.Craft(t, A.pred(l), q), M.Both({q == T.pace(t, g) : U32}, Cr.Exact(t, l)), o), (Inl{({==}, M.fst({q == T.pace(t, g) : U32}, Cr.Exact(t, l), o2))}, (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{0n}}}, T.Plus{T.K{1n}, T.V{1n}}}, [T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}], [l, A.pred(l)], (up, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}], [x, l, A.pred(l)], (up, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.V{2n}}}, [T.Claim{T.V{1n}, T.V{2n}}], [x, A.pred(l), l], (dn, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}], [y, l, A.pred(l)], (up, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.V{2n}}}, [T.Claim{T.V{1n}, T.V{2n}}], [y, A.pred(l), l], (dn, Unit{}), {==}), (honest_on(t, l, M.snd({q == T.pace(t, g) : U32}, Cr.Exact(t, l), o2)), Inl{{==}}))))))))))))
+
+def books_gave(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +q: U32, +o: Cr.Ended(t, l, g, q)) -> Books(t, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, 1n, 39n, 1n, 1n, x, y, k, q):
+  +z = {M.fst({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : {l == 0n : Nat}}
+  +o2 = {M.snd({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32})}
+  +lz = {A.le_of_eq(l, 0n, z) : T.Le(l, 0n)}
+  (A.le_succ(x), (T.lin(T.Claim{T.V{0n}, T.Plus{T.K{2n}, T.V{0n}}}, [], [y], Unit{}, {==}), (M.fst(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2), (Inl{({==}, M.snd(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2))}, (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{1n}}}, T.Plus{T.K{1n}, T.K{39n}}}, [T.Claim{T.V{0n}, T.K{0n}}], [l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [x, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [y, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}}, [], [y, l], Unit{}, {==}), (honest_over(t, l, z), Inl{{==}}))))))))))))
+
+def books_kept(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +q: U32, +o: Cr.Ended(t, l, g, q)) -> Books(t, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, 0n, 39n, 1n, 1n, x, y, 1n+k, q):
+  +z = {M.fst({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : {l == 0n : Nat}}
+  +o2 = {M.snd({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32})}
+  +lz = {A.le_of_eq(l, 0n, z) : T.Le(l, 0n)}
+  (A.le_succ(x), (T.lin(T.Claim{T.V{0n}, T.Plus{T.K{2n}, T.V{0n}}}, [], [y], Unit{}, {==}), (M.fst(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2), (Inl{({==}, M.snd(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2))}, (T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{0n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{1n}}}, T.Plus{T.K{1n}, T.K{39n}}}, [T.Claim{T.V{0n}, T.K{0n}}], [l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [x, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [y, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}}, [], [y, l], Unit{}, {==}), (honest_over(t, l, z), Inl{{==}}))))))))))))
+
+def books_more(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +k: Nat, +q: U32, +b: Books(t, p, ready, n, lf, did, fin, a, s, 1n+k, q)) -> Books(t, p, ready, 1n+n, lf, did, fin, a, s, k, q):
+  (books_ca(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_sa(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_craft(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_shift(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}], [k, n, p_made(p), fin], (books_out(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}}], [p_made(p), fin, k, n], (books_all(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), Unit{}), {==}), (books_grow(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_cx(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_cy(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_sx(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_sy(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_true(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), books_stall(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b)))))))))))))

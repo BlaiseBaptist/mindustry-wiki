@@ -1,0 +1,178 @@
+def ACooked(+h: Here, +p: Pot, +ready: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), OutWent(h, n, w))>>>>
+    case o:
+      Empty
+
+def ADone(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), M.Both(OutWent(h, n, w), St.OneOf({fire == False{} : Bool}, St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(a_oven(h), w))))))>>>>
+    case o:
+      Empty
+
+def a_lacked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: Ov.Lacks(ready, x, y) & ({a == x : Nat} & ({s == y : Nat} & ({m == k : Nat} & ({q == g : U32} & OutWent(h, 0n, w)))))) -> ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (why, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, x, ea) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+  %Equal.sym(U32, q, g, eq) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, k, _, turn}, w})
+  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, c, why), i)))))
+
+def a_worked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == True{} : Bool} & ({a == 1n+x : Nat} & ({s == 2n+y : Nat} & ({m == k : Nat} & ({q == M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))) : U32} & OutWent(h, 0n, w)))))) -> ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, 1n+x, ea) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, 2n+y, es) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, _, q, turn}, w})
+  %Equal.sym(U32, q, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), eq) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, k, _, turn}, w})
+  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), Cr.craft_on(e_t(h_e(h)), l, g, c, lt)), i)))))
+
+def a_sent(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), +o: Cr.Ended(e_t(h_e(h)), l, g, q), r: Ov.Kept(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, k, 0n, m, w)) -> ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, q, turn}, w}):
+  match r:
+    case Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+    case Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+
+def a_ended(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == False{} : Bool} & ({a == x : Nat} & ({s == y : Nat} & ({q == M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)) : U32} & Ov.Kept(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, k, 0n, m, w))))) -> ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (eq, i) = x3
+  %Equal.sym(Nat, a, x, ea) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(U32, q, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), eq) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, _, turn}, w})
+  a_sent(h, ready, x, y, k, g, u, l, sn, dd, turn, w, x, y, m, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), c, Cr.craft_over(e_t(h_e(h)), l, g, c, lt), i)
+
+def a_works(+h: Here, +ready: Bool, x: Nat, y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), r: Ov.Works(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), a, s, m, q, w)) -> ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match x y r:
+    case 1n++x1 2n++y1 Inl{z}:
+      a_worked(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 1n++x1 2n++y1 Inr{z}:
+      a_ended(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 0n +y1 z:
+      Empty.absurd(ACooked(h, Pot{0n, y1, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 0n z:
+      Empty.absurd(ACooked(h, Pot{1n+x1, 0n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 1n z:
+      Empty.absurd(ACooked(h, Pot{1n+x1, 1n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+
+def a_cooked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), r: B.Moved, x0: Ov.Cooked(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), r)) -> ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inl{z}:
+      a_lacked(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inr{z}:
+      a_works(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Still{}, w}), z)
+
+def a_offers(+h: Here, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, fire: Bool, m0: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), x: Ov.Offers(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, fire, m0, n, m, w)) -> ADone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match fire m0 x:
+    case True{} 1n++k Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : ADone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (1n+n, (lf, (did, (fin, (books_more(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, k, q, b), (i, Inr{Inr{Inl{A.zero_le(n)}}}))))))
+    case True{} 1n++k Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : ADone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inr{Inr{dry}}}))))))
+    case True{} 0n z:
+      (em, i) = z
+      %Equal.sym(Nat, m, 0n, em) : ADone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inl{{==}}}))))))
+    case False{} +k z:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : ADone(h, p, ready, False{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inl{{==}}))))))
+
+def a_timed(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), r: B.Moved, x0: Ov.Timed(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, fire, a, s, m0, q, n, r)) -> ADone(h, p, ready, fire, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a1, +s1, +m, +q1, +turn}, +w} z:
+      (ea, z1) = z
+      (es, z2) = z1
+      (eq, i) = z2
+      %Equal.sym(Nat, a1, a, ea) : ADone(h, p, ready, fire, B.Moved{B.Smelt{_, s1, m, q1, turn}, w})
+      %Equal.sym(Nat, s1, s, es) : ADone(h, p, ready, fire, B.Moved{B.Smelt{a, _, m, q1, turn}, w})
+      %Equal.sym(U32, q1, q, eq) : ADone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, _, turn}, w})
+      a_offers(h, p, ready, turn, w, a, s, m, q, n, lf, did, fin, fire, m0, b, i)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Still{}, w}), z)
+
+def a_tock(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: ACooked(h, p, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w})) -> ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w})):
+  (+n, x1) = x0
+  (+lf, x2) = x1
+  (+did, x3) = x2
+  (+fin, x4) = x3
+  (b, i) = x4
+  a_timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w}),
+    Ov.dump_is(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), ~+e => +n => +w => +h => a_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => a_pass(e, n, w, v, h, l), h, fire, a, s, m, q, turn, n, w, i))
+
+def a_tick(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved, x0: ACooked(h, p, ready, r)) -> ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), r)):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} z:
+      a_tock(h, p, ready, fire, a, s, m, q, turn, w, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Belt{q0, q1, q2}, w})), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w})), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w})), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w})), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Flips{q0, q1, q2, q3}, w})), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Lift{q0, q1, q2}, w})), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w})), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Still{}, w})), z)
+
+def a_burns(+h: Here, +ready: Bool, +fire: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), +w: B.Work, +i: OutWent(h, 0n, w)) ->
+    ADone(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), w))):
+  a_tick(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), w),
+    a_cooked(h, ready, x, y, k, g, u, l, sn, dd, c, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), w),
+      Ov.cook_is(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), ~+e => +n => +w => +h => a_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => a_pass(e, n, w, v, h, l), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), u, w, i)))

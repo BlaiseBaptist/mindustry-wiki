@@ -35,9 +35,11 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoSell (sell_rolls): the whole update of an outlet that holds silicon: all
   that reaches its end is sold, and it is never stuck.
 - AutoDoze (head_dozes, drain_dozes, idle_dozes): the update of an empty belt.
+- AutoStow (stows_is), AutoOpen (open_is), AutoBooks (burns): a smelter's silicon
+  lands on its outlet, a refusal means the outlet isn't due yet, the books of one update.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
-- AutoStow (stow_door): silicon that leaves a smelter lands on its outlet.
+- AutoSold (pass_sold): what was sold stays sold, wherever an item lands.
 
 ## Only computed
 - explore/auto/check.py on the prints known before: see check.txt.
