@@ -1,0 +1,100 @@
+#include two.inc
+
+# What is true all the time in the print of PulvPair (two pulverizers, 4 by 1), and what
+# is counted for it. Written by explore/pulver/proof/pre.py from twin.src, after PressTwin.
+
+type St is Data:
+  St{a0: Nat, m0: Nat, p0: U32, t0: Nat, a1: Nat, m1: Nat, p1: U32, t1: Nat, b: Bool, r: Ride, low4: U32, n4: Nat, u: Ride, low5: U32, n5: Nat, n6: Nat, sold: Nat}
+
+# Of each pulverizer: left as in PulvClock, wait (w) and d as in PulvShare, c the crafts it has
+# ended, y 1 if it worked in this tick. e: as in PulvShare. c5: as c in PulvLane; z, tag: as in
+# PulvExit. f: whose turn is still to come.
+type Gh is Data:
+  Gh{left0: Nat, wait0: Nat, d0: Nat, c0: Nat, y0: Nat, left1: Nat, wait1: Nat, d1: Nat, c1: Nat, y1: Nat, e: Nat, c5: Nat, z: Nat, tag: Nat, f0: Nat, f1: Nat, f4: Nat, f5: Nat, h6: Nat, f7: Nat}
+
+def work(x: St, +todo: +List<Nat>, +done: +List<Nat>) -> G.Work:
+  match x:
+    case St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +b, +r, +low4, +n4, +u, +low5, +n5, +n6, +sold}:
+      G.Work{cells($cell), done, todo, sold, False{}, False{}}
+
+# The scrap on belt 4.
+def Inward(+o1: U32, +vf: Nat, r: Ride, +e: Nat) -> Data:
+  match r:
+    case R0{}:
+      {e == 13n : Nat}
+    case R1{+p}:
+      M.Both(In(p), D.Near(o1, p, Nat.mul(e, vf)))
+    case R2{+p, +q}:
+      M.Both(M.Both(In(p), D.Near(o1, p, Nat.mul(e, vf))), In(q))
+    case R3{+p, +q, +z}:
+      M.Both(M.Both(In(p), D.Near(o1, p, Nat.mul(e, vf))), M.Both(In(q), In(z)))
+
+# What one pulverizer has done. ps, had: its progress and its working ticks when the tick began.
+def Own(+t: M.Timing, +tk: B.Tick, +k: Nat, +base: Nat, +ps: U32, +had: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +c: Nat, +y: Nat, +f: Nat) -> Data:
+  M.Both(M.Both(S.Done(k, base, Nat.add(y, had), d), S.Tally(t, Nat.add(y, had), left, c)), M.Both(M.Both(C.Wound(t, left, wait, p), T.Le(wait, 39n)), M.Both(P.Pace(t, f, y, ps, p), P.Chill(B.warm_of(tk), f, k, d))))
+
+def Good(+t: M.Timing, +tk: B.Tick, +o1: U32, +v: Nat, +vf: Nat, $Rs, +k: Nat, +j: Nat, $Sup, x: St, y: Gh, +todo: +List<Nat>, +done: +List<Nat>) -> Data:
+  match x y:
+    case St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +b, +r, +low4, +n4, +u, +low5, +n5, +n6, +sold} Gh{+left0, +wait0, +d0, +c0, +y0, +left1, +wait1, +d1, +c1, +y1, +e, +c5, +z, +tag, +f0, +f1, +f4, +f5, +h6, +f7}:
+      M.Both(U.All($Naps, $Fs, todo, done), M.Both($Two, M.Both($Ins, M.Both($Outs, M.Both($Space, $Score)))))
+
+def waking(y: Gh) -> Nat:
+  match y:
+    case Gh{left0, wait0, d0, c0, y0, left1, wait1, d1, c1, y1, e, c5, z, tag, f0, f1, f4, f5, h6, f7}:
+      Nat.add(f0, f1)
+
+# m: at most this many more turns: a pulverizer can wake the belt out, once each.
+def Few(+m: Nat, y: Gh, +todo: +List<Nat>) -> Data:
+  T.Le(Nat.add(M.len(todo), waking(y)), m)
+
+# w is such a state.
+def Fine($Env, $Sup, +m: Nat, +w: G.Work) -> Type:
+  &x:St -> &y:Gh -> &todo:+List<Nat> -> &done:+List<Nat> -> {w == work(x, todo, done) : G.Work} & M.Both(Good(t, tk, o1, v, vf, $rs, k, j, $sup, x, y, todo, done), Few(m, y, todo))
+
+# ---- The belt in ----
+
+def Fast(+sf: U32, +o1: U32, +gp: U32, +vf: Nat) -> Data:
+  M.Both(D.Speed(o1, gp, sf, vf, 5n), D.Wide(o1, vf, 5n, 12n))
+
+def fast_speed(+sf: U32, +o1: U32, +gp: U32, +vf: Nat, h: Fast(sf, o1, gp, vf)) -> D.Speed(o1, gp, sf, vf, 5n):
+  (a, b) = h
+  a
+
+def anywhere(+sf: U32, +o1: U32, +gp: U32, +vf: Nat, +p: U32, h: Fast(sf, o1, gp, vf)) -> D.Near(o1, p, Nat.mul(13n, vf)):
+  (a, b) = h
+  D.afar(o1, p, vf, 5n, 12n, b)
+
+# ---- One more sand on the belt out ----
+
+def len_more(u: Ride, +c: Bool, +h: {lets_in(u, c) == True{} : Bool}) -> {len(La.more(u)) == 1n+len(u) : Nat}:
+  match u:
+    case R0{}:
+      {==}
+    case R1{p}:
+      {==}
+    case R2{p, q}:
+      {==}
+    case R3{p, q, z}:
+      Empty.absurd({3n == 4n : Nat}, A.false_true(h))
+
+def nap_more(u: Ride) -> {nap_of(La.more(u), 0n) == 0n : Nat}:
+  match u:
+    case R0{}:
+      {==}
+    case R1{p}:
+      {==}
+    case R2{p, q}:
+      {==}
+    case R3{p, q, z}:
+      {==}
+
+def low_more(u: Ride, +low: U32) -> {low_of(La.more(u), low_of(u, low)) == low_of(u, low) : U32}:
+  match u:
+    case R0{}:
+      {==}
+    case R1{p}:
+      {==}
+    case R2{p, q}:
+      {==}
+    case R3{p, q, z}:
+      {==}

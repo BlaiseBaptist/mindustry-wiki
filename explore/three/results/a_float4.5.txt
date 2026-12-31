@@ -1,0 +1,1 @@
+explore/five/candidates/k5-7x4-18.json: Float at 4.5/s: no failure found: 3 beams, 6395138 ticks, 3 random ones of 6912 orders; lost at most 813, after tick 6000 42; one after the other [[797, 8], [803, 0], [797, 8]]

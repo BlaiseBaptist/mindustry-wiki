@@ -1,0 +1,17 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./FluidClock.bend as C
+import ./FluidOne.bend as P
+import ./FluidSums.bend as S
+import ./FluidTurns.bend as U
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PressOrder.bend as O
+import ./Timing.bend as T
+
+# The belt in of FluidOne: it offers its items to the maker.
+# Written by explore/fluids/proof/pre.py from in.src.
+

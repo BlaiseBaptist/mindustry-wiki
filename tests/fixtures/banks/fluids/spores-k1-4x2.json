@@ -1,0 +1,13 @@
+{
+  "name": "spores-k1-4x2",
+  "tiles": [
+    {"block":"cultivator","x":0,"y":0,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":2},
+    {"block":"conveyor","x":2,"y":1,"rot":1},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0]]}
+  ],
+  "inlets": [{"item":"water","x":2,"y":0,"from":"south","rate":19.8}],
+  "outlets": [{"x":2,"y":1,"side":"north"}],
+  "nodes": [[3,0]],
+  "want": 0.6
+}

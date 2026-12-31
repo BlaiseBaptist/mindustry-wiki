@@ -1,0 +1,61 @@
+6 30 15x2 room
+6 30 10x3 cert
+6 30 6x5 twin
+6 32 16x2 room
+6 32 8x4 twin
+6 33 11x3 cert
+6 34 17x2 cross
+7 33 11x3 room
+7 34 17x2 room
+7 35 7x5 twin
+7 36 18x2 room
+7 36 12x3 cert
+7 36 9x4 twin but for a 1x1 block at 6 of 24 places, a smelter at 0
+7 36 6x6 twin
+7 38 19x2 room
+7 39 13x3 cert
+8 38 19x2 room
+8 39 13x3 cert
+8 40 20x2 room
+8 40 10x4 twin but for a 1x1 block at 12 of 27 places, a smelter at 6
+8 40 8x5 twin but for a 1x1 block at 4 of 28 places, a smelter at 0
+8 42 21x2 room
+8 42 14x3 cert
+8 42 7x6 twin
+8 44 22x2 cross
+8 44 11x4 twin but for a 1x1 block at 18 of 30 places, a smelter at 12
+9 42 21x2 room
+9 42 14x3 cert
+9 42 7x6 twin
+9 44 22x2 room
+9 44 11x4 twin but for a 1x1 block at 18 of 30 places, a smelter at 12
+9 45 15x3 cert
+9 45 9x5 twin but for a 1x1 block at 12 of 32 places, a smelter at 0
+9 46 23x2 room
+9 48 24x2 room
+9 48 16x3 cert
+9 48 12x4 twin but for a 1x1 block at 24 of 33 places, a smelter at 18
+9 48 8x6 twin but for a 1x1 block at 8 of 35 places, a smelter at 0
+9 49 7x7 twin but for a 1x1 block at 4 of 36 places, a smelter at 0
+10 45 15x3 room
+10 45 9x5 room
+10 46 23x2 room
+10 48 24x2 room
+10 48 16x3 cert
+10 48 12x4 twin but for a 1x1 block at 24 of 33 places, a smelter at 18
+10 48 8x6 twin but for a 1x1 block at 8 of 35 places, a smelter at 0
+10 49 7x7 twin but for a 1x1 block at 4 of 36 places, a smelter at 0
+10 50 25x2 room
+10 50 10x5 twin but for a 1x1 block at 20 of 36 places, a smelter at 8
+10 51 17x3 cert
+10 52 26x2 room
+10 52 13x4 twin but for a 1x1 block at 30 of 36 places, a smelter at 24
+10 54 27x2 cross
+10 54 18x3 cert
+10 54 9x6 twin but for a 1x1 block at 18 of 40 places, a smelter at 4
+10 55 11x5 twin but for a 1x1 block at 28 of 40 places, a smelter at 16
+10 56 28x2 twin but for a 1x1 block at 27 of 27 places, a smelter at 27
+10 56 14x4 twin but for a 1x1 block at 36 of 39 places, a smelter at 30
+10 56 8x7 twin but for a 1x1 block at 16 of 42 places, a smelter at 0
+10 57 19x3 cert
+10 58 29x2 twin but for a 1x1 block at 28 of 28 places, a smelter at 28

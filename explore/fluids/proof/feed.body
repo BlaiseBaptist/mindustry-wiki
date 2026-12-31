@@ -1,0 +1,375 @@
+def load_of(r: Ride) -> G.Load:
+  match r:
+    case R0{}:
+      G.Empty{}
+    case R1{p}:
+      G.One{0n, p}
+    case R2{p, q}:
+      G.Two{0n, p, 0n, q}
+    case R3{p, q, y}:
+      G.Three{0n, p, 0n, q, 0n, y}
+
+def more(r: Ride) -> Ride:
+  match r:
+    case R0{}:
+      R1{0}
+    case R1{p}:
+      R2{p, 0}
+    case R2{p, q}:
+      R3{p, q, 0}
+    case R3{p, q, y}:
+      R3{p, q, y}
+
+def low_at(r: Ride, +low: U32) -> U32:
+  match r:
+    case R0{}:
+      M.one()
+    case R1{p}:
+      low
+    case R2{p, q}:
+      low
+    case R3{p, q, y}:
+      low
+
+def Free(r: Ride) -> Data:
+  match r:
+    case R0{}:
+      Unit
+    case R1{p}:
+      Unit
+    case R2{p, q}:
+      Unit
+    case R3{p, q, y}:
+      Empty
+
+# The belt takes nothing now.
+def Shut(r: Ride, +low: U32) -> Data:
+  match r:
+    case R0{}:
+      Empty
+    case R1{p}:
+      {U32.is_le(M.gap(), low) == False{} : Bool}
+    case R2{p, q}:
+      {U32.is_le(M.gap(), low) == False{} : Bool}
+    case R3{p, q, y}:
+      Unit
+
+#= Fixed = +a: Nat, +p: U32, +turn: Nat, +n3: Nat
+#= fixed = a, p, turn, n3
+#= Vary = +r: Ride, +low: U32, +n1: Nat, +todo: +List<Nat>
+#= Pw = G.Work{cells(z, a, p, turn, r, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}
+#= Woken = M.wake(Nat.is_eq(nap1(r, n1), 60n), 1n, todo)
+#= P1 = G.Work{cells(z, a, p, turn, more(r), low_at(r, low), 0n, n3), Nil{}, $Woken, 0n, False{}, False{}}
+#= Give = G.give($Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, $Pw)
+
+# What the feed gets done: an item more on the belt, or nothing.
+def Fed($Env, $Fixed, $Vary) -> Type:
+  ({$Give == Some{$P1} : Maybe<&2, G.Work>} & Free(r)) | ({$Give == None{} : Maybe<&2, G.Work>} & Shut(r, low))
+
+def feed_r1(c: Bool, $Env, $Fixed, +x: U32, +low: U32, +n1: Nat, +todo: +List<Nat>, +ec: {U32.is_le(M.gap(), low) == c : Bool}) -> Fed($env, $fixed, R1{x}, low, n1, todo):
+  match c:
+    case False{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low), False{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R1{x}), 0n, 0, low)), $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, G.Work{cells(z, a, p, turn, R1{x}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), ec)}
+    case True{}:
+      Inl{((%Equal.sym(Bool, U32.is_le(M.gap(), low), True{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R1{x}), 0n, 0, low)), $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, G.Work{cells(z, a, p, turn, R1{x}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}) == Some{G.Work{cells(z, a, p, turn, more(R1{x}), low_at(R1{x}, low), 0n, n3), Nil{}, M.wake(Nat.is_eq(nap1(R1{x}, n1), 60n), 1n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        (%Equal.sym(Bool, U32.is_le(M.gap(), low), True{}, ec) : {Some{G.stored(G.belt_in(_ && True{}, load_of(R1{x}), 0n, 0, low), Nat.is_eq(nap1(R1{x}, n1), 60n), Some{1n}, G.Work{cells(z, a, p, turn, R1{x}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}})} == Some{G.Work{cells(z, a, p, turn, more(R1{x}), low_at(R1{x}, low), 0n, n3), Nil{}, M.wake(Nat.is_eq(nap1(R1{x}, n1), 60n), 1n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        {==})), Unit{})}
+
+def feed_r2(c: Bool, $Env, $Fixed, +x: U32, +y: U32, +low: U32, +n1: Nat, +todo: +List<Nat>, +ec: {U32.is_le(M.gap(), low) == c : Bool}) -> Fed($env, $fixed, R2{x, y}, low, n1, todo):
+  match c:
+    case False{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low), False{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R2{x, y}), 0n, 0, low)), $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, G.Work{cells(z, a, p, turn, R2{x, y}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), ec)}
+    case True{}:
+      Inl{((%Equal.sym(Bool, U32.is_le(M.gap(), low), True{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R2{x, y}), 0n, 0, low)), $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, G.Work{cells(z, a, p, turn, R2{x, y}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}) == Some{G.Work{cells(z, a, p, turn, more(R2{x, y}), low_at(R2{x, y}, low), 0n, n3), Nil{}, M.wake(Nat.is_eq(nap1(R2{x, y}, n1), 60n), 1n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        (%Equal.sym(Bool, U32.is_le(M.gap(), low), True{}, ec) : {Some{G.stored(G.belt_in(_ && True{}, load_of(R2{x, y}), 0n, 0, low), Nat.is_eq(nap1(R2{x, y}, n1), 60n), Some{1n}, G.Work{cells(z, a, p, turn, R2{x, y}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}})} == Some{G.Work{cells(z, a, p, turn, more(R2{x, y}), low_at(R2{x, y}, low), 0n, n3), Nil{}, M.wake(Nat.is_eq(nap1(R2{x, y}, n1), 60n), 1n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        {==})), Unit{})}
+
+def feed_r3(c: Bool, $Env, $Fixed, +x: U32, +y: U32, +b: U32, +low: U32, +n1: Nat, +todo: +List<Nat>, +ec: {U32.is_le(M.gap(), low) == c : Bool}) -> Fed($env, $fixed, R3{x, y, b}, low, n1, todo):
+  match c:
+    case False{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low), False{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R3{x, y, b}), 0n, 0, low)), $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, G.Work{cells(z, a, p, turn, R3{x, y, b}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), Unit{})}
+    case True{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low), True{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R3{x, y, b}), 0n, 0, low)), $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, G.Work{cells(z, a, p, turn, R3{x, y, b}, low, n1, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), Unit{})}
+
+def feeds(r: Ride, $Env, $Fixed, +low: U32, +n1: Nat, +todo: +List<Nat>) -> Fed($env, $fixed, r, low, n1, todo):
+  match r:
+    case R0{}:
+      Inl{({==}, Unit{})}
+    case R1{+x}:
+      feed_r1(U32.is_le(M.gap(), low), $env, $fixed, x, low, n1, todo, {==})
+    case R2{+x, +y}:
+      feed_r2(U32.is_le(M.gap(), low), $env, $fixed, x, y, low, n1, todo, {==})
+    case R3{+x, +y, +b}:
+      feed_r3(U32.is_le(M.gap(), low), $env, $fixed, x, y, b, low, n1, todo, {==})
+
+# ---- The new item has all the time it needs ----
+
+def zero_near(+s: U32, +gp: U32, +o1: U32, +v: Nat, +E: Nat, +h: Nat, +y: Nat, +gear: $Gear) -> Near(o1, v, 0, S.later(E, y)):
+  D.longer(o1, 0, v, E, S.later(E, y), P.anywhere(s, o1, gp, v, E, h, 0, gear), S.later_l(E, y))
+
+def low_later(+o1: U32, +v: Nat, +E: Nat, +h: Nat, +low: U32, +e: Nat, +o: Near(o1, v, low, e)) -> Near(o1, v, low, S.later(E, Nat.add(e, h))):
+  D.longer(o1, low, v, e, S.later(E, Nat.add(e, h)), o, A.le_trans(e, Nat.add(e, h), S.later(E, Nat.add(e, h)), A.le_add_r(e, h), S.later_r(E, Nat.add(e, h))))
+
+def rides_first(+x: U32, +s: U32, +gp: U32, +o1: U32, +v: Nat, +E: Nat, +h: Nat, +gear: $Gear) -> Rides(o1, v, R1{0}, S.W1{E}, x):
+  ((D.k10(), P.anywhere(s, o1, gp, v, E, h, 0, gear)), P.anywhere(s, o1, gp, v, E, h, x, gear))
+
+def rides_more(r: Ride, row: S.Row, +s: U32, +gp: U32, +o1: U32, +v: Nat, +E: Nat, +h: Nat, +low: U32, +x: U32, +ex: {low_at(r, low) == x : U32}, +gear: $Gear, free: Free(r), rid: Rides(o1, v, r, row, low)) -> Rides(o1, v, more(r), S.push(row, E, h), x):
+  match r row:
+    case R0{} S.W0{}:
+      rides_first(x, s, gp, o1, v, E, h, gear)
+    case R1{+p} S.W1{+e}:
+      (c, b) = rid
+      (c, ((D.k10(), zero_near(s, gp, o1, v, E, h, Nat.add(e, h), gear)), (%ex : Near(o1, v, _, S.later(E, Nat.add(e, h))); low_later(o1, v, E, h, low, e, b))))
+    case R2{+p, +q} S.W2{+e, +f}:
+      (c, (c2, b)) = rid
+      (c, (c2, ((D.k10(), zero_near(s, gp, o1, v, E, h, Nat.add(f, h), gear)), (%ex : Near(o1, v, _, S.later(E, Nat.add(f, h))); low_later(o1, v, E, h, low, f, b)))))
+    case R3{p, q, y} S.W3{e, f, i}:
+      Empty.absurd(Rides(o1, v, R3{p, q, y}, S.W3{e, f, i}, x), free)
+    case R0{} S.W1{e}:
+      Empty.absurd(Rides(o1, v, more(R0{}), S.push(S.W1{e}, E, h), x), rid)
+    case R0{} S.W2{e, i}:
+      Empty.absurd(Rides(o1, v, more(R0{}), S.push(S.W2{e, i}, E, h), x), rid)
+    case R0{} S.W3{e, i, j}:
+      Empty.absurd(Rides(o1, v, more(R0{}), S.push(S.W3{e, i, j}, E, h), x), rid)
+    case R1{x9} S.W0{}:
+      Empty.absurd(Rides(o1, v, more(R1{x9}), S.push(S.W0{}, E, h), x), rid)
+    case R1{x9} S.W2{e, i}:
+      Empty.absurd(Rides(o1, v, more(R1{x9}), S.push(S.W2{e, i}, E, h), x), rid)
+    case R1{x9} S.W3{e, i, j}:
+      Empty.absurd(Rides(o1, v, more(R1{x9}), S.push(S.W3{e, i, j}, E, h), x), rid)
+    case R2{x9, y} S.W0{}:
+      Empty.absurd(Rides(o1, v, more(R2{x9, y}), S.push(S.W0{}, E, h), x), rid)
+    case R2{x9, y} S.W1{e}:
+      Empty.absurd(Rides(o1, v, more(R2{x9, y}), S.push(S.W1{e}, E, h), x), rid)
+    case R2{x9, y} S.W3{e, i, j}:
+      Empty.absurd(Rides(o1, v, more(R2{x9, y}), S.push(S.W3{e, i, j}, E, h), x), rid)
+    case R3{x9, y, b} S.W0{}:
+      Empty.absurd(Rides(o1, v, more(R3{x9, y, b}), S.push(S.W0{}, E, h), x), rid)
+    case R3{x9, y, b} S.W1{e}:
+      Empty.absurd(Rides(o1, v, more(R3{x9, y, b}), S.push(S.W1{e}, E, h), x), rid)
+    case R3{x9, y, b} S.W2{e, i}:
+      Empty.absurd(Rides(o1, v, more(R3{x9, y, b}), S.push(S.W2{e, i}, E, h), x), rid)
+
+def room(r: Ride, row: S.Row, +o1: U32, +v: Nat, +low: U32, free: Free(r), rid: Rides(o1, v, r, row, low)) -> S.Room(row):
+  match r row:
+    case R0{} S.W0{}:
+      Unit{}
+    case R1{p} S.W1{e}:
+      Unit{}
+    case R2{p, q} S.W2{e, f}:
+      Unit{}
+    case R3{p, q, y} S.W3{e, f, i}:
+      free
+    case R0{} S.W1{e}:
+      Empty.absurd(S.Room(S.W1{e}), rid)
+    case R0{} S.W2{e, i}:
+      Empty.absurd(S.Room(S.W2{e, i}), rid)
+    case R0{} S.W3{e, i, j}:
+      Empty.absurd(S.Room(S.W3{e, i, j}), rid)
+    case R1{x} S.W0{}:
+      Empty.absurd(S.Room(S.W0{}), rid)
+    case R1{x} S.W2{e, i}:
+      Empty.absurd(S.Room(S.W2{e, i}), rid)
+    case R1{x} S.W3{e, i, j}:
+      Empty.absurd(S.Room(S.W3{e, i, j}), rid)
+    case R2{x, y} S.W0{}:
+      Empty.absurd(S.Room(S.W0{}), rid)
+    case R2{x, y} S.W1{e}:
+      Empty.absurd(S.Room(S.W1{e}), rid)
+    case R2{x, y} S.W3{e, i, j}:
+      Empty.absurd(S.Room(S.W3{e, i, j}), rid)
+    case R3{x, y, b} S.W0{}:
+      Empty.absurd(S.Room(S.W0{}), rid)
+    case R3{x, y, b} S.W1{e}:
+      Empty.absurd(S.Room(S.W1{e}), rid)
+    case R3{x, y, b} S.W2{e, i}:
+      Empty.absurd(S.Room(S.W2{e, i}), rid)
+
+# ---- An item that has to wait ----
+
+def not_more(+x: Nat, +y: Nat, +v: Nat, +o: T.Le(1n+Nat.mul(x, v), Nat.mul(y, v)), b: Bool, +e: {Nat.is_le(y, x) == b : Bool}) -> T.Le(1n+x, y):
+  match b:
+    case False{}:
+      A.succ_le_of_lt(x, y, A.lt_of_le_false(y, x, e))
+    case True{}:
+      Empty.absurd(T.Le(1n+x, y), T.apart(Nat.mul(y, v), Nat.mul(x, v), o, A.mul_le_mul_r(y, x, v, e)))
+
+#: g = T.val(gp)
+#: o = T.val(o1)
+#: lw = T.val(low)
+#: av = Nat.mul(Nat.sub(E, h), v)
+#: ev = Nat.mul(e, v)
+def close_sum(+gp: U32, +o1: U32, +low: U32, +E: Nat, +h: Nat, +v: Nat, +e: Nat, +a: @le{g + av <= o}, +b: @le{o <= lw + ev}, +c: @le{1 + lw <= g}) -> @le{1 + av <= ev}:
+  @lin{1 + av <= ev | g + av <= o : a | o <= lw + ev : b | 1 + lw <= g : c}
+
+#: am = Nat.sub(E, h)
+def wait_sum(+E: Nat, +h: Nat, +e: Nat, +a: @le{1 + am <= e}, +b: @le{E <= am + h}) -> @le{1 + E <= e + h}:
+  @lin{1 + E <= e + h | 1 + am <= e : a | E <= am + h : b}
+
+def gap_low(+s: U32, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, +low: U32, +gear: $Gear, +shut: {U32.is_le(M.gap(), low) == False{} : Bool}) -> T.Le(1n+T.val(low), T.val(gp)):
+  T.nle_val(gp, low, (%D.speed_apart(o1, gp, s, v, h, P.gear_speed(s, o1, gp, v, E, h, gear)) : {U32.is_le(_, low) == False{} : Bool}
+    shut))
+
+def gear_close(+s: U32, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, gear: $Gear) -> T.Le(Nat.add(T.val(gp), Nat.mul(Nat.sub(E, h), v)), T.val(o1)):
+  (a, (b, (c, (d, e)))) = gear
+  c
+
+def gear_most(+s: U32, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, gear: $Gear) -> T.Le(E, Nat.add(Nat.sub(E, h), h)):
+  (a, (b, (c, (d, e)))) = gear
+  d
+
+def gear_three(+s: U32, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, gear: $Gear) -> T.Le(E, Nat.mul(3n, h)):
+  (a, (b, (c, (d, e)))) = gear
+  e
+
+# No room behind the last item: it is close to the inlet.
+def near_in(+s: U32, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, +low: U32, +e: Nat, +gear: $Gear, +shut: {U32.is_le(M.gap(), low) == False{} : Bool}, +o: Near(o1, v, low, e)) -> T.Le(1n+E, Nat.add(e, h)):
+  wait_sum(E, h, e, not_more(Nat.sub(E, h), e, v, close_sum(gp, o1, low, E, h, v, e, gear_close(s, o1, gp, v, E, h, gear), o, gap_low(s, o1, gp, v, E, h, low, gear, shut)), Nat.is_le(e, Nat.sub(E, h)), {==}), gear_most(s, o1, gp, v, E, h, gear))
+
+def three_sum(+E: Nat, +h: Nat, +e: Nat, +f: Nat, +i: Nat, +a: @le{1 <= e}, +b: @le{e + h <= f}, +c: @le{f + h <= i}, +d: @le{E <= 3h}) -> @le{1 + E <= i + h}:
+  @lin{1 + E <= i + h | 1 <= e : a | e + h <= f : b | f + h <= i : c | E <= 3h : d}
+
+def waits_if(l: Nat, +E: Nat, +h: Nat, +row: S.Row, on: S.Some_on(row), o: T.Le(1n+E, Nat.add(S.last_of(row), h))) -> S.Waits(l, E, h, row):
+  match l:
+    case 0n:
+      Unit{}
+    case 1n+x:
+      (on, o)
+
+def dues_of(+k: Nat, +c: Nat, +E: Nat, +h: Nat, +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +f1: Nat, +q: Nat, st: S.Stock(k, c, E, h, g, l, a, left, d, row, f0, f1, q)) -> S.Dues(row, a, k, c, E, h, left, f1, d):
+  (x, (cap, (dues, queue))) = st
+  dues
+
+def waits(r: Ride, row: S.Row, +l: Nat, +s: U32, +o1: U32, +gp: U32, +v: Nat, +E: Nat, +h: Nat, +low: U32, +k: Nat, +c: Nat, +a: Nat, +left: Nat, +f1: Nat, +d: Nat, +gear: $Gear, shut: Shut(r, low), dues: S.Dues(row, a, k, c, E, h, left, f1, d), rid: Rides(o1, v, r, row, low)) -> S.Waits(l, E, h, row):
+  match r row:
+    case R1{+p} S.W1{+e}:
+      (x, b) = rid
+      waits_if(l, E, h, S.W1{e}, Unit{}, near_in(s, o1, gp, v, E, h, low, e, gear, shut, b))
+    case R2{+p, +q} S.W2{+e, +f}:
+      (x, (y, b)) = rid
+      waits_if(l, E, h, S.W2{e, f}, Unit{}, near_in(s, o1, gp, v, E, h, low, f, gear, shut, b))
+    case R3{+p, +q, +y} S.W3{+e, +f, +i}:
+      ((some, x1), ((x2, ap1), (x3, ap2))) = dues
+      waits_if(l, E, h, S.W3{e, f, i}, Unit{}, three_sum(E, h, e, f, i, some, ap1, ap2, gear_three(s, o1, gp, v, E, h, gear)))
+    case R0{} row2:
+      Empty.absurd(S.Waits(l, E, h, row2), shut)
+    case R1{x} S.W0{}:
+      Empty.absurd(S.Waits(l, E, h, S.W0{}), rid)
+    case R1{x} S.W2{e, i}:
+      Empty.absurd(S.Waits(l, E, h, S.W2{e, i}), rid)
+    case R1{x} S.W3{e, i, j}:
+      Empty.absurd(S.Waits(l, E, h, S.W3{e, i, j}), rid)
+    case R2{x, y} S.W0{}:
+      Empty.absurd(S.Waits(l, E, h, S.W0{}), rid)
+    case R2{x, y} S.W1{e}:
+      Empty.absurd(S.Waits(l, E, h, S.W1{e}), rid)
+    case R2{x, y} S.W3{e, i, j}:
+      Empty.absurd(S.Waits(l, E, h, S.W3{e, i, j}), rid)
+    case R3{x, y, b} S.W0{}:
+      Empty.absurd(S.Waits(l, E, h, S.W0{}), rid)
+    case R3{x, y, b} S.W1{e}:
+      Empty.absurd(S.Waits(l, E, h, S.W1{e}), rid)
+    case R3{x, y, b} S.W2{e, i}:
+      Empty.absurd(S.Waits(l, E, h, S.W2{e, i}), rid)
+
+def push_sum(+E: Nat, +h: Nat, +x: Nat, +a: @le{E <= x}, +b: @le{1 <= h}) -> @le{1 + E <= x + h}:
+  @lin{1 + E <= x + h | E <= x : a | 1 <= h : b}
+
+def last_push(+E: Nat, +h: Nat, +e: Nat, +some: T.Le(1n, h)) -> T.Le(1n+E, Nat.add(S.later(E, Nat.add(e, h)), h)):
+  push_sum(E, h, S.later(E, Nat.add(e, h)), S.later_l(E, Nat.add(e, h)), some)
+
+# Another item on it: the last is at the inlet then.
+def waits_push(row: S.Row, +l: Nat, +E: Nat, +h: Nat, +some: T.Le(1n, h), room: S.Room(row)) -> S.Waits(l, E, h, S.push(row, E, h)):
+  match row:
+    case S.W0{}:
+      waits_if(l, E, h, S.W1{E}, Unit{}, push_sum(E, h, E, A.le_refl(E), some))
+    case S.W1{+e}:
+      waits_if(l, E, h, S.W2{e, S.later(E, Nat.add(e, h))}, Unit{}, last_push(E, h, e, some))
+    case S.W2{+e, +f}:
+      waits_if(l, E, h, S.W3{e, f, S.later(E, Nat.add(f, h))}, Unit{}, last_push(E, h, f, some))
+    case S.W3{e, f, i}:
+      Empty.absurd(S.Waits(l, E, h, S.W3{e, f, i}), room)
+
+# ---- As often as it goes ----
+
+#= Same = +left: Nat, +d: Nat, +f0: Nat, +g: Nat
+#= same = left, d, f0, g
+#= Kept = M.Both(U.Three(todo, Nil{}, nap1(r, n1), n3, f0, f1), M.Both(S.Stock($Z, g, lv, a, left, d, row, 1n, 1n, 1n), M.Both(Rides(o1, v, r, row, low), S.Waits(lv, E, h, row))))
+def Poured($Env, $Fixed, $Same, +f: G.Fill) -> Type:
+  &lv:Nat -> &ct:Nat -> &r:Ride -> &row:S.Row -> &low:U32 -> &n1:Nat -> &todo:+List<Nat> -> &f1:Nat -> {f == G.Fill{lv, ct, $Pw} : G.Fill} & $Kept
+
+#= Fill = G.fill.go(n, $Parts, $tk, Some{1n}, Game.East{}, 3n, 1n, 0n,
+#= Next = @+lv:Nat -> @+ct:Nat -> @+r:Ride -> @+row:S.Row -> @+low:U32 -> @+n1:Nat -> @+todo:+List<Nat> -> @+f1:Nat -> @+three:U.Three(todo, Nil{}, nap1(r, n1), n3, f0, f1) -> @+st:S.Stock($Z, g, lv, a, left, d, row, 1n, 1n, 1n) -> @+rid:Rides(o1, v, r, row, low) -> @+wt:S.Waits(lv, E, h, row) -> Poured($env, $fixed, $same, $Fill G.Fill{lv, ct, $Pw}))
+#= HypF = +gear: $Gear, +sz: $Sizes, +three: U.Three(todo, Nil{}, nap1(r, n1), n3, f0, f1), +rid: Rides(o1, v, r, row, low)
+
+def awake_more(r: Ride) -> {nap1(more(r), 0n) == 0n : Nat}:
+  match r:
+    case R0{}:
+      {==}
+    case R1{p}:
+      {==}
+    case R2{p, q}:
+      {==}
+    case R3{p, q, y}:
+      {==}
+
+def sub_zero(b: Nat) -> {Nat.sub(b, 0n) == b : Nat}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+c:
+      {==}
+
+def round_got($Env, $Fixed, $Same, $Vary, +n: Nat, +lv: Nat, +ct: Nat, +row: S.Row, +f1: Nat, $HypF, +st: S.Stock($Z, g, 1n+lv, a, left, d, row, 1n, 1n, 1n),
+  got: Fed($env, $fixed, r, low, n1, todo), then: $Next) -> Poured($env, $fixed, $same, $Fill G.fed($Give, 1n+lv, 1n, ct, $Pw))):
+  match got:
+    case Inl{g0}:
+      (its, free_) = g0
+      +free = {free_ : Free(r)}
+      +rm = {room(r, row, o1, v, low, free, rid) : S.Room(row)}
+      %Equal.sym(Maybe<&2, G.Work>, $Give, Some{$P1}, its) : Poured($env, $fixed, $same, $Fill G.fed(_, 1n+lv, 1n, ct, $Pw)))
+      %Equal.sym(Nat, Nat.sub(lv, 0n), lv, sub_zero(lv)) : Poured($env, $fixed, $same, $Fill G.Fill{_, 1n+ct, $P1}))
+      then(lv, 1n+ct, more(r), S.push(row, E, h), low_at(r, low), 0n, $Woken, L.count($Woken, 1n),
+        (%Equal.sym(Nat, nap1(more(r), 0n), 0n, awake_more(r)) : U.Three($Woken, Nil{}, _, n3, f0, L.count($Woken, 1n))
+          U.three_woke1(todo, Nil{}, nap1(r, n1), n3, f0, f1, three)),
+        S.stock_push($Z, g, lv, a, left, d, row, 1n, sz, rm, st),
+        rides_more(r, row, s, gp, o1, v, E, h, low, low_at(r, low), {==}, gear, free, rid), waits_push(row, lv, E, h, S.some_h($Z, sz), rm))
+    case Inr{g1}:
+      (its, shut) = g1
+      %Equal.sym(Maybe<&2, G.Work>, $Give, None{}, its) : Poured($env, $fixed, $same, $Fill G.fed(_, 1n+lv, 1n, ct, $Pw)))
+      then(1n+lv, ct, r, row, low, n1, todo, f1, three, st, rid,
+        waits(r, row, 1n+lv, s, o1, gp, v, E, h, low, k, C.span(z), a, left, 1n, d, gear, shut, dues_of($Z, g, 1n+lv, a, left, d, row, 1n, 1n, 1n, st), rid))
+
+def one_in(lv: Nat) -> {Nat.is_le(1n, 1n+lv) == True{} : Bool}:
+  match lv:
+    case 0n:
+      {==}
+    case 1n+x:
+      {==}
+
+def round(lv: Nat, $Env, $Fixed, $Same, $Vary, +n: Nat, +ct: Nat, +row: S.Row, +f1: Nat, $HypF, +st: S.Stock($Z, g, lv, a, left, d, row, 1n, 1n, 1n), then: $Next) ->
+    Poured($env, $fixed, $same, G.fill.go(1n+n, $Parts, $tk, Some{1n}, Game.East{}, 3n, 1n, 0n, G.Fill{lv, ct, $Pw})):
+  match lv:
+    case 0n:
+      then(0n, ct, r, row, low, n1, todo, f1, three, st, rid, Unit{})
+    case 1n++x:
+      %Equal.sym(Bool, Nat.is_le(1n, 1n+x), True{}, one_in(x)) : Poured($env, $fixed, $same, $Fill G.fed(G.ripe_give(_, $Parts, $tk, Some{1n}, Game.East{}, B.supply(3n), 0n, $Pw), 1n+x, 1n, ct, $Pw)))
+      round_got($env, $fixed, $same, r, low, n1, todo, n, x, ct, row, f1, gear, sz, three, rid, st, feeds(r, $env, $fixed, low, n1, todo), then)
+
+#= Again = +l2 => +c2 => +r2 => +row2 => +w2 => +m2 => +t2 => +k2 => +h1 => +h2 => +h3 => +h4 =>
+def rounds(n: Nat, $Env, $Fixed, $Same, $Vary, +lv: Nat, +ct: Nat, +row: S.Row, +f1: Nat, $HypF, +st: S.Stock($Z, g, lv, a, left, d, row, 1n, 1n, 1n), +wt: S.Waits(lv, E, h, row)) -> Poured($env, $fixed, $same, $Fill G.Fill{lv, ct, $Pw})):
+  match n:
+    case 0n:
+      (lv, (ct, (r, (row, (low, (n1, (todo, (f1, ({==}, (three, (st, (rid, wt))))))))))))
+    case 1n++m:
+      round(lv, $env, $fixed, $same, r, low, n1, todo, m, ct, row, f1, gear, sz, three, rid, st,
+        $Again rounds(m, $env, $fixed, $same, r2, w2, m2, t2, l2, c2, row2, k2, gear, sz, h1, h3, h2, h4))
+
+# All six rounds.
+def fills($Env, $Fixed, $Same, $Vary, +lv: Nat, +row: S.Row, +f1: Nat, $HypF, +st: S.Stock($Z, g, lv, a, left, d, row, 1n, 1n, 1n)) -> Poured($env, $fixed, $same, G.fill.go(6n, $Parts, $tk, Some{1n}, Game.East{}, 3n, 1n, 0n, G.Fill{lv, 0n, $Pw})):
+  round(lv, $env, $fixed, $same, r, low, n1, todo, 5n, 0n, row, f1, gear, sz, three, rid, st,
+    $Again rounds(5n, $env, $fixed, $same, r2, w2, m2, t2, l2, c2, row2, k2, gear, sz, h1, h3, h2, h4))

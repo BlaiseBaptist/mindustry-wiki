@@ -1,0 +1,21 @@
+{
+  "name": "oil-k4-6x4",
+  "tiles": [
+    {"block":"spore-press","x":0,"y":0,"rot":0},
+    {"block":"spore-press","x":4,"y":0,"rot":0},
+    {"block":"spore-press","x":1,"y":2,"rot":0},
+    {"block":"spore-press","x":3,"y":2,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":3},
+    {"block":"conduit","x":2,"y":1,"rot":3},
+    {"block":"conduit","x":3,"y":1,"rot":2},
+    {"block":"phase-conveyor","x":0,"y":2,"rot":0},
+    {"block":"router","x":5,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":0,"y":3,"rot":0,"to":[5,3]},
+    {"block":"phase-conveyor","x":5,"y":3,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0],[4,0],[1,2],[3,2],[0,3]]}
+  ],
+  "inlets": [{"item":"spore-pod","x":0,"y":2,"from":"west","rate":12}],
+  "outlets": [{"x":2,"y":0,"side":"south"}],
+  "nodes": [[3,0]],
+  "want": 72
+}

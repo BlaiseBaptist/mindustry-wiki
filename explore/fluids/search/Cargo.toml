@@ -1,0 +1,15 @@
+[package]
+name = "fluids"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Smallest prints of the Serpulo crafters with a liquid in or out"
+
+[dependencies]
+sim2 = { path = "../../sim2" }
+
+[profile.release]
+opt-level = 3
+debug = 1
+
+[workspace]

@@ -1,0 +1,25 @@
+{
+  "name": "cryofluid-k4-6x5",
+  "tiles": [
+    {"block":"cryofluid-mixer","x":0,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":3,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":0,"y":3,"rot":0},
+    {"block":"cryofluid-mixer","x":3,"y":3,"rot":0},
+    {"block":"bridge-conduit","x":0,"y":2,"rot":0},
+    {"block":"bridge-conduit","x":2,"y":2,"rot":0,"to":[0,2]},
+    {"block":"bridge-conduit","x":3,"y":2,"rot":0},
+    {"block":"bridge-conduit","x":5,"y":2,"rot":0,"to":[3,2]},
+    {"block":"bridge-conduit","x":2,"y":1,"rot":0,"to":[2,4]},
+    {"block":"conduit","x":2,"y":3,"rot":1},
+    {"block":"bridge-conduit","x":2,"y":4,"rot":0,"to":[5,4]},
+    {"block":"bridge-conduit","x":5,"y":4,"rot":0},
+    {"block":"router","x":2,"y":0,"rot":0},
+    {"block":"unloader","x":1,"y":2,"rot":0},
+    {"block":"unloader","x":4,"y":2,"rot":0},
+    {"block":"power-node","x":5,"y":0,"rot":0,"links":[[0,0],[3,0],[0,3],[3,3]]}
+  ],
+  "inlets": [{"item":"water","x":5,"y":2,"from":"east","rate":52.800000000000004}, {"item":"titanium","x":2,"y":0,"from":"south","rate":2}],
+  "outlets": [{"x":5,"y":4,"side":"east"}],
+  "nodes": [[5,0]],
+  "want": 48
+}

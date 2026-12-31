@@ -1,0 +1,24 @@
+{
+  "name": "cryofluid-k3-8x3",
+  "tiles": [
+    {"block":"cryofluid-mixer","x":0,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":2,"y":1,"rot":0},
+    {"block":"cryofluid-mixer","x":5,"y":1,"rot":0},
+    {"block":"bridge-conduit","x":2,"y":0,"rot":0},
+    {"block":"bridge-conduit","x":4,"y":0,"rot":0,"to":[2,0]},
+    {"block":"bridge-conduit","x":5,"y":0,"rot":0},
+    {"block":"bridge-conduit","x":7,"y":0,"rot":0,"to":[5,0]},
+    {"block":"conduit","x":7,"y":1,"rot":0},
+    {"block":"bridge-conduit","x":0,"y":2,"rot":0,"to":[4,2]},
+    {"block":"bridge-conduit","x":4,"y":2,"rot":0,"to":[7,2]},
+    {"block":"bridge-conduit","x":7,"y":2,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":1},
+    {"block":"unloader","x":4,"y":1,"rot":0},
+    {"block":"unloader","x":1,"y":2,"rot":0},
+    {"block":"power-node","x":6,"y":0,"rot":0,"links":[[0,0],[2,1],[5,1]]}
+  ],
+  "inlets": [{"item":"water","x":7,"y":0,"from":"east","rate":39.6}, {"item":"titanium","x":3,"y":0,"from":"south","rate":1.5}],
+  "outlets": [{"x":7,"y":1,"side":"east"}],
+  "nodes": [[6,0]],
+  "want": 36
+}

@@ -1,0 +1,677 @@
+#include pair2.inc
+import ./PressTwin.bend as W
+import ./PressShare.bend as H
+
+# The turn of a press of PressPair: idle, at work, at the end of a craft, and what it hands out.
+# Written by explore/graphite/proof/oven.py and pre.py.
+
+#use W: St Gh work Inward Outward One Good Few Fine Slow Fast slow_speed fast_speed anywhere from_middle len_more nap_more low_more outward_more
+#= Lit = +t: M.Timing, +oa: P.Order2
+#= Press = +a: Nat, +m: Nat, +p: U32, +turn: Nat
+#= press = a, m, p, turn
+#= Old = $Press0, $Press1
+#= old = $press0, $press1
+#= Rest = +b: Bool, $Belts, +sold: Nat, +rest: +List<Nat>, +done: +List<Nat>, +mm: Nat
+#= rest_ = b, $belts, sold, rest, done, mm
+#= Coal = Nat.add(P.len(r), l)
+#= Nap = nap_of(u, n3)
+#= Wake = M.wake(Nat.is_eq($Nap, 60n), 3n, rest)
+#= fire = B.fire_of(tk)
+#= Fires = +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}
+#= Outs = M.Both(Outward(o1, v, u, eo), T.Le(eo, 15n))
+#= Ins = M.Both(Inward(o1, vf, r, e), P.Dry(r, f4, l))
+
+# ---- Small sums ----
+
+def sub_zero(b: Nat) -> {Nat.sub(b, 0n) == b : Nat}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+c:
+      {==}
+
+# Room for the turns still to come: a press with the belt empty may wake it.
+def Spare(u: P.Ride, +n: Nat, +f: Nat, +mm: Nat) -> Data:
+  match u:
+    case P.R0{}:
+      @le{n + (1 + f) <= mm}
+    case P.R1{x}:
+      @le{n + f <= mm}
+    case P.R2{x, y}:
+      @le{n + f <= mm}
+    case P.R3{x, y, z}:
+      @le{n + f <= mm}
+
+def fewer(+n: Nat, +f: Nat, +mm: Nat, +h: @le{n + (1 + f) <= mm}) -> @le{n + f <= mm}:
+  @lin{n + f <= mm | n + (1 + f) <= mm : h}
+
+def spare(u: P.Ride, +n: Nat, +f: Nat, +mm: Nat, +h: @le{n + (1 + f) <= mm}) -> Spare(u, n, f, mm):
+  match u:
+    case P.R0{}:
+      h
+    case P.R1{x}:
+      fewer(n, f, mm, h)
+    case P.R2{x, y}:
+      fewer(n, f, mm, h)
+    case P.R3{x, y, z}:
+      fewer(n, f, mm, h)
+
+def spare_end(u: P.Ride, +n: Nat, +f: Nat, +mm: Nat, +h: Spare(u, n, f, mm)) -> @le{n + f <= mm}:
+  match u:
+    case P.R0{}:
+      fewer(n, f, mm, h)
+    case P.R1{x}:
+      h
+    case P.R2{x, y}:
+      h
+    case P.R3{x, y, z}:
+      h
+
+#: lw = M.len(M.wake(Nat.is_eq(n3, 60n), 3n, rest))
+#: lr = M.len(rest)
+def spare_woke(u: P.Ride, +n3: Nat, +rest: +List<Nat>, +f: Nat, +mm: Nat, +h: Spare(u, M.len(rest), f, mm)) -> T.Le(Nat.add(M.len($Wake), f), mm):
+  match u:
+    case P.R0{}:
+      @lin{lw + f <= mm | lr + (1 + f) <= mm : h | lw <= 1 + lr : O.len_woke(Nat.is_eq(n3, 60n), 3n, rest)}
+    case P.R1{x}:
+      h
+    case P.R2{x, y}:
+      h
+    case P.R3{x, y, z}:
+      h
+
+def spare_more(u: P.Ride, +y: U32, +n: Nat, +f: Nat, +mm: Nat, +h: @le{n + f <= mm}) -> Spare(more(u, y), n, f, mm):
+  match u:
+    case P.R0{}:
+      h
+    case P.R1{x}:
+      h
+    case P.R2{x, y2}:
+      h
+    case P.R3{x, y2, z}:
+      h
+
+# Refused: then the belt isn't empty.
+def Filled(u: P.Ride) -> Type:
+  &c:Nat -> {P.len(u) == 1n+c : Nat}
+
+def refused(u: P.Ride, +c: Bool, +h: {lets_in(u, c) == False{} : Bool}) -> Filled(u):
+  match u:
+    case P.R0{}:
+      Empty.absurd(Filled(P.R0{}), A.true_false(h))
+    case P.R1{x}:
+      (0n, {==})
+    case P.R2{x, y}:
+      (1n, {==})
+    case P.R3{x, y, z}:
+      (2n, {==})
+
+def spare_kept(u: P.Ride, +c: Bool, +ec: {lets_in(u, c) == False{} : Bool}, +n: Nat, +f: Nat, +mm: Nat, +h: @le{n + f <= mm}) -> Spare(u, n, f, mm):
+  match u:
+    case P.R0{}:
+      Empty.absurd(Spare(P.R0{}, n, f, mm), A.true_false(ec))
+    case P.R1{x}:
+      h
+    case P.R2{x, y}:
+      h
+    case P.R3{x, y, z}:
+      h
+
+# ---- What a press can start on ----
+
+# It holds three graphite at most, and there is room for ten.
+def starts(m: Nat, b: Nat, +few: T.Le(m, 3n)) -> {((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, 2n+b) && True{}))) == True{} : Bool}:
+  match m b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+x:
+      {==}
+    case 1n 0n:
+      {==}
+    case 1n 1n+x:
+      {==}
+    case 2n 0n:
+      {==}
+    case 2n 1n+x:
+      {==}
+    case 3n 0n:
+      {==}
+    case 3n 1n+x:
+      {==}
+    case 4n+y b:
+      Empty.absurd({((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(4n+y, 10n))) && (Nat.is_le(0n, 4n+y) && (Nat.is_le(2n, 2n+b) && True{}))) == True{} : Bool}, M.clash(few))
+
+def lacks(m: Nat, a: Nat, +few: T.Le(m, 3n), +less: T.Le(a, 1n)) -> {((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, a) && True{}))) == False{} : Bool}:
+  match m a:
+    case 0n 0n:
+      {==}
+    case 0n 1n:
+      {==}
+    case 1n 0n:
+      {==}
+    case 1n 1n:
+      {==}
+    case 2n 0n:
+      {==}
+    case 2n 1n:
+      {==}
+    case 3n 0n:
+      {==}
+    case 3n 1n:
+      {==}
+    case 4n+y a:
+      Empty.absurd({((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(4n+y, 10n))) && (Nat.is_le(0n, 4n+y) && (Nat.is_le(2n, a) && True{}))) == False{} : Bool}, M.clash(few))
+    case m 2n+y:
+      Empty.absurd({((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, 2n+y) && True{}))) == False{} : Bool}, M.clash(less))
+
+# ---- When a craft ends, the last one ended 40 ticks before ----
+
+def no_wait(wait: Nat, +t: M.Timing, +left: Nat, +p: U32, w: C.Wound(t, left, wait, p), +ends: M.No(U32.is_lt(C.stepped(t, p), C.full(t)))) -> {wait == 0n : Nat}:
+  match wait:
+    case 0n:
+      {==}
+    case 1n++i:
+      Empty.absurd({1n+i == 0n : Nat}, A.true_false(Equal.trans(Bool, True{}, U32.is_lt(C.stepped(t, p), C.full(t)), False{}, Equal.sym(Bool, U32.is_lt(C.stepped(t, p), C.full(t)), True{}, C.calm_on(t, left, i, p, w)), ends)))
+
+def pred_40(wait: Nat, +h: T.Le(wait, 40n)) -> T.Le(A.pred(wait), 40n):
+  match wait:
+    case 0n:
+      {==}
+    case 1n++i:
+      A.le_trans(i, 1n+i, 40n, A.le_succ(i), h)
+
+# The belt is woken: its turn is to come at least as often as before.
+#= Sevens = +n0: Nat, +n1: Nat, +n2: Nat, +n3: Nat, +n4: Nat, +n5: Nat, +n6: Nat, +g0: Nat, +g1: Nat, +g2: Nat, +g3: Nat, +g4: Nat, +g5: Nat, +g6: Nat
+def turn_up(+b: Bool, +todo: +List<Nat>, +done: +List<Nat>, $Sevens, h: U.All([n0, n1, n2, n3, n4, n5, n6], [g0, g1, g2, g3, g4, g5, g6], todo, done)) -> T.Le(g3, L.count(M.wake(b, 3n, todo), 3n)):
+  ((h0, (h1, (h2, ((one, its), more)))), low) = h
+  %its : T.Le(_, L.count(M.wake(b, 3n, todo), 3n))
+  U.count_woke(b, 3n, todo)
+
+def once3(+g0: Nat, +g1: Nat, +g2: Nat, +g3: Nat, +g4: Nat, +g5: Nat, +g6: Nat, h: U.Once([g0, g1, g2, g3, g4, g5, g6])) -> T.Le(g3, 1n):
+  (h0, (h1, (h2, (h3, more)))) = h
+  h3
+
+def quiet_fire(n: Nat, +m: Nat, +i: Nat) -> E.Quiet(n, m, 1n+i):
+  match n m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+h:
+      Unit{}
+    case 1n+c m:
+      Unit{}
+
+def quiet_later(n: Nat, +m: Nat, j: Nat, +ec: {False{} == Nat.is_eq(j, 0n) : Bool}) -> E.Quiet(n, m, j):
+  match n j:
+    case n 0n:
+      Empty.absurd(E.Quiet(n, m, 0n), A.false_true(ec))
+    case n 1n+i:
+      quiet_fire(n, m, i)
+
+def none_left(+k: Nat, +g: Nat, +n: Nat, +y: Bool, +a: Nat, +d: Nat, +e: Nat, +f: Nat, +f4: Nat, st: X.Side(k, g, n, y, a, 0n, d, e, f, f4)) -> Empty:
+  ((x, z), more) = st
+  M.clash(z)
+
+def at_most(+m: Nat, +o: Nat, +h: @le{m + o <= 3}) -> T.Le(m, 3n):
+  @lin{m <= 3 | m + o <= 3 : h}
+
+def other_wait(+t: M.Timing, +k: Nat, +g: Nat, +base: Nat, +n: Nat, +y: Bool, +a: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +c: Nat, +e: Nat, +f: Nat, +f4: Nat, h: One(t, k, g, base, n, y, a, p, left, wait, d, c, e, f, f4)) -> T.Le(wait, 40n):
+  (x, (y2, (w, z))) = h
+  z
+
+def second_(-A: Data, -B: Data, h: M.Both(A, B)) -> B:
+  (a, b) = h
+  b
+
+def quiet_none(n: Nat, +j: Nat) -> E.Quiet(n, 0n, j):
+  match n:
+    case 0n:
+      Unit{}
+    case 1n+c:
+      Unit{}
+
+# ---- The left press ----
+
+#= Mine0 = One(t, k, g, base, $Coal, Bool.not(b), a, p, left0, wait0, d0, c0, e, 0n, f4)
+#= Other0 = One(t, k, g, base, $Coal, b, a1, p1, left1, wait1, d1, c1, e, f1, f4)
+#= Cells0 = cells($press, $press1, b, $belts)
+#= Work0 = G.Work{cells($old, b, $belts), done, rest, sold, False{}, False{}}
+#= Fs0 = [0n, f1, 0n, f3, f4, h5, f6]
+#= Goal0 = Fine($env, $sup, mm,
+#= After0 = G.settle(0n, G.Moved{oven($press), $Work0})
+#= Dump0 = G.dump(B.fire_of(tk), $Parts, tk, 0n, west(oa),
+#= Counts0 = +left0: Nat, +wait0: Nat, +d0: Nat, +c0: Nat, +left1: Nat, +wait1: Nat, +d1: Nat, +c1: Nat, $Way, +f1: Nat, +f3: Nat, +f4: Nat, +h5: Nat, +f6: Nat
+#= counts0 = left0, wait0, d0, c0, left1, wait1, d1, c1, $way, f1, f3, f4, h5, f6
+#= Sum0 = T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(m, m1), Nat.add(sold, was))))
+#= All0 = U.All($Naps, $Fs0, rest, 0n <> done)
+#: ln = P.len(u)
+
+# Its turn is over.
+def done0($Env, $Sup, $Old, $Press, $Rest, $Counts0, all: $All0, mine: $Mine0, other: $Other0, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), m, m1, j, tag, z, eo, wait0, 0n, 0n, wait1, f1, f1, f3), +sum: $Sum0, +few: T.Le(Nat.add(M.len(rest), f1), mm)) -> $Goal0 $After0):
+  (St{$press, $press1, b, $belts, sold}, (Gh{left0, wait0, d0, c0, left1, wait1, d1, c1, e, eo, z, tag, 0n, f1, f3, f4, h5, f6}, (rest, (0n <> done, ({==},
+    ((all, ((mine, other), (ins, (outs, (room,
+      @lin{c0 + c1 <= ln + ((m + m1) + (sold + was)) | c0 + c1 <= ln + ((m + m1) + (sold + was)) : sum}))))),
+      few))))))
+
+# It hands one out, or nobody takes it.
+#= Taker = lets_in(u, U32.is_lt(M.side_gap(), low3))
+#= HandOut0 = G.settle(0n, G.dumped(_, P.press(), [1n+h, a], p, turn, $Work0))
+#= Laid0 = G.Work{cells($old, b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5), done, $Wake, sold, False{}, False{}}
+#= PressH = +a: Nat, +h: Nat, +p: U32, +turn: Nat
+
+def holds0($Env, $Sup, $Old, $PressH, $Rest, $Counts0, +all: $All0, mine: $Mine0, other: $Other0, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), 1n+h, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3),
+  +sum: T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(1n+h, m1), Nat.add(sold, was)))), +spare: Spare(u, M.len(rest), f1, mm), filled: Filled(u)) -> $Goal0 G.settle(0n, G.Moved{oven(a, 1n+h, p, turn), $Work0})):
+  (+c, its) = filled
+  done0($env, $sup, $old, a, 1n+h, p, turn, $rest_, $counts0, all, mine, other, ins, outs,
+    E.nothing_out(P.len(u), 1n+h, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3, (%Equal.sym(Nat, P.len(u), 1n+c, its) : E.Quiet(_, 1n+h, j); Unit{}), room), sum, spare_end(u, M.len(rest), f1, mm, spare))
+
+def hands0(c: Bool, $Env, $Sup, $Old, $PressH, $Rest, $Counts0, +ec: {$Taker == c : Bool}, +gear: Slow(s, o1, gp, v, mid), +all: $All0,
+  mine: $Mine0, other: $Other0, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), 1n+h, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3),
+  +sum: T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(1n+h, m1), Nat.add(sold, was)))), +spare: Spare(u, M.len(rest), f1, mm)) -> $Goal0 G.settle(0n, G.dumped(sent_if(c, oa, $Laid0), P.press(), [1n+h, a], p, turn, $Work0))):
+  match c:
+    case True{}:
+      (out, long) = outs
+      +f3b = {L.count($Wake, 3n) : Nat}
+      +got = {E.hands(P.len(u), h, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3, 0n, long, room) :
+        M.Both(T.Le(E.start(P.len(u), eo), 15n), E.Room(1n+P.len(u), h, m1, j, tag, z, E.start(P.len(u), eo), wait0, 0n, 0n, wait1, f1, f1, f3))}
+      +longer = {len_more(u, U32.is_lt(M.side_gap(), low3), M.middle(), ec) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+      %Equal.sym(Nat, Nat.sub(h, 0n), h, sub_zero(h)) : $Goal0 G.settle(0n, G.Moved{oven(a, _, p, next_turn(oa)), $Laid0}))
+      done0($env, $sup, $old, a, h, p, next_turn(oa), b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5, sold, $Wake, done, mm,
+        left0, wait0, d0, c0, left1, wait1, d1, c1, e, E.start(P.len(u), eo), z, tag, f1, f3b, f4, h5, f6,
+        (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 60n, _, nap_of(r, n4), n5, 0n], [0n, f1, 0n, f3b, f4, h5, f6], $Wake, 0n <> done)
+          U.woke(3n, Nat.is_eq($Nap, 60n), $Naps, $Fs0, rest, 0n <> done, {==}, {==}, all)),
+        mine, other, ins, (outward_more(u, M.middle(), {==}, s, o1, gp, v, mid, eo, gear, out), T.first(T.Le(E.start(P.len(u), eo), 15n), E.Room(1n+P.len(u), h, m1, j, tag, z, E.start(P.len(u), eo), wait0, 0n, 0n, wait1, f1, f1, f3), got)),
+        (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, h, m1, j, tag, z, E.start(P.len(u), eo), wait0, 0n, 0n, wait1, f1, f1, f3b)
+          E.room_up(P.len(u), h, m1, j, tag, z, E.start(P.len(u), eo), wait0, 0n, 0n, wait1, f1, f1, f3, f3b, turn_up(Nat.is_eq($Nap, 60n), rest, 0n <> done, 0n, 0n, 60n, $Nap, nap_of(r, n4), n5, 0n, 0n, f1, 0n, f3, f4, h5, f6, all),
+            T.second(T.Le(E.start(P.len(u), eo), 15n), E.Room(1n+P.len(u), h, m1, j, tag, z, E.start(P.len(u), eo), wait0, 0n, 0n, wait1, f1, f1, f3), got))),
+        (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(Nat.add(c0, c1), Nat.add(_, Nat.add(Nat.add(h, m1), Nat.add(sold, was))))
+          @lin{c0 + c1 <= (1 + ln) + ((h + m1) + (sold + was)) | c0 + c1 <= ln + (((1 + h) + m1) + (sold + was)) : sum}),
+        spare_woke(u, n3, rest, f1, mm, spare))
+    case False{}:
+      holds0($env, $sup, $old, a, h, p, turn, $rest_, $counts0, all, mine, other, ins, outs, room, sum, spare, refused(u, U32.is_lt(M.side_gap(), low3), ec))
+
+# Every 5 ticks, if it holds some.
+def fires0(c: Bool, m: Nat, $Env, $Sup, $Old, +a: Nat, +p: U32, +turn: Nat, $Rest, $Counts0, +ec: {c == Nat.is_eq(j, 0n) : Bool}, +gear: Slow(s, o1, gp, v, mid), +all: $All0,
+  mine: $Mine0, other: $Other0, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), m, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3), +sum: $Sum0, +spare: Spare(u, M.len(rest), f1, mm)) -> $Goal0 G.settle(0n, G.dump(c, $Parts, tk, 0n, west(oa), G.Moved{oven($press), $Work0}))):
+  match c m:
+    case False{} +m:
+      done0($env, $sup, $old, a, m, p, turn, $rest_, $counts0, all, mine, other, ins, outs,
+        E.nothing_out(P.len(u), m, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3, quiet_later(P.len(u), m, j, ec), room), sum, spare_end(u, M.len(rest), f1, mm, spare))
+    case True{} 0n:
+      done0($env, $sup, $old, a, 0n, p, turn, $rest_, $counts0, all, mine, other, ins, outs,
+        E.nothing_out(P.len(u), 0n, m1, j, tag, z, eo, wait0, 0n, 1n, wait1, f1, f1, f3, quiet_none(P.len(u), j), room), sum, spare_end(u, M.len(rest), f1, mm, spare))
+    case True{} 1n++h:
+      %Equal.sym(Maybe<&2, G.Sent>, G.unload($Parts, tk, 0n, west(oa), turn, G.only(0n, None{}), $Work0), sent_if($Taker, oa, $Laid0), Q.lays0($plant, $old, b, $belts, turn, rest, done, sold)) : $Goal0 $HandOut0)
+      hands0($Taker, $env, $sup, $old, a, h, p, turn, $rest_, $counts0, {==}, gear, all, mine, other, ins, outs, room, sum, spare)
+
+# ---- A craft in work ----
+
+#= CountsL0 = +wait0: Nat, +d0: Nat, +c0: Nat, +left1: Nat, +wait1: Nat, +d1: Nat, +c1: Nat, $Way, +f1: Nat, +f3: Nat, +f4: Nat, +h5: Nat, +f6: Nat
+#= Rows0 = $Env, $Sup, $Old, +turn: Nat, $Rest, $Counts0
+#= Shape0 = X.Side(k, g, $Coal, Bool.not(b),
+#= Mines0 = +st: $Shape0 2n+a, left0, d0, e, 1n, f4), +paid: S.Paid(k, base, left0, d0, c0), +wound: C.Wound(t, left0, wait0, p), +w40: T.Le(wait0, 40n)
+#= GearsP0 = $Gears0
+#= Gears0 = $Fires, +gear: Slow(s, o1, gp, v, mid), +f3few: T.Le(f3, 1n), +wo40: T.Le(wait1, 40n), +all: $All0, other: $Other0, ins: $Ins, +outs: $Outs
+#= gears0 = fj, gear, f3few, wo40, all, other, ins, outs
+#= RoomNow0 = room: E.Room(P.len(u), m, m1, j, tag, z, eo, wait0, 1n, 1n, wait1, f1, f1, f3), +sum: $Sum0, +few: T.Le(Nat.add(M.len(rest), 1n+f1), mm)
+#= roomnow = room, sum, few
+
+def works0($Env, $Sup, $Old, $Press, $Rest, $Counts0, +i: Nat, $Gears0, did: H.Worked(k, g, X.behind(Bool.not(b)), X.who($Coal, Bool.not(b)), X.half($Coal, Bool.not(b)), 2n+a, i, d0, e, f4, Nat.mul(1n, k)),
+  +paid: S.Paid(k, base, 1n+i, d0, c0), +wound: C.Wound(t, i, A.pred(wait0), C.cut(C.stepped(t, p))), +w40: T.Le(wait0, 40n), $RoomNow0) -> $Goal0 G.settle(0n, $Dump0 G.Moved{oven(2n+a, m, C.cut(C.stepped(t, p)), turn), $Work0}))):
+  (+y, both) = did
+  (less, st) = both
+  fires0(B.fire_of(tk), m, $env, $sup, $old, 2n+a, C.cut(C.stepped(t, p)), turn, $rest_, i, A.pred(wait0), y, c0, left1, wait1, d1, c1, $way, f1, f3, f4, h5, f6, fj, gear, all,
+    (st, (S.paid_work(k, base, i, d0, y, c0, less, paid), (wound, pred_40(wait0, w40)))), other, ins, outs,
+    E.turns(P.len(u), m, m1, j, tag, z, eo, wait0, 1n, wait1, f1, f1, f3, f3few, room), sum, spare(u, M.len(rest), f1, mm, few))
+
+def warms0(left0: Nat, $Env, $Sup, $Old, $Press, $Rest, $CountsL0, $Gears0, +on: M.Yes(U32.is_lt(C.stepped(t, p), C.full(t))), $Mines0, $RoomNow0) ->
+    $Goal0 G.settle(0n, $Dump0 G.Moved{oven(2n+a, m, C.cut(C.stepped(t, p)), turn), $Work0}))):
+  match left0:
+    case 0n:
+      Empty.absurd($Goal0 G.settle(0n, $Dump0 G.Moved{oven(2n+a, m, C.cut(C.stepped(t, p)), turn), $Work0}))), none_left(k, g, $Coal, Bool.not(b), 2n+a, d0, e, 1n, f4, st))
+    case 1n++i:
+      +both = {C.wound_on(t, i, wait0, p, wound, on) : M.Both(T.Le(1n, i), C.Wound(t, i, A.pred(wait0), C.cut(C.stepped(t, p))))}
+      works0($env, $sup, $old, $press, $rest_, 1n+i, wait0, d0, c0, left1, wait1, d1, c1, $way, f1, f3, f4, h5, f6, i, $gears0,
+        H.works(k, g, X.behind(Bool.not(b)), X.who($Coal, Bool.not(b)), X.half($Coal, Bool.not(b)), a, i, d0, e, f4, T.first(T.Le(1n, i), C.Wound(t, i, A.pred(wait0), C.cut(C.stepped(t, p))), both), st),
+        paid, T.second(T.Le(1n, i), C.Wound(t, i, A.pred(wait0), C.cut(C.stepped(t, p))), both), w40, $roomnow)
+
+# ---- The end of a craft ----
+
+#= Fresh = C.cut((C.stepped(t, p) - C.full(t) : U32))
+#= Left0 = +y: Nat, st: $Shape0 a, 90n, y, e, 0n, f4), paid: S.Paid(k, base, 90n, y, 1n+c0), +wound: C.Wound(t, 90n, 40n, $Fresh)
+#= Sent0 = $Goal0 G.settle(0n, $Dump0 G.crafted(sent_if(c, oa, $Laid0), P.press(), [m, a], $Fresh, turn, $Work0))))
+#= RoomEnd0 = +room: E.Room(P.len(u), m, m1, j, tag, z, eo, 0n, 1n, 1n, wait1, f1, f1, f3), +sum: $Sum0, +few: T.Le(Nat.add(M.len(rest), 1n+f1), mm)
+#= Eo2 = E.start(P.len(u), eo)
+#= Made0 = &tag2:Nat -> &z2:Nat -> M.Both(T.Le($Eo2, 15n), E.Room(1n+P.len(u), m, m1, j, tag2, z2, $Eo2, 40n, 0n, 1n, wait1, f1, f1, f3))
+
+# The new graphite lies on the belt out ...
+def laid0($Env, $Sup, $Old, $Press, $Rest, $Counts0, $Gears0, +ec: {$Taker == True{} : Bool}, $Left0, +sum: $Sum0, +few: T.Le(Nat.add(M.len(rest), 1n+f1), mm), made: $Made0) ->
+    $Goal0 G.settle(0n, $Dump0 G.Moved{oven(a, m, $Fresh, next_turn(oa)), $Laid0}))):
+  (out, long) = outs
+  (+tag2, more1) = made
+  (+z2, more2) = more1
+  (long2, room2) = more2
+  +f3b = {L.count($Wake, 3n) : Nat}
+  +longer = {len_more(u, U32.is_lt(M.side_gap(), low3), M.middle(), ec) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+  fires0(B.fire_of(tk), m, $env, $sup, $old, a, $Fresh, next_turn(oa), b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5, sold, $Wake, done, mm,
+    90n, 40n, y, 1n+c0, left1, wait1, d1, c1, e, $Eo2, z2, tag2, f1, f3b, f4, h5, f6, fj, gear,
+    (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 60n, _, nap_of(r, n4), n5, 0n], [0n, f1, 0n, f3b, f4, h5, f6], $Wake, 0n <> done)
+      U.woke(3n, Nat.is_eq($Nap, 60n), $Naps, $Fs0, rest, 0n <> done, {==}, {==}, all)),
+    (st, (paid, (wound, {==}))), other, ins, (outward_more(u, M.middle(), {==}, s, o1, gp, v, mid, eo, gear, out), long2),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, m, m1, j, tag2, z2, $Eo2, 40n, 0n, 1n, wait1, f1, f1, f3b)
+      E.room_up(P.len(u), m, m1, j, tag2, z2, $Eo2, 40n, 0n, 1n, wait1, f1, f1, f3, f3b, turn_up(Nat.is_eq($Nap, 60n), rest, 0n <> done, 0n, 0n, 60n, $Nap, nap_of(r, n4), n5, 0n, 0n, f1, 0n, f3, f4, h5, f6, all), room2)),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(Nat.add(1n+c0, c1), Nat.add(_, Nat.add(Nat.add(m, m1), Nat.add(sold, was))))
+      @lin{(1 + c0) + c1 <= (1 + ln) + ((m + m1) + (sold + was)) | c0 + c1 <= ln + ((m + m1) + (sold + was)) : sum}),
+    spare_more(u, M.middle(), M.len($Wake), f1, mm, spare_woke(u, n3, rest, f1, mm, spare(u, M.len(rest), f1, mm, few))))
+
+# ... or the belt has no room, and the press keeps it.
+def kept0($Env, $Sup, $Old, $Press, $Rest, $Counts0, $Gears0, +ec: {$Taker == False{} : Bool}, $Left0, $RoomEnd0, filled: Filled(u)) ->
+    $Goal0 G.settle(0n, $Dump0 G.Moved{oven(a, 1n+m, $Fresh, turn), $Work0}))):
+  (+c, its_) = filled
+  +its = {its_ : {P.len(u) == 1n+c : Nat}}
+  fires0(B.fire_of(tk), 1n+m, $env, $sup, $old, a, $Fresh, turn, $rest_, 90n, 40n, y, 1n+c0, left1, wait1, d1, c1, e, eo, Nat.add(20n, z), 2n, f1, f3, f4, h5, f6, fj, gear, all,
+    (st, (paid, (wound, {==}))), other, ins, outs,
+    (%Equal.sym(Nat, P.len(u), 1n+c, its) : E.Room(_, 1n+m, m1, j, 2n, Nat.add(20n, z), eo, 40n, 0n, 1n, wait1, f1, f1, f3)
+      E.keeps(c, m, m1, j, tag, z, eo, 0n, 1n, wait1, f1, f1, f3, f3few, wo40, (%its : E.Room(_, m, m1, j, tag, z, eo, 0n, 1n, 1n, wait1, f1, f1, f3); room))),
+    @lin{(1 + c0) + c1 <= ln + (((1 + m) + m1) + (sold + was)) | c0 + c1 <= ln + ((m + m1) + (sold + was)) : sum},
+    spare_kept(u, U32.is_lt(M.side_gap(), low3), ec, M.len(rest), f1, mm, fewer(M.len(rest), f1, mm, few)))
+
+def goes0(c: Bool, $Env, $Sup, $Old, $Press, $Rest, $Counts0, $GearsP0, +ec: {$Taker == c : Bool}, $Left0, $RoomEnd0) -> $Sent0:
+  match c:
+    case True{}:
+      laid0($env, $sup, $old, $press, $rest_, $counts0, $gears0, ec, y, st, paid, wound, sum, few,
+        E.lays(P.len(u), m, m1, j, tag, z, eo, 0n, 1n, wait1, f1, f1, f3, f3few, wo40, second_(Outward(o1, v, u, eo), T.Le(eo, 15n), outs), room))
+    case False{}:
+      kept0($env, $sup, $old, $press, $rest_, $counts0, $gears0, ec, y, st, paid, wound, room, sum, few, refused(u, U32.is_lt(M.side_gap(), low3), ec))
+
+#= Unload0 = G.unload($Parts, tk, 0n, west(oa), turn, G.only(0n, None{}), $Work0)
+#= Crafted0 = $Goal0 G.settle(0n, $Dump0 G.crafted(_, P.press(), [m, a], $Fresh, turn, $Work0))))
+def over0($Env, $Sup, $Old, $Press, $Rest, $Counts0, $GearsP0, did: H.Worked(k, g, X.behind(Bool.not(b)), X.who($Coal, Bool.not(b)), X.half($Coal, Bool.not(b)), a, 90n, d0, e, f4, Nat.mul(left0, k)),
+  +paid: S.Paid(k, base, left0, d0, c0), +wound: C.Wound(t, 90n, 40n, $Fresh), $RoomEnd0) -> $Goal0 G.settle(0n, $Dump0 G.crafted($Unload0, P.press(), [m, a], $Fresh, turn, $Work0)))):
+  (+y, both) = did
+  (less, st) = both
+  %Equal.sym(Maybe<&2, G.Sent>, $Unload0, sent_if($Taker, oa, $Laid0), Q.lays0($plant, $old, b, $belts, turn, rest, done, sold)) : $Crafted0
+  goes0($Taker, $env, $sup, $old, $press, $rest_, $counts0, $gears0, {==}, y, st, S.paid_over(k, base, left0, d0, y, c0, less, paid), wound, room, sum, few)
+
+#= Heats0 = $Goal0 G.settle(0n, $Dump0 G.heat(c, P.press(), [m, 2n+a], C.stepped(t, p), C.full(t), turn, $Parts, tk, 0n, west(oa), $Work0))))
+def heats0(c: Bool, $Env, $Sup, $Old, $Press, $Rest, $Counts0, $GearsP0, +ec: {U32.is_lt(C.stepped(t, p), C.full(t)) == c : Bool}, $Mines0, $RoomNow0) -> $Heats0:
+  match c:
+    case True{}:
+      warms0(left0, $env, $sup, $old, $press, $rest_, wait0, d0, c0, left1, wait1, d1, c1, $way, f1, f3, f4, h5, f6, $gears0, ec, st, paid, wound, w40, $roomnow)
+    case False{}:
+      %Equal.sym(Nat, Nat.sub(m, 0n), m, sub_zero(m)) : $Goal0 G.settle(0n, $Dump0 G.crafted($Unload0, P.press(), [_, Nat.sub(a, 0n)], $Fresh, turn, $Work0))))
+      %Equal.sym(Nat, Nat.sub(a, 0n), a, sub_zero(a)) : $Goal0 G.settle(0n, $Dump0 G.crafted($Unload0, P.press(), [m, _], $Fresh, turn, $Work0))))
+      over0($env, $sup, $old, $press, $rest_, $counts0, $gears0, H.ends(k, g, X.behind(Bool.not(b)), X.who($Coal, Bool.not(b)), X.half($Coal, Bool.not(b)), a, left0, d0, e, f4, st), paid, C.wound_over(t, left0, wait0, p, wound, ec),
+        (%no_wait(wait0, t, left0, p, wound, ec) : E.Room(P.len(u), m, m1, j, tag, z, eo, _, 1n, 1n, wait1, f1, f1, f3); room), sum, few)
+
+# ---- Its turn ----
+
+#= ReadyC0 = G.cook(_, P.press(), [m, a], p, turn, C.gain(t), C.full(t), $Parts, tk, 0n, west(oa), $Work0)
+#= VisitB0 = G.visit(Some{oven(a, m, p, turn)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), west(oa)}}, $Parts, tk, 0n, $Work0)
+#= MinesB0 = +st: $Shape0 a, left0, d0, e, 1n, f4), +paid: S.Paid(k, base, left0, d0, c0), +wound: C.Wound(t, left0, wait0, p), +w40: T.Le(wait0, 40n)
+#= PressM = +m: Nat, +p: U32, +turn: Nat
+#= ReadyB = ((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, a) && True{})))
+
+def lazy0($Env, $Sup, $Old, $Press, $Rest, $Counts0, $GearsP0, +less: T.Le(a, 1n), +m3: T.Le(m, 3n), $MinesB0, $RoomNow0) -> $Goal0 $VisitB0):
+  %Equal.sym(Bool, $ReadyB, False{}, lacks(m, a, m3, less)) : $Goal0 G.settle(0n, $Dump0 $ReadyC0)))
+  fires0(B.fire_of(tk), m, $env, $sup, $old, a, p, turn, $rest_, $counts0, fj, gear, all,
+    (H.waits(k, g, X.behind(Bool.not(b)), X.who($Coal, Bool.not(b)), X.half($Coal, Bool.not(b)), a, left0, d0, e, 1n, f4, less, st), (paid, (wound, w40))), other, ins, outs,
+    E.idles(P.len(u), m, m1, j, tag, z, eo, wait0, 1n, wait1, f1, f1, f3, room), sum, spare(u, M.len(rest), f1, mm, few))
+
+def turn0(a: Nat, $Env, $Sup, $Old, $PressM, $Rest, $Counts0, $GearsP0, +m3: T.Le(m, 3n), $MinesB0, $RoomNow0) -> $Goal0 $VisitB0):
+  match a:
+    case 0n:
+      lazy0($env, $sup, $old, 0n, m, p, turn, $rest_, $counts0, $gears0, {==}, m3, st, paid, wound, w40, $roomnow)
+    case 1n:
+      lazy0($env, $sup, $old, 1n, m, p, turn, $rest_, $counts0, $gears0, {==}, m3, st, paid, wound, w40, $roomnow)
+    case 2n++a:
+      %Equal.sym(Bool, ((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, 2n+a) && True{}))), True{}, starts(m, a, m3)) :
+        $Goal0 G.settle(0n, $Dump0 G.cook(_, P.press(), [m, 2n+a], p, turn, C.gain(t), C.full(t), $Parts, tk, 0n, west(oa), $Work0))))
+      heats0(U32.is_lt(C.stepped(t, p), C.full(t)), $env, $sup, $old, a, m, p, turn, $rest_, $counts0, $gears0, {==}, st, paid, wound, w40, $roomnow)
+
+#= Fields = $Press0, $Press1, +b: Bool, $Belts, +sold: Nat
+#= fields = $press0, $press1, b, $belts, sold
+#= More = M.Both(M.Both(One(t, k, g, base, $Coal, Bool.not(b), a0, p0, $count0, e, f0, f4), One(t, k, g, base, $Coal, b, a1, p1, $count1, e, f1, f4)), M.Both($Ins, M.Both($Outs, M.Both(E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3), T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(m0, m1), Nat.add(sold, was))))))))
+#= Got0 = M.Both({f0 == 1n : Nat}, $All0)
+
+def taken0($Env, $Sup, $Old, $Rest, $Counts0, +f0: Nat, $Fires, +gear: Slow(s, o1, gp, v, mid), +f3few: T.Le(f3, 1n), got: $Got0, more: $More, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, f1)), mm)) ->
+    $Goal0 G.visit(Some{oven(a0, m0, p0, t0)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), west(oa)}}, $Parts, tk, 0n, $Work0)):
+  (+one, all_) = got
+  (((st_, (paid_, (wound_, w40_))), other_), (ins_, (outs_, (room_, sum_)))) = more
+  +w40 = {w40_ : T.Le(wait0, 40n)}
+  +other = {other_ : One(t, k, g, base, $Coal, b, a1, p1, left1, wait1, d1, c1, e, f1, f4)}
+  +room = {room_ : E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3)}
+  +wo40 = {other_wait(t, k, g, base, $Coal, b, a1, p1, left1, wait1, d1, c1, e, f1, f4, other) : T.Le(wait1, 40n)}
+  turn0(a0, $env, $sup, $old, m0, p0, t0, $rest_, left0, wait0, d0, c0, left1, wait1, d1, c1, e, eo, z, tag, f1, f3, f4, h5, f6, fj, gear, f3few, wo40, all_, other, ins_, outs_,
+    at_most(m0, m1, E.holds_few(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3, f3few, w40, wo40, room)),
+    (%one : $Shape0 a0, left0, d0, e, _, f4); st_), paid_, wound_, w40,
+    (%one : E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, _, _, wait1, f1, f1, f3); room),
+    @lin{c0 + c1 <= ln + ((m0 + m1) + (sold + was)) | c0 + c1 <= ln + ((m0 + m1) + (sold + was)) : sum_},
+    @lin{lr + (1 + f1) <= mm | lr + (f0 + f1) <= mm : few | 1 <= f0 : A.le_of_eq(1n, f0, Equal.sym(Nat, f0, 1n, one))})
+
+# ---- The right press ----
+
+#= Mine1 = One(t, k, g, base, $Coal, b, a, p, left1, wait1, d1, c1, e, 0n, f4)
+#= Other1 = One(t, k, g, base, $Coal, Bool.not(b), a0, p0, left0, wait0, d0, c0, e, f0, f4)
+#= Cells1 = cells($press0, $press, b, $belts)
+#= Work1 = G.Work{cells($old, b, $belts), done, rest, sold, False{}, False{}}
+#= Fs1 = [f0, 0n, 0n, f3, f4, h5, f6]
+#= Goal1 = Fine($env, $sup, mm,
+#= After1 = G.settle(1n, G.Moved{oven($press), $Work1})
+#= Dump1 = G.dump(B.fire_of(tk), $Parts, tk, 1n, east(ob),
+#= Counts1 = +left1: Nat, +wait1: Nat, +d1: Nat, +c1: Nat, +left0: Nat, +wait0: Nat, +d0: Nat, +c0: Nat, $Way, +f0: Nat, +f3: Nat, +f4: Nat, +h5: Nat, +f6: Nat
+#= counts1 = left1, wait1, d1, c1, left0, wait0, d0, c0, $way, f0, f3, f4, h5, f6
+#= Sum1 = T.Le(Nat.add(c1, c0), Nat.add(P.len(u), Nat.add(Nat.add(m, m0), Nat.add(sold, was))))
+#= All1 = U.All($Naps, $Fs1, rest, 1n <> done)
+#: ln = P.len(u)
+
+# Its turn is over.
+def done1($Env, $Sup, $Old, $Press, $Rest, $Counts1, all: $All1, mine: $Mine1, other: $Other1, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), m, m0, j, tag, z, eo, wait1, 0n, 0n, wait0, f0, f0, f3), +sum: $Sum1, +few: T.Le(Nat.add(M.len(rest), f0), mm)) -> $Goal1 $After1):
+  (St{$press0, $press, b, $belts, sold}, (Gh{left0, wait0, d0, c0, left1, wait1, d1, c1, e, eo, z, E.swap_tag(tag), f0, 0n, f3, f4, h5, f6}, (rest, (1n <> done, ({==},
+    ((all, ((other, mine), (ins, (outs, (E.room_swap(P.len(u), m, m0, j, tag, z, eo, wait1, 0n, 0n, wait0, f0, f0, f3, room),
+      @lin{c0 + c1 <= ln + ((m0 + m) + (sold + was)) | c1 + c0 <= ln + ((m + m0) + (sold + was)) : sum}))))),
+      @lin{lr + (f0 + 0) <= mm | lr + f0 <= mm : few}))))))
+
+# It hands one out, or nobody takes it.
+#= Taker = lets_in(u, U32.is_lt(M.side_gap(), low3))
+#= HandOut1 = G.settle(1n, G.dumped(_, P.press(), [1n+h, a], p, turn, $Work1))
+#= Laid1 = G.Work{cells($old, b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5), done, $Wake, sold, False{}, False{}}
+#= PressH = +a: Nat, +h: Nat, +p: U32, +turn: Nat
+
+def holds1($Env, $Sup, $Old, $PressH, $Rest, $Counts1, +all: $All1, mine: $Mine1, other: $Other1, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), 1n+h, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3),
+  +sum: T.Le(Nat.add(c1, c0), Nat.add(P.len(u), Nat.add(Nat.add(1n+h, m0), Nat.add(sold, was)))), +spare: Spare(u, M.len(rest), f0, mm), filled: Filled(u)) -> $Goal1 G.settle(1n, G.Moved{oven(a, 1n+h, p, turn), $Work1})):
+  (+c, its) = filled
+  done1($env, $sup, $old, a, 1n+h, p, turn, $rest_, $counts1, all, mine, other, ins, outs,
+    E.nothing_out(P.len(u), 1n+h, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3, (%Equal.sym(Nat, P.len(u), 1n+c, its) : E.Quiet(_, 1n+h, j); Unit{}), room), sum, spare_end(u, M.len(rest), f0, mm, spare))
+
+def hands1(c: Bool, $Env, $Sup, $Old, $PressH, $Rest, $Counts1, +ec: {$Taker == c : Bool}, +gear: Slow(s, o1, gp, v, mid), +all: $All1,
+  mine: $Mine1, other: $Other1, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), 1n+h, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3),
+  +sum: T.Le(Nat.add(c1, c0), Nat.add(P.len(u), Nat.add(Nat.add(1n+h, m0), Nat.add(sold, was)))), +spare: Spare(u, M.len(rest), f0, mm)) -> $Goal1 G.settle(1n, G.dumped(sent_if(c, ob, $Laid1), P.press(), [1n+h, a], p, turn, $Work1))):
+  match c:
+    case True{}:
+      (out, long) = outs
+      +f3b = {L.count($Wake, 3n) : Nat}
+      +got = {E.hands(P.len(u), h, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3, 0n, long, room) :
+        M.Both(T.Le(E.start(P.len(u), eo), 15n), E.Room(1n+P.len(u), h, m0, j, tag, z, E.start(P.len(u), eo), wait1, 0n, 0n, wait0, f0, f0, f3))}
+      +longer = {len_more(u, U32.is_lt(M.side_gap(), low3), M.middle(), ec) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+      %Equal.sym(Nat, Nat.sub(h, 0n), h, sub_zero(h)) : $Goal1 G.settle(1n, G.Moved{oven(a, _, p, next_turn(ob)), $Laid1}))
+      done1($env, $sup, $old, a, h, p, next_turn(ob), b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5, sold, $Wake, done, mm,
+        left1, wait1, d1, c1, left0, wait0, d0, c0, e, E.start(P.len(u), eo), z, tag, f0, f3b, f4, h5, f6,
+        (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 60n, _, nap_of(r, n4), n5, 0n], [f0, 0n, 0n, f3b, f4, h5, f6], $Wake, 1n <> done)
+          U.woke(3n, Nat.is_eq($Nap, 60n), $Naps, $Fs1, rest, 1n <> done, {==}, {==}, all)),
+        mine, other, ins, (outward_more(u, M.middle(), {==}, s, o1, gp, v, mid, eo, gear, out), T.first(T.Le(E.start(P.len(u), eo), 15n), E.Room(1n+P.len(u), h, m0, j, tag, z, E.start(P.len(u), eo), wait1, 0n, 0n, wait0, f0, f0, f3), got)),
+        (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, h, m0, j, tag, z, E.start(P.len(u), eo), wait1, 0n, 0n, wait0, f0, f0, f3b)
+          E.room_up(P.len(u), h, m0, j, tag, z, E.start(P.len(u), eo), wait1, 0n, 0n, wait0, f0, f0, f3, f3b, turn_up(Nat.is_eq($Nap, 60n), rest, 1n <> done, 0n, 0n, 60n, $Nap, nap_of(r, n4), n5, 0n, f0, 0n, 0n, f3, f4, h5, f6, all),
+            T.second(T.Le(E.start(P.len(u), eo), 15n), E.Room(1n+P.len(u), h, m0, j, tag, z, E.start(P.len(u), eo), wait1, 0n, 0n, wait0, f0, f0, f3), got))),
+        (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(Nat.add(c1, c0), Nat.add(_, Nat.add(Nat.add(h, m0), Nat.add(sold, was))))
+          @lin{c1 + c0 <= (1 + ln) + ((h + m0) + (sold + was)) | c1 + c0 <= ln + (((1 + h) + m0) + (sold + was)) : sum}),
+        spare_woke(u, n3, rest, f0, mm, spare))
+    case False{}:
+      holds1($env, $sup, $old, a, h, p, turn, $rest_, $counts1, all, mine, other, ins, outs, room, sum, spare, refused(u, U32.is_lt(M.side_gap(), low3), ec))
+
+# Every 5 ticks, if it holds some.
+def fires1(c: Bool, m: Nat, $Env, $Sup, $Old, +a: Nat, +p: U32, +turn: Nat, $Rest, $Counts1, +ec: {c == Nat.is_eq(j, 0n) : Bool}, +gear: Slow(s, o1, gp, v, mid), +all: $All1,
+  mine: $Mine1, other: $Other1, ins: $Ins, +outs: $Outs,
+  room: E.Room(P.len(u), m, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3), +sum: $Sum1, +spare: Spare(u, M.len(rest), f0, mm)) -> $Goal1 G.settle(1n, G.dump(c, $Parts, tk, 1n, east(ob), G.Moved{oven($press), $Work1}))):
+  match c m:
+    case False{} +m:
+      done1($env, $sup, $old, a, m, p, turn, $rest_, $counts1, all, mine, other, ins, outs,
+        E.nothing_out(P.len(u), m, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3, quiet_later(P.len(u), m, j, ec), room), sum, spare_end(u, M.len(rest), f0, mm, spare))
+    case True{} 0n:
+      done1($env, $sup, $old, a, 0n, p, turn, $rest_, $counts1, all, mine, other, ins, outs,
+        E.nothing_out(P.len(u), 0n, m0, j, tag, z, eo, wait1, 0n, 1n, wait0, f0, f0, f3, quiet_none(P.len(u), j), room), sum, spare_end(u, M.len(rest), f0, mm, spare))
+    case True{} 1n++h:
+      %Equal.sym(Maybe<&2, G.Sent>, G.unload($Parts, tk, 1n, east(ob), turn, G.only(0n, None{}), $Work1), sent_if($Taker, ob, $Laid1), Q.lays1($plant, $old, b, $belts, turn, rest, done, sold)) : $Goal1 $HandOut1)
+      hands1($Taker, $env, $sup, $old, a, h, p, turn, $rest_, $counts1, {==}, gear, all, mine, other, ins, outs, room, sum, spare)
+
+# ---- A craft in work ----
+
+#= CountsL1 = +wait1: Nat, +d1: Nat, +c1: Nat, +left0: Nat, +wait0: Nat, +d0: Nat, +c0: Nat, $Way, +f0: Nat, +f3: Nat, +f4: Nat, +h5: Nat, +f6: Nat
+#= Rows1 = $Env, $Sup, $Old, +turn: Nat, $Rest, $Counts1
+#= Shape1 = X.Side(k, g, $Coal, b,
+#= Mines1 = +st: $Shape1 2n+a, left1, d1, e, 1n, f4), +paid: S.Paid(k, base, left1, d1, c1), +wound: C.Wound(t, left1, wait1, p), +w40: T.Le(wait1, 40n)
+#= GearsP1 = $Gears1
+#= Gears1 = $Fires, +gear: Slow(s, o1, gp, v, mid), +f3few: T.Le(f3, 1n), +wo40: T.Le(wait0, 40n), +all: $All1, other: $Other1, ins: $Ins, +outs: $Outs
+#= gears1 = fj, gear, f3few, wo40, all, other, ins, outs
+#= RoomNow1 = room: E.Room(P.len(u), m, m0, j, tag, z, eo, wait1, 1n, 1n, wait0, f0, f0, f3), +sum: $Sum1, +few: T.Le(Nat.add(M.len(rest), 1n+f0), mm)
+#= roomnow = room, sum, few
+
+def works1($Env, $Sup, $Old, $Press, $Rest, $Counts1, +i: Nat, $Gears1, did: H.Worked(k, g, X.behind(b), X.who($Coal, b), X.half($Coal, b), 2n+a, i, d1, e, f4, Nat.mul(1n, k)),
+  +paid: S.Paid(k, base, 1n+i, d1, c1), +wound: C.Wound(t, i, A.pred(wait1), C.cut(C.stepped(t, p))), +w40: T.Le(wait1, 40n), $RoomNow1) -> $Goal1 G.settle(1n, $Dump1 G.Moved{oven(2n+a, m, C.cut(C.stepped(t, p)), turn), $Work1}))):
+  (+y, both) = did
+  (less, st) = both
+  fires1(B.fire_of(tk), m, $env, $sup, $old, 2n+a, C.cut(C.stepped(t, p)), turn, $rest_, i, A.pred(wait1), y, c1, left0, wait0, d0, c0, $way, f0, f3, f4, h5, f6, fj, gear, all,
+    (st, (S.paid_work(k, base, i, d1, y, c1, less, paid), (wound, pred_40(wait1, w40)))), other, ins, outs,
+    E.turns(P.len(u), m, m0, j, tag, z, eo, wait1, 1n, wait0, f0, f0, f3, f3few, room), sum, spare(u, M.len(rest), f0, mm, few))
+
+def warms1(left1: Nat, $Env, $Sup, $Old, $Press, $Rest, $CountsL1, $Gears1, +on: M.Yes(U32.is_lt(C.stepped(t, p), C.full(t))), $Mines1, $RoomNow1) ->
+    $Goal1 G.settle(1n, $Dump1 G.Moved{oven(2n+a, m, C.cut(C.stepped(t, p)), turn), $Work1}))):
+  match left1:
+    case 0n:
+      Empty.absurd($Goal1 G.settle(1n, $Dump1 G.Moved{oven(2n+a, m, C.cut(C.stepped(t, p)), turn), $Work1}))), none_left(k, g, $Coal, b, 2n+a, d1, e, 1n, f4, st))
+    case 1n++i:
+      +both = {C.wound_on(t, i, wait1, p, wound, on) : M.Both(T.Le(1n, i), C.Wound(t, i, A.pred(wait1), C.cut(C.stepped(t, p))))}
+      works1($env, $sup, $old, $press, $rest_, 1n+i, wait1, d1, c1, left0, wait0, d0, c0, $way, f0, f3, f4, h5, f6, i, $gears1,
+        H.works(k, g, X.behind(b), X.who($Coal, b), X.half($Coal, b), a, i, d1, e, f4, T.first(T.Le(1n, i), C.Wound(t, i, A.pred(wait1), C.cut(C.stepped(t, p))), both), st),
+        paid, T.second(T.Le(1n, i), C.Wound(t, i, A.pred(wait1), C.cut(C.stepped(t, p))), both), w40, $roomnow)
+
+# ---- The end of a craft ----
+
+#= Fresh = C.cut((C.stepped(t, p) - C.full(t) : U32))
+#= Left1 = +y: Nat, st: $Shape1 a, 90n, y, e, 0n, f4), paid: S.Paid(k, base, 90n, y, 1n+c1), +wound: C.Wound(t, 90n, 40n, $Fresh)
+#= Sent1 = $Goal1 G.settle(1n, $Dump1 G.crafted(sent_if(c, ob, $Laid1), P.press(), [m, a], $Fresh, turn, $Work1))))
+#= RoomEnd1 = +room: E.Room(P.len(u), m, m0, j, tag, z, eo, 0n, 1n, 1n, wait0, f0, f0, f3), +sum: $Sum1, +few: T.Le(Nat.add(M.len(rest), 1n+f0), mm)
+#= Eo2 = E.start(P.len(u), eo)
+#= Made1 = &tag2:Nat -> &z2:Nat -> M.Both(T.Le($Eo2, 15n), E.Room(1n+P.len(u), m, m0, j, tag2, z2, $Eo2, 40n, 0n, 1n, wait0, f0, f0, f3))
+
+# The new graphite lies on the belt out ...
+def laid1($Env, $Sup, $Old, $Press, $Rest, $Counts1, $Gears1, +ec: {$Taker == True{} : Bool}, $Left1, +sum: $Sum1, +few: T.Le(Nat.add(M.len(rest), 1n+f0), mm), made: $Made1) ->
+    $Goal1 G.settle(1n, $Dump1 G.Moved{oven(a, m, $Fresh, next_turn(ob)), $Laid1}))):
+  (out, long) = outs
+  (+tag2, more1) = made
+  (+z2, more2) = more1
+  (long2, room2) = more2
+  +f3b = {L.count($Wake, 3n) : Nat}
+  +longer = {len_more(u, U32.is_lt(M.side_gap(), low3), M.middle(), ec) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+  fires1(B.fire_of(tk), m, $env, $sup, $old, a, $Fresh, next_turn(ob), b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5, sold, $Wake, done, mm,
+    90n, 40n, y, 1n+c1, left0, wait0, d0, c0, e, $Eo2, z2, tag2, f0, f3b, f4, h5, f6, fj, gear,
+    (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 60n, _, nap_of(r, n4), n5, 0n], [f0, 0n, 0n, f3b, f4, h5, f6], $Wake, 1n <> done)
+      U.woke(3n, Nat.is_eq($Nap, 60n), $Naps, $Fs1, rest, 1n <> done, {==}, {==}, all)),
+    (st, (paid, (wound, {==}))), other, ins, (outward_more(u, M.middle(), {==}, s, o1, gp, v, mid, eo, gear, out), long2),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, m, m0, j, tag2, z2, $Eo2, 40n, 0n, 1n, wait0, f0, f0, f3b)
+      E.room_up(P.len(u), m, m0, j, tag2, z2, $Eo2, 40n, 0n, 1n, wait0, f0, f0, f3, f3b, turn_up(Nat.is_eq($Nap, 60n), rest, 1n <> done, 0n, 0n, 60n, $Nap, nap_of(r, n4), n5, 0n, f0, 0n, 0n, f3, f4, h5, f6, all), room2)),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(Nat.add(1n+c1, c0), Nat.add(_, Nat.add(Nat.add(m, m0), Nat.add(sold, was))))
+      @lin{(1 + c1) + c0 <= (1 + ln) + ((m + m0) + (sold + was)) | c1 + c0 <= ln + ((m + m0) + (sold + was)) : sum}),
+    spare_more(u, M.middle(), M.len($Wake), f0, mm, spare_woke(u, n3, rest, f0, mm, spare(u, M.len(rest), f0, mm, few))))
+
+# ... or the belt has no room, and the press keeps it.
+def kept1($Env, $Sup, $Old, $Press, $Rest, $Counts1, $Gears1, +ec: {$Taker == False{} : Bool}, $Left1, $RoomEnd1, filled: Filled(u)) ->
+    $Goal1 G.settle(1n, $Dump1 G.Moved{oven(a, 1n+m, $Fresh, turn), $Work1}))):
+  (+c, its_) = filled
+  +its = {its_ : {P.len(u) == 1n+c : Nat}}
+  fires1(B.fire_of(tk), 1n+m, $env, $sup, $old, a, $Fresh, turn, $rest_, 90n, 40n, y, 1n+c1, left0, wait0, d0, c0, e, eo, Nat.add(20n, z), 2n, f0, f3, f4, h5, f6, fj, gear, all,
+    (st, (paid, (wound, {==}))), other, ins, outs,
+    (%Equal.sym(Nat, P.len(u), 1n+c, its) : E.Room(_, 1n+m, m0, j, 2n, Nat.add(20n, z), eo, 40n, 0n, 1n, wait0, f0, f0, f3)
+      E.keeps(c, m, m0, j, tag, z, eo, 0n, 1n, wait0, f0, f0, f3, f3few, wo40, (%its : E.Room(_, m, m0, j, tag, z, eo, 0n, 1n, 1n, wait0, f0, f0, f3); room))),
+    @lin{(1 + c1) + c0 <= ln + (((1 + m) + m0) + (sold + was)) | c1 + c0 <= ln + ((m + m0) + (sold + was)) : sum},
+    spare_kept(u, U32.is_lt(M.side_gap(), low3), ec, M.len(rest), f0, mm, fewer(M.len(rest), f0, mm, few)))
+
+def goes1(c: Bool, $Env, $Sup, $Old, $Press, $Rest, $Counts1, $GearsP1, +ec: {$Taker == c : Bool}, $Left1, $RoomEnd1) -> $Sent1:
+  match c:
+    case True{}:
+      laid1($env, $sup, $old, $press, $rest_, $counts1, $gears1, ec, y, st, paid, wound, sum, few,
+        E.lays(P.len(u), m, m0, j, tag, z, eo, 0n, 1n, wait0, f0, f0, f3, f3few, wo40, second_(Outward(o1, v, u, eo), T.Le(eo, 15n), outs), room))
+    case False{}:
+      kept1($env, $sup, $old, $press, $rest_, $counts1, $gears1, ec, y, st, paid, wound, room, sum, few, refused(u, U32.is_lt(M.side_gap(), low3), ec))
+
+#= Unload1 = G.unload($Parts, tk, 1n, east(ob), turn, G.only(0n, None{}), $Work1)
+#= Crafted1 = $Goal1 G.settle(1n, $Dump1 G.crafted(_, P.press(), [m, a], $Fresh, turn, $Work1))))
+def over1($Env, $Sup, $Old, $Press, $Rest, $Counts1, $GearsP1, did: H.Worked(k, g, X.behind(b), X.who($Coal, b), X.half($Coal, b), a, 90n, d1, e, f4, Nat.mul(left1, k)),
+  +paid: S.Paid(k, base, left1, d1, c1), +wound: C.Wound(t, 90n, 40n, $Fresh), $RoomEnd1) -> $Goal1 G.settle(1n, $Dump1 G.crafted($Unload1, P.press(), [m, a], $Fresh, turn, $Work1)))):
+  (+y, both) = did
+  (less, st) = both
+  %Equal.sym(Maybe<&2, G.Sent>, $Unload1, sent_if($Taker, ob, $Laid1), Q.lays1($plant, $old, b, $belts, turn, rest, done, sold)) : $Crafted1
+  goes1($Taker, $env, $sup, $old, $press, $rest_, $counts1, $gears1, {==}, y, st, S.paid_over(k, base, left1, d1, y, c1, less, paid), wound, room, sum, few)
+
+#= Heats1 = $Goal1 G.settle(1n, $Dump1 G.heat(c, P.press(), [m, 2n+a], C.stepped(t, p), C.full(t), turn, $Parts, tk, 1n, east(ob), $Work1))))
+def heats1(c: Bool, $Env, $Sup, $Old, $Press, $Rest, $Counts1, $GearsP1, +ec: {U32.is_lt(C.stepped(t, p), C.full(t)) == c : Bool}, $Mines1, $RoomNow1) -> $Heats1:
+  match c:
+    case True{}:
+      warms1(left1, $env, $sup, $old, $press, $rest_, wait1, d1, c1, left0, wait0, d0, c0, $way, f0, f3, f4, h5, f6, $gears1, ec, st, paid, wound, w40, $roomnow)
+    case False{}:
+      %Equal.sym(Nat, Nat.sub(m, 0n), m, sub_zero(m)) : $Goal1 G.settle(1n, $Dump1 G.crafted($Unload1, P.press(), [_, Nat.sub(a, 0n)], $Fresh, turn, $Work1))))
+      %Equal.sym(Nat, Nat.sub(a, 0n), a, sub_zero(a)) : $Goal1 G.settle(1n, $Dump1 G.crafted($Unload1, P.press(), [m, _], $Fresh, turn, $Work1))))
+      over1($env, $sup, $old, $press, $rest_, $counts1, $gears1, H.ends(k, g, X.behind(b), X.who($Coal, b), X.half($Coal, b), a, left1, d1, e, f4, st), paid, C.wound_over(t, left1, wait1, p, wound, ec),
+        (%no_wait(wait1, t, left1, p, wound, ec) : E.Room(P.len(u), m, m0, j, tag, z, eo, _, 1n, 1n, wait0, f0, f0, f3); room), sum, few)
+
+# ---- Its turn ----
+
+#= ReadyC1 = G.cook(_, P.press(), [m, a], p, turn, C.gain(t), C.full(t), $Parts, tk, 1n, east(ob), $Work1)
+#= VisitB1 = G.visit(Some{oven(a, m, p, turn)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), east(ob)}}, $Parts, tk, 1n, $Work1)
+#= MinesB1 = +st: $Shape1 a, left1, d1, e, 1n, f4), +paid: S.Paid(k, base, left1, d1, c1), +wound: C.Wound(t, left1, wait1, p), +w40: T.Le(wait1, 40n)
+#= PressM = +m: Nat, +p: U32, +turn: Nat
+#= ReadyB = ((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, a) && True{})))
+
+def lazy1($Env, $Sup, $Old, $Press, $Rest, $Counts1, $GearsP1, +less: T.Le(a, 1n), +m3: T.Le(m, 3n), $MinesB1, $RoomNow1) -> $Goal1 $VisitB1):
+  %Equal.sym(Bool, $ReadyB, False{}, lacks(m, a, m3, less)) : $Goal1 G.settle(1n, $Dump1 $ReadyC1)))
+  fires1(B.fire_of(tk), m, $env, $sup, $old, a, p, turn, $rest_, $counts1, fj, gear, all,
+    (H.waits(k, g, X.behind(b), X.who($Coal, b), X.half($Coal, b), a, left1, d1, e, 1n, f4, less, st), (paid, (wound, w40))), other, ins, outs,
+    E.idles(P.len(u), m, m0, j, tag, z, eo, wait1, 1n, wait0, f0, f0, f3, room), sum, spare(u, M.len(rest), f0, mm, few))
+
+def turn1(a: Nat, $Env, $Sup, $Old, $PressM, $Rest, $Counts1, $GearsP1, +m3: T.Le(m, 3n), $MinesB1, $RoomNow1) -> $Goal1 $VisitB1):
+  match a:
+    case 0n:
+      lazy1($env, $sup, $old, 0n, m, p, turn, $rest_, $counts1, $gears1, {==}, m3, st, paid, wound, w40, $roomnow)
+    case 1n:
+      lazy1($env, $sup, $old, 1n, m, p, turn, $rest_, $counts1, $gears1, {==}, m3, st, paid, wound, w40, $roomnow)
+    case 2n++a:
+      %Equal.sym(Bool, ((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m, 10n))) && (Nat.is_le(0n, m) && (Nat.is_le(2n, 2n+a) && True{}))), True{}, starts(m, a, m3)) :
+        $Goal1 G.settle(1n, $Dump1 G.cook(_, P.press(), [m, 2n+a], p, turn, C.gain(t), C.full(t), $Parts, tk, 1n, east(ob), $Work1))))
+      heats1(U32.is_lt(C.stepped(t, p), C.full(t)), $env, $sup, $old, a, m, p, turn, $rest_, $counts1, $gears1, {==}, st, paid, wound, w40, $roomnow)
+
+#= Fields = $Press0, $Press1, +b: Bool, $Belts, +sold: Nat
+#= fields = $press0, $press1, b, $belts, sold
+#= More = M.Both(M.Both(One(t, k, g, base, $Coal, Bool.not(b), a0, p0, $count0, e, f0, f4), One(t, k, g, base, $Coal, b, a1, p1, $count1, e, f1, f4)), M.Both($Ins, M.Both($Outs, M.Both(E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3), T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(m0, m1), Nat.add(sold, was))))))))
+#= Got1 = M.Both({f1 == 1n : Nat}, $All1)
+
+def taken1($Env, $Sup, $Old, $Rest, $Counts1, +f1: Nat, $Fires, +gear: Slow(s, o1, gp, v, mid), +f3few: T.Le(f3, 1n), got: $Got1, more: $More, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, f1)), mm)) ->
+    $Goal1 G.visit(Some{oven(a1, m1, p1, t1)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), east(ob)}}, $Parts, tk, 1n, $Work1)):
+  (+one, all_) = got
+  ((other_, (st_, (paid_, (wound_, w40_)))), (ins_, (outs_, (room_, sum_)))) = more
+  +w40 = {w40_ : T.Le(wait1, 40n)}
+  +other = {other_ : One(t, k, g, base, $Coal, Bool.not(b), a0, p0, left0, wait0, d0, c0, e, f0, f4)}
+  +room = {E.room_swap(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3, room_) : E.Room(P.len(u), m1, m0, j, E.swap_tag(tag), z, eo, wait1, f1, f1, wait0, f0, f0, f3)}
+  +wo40 = {other_wait(t, k, g, base, $Coal, Bool.not(b), a0, p0, left0, wait0, d0, c0, e, f0, f4, other) : T.Le(wait0, 40n)}
+  turn1(a1, $env, $sup, $old, m1, p1, t1, $rest_, left1, wait1, d1, c1, left0, wait0, d0, c0, e, eo, z, E.swap_tag(tag), f0, f3, f4, h5, f6, fj, gear, f3few, wo40, all_, other, ins_, outs_,
+    at_most(m1, m0, E.holds_few(P.len(u), m1, m0, j, E.swap_tag(tag), z, eo, wait1, f1, f1, wait0, f0, f0, f3, f3few, w40, wo40, room)),
+    (%one : $Shape1 a1, left1, d1, e, _, f4); st_), paid_, wound_, w40,
+    (%one : E.Room(P.len(u), m1, m0, j, E.swap_tag(tag), z, eo, wait1, _, _, wait0, f0, f0, f3); room),
+    @lin{c1 + c0 <= ln + ((m1 + m0) + (sold + was)) | c0 + c1 <= ln + ((m0 + m1) + (sold + was)) : sum_},
+    @lin{lr + (1 + f0) <= mm | lr + (f0 + f1) <= mm : few | 1 <= f1 : A.le_of_eq(1n, f1, Equal.sym(Nat, f1, 1n, one))})
+
