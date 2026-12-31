@@ -63,6 +63,12 @@ Units that leave are gone at once, there's no unit cap, and a naval factory stan
 and use none of it, with one item on each line. For the crafters above that take a tick less now and then it answers for one that never
 does; `drift` follows the real one, tick for tick. Write rates with all their digits (1.3333333): fractions such as 4/3 are then exact.
 
+**Lumps and long pauses**: `sim2 lumps` stops inlets altogether for up to 4000 ticks and floods them in between: each by itself, then all but one,
+then all. After that the print has 20,000 ticks to get back to full speed (or to its `want`, if its crafters could make more), and the 20,000 after those count. It
+does so with the tiles as placed, reversed and in `--count` random orders, and `--ticks N` writes a failure as a case for the game.
+`adversary` never lets an inlet fall behind its rate, so it doesn't see this. Do both for a print you recommend. No failure found is no proof. Of the silicon
+fixtures it finds source-touch, tricks/k10-10x6 (not -cost994) and tricks/k6-8x4-eight-top at fault, and explore/law/k2-cost126.
+
 **Comparing with the game**: `sh game/fuzz.sh graphite-press,kiln 400` (needs vendor/server-release.jar). `sh tests/run.sh` runs all tests.
 
 ## What was compared
@@ -97,10 +103,12 @@ update order after every tick.
 | smelter, press and weaver with overdrive domes | 1,200 | 1,800,000 | 2,848 | 0 |
 | multi-press, cryofluid mixer and spore press with projectors and domes | 1,196 | 1,780,573 | 2,784 | 0 |
 | separator, disassembler and compressor with domes | 1,198 | 539,443 | 676 | 0 |
-| ground and air factory, additive reconstructor | 548 | 1,370,000 | 237 units | 0 |
-| smelter, ground factory, additive and multiplicative reconstructor | 456 | 1,140,000 | 625, and 204 units | 0 |
-| kiln, naval factory, additive reconstructor | 538 | 1,345,000 | 1,106, and 121 units | 0 |
-| press, ground and air factory, additive reconstructor, projectors | 539 | 1,347,500 | 1,453, and 275 units | 0 |
+| ground and air factory, additive reconstructor | 1,635 | 4,087,500 | 822 units | 0 |
+| smelter, ground factory, additive and multiplicative reconstructor | 1,352 | 3,380,000 | 2,183, and 737 units | 0 |
+| kiln, naval factory, additive and multiplicative reconstructor | 1,375 | 3,437,500 | 3,071, and 609 units | 0 |
+| press, ground and air factory, additive reconstructor, projectors | 1,616 | 4,040,000 | 3,803, and 1,016 units | 0 |
+| all four reconstructors | 1,151 | 2,848,024 | 256 units | 0 |
+| all three factories, all four reconstructors, domes | 1,171 | 2,895,238 | 395 units | 0 |
 
 Those that use liquids have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
 them, and compare every amount of liquid bit by bit. They stop where slag gets out: its puddles set blocks on fire at random. The others

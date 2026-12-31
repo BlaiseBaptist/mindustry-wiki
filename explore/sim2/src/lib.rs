@@ -9,6 +9,7 @@
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
 pub mod boost;
+pub mod lumps;
 pub mod units;
 pub mod adversary;
 pub mod drift;

@@ -8,6 +8,9 @@
 //! sim2 adversary [options] design.json...  irregular supply that tries to make it fall behind: --count beams, each
 //!                                        with other neighbor orders, then --stages one after the other from
 //!                                        the worst state. With --ticks N a failure is written as a case
+//! sim2 lumps [options] design.json...    supply in lumps with long pauses, each inlet by itself, then several: does the
+//!                                        print get back to full speed? With the tiles as placed, reversed and in --count
+//!                                        random orders. With --ticks N a failure is written as a case
 //! sim2 split [options] design.json...    whether it never can, exactly, one item at a time, for every update order,
 //!                                        neighbor order and both timings, if each supply line serves one item
 //! sim2 cases [options] design.json...    write cases for game/Compare.java
@@ -139,6 +142,19 @@ fn main() {
             for f in &files {
                 let e = adversary::Effort { beams: count, ..Default::default() };
                 match load(f).and_then(|p| adversaries(f, &p.reordered(tiles), &o, e, stages, seed, ticks, ask)) {
+                    Ok(ok) => bad |= !ok,
+                    Err(e) => {
+                        println!("{f}: error: {e}");
+                        bad = true;
+                    }
+                }
+            }
+            std::process::exit(bad as i32);
+        }
+        "lumps" => {
+            let mut bad = false;
+            for f in &files {
+                match load(f).and_then(|p| lumps(f, &p, &o, count, seed, ticks, ask)) {
                     Ok(ok) => bad |= !ok,
                     Err(e) => {
                         println!("{f}: error: {e}");
@@ -398,6 +414,59 @@ fn splits(f: &str, p: &Print, o: &Options, only: &Option<String>) -> Result<bool
 
 /// A search with other neighbor orders in each beam (the first has the file's), then `stages` one after the other.
 /// With `ticks` a failure is written as a case for the game.
+fn lumps(f: &str, p: &Print, o: &Options, count: u64, seed: u64, ticks: Option<u64>, ask: Option<f64>) -> Result<bool, String> {
+    let o = Options { supply: o.supply * ask.map_or(1.0, |r| r / p.want), feed: FeedCount::Pattern, exact_clock: true, ..o.clone() };
+    let one = |n: u64| -> Result<Option<String>, String> {
+        let order = match n {
+            0 => Neighbors::Placed,
+            1 => Neighbors::Reversed,
+            n => Neighbors::Shuffled(seed + n),
+        };
+        let mut o = o.clone();
+        if n > 0 {
+            (o.neighbors, o.counters) = (order, Counters::Random(seed + n));
+        }
+        let site = p.reordered(order).site(&o)?.0;
+        let mut w = World::new(&site, &o)?;
+        // Only what the print is there for, if its crafters could make more.
+        if let Some(r) = ask {
+            w.spare = w.spare_at(r)?;
+        } else if !p.makes_units() && p.want < p.most() * 0.999 {
+            w.spare = w.spare_at(p.want)?;
+        }
+        Ok(sim2::lumps::search(&w, seed + n).map(|x| match ticks {
+            Some(t) => cases::write_fed(f, &site, w.clone(), &o, t, &x.arrivals),
+            None => format!("{f}: FAILS, tiles {order:?}: inlets {:?} stopped now and then, all {} at the end: {}", x.stopped, if x.flooded { "flood" } else { "steady" },
+                if x.leak { "something else than the product got out".into() } else if x.dead { format!("JAMMED, {} crafter-ticks lost in the last 20000 ticks", x.lost) } else { format!("{} crafter-ticks lost in the last 20000 ticks", x.lost) }),
+        }))
+    };
+    let next = std::sync::atomic::AtomicU64::new(0);
+    let mut found: Vec<(u64, Result<Option<String>, String>)> = std::thread::scope(|s| {
+        let all: Vec<_> = (0..std::thread::available_parallelism().map_or(1, |n| n.get())).map(|_| s.spawn(|| {
+            let mut out = vec![];
+            loop {
+                let n = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if n >= count + 2 {
+                    return out;
+                }
+                out.push((n, one(n)));
+            }
+        })).collect();
+        all.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    found.sort_by_key(|x| x.0);
+    let mut bad = vec![];
+    for (_, r) in found {
+        bad.extend(r?);
+    }
+    match (bad.first(), ticks) {
+        (None, _) => println!("{f}: lumps and pauses: always back at full speed, {} building orders", count + 2),
+        (Some(b), Some(_)) => print!("{b}"),
+        (Some(b), None) => println!("{b} ({} of {} building orders fail)", bad.len(), count + 2),
+    }
+    Ok(bad.is_empty())
+}
+
 fn adversaries(f: &str, p: &Print, o: &Options, e: adversary::Effort, stages: usize, seed: u64, ticks: Option<u64>, ask: Option<f64>) -> Result<bool, String> {
     let o = Options { supply: o.supply * ask.map_or(1.0, |r| r / p.want), feed: FeedCount::Pattern, exact_clock: true, ..o.clone() };
     let (site, _) = p.site(&o)?;

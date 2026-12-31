@@ -299,6 +299,8 @@ struct Source {
     stock: u32,
     debt: u32,
     bring: bool,
+    /// Brings nothing, whatever the rate says.
+    stopped: bool,
     /// Items brought so far, those a full backlog turned away included.
     brought: u64,
     /// Of a liquid: how much went in.
@@ -804,6 +806,7 @@ impl World {
                 poured: 0.0,
                 stock: 0,
                 debt: 0,
+                stopped: false,
                 bring: false,
                 brought: 0,
             });
@@ -1177,6 +1180,10 @@ impl World {
         }
         for k in 0..self.sources.len() {
             let (entry, back, item) = (self.sources[k].entry, self.sources[k].back, self.sources[k].item);
+            let stopped = self.sources[k].stopped;
+            if stopped && item >= ITEMS as u8 {
+                continue;
+            }
             if item >= ITEMS as u8 {
                 // As if a conduit behind it were always full, but for the rate.
                 let l = item as usize - ITEMS;
@@ -1207,12 +1214,13 @@ impl World {
                 }
                 FeedCount::Pattern => {
                     let s = &mut self.sources[k];
-                    s.debt += s.num;
-                    if s.debt >= s.den {
+                    let must = !stopped && s.debt + s.num >= s.den;
+                    s.debt += if stopped { 0 } else { s.num };
+                    if must {
                         s.debt -= s.den;
                         s.stock += 1;
                         s.brought += 1;
-                    } else if s.bring {
+                    } else if s.bring && !stopped {
                         s.debt = 0;
                         s.stock += 1;
                         s.brought += 1;
@@ -1961,6 +1969,19 @@ impl World {
     /// `FeedCount::Pattern`: whether feed `k` brings an item in the next ticks. If the rule wants one it comes anyway.
     pub fn bring(&mut self, k: usize, item: bool) {
         self.sources[k].bring = item;
+    }
+    /// Stops feed `k` altogether, against the rule (`FeedCount::Pattern`, and liquids), or lets it go on.
+    pub fn stop(&mut self, k: usize, stopped: bool) {
+        self.sources[k].stopped = stopped;
+    }
+    /// An item now or none, whatever the rate says. A liquid keeps its rate.
+    pub fn replay(&mut self, k: usize, item: bool) {
+        let s = &mut self.sources[k];
+        (s.bring, s.stopped) = (item, !item && s.item < ITEMS as u8);
+    }
+    /// Of each crafter and unit machine that `late` counts: the ticks it stood still.
+    pub(crate) fn standing(&self) -> Vec<u64> {
+        self.ovens.iter().filter(|o| o.last).map(|o| o.idle).chain(self.shops.iter().map(|m| m.starved)).collect()
     }
     /// Of each feed: the items waiting, the debt, and the rate's numerator and denominator.
     pub fn tabs(&self) -> Vec<(u32, u32, u32, u32)> {

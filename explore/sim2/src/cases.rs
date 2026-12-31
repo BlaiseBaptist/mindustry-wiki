@@ -96,7 +96,7 @@ pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64,
     s += "H\t";
     let (mut h, mut state) = (0x811c9dc5, vec![]);
     for t in 1..=ticks {
-        due.iter_mut().enumerate().for_each(|(k, a)| w.bring(k, a.next_if(|&&x| x == t).is_some()));
+        due.iter_mut().enumerate().for_each(|(k, a)| w.replay(k, a.next_if(|&&x| x == t).is_some()));
         w.tick();
         w.state(&mut state);
         h = fold(h, &state);
@@ -181,7 +181,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     seeds.iter().for_each(|&(b, seed)| w.reseed(b, seed));
     liquids.iter().for_each(|&(b, l, n)| w.fill(b, l, n));
     for t in 1..=t {
-        arrivals.iter().enumerate().for_each(|(k, a)| w.bring(k, a.binary_search(&t).is_ok()));
+        arrivals.iter().enumerate().for_each(|(k, a)| w.replay(k, a.binary_search(&t).is_ok()));
         w.tick();
     }
     let mut out = format!("tick {t}\n");
