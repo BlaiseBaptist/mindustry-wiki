@@ -1,6 +1,14 @@
-NOT FINISHED. `family_fails` (624 designs with a trail) is proved. For the 192 with two ways the goal is now `SmallBuilt`: all fail in an order of our choice (computed), the proofs by running are begun (LastCanon). See SEAM.md.
+NOT FINISHED: paused on request.
+- Real check passed: `family_fails` (624 designs with a trail); LastBuiltTo.built_fails; final laws `dN_never` in all four frames for groups 00 and 01 of the 192 designs with two ways (LastEnd0..3_00, _01).
+- Real check passed for the runs only (LastTwo0): groups 02 to 08 and 10 to 14.
+- Quick check only, no --verdict yet: LastFromView, Places, Tail, Tiles, Cells, Phase, Slots, Plan, Built, Whole (from a listed view of drawing B to the written-out plan).
+- Stopped while running: the real checks of group 02 (LastEnd2_02, LastEnd3_02). Unchecked: LastTwo0_09, 15, 16 and LastTwo1_02, LastEnd0..3_02.
+- To restart them: explore/last/built/batch (ends.sh FRAME GROUP for each line of endjobs, two at a time, about 18 minutes each; ends.log has what passed).
+- Next: `safe` for the end's stored link, then ports (dry, either, Outs) and the table from view to `dN_never`; then drawing C, whose inlets enter phase conveyors, and the 624 under SmallBuilt.
 
-Session last (branch claude/bend2-last). New: model/Last*.bend, tests/model/last*.bend, explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
+Before the pause: `family_fails` (624 designs with a trail) is proved. For the 192 with two ways the goal is now `SmallBuilt`: all fail in an order of our choice (computed), the proofs by running are begun (LastCanon). See SEAM.md.
+
+Session last (branch claude/bend2-last). New: model/Last*.bend, tests/model/last*.bend, explore/last/. No existing file changed. 30 strip files (LastBoard, LastView, LastShape, LastEnds and others) are copied unchanged from claude/bend2-rest c4f3f68e. No @unsafe, hole or assumed lemma.
 
 ## Proved: part (b), a law for every tile order in place of the run (model/LastFamily.bend)
     family_fails(q, d, n, fam: LastSplit.Family(d), four: Last.Needs_four(q, n), w: L.works(q, d, n)) -> Empty      no open argument
