@@ -1,0 +1,148 @@
+import Base
+import ./Arith.bend as A
+import ./FluidClock.bend as C
+import ./FluidDuo.bend as Du
+import ./Machine.bend as M
+import ./Timing.bend as T
+
+# The balance of two makers behind an overflow gate, in units: k is a tick of work,
+# c ticks make a craft. Written by explore/fluids/proof/pre.py from duosums.src.
+#
+# base: what was asked for. n: the crafts done. a, b: the items in the makers, l: those
+# that wait. left, lefu: the ticks the two crafts still take. g: what the supply owes.
+#: nc = Nat.mul(n, Nat.mul(c, k))
+#: ac = Nat.mul(a, Nat.mul(c, k))
+#: bc = Nat.mul(b, Nat.mul(c, k))
+#: lc = Nat.mul(l, Nat.mul(c, k))
+#: oc = Nat.mul(o, Nat.mul(c, k))
+#: cc = Nat.mul(c, k)
+#: wk = Nat.mul(left, k)
+#: vk = Nat.mul(lefu, k)
+#: a2c = Nat.mul(a2, Nat.mul(c, k))
+#: b2c = Nat.mul(b2, Nat.mul(c, k))
+#: l2c = Nat.mul(l2, Nat.mul(c, k))
+#: w2k = Nat.mul(left2, k)
+#: v2k = Nat.mul(lefu2, k)
+#: sc = Nat.mul(s, Nat.mul(c, k))
+#: uc = Nat.mul(u, Nat.mul(c, k))
+
+# Never more than 23 crafts behind.
+def Near(+k: Nat, +c: Nat, +base: Nat, +n: Nat, +left: Nat, +lefu: Nat) -> Data:
+  @le{base + (wk + vk) <= nc + 23cc}
+
+# What was asked for is made, here, or owed.
+def Here(+k: Nat, +c: Nat, +base: Nat, +n: Nat, +a: Nat, +b: Nat, +l: Nat, +g: Nat) -> Data:
+  @le{base <= (nc + (ac + (bc + lc))) + g}
+
+def Short(+c: Nat, +left: Nat, +lefu: Nat) -> Data:
+  M.Both(T.Le(left, c), T.Le(lefu, c))
+
+# ---- The feed ----
+
+#: s1c = Nat.mul(Nat.add(a, b), Nat.mul(c, k))
+#: s2c = Nat.mul(Nat.add(Nat.add(a, b), l), Nat.mul(c, k))
+def three_in(+a: Nat, +b: Nat, +l: Nat, +c: Nat, +k: Nat) -> {Nat.mul(Nat.add(Nat.add(a, b), l), Nat.mul(c, k)) == Nat.add(Nat.add(Nat.mul(a, Nat.mul(c, k)), Nat.mul(b, Nat.mul(c, k))), Nat.mul(l, Nat.mul(c, k))) : Nat}:
+  %A.add_mul(a, b, Nat.mul(c, k)) : {Nat.mul(Nat.add(Nat.add(a, b), l), Nat.mul(c, k)) == Nat.add(_, Nat.mul(l, Nat.mul(c, k))) : Nat}
+  A.add_mul(Nat.add(a, b), l, Nat.mul(c, k))
+
+#: t1 = Nat.mul(Nat.add(Nat.add(a, b), Nat.add(o, l)), Nat.mul(c, k))
+#: t2 = Nat.mul(Nat.add(Nat.add(a2, b2), l2), Nat.mul(c, k))
+#: olc = Nat.mul(Nat.add(o, l), Nat.mul(c, k))
+law here_fed:
+  for +k: Nat, +c: Nat, +base: Nat, +n: Nat, +a: Nat, +b: Nat, +l: Nat, +g: Nat, +o: Nat, +x: Nat, +new: Nat, +a2: Nat, +b2: Nat, +l2: Nat
+  for +owe: T.Le(Nat.add(g, x), Nat.add(new, Nat.mul(o, Nat.mul(c, k))))
+  for +same: {Nat.add(Nat.add(a2, b2), l2) == Nat.add(Nat.add(a, b), Nat.add(o, l)) : Nat}
+  for +h: Here(k, c, base, n, a, b, l, g)
+  Here(k, c, Nat.add(base, x), n, a2, b2, l2, new)
+
+def here_fed(k, c, base, n, a, b, l, g, o, x, new, a2, b2, l2, owe, same, h):
+  @lin{base + x <= (nc + (a2c + (b2c + l2c))) + new | base <= (nc + (ac + (bc + lc))) + g : h | g + x <= new + oc : owe | (ac + bc) + olc <= t1 : A.le_of_eq(Nat.add(Nat.add(Nat.mul(a, Nat.mul(c, k)), Nat.mul(b, Nat.mul(c, k))), Nat.mul(Nat.add(o, l), Nat.mul(c, k))), Nat.mul(Nat.add(Nat.add(a, b), Nat.add(o, l)), Nat.mul(c, k)), Equal.sym(Nat, Nat.mul(Nat.add(Nat.add(a, b), Nat.add(o, l)), Nat.mul(c, k)), Nat.add(Nat.add(Nat.mul(a, Nat.mul(c, k)), Nat.mul(b, Nat.mul(c, k))), Nat.mul(Nat.add(o, l), Nat.mul(c, k))), three_in(a, b, Nat.add(o, l), c, k))) | oc + lc <= olc : A.le_of_eq(Nat.add(Nat.mul(o, Nat.mul(c, k)), Nat.mul(l, Nat.mul(c, k))), Nat.mul(Nat.add(o, l), Nat.mul(c, k)), Equal.sym(Nat, Nat.mul(Nat.add(o, l), Nat.mul(c, k)), Nat.add(Nat.mul(o, Nat.mul(c, k)), Nat.mul(l, Nat.mul(c, k))), A.add_mul(o, l, Nat.mul(c, k)))) | t1 <= t2 : A.mul_le_mul_r(Nat.add(Nat.add(a, b), Nat.add(o, l)), Nat.add(Nat.add(a2, b2), l2), Nat.mul(c, k), A.le_of_eq(Nat.add(Nat.add(a, b), Nat.add(o, l)), Nat.add(Nat.add(a2, b2), l2), Equal.sym(Nat, Nat.add(Nat.add(a2, b2), l2), Nat.add(Nat.add(a, b), Nat.add(o, l)), same))) | t2 <= (a2c + b2c) + l2c : A.le_of_eq(Nat.mul(Nat.add(Nat.add(a2, b2), l2), Nat.mul(c, k)), Nat.add(Nat.add(Nat.mul(a2, Nat.mul(c, k)), Nat.mul(b2, Nat.mul(c, k))), Nat.mul(l2, Nat.mul(c, k))), three_in(a2, b2, l2, c, k))}
+
+# When five wait both makers are full, so nothing needs to be owed.
+#: k2 = Nat.mul(2n, k)
+law here_full:
+  for +k: Nat, +c: Nat, +base: Nat, +n: Nat, +x: Nat, +left: Nat, +lefu: Nat
+  for +hx: @le{x <= 2k}
+  for +hc: @le{k <= cc}
+  for +j: Near(k, c, base, n, left, lefu)
+  Here(k, c, Nat.add(base, x), n, 10n, 10n, 5n, 0n)
+
+def here_full(k, c, base, n, x, left, lefu, hx, hc, j):
+  @lin{base + x <= (nc + (10cc + (10cc + 5cc))) + 0 | base + (wk + vk) <= nc + 23cc : j | x <= 2k : hx | k <= cc : hc | k <= cc : hc}
+
+# ---- The makers' turns ----
+
+# A maker had its turn: s crafts done, so many items and ticks left.
+def Paid(+c: Nat, +a: Nat, +left: Nat, +a2: Nat, +left2: Nat, +s: Nat) -> Data:
+  M.Both({Nat.add(s, a2) == a : Nat}, T.Le(left2, c))
+
+# It worked a tick, or had no item, or no power.
+def Used(+w: Bool, +c: Nat, +a: Nat, +left: Nat, +left2: Nat, +s: Nat) -> Type:
+  T.Le(1n+left2, Nat.add(left, Nat.mul(s, c))) | ({a == 0n : Nat} | {w == False{} : Bool})
+
+def split(+s: Nat, +a2: Nat, +a: Nat, +m: Nat, +e: {Nat.add(s, a2) == a : Nat}) -> T.Le(Nat.mul(a, m), Nat.add(Nat.mul(s, m), Nat.mul(a2, m))):
+  %e : T.Le(Nat.mul(_, m), Nat.add(Nat.mul(s, m), Nat.mul(a2, m)))
+  A.le_of_eq(Nat.mul(Nat.add(s, a2), m), Nat.add(Nat.mul(s, m), Nat.mul(a2, m)), A.add_mul(s, a2, m))
+
+#: n2c = Nat.mul(Nat.add(s, Nat.add(u, n)), Nat.mul(c, k))
+#: unc = Nat.mul(Nat.add(u, n), Nat.mul(c, k))
+def made(+s: Nat, +u: Nat, +n: Nat, +c: Nat, +k: Nat) -> @le{sc + (uc + nc) <= n2c}:
+  %A.add_mul(u, n, Nat.mul(c, k)) : T.Le(Nat.add(Nat.mul(s, Nat.mul(c, k)), _), Nat.mul(Nat.add(s, Nat.add(u, n)), Nat.mul(c, k)))
+  %A.add_mul(s, Nat.add(u, n), Nat.mul(c, k)) : T.Le(_, Nat.mul(Nat.add(s, Nat.add(u, n)), Nat.mul(c, k)))
+  A.le_refl(Nat.mul(Nat.add(s, Nat.add(u, n)), Nat.mul(c, k)))
+
+law here_made:
+  for +k: Nat, +c: Nat, +base: Nat, +n: Nat, +a: Nat, +b: Nat, +l: Nat, +g: Nat, +a2: Nat, +b2: Nat, +s: Nat, +u: Nat
+  for +ea: {Nat.add(s, a2) == a : Nat}
+  for +eb: {Nat.add(u, b2) == b : Nat}
+  for +h: Here(k, c, base, n, a, b, l, g)
+  Here(k, c, base, Nat.add(s, Nat.add(u, n)), a2, b2, l, g)
+
+def here_made(k, c, base, n, a, b, l, g, a2, b2, s, u, ea, eb, h):
+  @lin{base <= (n2c + (a2c + (b2c + lc))) + g | base <= (nc + (ac + (bc + lc))) + g : h | ac <= sc + a2c : split(s, a2, a, Nat.mul(c, k), ea) | bc <= uc + b2c : split(u, b2, b, Nat.mul(c, k), eb) | sc + (uc + nc) <= n2c : made(s, u, n, c, k)}
+
+#: xk = Nat.mul(1n+left2, k)
+#: yk = Nat.mul(Nat.add(left, Nat.mul(s, c)), k)
+#: sck = Nat.mul(Nat.mul(s, c), k)
+def ticked(+k: Nat, +c: Nat, +left: Nat, +left2: Nat, +s: Nat, +o: T.Le(1n+left2, Nat.add(left, Nat.mul(s, c)))) -> @le{k + w2k <= wk + sc}:
+  %A.mul_assoc(s, c, k) : T.Le(Nat.add(k, Nat.mul(left2, k)), Nat.add(Nat.mul(left, k), _))
+  %A.add_mul(left, Nat.mul(s, c), k) : T.Le(Nat.add(k, Nat.mul(left2, k)), _)
+  A.mul_le_mul_r(1n+left2, Nat.add(left, Nat.mul(s, c)), k, o)
+
+# Both worked: never further behind.
+law near_both:
+  for +k: Nat, +c: Nat, +base: Nat, +x: Nat, +n: Nat, +left: Nat, +lefu: Nat, +left2: Nat, +lefu2: Nat, +s: Nat, +u: Nat
+  for +hx: @le{x <= 2k}
+  for +oa: T.Le(1n+left2, Nat.add(left, Nat.mul(s, c)))
+  for +ob: T.Le(1n+lefu2, Nat.add(lefu, Nat.mul(u, c)))
+  for +j: Near(k, c, base, n, left, lefu)
+  Near(k, c, Nat.add(base, x), Nat.add(s, Nat.add(u, n)), left2, lefu2)
+
+def near_both(k, c, base, x, n, left, lefu, left2, lefu2, s, u, hx, oa, ob, j):
+  @lin{(base + x) + (w2k + v2k) <= n2c + 23cc | base + (wk + vk) <= nc + 23cc : j | x <= 2k : hx | k + w2k <= wk + sc : ticked(k, c, left, left2, s, oa) | k + v2k <= vk + uc : ticked(k, c, lefu, lefu2, u, ob) | sc + (uc + nc) <= n2c : made(s, u, n, c, k)}
+
+# At most ten items are here: not far behind either.
+#: abc = Nat.mul(Nat.add(Nat.add(a, b), l), Nat.mul(c, k))
+law near_few:
+  for +k: Nat, +c: Nat, +base: Nat, +n: Nat, +a: Nat, +b: Nat, +l: Nat, +g: Nat, +left: Nat, +lefu: Nat
+  for +few: T.Le(Nat.add(Nat.add(a, b), l), 10n)
+  for +hg: @le{g <= 3cc}
+  for +sh: Short(c, left, lefu)
+  for +h: Here(k, c, base, n, a, b, l, g)
+  Near(k, c, base, n, left, lefu)
+
+def near_few(k, c, base, n, a, b, l, g, left, lefu, few, hg, sh, h):
+  (s1, s2) = sh
+  @lin{base + (wk + vk) <= nc + 23cc | base <= (nc + (ac + (bc + lc))) + g : h | g <= 3cc : hg | wk <= cc : A.mul_le_mul_r(left, c, k, s1) | vk <= cc : A.mul_le_mul_r(lefu, c, k, s2) | (ac + bc) + lc <= abc : A.le_of_eq(Nat.add(Nat.add(Nat.mul(a, Nat.mul(c, k)), Nat.mul(b, Nat.mul(c, k))), Nat.mul(l, Nat.mul(c, k))), Nat.mul(Nat.add(Nat.add(a, b), l), Nat.mul(c, k)), Equal.sym(Nat, Nat.mul(Nat.add(Nat.add(a, b), l), Nat.mul(c, k)), Nat.add(Nat.add(Nat.mul(a, Nat.mul(c, k)), Nat.mul(b, Nat.mul(c, k))), Nat.mul(l, Nat.mul(c, k))), three_in(a, b, l, c, k))) | abc <= 10cc : A.mul_le_mul_r(Nat.add(Nat.add(a, b), l), 10n, Nat.mul(c, k), few)}
+
+# The first tick, without power: only this tick was asked for.
+def near_first(+k: Nat, +c: Nat, +x: Nat, +n: Nat, +left: Nat, +lefu: Nat, +hx: @le{x <= 2k}, +hc: @le{k <= cc}, +sh: Short(c, left, lefu)) -> Near(k, c, x, n, left, lefu):
+  (s1, s2) = sh
+  @lin{x + (wk + vk) <= nc + 23cc | x <= 2k : hx | k <= cc : hc | k <= cc : hc | wk <= cc : A.mul_le_mul_r(left, c, k, s1) | vk <= cc : A.mul_le_mul_r(lefu, c, k, s2)}
+
+def near_start(+k: Nat, +c: Nat) -> Near(k, c, 0n, 0n, c, c):
+  @lin{0 + (cc + cc) <= 0 + 23cc}
+
+# At the end.
+def near_end(+k: Nat, +c: Nat, +base: Nat, +n: Nat, +left: Nat, +lefu: Nat, +j: Near(k, c, base, n, left, lefu)) -> T.Le(base, Nat.add(Nat.mul(n, Nat.mul(c, k)), Nat.add(Nat.mul(3n, Nat.mul(c, k)), Nat.mul(20n, Nat.mul(c, k))))):
+  @lin{base <= nc + (3cc + 20cc) | base + (wk + vk) <= nc + 23cc : j}
