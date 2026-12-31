@@ -3,9 +3,14 @@ import ./AnyUp.bend as Up
 import ./Auto.bend as Au
 import ./AutoPlan.bend as Pl
 import ./AutoSpot.bend as Sp
+import ./Blocks.bend as B
 import ./Drift.bend as Dr
+import ./Final.bend as F
 import ./FourPrint.bend as Fo
+import ./Game.bend as Game
 import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Rate.bend as R
 import ./Table.bend as Tb
 import ./ThreeGood.bend as Gd
 
@@ -163,3 +168,80 @@ law auto_four2:
 
 def auto_four2():
   Au.sound(Fo.four(), ks_four2(), [8n, 9n], 11n, Pl.Thru{4n}, 12n, Pl.Thru{5n}, 4n, 13n, ok_four2())
+
+# 4x3 of cost 130, two smelters (tests/fixtures/banks/tricks/k2-4x3.json)
+def two_4x3() -> Tb.Print:
+  Tb.Print{12n, 130n, B.Design{B.Layout{4n, 3n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 1n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 2n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 0n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}]}]},
+    [P.Inlet{1n, 2n, Game.North{}, M.Coal{}, R.Rate{0n, 0n}},
+     P.Inlet{0n, 2n, Game.West{}, M.Sand{}, R.Rate{0n, 0n}}],
+    [P.Outlet{2n, 0n, Game.South{}}],
+    [Game.Link{3n, 0n}]}}
+
+def ks_two_4x3() -> +List<Sp.Spot>:
+  [Sp.Melt{False{}, False{}, 4n, 2n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Melt{False{}, False{}, 4n, 3n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Head{False{}, M.Sand{}, True{}, Dr.D0{}, 0n},
+    Sp.Rest{},
+    Sp.Drain{False{}, True{}, True{}, Dr.D0{}, 0n},
+    Sp.Rest{},
+    Sp.Head{False{}, M.Coal{}, True{}, Dr.D0{}, 0n},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}}]
+
+def ok_two_4x3() -> M.Yes(Au.ok(two_4x3(), ks_two_4x3(), [4n], 6n, Pl.Onto{True{}}, 2n, Pl.Onto{True{}}, 2n, 7n)):
+  {==}
+
+law auto_two_4x3:
+  Up.AnyUp(two_4x3(), Tb.rate(Nat.mul(30n, 2n)))
+
+def auto_two_4x3():
+  Au.sound(two_4x3(), ks_two_4x3(), [4n], 6n, Pl.Onto{True{}}, 2n, Pl.Onto{True{}}, 2n, 7n, ok_two_4x3())
+
+def cost_two_4x3() -> {F.cost(Tb.base_of(two_4x3())) == Tb.cost_in(two_4x3()) : Nat}:
+  {==}
+
+# 6x2 of cost 129, two smelters (tests/fixtures/banks/tricks/k2-6x2.json)
+def two_6x2() -> Tb.Print:
+  Tb.Print{12n, 129n, B.Design{B.Layout{6n, 2n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 2n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 0n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}]},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 2n, 1n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Inverted{}, 3n, 1n, Game.East{}, Some{M.Sand{}}, None{}, []}]},
+    [P.Inlet{2n, 1n, Game.North{}, M.Coal{}, R.Rate{0n, 0n}},
+     P.Inlet{3n, 1n, Game.North{}, M.Sand{}, R.Rate{0n, 0n}}],
+    [P.Outlet{2n, 0n, Game.South{}}],
+    [Game.Link{3n, 0n}]}}
+
+def ks_two_6x2() -> +List<Sp.Spot>:
+  [Sp.Melt{False{}, False{}, 1n, 2n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Drain{False{}, True{}, False{}, Dr.D0{}, 0n},
+    Sp.Rest{},
+    Sp.Melt{False{}, False{}, 1n, 2n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Rest{},
+    Sp.Rest{},
+    Sp.Head{False{}, M.Coal{}, True{}, Dr.D0{}, 0n},
+    Sp.Head{False{}, M.Sand{}, True{}, Dr.D0{}, 0n},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}}]
+
+def ok_two_6x2() -> M.Yes(Au.ok(two_6x2(), ks_two_6x2(), [1n], 6n, Pl.Onto{True{}}, 7n, Pl.Onto{True{}}, 2n, 7n)):
+  {==}
+
+law auto_two_6x2:
+  Up.AnyUp(two_6x2(), Tb.rate(Nat.mul(30n, 2n)))
+
+def auto_two_6x2():
+  Au.sound(two_6x2(), ks_two_6x2(), [1n], 6n, Pl.Onto{True{}}, 7n, Pl.Onto{True{}}, 2n, 7n, ok_two_6x2())
+
+def cost_two_6x2() -> {F.cost(Tb.base_of(two_6x2())) == Tb.cost_in(two_6x2()) : Nat}:
+  {==}
