@@ -1,0 +1,1 @@
+4 mixers in 8x3: 268640 runs from 14 starts in 150 s, best score 1.803 of 1.9, cheapest none

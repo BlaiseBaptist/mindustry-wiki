@@ -1,0 +1,1 @@
+4 mixers in 6x4: 665227 runs from 31 starts in 150 s, best score 1.278 of 1.9, cheapest none
