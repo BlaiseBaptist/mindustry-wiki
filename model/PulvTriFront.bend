@@ -139,9 +139,28 @@ def Goes(gone: Bool, stuck: Bool, +b: Li.Pos, +e: Nat, +e2: Nat) -> Data:
     case False{} False{}:
       Slides(b, e, e2)
 
+# Only an empty belt gets closer to sleep, and nothing leaves it or is refused there.
+def Rests(b: Li.Pos, +gone: Bool, +stuck: Bool, +nap: Nat) -> Data:
+  match b:
+    case Li.P0{}:
+      M.Both(M.No(gone), M.No(stuck))
+    case o:
+      {nap == 0n : Nat}
+
+def rests(b: Li.Pos, +gone: Bool, +stuck: Bool, +some: M.Yes(Li.some(b))) -> Rests(b, gone, stuck, 0n):
+  match b:
+    case Li.P0{}:
+      Empty.absurd(Rests(Li.P0{}, gone, stuck, 0n), M.clash(some))
+    case Li.P1{p}:
+      {==}
+    case Li.P2{p, q}:
+      {==}
+    case Li.P3{p, q, r}:
+      {==}
+
 def Rolled(+parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, +v: G.Work, +go: Bool, +rs: +List<Ta.Page>, +sp: U32, +i: Nat, +b: Li.Pos, +e: Nat, +r: G.Moved) -> Type:
   &b2:Li.Pos -> &low2:U32 -> &nap2:Nat -> &gone:Bool -> &stuck:Bool -> &e2:Nat -> {r == G.Moved{Ro.belt(i, b2, low2, nap2), Co.after(gone, w, v)} : G.Moved} &
-    M.Both(Co.may(gone, go), M.Both(Co.may(stuck, Bool.not(go)), M.Both({Nat.add(Li.count(b2), M.ones(gone)) == Li.count(b) : Nat}, M.Both(Goes(gone, stuck, b, e, e2), Known(rs, sp, b2, low2, nap2, e2)))))
+    M.Both(Co.may(gone, go), M.Both(Co.may(stuck, Bool.not(go)), M.Both({Nat.add(Li.count(b2), M.ones(gone)) == Li.count(b) : Nat}, M.Both(M.Both(Rests(b, gone, stuck, nap2), Goes(gone, stuck, b, e, e2)), Known(rs, sp, b2, low2, nap2, e2)))))
 
 
 def least(+rs: +List<Ta.Page>, s: Li.Slid, +w: Nat, +h: T.Le(w, 15n), k: Ta.Slid_k(s, rs, w)) -> Ta.K(rs, Ro.slid_pos(s), Ro.slid_low(s), 15n):
@@ -154,7 +173,7 @@ def stays(+parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, +v: G.Wor
   +s = {Li.stay(b, sp) : Li.Slid}
   %Equal.sym(G.Moved, G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w), G.Moved{Li.cell_of(i, s), w}, Li.roll_stay(b, i, nap, sp, parts, tk, ln, w, some, why)) : Rolled(parts, tk, ln, w, v, go, rs, sp, i, b, e,  _)
   (Ro.slid_pos(s), (Ro.slid_low(s), (0n, (False{}, (stuck, (e2, (Equal.cong(G.Cell, G.Moved, y => G.Moved{y, w}, Li.cell_of(i, s), Ro.belt(i, Ro.slid_pos(s), Ro.slid_low(s), 0n), Ro.slid_is(i, s)),
-    (Unit{}, (can, (Ro.stay_count(b, sp), (goes, ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), f2))))))))))))
+    (Unit{}, (can, (Ro.stay_count(b, sp), ((rests(b, False{}, stuck, some), goes), ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), f2))))))))))))
 
 def ends(go: Bool, +parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, +v: G.Work, +rs: +List<Ta.Page>, +sp: U32, +i: Nat, +b: Li.Pos, +low: U32, +nap: Nat, +e: Nat, +at: M.Yes(Li.at_end(b, sp)), +some: M.Yes(Li.some(b)), +road: Mb.Road(rs, sp, 15n, 5n), +ok: M.Yes(book_leads(rs, sp)), +k: Ta.K(rs, b, low, 15n), +f: M.Yes(first(b, e, sp)), +ask: Ro.Asks(go, v, Li.offer(i, parts, tk, ln, w))) -> Rolled(parts, tk, ln, w, v, go, rs, sp, i, b, e,  G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w)):
   match go:
@@ -164,7 +183,7 @@ def ends(go: Bool, +parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, 
       +k2 = {least(rs, s, 14n, {==}, Ta.k_pass(rs, sp, 15n, True{}, fine, b, low, 15n, k, at)) : Ta.K(rs, Ro.slid_pos(s), Ro.slid_low(s), 15n)}
       %Equal.sym(G.Moved, G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w), G.Moved{Li.cell_of(i, s), v}, Li.roll_pass(b, i, nap, sp, parts, tk, ln, w, v, some, Ta.k_two(rs, sp, 15n, True{}, fine, b, low, 15n, k), at, ask)) : Rolled(parts, tk, ln, w, v, True{}, rs, sp, i, b, e, _)
       (Ro.slid_pos(s), (Ro.slid_low(s), (0n, (True{}, (False{}, (13n, (Equal.cong(G.Cell, G.Moved, y => G.Moved{y, v}, Li.cell_of(i, s), Ro.belt(i, Ro.slid_pos(s), Ro.slid_low(s), 0n), Ro.slid_is(i, s)),
-        ({==}, (Unit{}, (Ro.pass_count(b, sp, some), ({==}, ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), anew(rs, sp, ok, Ro.slid_pos(s), Ro.slid_low(s), 15n, k2)))))))))))))
+        ({==}, (Unit{}, (Ro.pass_count(b, sp, some), ((rests(b, True{}, False{}, some), {==}), ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), anew(rs, sp, ok, Ro.slid_pos(s), Ro.slid_low(s), 15n, k2)))))))))))))
     case False{}:
       (+fine, up) = road
       stays(parts, tk, ln, w, v, False{}, rs, sp, i, b, low, nap, e, True{}, 1n, some, {==}, Ro.or_yes(Li.at_end(b, sp), Bool.not(Li.is_given(Li.offer(i, parts, tk, ln, w))), Ro.refused(Li.offer(i, parts, tk, ln, w), ask)), {==},
@@ -249,7 +268,7 @@ def front_turn(b, parts, tk, ln, w, v, go, rs, sp, i, low, nap, e, road, ok, cle
     case Li.P0{}:
       (+at, +z) = clear
       (r, +f) = k
-      (Li.P0{}, (M.one(), (M.doze(Nat.is_lt(nap, 60n), nap), (False{}, (False{}, (e, ({==}, (Unit{}, (Unit{}, ({==}, ({==}, ((Unit{}, (Ro.drowsy_one(Nat.is_lt(nap, 60n), nap), Ro.empty_known(rs, at, z, 15n))), f))))))))))))
+      (Li.P0{}, (M.one(), (M.doze(Nat.is_lt(nap, 60n), nap), (False{}, (False{}, (e, ({==}, (Unit{}, (Unit{}, ({==}, ((({==}, {==}), {==}), ((Unit{}, (Ro.drowsy_one(Nat.is_lt(nap, 60n), nap), Ro.empty_known(rs, at, z, 15n))), f))))))))))))
     case Li.P1{+p}:
       ((n, (n2, +kk)), +f) = k
       rolls(Li.at_end(Li.P1{p}, sp), parts, tk, ln, w, v, go, rs, sp, i, Li.P1{p}, low, nap, e, {==}, {==}, road, ok, kk, f, ask)
