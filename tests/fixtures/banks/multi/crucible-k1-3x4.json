@@ -1,0 +1,19 @@
+{
+  "name": "crucible-k1-3x4",
+  "tiles": [
+    {"block": "silicon-crucible", "x": 0, "y": 0, "rot": 0},
+    {"block": "sorter", "x": 0, "y": 3, "rot": 0, "item": "coal"},
+    {"block": "power-node", "x": 1, "y": 3, "rot": 0, "links": [[1, 1]]},
+    {"block": "sorter", "x": 2, "y": 3, "rot": 0, "item": "sand"}
+  ],
+  "inlets": [
+    {"item": "coal", "x": 0, "y": 3, "from": "north", "rate": 2.6666666667},
+    {"item": "sand", "x": 2, "y": 3, "from": "north", "rate": 4.0},
+    {"item": "pyratite", "x": 2, "y": 3, "from": "east", "rate": 0.6666666667}
+  ],
+  "outlets": [
+    {"x": 0, "y": 3, "side": "west"}
+  ],
+  "nodes": [[1, 3]],
+  "want": 4.5
+}

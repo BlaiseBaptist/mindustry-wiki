@@ -1,0 +1,17 @@
+{
+  "name": "press-k1-3x4",
+  "tiles": [
+    {"block": "multi-press", "x": 0, "y": 0, "rot": 0},
+    {"block": "sorter", "x": 0, "y": 3, "rot": 0, "item": "coal"},
+    {"block": "power-node", "x": 1, "y": 3, "rot": 0, "links": [[1, 1]]},
+    {"block": "conduit", "x": 2, "y": 3, "rot": 3}
+  ],
+  "inlets": [
+    {"item": "coal", "x": 0, "y": 3, "from": "north", "rate": 6},
+    {"item": "water", "x": 2, "y": 3, "from": "north", "rate": 6.5}
+  ],
+  "outlets": [
+    {"x": 0, "y": 3, "side": "west"}
+  ],
+  "nodes": [[1, 3]]
+}
