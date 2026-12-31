@@ -18,11 +18,11 @@ def mem(m={}): return 'G.Mem{%s}'%al(nat(m.get(v,v)) for v in MEM)
 def seen(m={}): return 'G.See{%s}'%al(m.get('@'+v) or nat(m.get(v,v)) for v in SEE)
 KNOW='G.Know(t, b, %s, %s)'
 STEP='G.Step(t, b, %s, %s, %s, %s, %s)'
-LINES=['n_ + d <= n + k','n + k <= n_ + d','w_ <= w','w <= w_','V_ <= k + V','k + V <= V_','X <= X_ + d']
+LINES=['n_ + d <= n + k','n + k <= n_ + d','w_ <= w','w <= w_','V_ <= k + V','k + V <= V_','X <= X_ + d','c_ <= c','c <= c_']
 def num(v,m): return par(m.get(v,v))
 def lines(m2,s2,d,k):
     """the facts of a step, for the new memory and the new view"""
-    r={'n_':num('n',m2),'w_':num('w',m2),'d':d,'k':k,'V':'(%s)'%VIS,'X':'(%s)'%XS,'V_':'(%s)'%sub(VIS,{v:num(v,s2) for v in SEE}),'X_':'(%s)'%sub(XS,{v:num(v,s2) for v in SEE})}
+    r={'n_':num('n',m2),'w_':num('w',m2),'c_':num('c',m2),'d':d,'k':k,'V':'(%s)'%VIS,'X':'(%s)'%XS,'V_':'(%s)'%sub(VIS,{v:num(v,s2) for v in SEE}),'X_':'(%s)'%sub(XS,{v:num(v,s2) for v in SEE})}
     return [sub(l,r) for l in LINES]
 def prove_lines(ls,pf):
     o=[]
@@ -93,7 +93,7 @@ def Know(+t: M.Timing, +b: F.Beat, m: Mem, s: See) -> Data:
     t=t.replace('fe1','et')
     X2=lambda e:re.sub(r'[a-z]\w*',lambda g:g.group(0)+'2',e)
     ls=[l for l in LINES]
-    r={'V':'(%s)'%VIS,'X':'(%s)'%XS,'V_':'(%s)'%X2(VIS),'X_':'(%s)'%X2(XS),'n_':'n2','w_':'w2'}
+    r={'V':'(%s)'%VIS,'X':'(%s)'%XS,'V_':'(%s)'%X2(VIS),'X_':'(%s)'%X2(XS),'n_':'n2','w_':'w2','c_':'c2'}
     ls=[sub(l,r) for l in LINES]
     t+='''# How the numbers go on. d: 1 if a smelter worked, k: 1 if a smelter was visited.
 def Goes(+d: Nat, +k: Nat, m: Mem, s: See, m2: Mem, s2: See) -> Data:
@@ -255,7 +255,7 @@ def sends(+b: F.Beat, +y: Nat, +q: Nat) -> Bool:
     w=without('y');nj=lambda raw={}:S_(raw=dict({'y':'1n+j'},**raw))
     Kj=know2(mem(),nj({'vy':'0n'}),'F.Go{}');q1=dict(q='1 + q',y='j',vy='1 + vy')
     X1=[sub(l,{'y':'(1 + j)'}) if False else l for l in LINES]
-    r={'n_':'n','w_':'w','d':'0','k':'0','V':'(%s)'%VIS,'V_':'(%s)'%VIS,'X':'(%s)'%sub(XS,{'y':'(1 + j)'}),'X_':'(%s)'%sub(XS,{'q':'(1 + q)','y':'j'})}
+    r={'n_':'n','w_':'w','c_':'c','d':'0','k':'0','V':'(%s)'%VIS,'V_':'(%s)'%VIS,'X':'(%s)'%sub(XS,{'y':'(1 + j)'}),'X_':'(%s)'%sub(XS,{'q':'(1 + q)','y':'j'})}
     ls=prove_lines([sub(l,r) for l in LINES],{})
     t+='def link_go(r: Bool, +tm: M.Timing, +j: Nat, %s, +know: %s, +e: {%s == r : Bool}) -> %s:\n  match r:\n    case True{}:\n      link_send(tm, j, %s, know, yes_room(q, e))\n    case False{}:\n      link_wait(tm, F.Go{}, %s, know, Inr{(no_room(q, e), {==})})\n\n'%(
         ps(w),Kj,LT%'q',step2(mem(),nj(),nj({'q':'plus_if(r, q)','y':'Lk.less(r, 1n+j)','vy':'1n+vy'}),b='F.Go{}'),al(w),al('1n+j' if v=='y' else v for v in vs))
@@ -305,7 +305,7 @@ def fed(x: En5.Went, +rh: Bool) -> Bool:
         x=ex%(q,first,re_,rh,rl)
         return step2(mem(),S_(raw={'q':q,'t':'M.ones(%s)'%first}),S_(raw={'q':'En5.less(%s, %s)'%(x,q),'se':'plus_if(eat_e(%s), se)'%x,'sh':'plus_if(eat_h(%s, %s), sh)'%(x,rh),'sl':'plus_if(eat_l(%s, %s), sl)'%(x,rh),'vp':'1n+vp','t':'M.ones(En5.next_after(%s, %s))'%(x,first)}))
     def linesP(q,g):
-        r={'n_':'n','w_':'w','d':'0','k':'0','V':'(%s)'%VIS,'V_':'(%s)'%VIS,'X':'(%s)'%sub(XS,{'q':'(1 + j)'} if g else {}),'X_':'(%s)'%sub(XS,{'q':'j','s'+g:'(1 + s%s)'%g} if g else {})}
+        r={'n_':'n','w_':'w','c_':'c','d':'0','k':'0','V':'(%s)'%VIS,'V_':'(%s)'%VIS,'X':'(%s)'%sub(XS,{'q':'(1 + j)'} if g else {}),'X_':'(%s)'%sub(XS,{'q':'j','s'+g:'(1 + s%s)'%g} if g else {})}
         return prove_lines([sub(l,r) for l in LINES],{})
     full='St.OneOf(T.Le(q, 0n), M.Both(T.Le(10n, sh), M.Both(T.Le(10n, sl), T.Le(10n, se))))'
     t+='def end_none(+tm: M.Timing, +b: F.Beat, +q: Nat, +first: Bool, %s, +know: %s, +why: %s) -> %s:\n%s  (%s, ((H.end_no(%s, 2n, held, {==}, {==}, {==}, why), (k6, k8)), %s))\n\n'%(ps(w),K('q','first'),full,step2(mem(),S_(raw={'t':'M.ones(first)'}),S_(raw={'t':'M.ones(first)','vp':'1n+vp'})),OPEN,mem(),H_(z='4n',t='M.ones(first)'),linesP('q',''))
