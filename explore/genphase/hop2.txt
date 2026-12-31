@@ -1,0 +1,38 @@
+# The link had 1 + k, its end k2: now k and 1 + k2.
+def sum_moved(+e: S.Hall, +item: Nat, +it: Nat, +k: Nat, +odd: Bool, +had: Bool, +far: Nat, +end: Bool, +k2: Nat, +r: Nat, +h: Nat, +side: Game.Rot, +i: Nat) ->
+    {Nat.add(Ta.val(S.h_q(e), Ta.InLine{it, Sp.r_m(S.h_r(e))}, C.Tail{end, item, k2, r, h, i, side}), Ta.val(S.h_q(e), Ta.InLine{it, Sp.r_m(S.h_r(e))}, C.Link{True{}, item, 1n+k, odd, had, far})) ==
+      Nat.add(Ta.val(S.h_q(e), Ta.InLine{it, Sp.r_m(S.h_r(e))}, C.Tail{end, item, 1n+k2, r, h, i, side}), Ta.val(S.h_q(e), Ta.InLine{it, Sp.r_m(S.h_r(e))}, C.Link{False{}, item, k, False{}, True{}, far})) : Nat}:
+  moved_when(Nat.is_eq(item, it), Nat.mul(Sp.r_m(S.h_r(e)), G.ticks_of(Sp.r_mk(S.h_r(e)))), k, k2, h)
+
+# The spots after an item went from the link at i to its end.
+def went(+xs: +List<C.Spot>, +i: Nat, +item: Nat, +k: Nat, +far: Nat, +end: Bool, +k2: Nat, +r: Nat, +h: Nat, +side: Game.Rot) -> +List<C.Spot>:
+  List.set(&2, C.Spot, List.set(&2, C.Spot, xs, far, C.Tail{end, item, 1n+k2, r, h, i, side}), i, C.Link{False{}, item, k, False{}, True{}, far})
+
+def went_same(+e: S.Hall, +xs: +List<C.Spot>, +i: Nat, +item: Nat, +k: Nat, +odd: Bool, +had: Bool, +far: Nat, +end: Bool, +k2: Nat, +r: Nat, +h: Nat, +side: Game.Rot, +it: Nat, +gy: {List.get(&2, C.Spot, xs, far) == Some{C.Tail{end, item, k2, r, h, i, side}} : Maybe<&2, C.Spot>},
+  +gi: {List.get(&2, C.Spot, List.set(&2, C.Spot, xs, far, C.Tail{end, item, 1n+k2, r, h, i, side}), i) == Some{C.Link{True{}, item, 1n+k, odd, had, far}} : Maybe<&2, C.Spot>}) -> {Sc.stock(e, it, went(xs, i, item, k, far, end, k2, r, h, side)) == Sc.stock(e, it, xs) : Nat}:
+  Ph.sum_two(S.h_q(e), xs, far, i, Ta.InLine{it, Sp.r_m(S.h_r(e))}, C.Tail{end, item, k2, r, h, i, side}, C.Tail{end, item, 1n+k2, r, h, i, side}, C.Link{True{}, item, 1n+k, odd, had, far}, C.Link{False{}, item, k, False{}, True{}, far}, gy, gi,
+    sum_moved(e, item, it, k, odd, had, far, end, k2, r, h, side, i))
+
+def others_went(+e: S.Hall, +xs: +List<C.Spot>, +i: Nat, +item: Nat, +k: Nat, +odd: Bool, +had: Bool, +far: Nat, +end: Bool, +k2: Nat, +r: Nat, +h: Nat, +side: Game.Rot, n: Nat, +it: Nat, +gy: {List.get(&2, C.Spot, xs, far) == Some{C.Tail{end, item, k2, r, h, i, side}} : Maybe<&2, C.Spot>},
+  +gi: {List.get(&2, C.Spot, List.set(&2, C.Spot, xs, far, C.Tail{end, item, 1n+k2, r, h, i, side}), i) == Some{C.Link{True{}, item, 1n+k, odd, had, far}} : Maybe<&2, C.Spot>}) ->
+    {Co.others(S.h_q(e), went(xs, i, item, k, far, end, k2, r, h, side), item, Sp.r_m(S.h_r(e)), n, it) == Co.others(S.h_q(e), xs, item, Sp.r_m(S.h_r(e)), n, it) : +List<Nat>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n++l:
+      +zs = {went(xs, i, item, k, far, end, k2, r, h, side) : +List<C.Spot>}
+      +b = {Bool.not(Nat.is_eq(it, item)) : Bool}
+      Co.cons_is(C.when(b, Sc.stock(e, it, zs)), C.when(b, Sc.stock(e, it, xs)), Co.others(S.h_q(e), zs, item, Sp.r_m(S.h_r(e)), l, 1n+it), Co.others(S.h_q(e), xs, item, Sp.r_m(S.h_r(e)), l, 1n+it),
+        Equal.cong(Nat, Nat, z => C.when(b, z), Sc.stock(e, it, zs), Sc.stock(e, it, xs), went_same(e, xs, i, item, k, odd, had, far, end, k2, r, h, side, it, gy, gi)),
+        others_went(e, xs, i, item, k, odd, had, far, end, k2, r, h, side, l, 1n+it, gy, gi))
+
+def five_went(+e: S.Hall, +xs: +List<C.Spot>, +i: Nat, +item: Nat, +k: Nat, +odd: Bool, +had: Bool, +far: Nat, +end: Bool, +k2: Nat, +r: Nat, +h: Nat, +side: Game.Rot, +gy: {List.get(&2, C.Spot, xs, far) == Some{C.Tail{end, item, k2, r, h, i, side}} : Maybe<&2, C.Spot>},
+  +gi: {List.get(&2, C.Spot, List.set(&2, C.Spot, xs, far, C.Tail{end, item, 1n+k2, r, h, i, side}), i) == Some{C.Link{True{}, item, 1n+k, odd, had, far}} : Maybe<&2, C.Spot>}) ->
+    {Co.five(S.h_q(e), went(xs, i, item, k, far, end, k2, r, h, side), item, Sp.r_m(S.h_r(e))) == Co.five(S.h_q(e), xs, item, Sp.r_m(S.h_r(e))) : Co.Five}:
+  +a = {C.Tail{end, item, k2, r, h, i, side} : C.Spot}
+  +b = {C.Tail{end, item, 1n+k2, r, h, i, side} : C.Spot}
+  +x = {C.Link{True{}, item, 1n+k, odd, had, far} : C.Spot}
+  +y = {C.Link{False{}, item, k, False{}, True{}, far} : C.Spot}
+  five_two(S.h_q(e), xs, went(xs, i, item, k, far, end, k2, r, h, side), item, Sp.r_m(S.h_r(e)), went_same(e, xs, i, item, k, odd, had, far, end, k2, r, h, side, item, gy, gi), others_went(e, xs, i, item, k, odd, had, far, end, k2, r, h, side, Sc.items(e), 0n, gy, gi),
+    Ph.sum_two(S.h_q(e), xs, far, i, Ta.Yet{}, a, b, x, y, gy, gi, {==}), Ph.sum_two(S.h_q(e), xs, far, i, Ta.Did{}, a, b, x, y, gy, gi, {==}), Ph.sum_two(S.h_q(e), xs, far, i, Ta.Worth{}, a, b, x, y, gy, gi, {==}))
+

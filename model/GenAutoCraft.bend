@@ -22,7 +22,7 @@ def Beaten(+r: Sp.Rule, +ready: Bool, +held: +List<Nat>, +steps: Nat, +rest: Nat
   +k = {C.pace(mk, Sp.r_short(r)) : Nat}
   M.Both(M.Both(Ml.Fare(mk, held, base, rest, rest2, w), {Ta.made(mk, base) == Ta.made(mk, held) : Nat}), M.Both(M.Both(Sp.Timed(Sp.r_t(r), mk, Sp.r_late(r), steps2, q), {q == Sp.moved(d, Sp.r_t(r), mk, p) : U32}), M.Both({Nat.add(steps2, rest2) == t : Nat},
     M.Both(T.Le(Nat.add(Nat.mul(k, more), Nat.mul(c, steps2)), Nat.add(c, Nat.mul(c, steps))), M.Both(Ml.Honest(Sp.r_late(r), Nat.add(Nat.mul(c, steps), Nat.mul(c, w)), Nat.add(Nat.mul(t, more), Nat.mul(c, steps2))),
-      M.Both(M.Both(Ml.Works(Sp.r_late(r), M.ones(d), w), T.Le(w, 2n)), St.OneOf({d == True{} : Bool}, {ready == False{} : Bool})))))))
+      M.Both(M.Both(Ml.Works(Sp.r_late(r), M.ones(d), w), T.Le(w, 1n+Sp.r_short(r))), St.OneOf({d == True{} : Bool}, {ready == False{} : Bool})))))))
 
 # What is checked of the recipe.
 def Keen(+r: Sp.Rule) -> Data:
@@ -72,7 +72,7 @@ def stands(r, ready, held, steps, rest, p, no, ti, su):
   +k = {C.pace(mk, Sp.r_short(r)) : Nat}
   ((Inl{({==}, Equal.sym(Nat, Nat.add(rest, 0n), rest, A.add_zero(rest)))}, {==}), ((ti, {==}), (su, ((%Equal.sym(Nat, Nat.add(Nat.mul(k, 0n), Nat.mul(c, steps)), Nat.mul(c, steps), none_more(k, Nat.mul(c, steps))) : T.Le(_, Nat.add(c, Nat.mul(c, steps)))
       A.le_add_l(c, Nat.mul(c, steps))), (honest_le(Sp.r_late(r), Nat.add(Nat.mul(c, steps), Nat.mul(c, 0n)), Nat.add(Nat.mul(G.ticks_of(mk), 0n), Nat.mul(c, steps)), stood_honest(G.ticks_of(mk), c, steps)),
-        ((no_works(Sp.r_late(r)), {==}), Inr{no}))))))
+        ((no_works(Sp.r_late(r)), A.zero_le(1n+Sp.r_short(r))), Inr{no}))))))
 
 # ---- It goes on ----
 
@@ -124,7 +124,7 @@ def went(r, ready, held, steps, rest, p, ok, su, g):
         ti), Equal.trans(U32, M.lower(q, G.whole_of(mk)), q, Sp.moved(True{}, Sp.r_t(r), mk, p), lw, Equal.sym(U32, Sp.moved(True{}, Sp.r_t(r), mk, p), q, mv))),
       (went_go(steps, rest, Nat.sub(rest, 1n), G.ticks_of(mk), e, su), ((%Equal.sym(Nat, Nat.add(Nat.mul(k, 0n), Nat.mul(c, 1n+steps)), Nat.mul(c, 1n+steps), none_more(k, Nat.mul(c, 1n+steps))) : T.Le(_, Nat.add(c, Nat.mul(c, steps)))
           A.le_of_eq(Nat.mul(c, 1n+steps), Nat.add(c, Nat.mul(c, steps)), A.mul_succ(c, steps))), (honest_le(Sp.r_late(r), Nat.add(Nat.mul(c, steps), Nat.mul(c, 1n)), Nat.add(Nat.mul(G.ticks_of(mk), 0n), Nat.mul(c, 1n+steps)), went_honest(G.ticks_of(mk), c, steps)),
-            ((one_works(Sp.r_late(r)), {==}), Inl{{==}}))))))
+            ((one_works(Sp.r_late(r)), A.zero_le(Sp.r_short(r))), Inl{{==}}))))))
 
 # ---- A craft ends ----
 
@@ -137,9 +137,9 @@ def ends_work(late: Nat, +rest: Nat) -> Nat:
       1n
 
 # With late the pace is T, so at most one step was left.
-def Ending(+late: Nat, +c: Nat, +t: Nat, +steps: Nat, +rest: Nat) -> Data:
+def Ending(+late: Nat, +c: Nat, +t: Nat, +short: Nat, +steps: Nat, +rest: Nat) -> Data:
   +w = {ends_work(late, rest) : Nat}
-  M.Both(M.Both(Ml.Works(late, 1n, w), T.Le(w, 2n)), M.Both(T.Le(rest, w), Ml.Honest(late, Nat.add(Nat.mul(c, steps), Nat.mul(c, w)), Nat.add(Nat.mul(t, c), Nat.mul(c, 0n)))))
+  M.Both(M.Both(Ml.Works(late, 1n, w), T.Le(w, 1n+short)), M.Both(T.Le(rest, w), Ml.Honest(late, Nat.add(Nat.mul(c, steps), Nat.mul(c, w)), Nat.add(Nat.mul(t, c), Nat.mul(c, 0n)))))
 
 def sub_up(a: Nat, b: Nat) -> T.Le(a, Nat.add(b, Nat.sub(a, b))):
   match a b:
@@ -159,14 +159,14 @@ def ends_honest(+c: Nat, +t: Nat, +steps: Nat, +rest: Nat, +su: {Nat.add(steps, 
   %A.mul_comm(c, t) : T.Le(Nat.mul(c, t), Nat.add(_, Nat.mul(c, 0n)))
   A.le_add_r(Nat.mul(c, t), Nat.mul(c, 0n))
 
-def ending(late: Nat, +c: Nat, +t: Nat, +short: Nat, +steps: Nat, +rest: Nat, +su: {Nat.add(steps, rest) == t : Nat}, +one: T.Le(Nat.add(short, late), 1n), +ti: T.Le(1n+steps, Nat.add(late, t)), +pa: T.Le(t, Nat.add(short, 1n+steps))) -> Ending(late, c, t, steps, rest):
+def ending(late: Nat, +c: Nat, +t: Nat, +short: Nat, +steps: Nat, +rest: Nat, +su: {Nat.add(steps, rest) == t : Nat}, +one: T.Le(Nat.add(short, late), 1n), +ti: T.Le(1n+steps, Nat.add(late, t)), +pa: T.Le(t, Nat.add(short, 1n+steps))) -> Ending(late, c, t, short, steps, rest):
   match late:
     case 0n:
       ((T.lin(T.Claim{T.K{1n}, T.V{1n}}, [T.Claim{T.V{2n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{2n}}], [steps, rest, t], (A.le_of_eq(t, Nat.add(steps, rest), Equal.sym(Nat, Nat.add(steps, rest), t, su)), (ti, Unit{})), {==}),
-          T.lin(T.Claim{T.V{1n}, T.K{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{0n}}}}, T.Claim{T.Plus{T.V{3n}, T.K{0n}}, T.K{1n}}], [steps, rest, t, short], (A.le_of_eq(Nat.add(steps, rest), t, su), (pa, (one, Unit{}))), {==})),
+          T.lin(T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{0n}}}}], [steps, rest, t, short], (A.le_of_eq(Nat.add(steps, rest), t, su), (pa, Unit{})), {==})),
         (A.le_refl(rest), ends_honest(c, t, steps, rest, su)))
     case 1n++l:
-      (({==}, {==}), (T.lin(T.Claim{T.V{1n}, T.K{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{0n}}}}, T.Claim{T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{4n}}}, T.K{1n}}], [steps, rest, t, short, l], (A.le_of_eq(Nat.add(steps, rest), t, su), (pa, (one, Unit{}))), {==}), Unit{}))
+      (({==}, A.zero_le(short)), (T.lin(T.Claim{T.V{1n}, T.K{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{0n}}}}, T.Claim{T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{4n}}}, T.K{1n}}], [steps, rest, t, short, l], (A.le_of_eq(Nat.add(steps, rest), t, su), (pa, (one, Unit{}))), {==}), Unit{}))
 
 def ended_pay(+k: Nat, +c: Nat, +steps: Nat, +h: T.Le(k, 1n+steps)) -> T.Le(Nat.add(Nat.mul(k, c), Nat.mul(c, 0n)), Nat.add(c, Nat.mul(c, steps))):
   %A.mul_succ(c, steps) : T.Le(Nat.add(Nat.mul(k, c), Nat.mul(c, 0n)), _)
@@ -181,7 +181,7 @@ def goal_paid(+mk: G.Maker, +held: +List<Nat>, +z: {C.need(mk, G.makes_of(mk)) =
     (%Equal.sym(Nat, C.need(mk, G.makes_of(mk)), 0n, z) : {Nat.sub(G.nth0(held, G.makes_of(mk)), _) == G.nth0(held, G.makes_of(mk)) : Nat}
       Ml.off_zero(G.nth0(held, G.makes_of(mk)))))
 
-def ended_go(+r: Sp.Rule, +ready: Bool, +held: +List<Nat>, +steps: Nat, +rest: Nat, +p: U32, +ke: Keen(r), +af: M.Yes(G.affords(held, G.needs_of(Sp.r_mk(r)))), +su: {Nat.add(steps, rest) == G.ticks_of(Sp.r_mk(r)) : Nat}, +g: Ck.Ends(Sp.r_t(r), Sp.r_mk(r), Sp.r_short(r), Sp.r_late(r), steps, p), x: Ending(Sp.r_late(r), G.count_of(Sp.r_mk(r)), G.ticks_of(Sp.r_mk(r)), steps, rest)) ->
+def ended_go(+r: Sp.Rule, +ready: Bool, +held: +List<Nat>, +steps: Nat, +rest: Nat, +p: U32, +ke: Keen(r), +af: M.Yes(G.affords(held, G.needs_of(Sp.r_mk(r)))), +su: {Nat.add(steps, rest) == G.ticks_of(Sp.r_mk(r)) : Nat}, +g: Ck.Ends(Sp.r_t(r), Sp.r_mk(r), Sp.r_short(r), Sp.r_late(r), steps, p), x: Ending(Sp.r_late(r), G.count_of(Sp.r_mk(r)), G.ticks_of(Sp.r_mk(r)), Sp.r_short(r), steps, rest)) ->
     Beaten(r, ready, held, steps, rest, p, G.paid(held, G.needs_of(Sp.r_mk(r))), G.count_of(Sp.r_mk(r)), M.lower((Ck.next(Sp.r_t(r), Sp.r_mk(r), p) - Sp.full(Sp.r_t(r), Sp.r_mk(r)) : U32), G.whole_of(Sp.r_mk(r))), True{}, 0n, G.ticks_of(Sp.r_mk(r)), ends_work(Sp.r_late(r), rest)):
   (ok, k2) = ke
   (z, k3) = k2

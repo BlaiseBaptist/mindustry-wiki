@@ -91,13 +91,21 @@ outlets, the tick, all ticks. None of auto's files was started here.
 - AutoSpot's belt_cell and melt_cell are Sp.belt_cell(c) and Sp.make_cell(mk, held, c); Pl.door_way is D.way_of.
 - La.Burns and La.brimful speak of a maker's list: G.more_at(held, item), below its cap.
 - AutoSums is copied unchanged from claude/bend2-auto deba92aa.
-- Taken so that nobody writes a file twice. Here, done: Oven (the update of a maker), Outlet, Wake, Fill, Board, Refuse
-  (a door that doesn't take the item; AutoPlan's Refuses, some_shut, every_in, and under_none), Full. Here, next: Caps,
-  Stow, Open, Head, Flow, Run, Roll, Night, Tall, Gauge, Books, Melt, Meal, Cooks. GenAutoDrop, Shut and Goes are session auto's.
+- Taken so that nobody writes a file twice.
+  Done here: Oven, Outlet, Wake, Fill, Board, Refuse (a door that doesn't take the item), Full, Caps, Mute, Stow, Open, Head, Flow,
+  Run, Roll, Gives (AutoBooks), Meal, Melt, Craft (the three things a maker's clock can do), Cooks (a maker's whole turn).
+  Done by auto: Drop, Shut, Goes, Tie, Kin, Paid, Sell, Sold, Feed, Phase, Thru, Firm and Scene (AutoScene), Tall, Level, Inlet, Hop.
+  Next here: Doze, Rolls, Visit, Turn, Work, Day, Ride, Any, Dress, Sites.
+  Next for auto, if it agrees: Night, Gauge, Morn, Exit, Intake, Fed, then Start, Keep, Ports.
+- **The work of a turn** (`w` in Meal, Craft, Cooks). A craft that ends a tick early does two steps of work in one tick, one that takes a tick
+  more does one. `Meal.Eaten` says for a turn of work w: every used item's line falls by at most m need w and never grows; the goal's worth
+  grows by count w (where late is 0); w is at most 1 + short. `Cooks.cooks_is` gives `Eaten` for the real update.
+- `Cooks.Site` is what `cooks_is` wants to know of the maker; `Craft.Keen` in it is what is checked of the recipe.
+- `Stow.Room` is Fuel in two forms: a further item for a belt that is awake costs no update, so a craft may give any number.
 - `explore/genauto/port2.py DIR/AutoX.bend` runs autoport.py and then rewrites worth, owed, the goal, the sums' argument and
   the list `held`. Drop and Board passed as it wrote them.
 - **Bank.** `Inv.Stocks` bounds stock + bank for each line, and `Inv.Inv` has the list `bs` of the banks. `Inv.Bank` says a line of
   one block, or of a phase conveyor and its end, has 0; a longer line gets its own case there (GenLineBank, GenLineSum.long_ok).
 - `Ok.tight` (new, beside `line_ok`): with one maker short of the item, line and makers have less than `brim` (`Ok.caps`). `Cert.plenty`
-  asks for one tick more than before, as a craft with the game's floats may take T + 1 ticks. All prints of tests/model/gen-auto*.bend
-  still pass (quick check).
+  asks for one tick more than before, as a craft with the game's floats may take T + 1 ticks, and for one more still where a craft may end a
+  tick early (`short`). All prints of tests/model/gen-auto*.bend still pass; certs.py gives the same table as before (computed).

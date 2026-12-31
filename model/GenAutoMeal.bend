@@ -313,7 +313,7 @@ def Eaten(+r: Sp.Rule, +ready: Bool, +xs: +List<C.Spot>, +zs: +List<C.Spot>, +d:
   +mk = {Sp.r_mk(r) : G.Maker}
   +q = {Ta.Of{Sp.r_mk(r), Sp.r_short(r)} : Ta.Of}
   M.Both(Lines(q, xs, zs, G.makes_of(mk), Sp.r_m(r), w, M.len(G.needs_of(mk)), 0n), M.Both(M.Both({Ta.sum(q, xs, Ta.Yet{}) == 1n+Ta.sum(q, zs, Ta.Yet{}) : Nat}, {Ta.sum(q, zs, Ta.Did{}) == Nat.add(Ta.sum(q, xs, Ta.Did{}), M.ones(d)) : Nat}),
-    M.Both(M.Both(Works(Sp.r_late(r), M.ones(d), w), T.Le(w, 2n)), M.Both(Honest(Sp.r_late(r), Nat.add(Ta.sum(q, xs, Ta.Worth{}), Nat.mul(G.count_of(mk), w)), Ta.sum(q, zs, Ta.Worth{})), St.OneOf({d == True{} : Bool}, {ready == False{} : Bool})))))
+    M.Both(M.Both(Works(Sp.r_late(r), M.ones(d), w), T.Le(w, 1n+Sp.r_short(r))), M.Both(Honest(Sp.r_late(r), Nat.add(Ta.sum(q, xs, Ta.Worth{}), Nat.mul(G.count_of(mk), w)), Ta.sum(q, zs, Ta.Worth{})), St.OneOf({d == True{} : Bool}, {ready == False{} : Bool})))))
 
 def yet_num(+a: Nat, +b: Nat, +c: Nat, +e: {b == a : Nat}, +f: {Nat.add(c, 1n) == Nat.add(b, 0n) : Nat}) -> {a == 1n+c : Nat}:
   Equal.trans(Nat, a, b, 1n+c, Equal.sym(Nat, b, a, e), Equal.trans(Nat, b, Nat.add(b, 0n), 1n+c, Equal.sym(Nat, Nat.add(b, 0n), b, A.add_zero(b)),
@@ -362,7 +362,7 @@ law eaten_is:
   for +f: Fare(Sp.r_mk(r), held, base, rest, rest2, w)
   for +sum: {Co.five(Ta.Of{Sp.r_mk(r), Sp.r_short(r)}, ys, G.makes_of(Sp.r_mk(r)), Sp.r_m(r)) == Co.more_worth(Nat.mul(G.ticks_of(Sp.r_mk(r)), n), Co.five(Ta.Of{Sp.r_mk(r), Sp.r_short(r)}, xs, G.makes_of(Sp.r_mk(r)), Sp.r_m(r))) : Co.Five}
   for +ho: Honest(Sp.r_late(r), Nat.add(value(Sp.r_mk(r), held, steps), Nat.mul(G.count_of(Sp.r_mk(r)), w)), Nat.add(value(Sp.r_mk(r), held2, steps2), Nat.mul(G.ticks_of(Sp.r_mk(r)), n)))
-  for +dw: M.Both(Works(Sp.r_late(r), M.ones(d), w), T.Le(w, 2n))
+  for +dw: M.Both(Works(Sp.r_late(r), M.ones(d), w), T.Le(w, 1n+Sp.r_short(r)))
   for +stall: St.OneOf({d == True{} : Bool}, {ready == False{} : Bool})
   Eaten(r, ready, xs, List.set(&2, C.Spot, ys, j, C.Make{False{}, d, o, g, held2, steps2, rest2}), d, w)
 
