@@ -18,3 +18,11 @@ k7-7x2: real game: 1 of 1 ok
 real	4m21.240s
 user	5m41.808s
 sys	0m1.773s
+k8-4x4: hostile supply: 24 of 24 ok
+k8-4x4: lumps and pauses: 1 of 1 ok
+k8-4x4: neighbour orders: 6 of 6 ok
+k8-4x4: real game: 1 of 1 ok
+k9-6x3: hostile supply: 24 of 24 ok
+k9-6x3: lumps and pauses: 1 of 1 ok
+k9-6x3: neighbour orders: 6 of 6 ok
+k9-6x3: real game: 1 of 1 ok

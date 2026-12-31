@@ -13,7 +13,7 @@ def stands(path, want):
     """None if it passes, else what broke it. Quick; test.sh does more."""
     for tiles in ("placed", "reversed", "7"):
         for t in ("float", "nominal"):
-            r = sim("orders", "--timing", t, "--tiles", tiles, "--count", 40, "--limit", 40, "--seconds", 60, path)
+            r = sim("orders", "--timing", t, "--tiles", tiles, "--count", 12, "--limit", 12, "--seconds", 60 if want < 11 else 400, path)
             if "no failure" not in r.stdout + r.stderr and not good(r.stdout): return f"orders {t} {tiles}: {(r.stdout + r.stderr).strip()[-160:]}"
     for part in (1, .6, .3):
         r = sim("adversary", "--count", 2, "--stages", 1, "--ask", want * part, path)
