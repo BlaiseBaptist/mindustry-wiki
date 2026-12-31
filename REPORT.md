@@ -35,4 +35,4 @@ explore/genphase/autoport.py turns a silicon file into one on the shared definit
 
 ## Verdicts
 Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink, GenPhaseDoor, GenPhaseLag.
-The same for GenAutoTies, GenAutoPair, GenAutoOk and tests/model/gen-auto-phase.bend. tests/model/gen-auto.bend on the changed GenAutoOk: not yet seen.
+The same for GenAutoTies, GenAutoPair, GenAutoOk, tests/model/gen-auto-phase.bend and tests/model/gen-auto.bend (on the changed GenAutoOk).
