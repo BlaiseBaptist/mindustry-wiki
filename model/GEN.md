@@ -142,7 +142,28 @@ What it takes for granted about pipes, and doesn't prove about the game:
 
 The order of work: prove `AnyUp` (or `GenPour.AnyPour`) for the item design, then `copies_work` (or `pour_copies_work`), a floor from `floor` with a `Size` that counts springs, and `best_print`, `best_cost`. `tests/model/gen-springs.bend` has a cultivator with one extractor (5x2, up to 0.22 a second) and with three, and a cryofluid mixer between two. `dry_floor` is weak here, since a cultivator without its water is tiny.
 
-Not covered: a liquid that one maker makes for another, such as slag for a separator. The items of both would have to be counted together.
+## A maker that gives liquid to another maker
+
+`GenGifts.bend` is `GenSprings` with gifts: a spore press whose oil a coal centrifuge or a plastanium compressor drinks, a melter for separators. A request is a `Deal`: order, `full` and `ground` as in a `Call`, and for each maker that gives a `Gift{liquid, name, full, batch, crafts}`: what it gives a second at full speed and in a craft, and how many crafts one item of the goal needs. The recipes with these numbers are in `GenGiftRecipes.bend` (coal and plastanium, from spores or from water).
+
+`works(c, w, n)` asks three things:
+
+- `GenLaw.works` for the items, with all makers in one recipe. There the drinkers always have their liquid.
+- The makers that give finish the crafts that the goal needs (`Gives`), for all that the outside may bring.
+- `plumbed`, a computation: all of `GenSprings`, also for what the makers give, and `fair`: however the work falls on the givers, all of their liquid can be drunk. It is so if each giver reaches each drinker.
+
+To use it: prove `GenUp.AnyUp` for the item print and `AnyGive` for the makers that give, then `copies_work`, a floor from `dry_floor` or `floor`, `best_print`, `best_cost`. `AnyGive` has the shape of `GenPour.AnyPour`.
+
+For a law with another machine for the items (separators, which draw at random): `plumbed` looks only at places, names and the wanted rate, and `pipes_go` proves it for all requests up to `top`. That law then has to ask for the melter's crafts itself, in its own machine.
+
+Taken for granted, besides what `GenSprings` lists:
+
+- What is right on average is right: a drinker without liquid for a while and a giver that waits with a full tank lose no more than the tanks hold. Tested by `explore/recipe/gifts` (below).
+- A craft gives its full batch. The melter's and the press's give less once in 838861 and 419430 crafts, by one tick's worth.
+
+Stricter than the game: two pairs of press and centrifuge that don't touch, together for more than one centrifuge can make, are refused, since the law can't say which press gets the spores. `tests/model/gen-gifts.bend` has the example (`two_apart`). So a best print by this law is the best of those it allows.
+
+A liquid as the goal isn't here: no crafter needs another crafter's liquid to make one. No crafter drinks cryofluid (reactors, a generator and turrets do), so a mixer beside its user is a print without an item goal. `plumbed` would check its pipes.
 
 ## Blueprint files
 
@@ -186,6 +207,8 @@ So for another recipe it isn't proved that the print still works with the links 
 `GenSame.request` and `GenSameBlocks.e_Design` rewrite a request and a design.
 `GenSameBlocks.same_init` and `same_step` say the two machines agree tick for
 tick. Designs with a large power node are not covered: `Blocks` can't say them.
+
+`explore/recipe/gifts`: random prints of 1 to 4 presses or melters, 1 to 5 centrifuges or separators and pipes between them in the simulator, with supply in bursts, stopped inlets, and the work spread as unevenly as can be. Of 840 prints that `fair` allows (508 with several givers) none falls behind by more than two crafts; of the 1452 others 771 fall behind without end. `same.py` compares `plumbed` with that tester: 160 prints, no difference. `tests/gen-traces.mjs` has 12 prints with a press beside its drinker, equal to the game in every tick.
 
 ## Before you claim anything
 

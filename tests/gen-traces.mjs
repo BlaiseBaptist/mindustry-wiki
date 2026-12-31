@@ -32,7 +32,9 @@ const WETS = {
 };
 // Recipes whose goal is a liquid: the maker and the liquid it drinks.
 const POURS = { slag: ['melter'], oil: ['spore-press'], cryofluid: ['cryofluid-mixer', 'water'] };
-const makersOf = recipe => CHAINS[recipe] || [RECIPES[recipe] || (WETS[recipe] || POURS[recipe])[0]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0]?.item;
+// Recipes in which the second maker gives a liquid to the first (GenGifts.bend).
+const GIFTS = { coal_from_spores: ['coal-centrifuge', 'spore-press', 'oil'], plastanium_from_spores: ['plastanium-compressor', 'spore-press', 'oil'] };
+const makersOf = recipe => CHAINS[recipe] || GIFTS[recipe]?.slice(0, 2) || [RECIPES[recipe] || (WETS[recipe] || POURS[recipe])[0]], goalOf = recipe => crafter[makersOf(recipe)[0]].outputItems[0]?.item;
 const SIDE = ['east', 'north', 'west', 'south'];
 const BLOCKS = {
   conveyor: 'Conveyor', 'titanium-conveyor': 'Titanium', 'power-node': 'Node', 'power-node-large': 'Large', unloader: 'Unloader', router: 'Router',
@@ -40,7 +42,7 @@ const BLOCKS = {
 };
 
 function itemsOf(recipe) {
-  return [...new Set(makersOf(recipe).flatMap(m => [...crafter[m].inputItems, ...crafter[m].outputItems]).map(i => i.item))].sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b)).concat(POURS[recipe] ? ['no item'] : []);
+  return [...new Set(makersOf(recipe).flatMap(m => [...crafter[m].inputItems, ...crafter[m].outputItems]).map(i => i.item))].sort((a, b) => ITEMS.indexOf(a) - ITEMS.indexOf(b)).concat(POURS[recipe] || GIFTS[recipe] ? ['no item'] : []);
 }
 
 function cases() {
@@ -174,6 +176,24 @@ function cases() {
       }
     });
   }
+  // A press beside the maker that drinks its oil, or a liquid router between them. The drinker starts with a full tank; the press
+  // gets the spores for what it drinks. In GenBlocks the drinker always has oil, and the press never waits.
+  for (const [recipe, [last, first, liquid]] of Object.entries(GIFTS)) {
+    const l = crafter[last], f = crafter[first], b = (block, x, y, rot = 0, more = {}) => ({ block, x, y, rot, ...more });
+    const pods = 60 * Number(l.inputLiquids[0].amountPerTick.split('/').reduce((a, c) => a / c)) / 6, needs = l.inputItems[0];
+    for (const gap of [0, 1]) for (const prox of ['placed', 'reversed']) for (const k of needs ? [0.6, 1] : [1]) {
+      const x = 2 + gap;
+      list.push({
+        name: `${recipe}: ${gap ? 'a liquid router between' : 'side by side'}, ${k} of the full rate, neighbors ${prox}`, recipe, ticks: 2 * TICKS, prox,
+        design: {
+          tiles: [b('titanium-conveyor', 0, 2, 3), b(first, 0, 0), b(last, x, 0), ...(needs ? [b('titanium-conveyor', x, 2, 3)] : []), b('conveyor', x + 2, 0), b('power-node', x + 2, 1, 0, { links: [[0, 0], [x, 0]] })],
+          pipes: gap ? [b('liquid-router', 2, 0)] : [], start: [{ x, y: 0, items: {}, liquid }],
+          inlets: [{ item: f.inputItems[0].item, x: 0, y: 2, from: 'north', rate: Math.round(1000 * k * pods) / 1000 }, ...(needs ? [{ item: needs.item, x, y: 2, from: 'north', rate: Math.round(k * 60000 * needs.amount / l.craftTimeTicks) / 1000 }] : [])],
+          outlets: [{ x: x + 2, y: 0, side: 'east' }], nodes: [[x + 2, 1]]
+        }
+      });
+    }
+  }
   return list.filter(c => c.name.includes(process.env.ONLY || ''));
 }
 
@@ -209,6 +229,7 @@ import ../../model/Game.bend as Game
 import ../../model/GenBlocks.bend as G
 import ../../model/GenRecipes.bend as Rs
 import ../../model/GenWetRecipes.bend as Wet
+import ../../model/GenGiftRecipes.bend as Gifts
 import ../../model/Machine.bend as M
 import ../../model/Ports.bend as P
 import ../../model/Rate.bend as R
@@ -289,7 +310,7 @@ def main() -> IO(Unit):
   do IO<Unit>:
 `;
 
-const from = recipe => WETS[recipe] || POURS[recipe] ? 'Wet' : 'Rs';
+const from = recipe => GIFTS[recipe] ? 'Gifts' : WETS[recipe] || POURS[recipe] ? 'Wet' : 'Rs';
 const ROT = ['East', 'North', 'West', 'South'];
 function bendDesign(c) {
   const names = itemsOf(c.recipe), at = i => names.indexOf(i), link = ([x, y]) => `Game.Link{${x}n, ${y}n}`;
@@ -314,7 +335,7 @@ async function bendRuns(list, traces, dir) {
 }
 
 async function bendPart(list, traces, file) {
-  const jobs = list.map((c, i) => `    trace(${c.ticks}n, ${WETS[c.recipe] || POURS[c.recipe] ? 'hot' : ''}(G.init(G.Job{${from(c.recipe)}.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}})))`);
+  const jobs = list.map((c, i) => `    trace(${c.ticks}n, ${WETS[c.recipe] || POURS[c.recipe] || GIFTS[c.recipe] ? 'hot' : ''}(G.init(G.Job{${from(c.recipe)}.${c.recipe}(), ${bendDesign(c)}, M.Float{}, ${luck(c, traces[i])}})))`);
   writeFileSync(file, BEND_SIDE + jobs.join('\n') + '\n');
   const lines = (await promisify(execFile)(bend, [file], RUN)).stdout.trimEnd().split('\n');
   const runs = list.map(c => lines.splice(0, c.ticks));
