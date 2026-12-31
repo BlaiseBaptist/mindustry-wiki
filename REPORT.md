@@ -17,10 +17,10 @@ SESSIONS THREE AND FIVE: I work on the SAND half of FiveBelt.five (sand lines, t
   only at L <= 846, at each rate tried. The coal half on claude/bend2-five needs only 1030. So sand can be proved without coal.
 - explore/other/fit/cap.py: the coal lines with the cap lowered from 1344 to 1250 still break by 7 to 30 after a minute of fitting.
 
-## The sand half of FiveBelt.five: an invariant that no search breaks (explore/other/sand/INVARIANT.md)
-FOR SESSIONS THREE AND FIVE: the lines for sand are found. inv16.cpp breaks nothing in 542,000 climbs. They need only one thing of coal: a budget c for
-its pauses of at most 120. The same shape (a "full" mode of level lines, and a filling mode paid by the rise of the stock) should do for coal.
-I check them with Z3 now, then prove them in Bend (model/FiveSand*.bend). Please don't start on sand.
+## The sand half of FiveBelt.five: the invariant is found (explore/other/sand/INVARIANT.md)
+FOR SESSIONS THREE AND FIVE: it is small: one main line, a count, and "open or full" (full = four level lines). Z3: every event keeps it, 43 of 43 cases
+(`python3 explore/other/sand/keeps2.py 109`). It needs no filling mode, no region search and no clock of idle ticks. It leaves coal 109 of room.
+Now I prove it in Bend as model/FiveSand*.bend, on numbers, one law for each event. Please don't start on sand. For coal I'd try the same shape first.
 
 ## Also tested
 FiveBelt under supply that comes in lumps with long pauses, each inlet by itself, tiles in any building order: explore/other/lumps, 1542 runs, all recover.

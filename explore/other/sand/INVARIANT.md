@@ -1,39 +1,39 @@
-# The sand half of FiveBelt.five: an invariant that no search breaks
+# The sand half of FiveBelt.five: the invariant
 
-State of 31 December: inv16.cpp finds no break in 542,000 climbs (supply at 5/5, 4/5, 3/5 and 2/5 of the full rate). Not yet proved.
-Model: so3.cpp. Anything may be visited in any order, once a tick. 6 and 8 follow their clocks (FiveTurns). Coal is left to an adversary: a smelter may
-pause at any time at the cost of 1 of a budget c, which starts at 120. AnyUp's supply: an item may also come early.
+31 December. Z3 says every event keeps it, for all integers in range: `python3 keeps2.py 109`, 43 of 43 cases, a few seconds. Not yet proved in Bend.
+The model is so3.cpp / `events` in keeps2.py: the blocks may be visited in any order, once a tick; 6 and 8 follow their clocks (model/FiveTurns.bend).
+Supply is AnyUp's: at most what is used falls due in a tick, and an item may also come early. Any rate up to the full one.
 
 ## Names
-x° = 20 * (sand of x) - (progress of x), 0..40 ticks of a craft. u(x) = 1 if x isn't updated yet in this tick, else 0. x' = x° - u(x).
-S = l'+h'+a'+r'+e'. lag = smelter-ticks behind, less one for each smelter not updated yet. pi = 20 * (items in O, P and waiting) + the part due.
-v = min(20 q + ph, 40, or 20 when P is done); q = items in P; ph = what O brings: O not done: 20 if its timer is up (b=1), else 10; done: 10 b.
-U6 = visits of rest after a move of 6, + 1 if 6 is done; U8 the same. k6, k8: visits to the next sure turn (17, 11), less 1 if not done.
-t = 1 if it is E's turn at P. T = S + v.
-A's credit fa = max(0, 17(20-a°) + 20 u(A) + 20 k6), R's fr = max(0, 18(20-r°) + 22 u(R) + 32 k8), both times 20.
+x° = 20 * (sand of x) - (progress of x). u(x) = 1 if x isn't visited yet in this tick, else 0. x' = x° - u(x). S = l'+h'+a'+r'+e'.
+lag = smelter-ticks behind, less one for each smelter not visited yet (a tick adds 5 or less to L, a working visit takes 1 off).
+pi = 20 * (items in O, P and waiting) + ds, the part of the next item that is due. q = items in P. b = 1 if O sends at its next visit.
+ph = what O brings: before O's visit 20 if b=1 and O has an item, else 10; after it 10 b.
+v = min(20 q + ph, 40), but min(20 q + ph, 20) once P is visited. t = 1 if E is next at P, else 0.
+U6 = visits of rest after a move of 6, + 1 once 6 is visited; U8 the same. k6, k8 = visits to the next sure turn (17, 11), one less before the visit.
+Fs = fa + fr, the ticks that A and R may still lack sand: fa = max(0, 20 - a° + u(A) + k6), fr = max(0, 20 - r° + u(R) + k8).
 
 ## The invariant
-1. main:   20 (1018 - c - lag) >= fa + fr
-2. count:  lag <= S + min(20q + min(sand outside and in O, 290 + ph/2), 450 + v)
-3. one of
-   - open:    lag <= S + pi if pi < 40, else lag <= max(S + v + 30, S + 40)
-   - full:    pi >= 40, and e' + 4 U8 + v/2 + 10 t >= 160,   h' + 4 U6 + v/2 + 10 (1-t) >= 114,
-              h' + e' + 4 U6 + 4 U8 + v >= 306,   6 l' + h' + a' + r' + e' + v >= 1238
-   - filling: pi >= 40, and 20 (1018 - c - lag + n) >= Phi(T-n-5) + ha + hr
-   Phi(x) = 4 max(0, 860-x) + 6 max(0, 775-x). n = idle L, H, E in this tick (and A if T < 680, R if T < 780).
-   ha = fa, but 700 if T < 680. hr = fr, but if T < 780 at least min(1460, 18(780-T)+40 if T >= 761, else 9(761-T)+382).
-4. within a tick: an idle L, H or E has x° <= 20 + 20 for each of P, 8 (and 6 for H) that is done; one idle: S + (not updated) + v <= 860; two: <= 721.
+1. main:   lag + Fs + c <= 1003. c = the same credits for coal, c >= 0.
+2. count:  lag <= S + pi, and lag <= S + 490 - 5 (P visited) if q = 10, else lag <= S + 20 q + 290 + ph/2.
+3. open or full:
+   open:   lag <= S + pi if pi < 40, else lag <= S + v + 34.
+   full:   pi >= 40 and
+           E:  2e' + 8 U8 + v + 20 t     >= 320
+           H:  2h' + 8 U6 + v + 20 (1-t) >= 228
+           HE: h' + e' + 4 U6 + 4 U8 + v >= 306
+           L:  6l' + h' + a' + r' + e' + v >= 1238
 
-## Why it is kept (short)
-- full: every line is level in the worst case. A tick costs E 1 and 4 (rest of 8) and brings 5 (v/2). P's gift to E: +20 -10 -10. A move of 8: -20 +20.
-  H the same with 6; that 8 takes from H only if h >= e gives the line for H from the one for H + E. L: S gains 5 a tick while L loses 1.
-  So h >= 5 when 6 may move and e >= 5 when 8 may move: R is served whenever it is low, and A always. Nobody else lacks sand.
-  `he.cpp` computes all 2.4 million reachable states of H and E here: h' >= 80, e' >= 125 always.
-- filling: while an item waits to go in, T rises by 5 and by 1 for each idle smelter in every tick. One idle needs S <= 820, two S <= 640...
-  So Phi pays for all idling of L, H and E, without a line for any of them. ha and hr are the most that a bad move of 6 or 8 can cost A and R; bad
-  moves need T < 780.
-- open: whoever lacks sand, S <= 820, so the lag is at most 880.
-- P is blocked only when L, H and E hold 10: then `full` holds.
+## Why
+- open: a working visit takes 1 off lag and nothing off S; one that stands idle adds nothing to lag and 1 to S (nothing is used). So lag - S only rises in a tick,
+  by 5, and v rises by 10 then. P's gift moves 20 from v to S. So open stays until P can't give, and then L, H and E hold 10: full.
+- full: every line is level at worst. E: a tick takes 1 and 4 (rest of 8) and brings 5 (half of 10). P's gift to E: +20 -10 -10. A move of 8: -20 +20.
+  H the same with 6. That 8 takes from H only if h >= e gives H from HE. L: S gains 5 a tick while L loses 1.
+  So h >= 5 when 6 may move, e >= 5 when 8 may: R is served whenever it is low, A always, and L, H and E never lack sand.
+- full to open when pi falls below 40: that is the count. The count is needed only while items are thrown away; then main and `full` give it.
 
-## What it asks of coal
-That all pauses for want of coal, from any moment on, are at most c <= 120 more than what has been paid back.
+## The deal with coal
+A visit without coal is allowed whenever main still holds after it. A visit without sand either lowers Fs by 1, or happens in `open`, where
+lag <= 893 and main holds with any c <= 109. So of coal it needs: c <= 109 whenever someone lacks sand in `open` (lag <= 893).
+Fs is at most 37 + 71. If the coal lines need more room, all lines for sand may be shifted by a constant D (1003 + D, S + D).
+I expect that coal has the same shape: main, count, and open or full, with credits for the smelters that only 6 and 8 serve.
