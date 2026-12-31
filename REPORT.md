@@ -1,4 +1,11 @@
-NOT FINISHED: the prints for one multi-press and one crucible are fully proved; for two crucibles the whole proof is written and passes the quick check, its kernel verdicts are running.
+NOT FINISHED: paused for three days at Blaise's wish; the one-machine prints are fully proved, the two-machine proofs still lack kernel verdicts.
+- Proved: best print for one multi-press and for one crucible, each the 3x4, up to 4 a second (`MultiBest.one_multi_press`, `MultiCruBest.one_crucible`).
+- Written, quick check only: two crucibles (6x4, up to 32/3 a second, `MultiDuo*`) and "keeps up" for two multi-presses (6x4, up to 22/3, `MultiPair*`).
+- Was running: verdicts of the two-crucible files. Seen up to and with MultiDuoTick; stopped in MultiDuoNext. Still to run, in this order:
+  MultiDuoNext, Runs, Start, Close, Any, Best; then all MultiPair* (One, Take, Out, Order, Steps, Belt, Loop, TurnA, TurnB, Feed, Tick, Next, Runs, Start, Close, Any).
+- Unfinished: `MultiWetScan.bend` doesn't check yet (parse error at its end). It is to raise the size limit of two multi-presses from 21 to 24 tiles by counting
+  the pipe that every print with water has; `MultiWetTry.bend` is its trial scan, not run yet.
+- Next step: mend MultiWetScan, carry it over to legal designs (as `FloorDoors.ground_doors`), then state the best answer for two multi-presses.
 
 # Graphite in the multi-press, silicon in the silicon crucible (session bend2-multi)
 
