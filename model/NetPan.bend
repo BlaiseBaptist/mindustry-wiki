@@ -18,9 +18,9 @@ import ./Timing.bend as T
 
 # One silicon goes on a belt of the rope; td: the blocks still to come.
 def Laying(+rope: +List<Nat>, +zs: +List<S.Spot>, +todo: +List<Nat>, +ys: +List<S.Spot>, +td: +List<Nat>) -> Data:
-  Sigma<&2, &2, Nat, +k => Sigma<&2, &2, S.Slab, +x => Sigma<&2, &2, M.Load, +load => Sigma<&2, &2, Bool, +side => Sigma<&2, &2, +List<S.Spot>, +fs =>
-    M.Both(M.Yes(L.among(k, rope)), M.Both({S.get(zs, k) == Some{S.OnSlab{x}} : Maybe<&2, S.Spot>}, M.Both(M.Yes(M.open(S.s_low(x), side)), M.Both({M.push(S.s_load(x), M.Silicon{}, M.entry(side)) == Some{load} : Maybe<&2, M.Load>}, M.Both(S.Flat(zs, fs),
-      M.Both({ys == S.set(k, S.OnSlab{Pu.loaded(x, load)}, fs) : +List<S.Spot>}, {td == M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo) : +List<Nat>}))))))>>>>>
+  Sigma<&2, &2, Nat, +k => Sigma<&2, &2, S.Slab, +x => Sigma<&2, &2, M.Load, +load => Sigma<&2, &2, +List<S.Spot>, +fs =>
+    M.Both(M.Yes(L.among(k, rope)), M.Both({S.get(zs, k) == Some{S.OnSlab{x}} : Maybe<&2, S.Spot>}, M.Both(M.Yes(M.open(S.s_low(x), False{})), M.Both({M.push(S.s_load(x), M.Silicon{}, M.entry(False{})) == Some{load} : Maybe<&2, M.Load>}, M.Both(S.Flat(zs, fs),
+      M.Both({ys == S.set(k, S.OnSlab{Pu.loaded(x, load)}, fs) : +List<S.Spot>}, {td == M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo) : +List<Nat>}))))))>>>>
 
 def Poured(n: Nat, +rope: +List<Nat>, +zs: +List<S.Spot>, +todo: +List<Nat>, +ys: +List<S.Spot>, +td: +List<Nat>) -> Data:
   match n:
@@ -32,7 +32,7 @@ def Poured(n: Nat, +rope: +List<Nat>, +zs: +List<S.Spot>, +todo: +List<Nat>, +ys
 # ---- The kinds stay ----
 
 def laying_kinds(+rope: +List<Nat>, +zs: +List<S.Spot>, +todo: +List<Nat>, +ys: +List<S.Spot>, +td: +List<Nat>, h: Laying(rope, zs, todo, ys, td)) -> {S.kinds(zs) == S.kinds(ys) : +List<S.Role>}:
-  (+k, (+x, (+load, (+side, (+fs, (+am, (+g, (+op, (+pu, (+flat, (+e, et))))))))))) = h
+  (+k, (+x, (+load, (+fs, (+am, (+g, (+op, (+pu, (+flat, (+e, et)))))))))) = h
   %Equal.sym(+List<S.Spot>, ys, S.set(k, S.OnSlab{Pu.loaded(x, load)}, fs), e) : {S.kinds(zs) == S.kinds(_) : +List<S.Role>}
   Equal.trans(+List<S.Role>, S.kinds(zs), S.kinds(fs), S.kinds(S.set(k, S.OnSlab{Pu.loaded(x, load)}, fs)), S.flat_kinds(zs, fs, flat),
     Equal.sym(+List<S.Role>, S.kinds(S.set(k, S.OnSlab{Pu.loaded(x, load)}, fs)), S.kinds(fs), S.kind_set(fs, k, S.OnSlab{Pu.loaded(x, load)}, S.OnSlab{x}, S.flat_get(zs, fs, k, S.OnSlab{x}, flat, g, {==}), {==})))
@@ -161,10 +161,10 @@ def strike(+t: M.Timing, +ps: +List<B.Part>, +b: N.Beat, +k: B.Tick, +i: Nat, +n
         l)))
 
 def poured_on(+t: M.Timing, +ps: +List<B.Part>, +b: N.Beat, +k: B.Tick, +i: Nat, +near: +List<B.Way>, +ws: +List<B.Way>, +rope: +List<Nat>, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +n: Nat, +r: B.Work, +ys: +List<S.Spot>, +td: +List<Nat>, +pl: OvenPlan(t, ps, S.kinds(ys), i, near, ws, rope), +po: Poured(n, rope, zs, todo, ys, td), h: Pu.Laid(b, ys, done, td, sold, rope, r)) -> Gave(Hand{t, ps, b, k, i, near, ws, rope, zs, done, todo, sold}, 1n+n, r):
-  (+j, (+x, (+load, (+side, (+fs, (+am, (+g, (+op, (+pu, (+flat, e)))))))))) = h
+  (+j, (+x, (+load, (+fs, (+am, (+g, (+op, (+pu, (+flat, e))))))))) = h
   +vs = {S.set(j, S.OnSlab{Pu.loaded(x, load)}, fs) : +List<S.Spot>}
   +vt = {M.wake(Nat.is_eq(S.s_nap(x), 60n), j, td) : +List<Nat>}
-  +la = {(j, (x, (load, (side, (fs, (am, (g, (op, (pu, (flat, ({==}, {==}))))))))))) : Laying(rope, ys, td, vs, vt)}
+  +la = {(j, (x, (load, (fs, (am, (g, (op, (pu, (flat, ({==}, {==})))))))))) : Laying(rope, ys, td, vs, vt)}
   (vs, (vt, (e, ((%laying_kinds(rope, ys, td, vs, vt, la) : OvenPlan(t, ps, _, i, near, ws, rope)
     pl), (ys, (td, (po, la)))))))
 

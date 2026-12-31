@@ -103,7 +103,7 @@ law sinks:
   Sunk(b, zs, done, todo, sold, o, rope, v)
 
 def sinks(t, ps, tk, b, zs, done, todo, sold, o, rope, v, h):
-  (+k, (+ys, (+p, (+dir, (+f, (+am, (+hk, (+flat, (+ft, (+tkn, out)))))))))) = h
+  (+k, (+ys, (+p, (+dir, (+f, (+am, (+hk, (+flat, (+ft, (+tkn, (+out, st))))))))))) = h
   sink_seen(t, ps, tk, b, zs, done, todo, sold, o, rope, v, k, ys, p, dir, f, am, flat, ft, tkn, out, Pu.seen(zs, k, S.AnEnd{o}, hk))
 
 # ---- The phase conveyor outside is visited ----

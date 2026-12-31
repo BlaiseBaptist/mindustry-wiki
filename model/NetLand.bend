@@ -292,10 +292,20 @@ def fine(to: Maybe<&2, Nat>, +ks: +List<S.Role>, +rope: +List<Nat>, +a: Aim) -> 
     case Some{+k}:
       among(k, rope) && hits(a, List.get(&2, S.Role, ks, k))
 
+# A belt is entered from behind.
+def straight_in(a: Aim, dir: Game.Rot, part: Maybe<&2, B.Part>) -> Bool:
+  match a part:
+    case Belts{} Some{p}:
+      M.straight(M.meet(0n, dir, S.rot_of(p)))
+    case Belts{} None{}:
+      False{}
+    case o p:
+      True{}
+
 def allow1(+ks: +List<S.Role>, +item: M.Item, +a: Aim, +rope: +List<Nat>, e: Mo.Door) -> Bool:
   match e:
-    case Mo.Door{to, +dir, +f, part}:
-      shut(part, dir, f, item) || fine(to, ks, rope, a)
+    case Mo.Door{to, +dir, +f, +part}:
+      shut(part, dir, f, item) || (straight_in(a, dir, part) && fine(to, ks, rope, a))
 
 def allow(+ks: +List<S.Role>, +item: M.Item, +a: Aim, +rope: +List<Nat>, es: +List<Mo.Door>) -> Bool:
   match es:
@@ -376,7 +386,7 @@ def Struck(+t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat, +zs: +List
   Sigma<&2, &2, Nat, +k => Sigma<&2, &2, +List<S.Spot>, +ys => Sigma<&2, &2, B.Part, +p => Sigma<&2, &2, Game.Rot, +dir => Sigma<&2, &2, B.From, +f =>
     M.Both(M.Yes(among(k, rope)), M.Both({List.get(&2, S.Role, S.kinds(zs), k) == Some{role_of(a)} : Maybe<&2, S.Role>}, M.Both(S.Flat(zs, ys), M.Both(S.Fit(t, role_of(a), p),
       M.Both({Mo.taker(Some{p}, List.get(&2, B.Cell, S.cells(b, zs), k), dir, f, item) == True{} : Bool},
-        {v == Mo.arrive(Some{p}, Some{k}, List.get(&2, B.Cell, S.cells(b, ys), k), dir, f, item, tk, S.work(b, ys, done, todo, sold)) : B.Work})))))>>>>>
+        M.Both({v == Mo.arrive(Some{p}, Some{k}, List.get(&2, B.Cell, S.cells(b, ys), k), dir, f, item, tk, S.work(b, ys, done, todo, sold)) : B.Work}, M.Yes(straight_in(a, dir, Some{p}))))))))>>>>>
 
 def or_no(a: Bool, b: Bool, +e: {a == False{} : Bool}, h: M.Yes(a || b)) -> M.Yes(b):
   match a:
@@ -388,13 +398,14 @@ def or_no(a: Bool, b: Bool, +e: {a == False{} : Bool}, h: M.Yes(a || b)) -> M.Ye
 def struck_p(+t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +item: M.Item, +a: Aim, +rope: +List<Nat>, +v: B.Work,
   +ys: +List<S.Spot>, +k: Nat, +dir: Game.Rot, +f: B.From, +part: Maybe<&2, B.Part>, +flat: S.Flat(zs, ys), +q: {B.part_at(ps, Some{k}) == part : Maybe<&2, B.Part>},
   +am: M.Yes(among(k, rope)), +hk: {List.get(&2, S.Role, S.kinds(zs), k) == Some{role_of(a)} : Maybe<&2, S.Role>}, +tkn: {Mo.taker(part, B.cell_at(S.cells(b, zs), Some{k}), dir, f, item) == True{} : Bool},
-  +out: {v == Mo.arrive(part, Some{k}, B.cell_at(S.cells(b, ys), Some{k}), dir, f, item, tk, S.work(b, ys, done, todo, sold)) : B.Work}, fg: S.Fitted(t, role_of(a), List.get(&2, B.Part, ps, k))) -> Struck(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v):
+  +out: {v == Mo.arrive(part, Some{k}, B.cell_at(S.cells(b, ys), Some{k}), dir, f, item, tk, S.work(b, ys, done, todo, sold)) : B.Work}, +st: M.Yes(straight_in(a, dir, part)), fg: S.Fitted(t, role_of(a), List.get(&2, B.Part, ps, k))) -> Struck(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v):
   (+p, g) = fg
   (+g1, +ft) = g
   +e = {Equal.trans(Maybe<&2, B.Part>, part, List.get(&2, B.Part, ps, k), Some{p}, Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, ps, k), part, q), g1) : {part == Some{p} : Maybe<&2, B.Part>}}
   (k, (ys, (p, (dir, (f, (am, (hk, (flat, (ft, ((%e : {Mo.taker(_, B.cell_at(S.cells(b, zs), Some{k}), dir, f, item) == True{} : Bool}
-    tkn), (%e : {v == Mo.arrive(_, Some{k}, B.cell_at(S.cells(b, ys), Some{k}), dir, f, item, tk, S.work(b, ys, done, todo, sold)) : B.Work}
-    out)))))))))))
+    tkn), ((%e : {v == Mo.arrive(_, Some{k}, B.cell_at(S.cells(b, ys), Some{k}), dir, f, item, tk, S.work(b, ys, done, todo, sold)) : B.Work}
+    out), (%e : M.Yes(straight_in(a, dir, _))
+    st))))))))))))
 
 def struck_k(c: Bool, +t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +item: M.Item, +a: Aim, +rope: +List<Nat>, +v: B.Work,
   +ys: +List<S.Spot>, to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +part: Maybe<&2, B.Part>, +fits: S.Fits(t, S.kinds(zs), ps), +flat: S.Flat(zs, ys), +q: {B.part_at(ps, to) == part : Maybe<&2, B.Part>},
@@ -405,11 +416,12 @@ def struck_k(c: Bool, +t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat,
       Empty.absurd(Struck(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v), A.false_true((%shut_is(part, B.cell_at(S.cells(b, zs), to), dir, f, item, cc) : {_ == True{} : Bool}
         tkn)))
     case False{} None{}:
-      Empty.absurd(Struck(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v), A.false_true(or_no(shut(part, dir, f, item), False{}, cc, al)))
+      Empty.absurd(Struck(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v), A.false_true(and_r(straight_in(a, dir, part), False{}, or_no(shut(part, dir, f, item), straight_in(a, dir, part) && False{}, cc, al))))
     case False{} Some{+k}:
-      +fi = {or_no(shut(part, dir, f, item), fine(Some{k}, S.kinds(zs), rope, a), cc, al) : M.Yes(among(k, rope) && hits(a, List.get(&2, S.Role, S.kinds(zs), k)))}
+      +sf = {or_no(shut(part, dir, f, item), straight_in(a, dir, part) && fine(Some{k}, S.kinds(zs), rope, a), cc, al) : M.Yes(straight_in(a, dir, part) && fine(Some{k}, S.kinds(zs), rope, a))}
+      +fi = {and_r(straight_in(a, dir, part), fine(Some{k}, S.kinds(zs), rope, a), sf) : M.Yes(among(k, rope) && hits(a, List.get(&2, S.Role, S.kinds(zs), k)))}
       +hk = {hits_is(a, List.get(&2, S.Role, S.kinds(zs), k), and_r(among(k, rope), hits(a, List.get(&2, S.Role, S.kinds(zs), k)), fi)) : {List.get(&2, S.Role, S.kinds(zs), k) == Some{role_of(a)} : Maybe<&2, S.Role>}}
-      struck_p(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v, ys, k, dir, f, part, flat, q, and_l(among(k, rope), hits(a, List.get(&2, S.Role, S.kinds(zs), k)), fi), hk, tkn, out, S.fit_get(t, S.kinds(zs), ps, k, role_of(a), fits, hk))
+      struck_p(t, ps, tk, b, zs, done, todo, sold, item, a, rope, v, ys, k, dir, f, part, flat, q, and_l(among(k, rope), hits(a, List.get(&2, S.Role, S.kinds(zs), k)), fi), hk, tkn, out, and_l(straight_in(a, dir, part), fine(Some{k}, S.kinds(zs), rope, a), sf), S.fit_get(t, S.kinds(zs), ps, k, role_of(a), fits, hk))
 
 law strikes:
   for +t: M.Timing

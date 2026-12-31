@@ -229,7 +229,7 @@ law fills:
   Filled(b, zs, done, todo, sold, o, rope, v)
 
 def fills(t, ps, tk, b, zs, done, todo, sold, o, rope, v, h):
-  (+k, (+ys, (+p, (+dir, (+f, (+am, (+hk, (+flat, (+ft, (+tkn, out)))))))))) = h
+  (+k, (+ys, (+p, (+dir, (+f, (+am, (+hk, (+flat, (+ft, (+tkn, (+out, st))))))))))) = h
   fill_go1(t, ps, tk, b, zs, done, todo, sold, o, rope, v, k, ys, p, dir, f, am, flat, ft, tkn, out, seen(zs, k, S.AStove{}, hk))
 
 # ---- Silicon on a belt ----
@@ -241,53 +241,55 @@ def loaded(x: S.Slab, +load: M.Load) -> S.Slab:
 
 # v: the state with one silicon more on belt k; a sleeping belt is listed again.
 def Laid(+b: N.Beat, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +rope: +List<Nat>, +v: B.Work) -> Data:
-  Sigma<&2, &2, Nat, +k => Sigma<&2, &2, S.Slab, +x => Sigma<&2, &2, M.Load, +load => Sigma<&2, &2, Bool, +side => Sigma<&2, &2, +List<S.Spot>, +ys =>
-    M.Both(M.Yes(L.among(k, rope)), M.Both({S.get(zs, k) == Some{S.OnSlab{x}} : Maybe<&2, S.Spot>}, M.Both(M.Yes(M.open(S.s_low(x), side)), M.Both({M.push(S.s_load(x), M.Silicon{}, M.entry(side)) == Some{load} : Maybe<&2, M.Load>}, M.Both(S.Flat(zs, ys),
-      {v == S.work(b, S.set(k, S.OnSlab{loaded(x, load)}, ys), done, M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo), sold) : B.Work})))))>>>>>
+  Sigma<&2, &2, Nat, +k => Sigma<&2, &2, S.Slab, +x => Sigma<&2, &2, M.Load, +load => Sigma<&2, &2, +List<S.Spot>, +ys =>
+    M.Both(M.Yes(L.among(k, rope)), M.Both({S.get(zs, k) == Some{S.OnSlab{x}} : Maybe<&2, S.Spot>}, M.Both(M.Yes(M.open(S.s_low(x), False{})), M.Both({M.push(S.s_load(x), M.Silicon{}, M.entry(False{})) == Some{load} : Maybe<&2, M.Load>}, M.Both(S.Flat(zs, ys),
+      {v == S.work(b, S.set(k, S.OnSlab{loaded(x, load)}, ys), done, M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo), sold) : B.Work})))))>>>>
 
 # What the belt gives back when it is asked from this side.
 def lay(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, +x: S.Slab, e: M.Exit) -> Data:
   M.Yes(B.taken(B.belt_take(e, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x))))
 
 def Lays(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, +x: S.Slab, +e: M.Exit) -> Data:
-  Sigma<&2, &2, M.Load, +load => Sigma<&2, &2, Bool, +side => M.Both(M.Yes(M.open(S.s_low(x), side)), M.Both({M.push(S.s_load(x), M.Silicon{}, M.entry(side)) == Some{load} : Maybe<&2, M.Load>},
-    {B.stored(B.belt_take(e, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)), Nat.is_eq(S.s_nap(x), 60n), Some{k}, S.work(b, ys, done, todo, sold)) == S.work(b, S.set(k, S.OnSlab{loaded(x, load)}, ys), done, M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo), sold) : B.Work}))>>
+  Sigma<&2, &2, M.Load, +load => M.Both(M.Yes(M.open(S.s_low(x), False{})), M.Both({M.push(S.s_load(x), M.Silicon{}, M.entry(False{})) == Some{load} : Maybe<&2, M.Load>},
+    {B.stored(B.belt_take(e, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)), Nat.is_eq(S.s_nap(x), 60n), Some{k}, S.work(b, ys, done, todo, sold)) == S.work(b, S.set(k, S.OnSlab{loaded(x, load)}, ys), done, M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo), sold) : B.Work}))>
 
-def lay_push(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, x: S.Slab, +j: Nat, +side: Bool, +op: M.Yes(M.open(S.s_low(x), side)), got: Maybe<&2, M.Load>, +g: {M.push(S.s_load(x), M.Silicon{}, M.entry(side)) == got : Maybe<&2, M.Load>},
-  +h: M.Yes(B.taken(B.belted(got, S.s_low(x)))), +w: {B.belt_take(M.Into{j, side}, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)) == B.belted(got, S.s_low(x)) : Maybe<&2, B.Cell>}) -> Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, side}):
+def lay_push(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, x: S.Slab, +j: Nat, +op: M.Yes(M.open(S.s_low(x), False{})), got: Maybe<&2, M.Load>, +g: {M.push(S.s_load(x), M.Silicon{}, M.entry(False{})) == got : Maybe<&2, M.Load>},
+  +h: M.Yes(B.taken(B.belted(got, S.s_low(x)))), +w: {B.belt_take(M.Into{j, False{}}, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)) == B.belted(got, S.s_low(x)) : Maybe<&2, B.Cell>}) -> Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, False{}}):
   match x got:
     case +x None{}:
-      Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, side}), A.false_true(h))
+      Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, False{}}), A.false_true(h))
     case S.Slab{+l, +low, +nap, +due, +seen} Some{+load}:
-      (load, (side, (op, (g, (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.Into{j, side}, False{}, belt, l, M.Silicon{}, low), Some{B.Belt{load, low, 0n}}, w) : {B.stored(_, Nat.is_eq(nap, 60n), Some{k}, S.work(b, ys, done, todo, sold)) == S.work(b, S.set(k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}}, ys), done, M.wake(Nat.is_eq(nap, 60n), k, todo), sold) : B.Work}
+      (load, (op, (g, (%Equal.sym(Maybe<&2, B.Cell>, B.belt_take(M.Into{j, False{}}, False{}, belt, l, M.Silicon{}, low), Some{B.Belt{load, low, 0n}}, w) : {B.stored(_, Nat.is_eq(nap, 60n), Some{k}, S.work(b, ys, done, todo, sold)) == S.work(b, S.set(k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}}, ys), done, M.wake(Nat.is_eq(nap, 60n), k, todo), sold) : B.Work}
         Equal.cong(+List<B.Cell>, B.Work, z => B.Work{z, done, M.wake(Nat.is_eq(nap, 60n), k, todo), sold, False{}, False{}}, List.set(&2, B.Cell, S.cells(b, ys), k, B.Belt{load, low, 0n}), S.cells(b, S.set(k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}}, ys)),
-          Equal.sym(+List<B.Cell>, S.cells(b, S.set(k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}}, ys)), List.set(&2, B.Cell, S.cells(b, ys), k, B.Belt{load, low, 0n}), S.set_cell(b, ys, k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}})))))))) 
+          Equal.sym(+List<B.Cell>, S.cells(b, S.set(k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}}, ys)), List.set(&2, B.Cell, S.cells(b, ys), k, B.Belt{load, low, 0n}), S.set_cell(b, ys, k, S.OnSlab{S.Slab{load, low, 0n, Et.added(due, 12n, 28n), seen}})))))))
 
-def lay_open(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, +x: S.Slab, +j: Nat, +side: Bool, q: Bool, +op: {M.open(S.s_low(x), side) == q : Bool}, +h: M.Yes(B.taken(B.belt_in(q && True{}, S.s_load(x), M.Silicon{}, M.entry(side), S.s_low(x))))) -> Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, side}):
+def lay_open(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, +x: S.Slab, +j: Nat, q: Bool, +op: {M.open(S.s_low(x), False{}) == q : Bool}, +h: M.Yes(B.taken(B.belt_in(q && True{}, S.s_load(x), M.Silicon{}, M.entry(False{}), S.s_low(x))))) -> Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, False{}}):
   match q:
     case False{}:
-      Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, side}), A.false_true(h))
+      Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, False{}}), A.false_true(h))
     case True{}:
-      lay_push(b, k, ys, done, todo, sold, belt, x, j, side, op, M.push(S.s_load(x), M.Silicon{}, M.entry(side)), {==}, h,
-        (%Equal.sym(Bool, M.open(S.s_low(x), side), True{}, op) : {B.belt_in(_ && True{}, S.s_load(x), M.Silicon{}, M.entry(side), S.s_low(x)) == B.belted(M.push(S.s_load(x), M.Silicon{}, M.entry(side)), S.s_low(x)) : Maybe<&2, B.Cell>}
+      lay_push(b, k, ys, done, todo, sold, belt, x, j, op, M.push(S.s_load(x), M.Silicon{}, M.entry(False{})), {==}, h,
+        (%Equal.sym(Bool, M.open(S.s_low(x), False{}), True{}, op) : {B.belt_in(_ && True{}, S.s_load(x), M.Silicon{}, M.entry(False{}), S.s_low(x)) == B.belted(M.push(S.s_load(x), M.Silicon{}, M.entry(False{})), S.s_low(x)) : Maybe<&2, B.Cell>}
           {==}))
 
-def lay_is(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, +x: S.Slab, e: M.Exit, +h: lay(b, k, ys, done, todo, sold, belt, x, e)) -> Lays(b, k, ys, done, todo, sold, belt, x, e):
+def lay_is(+b: N.Beat, +k: Nat, +ys: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +belt: Bool, +x: S.Slab, e: M.Exit, +st: M.Yes(M.straight(e)), +h: lay(b, k, ys, done, todo, sold, belt, x, e)) -> Lays(b, k, ys, done, todo, sold, belt, x, e):
   match e:
     case M.Wall{}:
       Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Wall{}), A.false_true(h))
     case M.Sink{}:
       Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Sink{}), A.false_true(h))
-    case M.Into{+j, +side}:
-      lay_open(b, k, ys, done, todo, sold, belt, x, j, side, M.open(S.s_low(x), side), {==}, h)
+    case M.Into{+j, True{}}:
+      Empty.absurd(Lays(b, k, ys, done, todo, sold, belt, x, M.Into{j, True{}}), A.false_true(st))
+    case M.Into{+j, False{}}:
+      lay_open(b, k, ys, done, todo, sold, belt, x, j, M.open(S.s_low(x), False{}), {==}, h)
 
 def lay_end(+b: N.Beat, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +rope: +List<Nat>, +v: B.Work, +k: Nat, +ys: +List<S.Spot>, +belt: Bool, +am: M.Yes(L.among(k, rope)), +flat: S.Flat(zs, ys), +x: S.Slab, +g: {S.get(zs, k) == Some{S.OnSlab{x}} : Maybe<&2, S.Spot>}, +e: M.Exit,
   +out: {v == B.stored(B.belt_take(e, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)), Nat.is_eq(S.s_nap(x), 60n), Some{k}, S.work(b, ys, done, todo, sold)) : B.Work}, h: Lays(b, k, ys, done, todo, sold, belt, x, e)) -> Laid(b, zs, done, todo, sold, rope, v):
-  (+load, (+side, (+op, (+pu, w)))) = h
-  (k, (x, (load, (side, (ys, (am, (g, (op, (pu, (flat, Equal.trans(B.Work, v, B.stored(B.belt_take(e, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)), Nat.is_eq(S.s_nap(x), 60n), Some{k}, S.work(b, ys, done, todo, sold)), S.work(b, S.set(k, S.OnSlab{loaded(x, load)}, ys), done, M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo), sold), out, w)))))))))))
+  (+load, (+op, (+pu, w))) = h
+  (k, (x, (load, (ys, (am, (g, (op, (pu, (flat, Equal.trans(B.Work, v, B.stored(B.belt_take(e, False{}, belt, S.s_load(x), M.Silicon{}, S.s_low(x)), Nat.is_eq(S.s_nap(x), 60n), Some{k}, S.work(b, ys, done, todo, sold)), S.work(b, S.set(k, S.OnSlab{loaded(x, load)}, ys), done, M.wake(Nat.is_eq(S.s_nap(x), 60n), k, todo), sold), out, w))))))))))
 
 def lay_go(+t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +rope: +List<Nat>, +v: B.Work, +k: Nat, +ys: +List<S.Spot>, +p: B.Part, +dir: Game.Rot, +f: B.From,
-  +am: M.Yes(L.among(k, rope)), +flat: S.Flat(zs, ys), +ft: S.Fit(t, S.ASlab{}, p), +tkn: {Mo.taker(Some{p}, List.get(&2, B.Cell, S.cells(b, zs), k), dir, f, M.Silicon{}) == True{} : Bool},
+  +am: M.Yes(L.among(k, rope)), +flat: S.Flat(zs, ys), +ft: S.Fit(t, S.ASlab{}, p), +st: M.Yes(M.straight(M.meet(0n, dir, S.rot_of(p)))), +tkn: {Mo.taker(Some{p}, List.get(&2, B.Cell, S.cells(b, zs), k), dir, f, M.Silicon{}) == True{} : Bool},
   +out: {v == Mo.arrive(Some{p}, Some{k}, List.get(&2, B.Cell, S.cells(b, ys), k), dir, f, M.Silicon{}, tk, S.work(b, ys, done, todo, sold)) : B.Work}, +s: S.Spot, +gs: {S.get(zs, k) == Some{s} : Maybe<&2, S.Spot>}, i: Is_slab(s)) -> Laid(b, zs, done, todo, sold, rope, v):
   (+x, +q) = i
   +g = {(%q : {S.get(zs, k) == Some{_} : Maybe<&2, S.Spot>}
@@ -301,13 +303,13 @@ def lay_go(+t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat, +zs: +List
   +o1 = {(%c2 : {v == Mo.arrive(Some{S.road(S.rot_of(p), S.front_of(p))}, Some{k}, _, dir, f, M.Silicon{}, tk, S.work(b, ys, done, todo, sold)) : B.Work}
     %ft : {v == Mo.arrive(Some{_}, Some{k}, List.get(&2, B.Cell, S.cells(b, ys), k), dir, f, M.Silicon{}, tk, S.work(b, ys, done, todo, sold)) : B.Work}
     out) : {v == B.stored(B.belt_take(e, False{}, B.belt_of(f), S.s_load(x), M.Silicon{}, S.s_low(x)), Nat.is_eq(S.s_nap(x), 60n), Some{k}, S.work(b, ys, done, todo, sold)) : B.Work}}
-  lay_end(b, zs, done, todo, sold, rope, v, k, ys, B.belt_of(f), am, flat, x, g, e, o1, lay_is(b, k, ys, done, todo, sold, B.belt_of(f), x, e, t1))
+  lay_end(b, zs, done, todo, sold, rope, v, k, ys, B.belt_of(f), am, flat, x, g, e, o1, lay_is(b, k, ys, done, todo, sold, B.belt_of(f), x, e, st, t1))
 
 def lay_go1(+t: M.Timing, +ps: +List<B.Part>, +tk: B.Tick, +b: N.Beat, +zs: +List<S.Spot>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +rope: +List<Nat>, +v: B.Work, +k: Nat, +ys: +List<S.Spot>, +p: B.Part, +dir: Game.Rot, +f: B.From,
-  +am: M.Yes(L.among(k, rope)), +flat: S.Flat(zs, ys), +ft: S.Fit(t, S.ASlab{}, p), +tkn: {Mo.taker(Some{p}, List.get(&2, B.Cell, S.cells(b, zs), k), dir, f, M.Silicon{}) == True{} : Bool},
+  +am: M.Yes(L.among(k, rope)), +flat: S.Flat(zs, ys), +ft: S.Fit(t, S.ASlab{}, p), +st: M.Yes(M.straight(M.meet(0n, dir, S.rot_of(p)))), +tkn: {Mo.taker(Some{p}, List.get(&2, B.Cell, S.cells(b, zs), k), dir, f, M.Silicon{}) == True{} : Bool},
   +out: {v == Mo.arrive(Some{p}, Some{k}, List.get(&2, B.Cell, S.cells(b, ys), k), dir, f, M.Silicon{}, tk, S.work(b, ys, done, todo, sold)) : B.Work}, h: Seen(zs, k, S.ASlab{})) -> Laid(b, zs, done, todo, sold, rope, v):
   (+s, (+gs, r)) = h
-  lay_go(t, ps, tk, b, zs, done, todo, sold, rope, v, k, ys, p, dir, f, am, flat, ft, tkn, out, s, gs, is_slab(s, r))
+  lay_go(t, ps, tk, b, zs, done, todo, sold, rope, v, k, ys, p, dir, f, am, flat, ft, st, tkn, out, s, gs, is_slab(s, r))
 
 law lays:
   for +t: M.Timing
@@ -324,5 +326,5 @@ law lays:
   Laid(b, zs, done, todo, sold, rope, v)
 
 def lays(t, ps, tk, b, zs, done, todo, sold, rope, v, h):
-  (+k, (+ys, (+p, (+dir, (+f, (+am, (+hk, (+flat, (+ft, (+tkn, out)))))))))) = h
-  lay_go1(t, ps, tk, b, zs, done, todo, sold, rope, v, k, ys, p, dir, f, am, flat, ft, tkn, out, seen(zs, k, S.ASlab{}, hk))
+  (+k, (+ys, (+p, (+dir, (+f, (+am, (+hk, (+flat, (+ft, (+tkn, (+out, st))))))))))) = h
+  lay_go1(t, ps, tk, b, zs, done, todo, sold, rope, v, k, ys, p, dir, f, am, flat, ft, st, tkn, out, seen(zs, k, S.ASlab{}, hk))
