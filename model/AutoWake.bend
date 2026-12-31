@@ -341,13 +341,19 @@ def drain_new(+ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owe
   (+t, re) = h2
   (runs_belt(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, M.Silicon{}, quick, p, c, due, ru), (ru, (drain_time(B.cell_asleep(c), Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, quick, side, p, c, due, s, {==}, ru, t), clock_lag(s, now, top, re))))
 
-def idle_go(+p: B.Part, +c: B.Cell, +b: M.Yes(Sp.is_track(p)), +e: {c == B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)} : B.Cell}) -> M.Both(M.No(Sp.is_melt(c)), M.Both(M.Yes(Sp.is_track(p)), {c == B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)} : B.Cell})):
-  (Equal.cong(B.Cell, Bool, y => Sp.is_melt(y), c, B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)}, e), (b, e))
+def lazy_calm(+p: B.Part, +c: B.Cell, h: Sp.Lazy(p, c)) -> M.No(Sp.is_melt(c)):
+  match h:
+    case Inl{x}:
+      (b, e) = x
+      Equal.cong(B.Cell, Bool, y => Sp.is_melt(y), c, B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)}, e)
+    case Inr{x}:
+      (b, e) = x
+      Equal.cong(B.Cell, Bool, y => Sp.is_melt(y), c, B.Still{}, e)
 
-def idle_new(+p: B.Part, +c: B.Cell, +c0: B.Cell, h: M.Both(M.No(Sp.is_melt(c0)), M.Both(M.Yes(Sp.is_track(p)), {c == B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)} : B.Cell}))) -> M.Both(M.No(Sp.is_melt(c)), M.Both(M.Yes(Sp.is_track(p)), {c == B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)} : B.Cell})):
+def idle_new(+p: B.Part, +c: B.Cell, +c0: B.Cell, h: M.Both(M.No(Sp.is_melt(c0)), Sp.Lazy(p, c))) -> M.Both(M.No(Sp.is_melt(c)), Sp.Lazy(p, c)):
   (a, h1) = h
-  (b, e) = h1
-  idle_go(p, c, b, e)
+  +l = h1
+  (lazy_calm(p, c, l), l)
 
 def melt_all(+k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +now: Nat, +cap: Sp.Caps, +due: +List<Nat>, +done: +List<Nat>, +p: B.Part, +c: B.Cell, +did: Bool, +out: Nat, +gg: Nat, +coal: Nat, +sand: Nat, +made: Nat, +steps: Nat, +rest: Nat, +same: {L.count(due, k) == L.count(done, k) : Nat}, +q: {L.count(done, k) == M.ones(Bool.not(B.cell_asleep(c))) : Nat},
   h: M.Both({B.cell_asleep(c) == False{} : Bool}, Sp.Melts(Sp.Rule{ts, o, g, vq, vs, m, owed, B.later(now), cap}, p, c, c, True{}, False{}, coal, sand, made, steps, rest))) -> Turns(k, Sp.Melt{False{}, did, out, gg, coal, sand, made, steps, rest}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due):

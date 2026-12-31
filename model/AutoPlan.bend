@@ -570,6 +570,6 @@ def ok_at(+p: Plan, +i: Nat, +b: B.Part, x: Sp.Spot) -> Bool:
     case Sp.Drain{fresh, +quick, side, due, s}:
       is_belt(b, quick) && (is_con(leaves(p_bare(p), i, b, M.Silicon{})) && every(Sells{}, leaves(p_bare(p), i, b, M.Silicon{})))
     case Sp.Idle{fresh}:
-      Sp.is_track(b)
+      Sp.is_track(b) || Sp.is_end(b)
     case Sp.Rest{}:
       Bool.not(is_run(b)) && Bool.not(Sp.is_track(b))

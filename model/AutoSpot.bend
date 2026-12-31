@@ -169,6 +169,16 @@ def front_of(p: B.Part) -> Maybe<&2, Nat>:
     case o:
       None{}
 
+# The item sinks, and what else does nothing when it is updated.
+def is_end(p: B.Part) -> Bool:
+  match p:
+    case B.Sink{}:
+      True{}
+    case B.Fixed{}:
+      True{}
+    case o:
+      False{}
+
 def is_track(p: B.Part) -> Bool:
   match p:
     case B.Track{speed, armored, rot, front, aligned}:
@@ -277,6 +287,10 @@ def togo(fresh: Bool, r: Nat) -> Nat:
     case False{}:
       r
 
+# A belt nobody uses, or a block that does nothing.
+def Lazy(+part: B.Part, +cell: B.Cell) -> Data:
+  St.OneOf(M.Both(M.Yes(is_track(part)), {cell == B.Belt{M.Empty{}, M.one(), nap_of(cell)} : B.Cell}), M.Both(M.Yes(is_end(part)), {cell == B.Still{} : B.Cell}))
+
 def Fit(+e: Rule, +part: B.Part, spot: Spot, +cell: B.Cell, +c0: B.Cell) -> Data:
   match spot:
     case Melt{+fresh, +did, out, g, +coal, +sand, +made, +steps, +rest}:
@@ -288,7 +302,7 @@ def Fit(+e: Rule, +part: B.Part, spot: Spot, +cell: B.Cell, +c0: B.Cell) -> Data
       M.Both(M.No(is_melt(c0)), M.Both(Runs(e, M.Silicon{}, quick, part, cell, due),
         M.Both(T.Le(1n+Dr.rear(due), Nat.add(Nat.add(room(quick, side), s), M.ones(fresh))), {B.rem5(Nat.add(s, r_now(e))) == 0n : Nat})))
     case Idle{fresh}:
-      M.Both(M.No(is_melt(c0)), M.Both(M.Yes(is_track(part)), {cell == B.Belt{M.Empty{}, M.one(), nap_of(cell)} : B.Cell}))
+      M.Both(M.No(is_melt(c0)), Lazy(part, cell))
     case Rest{}:
       M.Both(M.No(is_melt(c0)), M.Both(M.No(is_melt(cell)), M.No(B.cell_asleep(cell))))
 
@@ -425,6 +439,38 @@ def track_plain(p: B.Part, h: M.Yes(is_track(p))) -> M.Yes(Mo.plain(Some{p})):
     case B.Fixed{}:
       {==}
 
+def end_plain(p: B.Part, h: M.Yes(is_end(p))) -> M.Yes(Mo.plain(Some{p})):
+  match p:
+    case B.Gate{kind, set, near}:
+      Empty.absurd(M.Yes(Mo.plain(Some{B.Gate{kind, set, near}})), M.clash(h))
+    case B.Track{y0, y1, y2, y3, y4}:
+      {==}
+    case B.Sink{}:
+      {==}
+    case B.Oven{y0, y1, y2, y3}:
+      {==}
+    case B.Hub{y0}:
+      {==}
+    case B.Cross{y0}:
+      {==}
+    case B.Span{y0, y1, y2, y3, y4}:
+      {==}
+    case B.Lifter{y0, y1, y2}:
+      {==}
+    case B.Stack{y0, y1, y2}:
+      {==}
+    case B.Fixed{}:
+      {==}
+
+def lazy_plain(+p: B.Part, +c: B.Cell, h: Lazy(p, c)) -> M.Yes(Mo.plain(Some{p})):
+  match h:
+    case Inl{x}:
+      (a, y) = x
+      track_plain(p, a)
+    case Inr{x}:
+      (a, y) = x
+      end_plain(p, a)
+
 # A spot that isn't Rest is no gate.
 def fit_plain(x: Spot, +e: Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +l: M.Yes(live(x)), +h: Fit(e, p, x, c, c0)) -> M.Yes(Mo.plain(Some{p})):
   match x:
@@ -443,8 +489,7 @@ def fit_plain(x: Spot, +e: Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +l: M.Yes(
       plain_oven(p, belt_part(quick, p), a, {==})
     case Idle{fresh}:
       (n, r) = h
-      (a, y) = r
-      track_plain(p, a)
+      lazy_plain(p, c, r)
     case Rest{}:
       Empty.absurd(M.Yes(Mo.plain(Some{p})), M.clash(l))
 

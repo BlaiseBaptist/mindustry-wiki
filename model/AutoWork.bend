@@ -63,6 +63,15 @@ def idle_other(+c: B.Cell, +n: Nat, +e: {c == B.Belt{M.Empty{}, M.one(), n} : B.
   %Equal.sym(B.Cell, c, B.Belt{M.Empty{}, M.one(), n}, e) : M.No(Sp.is_melt(_))
   {==}
 
+def lazy_other(+p: B.Part, +c: B.Cell, h: Sp.Lazy(p, c)) -> M.No(Sp.is_melt(c)):
+  match h:
+    case Inl{x}:
+      (b, e) = x
+      idle_other(c, Sp.nap_of(c), e)
+    case Inr{x}:
+      (b, e) = x
+      Equal.cong(B.Cell, Bool, y => Sp.is_melt(y), c, B.Still{}, e)
+
 # did: the smelters that worked, work: what the laws count.
 def Counts(+t: M.Timing, +did: Nat, +work: Nat) -> Data:
   M.Both(T.Le(did, work), Bk.Honest(t, work, did))
@@ -170,8 +179,7 @@ def block(x: Sp.Spot, +r: Sp.Rule, +p: B.Part, +c0: B.Cell, +os: +List<B.Cell>, 
       skip(Sp.r_t(r), did, c0, os, c, cs, nm, runs_other(r, M.Silicon{}, quick, p, c, due, ru), h)
     case Sp.Idle{+fresh}:
       (nm, h1) = fit
-      (tr, e) = h1
-      skip(Sp.r_t(r), did, c0, os, c, cs, nm, idle_other(c, Sp.nap_of(c), e), h)
+      skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
     case Sp.Rest{}:
       (nm, h1) = fit
       (nc, e) = h1

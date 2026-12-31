@@ -211,11 +211,11 @@ def visit_drain(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n:
 
 # ---- A belt nobody uses ----
 
-def idle_goes(p: B.Part, +e: S.Hall, +t: B.Tick, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +nap: Nat, +tr: M.Yes(Sp.is_track(p)), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w), +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, B.Belt{M.Empty{}, M.one(), nap}, S.h_parts(e), t, i, w))):
+def idle_goes(p: B.Part, +e: S.Hall, +t: B.Tick, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +nap: Nat, +tr: M.Yes(Sp.is_track(p)), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w), +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, B.Belt{M.Empty{}, M.one(), nap}, S.h_parts(e), t, i, w))):
   match p:
     case B.Track{+speed, +armored, +rot, +front, +aligned}:
       idle_dozed(e, B.warm_of(t), v, top, n, xs, w, i, B.settle(i, B.roll(M.Empty{}, nap, speed, B.limit(aligned, front, B.cells_of(w)), S.h_parts(e), t, B.Lane{i, front, rot}, w)), ou, le, get,
-        Dz.idle_dozes(e, t, i, speed, B.limit(aligned, front, B.cells_of(w)), B.Lane{i, front, rot}, xs, w, n, top, nap, get, st, fu))
+        Dz.idle_dozes(e, t, i, speed, B.limit(aligned, front, B.cells_of(w)), B.Lane{i, front, rot}, xs, w, n, top, nap, B.Track{speed, armored, rot, front, aligned}, gp, tr, get, st, fu))
     case B.Oven{+u0, +u1, +u2, +u3}:
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Oven{u0, u1, u2, u3}}, B.Belt{M.Empty{}, M.one(), nap}, S.h_parts(e), t, i, w))), M.clash(tr))
     case B.Hub{+u0}:
@@ -235,9 +235,42 @@ def idle_goes(p: B.Part, +e: S.Hall, +t: B.Tick, +v: Sc.Eve, +top: Nat, +n: Nat,
     case B.Fixed{}:
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Fixed{}}, B.Belt{M.Empty{}, M.one(), nap}, S.h_parts(e), t, i, w))), M.clash(tr))
 
+def still_goes(p: B.Part, +e: S.Hall, +t: B.Tick, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +tr: M.Yes(Sp.is_end(p)), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w), +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, B.Still{}, S.h_parts(e), t, i, w))):
+  match p:
+    case B.Track{+speed, +armored, +rot, +front, +aligned}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Track{speed, armored, rot, front, aligned}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Oven{+u0, +u1, +u2, +u3}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Oven{u0, u1, u2, u3}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Hub{+u0}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Hub{u0}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Cross{+u0}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Cross{u0}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Span{+u0, +u1, +u2, +u3, +u4}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Span{u0, u1, u2, u3, u4}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Gate{+u0, +u1, +u2}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Gate{u0, u1, u2}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Lifter{+u0, +u1, +u2}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Lifter{u0, u1, u2}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Stack{+u0, +u1, +u2}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{B.Stack{u0, u1, u2}}, B.Still{}, S.h_parts(e), t, i, w))), M.clash(tr))
+    case B.Sink{}:
+      idle_dozed(e, B.warm_of(t), v, top, n, xs, w, i, B.settle(i, B.Moved{B.Still{}, w}), ou, le, get, Dz.idle_ends(e, i, xs, w, n, top, B.Sink{}, B.Still{}, gp, Inr{({==}, {==})}, get, st, fu))
+    case B.Fixed{}:
+      idle_dozed(e, B.warm_of(t), v, top, n, xs, w, i, B.settle(i, B.Moved{B.Still{}, w}), ou, le, get, Dz.idle_ends(e, i, xs, w, n, top, B.Fixed{}, B.Still{}, gp, Inr{({==}, {==})}, get, st, fu))
+
+def visit_lazy(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w),
+  +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}, +go: {List.get(&2, B.Cell, S.h_olds(e), i) == Some{c0} : Maybe<&2, B.Cell>}, +si: Sc.Site(e, i, p, Sp.Idle{True{}}), fit: Sp.Lazy(p, c)) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))):
+  match fit:
+    case Inl{x}:
+      (tr, ec) = x
+      %Equal.sym(B.Cell, c, B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)}, ec) : Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, _, S.h_parts(e), t, i, w)))
+      idle_goes(p, e, t, v, top, n, xs, w, i, Sp.nap_of(c), tr, st, ou, fu, le, get, gp)
+    case Inr{x}:
+      (tr, ec) = x
+      %Equal.sym(B.Cell, c, B.Still{}, ec) : Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, _, S.h_parts(e), t, i, w)))
+      still_goes(p, e, t, v, top, n, xs, w, i, tr, st, ou, fu, le, get, gp)
+
 def visit_idle(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w),
   +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}, +go: {List.get(&2, B.Cell, S.h_olds(e), i) == Some{c0} : Maybe<&2, B.Cell>}, +si: Sc.Site(e, i, p, Sp.Idle{True{}}), fit: Sp.Fit(S.h_r(e), p, Sp.Idle{True{}}, c, c0)) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))):
   (a, x1) = fit
-  (tr, ec) = x1
-  %Equal.sym(B.Cell, c, B.Belt{M.Empty{}, M.one(), Sp.nap_of(c)}, ec) : Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, _, S.h_parts(e), t, i, w)))
-  idle_goes(p, e, t, v, top, n, xs, w, i, Sp.nap_of(c), tr, st, ou, fu, le, get)
+  visit_lazy(e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, gp, go, si, x1)

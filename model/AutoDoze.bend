@@ -48,11 +48,6 @@ def empty_drain(+r: Sp.Rule, +quick: Bool, +side: Bool, +s: Nat, +p: B.Part, +c:
   (ti, re) = h2
   (nm, (empty_runs(r, M.Silicon{}, quick, p, load, low, nap, De.part_is(r, M.Silicon{}, quick, p, c, Dr.D0{}, ru), el, row), (Sl.sooner(0n, 0n, Sp.room(quick, side), s, Sl.room_some(quick, side, s), ti, {==}), re)))
 
-def empty_idle(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +nap: Nat, h: Sp.Fit(r, p, Sp.Idle{True{}}, c, c0)) -> Sp.Fit(r, p, Sp.Idle{False{}}, B.Belt{M.Empty{}, M.one(), nap}, c0):
-  (nm, h1) = h
-  (tr, e) = h1
-  (nm, (tr, {==}))
-
 # x: its spot, awake during the update.
 law doze_end:
   for +e: S.Hall
@@ -96,34 +91,6 @@ def doze_end(e, i, xs, w, n, top, p, c, c0, x, y, d, get, gp, gc, go, pl, same, 
 
 # ---- From the game's update ----
 
-def track_goes(p: B.Part, +h: M.Yes(Sp.is_track(p))) -> M.Yes(Mo.plain(Some{p})):
-  match p:
-    case B.Track{speed, armored, rot, front, aligned}:
-      {==}
-    case B.Oven{+y0, +y1, +y2, +y3}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Oven{y0, y1, y2, y3}})), M.clash(h))
-    case B.Hub{+y0}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Hub{y0}})), M.clash(h))
-    case B.Cross{+y0}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Cross{y0}})), M.clash(h))
-    case B.Gate{+y0, +y1, +y2}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Gate{y0, y1, y2}})), M.clash(h))
-    case B.Span{+y0, +y1, +y2, +y3, +y4}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Span{y0, y1, y2, y3, y4}})), M.clash(h))
-    case B.Lifter{+y0, +y1, +y2}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Lifter{y0, y1, y2}})), M.clash(h))
-    case B.Stack{+y0, +y1, +y2}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Stack{y0, y1, y2}})), M.clash(h))
-    case B.Sink{}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Sink{}})), M.clash(h))
-    case B.Fixed{}:
-      Empty.absurd(M.Yes(Mo.plain(Some{B.Fixed{}})), M.clash(h))
-
-def idle_plain(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, h: Sp.Fit(r, p, Sp.Idle{True{}}, c, c0)) -> M.Yes(Mo.plain(Some{p})):
-  (nm, h1) = h
-  (tr, e) = h1
-  track_goes(p, tr)
-
 def head_dozes_go(+e: S.Hall, +i: Nat, +item: M.Item, +quick: Bool, +g: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +n: Nat, +top: Nat, +nap: Nat, +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Head{True{}, item, quick, Dr.D0{}, g}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, Some{i}, xs, w), +fu: Pu.Fuel(n, top, w),
   fo: Sp.Found(S.h_r(e), Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w), i, i, Sp.Head{True{}, item, quick, Dr.D0{}, g}, S.h_parts(e), B.cells_of(w), S.h_olds(e))) -> Dozed(e, i, Sp.Head{False{}, item, quick, Dr.D0{}, g}, xs, n, top, Sl.sold_of(w), B.settle(i, B.Moved{B.Belt{M.Empty{}, M.one(), nap}, w})):
   (+p, r1) = fo
@@ -156,18 +123,23 @@ def drain_dozes(+e: S.Hall, +t: B.Tick, +i: Nat, +speed: U32, +lim: U32, +ln: B.
     Dozed(e, i, Sp.Drain{False{}, quick, side, Dr.D0{}, s}, xs, n, top, Sl.sold_of(w), B.settle(i, B.roll(M.Empty{}, nap, speed, lim, S.h_parts(e), t, ln, w))):
   drain_dozes_go(e, i, quick, side, s, xs, w, n, top, M.doze(Nat.is_lt(nap, 60n), nap), get, st, fu, Fi.found(e, Some{i}, xs, w, i, Sp.Drain{True{}, quick, side, Dr.D0{}, s}, get, st))
 
-def idle_dozes_go(+e: S.Hall, +i: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +n: Nat, +top: Nat, +nap: Nat, +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, Some{i}, xs, w), +fu: Pu.Fuel(n, top, w),
-  fo: Sp.Found(S.h_r(e), Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w), i, i, Sp.Idle{True{}}, S.h_parts(e), B.cells_of(w), S.h_olds(e))) -> Dozed(e, i, Sp.Idle{False{}}, xs, n, top, Sl.sold_of(w), B.settle(i, B.Moved{B.Belt{M.Empty{}, M.one(), nap}, w})):
+# d: what the update leaves of the block.
+def idle_ends_go(+e: S.Hall, +i: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +n: Nat, +top: Nat, +p0: B.Part, +d: B.Cell, +gp0: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p0} : Maybe<&2, B.Part>}, +lz: Sp.Lazy(p0, d), +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, Some{i}, xs, w), +fu: Pu.Fuel(n, top, w),
+  fo: Sp.Found(S.h_r(e), Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w), i, i, Sp.Idle{True{}}, S.h_parts(e), B.cells_of(w), S.h_olds(e))) -> Dozed(e, i, Sp.Idle{False{}}, xs, n, top, Sl.sold_of(w), B.settle(i, B.Moved{d, w})):
   (+p, r1) = fo
   (+c, r2) = r1
   (+c0, r3) = r2
   (gs, r4) = r3
   (g1, g23) = gs
   (g2, g3) = g23
-  (+fit, q) = r4
-  doze_end(e, i, xs, w, n, top, p, c, c0, Sp.Idle{True{}}, Sp.Idle{False{}}, B.Belt{M.Empty{}, M.one(), nap}, get, g1, g2, g3, idle_plain(S.h_r(e), p, c, c0, fit), {==}, {==}, {==}, {==}, {==}, empty_idle(S.h_r(e), p, c, c0, nap, fit), q, st, fu)
+  (fit, q) = r4
+  (nm, r) = fit
+  doze_end(e, i, xs, w, n, top, p0, c, c0, Sp.Idle{True{}}, Sp.Idle{False{}}, d, get, gp0, g2, g3, Sp.lazy_plain(p0, d, lz), {==}, {==}, {==}, {==}, {==}, (nm, lz), q, st, fu)
+
+def idle_ends(+e: S.Hall, +i: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +n: Nat, +top: Nat, +p0: B.Part, +d: B.Cell, +gp0: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p0} : Maybe<&2, B.Part>}, +lz: Sp.Lazy(p0, d), +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, Some{i}, xs, w), +fu: Pu.Fuel(n, top, w)) -> Dozed(e, i, Sp.Idle{False{}}, xs, n, top, Sl.sold_of(w), B.settle(i, B.Moved{d, w})):
+  idle_ends_go(e, i, xs, w, n, top, p0, d, gp0, lz, get, st, fu, Fi.found(e, Some{i}, xs, w, i, Sp.Idle{True{}}, get, st))
 
 # nap: how long it dozed before.
-def idle_dozes(+e: S.Hall, +t: B.Tick, +i: Nat, +speed: U32, +lim: U32, +ln: B.Lane, +xs: +List<Sp.Spot>, +w: B.Work, +n: Nat, +top: Nat, +nap: Nat, +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, Some{i}, xs, w), +fu: Pu.Fuel(n, top, w)) ->
+def idle_dozes(+e: S.Hall, +t: B.Tick, +i: Nat, +speed: U32, +lim: U32, +ln: B.Lane, +xs: +List<Sp.Spot>, +w: B.Work, +n: Nat, +top: Nat, +nap: Nat, +p0: B.Part, +gp0: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p0} : Maybe<&2, B.Part>}, +tr: M.Yes(Sp.is_track(p0)), +get: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Idle{True{}}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, Some{i}, xs, w), +fu: Pu.Fuel(n, top, w)) ->
     Dozed(e, i, Sp.Idle{False{}}, xs, n, top, Sl.sold_of(w), B.settle(i, B.roll(M.Empty{}, nap, speed, lim, S.h_parts(e), t, ln, w))):
-  idle_dozes_go(e, i, xs, w, n, top, M.doze(Nat.is_lt(nap, 60n), nap), get, st, fu, Fi.found(e, Some{i}, xs, w, i, Sp.Idle{True{}}, get, st))
+  idle_ends(e, i, xs, w, n, top, p0, B.Belt{M.Empty{}, M.one(), M.doze(Nat.is_lt(nap, 60n), nap)}, gp0, Inl{(tr, {==})}, get, st, fu)
