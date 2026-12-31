@@ -20,7 +20,7 @@ I aim at the stronger `RestJoin.Crossed` (it gives `CrossedBuilt` by `crossed_bu
   for sand. One raw item is enough: with the phase conveyor closed and that item coming in only beside it, some smelter gets none, or keeps its silicon, or has no node.
   `LastCrossBoard.sound` says what such a tree is worth.
 - `LastCrossSite`, `LastCrossLone` (written by explore/columns/lift.py): `view_fits`, `lone_no`, `in_good`, `raw_step` and the rest with `Chain.World` instead of `Chain.All`,
-  so also for a crossed print. (LastCrossLone: quick check, the real one is running.)
+  so also for a crossed print.
 - Next: the walk of the other item from its inlet, and that the crossed inlet's phase conveyor stands beside it.
 
 # What search gives for Small
