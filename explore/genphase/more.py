@@ -72,6 +72,27 @@ def link_like(""")
     t = t.replace('{List.get(&2, C.Spot, ks, far) == Some{C.Tail{False{}, item, 0n, 0n, 0n, j, js}} : Maybe<&2, C.Spot>})', 'Sigma<&2, &2, Game.Rot, +side => {List.get(&2, C.Spot, ks, far) == Some{C.Tail{False{}, item, 0n, 0n, 0n, j, side}} : Maybe<&2, C.Spot>}>)')
     return imports(h + t, 'import ./Game.bend as Game\nimport ./GenAutoList.bend as Ls\nimport ./GenMoves.bend as Mo\n')
 
+KIN = ('head_none', 'link_none', 'tail_none', 'lane_none', 'alike_val', 'kin_sum')
+
+def kin(s):
+    s = s.replace('Ta.when(', 'C.when(').replace('froms', 'side')
+    s = re.sub(r'\+from: Nat(?!, \+side)', '+from: Nat, +side: Game.Rot', s).replace('h2, from, item', 'h2, from, side, item')
+    s = re.sub(rf'\bdef ({"|".join(KIN)})\(', r'def \1(+qq: Ta.Of, ', s)
+    s = re.sub(rf'(?<!def )(?<![\w.])({"|".join(KIN)})\(', r'\1(qq, ', s)
+    # the three that look at what is counted: the maker's numbers are in qq
+    out = []
+    for b in re.split(r'(?m)^(?=def |# )', s):
+        if re.match(r'def (head|link|tail)_none', b):
+            b = b.replace('+qq: Ta.Of', 'qq: Ta.Of').replace('  match k:', '  match qq k:')
+            b = re.sub(r'(?m)^    case ', '    case Ta.Of{+mk, +short} ', b).replace('m2, Sp.worth(it)', 'm2, G.ticks_of(mk)')
+        elif b.startswith('def none_by') or b.startswith('def none_when'): pass
+        out.append(b)
+    # a line of another item: its count is 0
+    s = ''.join(out).replace('+no: M.Yes(Bool.not(Nat.is_eq(item, it)))', '+no: M.No(Nat.is_eq(item, it))').replace('M.Yes(Bool.not(Nat.is_eq(_, it)))', '{M.ones(Nat.is_eq(_, it)) == 0n : Nat}')
+    i = s.index('def limit_off('); j = s.index('def limit_kin(')
+    s = s[:i] + s[i:j].replace('Ti.lim_other(i2, it, ', 'Ti.lim_other(Nat.is_eq(i2, it), ').replace('\n        no))', '\n        Equal.cong(Bool, Nat, b => M.ones(b), Nat.is_eq(item, it), False{}, no)))') + s[j:]
+    return imports(s, 'import ./Game.bend as Game\nimport ./GenBlocks.bend as G\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())
