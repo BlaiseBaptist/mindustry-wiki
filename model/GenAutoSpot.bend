@@ -44,6 +44,11 @@ def r_short(e: Rule) -> Nat:
     case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       short
 
+def r_late(e: Rule) -> Nat:
+  match e:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
+      late
+
 def r_o(e: Rule) -> U32:
   match e:
     case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
@@ -98,8 +103,12 @@ def full(t: M.Timing, mk: G.Maker) -> U32:
       U32.from_nat(G.ticks_of(mk))
 
 # The progress p after `steps` ticks of a craft: between the slowest start, 0, and the most that a craft leaves over.
-def Timed(+t: M.Timing, +mk: G.Maker, +steps: Nat, +p: U32) -> Data:
-  M.Both(T.Le(T.val(C.after(steps, gain(t, mk), 0)), T.val(p)), T.Le(T.val(p), T.val(C.after(steps, gain(t, mk), C.left(gain(t, mk), full(t, mk))))))
+def Between(+g: U32, +w: U32, +steps: Nat, +p: U32) -> Data:
+  M.Both(T.Below(C.after(steps, g, 0), p), M.Both(T.Below(p, C.after(steps, g, C.left(g, w))), T.Under(p, w)))
+
+# The craft isn't over: it takes at most T + late ticks.
+def Timed(+t: M.Timing, +mk: G.Maker, +late: Nat, +steps: Nat, +p: U32) -> Data:
+  M.Both(Between(gain(t, mk), full(t, mk), steps, p), T.Le(1n+steps, Nat.add(late, G.ticks_of(mk))))
 
 # The clock after a tick in which the maker worked or not.
 def moved(did: Bool, +t: M.Timing, +mk: G.Maker, +p: U32) -> U32:
@@ -152,6 +161,13 @@ def nap_of(c: G.Cell) -> Nat:
       nap
     case o:
       0n
+
+# A cell that is a belt or a maker is this one.
+def belt_cell(+c: G.Cell) -> G.Cell:
+  G.Belt{load_of(c), low_of(c), nap_of(c)}
+
+def make_cell(+mk: G.Maker, +held: +List<Nat>, +c: G.Cell) -> G.Cell:
+  G.Craft{mk, held, clock_of(c), turn_of(c)}
 
 def near_of(p: G.Part) -> +List<B.Way>:
   match p:
@@ -316,13 +332,13 @@ def Room(held: +List<Nat>, ns: +List<Nat>, +i: Nat, +goal: Nat, +cap: Nat) -> Da
 # c0: the cell when the tick began.
 def Makes(+e: Rule, +part: G.Part, +cell: G.Cell, +c0: G.Cell, +fresh: Bool, +did: Bool, +held: +List<Nat>, +steps: Nat, +rest: Nat) -> Data:
   +mk = {r_mk(e) : G.Maker}
-  M.Both({part == oven_part(r_t(e), mk, part) : G.Part}, M.Both({cell == G.Craft{mk, held, clock_of(cell), turn_of(cell)} : G.Cell},
-    M.Both(Room(held, G.needs_of(mk), 0n, G.makes_of(mk), G.cap_of(mk)), M.Both(Timed(r_t(e), mk, steps, clock_of(cell)), M.Both({Nat.add(steps, rest) == G.ticks_of(mk) : Nat},
+  M.Both({part == oven_part(r_t(e), mk, part) : G.Part}, M.Both({cell == make_cell(mk, held, cell) : G.Cell},
+    M.Both(Room(held, G.needs_of(mk), 0n, G.makes_of(mk), G.cap_of(mk)), M.Both(Timed(r_t(e), mk, r_late(e), steps, clock_of(cell)), M.Both({Nat.add(steps, rest) == G.ticks_of(mk) : Nat},
       M.Both(M.Both(M.Yes(is_craft(c0)), {clock_of(cell) == moved(did, r_t(e), mk, clock_of(c0)) : U32}), M.No(fresh && did)))))))
 
 # A belt with items of one kind and their deadlines. low may be old: it is where the rear item was or ahead of it.
 def Runs(+e: Rule, +item: Nat, +quick: Bool, +part: G.Part, +cell: G.Cell, +due: Dr.Due) -> Data:
-  M.Both({part == belt_part(quick, part) : G.Part}, M.Both({cell == G.Belt{load_of(cell), low_of(cell), nap_of(cell)} : G.Cell},
+  M.Both({part == belt_part(quick, part) : G.Part}, M.Both({cell == belt_cell(cell) : G.Cell},
     M.Both(Row(r_o(e), r_v(e, quick), C.apart(quick), item, due, load_of(cell)),
       M.Both(T.Le(Dr.rear(due), 1n+Dr.roof(Dr.many(due), C.whole(quick), C.apart(quick))),
         M.Both(T.Le(T.val(lowest(load_of(cell))), T.val(low_of(cell))), St.OneOf({nap_of(cell) == 0n : Nat}, {due == Dr.D0{} : Dr.Due}))))))
