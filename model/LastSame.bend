@@ -195,3 +195,16 @@ def aims_sub(+p: +List<W.Slot>, +q: +List<W.Slot>, +dx: Nat, +dy: Nat, eto: Mayb
       {==}
     case Some{+k}:
       D.not_if(D.among(V.starts(p, dx, dy), k), +z => D.both_ways(D.among(V.starts(q, dx, dy), k), h, starts_sub(p, q, dx, dy, k, i, z)))
+
+# The same for LastPlanned.safe, which also lets the link lead askew.
+def safe_sub(+p: +List<W.Slot>, +q: +List<W.Slot>, +dx: Nat, +dy: Nat, e: Game.Link, +eto: Maybe<&2, Game.Link>, +i: Yes(sub(p, q)), +h: Yes(V.safe(V.starts(q, dx, dy), e, eto))) -> Yes(V.safe(V.starts(p, dx, dy), e, eto)):
+  match e:
+    case Game.Link{+x, +y}:
+      +k = {Game.Link{x, y} : Game.Link}
+      +a = {V.askew(x, y, eto) : Bool}
+      +g = {R.aims(V.starts(p, dx, dy), eto) : Bool}
+      +n = {Bool.not(D.among(V.starts(p, dx, dy), k)) : Bool}
+      +m = {Bool.not(D.among(V.starts(q, dx, dy), k)) : Bool}
+      D.or_do(R.aims(V.starts(q, dx, dy), eto), a && m, Yes(g || (a && n)), h,
+        +z => D.or_l(g, a && n, aims_sub(p, q, dx, dy, eto, i, z)),
+        +z => D.or_r(g, a && n, M.joined(a, n, M.left(a, m, z), aims_sub(p, q, dx, dy, Some{k}, i, M.right(a, m, z)))))

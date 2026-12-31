@@ -35,7 +35,7 @@ def Yes(b: Bool) -> Data:
 # As LastPlanned.planned, with a fault shown for this print alone.
 def planned(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +vs: +List<P.Inlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>,
     +four: Last.Needs_four(q, n), fa: X.Faults(K.fresh(W.copy(plan, ins, outs, w, h, ts), W.lit(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr)))), W.luck())), +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>},
-    +ok: Yes(V.can(plan)), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(R.aims(V.starts(plan, lx, ly), eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly))),
+    +ok: Yes(V.can(plan)), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(V.safe(V.starts(plan, lx, ly), e, eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly))),
     +p: Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))))), o: L.works(q, V.stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr), n)) -> Empty:
   +us = {W.clean(plan, ts) : +List<B.Tile>}
   +mu = {BP.move_tiles(us, lx, ly) : +List<B.Tile>}
@@ -52,7 +52,7 @@ def planned(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet
   U.ended(q, n, w, h, lx, ly, ts, us, W.own(ins, vs), ins, outs, gr, Nil{}, W.lit(plan, on), W.luck(), four, V.can_do(plan, ts, lx, ly, ok, b), c,
     Equal.trans(+List<B.Tile>, Z.cuts(ts), Z.cuts(rl), Z.cuts(mu), R.cuts_relink(ts, ps), Equal.cong(+List<B.Tile>, +List<B.Tile>, z => Z.cuts(z), rl, mu, cd)), fi,
     {%cd : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, _}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}
-      V.pairs_same(w, h, ts, ps, mi, mt, gr, Nil{}, V.starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
+      V.pairs_safe(w, h, ts, ps, mi, mt, gr, Nil{}, V.starts(plan, lx, ly), e, eto, a, r, {%Equal.sym(+List<B.Tile>, rl, mu, cd) : Yes(Z.dry(mi, B.shift(_)))
         dy : Yes(Z.dry(mi, B.shift(rl)))}) : {Z.pairs(B.Design{B.Layout{w, h, ts}, mi, mt, gr}) == Z.pairs(B.Design{B.Layout{w, h, mu}, mi, mt, Nil{}}) : +List<Maybe<&2, B.Way>>}},
     V.lit_is(plan, on, p), fa, o)
 
@@ -85,7 +85,7 @@ def Shown(t: Tree, +ks: +List<Q.Bit>, +f: Bool, +plan0: +List<W.Slot>, +ins: +Li
 # ---- One plan ----
 
 def lit_ends(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ks: +List<Q.Bit>, +f: Bool, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>, +us: +List<B.Tile>, +vs: +List<P.Inlet>, +four: Last.Needs_four(q, n), run: Runs(plan, ks, f, O.two(a, b), outs), calm: W.Calm(plan, O.two(a, b), outs), full: V.Full(plan, O.two(a, b)), +tr: H.Marks, dims: H.Dims(tr, plan, O.two(a, b), outs), +o4: Ti.Le(J.ovens(plan), 4n),
-    +ok: Yes(V.can(plan)), +g: Yes(N.each(plan, us, lx, ly, e, eto)), +tu: Yes(Q.turns(plan, ks, f, us)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)),
+    +ok: Yes(V.can(plan)), +g: Yes(N.each(plan, us, lx, ly, e, eto)), +tu: Yes(Q.turns(plan, ks, f, us)), +ai: Yes(V.safe(V.starts(plan, lx, ly), e, eto)),
     lb: Bool, +el: {V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))) == lb : Bool}, x: L.works(q, V.stood(w, h, us, W.own(O.two(a, b), vs), outs, lx, ly, gr), n)) -> Empty:
   match lb:
     case True{}:
@@ -97,7 +97,7 @@ def lit_ends(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ks: +List<Q.Bit>,
         {==}), H.works_bright(q, n, plan, O.two(a, b), outs, w, h, us, vs, lx, ly, gr, e, eto, four, calm, full, tr, dims, ok, o4, T.each_built(plan, us, lx, ly, e, eto, g), (ai, T.each_roles(plan, us, lx, ly, e, eto, ss, N.among_self(ss), g)), x))
 
 def ordered(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ks: +List<Q.Bit>, +f: Bool, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>, +four: Last.Needs_four(q, n), run: Runs(plan, ks, f, O.two(a, b), outs), calm: W.Calm(plan, O.two(a, b), outs), full: V.Full(plan, O.two(a, b)), +tr: H.Marks, dims: H.Dims(tr, plan, O.two(a, b), outs), +o4: Ti.Le(J.ovens(plan), 4n),
-    +ok: Yes(V.can(plan)), +oc: Yes(D.once(N.corners(plan, lx, ly))), +ot: Yes(D.once(D.corners(ts))), +hk: Yes(Q.held(ks, f, ts, lx, ly)), +al: Yes(N.all_slots(ts, plan, lx, ly, e, eto)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)), +mo: Yes(AB.outlets_mixed(os, BP.move_outs(outs, lx, ly))),
+    +ok: Yes(V.can(plan)), +oc: Yes(D.once(N.corners(plan, lx, ly))), +ot: Yes(D.once(D.corners(ts))), +hk: Yes(Q.held(ks, f, ts, lx, ly)), +al: Yes(N.all_slots(ts, plan, lx, ly, e, eto)), +ai: Yes(V.safe(V.starts(plan, lx, ly), e, eto)), +mo: Yes(AB.outlets_mixed(os, BP.move_outs(outs, lx, ly))),
     so: N.Sorted(~AB.tile_is, N.corners(plan, lx, ly), ts), si: O.Ins(a, b, ins, lx, ly), x: AB.Built(q, B.Design{B.Layout{w, h, ts}, ins, os, gr}, n)) -> Empty:
   (+us, s1) = so
   (+m, +al2) = s1
@@ -126,7 +126,7 @@ def one_plan(+q: Rate.Request, +n: Nat, +plan0: +List<W.Slot>, +plan: +List<W.Sl
   +mo = {BP.move_outs(outs, lx, ly) : +List<P.Outlet>}
   +al = {N.all_slots(ts, plan0, lx, ly, e, eto) : Bool}
   +b2 = {D.once(tc) && D.all_among(N.corners(plan0, lx, ly), tc) : Bool}
-  +am = {R.aims(V.starts(plan0, lx, ly), eto) : Bool}
+  +am = {V.safe(V.starts(plan0, lx, ly), e, eto) : Bool}
   +p2 = {D.once(N.corners(plan, 0n, 0n)) && O.once(outs) : Bool}
   +h1 = {M.left(al && b2, am, bl) : Yes(al && b2)}
   +h2 = {E.all_sub(ts, plan0, plan, lx, ly, e, eto, u1, M.left(al, b2, h1)) : Yes(N.all_slots(ts, plan, lx, ly, e, eto))}
@@ -138,7 +138,7 @@ def one_plan(+q: Rate.Request, +n: Nat, +plan0: +List<W.Slot>, +plan: +List<W.Sl
   +om = {Equal.trans(Bool, O.once(mo), O.once(outs), True{}, T.outs_add(outs, lx, ly), M.right(D.once(N.corners(plan, 0n, 0n)), O.once(outs), h4)) : Yes(O.once(mo))}
   +me = {M.joined(D.once(pc), D.once(tc) && (D.all_among(tc, pc) && D.all_among(pc, tc)), oc, M.joined(D.once(tc), D.all_among(tc, pc) && D.all_among(pc, tc), ot,
     M.joined(D.all_among(tc, pc), D.all_among(pc, tc), T.places_meet(ts, plan, lx, ly, e, eto, h2), E.corners_sub(plan, plan0, lx, ly, tc, u2, M.right(D.once(tc), D.all_among(N.corners(plan0, lx, ly), tc), h3))))) : N.Meets(pc, ts)}
-  ordered(q, n, plan, ks, f, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, four, run, calm, full, tr, dims, o4, M.left(V.can(plan), p2, pl), oc, ot, hk, h2, E.aims_sub(plan, plan0, lx, ly, eto, u2, M.right(al && b2, am, bl)),
+  ordered(q, n, plan, ks, f, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, four, run, calm, full, tr, dims, o4, M.left(V.can(plan), p2, pl), oc, ot, hk, h2, E.safe_sub(plan, plan0, lx, ly, e, eto, u2, M.right(al && b2, am, bl)),
     O.outs_mix(os, mo, M.left(O.once(os), O.all_in(os, mo) && O.all_in(mo, os), o), om, M.left(O.all_in(os, mo), O.all_in(mo, os), h5), M.right(O.all_in(os, mo), O.all_in(mo, os), h5)),
     N.sort(~AB.tile_is, ~AB.tile_true, ~T.self_tile, pc, ts, me), O.ins_mix(a, b, ins, lx, ly, i), x)
 

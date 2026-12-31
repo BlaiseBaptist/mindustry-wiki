@@ -188,7 +188,7 @@ def outs_add(ps: +List<P.Outlet>, +dx: Nat, +dy: Nat) -> {O.once(BP.move_outs(ps
 # The print has the plan's blocks: every tile is one of the plan's, no two stand on one place, and none is missing. e: where the end stands, eto: the
 # link stored there, which leads to none of the linked phase conveyors.
 def Blocks(+plan: +List<W.Slot>, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +e: Game.Link, +eto: Maybe<&2, Game.Link>) -> Data:
-  Yes((N.all_slots(ts, plan, lx, ly, e, eto) && (D.once(D.corners(ts)) && D.all_among(N.corners(plan, lx, ly), D.corners(ts)))) && R.aims(V.starts(plan, lx, ly), eto))
+  Yes((N.all_slots(ts, plan, lx, ly, e, eto) && (D.once(D.corners(ts)) && D.all_among(N.corners(plan, lx, ly), D.corners(ts)))) && V.safe(V.starts(plan, lx, ly), e, eto))
 
 # The same for the outlets.
 def Outs(+outs: +List<P.Outlet>, +os: +List<P.Outlet>, +lx: Nat, +ly: Nat) -> Data:
@@ -238,7 +238,7 @@ law built_fails:
   Empty
 
 def lit_ends(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>, +us: +List<B.Tile>, +vs: +List<P.Inlet>, +four: Last.Needs_four(q, n), run: W.Runs(plan, O.two(a, b), outs), calm: W.Calm(plan, O.two(a, b), outs), full: V.Full(plan, O.two(a, b)),
-    +ok: Yes(V.can(plan)), +g: Yes(N.each(plan, us, lx, ly, e, eto)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)), +tr: Q.Marks, dims: Q.Dims(tr, plan, O.two(a, b), outs), +o4: T.Le(J.ovens(plan), 4n),
+    +ok: Yes(V.can(plan)), +g: Yes(N.each(plan, us, lx, ly, e, eto)), +ai: Yes(V.safe(V.starts(plan, lx, ly), e, eto)), +tr: Q.Marks, dims: Q.Dims(tr, plan, O.two(a, b), outs), +o4: T.Le(J.ovens(plan), 4n),
     lb: Bool, +el: {V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))) == lb : Bool}, x: L.works(q, V.stood(w, h, us, W.own(O.two(a, b), vs), outs, lx, ly, gr), n)) -> Empty:
   match lb:
     case True{}:
@@ -249,7 +249,7 @@ def lit_ends(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P
         {==}), Q.works_bright(q, n, plan, O.two(a, b), outs, w, h, us, vs, lx, ly, gr, e, eto, four, calm, full, tr, dims, ok, o4, each_built(plan, us, lx, ly, e, eto, g), (ai, each_roles(plan, us, lx, ly, e, eto, V.starts(plan, lx, ly), N.among_self(V.starts(plan, lx, ly)), g)), x))
 
 def ordered(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>, +four: Last.Needs_four(q, n), run: W.Runs(plan, O.two(a, b), outs), calm: W.Calm(plan, O.two(a, b), outs), full: V.Full(plan, O.two(a, b)),
-    +ok: Yes(V.can(plan)), +oc: Yes(D.once(N.corners(plan, lx, ly))), +al: Yes(N.all_slots(ts, plan, lx, ly, e, eto)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)), +mo: Yes(X.outlets_mixed(os, BP.move_outs(outs, lx, ly))),
+    +ok: Yes(V.can(plan)), +oc: Yes(D.once(N.corners(plan, lx, ly))), +al: Yes(N.all_slots(ts, plan, lx, ly, e, eto)), +ai: Yes(V.safe(V.starts(plan, lx, ly), e, eto)), +mo: Yes(X.outlets_mixed(os, BP.move_outs(outs, lx, ly))),
     +tr: Q.Marks, dims: Q.Dims(tr, plan, O.two(a, b), outs), +o4: T.Le(J.ovens(plan), 4n), so: N.Sorted(~X.tile_is, N.corners(plan, lx, ly), ts), si: O.Ins(a, b, ins, lx, ly), x: X.Built(q, B.Design{B.Layout{w, h, ts}, ins, os, gr}, n)) -> Empty:
   (+us, s1) = so
   (+m, +al2) = s1
@@ -270,7 +270,7 @@ def built_fails(q, n, plan, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, f
   +mo = {BP.move_outs(outs, lx, ly) : +List<P.Outlet>}
   +al = {N.all_slots(ts, plan, lx, ly, e, eto) : Bool}
   +b2 = {D.once(tc) && D.all_among(pc, tc) : Bool}
-  +am = {R.aims(V.starts(plan, lx, ly), eto) : Bool}
+  +am = {V.safe(V.starts(plan, lx, ly), e, eto) : Bool}
   +p2 = {D.once(N.corners(plan, 0n, 0n)) && O.once(outs) : Bool}
   +h1 = {M.left(al && b2, am, bl) : Yes(al && b2)}
   +h2 = {M.left(al, b2, h1) : Yes(al)}
