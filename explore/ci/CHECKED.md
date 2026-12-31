@@ -3,7 +3,7 @@
 Only a file listed here with ALL PROOFS CHECK was seen to pass `bend FILE --verdict` in this session.
 
 - model/Rate.bend, model/Arith.bend, model/Law.bend: ALL PROOFS CHECK
-- explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend, and RuleCertain3.bend in its older text (the new copies of RuleStep and RuleCertain3 to 5 are still to be checked): ALL PROOFS CHECK (each covers all it imports, so RuleCertain3 covers RuleBest.bend)
+- all eight in explore/ci/faster, each by itself, made from the shared files at 2fedf1b: RowPick, RuleBest, RuleStep, RuleCertain, RuleNamed, RuleCertain3, RuleCertain4, RuleCertain5: ALL PROOFS CHECK
 - model/RuleNamed.bend (the best print up to 3 a second): ALL PROOFS CHECK
 - model/RuleCertain3.bend as it was before the merge (the 6x3 for 3 to 4.5 a second, with the open arguments it has here): ALL PROOFS CHECK
 

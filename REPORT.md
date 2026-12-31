@@ -1,9 +1,9 @@
-NOT FINISHED: all is written; the kernel check of the 66 files merged last (4bacee4e) and of the renewed faster copies is still running.
+NOT FINISHED: all is written; the kernel check of the 66 files merged last (4bacee4e) is still running.
 
 # Keeping it all checked, and readable (branch claude/bend2-ci)
 
 ## Done
-- **The check.** `tests/general-proofs.mjs` checks only files whose text, imports or tools changed, several at once within a memory limit (`--jobs`, `--memory`), and lists what failed or didn't pass. `--full` checks everything, `--joint` checks files in groups and splits a group that needs too much memory. `tests/proof-cache.test.mjs` spoils copies to see that nothing unchecked passes: 14 of 14 with a stand-in for bend.
+- **The check.** `tests/general-proofs.mjs` checks only files whose text, imports or tools changed, several at once within a memory limit (`--jobs`, `--memory`), and lists what failed or didn't pass. `--full` checks everything, `--joint` checks files in groups and splits a group that needs too much memory. `tests/proof-cache.test.mjs` spoils copies to see that nothing unchecked passes: 14 of 14 with a stand-in for bend, 7 of 7 with the real one.
 - **The page for everybody.** `explore/ci/PROVED.md`, with a picture drawn from the imports by `graph.mjs`. `gather.mjs` puts all branches together in one folder.
 - **Files no main law needs.** `explore/ci/unneeded.md`: 12 of 244, with who imports them. Nothing deleted. The main laws are listed in `main-laws.json`.
 - **Slow files.** `explore/ci/SLOW.md`; `faster/` has trial copies with the same laws word for word; `kernel/` is bend's kernel over 4 threads, proved in Lean to pass exactly what bend's own passes.
@@ -20,6 +20,7 @@ Bad supply (`explore/ci/prints/search.txt`): 240 searches on the five prints, lu
 
 ## Verdicts I saw (ALL PROOFS CHECK, bend's own kernel; details in explore/ci/CHECKED.md)
 - All 281 proof files of the shared branch at 2fedf1b, in groups.
+- All eight files of `explore/ci/faster` (`explore/ci/verify.txt`), each by itself.
 - From branches, each by itself: BuiltSmall, BuiltBig, PasteLinks, Cheapest, ManyCopies, GenCopies, GenSameBlocks, RuleRooms4, WiringFiles and WiringFile4 (22a1818).
 
 ## Good to know

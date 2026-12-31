@@ -4,7 +4,7 @@
 
 Four causes, the first of them a surprise.
 
-The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. All passed `--verdict` (RuleBest as an import of RuleCertain3).
+The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. All passed `--verdict` (at 2fedf1b, each by itself).
 
 What the remedies below gain for a whole `--verdict` (one run each):
 
