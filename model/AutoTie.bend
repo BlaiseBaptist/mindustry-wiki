@@ -422,3 +422,107 @@ law lead_is:
 def lead_is(e, v, xs, w, j, item, quick, kj, st):
   lead_kind(xs, j, xs, j, item, quick, {==}, (%Equal.sym(+List<Sp.Spot>, Pl.kinds_of(xs), Pl.p_kinds(S.h_p(e)), Go.stand_kinds(e, v, xs, w, st)) : {List.get(&2, Sp.Spot, _, j) == Some{Sp.Head{False{}, item, quick, Dr.D0{}, 0n}} : Maybe<&2, Sp.Spot>}
     kj))
+
+# ---- A phase conveyor by its kind ----
+
+# The first block of a line, as the plan has it.
+def Stem(+ks: +List<Sp.Spot>, +j: Nat, +item: M.Item, lip: Pl.Lip) -> Data:
+  match lip:
+    case Pl.Onto{+quick}:
+      {List.get(&2, Sp.Spot, ks, j) == Some{Sp.Head{False{}, item, quick, Dr.D0{}, 0n}} : Maybe<&2, Sp.Spot>}
+    case Pl.Thru{+far}:
+      M.Both({List.get(&2, Sp.Spot, ks, j) == Some{Sp.Link{False{}, item, 0n, False{}, False{}, far}} : Maybe<&2, Sp.Spot>}, {List.get(&2, Sp.Spot, ks, far) == Some{Sp.Tail{False{}, item, 0n, 0n, 0n, j}} : Maybe<&2, Sp.Spot>})
+
+def Linked(+xs: +List<Sp.Spot>, +j: Nat, +item: M.Item, +far: Nat) -> Data:
+  Sigma<&2, &2, Bool, +fresh => Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Bool, +odd => Sigma<&2, &2, Bool, +had => {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Link{fresh, item, n, odd, had, far}} : Maybe<&2, Sp.Spot>}>>>>
+
+def Tailed(+xs: +List<Sp.Spot>, +far: Nat, +item: M.Item, +from: Nat) -> Data:
+  Sigma<&2, &2, Bool, +fresh => Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +r => Sigma<&2, &2, Nat, +h => {List.get(&2, Sp.Spot, xs, far) == Some{Sp.Tail{fresh, item, n, r, h, from}} : Maybe<&2, Sp.Spot>}>>>>
+
+def far_of(x: Sp.Spot) -> Nat:
+  match x:
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      far
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      from
+    case o:
+      0n
+
+def link_like(x: Sp.Spot) -> Bool:
+  match x:
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      True{}
+    case o:
+      False{}
+
+def tail_like(x: Sp.Spot) -> Bool:
+  match x:
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      True{}
+    case o:
+      False{}
+
+def linked_kind(x: Sp.Spot, +xs: +List<Sp.Spot>, +j: Nat, +item: M.Item, +far: Nat, +gx: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}, +e: {Pl.kind(x) == Sp.Link{False{}, item, 0n, False{}, False{}, far} : Sp.Spot}) -> Linked(xs, j, item, far):
+  match x:
+    case Sp.Melt{+fresh, +did, +out, +gg, +coal, +sand, +made, +steps, +rest}:
+      Empty.absurd(Linked(xs, j, item, far), M.clash(Equal.cong(Sp.Spot, Bool, y => link_like(y), Pl.kind(Sp.Melt{fresh, did, out, gg, coal, sand, made, steps, rest}), Sp.Link{False{}, item, 0n, False{}, False{}, far}, e)))
+    case Sp.Head{+fresh, +it, +quick, +due, +hh}:
+      Empty.absurd(Linked(xs, j, item, far), M.clash(Equal.cong(Sp.Spot, Bool, y => link_like(y), Pl.kind(Sp.Head{fresh, it, quick, due, hh}), Sp.Link{False{}, item, 0n, False{}, False{}, far}, e)))
+    case Sp.Drain{+fresh, +quick, +side, +due, +s9}:
+      Empty.absurd(Linked(xs, j, item, far), M.clash(Equal.cong(Sp.Spot, Bool, y => link_like(y), Pl.kind(Sp.Drain{fresh, quick, side, due, s9}), Sp.Link{False{}, item, 0n, False{}, False{}, far}, e)))
+    case Sp.Idle{+fresh}:
+      Empty.absurd(Linked(xs, j, item, far), M.clash(Equal.cong(Sp.Spot, Bool, y => link_like(y), Pl.kind(Sp.Idle{fresh}), Sp.Link{False{}, item, 0n, False{}, False{}, far}, e)))
+    case Sp.Link{+fresh, +it, +k2, +odd, +had, +fa}:
+      (fresh, (k2, (odd, (had, (%Equal.cong(Sp.Spot, M.Item, y => item_of(y), Sp.Link{False{}, it, 0n, False{}, False{}, fa}, Sp.Link{False{}, item, 0n, False{}, False{}, far}, e) : {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Link{fresh, _, k2, odd, had, far}} : Maybe<&2, Sp.Spot>}
+        %Equal.cong(Sp.Spot, Nat, y => far_of(y), Sp.Link{False{}, it, 0n, False{}, False{}, fa}, Sp.Link{False{}, item, 0n, False{}, False{}, far}, e) : {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Link{fresh, it, k2, odd, had, _}} : Maybe<&2, Sp.Spot>}
+        gx)))))
+    case Sp.Tail{+fresh, +it, +k2, +r2, +h2, +fa}:
+      Empty.absurd(Linked(xs, j, item, far), M.clash(Equal.cong(Sp.Spot, Bool, y => link_like(y), Pl.kind(Sp.Tail{fresh, it, k2, r2, h2, fa}), Sp.Link{False{}, item, 0n, False{}, False{}, far}, e)))
+    case Sp.Rest{}:
+      Empty.absurd(Linked(xs, j, item, far), M.clash(Equal.cong(Sp.Spot, Bool, y => link_like(y), Pl.kind(Sp.Rest{}), Sp.Link{False{}, item, 0n, False{}, False{}, far}, e)))
+
+def linked_at(xs: +List<Sp.Spot>, j: Nat, +ys: +List<Sp.Spot>, +n: Nat, +item: M.Item, +far: Nat, +same: {List.get(&2, Sp.Spot, ys, n) == List.get(&2, Sp.Spot, xs, j) : Maybe<&2, Sp.Spot>}, +h: {List.get(&2, Sp.Spot, Pl.kinds_of(xs), j) == Some{Sp.Link{False{}, item, 0n, False{}, False{}, far}} : Maybe<&2, Sp.Spot>}) -> Linked(ys, n, item, far):
+  match xs j:
+    case Nil{} i:
+      Empty.absurd(Linked(ys, n, item, far), Su.none_no(~Sp.Spot, Sp.Link{False{}, item, 0n, False{}, False{}, far}, h))
+    case Con{+x, +r} 0n:
+      linked_kind(x, ys, n, item, far, same, Su.some_is(~Sp.Spot, Pl.kind(x), Sp.Link{False{}, item, 0n, False{}, False{}, far}, h))
+    case Con{+x, +r} 1n++i:
+      linked_at(r, i, ys, n, item, far, same, h)
+
+def linked_is(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +w: B.Work, +j: Nat, +item: M.Item, +far: Nat, +kj: {List.get(&2, Sp.Spot, Pl.p_kinds(S.h_p(e)), j) == Some{Sp.Link{False{}, item, 0n, False{}, False{}, far}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, v, xs, w)) -> Linked(xs, j, item, far):
+  linked_at(xs, j, xs, j, item, far, {==}, (%Equal.sym(+List<Sp.Spot>, Pl.kinds_of(xs), Pl.p_kinds(S.h_p(e)), Go.stand_kinds(e, v, xs, w, st)) : {List.get(&2, Sp.Spot, _, j) == Some{Sp.Link{False{}, item, 0n, False{}, False{}, far}} : Maybe<&2, Sp.Spot>}
+    kj))
+
+def tailed_kind(x: Sp.Spot, +xs: +List<Sp.Spot>, +j: Nat, +item: M.Item, +from: Nat, +gx: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}, +e: {Pl.kind(x) == Sp.Tail{False{}, item, 0n, 0n, 0n, from} : Sp.Spot}) -> Tailed(xs, j, item, from):
+  match x:
+    case Sp.Melt{+fresh, +did, +out, +gg, +coal, +sand, +made, +steps, +rest}:
+      Empty.absurd(Tailed(xs, j, item, from), M.clash(Equal.cong(Sp.Spot, Bool, y => tail_like(y), Pl.kind(Sp.Melt{fresh, did, out, gg, coal, sand, made, steps, rest}), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e)))
+    case Sp.Head{+fresh, +it, +quick, +due, +hh}:
+      Empty.absurd(Tailed(xs, j, item, from), M.clash(Equal.cong(Sp.Spot, Bool, y => tail_like(y), Pl.kind(Sp.Head{fresh, it, quick, due, hh}), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e)))
+    case Sp.Drain{+fresh, +quick, +side, +due, +s9}:
+      Empty.absurd(Tailed(xs, j, item, from), M.clash(Equal.cong(Sp.Spot, Bool, y => tail_like(y), Pl.kind(Sp.Drain{fresh, quick, side, due, s9}), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e)))
+    case Sp.Idle{+fresh}:
+      Empty.absurd(Tailed(xs, j, item, from), M.clash(Equal.cong(Sp.Spot, Bool, y => tail_like(y), Pl.kind(Sp.Idle{fresh}), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e)))
+    case Sp.Link{+fresh, +it, +k2, +odd, +had, +fa}:
+      Empty.absurd(Tailed(xs, j, item, from), M.clash(Equal.cong(Sp.Spot, Bool, y => tail_like(y), Pl.kind(Sp.Link{fresh, it, k2, odd, had, fa}), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e)))
+    case Sp.Tail{+fresh, +it, +k2, +r2, +h2, +fa}:
+      (fresh, (k2, (r2, (h2, (%Equal.cong(Sp.Spot, M.Item, y => item_of(y), Sp.Tail{False{}, it, 0n, 0n, 0n, fa}, Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e) : {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Tail{fresh, _, k2, r2, h2, from}} : Maybe<&2, Sp.Spot>}
+        %Equal.cong(Sp.Spot, Nat, y => far_of(y), Sp.Tail{False{}, it, 0n, 0n, 0n, fa}, Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e) : {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Tail{fresh, it, k2, r2, h2, _}} : Maybe<&2, Sp.Spot>}
+        gx)))))
+    case Sp.Rest{}:
+      Empty.absurd(Tailed(xs, j, item, from), M.clash(Equal.cong(Sp.Spot, Bool, y => tail_like(y), Pl.kind(Sp.Rest{}), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, e)))
+
+def tailed_at(xs: +List<Sp.Spot>, j: Nat, +ys: +List<Sp.Spot>, +n: Nat, +item: M.Item, +from: Nat, +same: {List.get(&2, Sp.Spot, ys, n) == List.get(&2, Sp.Spot, xs, j) : Maybe<&2, Sp.Spot>}, +h: {List.get(&2, Sp.Spot, Pl.kinds_of(xs), j) == Some{Sp.Tail{False{}, item, 0n, 0n, 0n, from}} : Maybe<&2, Sp.Spot>}) -> Tailed(ys, n, item, from):
+  match xs j:
+    case Nil{} i:
+      Empty.absurd(Tailed(ys, n, item, from), Su.none_no(~Sp.Spot, Sp.Tail{False{}, item, 0n, 0n, 0n, from}, h))
+    case Con{+x, +r} 0n:
+      tailed_kind(x, ys, n, item, from, same, Su.some_is(~Sp.Spot, Pl.kind(x), Sp.Tail{False{}, item, 0n, 0n, 0n, from}, h))
+    case Con{+x, +r} 1n++i:
+      tailed_at(r, i, ys, n, item, from, same, h)
+
+def tailed_is(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<Sp.Spot>, +w: B.Work, +j: Nat, +item: M.Item, +from: Nat, +kj: {List.get(&2, Sp.Spot, Pl.p_kinds(S.h_p(e)), j) == Some{Sp.Tail{False{}, item, 0n, 0n, 0n, from}} : Maybe<&2, Sp.Spot>}, +st: Pu.Stand(e, v, xs, w)) -> Tailed(xs, j, item, from):
+  tailed_at(xs, j, xs, j, item, from, {==}, (%Equal.sym(+List<Sp.Spot>, Pl.kinds_of(xs), Pl.p_kinds(S.h_p(e)), Go.stand_kinds(e, v, xs, w, st)) : {List.get(&2, Sp.Spot, _, j) == Some{Sp.Tail{False{}, item, 0n, 0n, 0n, from}} : Maybe<&2, Sp.Spot>}
+    kj))
+

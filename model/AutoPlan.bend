@@ -345,6 +345,28 @@ def some_shut(es, q, cells, item, h, no):
       some_go(passes(q, x), q, x, cells, item, some(q, r), {==}, or_no_l(Mo.takes(cells, item, x), Mo.any(r, cells, item), no), h,
         m => some_shut(r, q, cells, item, m, or_no_r(Mo.takes(cells, item, x), Mo.any(r, cells, item), no)))
 
+# How the first block of a line is met: a belt, quick or not, or a phase
+# conveyor whose end is the block far.
+type Lip is Data:
+  Onto{quick: Bool}
+  Thru{far: Nat}
+
+# The block that holds the line's credit.
+def holder(j: Nat, l: Lip) -> Nat:
+  match l:
+    case Onto{quick}:
+      j
+    case Thru{far}:
+      far
+
+# A phase conveyor that takes items going to dir.
+def opens_up(p: Maybe<&2, B.Part>, dir: Game.Rot) -> Bool:
+  match p:
+    case Some{B.Span{phase, pw, to, open, near}}:
+      B.not_ahead(to, dir)
+    case o:
+      False{}
+
 # ---- The plan ----
 
 type Ways is Data:
@@ -352,7 +374,7 @@ type Ways is Data:
 
 # How a feed hands its items over.
 type Gate is Data:
-  Gate{entry: Maybe<&2, Nat>, dir: Game.Rot, back: Nat, head: Nat, quick: Bool}
+  Gate{entry: Maybe<&2, Nat>, dir: Game.Rot, back: Nat, head: Nat, lip: Lip}
 
 # bare: the bare print. near: the neighbours in placement order. kinds: what
 # every block is for, as an empty spot. outs: the outlets. k: the smelters.
@@ -393,28 +415,28 @@ def p_gate(p: Plan, item: M.Item) -> Gate:
 
 def g_entry(g: Gate) -> Maybe<&2, Nat>:
   match g:
-    case Gate{entry, dir, back, head, quick}:
+    case Gate{entry, dir, back, head, lip}:
       entry
 
 def g_dir(g: Gate) -> Game.Rot:
   match g:
-    case Gate{entry, dir, back, head, quick}:
+    case Gate{entry, dir, back, head, lip}:
       dir
 
 def g_back(g: Gate) -> Nat:
   match g:
-    case Gate{entry, dir, back, head, quick}:
+    case Gate{entry, dir, back, head, lip}:
       back
 
 def g_head(g: Gate) -> Nat:
   match g:
-    case Gate{entry, dir, back, head, quick}:
+    case Gate{entry, dir, back, head, lip}:
       head
 
-def g_quick(g: Gate) -> Bool:
+def g_lip(g: Gate) -> Lip:
   match g:
-    case Gate{entry, dir, back, head, quick}:
-      quick
+    case Gate{entry, dir, back, head, lip}:
+      lip
 
 # A spot without what changes.
 def kind(x: Sp.Spot) -> Sp.Spot:
