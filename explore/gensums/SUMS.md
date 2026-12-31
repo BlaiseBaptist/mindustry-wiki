@@ -12,7 +12,7 @@
 | metaglass/k3-6x3, k4-6x4 | outlet 40 of 30 | yes: searched, tested | needs (B); no formula yet |
 | multi/crucible-k1-3x4 | outlet 120 of 90 | up to 4.5/s, not more: searched, tested | 4/s by (S); 4.5/s needs the fixed order |
 | multi/crucible-k2-6x4-one-out | outlet 200 of 90 | 10.67/s: tested only | open |
-| phase/k2-4x3-proved, k2-6x2 | sand -10 | yes: tested | sand +72 (L) |
+| phase/k2-4x3-proved, k2-6x2 | sand -10 | yes: tested | sand +60 (L) |
 | phase/k4-6x4 | sand -240 | yes: tested | sand +24 (L) |
 
 Files: `outlets.txt` (capacity.cpp, busy.cpp), `stock.txt` (stock.py), `whole.txt` (whole.py: all 16 prints as a whole, 32 runs each), ratchet.cpp.
@@ -31,6 +31,8 @@ U pays for a tick of work exactly (a short craft gives one more). K - k w pays w
 At a rate below the makers' own, T / c is the time in which one item is owed: 15 ticks for the crucible at 4/s. When nothing waits U is small, so the other one isn't the least; when a maker is full U
 is large, so U isn't. A full maker is then a third reason to stand still, beside "no power yet" and "little stock".
 
+Not in the small search: stores of full size (tested), and coal-k5, where one maker has two outlets (tested as a whole).
+
 ## (B) 40 of 30: only when nobody lacks supply
 
 One maker comes in from behind, one at the side. After an item from behind the side waits up to 25 ticks, after one at the side the other
@@ -47,10 +49,11 @@ can't change since it never sleeps, 4.5 holds for both.
 `brim` counts a full line and full credit beside a maker that lacks the item. But that maker takes the next item it can get. M: stock in the makers
 in steps, R_i: ticks maker i can work, E: items at the end of a phase conveyor, s = q (items a tick of the line) - k, G: one item, two for a belt.
 
-    for every maker i:  debt <= M + q E + q (1 + H)                                       H = 1 for a phase conveyor, 2 for a belt
+    for every maker i:  debt <= M + q E + q (1 + H)                                       H = 1 for a phase conveyor, 3 for a belt
                    or   M + q E + s R_i >= [all full] - T k + s (T (C / n - 1)) - G       the line never ran empty since all was full
     and for a phase conveyor:  E <= 2  or  R_i >= T (C / n - 1) - 24
 
+H = 2 for a belt is too little: it failed by 1 to 3 steps when a full belt was about to hand an item over, and somebody waited outside.
 R_i = 0 when i starves, and then the second line asks for more than the makers can hold. So the debt is at most
 LOW = q (n - 1 + C (k - 1)) + q (1 + H) (+ 2 q), and what counts is LOW < FULL, what full stock with line and credit pays for.
 

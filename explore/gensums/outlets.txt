@@ -1,0 +1,20 @@
+# capacity SPEED T COUNT FULL PAY WAYS SHORT ASK: all states, after any pauses; then nobody lacks supply
+plain 30 1 2 30 s,s 1 : 381 belts, 70220 states, 254554 steps: never behind by more than 58; most waiting 1
+plain 30 1 2 30 b,b 1 : 1000 belts, 1291204 states, 5832959 steps: never behind by more than 60; most waiting 2
+plain 30 1 2 30 b,s 1 : 3238 belts, 1678109 states, 6031315 steps: never behind by more than 80; most waiting 2
+plain 30 2 4 15 b 1 : 1000 belts, 12484 states, 55385 steps: never behind by more than 29; most waiting 1
+plain 90 8 30 40 b 1 3 order 0: 1000 belts, 436193 states, 3479734 steps: never behind by more than 274; most waiting 25
+plain 90 8 30 40 b 1 3 order 1: 1000 belts, 436193 states, 3217792 steps: never behind by more than 274; most waiting 25
+plain 90 8 30 53 b 1 4 order 0: 1000 belts: LOSES without end (below -14400 after 5290162 steps, 436193 states)
+plain 30 1 2 30 bs,b 1 : 3238 belts, 1583080 states, 6028540 steps: never behind by more than 60; most waiting 2
+# busy SPEED T COUNT FULL WAYS RATE RUNS TICKS: random pauses, then a long time of plenty; stores of full size, the game's floats
+plain 30 1 10 s,s 4: 4000 runs of 60000 ticks: behind by at most 1.93 items, least rate 3.9990 of 4, still falling in the second half 0, most waiting 10
+plain 30 1 10 b,b 4: 4000 runs of 60000 ticks: behind by at most 1.93 items, least rate 3.9990 of 4, still falling in the second half 0, most waiting 10
+plain 30 1 10 b,s 4: 4000 runs of 60000 ticks: behind by at most 2.40 items, least rate 3.9990 of 4, still falling in the second half 0, most waiting 10
+plain 30 1 10 bs,b 4: 4000 runs of 60000 ticks: behind by at most 1.93 items, least rate 3.9990 of 4, still falling in the second half 0, most waiting 10
+plain 30 1 10 b,s 4.05: 4000 runs of 60000 ticks: behind by at most 52.39 items, least rate 3.9990 of 4.05, still falling in the second half 4000, most waiting 10
+plain 30 2 20 b 4: 4000 runs of 60000 ticks: behind by at most 1.93 items, least rate 4.0000 of 4, still falling in the second half 0, most waiting 18
+plain 90 8 30 b 4.5: 4000 runs of 60000 ticks: behind by at most 6.68 items, least rate 4.4940 of 4.5, still falling in the second half 0, most waiting 24
+plain 90 8 30 b 4.6: 4000 runs of 60000 ticks: behind by at most 106.54 items, least rate 4.4940 of 4.6, still falling in the second half 4000, most waiting 24
+titanium 90 8 30 b,s 10.6666667: 4000 runs of 60000 ticks: behind by at most 14.82 items, least rate 10.6530 of 10.6667, still falling in the second half 0, most waiting 30
+titanium 90 8 30 b,s 10.8: 4000 runs of 60000 ticks: behind by at most 148.02 items, least rate 10.6530 of 10.8, still falling in the second half 4000, most waiting 30

@@ -16,7 +16,7 @@ from sim import *
 def run(p, ticks, seed):
     rng = random.Random(seed); s = Sim(p, rng.random() < .5, rng); T, C, k = s.T, s.C, len(p.makers); I = {}; m = math.lcm(*s.need.values()); ask = Fr(k * rng.choice([1000, 1000, 999, 995, 980, 950, 800, 500]), 1000); bad = {}; hits = []
     for j, (h, x) in enumerate(p.feeds):
-        link = p.B[h].b not in SPEED; q = Fr(T, s.need[x]); rate = Fr(1, 2) if link else Fr(11, 60); I[x] = dict(j=j, h=h, e=p.link(h) if link else None, q=q, s=q * rate - k, line=20 if link else 3, H=1 if link else 2, level=5 * q, owe=Fr(0), debt=None, refused=False)
+        link = p.B[h].b not in SPEED; q = Fr(T, s.need[x]); rate = Fr(1, 2) if link else Fr(11, 60); I[x] = dict(j=j, h=h, e=p.link(h) if link else None, q=q, s=q * rate - k, line=20 if link else 3, H=1 if link else 3, level=5 * q, owe=Fr(0), debt=None, refused=False)
         i = I[x]; i['full'] = q * (C * k + i['line'] + 5) - T * k; i['low'] = q * (s.need[x] - 1 + C * (k - 1)) + q * (2 if link else 0) + q * (1 + i['H']); i['R'] = T * (C // s.need[x] - 1); i['apart'] = q * C * k + (10 * q if link else 0) - T * k + i['s'] * i['R'] - (q if link else 2 * q) - q * (s.need[x] - 1 + C * (k - 1)) - (2 * q if link else 0); i['starve'] = -10**9; i['times'] = 0; i['near'] = 10**9; i['end'] = 10**9
     who = {}
     def on(sim, what, i, *a):
@@ -53,20 +53,21 @@ def run(p, ticks, seed):
                 R = T * (v // n) - w if v >= n else 0
                 if E > 2: i['end'] = min(i['end'], R - i['R'] + 24)
                 one = M + q * E + q * (1 + i['H']) - i['debt']; two = M + q * E + i['s'] * R - (q * C * k + (10 * q if i['e'] is not None else 0) - T * k + i['s'] * i['R'] - (q if i['e'] is not None else 2 * q))
+                if max(one, two) < min(0, i['near']) and os.environ.get('SHOW'): print(name_, seed, 'tick', t, x, 'has', a, 'steps', d, 'line', A, 'waits', float(i['level'] / q), 'owed', float(i['owe'] / q), 'debt', float(i['debt']), 'first case', float(one), 'second', float(two), 'belt', [round(z[1] / ONE, 2) for z in s.cells[i['h']].get('load', [])])
                 i['near'] = min(i['near'], max(one, two))
     return {x: (i['full'], i['low'], i['starve'], i['near'], i['end'], i['times'], i['apart']) for x, i in I.items()}
 
 def one(job):
-    name, d, ticks, seeds = job; p = Print(d); p.flow(); r = {}
+    global name_; name, d, ticks, seeds = job; name_ = name; p = Print(d); p.flow(); r = {}
     for sd in seeds:
         for x, v in run(p, ticks, sd).items():
             o = r.get(x, (v[0], v[1], -10**9, 10**9, 10**9, 0, 0)); r[x] = (v[0], v[1], max(o[2], v[2]), min(o[3], v[3]), min(o[4], v[4]), o[5] + v[5], v[6])
     return name, r
 if __name__ == '__main__':
     import multiprocessing as mp, argparse
-    a = argparse.ArgumentParser(); a.add_argument('-n', type=int, default=9000); a.add_argument('-r', type=int, default=24); a.add_argument('names', nargs='*'); a = a.parse_args(); W = 3; res = {}
+    a = argparse.ArgumentParser(); a.add_argument('-n', type=int, default=9000); a.add_argument('-r', type=int, default=24); a.add_argument('names', nargs='*'); a = a.parse_args(); W = 4; res = {}
     jobs = [(n, d, a.n, range(w, a.r, W)) for _, n, d in load(a.names) for w in range(W)]
-    with mp.Pool(W) as pool:
+    with mp.Pool(3) as pool:
         for n, r in pool.imap(one, jobs):
             for x, v in r.items(): o = res.setdefault((n, x), v); res[n, x] = (v[0], v[1], max(o[2], v[2]), min(o[3], v[3]), min(o[4], v[4]), o[5] + (v[5] if o is not v else 0), v[6])
     bad = 0
