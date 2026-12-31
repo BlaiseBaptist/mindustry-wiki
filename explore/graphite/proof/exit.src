@@ -280,30 +280,38 @@ def slack_made(tag: Nat, +z: Nat, +wy: Nat, +uy: Nat, +f: Nat, +few: T.Le(f, 1n)
       (a, b) = h
       Empty.absurd(Slack(2n, Nat.add(20n, z), 40n, 0n, wy, uy, f), M.clash(@lin{1 <= 0 | z + 1 <= 0 + f : a | f <= 1 : few | 1 <= z : some}))
 
-#= MadeTo = &tag2:Nat -> &z2:Nat -> &e2:Nat ->
+# The steps the first on the belt has to go, once one more lies there.
+def start(n: Nat, +eo: Nat) -> Nat:
+  match n:
+    case 0n:
+      15n
+    case 1n+c:
+      eo
+
+#= MadeTo = &tag2:Nat -> &z2:Nat ->
 #: my1 = Nat.add(1n, my)
 # The new graphite goes on the belt.
 def lays(n: Nat, mx: Nat, my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy, 40n), +long: T.Le(eo, 15n), h: Room(n, mx, my, j, tag, z, eo, 0n, 1n, gx, wy, uy, gy, f)) ->
-    $MadeTo M.Both(T.Le(e2, 15n), Room(1n+n, mx, my, j, tag2, z2, e2, 40n, 0n, gx, wy, uy, gy, f)):
+    $MadeTo M.Both(T.Le(start(n, eo), 15n), Room(1n+n, mx, my, j, tag2, z2, start(n, eo), 40n, 0n, gx, wy, uy, gy, f)):
   match n mx my:
     case 0n 0n 0n:
-      (0n, (20n, (15n, ({==}, (({==}, {==}), @lin{20 + (20 + 0) <= 40 + f})))))
+      (0n, (20n, ({==}, (({==}, {==}), @lin{20 + (20 + 0) <= 40 + f}))))
     case 0n 0n 1n++b:
       (x_, y) = h
       +x = {x_ : @le{15 + (20b + (f + phy)) <= z}}
-      (2n, (Nat.add(20n, z), (15n, ({==}, (({==}, @lin{15 + (15(0) + 20(0 + (1 + b))) <= 20 + z | 15 + (20b + (f + phy)) <= z : x}),
-        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 15 + (20b + (f + phy)) <= z : x}, top, y))))))
+      (2n, (Nat.add(20n, z), ({==}, (({==}, @lin{15 + (15(0) + 20(0 + (1 + b))) <= 20 + z | 15 + (20b + (f + phy)) <= z : x}),
+        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 15 + (20b + (f + phy)) <= z : x}, top, y)))))
     case 0n 1n++a +my:
       (x_, y) = h
       +x = {x_ : @le{15 + (20(a + my) + (f + phx)) <= z}}
-      (2n, (Nat.add(20n, z), (15n, ({==}, (({==}, @lin{15 + (15(0) + 20((1 + a) + my)) <= 20 + z | 15 + (20(a + my) + (f + phx)) <= z : x}),
-        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 15 + (20(a + my) + (f + phx)) <= z : x}, top, y))))))
+      (2n, (Nat.add(20n, z), ({==}, (({==}, @lin{15 + (15(0) + 20((1 + a) + my)) <= 20 + z | 15 + (20(a + my) + (f + phx)) <= z : x}),
+        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 15 + (20(a + my) + (f + phx)) <= z : x}, top, y)))))
     case 1n++c +mx +my:
       ((s_, x_), y) = h
       +s = {s_ : T.Le(1n, eo)}
       +x = {x_ : @le{eo + (15c + 20(mx + my)) <= z}}
-      (2n, (Nat.add(20n, z), (eo, (long, ((s, @lin{eo + (15(1 + c) + 20(mx + my)) <= 20 + z | eo + (15c + 20(mx + my)) <= z : x}),
-        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 1 <= eo : s | eo + (15c + 20(mx + my)) <= z : x}, top, y))))))
+      (2n, (Nat.add(20n, z), (long, ((s, @lin{eo + (15(1 + c) + 20(mx + my)) <= 20 + z | eo + (15c + 20(mx + my)) <= z : x}),
+        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 1 <= eo : s | eo + (15c + 20(mx + my)) <= z : x}, top, y)))))
 
 # The belt has no room, so it isn't empty: the press keeps it.
 def keeps(+c: Nat, +mx: Nat, +my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy, 40n), h: Room(1n+c, mx, my, j, tag, z, eo, 0n, 1n, gx, wy, uy, gy, f)) ->
@@ -315,14 +323,14 @@ def keeps(+c: Nat, +mx: Nat, +my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy,
 
 # A held one goes on the belt.
 def hands(n: Nat, +a: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +g2: Nat, +long: T.Le(eo, 15n), h: Room(n, 1n+a, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) ->
-    &e2:Nat -> M.Both(T.Le(e2, 15n), Room(1n+n, a, my, j, tag, z, e2, wx, ux, g2, wy, uy, gy, f)):
+    M.Both(T.Le(start(n, eo), 15n), Room(1n+n, a, my, j, tag, z, start(n, eo), wx, ux, g2, wy, uy, gy, f)):
   match n:
     case 0n:
       (x, y) = h
-      (15n, ({==}, (({==}, @lin{15 + (15(0) + 20(a + my)) <= z | 15 + (20(a + my) + (f + phx)) <= z : x}), y)))
+      ({==}, (({==}, @lin{15 + (15(0) + 20(a + my)) <= z | 15 + (20(a + my) + (f + phx)) <= z : x}), y))
     case 1n++c:
       ((s, x), y) = h
-      (eo, (long, ((s, @lin{eo + (15(1 + c) + 20(a + my)) <= z | eo + (15c + 20((1 + a) + my)) <= z : x}), y)))
+      (long, ((s, @lin{eo + (15(1 + c) + 20(a + my)) <= z | eo + (15c + 20((1 + a) + my)) <= z : x}), y))
 
 # Nothing goes out: it holds nothing, or this is no such tick, or the belt is full.
 def Quiet(n: Nat, mx: Nat, j: Nat) -> Data:
@@ -486,3 +494,44 @@ def dawns(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: 
     case 1n++c +mx +my:
       (x, y) = h
       (x, slack_day(tag, z, wx, wy, y))
+
+# ---- The belt is woken, so its turn may still come after all ----
+
+def slack_up(tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +wy: Nat, +uy: Nat, +f: Nat, +f2: Nat, +le: T.Le(f, f2), h: Slack(tag, z, wx, ux, wy, uy, f)) -> Slack(tag, z, wx, ux, wy, uy, f2):
+  match tag:
+    case 0n:
+      @lin{z + (20 + ux) <= wx + f2 | z + (20 + ux) <= wx + f : h | f <= f2 : le}
+    case 1n:
+      @lin{z + (20 + uy) <= wy + f2 | z + (20 + uy) <= wy + f : h | f <= f2 : le}
+    case 2n+t:
+      (a, b) = h
+      (@lin{z + ux <= wx + f2 | z + ux <= wx + f : a | f <= f2 : le}, @lin{z + uy <= wy + f2 | z + uy <= wy + f : b | f <= f2 : le})
+
+def room_up(+c: Nat, +mx: Nat, +my: Nat, $RoomT, +f: Nat, +f2: Nat, +le: T.Le(f, f2), h: Room(1n+c, mx, my, $roomt, f)) -> Room(1n+c, mx, my, $roomt, f2):
+  (x, y) = h
+  (x, slack_up(tag, z, wx, ux, wy, uy, f, f2, le, y))
+
+# A turn without work.
+def slack_idle(tag: Nat, +z: Nat, +wx: Nat, +wy: Nat, +uy: Nat, +f: Nat, h: Slack(tag, z, wx, 1n, wy, uy, f)) -> Slack(tag, z, wx, 0n, wy, uy, f):
+  match tag:
+    case 0n:
+      @lin{z + (20 + 0) <= wx + f | z + (20 + 1) <= wx + f : h}
+    case 1n:
+      h
+    case 2n+t:
+      (a, b) = h
+      (@lin{z + 0 <= wx + f | z + 1 <= wx + f : a}, b)
+
+def idles(n: Nat, mx: Nat, my: Nat, $RoomS, h: Room(n, mx, my, j, tag, z, eo, wx, 1n, gx, wy, uy, gy, f)) -> Room(n, mx, my, j, tag, z, eo, wx, 0n, gx, wy, uy, gy, f):
+  match n mx my:
+    case 0n 0n 0n:
+      Unit{}
+    case 0n 0n 1n+b:
+      (x, y) = h
+      (x, slack_idle(tag, z, wx, wy, uy, f, y))
+    case 0n 1n+a my:
+      (x, y) = h
+      (x, slack_idle(tag, z, wx, wy, uy, f, y))
+    case 1n+c mx my:
+      (x, y) = h
+      (x, slack_idle(tag, z, wx, wy, uy, f, y))

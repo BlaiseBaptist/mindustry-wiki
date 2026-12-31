@@ -421,3 +421,9 @@ def len_total(xs: +List<Nat>, +n: Nat, h: Low(n, xs)) -> T.Le(M.len(xs), total(n
     case Con{+x, +r}:
       (one, more) = h
       T.lin(T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.Plus{T.K{1n}, T.V{2n}}, T.V{1n}}], [M.len(r), total(n, Con{x, r}), total(n, r)], (len_total(r, n, more), (total_one(n, x, r, one), Unit{})), {==})
+
+# A belt that is woken: its turn is to come at least as often as before.
+def count_woke(b: Bool, +i: Nat, +todo: +List<Nat>) -> T.Le(L.count(todo, i), L.count(M.wake(b, i, todo), i)):
+  +c = b
+  %Equal.sym(Nat, L.count(M.wake(c, i, todo), i), Nat.add(L.count(todo, i), Nat.mul(M.ones(c), M.ones(Nat.is_eq(i, i)))), O.wake_count(c, i, i, todo)) : T.Le(L.count(todo, i), _)
+  A.le_add_r(L.count(todo, i), Nat.mul(M.ones(c), M.ones(Nat.is_eq(i, i))))

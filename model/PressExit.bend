@@ -264,28 +264,36 @@ def slack_made(tag: Nat, +z: Nat, +wy: Nat, +uy: Nat, +f: Nat, +few: T.Le(f, 1n)
       (a, b) = h
       Empty.absurd(Slack(2n, Nat.add(20n, z), 40n, 0n, wy, uy, f), M.clash(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.K{0n}, T.V{1n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.K{1n}, T.V{0n}}], [z, f], (a, (few, (some, Unit{}))), {==})))
 
+# The steps the first on the belt has to go, once one more lies there.
+def start(n: Nat, +eo: Nat) -> Nat:
+  match n:
+    case 0n:
+      15n
+    case 1n+c:
+      eo
+
 # The new graphite goes on the belt.
 def lays(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +few: T.Le(f, 1n), +top: T.Le(wy, 40n), +long: T.Le(eo, 15n), h: Room(n, mx, my, j, tag, z, eo, 0n, 1n, gx, wy, uy, gy, f)) ->
-    &tag2:Nat -> &z2:Nat -> &e2:Nat -> M.Both(T.Le(e2, 15n), Room(1n+n, mx, my, j, tag2, z2, e2, 40n, 0n, gx, wy, uy, gy, f)):
+    &tag2:Nat -> &z2:Nat -> M.Both(T.Le(start(n, eo), 15n), Room(1n+n, mx, my, j, tag2, z2, start(n, eo), 40n, 0n, gx, wy, uy, gy, f)):
   match n mx my:
     case 0n 0n 0n:
-      (0n, (20n, (15n, ({==}, (({==}, {==}), T.lin(T.Claim{T.Plus{T.K{20n}, T.Plus{T.K{20n}, T.K{0n}}}, T.Plus{T.K{40n}, T.V{0n}}}, [], [f], Unit{}, {==}))))))
+      (0n, (20n, ({==}, (({==}, {==}), T.lin(T.Claim{T.Plus{T.K{20n}, T.Plus{T.K{20n}, T.K{0n}}}, T.Plus{T.K{40n}, T.V{0n}}}, [], [f], Unit{}, {==})))))
     case 0n 0n 1n++b:
       (x_, y) = h
       +x = {x_ : T.Le(Nat.add(15n, Nat.add(Nat.mul(20n, b), Nat.add(f, Phase(j, 0n, gx, 1n+b, gy)))), z)}
-      (2n, (Nat.add(20n, z), (15n, ({==}, (({==}, T.lin(T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{15n, T.K{0n}}, T.Times{20n, T.Plus{T.K{0n}, T.Plus{T.K{1n}, T.V{0n}}}}}}, T.Plus{T.K{20n}, T.V{1n}}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{2n}, T.V{3n}}}}, T.V{1n}}], [b, z, f, Phase(j, 0n, gx, 1n+b, gy)], (x, Unit{}), {==})),
-        slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}}, T.V{0n}}], [z, b, f, Phase(j, 0n, gx, 1n+b, gy)], (x, Unit{}), {==}), top, y))))))
+      (2n, (Nat.add(20n, z), ({==}, (({==}, T.lin(T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{15n, T.K{0n}}, T.Times{20n, T.Plus{T.K{0n}, T.Plus{T.K{1n}, T.V{0n}}}}}}, T.Plus{T.K{20n}, T.V{1n}}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{2n}, T.V{3n}}}}, T.V{1n}}], [b, z, f, Phase(j, 0n, gx, 1n+b, gy)], (x, Unit{}), {==})),
+        slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}}, T.V{0n}}], [z, b, f, Phase(j, 0n, gx, 1n+b, gy)], (x, Unit{}), {==}), top, y)))))
     case 0n 1n++a +my:
       (x_, y) = h
       +x = {x_ : T.Le(Nat.add(15n, Nat.add(Nat.mul(20n, Nat.add(a, my)), Nat.add(f, Phase(j, 1n+a, gx, my, gy)))), z)}
-      (2n, (Nat.add(20n, z), (15n, ({==}, (({==}, T.lin(T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{15n, T.K{0n}}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}}}}, T.Plus{T.K{20n}, T.V{2n}}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{2n}}], [a, my, z, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==})),
-        slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{0n}}], [z, a, my, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==}), top, y))))))
+      (2n, (Nat.add(20n, z), ({==}, (({==}, T.lin(T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{15n, T.K{0n}}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}}}}, T.Plus{T.K{20n}, T.V{2n}}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{2n}}], [a, my, z, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==})),
+        slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{0n}}], [z, a, my, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==}), top, y)))))
     case 1n++c +mx +my:
       ((s_, x_), y) = h
       +s = {s_ : T.Le(1n, eo)}
       +x = {x_ : T.Le(Nat.add(eo, Nat.add(Nat.mul(15n, c), Nat.mul(20n, Nat.add(mx, my)))), z)}
-      (2n, (Nat.add(20n, z), (eo, (long, ((s, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.Plus{T.K{1n}, T.V{1n}}}, T.Times{20n, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.K{20n}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.V{1n}}, T.Times{20n, T.Plus{T.V{2n}, T.V{3n}}}}}, T.V{4n}}], [eo, c, mx, my, z], (x, Unit{}), {==})),
-        slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{1n}, T.V{1n}}, T.Claim{T.Plus{T.V{1n}, T.Plus{T.Times{15n, T.V{2n}}, T.Times{20n, T.Plus{T.V{3n}, T.V{4n}}}}}, T.V{0n}}], [z, eo, c, mx, my], (s, (x, Unit{})), {==}), top, y))))))
+      (2n, (Nat.add(20n, z), (long, ((s, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.Plus{T.K{1n}, T.V{1n}}}, T.Times{20n, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.K{20n}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.V{1n}}, T.Times{20n, T.Plus{T.V{2n}, T.V{3n}}}}}, T.V{4n}}], [eo, c, mx, my, z], (x, Unit{}), {==})),
+        slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{1n}, T.V{1n}}, T.Claim{T.Plus{T.V{1n}, T.Plus{T.Times{15n, T.V{2n}}, T.Times{20n, T.Plus{T.V{3n}, T.V{4n}}}}}, T.V{0n}}], [z, eo, c, mx, my], (s, (x, Unit{})), {==}), top, y)))))
 
 # The belt has no room, so it isn't empty: the press keeps it.
 def keeps(+c: Nat, +mx: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +few: T.Le(f, 1n), +top: T.Le(wy, 40n), h: Room(1n+c, mx, my, j, tag, z, eo, 0n, 1n, gx, wy, uy, gy, f)) ->
@@ -297,14 +305,14 @@ def keeps(+c: Nat, +mx: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +w
 
 # A held one goes on the belt.
 def hands(n: Nat, +a: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +g2: Nat, +long: T.Le(eo, 15n), h: Room(n, 1n+a, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) ->
-    &e2:Nat -> M.Both(T.Le(e2, 15n), Room(1n+n, a, my, j, tag, z, e2, wx, ux, g2, wy, uy, gy, f)):
+    M.Both(T.Le(start(n, eo), 15n), Room(1n+n, a, my, j, tag, z, start(n, eo), wx, ux, g2, wy, uy, gy, f)):
   match n:
     case 0n:
       (x, y) = h
-      (15n, ({==}, (({==}, T.lin(T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{15n, T.K{0n}}, T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}}}, T.V{2n}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{2n}}], [a, my, z, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==})), y)))
+      ({==}, (({==}, T.lin(T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{15n, T.K{0n}}, T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}}}, T.V{2n}}, [T.Claim{T.Plus{T.K{15n}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{2n}}], [a, my, z, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==})), y))
     case 1n++c:
       ((s, x), y) = h
-      (eo, (long, ((s, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.Plus{T.K{1n}, T.V{1n}}}, T.Times{20n, T.Plus{T.V{2n}, T.V{3n}}}}}, T.V{4n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.V{1n}}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}}}}, T.V{4n}}], [eo, c, a, my, z], (x, Unit{}), {==})), y)))
+      (long, ((s, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.Plus{T.K{1n}, T.V{1n}}}, T.Times{20n, T.Plus{T.V{2n}, T.V{3n}}}}}, T.V{4n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{15n, T.V{1n}}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}}}}, T.V{4n}}], [eo, c, a, my, z], (x, Unit{}), {==})), y))
 
 # Nothing goes out: it holds nothing, or this is no such tick, or the belt is full.
 def Quiet(n: Nat, mx: Nat, j: Nat) -> Data:
@@ -462,3 +470,44 @@ def dawns(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: 
     case 1n++c +mx +my:
       (x, y) = h
       (x, slack_day(tag, z, wx, wy, y))
+
+# ---- The belt is woken, so its turn may still come after all ----
+
+def slack_up(tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +wy: Nat, +uy: Nat, +f: Nat, +f2: Nat, +le: T.Le(f, f2), h: Slack(tag, z, wx, ux, wy, uy, f)) -> Slack(tag, z, wx, ux, wy, uy, f2):
+  match tag:
+    case 0n:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{20n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{20n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{3n}}], [z, ux, wx, f2, f], (h, (le, Unit{})), {==})
+    case 1n:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{20n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{20n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{3n}}], [z, uy, wy, f2, f], (h, (le, Unit{})), {==})
+    case 2n+t:
+      (a, b) = h
+      (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{3n}}], [z, ux, wx, f2, f], (a, (le, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{3n}}], [z, uy, wy, f2, f], (b, (le, Unit{})), {==}))
+
+def room_up(+c: Nat, +mx: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +f2: Nat, +le: T.Le(f, f2), h: Room(1n+c, mx, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) -> Room(1n+c, mx, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f2):
+  (x, y) = h
+  (x, slack_up(tag, z, wx, ux, wy, uy, f, f2, le, y))
+
+# A turn without work.
+def slack_idle(tag: Nat, +z: Nat, +wx: Nat, +wy: Nat, +uy: Nat, +f: Nat, h: Slack(tag, z, wx, 1n, wy, uy, f)) -> Slack(tag, z, wx, 0n, wy, uy, f):
+  match tag:
+    case 0n:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{20n}, T.K{0n}}}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{20n}, T.K{1n}}}, T.Plus{T.V{1n}, T.V{2n}}}], [z, wx, f], (h, Unit{}), {==})
+    case 1n:
+      h
+    case 2n+t:
+      (a, b) = h
+      (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}], [z, wx, f], (a, Unit{}), {==}), b)
+
+def idles(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, h: Room(n, mx, my, j, tag, z, eo, wx, 1n, gx, wy, uy, gy, f)) -> Room(n, mx, my, j, tag, z, eo, wx, 0n, gx, wy, uy, gy, f):
+  match n mx my:
+    case 0n 0n 0n:
+      Unit{}
+    case 0n 0n 1n+b:
+      (x, y) = h
+      (x, slack_idle(tag, z, wx, wy, uy, f, y))
+    case 0n 1n+a my:
+      (x, y) = h
+      (x, slack_idle(tag, z, wx, wy, uy, f, y))
+    case 1n+c mx my:
+      (x, y) = h
+      (x, slack_idle(tag, z, wx, wy, uy, f, y))

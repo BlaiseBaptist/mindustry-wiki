@@ -4,6 +4,8 @@ P=explore/graphite/proof
 python3 $P/clock.py > model/PressClock.bend
 python3 $P/turns.py > $P/turns.src
 python3 $P/share.py > $P/share.src
+python3 $P/pair.py > $P/pair.src
+python3 $P/oven.py > $P/oven.src
 python3 $P/size.py > model/PressSize.bend
 for p in $P/*.src; do b=$(basename $p .src); [ $b = share_laws ] && continue; python3 $P/pre.py $p > /tmp/pre.out && { cmp -s /tmp/pre.out model/Press${b^}.bend || cp /tmp/pre.out model/Press${b^}.bend; }; done
 [ "$1" = gen ] && exit

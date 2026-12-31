@@ -9,9 +9,12 @@
 
 "#use P: a b C" makes a( and a{ into P.a( and P.a{, and C into P.C everywhere.
 
+"#include FILE" is replaced by that file, which lies beside the source.
+
 A number before a name or a bracket multiplies. What a name stands for is in lines
 "#: name = term" of the source (they are left out of the result); others stand for themselves.
 """
+import os
 import re
 import sys
 
@@ -129,6 +132,8 @@ def expand(s):
 
 
 src = open(sys.argv[1]).read()
+while re.search(r'^#include ', src, re.M):
+    src = re.sub(r'^#include (\S+)\n', lambda m: open(os.path.join(os.path.dirname(sys.argv[1]), m[1])).read(), src, flags=re.M)
 for n, t in re.findall(r'^#: (\w+) = (.*)$', src, re.M):
     names[n] = t
 src = re.sub(r'^#: .*\n', '', src, flags=re.M)
