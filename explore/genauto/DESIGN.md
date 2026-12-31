@@ -1,0 +1,70 @@
+# One law for many prints of any recipe
+
+`GenAutoOk.ok(recipe, print, cert)` is worked out by the kernel. The law to prove, `GenAutoInv.Sound`: if it is True,
+the print keeps up (`GenUp.AnyUp`) at every rate its makers can make. **So far these are definitions. Nothing here is
+proved, and nothing may use `Sound`.** It is the design of explore/auto/DESIGN.md (silicon) with lists where silicon
+has coal and sand.
+
+Tests: `check.py` tests the invariant on runs, `certs.py` works out `ok` for the prints of the banks (32 dry prints
+of class 1 and 1\* as TABLE.md says; the exceptions are listed below), `tests/model/gen-auto.bend` has nine prints
+that pass and six cases that must not.
+
+## Where things are
+
+| file | what |
+| --- | --- |
+| `model/GenAutoCert.bend` | the certificate (`Cert`, `Line`, `Lip`, `Spot`), belt numbers, and all sums: `line_ok`, `out_ok`, `small`, `clock_ok` |
+| `model/GenAutoDoor.bend` | where an item can end behind sorters and gates (`outs`), and the tests on that (`Test`, `passes`) |
+| `model/GenAutoOk.bend` | `ok`: recipe, blocks (`known`, `fit_at`), order (`ranks`), lines (`line_at`), outlets |
+| `model/GenAutoSpot.bend` | what holds of a block in a tick: `Fit` for each spot, `Good` for all, `Queue`, the clock `Timed` |
+| `model/GenAutoTally.bend` | sums over the spots (`Sel`, `val`, `sum`) and the limit at an outlet (`Outlet`) |
+| `model/GenAutoInv.bend` | between two ticks: `Fixed`, `Front`, `Morn`, `Side`, `Stocks`, together `Inv`; the statement `Sound` |
+| `model/GenAutoPay.bend` | proved: the arithmetic of an outlet |
+| `explore/genauto/cert.py` | writes a print of the banks with its certificate, `cert.py NAME=session/print` |
+
+## The measure
+
+T: ticks of a craft, C: itemCapacity, a craft takes n of an item and makes c, k makers. All numbers are whole.
+
+- Stock of an item: an item is T, a step of a craft n. A maker has T held + n rest, rest = T - steps. A tick of work
+  lowers it by n, the end of a craft doesn't change it. A maker without the item has at most T(2n - 1).
+- Rates are scaled by m: an item is mT, the makers use n owed a tick with owed <= m k.
+- A line's credit h counts as stock. It grows by n owed a tick and pays for each item that comes in. `Li.Calm`: it is
+  at most five items when the belt has room again; else the line is jammed, every maker is full and h is cut.
+- `line_ok`: a jam is over before the credit is five items, and after a jam the stock is at least `brim`. From `brim`
+  up no maker lacks the item.
+- An outlet: an item counts P, a step c, both times 5 g of its maker, and P for each tick until it is open again. P is
+  the least ticks of a craft, T or T - 1. Never more than P(P + 4). `out_ok`: a tick adds at most P.
+- Crafts: with the game's floats some take T - 1 ticks (`short`, seen for T = 30 and 90) and some T + 1. Where the law
+  asks for the goal and not for work (no toils) T + 1 must not happen. `clock_ok` works out both. A craft of T - 1
+  takes one more n from the stock and gives one step more of work, so the loss is counted against work, not ticks.
+
+## Who puts what where
+
+**Phase conveyors** (auto). `Spot` has `Link` and `Tail`, `Lip` has `Thru`, `Tally.val` and `line_ok` have their cases.
+Refused or `Empty` today: `Ok.known`, `Ok.fit_at` (2 cases), `Ok.line_at`, `Spot.Fit` (2 cases), `Inv.Front`. `Sp.Ties` is to
+stand beside `Tally.Outlets`.
+
+**Unloaders** (pyratite, bend2-genunload). `Ok.known` lets the block in and `Ok.fit_at` checks it. The stock behind it
+isn't on a line: add a list of groups to `Cert` (item, the makers that give, the makers that take, the unloaders), which
+is empty for today's prints, a spot for the unloader with its timer, and a `Sel` for the stock of a group. `Ok.fit_at`
+wants every line to reach every maker (`feeds_all`), `Ok.lined` one line for each item: both are to say "or its group
+does". `Inv.Stocks` has one bound for each line: groups get their own beside it.
+
+**Longer lines** (metaglass, bend2-genlines). `Line.blocks` is a list already; `Ok.line_at` and `Inv.Front` accept a
+list of one. Each block before the last needs a spot that names the next one. It counts in `Tally.InLine` like a head
+without credit. The feed then gives to the first block (`Feeds`), and `line_ok` is to take the list: a jam has to clear
+through all blocks, the brim counts what they hold. Routers and junctions are let in at `Ok.known`. If a line splits,
+`heads_of` = 1 is the test to change.
+
+**Sharper sums** (phase, bend2-gensums). For the supply only `Cert.line_ok` (with `brim`, `plenty`, `spare`), for an outlet
+only `Cert.out_ok` and `limit`. The proof uses of `line_ok` just the two sentences above, and of `out_ok` that the
+level stays at or below `limit`. If that needs more facts of the state, they belong in `Spot.Fit` or `Tally.Outlet`.
+
+**A maker beside two outlets** (pulver/k5-4x3). `Make` names one outlet. A list of outlets with their g would do, with the
+maker's whole pot counted at each. Not done.
+
+## Compared with TABLE.md
+
+`certs.py`, dry prints: all of class 1 are ok except blast/k4-6x4 and tricks/k4-6x4-cost277 (phase conveyor) and
+pulver/k5-4x3 (two outlets). All of class 1\* are refused.
