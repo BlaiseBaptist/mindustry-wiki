@@ -47,7 +47,7 @@ spare; the far group has no link, slips by at most 8 and has 24. With 4 at the r
 
 `two.cpp` runs this with everything left open that luck, update order and timing decide.
 T is the stock of one ore in steps, begun crafts counted.
-- From an empty or a full print, 870 million ticks: guaranteed coal is lost only at T >= 2650, a smelter
+- From an empty or a full print, 896 million ticks: guaranteed coal is lost only at T >= 2650, a smelter
   waits for coal only at T <= 1168. Sand: lost at T >= 2113, waited for at T <= 1793.
 - From made-up starts (START=1), 630 million ticks: coal still separates (2649 and 2466). Sand doesn't
   (1777 and 2064): with A, B, D, E and all links full, C, F, G nearly empty and the crafts in step.

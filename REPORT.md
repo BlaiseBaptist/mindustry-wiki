@@ -14,7 +14,7 @@ Not proved for any print: `AnyUp(p, r)`, at any rate r.
 
 # Tested: two() (explore/seven/k7-8x5-two.json, sim2 of t3/finish-bend-proof ae4d038)
 
-- `sim2 adversary` at 10.5 a second: lumps, pauses, each inlet by itself; tiles placed, reversed and seven
+- `sim2 adversary` at 10.5 a second: lumps, pauses, each inlet by itself; tiles placed, reversed and eight
   shuffled orders; both timings. No failure. At most 922 smelter-ticks lost (1766 for the table's print).
 - The same at 9.05, 9.6 and 10.2 a second: no failure.
 - `sim2 drift`, 100 million ticks, 40 runs each for six supplies: no pause in the second half. About half
