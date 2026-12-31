@@ -1,0 +1,373 @@
+import Base
+import ./AnySupply.bend as Any
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./FluidAny.bend as Fa
+import ./FluidGear.bend as Gr
+import ./FluidOne.bend as Q0
+import ./FluidSums.bend as S
+import ./FluidTick.bend as Ft
+import ./FourRuns.bend as Fo
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
+import ./GenPour.bend as Gp
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./PlastAny.bend as Pa
+import ./PlastClock.bend as Pc
+import ./PlastOilCells.bend as K
+import ./PlastOilClock.bend as Z
+import ./PlastOilLoop.bend as Lo
+import ./PlastOilMetal.bend as Ma
+import ./PlastOilPods.bend as Po
+import ./PlastOilTick.bend as Tk
+import ./PlastOilTurns.bend as V
+import ./PlastOne.bend as P0
+import ./PlastSums.bend as Sp
+import ./PlastTick.bend as Pt
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# All ticks of the 4x3 of plastanium with its own oil, for any arrivals on its two inlets
+# that keep the guarantees. Written by explore/plastoil/join/pre.py from any.src.
+
+#include words.txt
+#= Zb = k2, Z.span(z), E, h
+#= Naps = P0.nap1(r, n1), P0.nap2(u, n2), n3, f0, f1, f2, Q0.nap1(qr, m1), m3, g0, g1
+#= Gears = +gear: P0.Gear(s, o1, gp, v), +geaz: Q0.Gear(s, o2, gq, v2, E, h), +sz: S.Sizes(k2, Z.span(z), E, h)
+#= gears = gear, geaz, sz
+#= Fast = +t: M.Timing, +z: Z.Brew, +o: Fo.Three, +ws: +List<B.Way>, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +fz: Maybe<&2, Nat>, +az: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +o2: U32, +gq: U32, +v2: Nat, +k2: Nat, +E: Nat, +h: Nat
+#= fast = t, z, o, ws, s, f3, al, fz, az, o1, gp, v, k, o2, gq, v2, k2, E, h
+# ra, rb: what the inlets are connected for. x, xz: what a tick asks of the compressor and of the press.
+#= Con = $Fast, +ra: R.Rate, +rb: R.Rate, +gauge: Nat, +ct: Nat, +n: Nat, +p1: Nat, +x: Nat, +cz: Nat, +nz: Nat, +pz: Nat, +xz: Nat
+#= con = $fast, ra, rb, gauge, ct, n, p1, x, cz, nz, pz, xz
+
+#= Feed2 = [G.Feed{Some{1n}, Game.South{}, 6n, 0n, $R1}, G.Feed{Some{5n}, Game.South{}, 7n, 2n, $R2}]
+#= R1 = ra
+#= R2 = rb
+#= Plant = G.Plant{$Parts, [G.Feed{Some{1n}, Game.South{}, 6n, 0n, ra}, G.Feed{Some{5n}, Game.South{}, 7n, 2n, rb}], gauge}
+#= PlantB = G.Plant{$Parts, [G.Feed{Some{1n}, Game.South{}, 6n, 0n, R.Rate{M.ones(b), 0n}}, G.Feed{Some{5n}, Game.South{}, 7n, 2n, R.Rate{M.ones(bz), 0n}}], gauge}
+#= Work = ~(y => GL.work(y))
+#= Crafts = ~(y => Gp.crafts(y))
+
+def state(x: P0.St, q: Q0.St, +z: Z.Brew, +done: +List<Nat>, +la: Nat, +lz: Nat, +clock: Nat, +warm: Bool) -> G.State:
+  match x q:
+    case $Xp $Qp:
+      G.State{K.cells(z, $Q, a, p, turn, r, low1, n1, u, low2, n2, n3), List.reverse.go(&2, Nat, done, Nil{}), [la, lz], clock, warm, False{}}
+
+# ---- What counts ----
+
+# Plastanium sold, the compressor's work in ticks, or the crafts of the press.
+type Aim is Data:
+  Sold{}
+  Worked{}
+  Crafted{}
+
+def Counted(m: Aim, +t: M.Timing, +gauge: Nat) -> Data:
+  match m:
+    case Sold{}:
+      {t == M.Nominal{} : M.Timing}
+    case Worked{}:
+      M.Both({t == M.Float{} : M.Timing}, {gauge == 5n : Nat})
+    case Crafted{}:
+      {gauge == 14n : Nat}
+
+#= Mu = Nat.mul(Z.span(z), k2)
+#= Lag = Nat.add(Nat.mul(3n, Nat.mul(Z.span(z), k2)), Nat.mul(E, k2))
+def Tally(m: Aim, +k: Nat, +x: Nat, +base: Nat, +mu: Nat, +lag: Nat, +xz: Nat, +base2: Nat, +ticks: Nat, +sold: Nat, +worked: Nat, +crafts: Nat) -> Data:
+  match m:
+    case Sold{}:
+      Pa.Sells(k, x, base, ticks, sold)
+    case Worked{}:
+      Pa.Toils(k, x, base, ticks, worked)
+    case Crafted{}:
+      Fa.Sells(mu, lag, xz, base2, ticks, crafts)
+
+# ---- The two makers ----
+
+#= List2 = [GL.Turn{K.press(), $P1}, GL.Turn{K.maker(z), $P2}]
+def belts_1(r: P0.Ride, +low1: U32, +n1: Nat, +rest: +List<G.Cell>) -> {GL.turns(P0.belt1(r, low1, n1) <> rest) == GL.turns(rest) : +List<GL.Turn>}:
+  match r:
+    case P0.R0{}:
+      {==}
+    case P0.R1{x1}:
+      {==}
+    case P0.R2{x1, x2}:
+      {==}
+    case P0.R3{x1, x2, x3}:
+      {==}
+
+def belts_2(u: P0.Out, +low2: U32, +n2: Nat, +rest: +List<G.Cell>) -> {GL.turns(P0.belt2(u, low2, n2) <> rest) == GL.turns(rest) : +List<GL.Turn>}:
+  match u:
+    case P0.O0{}:
+      {==}
+    case P0.O1{x}:
+      {==}
+
+def belts_5(r: Q0.Ride, +low: U32, +n1: Nat, +rest: +List<G.Cell>) -> {GL.turns(K.pods(r, low, n1) <> rest) == GL.turns(rest) : +List<GL.Turn>}:
+  match r:
+    case Q0.R0{}:
+      {==}
+    case Q0.R1{x1}:
+      {==}
+    case Q0.R2{x1, x2}:
+      {==}
+    case Q0.R3{x1, x2, x3}:
+      {==}
+
+#= Tail5 = G.Belt{G.Empty{}, M.one(), n3} <> G.Belt{G.Empty{}, M.one(), m3} <> G.Still{} <> Nil{}
+#= Tail4 = G.Craft{K.maker(z), [0n, 0n, qa, 0n], qp, qt} <> K.pods(qr, ql, m1) <> $Tail5
+#= Tail2 = P0.belt2(u, low2, n2) <> G.Still{} <> $Tail4
+#= Both2 = [GL.Turn{K.press(), p}, GL.Turn{K.maker(z), qp}]
+def turns_is(+z: Z.Brew, $Fields, $Fieldz) -> {GL.turns(K.cells(z, $Q, a, p, turn, r, low1, n1, u, low2, n2, n3)) == $Both2 : +List<GL.Turn>}:
+  %Equal.sym(+List<GL.Turn>, GL.turns(P0.belt1(r, low1, n1) <> $Tail2), GL.turns($Tail2), belts_1(r, low1, n1, $Tail2)) : {GL.Turn{K.press(), p} <> _ == $Both2 : +List<GL.Turn>}
+  %Equal.sym(+List<GL.Turn>, GL.turns($Tail2), GL.turns(G.Still{} <> $Tail4), belts_2(u, low2, n2, G.Still{} <> $Tail4)) : {GL.Turn{K.press(), p} <> _ == $Both2 : +List<GL.Turn>}
+  %Equal.sym(+List<GL.Turn>, GL.turns(K.pods(qr, ql, m1) <> $Tail5), GL.turns($Tail5), belts_5(qr, ql, m1, $Tail5)) : {GL.Turn{K.press(), p} <> GL.Turn{K.maker(z), qp} <> _ == $Both2 : +List<GL.Turn>}
+  {==}
+
+#= Exy = +pq: U32, +qq: U32, +p: U32, +qp: U32, +ex: {GL.turns(xs) == [GL.Turn{K.press(), pq}, GL.Turn{K.maker(z), qq}] : +List<GL.Turn>}, +ey: {GL.turns(ys) == [GL.Turn{K.press(), p}, GL.Turn{K.maker(z), qp}] : +List<GL.Turn>}
+#= exy = pq, qq, p, qp, ex, ey
+#= Tx = [GL.Turn{K.press(), pq}, GL.Turn{K.maker(z), qq}]
+#= Ty = [GL.Turn{K.press(), p}, GL.Turn{K.maker(z), qp}]
+#= Wk = GL.worked(GL.turns(xs), GL.turns(ys), gauge)
+#= Fn = Gp.finished(GL.turns(xs), GL.turns(ys), gauge)
+def step_is(+z: Z.Brew, +xs: +List<G.Cell>, +ys: +List<G.Cell>, $Exy, +gauge: Nat, +five: {gauge == 5n : Nat}) -> {$Wk == Pc.worked(pq, p) : Nat}:
+  %Equal.sym(+List<GL.Turn>, GL.turns(xs), $Tx, ex) : {GL.worked(_, GL.turns(ys), gauge) == Pc.worked(pq, p) : Nat}
+  %Equal.sym(+List<GL.Turn>, GL.turns(ys), $Ty, ey) : {GL.worked($Tx, _, gauge) == Pc.worked(pq, p) : Nat}
+  %Equal.sym(Nat, gauge, 5n, five) : {GL.worked($Tx, $Ty, _) == Pc.worked(pq, p) : Nat}
+  A.add_zero(Pc.worked(pq, p))
+
+def tick_no(z: Z.Brew) -> {False{} == Z.by_tick(z) : Bool}:
+  match z:
+    case Z.Oil{}:
+      {==}
+    case Z.Even{}:
+      {==}
+
+def seen_is(+z: Z.Brew, +qq: U32, +qp: U32) -> {M.ones(U32.is_lt(qp, qq)) == Po.seen(z, qq, qp) : Nat}:
+  %tick_no(z) : {M.ones(U32.is_lt(qp, qq)) == M.ones(Po.seen_as(_, z, qq, qp)) : Nat}
+  {==}
+
+def craft_is(+z: Z.Brew, +xs: +List<G.Cell>, +ys: +List<G.Cell>, $Exy, +gauge: Nat, +press: {gauge == 14n : Nat}) -> {$Fn == Po.seen(z, qq, qp) : Nat}:
+  %Equal.sym(+List<GL.Turn>, GL.turns(xs), $Tx, ex) : {Gp.finished(_, GL.turns(ys), gauge) == Po.seen(z, qq, qp) : Nat}
+  %Equal.sym(+List<GL.Turn>, GL.turns(ys), $Ty, ey) : {Gp.finished($Tx, _, gauge) == Po.seen(z, qq, qp) : Nat}
+  %Equal.sym(Nat, gauge, 14n, press) : {Gp.finished($Tx, $Ty, _) == Po.seen(z, qq, qp) : Nat}
+  %seen_is(z, qq, qp) : {Nat.add(M.ones(U32.is_lt(qp, qq)), 0n) == _ : Nat}
+  A.add_zero(M.ones(U32.is_lt(qp, qq)))
+
+# ---- One tick more ----
+
+def tally_on(m: Aim, +t: M.Timing, +z: Z.Brew, +k: Nat, +x: Nat, +base: Nat, +mu: Nat, +lag: Nat, +xz: Nat, +base2: Nat, +ticks: Nat, +g: Nat, +s2: Nat, +q: Nat, +gw: Nat, +wq: Nat, +gc: Nat, +cq: Nat, +c2: Nat,
+  +xs: +List<G.Cell>, +ys: +List<G.Cell>, $Exy, +gauge: Nat, counted: Counted(m, t, gauge), +le: T.Le(c2, Nat.add(Po.seen(z, qq, qp), cq)),
+  hy: Tally(m, k, x, Nat.add(base, x), mu, lag, xz, Nat.add(base2, xz), ticks, Nat.add(g, Nat.add(s2, q)), Nat.add(gw, Nat.add(Pc.worked(pq, p), wq)), Nat.add(gc, c2))) ->
+    Tally(m, k, x, base, mu, lag, xz, base2, 1n+ticks, Nat.add(Nat.add(s2, g), q), Nat.add(Nat.add($Wk, gw), wq), Nat.add(Nat.add($Fn, gc), cq)):
+  match m:
+    case Sold{}:
+      Pa.sells_on(k, x, base, ticks, g, s2, q, hy)
+    case Worked{}:
+      (tie, five) = counted
+      %Equal.sym(Nat, $Wk, Pc.worked(pq, p), step_is(z, xs, ys, $exy, gauge, five)) : Pa.Toils(k, x, base, 1n+ticks, Nat.add(Nat.add(_, gw), wq))
+      Pa.toils_on(k, x, base, ticks, gw, Pc.worked(pq, p), wq, hy)
+    case Crafted{}:
+      %Equal.sym(Nat, $Fn, Po.seen(z, qq, qp), craft_is(z, xs, ys, $exy, gauge, counted)) : Fa.Sells(mu, lag, xz, base2, 1n+ticks, Nat.add(Nat.add(_, gc), cq))
+      Fa.sells_on(mu, lag, xz, base2, ticks, gc, c2, Po.seen(z, qq, qp), cq, hy, le)
+
+# ---- The arrivals ----
+
+#= Live2 = GL.live_state(G.after($PlantB, re))
+#= OwedA = Any.owed(Nat.is_le(5n, Any.nth_nat(GL.levels_of($Live2), 0n)), R.Rate{n, p1}, b, gg)
+#= OwedB = Any.owed(Nat.is_le(5n, Any.nth_nat(GL.levels_of($Live2), 1n)), R.Rate{nz, pz}, bz, gz)
+#= Bits = +b: Bool, +bz: Bool, +gg: Nat, +gz: Nat
+#= bits = b, bz, gg, gz
+def Settled($Con, $Bits, +rest: +List<Any.Haul>, +re: G.After) -> Data:
+  M.Both(M.Yes(Nat.is_le($OwedA, p1) && Any.settles(GL.seen(rest, 0n, $Plant, $Live2), R.Rate{n, p1}, $OwedA)),
+    M.Yes(Nat.is_le($OwedB, pz) && Any.settles(GL.seen(rest, 1n, $Plant, $Live2), R.Rate{nz, pz}, $OwedB)))
+
+#= Before = +xs: +List<G.Cell>, +od: +List<Nat>, +ls: +List<Nat>, +ck: Nat, +wa: Bool
+#= before = xs, od, ls, ck, wa
+#= Was = +base: Nat, +base2: Nat, +qs: Nat, +wq: Nat, +cq: Nat
+#= was_ = base, base2, qs, wq, cq
+#= S0 = G.State{xs, od, ls, ck, wa, False{}}
+# xs: the blocks before the tick. qs was sold before it, wq worked, cq crafts of the press.
+def Bound(+m: Aim, $Con, $Before, $Bits, +rest: +List<Any.Haul>, $Was, +re: G.After) -> Data:
+  Tally(m, k, x, base, $Mu, $Lag, xz, base2, 1n+Any.ticks(rest), Nat.add(Nat.add(G.report_of(re), GL.gained(~G.report, rest, $Plant, $Live2)), qs),
+    Nat.add(Nat.add(GL.between($S0, $Live2, gauge), GL.gained($Work, rest, $Plant, $Live2)), wq),
+    Nat.add(Nat.add(Gp.done($S0, $Live2, gauge), GL.gained($Crafts, rest, $Plant, $Live2)), cq))
+
+def p_of(x: P0.St) -> U32:
+  match x:
+    case P0.St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}:
+      p
+
+def d_of(y: P0.Gh) -> Nat:
+  match y:
+    case P0.Gh{left, wait, d, e, eo, f0, f1, f2}:
+      d
+
+def done_of(c: Q0.Gh) -> Nat:
+  match c:
+    case Q0.Gh{cl, cd, cw, g0, g1, cn}:
+      cn
+
+# The state between two ticks.
+def Hold($Fast, +wm: Bool, +warm: Bool, +wb: Nat, +p0: U32, +g: Nat, +la: Nat, +base: Nat, +was: Nat, +gb: Nat, +lz: Nat, +base2: Nat, x: P0.St, y: P0.Gh, q: Q0.St, c: Q0.Gh, +done: +List<Nat>) -> Data:
+  match x y q c:
+    case $Xp $Yp $Qp $Cp:
+      M.Both(M.Both(Ma.Good($Q, g0, g1, t, o1, v, k, wm, wb, p0, g, la, base, was, $X, $Y, Nil{}, done), Pa.Frost(warm, d)),
+        M.Both(M.Both(S.Stock($Zb, gb, lz, qa, cl, cd, cw, g0, g1, 0n), Po.Owes(z, k2, base2, cl, cd, cn)), M.Both(Z.Wound(z, cl, qp), M.Both(Q0.Rides(o2, v2, qr, cw, ql), Pa.Frost(warm, cd)))))
+
+#= Fits2 = +fa: Pa.Fits(k, ct, n, p1, x), +fb: Fa.Fits(k2, Z.span(z), cz, nz, pz, xz)
+#= Low = +lowa: T.Le(gg, p1), +lowb: T.Le(gz, pz)
+#= St2 = state(x2, q2, z, done, la, lz, clock, warm)
+#= St3 = state(x2, q2, z, done, la, lz, clock, True{})
+#= TallyR = Tally(m, k, x, base, $Mu, $Lag, xz, base2, Any.ticks(rest), Nat.add(GL.gained(~G.report, rest, $Plant, $St3), Nat.add(K.sold_of(x2), was)), Nat.add(GL.gained($Work, rest, $Plant, $St3), Nat.add(Pc.worked(p0, p_of(x2)), wb)), Nat.add(GL.gained($Crafts, rest, $Plant, $St3), done_of(c2)))
+#= Rec = @+x2:P0.St -> @+y2:P0.Gh -> @+q2:Q0.St -> @+c2:Q0.Gh -> @+la:Nat -> @+lz:Nat -> @+clock:Nat -> @+done:+List<Nat> -> @+gg:Nat -> @+gz:Nat -> @+base:Nat -> @+base2:Nat -> @+was:Nat -> @+wm:Bool -> @+wb:Nat -> @+p0:U32 -> @$Low1 -> @$Low2 -> @+hold:Hold($fast, wm, True{}, wb, p0, Nat.mul(ct, gg), la, base, was, Nat.mul(cz, gz), lz, base2, x2, y2, q2, c2, done) -> @+hs:M.Yes(Any.settles(GL.seen(rest, 0n, $Plant, $St3), R.Rate{n, p1}, gg)) -> @+hz:M.Yes(Any.settles(GL.seen(rest, 1n, $Plant, $St3), R.Rate{nz, pz}, gz)) -> $TallyR
+#= Low1 = +lowa:T.Le(gg, p1)
+#= Low2 = +lowb:T.Le(gz, pz)
+
+#= Ow = Any.owed(Nat.is_le(5n, la), R.Rate{n, p1}, b, gg)
+#= Oz = Any.owed(Nat.is_le(5n, lz), R.Rate{nz, pz}, bz, gz)
+#= Old2 = +pq: U32, +qq: U32, +ex: {GL.turns(xs) == [GL.Turn{K.press(), pq}, GL.Turn{K.maker(z), qq}] : +List<GL.Turn>}, +counted: Counted(m, t, gauge)
+#= old2 = pq, qq, ex, counted
+
+# What the evening says, for the next tick.
+def next(x: P0.St, y: P0.Gh, q: Q0.St, c: Q0.Gh, $J, $Sa, $Sb, +done: +List<Nat>, good: Lo.Duo($j, $sa, $sb, x, y, q, c, Nil{}, done)) ->
+    M.Both(Hold($fast, w, True{}, wb, p0, g, l, base, was, g2, l2, base2, x, y, q, c, done), T.Le(done_of(c), Nat.add(Po.seen(z, p2, Ft.progress(q)), was2))):
+  match x y q c:
+    case $Xp $Yp $Qp Q0.Gh{+cl, +cd, +cw, 0n, +g1, +cn}:
+      (ga, (three, (st, (((owes, wound), did), (rid, cool))))) = good
+      (((ga, Unit{}), ((st, owes), (wound, (rid, Unit{})))), did)
+    case $Xp $Yp $Qp Q0.Gh{+cl, +cd, +cw, 1n++g0, +g1, +cn}:
+      (ga, (three, others)) = good
+      Empty.absurd(M.Both(Hold($fast, w, True{}, wb, p0, g, l, base, was, g2, l2, base2, $X, $Y, $Q, Q0.Gh{cl, cd, cw, 1n+g0, g1, cn}, done), T.Le(cn, Nat.add(Po.seen(z, p2, qp), was2))),
+        A.zero_succ(g0, T.first({0n == 1n+g0 : Nat}, {0n == g1 : Nat}, Tk.none_g(done, P0.nap1(r, n1), P0.nap2(u, n2), n3, f0, f1, f2, Q0.nap1(qr, m1), m3, 1n+g0, g1, three))))
+
+#= Sn = state($X, $Q, z, done, la, lz, now, True{})
+#= ReX = G.After{Tk.state_of(x2, q2, z, done, la, lz, now), K.sold_of(x2)}
+#= Fit = M.Both(Hold($fast, wm, True{}, wq, pq, Nat.mul(ct, $Ow), la, Nat.add(base, x), qs, Nat.mul(cz, $Oz), lz, Nat.add(base2, xz), x2, y2, q2, c2, done), T.Le(done_of(c2), Nat.add(Po.seen(z, qq, Ft.progress(q2)), cq)))
+#= SetA = Any.settles(GL.seen(rest, 0n, $Plant, $Sn), R.Rate{n, p1}, $Ow)
+#= SetB = Any.settles(GL.seen(rest, 1n, $Plant, $Sn), R.Rate{nz, pz}, $Oz)
+def morning(x2: P0.St, y2: P0.Gh, q2: Q0.St, c2: Q0.Gh, +m: Aim, $Con, $Before, $Old2, +wm: Bool, $Bits, +rest: +List<Any.Haul>, $Was, +la: Nat, +lz: Nat, +done: +List<Nat>, +now: Nat,
+  fit: $Fit, hs: Settled($con, $bits, rest, $ReX), then: $Rec) -> Bound(m, $con, $before, $bits, rest, $was_, $ReX):
+  match x2 y2 q2 c2:
+    case $Xp $Yp $Qp $Cp:
+      (+hold, le) = fit
+      (+sa, +sb) = hs
+      tally_on(m, t, z, k, x, base, $Mu, $Lag, xz, base2, Any.ticks(rest), GL.gained(~G.report, rest, $Plant, $Sn), sold, qs, GL.gained($Work, rest, $Plant, $Sn), wq, GL.gained($Crafts, rest, $Plant, $Sn), cq, cn,
+        xs, K.cells(z, $Q, a, p, turn, r, low1, n1, u, low2, n2, n3), pq, qq, p, qp, ex, turns_is(z, $fields, $fieldz), gauge, counted, le,
+        then($X, $Y, $Q, $C, la, lz, now, done, $Ow, $Oz, Nat.add(base, x), Nat.add(base2, xz), qs, wm, wq, pq, M.left(Nat.is_le($Ow, p1), $SetA, sa), M.left(Nat.is_le($Oz, pz), $SetB, sb), hold,
+          M.right(Nat.is_le($Ow, p1), $SetA, sa), M.right(Nat.is_le($Oz, pz), $SetB, sb)))
+
+#= Jq = t, z, o, ws, s, f3, al, fz, az, fi, be, tt, w, o1, gp, v, k, wq, pq, o2, gq, v2, k2, E, h
+#= Ha = Nat.mul(ct, Any.owed(False{}, R.Rate{n, p1}, b, gg))
+#= Hb = Nat.mul(cz, Any.owed(False{}, R.Rate{nz, pz}, bz, gz))
+#= DuoQ = Lo.Duo($Jq, $Ka, la, Nat.add(base, x), qs, $Kb, lz, Nat.add(base2, xz), cq, qq, x2, y2, q2, c2, Nil{}, done)
+def evening(+m: Aim, $Con, $Before, $Old2, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool, $Bits, +rest: +List<Any.Haul>, $Was, +now: Nat, +re: G.After,
+  ev: Tk.Evening($Jq, $Ha, $Hb, Nat.add(base, x), qs, Nat.add(base2, xz), cq, qq, now, re), hs: Settled($con, $bits, rest, re), then: $Rec) -> Bound(m, $con, $before, $bits, rest, $was_, re):
+  (+la, e1) = ev
+  (+lz, e2) = e1
+  (+x2, e3) = e2
+  (+y2, e4) = e3
+  (+q2, e5) = e4
+  (+c2, e6) = e5
+  (+done, e7) = e6
+  (+its, good) = e7
+  %Equal.sym(G.After, re, $ReX, its) : Bound(m, $con, $before, $bits, rest, $was_, _)
+#= Ka = _
+#= Kb = Nat.mul(cz, $Oz)
+  morning(x2, y2, q2, c2, m, $con, $before, $old2, w, $bits, rest, $was_, la, lz, done, now,
+    next(x2, y2, q2, c2, $Jq, Nat.mul(ct, $Ow), la, Nat.add(base, x), qs, Nat.mul(cz, $Oz), lz, Nat.add(base2, xz), cq, qq, done,
+      (%Pa.kept_owed(Nat.is_le(5n, la), ct, n, p1, b, gg) : $DuoQ
+#= Ka = Pt.kept(Nat.is_le(5n, la), $Ha)
+#= Kb = _
+        (%Fa.kept_owed(Nat.is_le(5n, lz), cz, nz, pz, bz, gz) : $DuoQ
+          good))),
+    (%its : Settled($con, $bits, rest, _); hs), then)
+
+# ---- The end ----
+
+def owes_paid(+z: Z.Brew, +k2: Nat, +base2: Nat, +cl: Nat, +cd: Nat, +cn: Nat, ow: Po.Owes(z, k2, base2, cl, cd, cn)) -> Q0.owes(False{}, k2, Z.span(z), base2, cl, cd, cn):
+  %Equal.sym(Bool, False{}, Z.by_tick(z), tick_no(z)) : Q0.owes(_, k2, Z.span(z), base2, cl, cd, cn)
+  ow
+
+def ends(m: Aim, +t: M.Timing, +k: Nat, +x: Nat, +base: Nat, +mu: Nat, +lag: Nat, +xz: Nat, +base2: Nat, +sold: Nat, +worked: Nat, +crafts: Nat, +gauge: Nat, counted: Counted(m, t, gauge),
+  one: Pa.Tally(t, k, x, base, 0n, sold, worked), two: T.Le(base2, Nat.add(Nat.mul(crafts, mu), lag))) -> Tally(m, k, x, base, mu, lag, xz, base2, 0n, sold, worked, crafts):
+  match m:
+    case Sold{}:
+      (%counted : Pa.Tally(_, k, x, base, 0n, sold, worked)
+        one)
+    case Worked{}:
+      (tie, five) = counted
+      (%tie : Pa.Tally(_, k, x, base, 0n, sold, worked)
+        one)
+    case Crafted{}:
+      %Equal.sym(Nat, Nat.add(base2, 0n), base2, A.add_zero(base2)) : T.Le(_, Nat.add(Nat.mul(crafts, mu), lag))
+      two
+
+#= Mine = +wm: Bool, +wb: Nat, +p0: U32, +g: Nat, +la: Nat, +base: Nat, +was: Nat, +gb: Nat, +lz: Nat, +base2: Nat
+def stop(+m: Aim, $Con, $Mine, +warm: Bool, $Fields, $Ghosts, $Fieldz, $Ghostz, +done: +List<Nat>, +counted: Counted(m, t, gauge), hold: Hold($fast, wm, warm, wb, p0, g, la, base, was, gb, lz, base2, $X, $Y, $Q, $C, done)) ->
+    Tally(m, k, x, base, $Mu, $Lag, xz, base2, 0n, Nat.add(0n, Nat.add(sold, was)), Nat.add(0n, Nat.add(Pc.worked(p0, p), wb)), cn):
+  (((eight_, (((one, ((line, cap), due)), (paid, wound)), rest)), fr), ((stz, ow), more)) = hold
+  +eight = {eight_ : V.Eight(Nil{}, done, $Naps)}
+  +z0 = {Tk.none_f0(done, $Naps, eight) : {0n == f0 : Nat}}
+  ends(m, t, k, x, base, $Mu, $Lag, xz, base2, Nat.add(0n, Nat.add(sold, was)), Nat.add(0n, Nat.add(Pc.worked(p0, p), wb)), cn, gauge, counted,
+    Pa.ends(t, wm, k, x, base, a, left, d, u, sold, was, wb, p0, p, Pa.idle_cap(a, f0, k, d, z0, cap),
+      (%Equal.sym(Nat, 0n, f0, z0) : Sp.Pay(t, wm, k, base, left, d, Nat.add(P0.out(u), Nat.add(sold, was)), wb, p0, p, _); paid)),
+    S.paid_end(qa, $Zb, base2, cl, cd, cn, Fa.idle_cap(qa, g0, $Zb, cd, T.first({0n == g0 : Nat}, {0n == g1 : Nat}, Tk.none_g(done, $Naps, eight)), Fa.cap_of($Zb, gb, lz, qa, cl, cd, cw, g0, g1, stz)),
+      owes_paid(z, k2, base2, cl, cd, cn, ow)))
+
+def cold_of(warm: Bool, +k: Nat, +d: Nat, +x: Nat, +few: @le{x <= 1k}, o: Pa.Frost(warm, d)) -> Q0.Cool(warm, k, Nat.add(d, x)):
+  match warm:
+    case True{}:
+      Unit{}
+    case False{}:
+      %Equal.sym(Nat, d, 0n, o) : T.Le(Nat.add(_, x), Nat.mul(1n, k))
+      few
+
+# ---- For all arrivals ----
+
+# Whatever comes, as long as less than one item is owed on each inlet.
+def second_bit(bs: +List<Bool>) -> {Any.head_bool(Any.tail_bool(bs)) == Any.nth_bool(bs, 1n) : Bool}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+a, +r}:
+      Any.head_bool_nth(r)
+
+#= Bit = Any.head_bool(Any.brings_of(i))
+#= Bjt = Any.head_bool(Any.tail_bool(Any.brings_of(i)))
+#= PlantH = G.Plant{$Parts, [G.Feed{Some{1n}, Game.South{}, 6n, 0n, R.Rate{M.ones($Bit), 0n}}, G.Feed{Some{5n}, Game.South{}, 7n, 2n, R.Rate{M.ones($Bjt), 0n}}], gauge}
+#= StX = G.State{K.cells(z, $Q, a, p, turn, r, low1, n1, u, low2, n2, n3), List.reverse.go(&2, Nat, done, Nil{}), [la, lz], clock, warm, False{}}
+#= TickH = G.tick($PlantH, $StX)
+#= LiveH = GL.live_state(G.after($PlantH, $TickH))
+#= OwH = Any.owed(Nat.is_le(5n, Any.nth_nat(GL.levels_of($LiveH), 0n)), R.Rate{n, p1}, _, gg)
+#= OzH = Any.owed(Nat.is_le(5n, Any.nth_nat(GL.levels_of($LiveH), 1n)), R.Rate{nz, pz}, _, gz)
+#= tkn = B.tick_of(B.later(clock), warm)
+#= Tks = B.fire_of($tkn), B.beat_of($tkn), B.tock_of($tkn), warm
+def day(+m: Aim, $Con, +i: Any.Haul, +rest: +List<Any.Haul>, $Fields, $Ghosts, $Fieldz, $Ghostz, +la: Nat, +lz: Nat, +clock: Nat, +warm: Bool, +done: +List<Nat>, +gg: Nat, +gz: Nat, +base: Nat, +base2: Nat, +was: Nat, +wm: Bool, +wb: Nat, +p0: U32,
+  $Gears, +counted: Counted(m, t, gauge), $Fits2, $Low, hold: Hold($fast, wm, warm, wb, p0, Nat.mul(ct, gg), la, base, was, Nat.mul(cz, gz), lz, base2, $X, $Y, $Q, $C, done),
+  +hs: M.Yes(Any.settles(GL.seen(Con{i, rest}, 0n, $Plant, $StX), R.Rate{n, p1}, gg)), +hz: M.Yes(Any.settles(GL.seen(Con{i, rest}, 1n, $Plant, $StX), R.Rate{nz, pz}, gz)), then: $Rec) ->
+    Tally(m, k, x, base, $Mu, $Lag, xz, base2, Any.ticks(Con{i, rest}), Nat.add(GL.gained(~G.report, Con{i, rest}, $Plant, $StX), Nat.add(sold, was)), Nat.add(GL.gained($Work, Con{i, rest}, $Plant, $StX), Nat.add(Pc.worked(p0, p), wb)), Nat.add(GL.gained($Crafts, Con{i, rest}, $Plant, $StX), cn)):
+  ((good, fr), ((stz, ow), (wound, (ridz, frz)))) = hold
+  evening(m, $con, K.cells(z, $Q, a, p, turn, r, low1, n1, u, low2, n2, n3), List.reverse.go(&2, Nat, done, Nil{}), [la, lz], clock, warm, p, qp, turns_is(z, $fields, $fieldz), counted, $Tks,
+    $Bit, $Bjt, gg, gz, rest, base, base2, Nat.add(sold, was), Nat.add(Pc.worked(p0, p), wb), cn, B.later(clock), $TickH,
+    Tk.tick_ok($Bit, $Bjt, clock, warm, gauge, $fast, wb, p0, wm, Nat.mul(ct, gg), Nat.mul(ct, Any.owed(False{}, R.Rate{n, p1}, $Bit, gg)), x, la, base, was, Nat.mul(cz, gz), Nat.mul(cz, Any.owed(False{}, R.Rate{nz, pz}, $Bjt, gz)), xz, lz, base2,
+      $fields, $ghosts, $fieldz, $ghostz, done, $gears, Pa.fit_x(k, ct, n, p1, x, fa), Pa.owed_most(k, ct, n, p1, x, gg, fa, lowa), Pa.owing($Bit, k, ct, n, p1, x, gg, fa), Pa.chilly(warm, k, d, x, Pa.fit_x(k, ct, n, p1, x, fa), fr), good,
+      Fa.fit_x(k2, Z.span(z), cz, nz, pz, xz, fb), Fa.owed_most(k2, Z.span(z), cz, nz, pz, xz, gz, fb, lowb), Fa.owing($Bjt, k2, Z.span(z), cz, nz, pz, xz, gz, fb), stz, ow, wound, ridz, cold_of(warm, k2, cd, xz, Fa.fit_x(k2, Z.span(z), cz, nz, pz, xz, fb), frz)),
+    ((%Equal.sym(Bool, $Bit, Any.nth_bool(Any.brings_of(i), 0n), Any.head_bool_nth(Any.brings_of(i))) : M.Yes(Nat.is_le($OwH, p1) && Any.settles(GL.seen(rest, 0n, $Plant, $LiveH), R.Rate{n, p1}, $OwH))
+        hs),
+      (%Equal.sym(Bool, $Bjt, Any.nth_bool(Any.brings_of(i), 1n), second_bit(Any.brings_of(i))) : M.Yes(Nat.is_le($OzH, pz) && Any.settles(GL.seen(rest, 1n, $Plant, $LiveH), R.Rate{nz, pz}, $OzH))
+        hz)), then)
+
+def runs(days: +List<Any.Haul>, x2: P0.St, y2: P0.Gh, q2: Q0.St, c2: Q0.Gh, +m: Aim, $Con, +la: Nat, +lz: Nat, +clock: Nat, +warm: Bool, +done: +List<Nat>, +gg: Nat, +gz: Nat, +base: Nat, +base2: Nat, +was: Nat, +wm: Bool, +wb: Nat, +p0: U32,
+  $Gears, +counted: Counted(m, t, gauge), $Fits2, $Low, +hold: Hold($fast, wm, warm, wb, p0, Nat.mul(ct, gg), la, base, was, Nat.mul(cz, gz), lz, base2, x2, y2, q2, c2, done),
+  +hs: M.Yes(Any.settles(GL.seen(days, 0n, $Plant, $St2), R.Rate{n, p1}, gg)), +hz: M.Yes(Any.settles(GL.seen(days, 1n, $Plant, $St2), R.Rate{nz, pz}, gz))) ->
+    Tally(m, k, x, base, $Mu, $Lag, xz, base2, Any.ticks(days), Nat.add(GL.gained(~G.report, days, $Plant, $St2), Nat.add(K.sold_of(x2), was)), Nat.add(GL.gained($Work, days, $Plant, $St2), Nat.add(Pc.worked(p0, p_of(x2)), wb)), Nat.add(GL.gained($Crafts, days, $Plant, $St2), done_of(c2))):
+  match days x2 y2 q2 c2:
+    case Nil{} $Xp $Yp $Qp $Cp:
+      stop(m, $con, wm, wb, p0, Nat.mul(ct, gg), la, base, was, Nat.mul(cz, gz), lz, base2, warm, $fields, $ghosts, $fieldz, $ghostz, done, counted, hold)
+    case Con{+i, +rest} $Xp $Yp $Qp $Cp:
+      day(m, $con, i, rest, $fields, $ghosts, $fieldz, $ghostz, la, lz, clock, warm, done, gg, gz, base, base2, was, wm, wb, p0, $gears, counted, fa, fb, lowa, lowb, hold, hs, hz,
+        +x3 => +y3 => +q3 => +c3 => +la3 => +lz3 => +clock3 => +done3 => +gg3 => +gz3 => +base3 => +base4 => +was3 => +wm3 => +wb3 => +p3 => +low3 => +low4 => +hold3 => +hs3 => +hz3 =>
+          runs(rest, x3, y3, q3, c3, m, $con, la3, lz3, clock3, True{}, done3, gg3, gz3, base3, base4, was3, wm3, wb3, p3, $gears, counted, fa, fb, low3, low4, hold3, hs3, hz3))
