@@ -1,0 +1,16 @@
+{
+  "name": "graphite-k3-4x4-hardy3.00",
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":2,"y":0,"rot":0},
+    {"block":"graphite-press","x":1,"y":2,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":2,"rot":0,"item":"graphite"},
+    {"block":"unloader","x":3,"y":2,"rot":0},
+    {"block":"router","x":0,"y":3,"rot":0},
+    {"block":"inverted-sorter","x":3,"y":3,"rot":0,"item":"graphite"}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":3,"from":"north","rate":4.000000}],
+  "outlets": [{"x":0,"y":2,"side":"west"}, {"x":3,"y":3,"side":"east"}],
+  "nodes": [],
+  "want": 2
+}
