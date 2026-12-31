@@ -12,6 +12,9 @@ export const NAMES = ['silicon-smelter', 'power-node', 'conveyor', 'titanium-con
   'plastanium-conveyor', 'junction', 'bridge-conveyor', 'phase-conveyor', 'sorter', 'inverted-sorter', 'router',
   'distributor', 'overflow-gate', 'underflow-gate', 'unloader', 'mass-driver'];
 
+// An end without a link is stored as linked to nowhere (see encode in gen/blueprint.js).
+const BRIDGES = ['bridge-conveyor', 'phase-conveyor', 'bridge-conduit', 'phase-conduit'], NOWHERE = 1000;
+
 /** The bytes of a print. size(block): its side in tiles. id(item): its content id. */
 export function write(print, size, id) {
   const out = [];
@@ -29,6 +32,7 @@ export function write(print, size, id) {
     u8(names.indexOf(t.block)); u16(t.x + o); u16(t.y + o);
     if (t.item) { u8(5); u8(0); u16(id(t.item)); }
     else if (t.to) { u8(7); i32(t.to[0] - t.x - o); i32(t.to[1] - t.y - o); }
+    else if (BRIDGES.includes(t.block)) { u8(7); i32(NOWHERE); i32(NOWHERE); }
     else if (t.links) { u8(8); u8(t.links.length); for (const [x, y] of t.links) { u16(x - t.x - o); u16(y - t.y - o); } }
     else u8(0);
     u8(t.rot ?? 0);
