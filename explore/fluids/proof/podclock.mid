@@ -1,0 +1,12 @@
+def mark(+z: Pod, +c: Nat) -> U32:
+  C.at(marks(z), c)
+
+def brim(+z: Pod, +j: Nat) -> U32:
+  C.at(brims(z), j)
+
+def stepped(+z: Pod, +p: U32) -> U32:
+  M.rounded((p + gain(z) : U32))
+
+def cut(+x: U32) -> U32:
+  M.lower(x, whole())
+

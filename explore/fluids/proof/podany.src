@@ -1,0 +1,210 @@
+import Base
+import ./AnySupply.bend as Any
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./FluidPodClock.bend as C
+import ./FluidPodTick.bend as P
+import ./FluidCraft.bend as Cr
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
+import ./Machine.bend as M
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# All ticks of the print of FluidPodTick: what it sold, and for the cultivator in
+# floats how long it worked.
+# Written by explore/fluids/proof/pre.py from podany.src.
+
+def sold(+w: +List<Any.Haul>, +m: G.Plant, +s: G.State) -> Nat:
+  GL.gained(~(x => G.report(x)), w, m, s)
+
+def toiled(+w: +List<Any.Haul>, +m: G.Plant, +s: G.State) -> Nat:
+  GL.gained(~(x => GL.work(x)), w, m, s)
+
+def Fit(+z: C.Pod, +p: U32, +ph: P.Ph, +left: Nat, +j: Nat) -> Data:
+  M.Both(C.Wound(z, left, j, p), P.Fits(ph, j))
+
+#= S0 = P.state(z, p, turn, ph, woke, clock, True{})
+#= On1 = P.state(z, C.cut(C.stepped(z, p)), turn, P.next(ph), woke, B.later(clock), True{})
+#= Over = P.state(z, C.cut((C.stepped(z, p) - C.full(z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), True{})
+#= Tick = G.tick(P.plant(z, gauge), $S0)
+
+# ---- What is sold ----
+
+# Every span ticks an item: with one on the belt and left ticks to the next.
+def Sells(+z: C.Pod, +n: Nat, +ph: P.Ph, +left: Nat, +got: Nat) -> Data:
+  T.Le(Nat.add(n, Nat.mul(C.span(z), P.kept(ph))), Nat.add(Nat.mul(C.span(z), got), Nat.add(left, C.span(z))))
+
+def some_left(t: Bool, +z: C.Pod, +m: {C.by_tick(z) == False{} : Bool}, +e: {C.by_tick(z) == t : Bool}, +left: Nat, +p: U32, h: C.Left(t, z, left, p)) -> T.Le(1n, left):
+  match t:
+    case False{}:
+      (a, b) = h
+      a
+    case True{}:
+      Empty.absurd(T.Le(1n, left), A.true_false(Equal.trans(Bool, True{}, C.by_tick(z), False{}, Equal.sym(Bool, C.by_tick(z), True{}, e), m)))
+
+def one_kept(ph: P.Ph, +s: Nat) -> T.Le(Nat.mul(s, P.kept(ph)), s):
+  match ph:
+    case P.On{i}:
+      A.le_of_eq(Nat.mul(s, 1n), s, A.mul_one(s))
+    case P.Off{nap}:
+      (%Equal.sym(Nat, Nat.mul(s, 0n), 0n, A.mul_zero(s)) : T.Le(_, s); A.zero_le(s))
+    case P.Asleep{}:
+      (%Equal.sym(Nat, Nat.mul(s, 0n), 0n, A.mul_zero(s)) : T.Le(_, s); A.zero_le(s))
+
+def end_sells(+z: C.Pod, +ph: P.Ph, +left: Nat) -> Sells(z, 0n, ph, left, 0n):
+  +s = {C.span(z) : Nat}
+  (%Equal.sym(Nat, Nat.mul(s, 0n), 0n, A.mul_zero(s)) : T.Le(Nat.mul(s, P.kept(ph)), Nat.add(_, Nat.add(left, s)))
+    A.le_trans(Nat.mul(s, P.kept(ph)), s, Nat.add(left, s), one_kept(ph, s), A.le_add_l(left, s)))
+
+def pred_up(l: Nat, h: T.Le(1n, l)) -> {1n+A.pred(l) == l : Nat}:
+  match l:
+    case 0n:
+      Empty.absurd({1n+0n == 0n : Nat}, M.clash(h))
+    case 1n+k:
+      {==}
+
+#: s = C.span(z)
+#: a = P.sells(ph)
+#: k = P.kept(P.next(ph))
+#: sk = Nat.mul(C.span(z), P.kept(P.next(ph)))
+#: sa = Nat.mul(C.span(z), P.sells(ph))
+#: sg = Nat.mul(C.span(z), got)
+#: sum = Nat.mul(C.span(z), P.kept(ph))
+#: all = Nat.mul(C.span(z), Nat.add(P.sells(ph), got))
+#: pl = A.pred(left)
+def more_sells(+z: C.Pod, +n: Nat, +ph: P.Ph, +left: Nat, +got: Nat, +one: T.Le(1n, left), +ih: Sells(z, n, P.next(ph), A.pred(left), got)) -> Sells(z, 1n+n, ph, left, Nat.add(P.sells(ph), got)):
+  @lin{(1 + n) + sum <= all + (left + s) | n + sk <= sg + (pl + s) : ih
+    | sum <= sa + sk : A.le_of_eq(Nat.mul(C.span(z), P.kept(ph)), Nat.add(Nat.mul(C.span(z), P.sells(ph)), Nat.mul(C.span(z), P.kept(P.next(ph)))), (%Equal.sym(Nat, P.kept(ph), Nat.add(P.sells(ph), P.kept(P.next(ph))), P.kept_next(ph)) : {Nat.mul(C.span(z), _) == Nat.add(Nat.mul(C.span(z), P.sells(ph)), Nat.mul(C.span(z), P.kept(P.next(ph)))) : Nat}; A.mul_add(C.span(z), P.sells(ph), P.kept(P.next(ph)))))
+    | sa + sg <= all : A.le_of_eq(Nat.add(Nat.mul(C.span(z), P.sells(ph)), Nat.mul(C.span(z), got)), Nat.mul(C.span(z), Nat.add(P.sells(ph), got)), Equal.sym(Nat, Nat.mul(C.span(z), Nat.add(P.sells(ph), got)), Nat.add(Nat.mul(C.span(z), P.sells(ph)), Nat.mul(C.span(z), got)), A.mul_add(C.span(z), P.sells(ph), got)))
+    | 1 + pl <= left : A.le_of_eq(1n+A.pred(left), left, pred_up(left, one))}
+
+#: ones = Nat.mul(C.span(z), 1n)
+def new_sells(+z: C.Pod, +n: Nat, +ph: P.Ph, +left: Nat, +got: Nat, +one: T.Le(1n, left), +none: {P.kept(ph) == 0n : Nat}, +ih: Sells(z, n, P.On{0n}, C.span(z), got)) -> Sells(z, 1n+n, ph, left, got):
+  %Equal.sym(Nat, P.kept(ph), 0n, none) : T.Le(Nat.add(1n+n, Nat.mul(C.span(z), _)), Nat.add(Nat.mul(C.span(z), got), Nat.add(left, C.span(z))))
+  %Equal.sym(Nat, Nat.mul(C.span(z), 0n), 0n, A.mul_zero(C.span(z))) : T.Le(Nat.add(1n+n, _), Nat.add(Nat.mul(C.span(z), got), Nat.add(left, C.span(z))))
+  @lin{(1 + n) + 0 <= sg + (left + s) | n + ones <= sg + (s + s) : ih | s <= ones : A.le_of_eq(C.span(z), Nat.mul(C.span(z), 1n), Equal.sym(Nat, Nat.mul(C.span(z), 1n), C.span(z), A.mul_one(C.span(z)))) | 1 <= left : one}
+
+#= Rest = GL.gained(~(x => G.report(x)), rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))
+def sell_day(b: Bool, +i: Any.Haul, +rest: +List<Any.Haul>, +z: C.Pod, +gauge: Nat, +m: {C.by_tick(z) == False{} : Bool}, +p: U32, +turn: Bool, +ph: P.Ph, +woke: Bool, +clock: Nat, +left: Nat, +j: Nat, +fit: Fit(z, p, ph, left, j),
+  +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == b : Bool},
+  go: @+p2:U32 -> @+turn2:Bool -> @+ph2:P.Ph -> @+woke2:Bool -> @+clock2:Nat -> @+left2:Nat -> @+j2:Nat -> @+fit2:Fit(z, p2, ph2, left2, j2) -> Sells(z, Any.ticks(rest), ph2, left2, sold(rest, P.plant(z, gauge), P.state(z, p2, turn2, ph2, woke2, clock2, True{}))))
+    -> Sells(z, 1n+Any.ticks(rest), ph, left, sold(i <> rest, P.plant(z, gauge), $S0)):
+  match b:
+    case True{}:
+      ((+low, (+calm, +lf)), +fits) = fit
+      %Equal.sym(G.After, $Tick, G.After{$On1, P.sells(ph)}, P.on_tick(z, gauge, p, turn, ph, woke, clock, j, fits, e)) : Sells(z, 1n+Any.ticks(rest), ph, left, Nat.add(G.report_of(_), $Rest))
+      more_sells(z, Any.ticks(rest), ph, left, sold(rest, P.plant(z, gauge), $On1), some_left(C.by_tick(z), z, m, {==}, left, p, lf),
+        go(C.cut(C.stepped(z, p)), turn, P.next(ph), woke, B.later(clock), A.pred(left), A.pred(j), (C.wound_on(z, left, j, p, (low, (calm, lf)), e), P.fits_next(ph, j, fits))))
+    case False{}:
+      ((+low, (+calm, +lf)), +fits) = fit
+      +both = {C.wound_over(z, left, j, p, (low, (calm, lf)), e) : M.Both({j == 0n : Nat}, C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32))))}
+      +zero = {M.fst({j == 0n : Nat}, C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32))), both) : {j == 0n : Nat}}
+      +fresh = {M.snd({j == 0n : Nat}, C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32))), both) : C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32)))}
+      +bare = {P.bare_of(ph, j, zero, fits) : P.Bare(ph)}
+      %Equal.sym(G.After, $Tick, G.After{$Over, 0n}, P.over_tick(z, gauge, p, turn, ph, woke, clock, bare, e)) : Sells(z, 1n+Any.ticks(rest), ph, left, Nat.add(G.report_of(_), $Rest))
+      new_sells(z, Any.ticks(rest), ph, left, sold(rest, P.plant(z, gauge), $Over), some_left(C.by_tick(z), z, m, {==}, left, p, lf), P.kept_bare(ph, bare),
+        go(C.cut((C.stepped(z, p) - C.full(z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), C.span(z), C.soon(), (fresh, ({==}, {==}))))
+
+def sell_all(w: +List<Any.Haul>, +z: C.Pod, +gauge: Nat, +m: {C.by_tick(z) == False{} : Bool}, +p: U32, +turn: Bool, +ph: P.Ph, +woke: Bool, +clock: Nat, +left: Nat, +j: Nat, +fit: Fit(z, p, ph, left, j)) ->
+    Sells(z, Any.ticks(w), ph, left, sold(w, P.plant(z, gauge), $S0)):
+  match w:
+    case Nil{}:
+      end_sells(z, ph, left)
+    case Con{+i, +rest}:
+      sell_day(U32.is_lt(C.stepped(z, p), C.full(z)), i, rest, z, gauge, m, p, turn, ph, woke, clock, left, j, fit, {==},
+        +p2 => +turn2 => +ph2 => +woke2 => +clock2 => +left2 => +j2 => +fit2 => sell_all(rest, z, gauge, m, p2, turn2, ph2, woke2, clock2, left2, j2, fit2))
+
+# From the start: 2 spans and a tick behind at most.
+#: tk = Any.ticks(rest)
+def first_sum(+s: Nat, +n: Nat, +got: Nat, +ih: T.Le(Nat.add(n, Nat.mul(s, 0n)), Nat.add(Nat.mul(s, got), Nat.add(s, s)))) -> T.Le(1n+n, Nat.add(Nat.mul(s, got), 1n+Nat.add(s, s))):
+  %Equal.sym(Nat, Nat.add(Nat.mul(s, got), 1n+Nat.add(s, s)), 1n+Nat.add(Nat.mul(s, got), Nat.add(s, s)), A.add_succ(Nat.mul(s, got), Nat.add(s, s))) : T.Le(1n+n, _)
+  A.le_trans(n, Nat.add(n, Nat.mul(s, 0n)), Nat.add(Nat.mul(s, got), Nat.add(s, s)), A.le_add_r(n, Nat.mul(s, 0n)), ih)
+
+def dawn(+z: C.Pod) -> G.State:
+  P.state(z, 0, False{}, P.Off{0n}, False{}, 0n, False{})
+
+def fit_start(+z: C.Pod) -> Fit(z, 0, P.Off{1n}, C.span(z), C.soon()):
+  (C.wound_start(z), {==})
+
+def sells_all(w: +List<Any.Haul>, +z: C.Pod, +gauge: Nat, +m: {C.by_tick(z) == False{} : Bool}) -> T.Le(Any.ticks(w), Nat.add(Nat.mul(C.span(z), sold(w, P.plant(z, gauge), dawn(z))), 1n+Nat.add(C.span(z), C.span(z)))):
+  match w:
+    case Nil{}:
+      A.zero_le(Nat.add(Nat.mul(C.span(z), 0n), 1n+Nat.add(C.span(z), C.span(z))))
+    case Con{+i, +rest}:
+      %Equal.sym(G.After, G.tick(P.plant(z, gauge), dawn(z)), G.After{P.state(z, 0, False{}, P.Off{1n}, False{}, 1n, True{}), 0n}, P.first_tick(z, gauge)) : T.Le(1n+Any.ticks(rest), Nat.add(Nat.mul(C.span(z), Nat.add(G.report_of(_), $Rest)), 1n+Nat.add(C.span(z), C.span(z))))
+      first_sum(C.span(z), Any.ticks(rest), sold(rest, P.plant(z, gauge), P.state(z, 0, False{}, P.Off{1n}, False{}, 1n, True{})), sell_all(rest, z, gauge, m, 0, False{}, P.Off{1n}, False{}, 1n, C.span(z), C.soon(), fit_start(z)))
+
+# ---- The work of the cultivator in floats ----
+
+def full_step(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
+  Cr.eq_same(x)
+
+#= Z = C.SporeF{}
+def pace_on(b: Bool, +p: U32, +e: {U32.is_lt(C.stepped($Z, p), C.full($Z)) == b : Bool}) -> {GL.paced(5368709, 536870912, p) == C.cut(M.pick(b, C.stepped($Z, p), (C.stepped($Z, p) - C.full($Z) : U32))) : U32}:
+  %e : {GL.paced(5368709, 536870912, p) == C.cut(M.pick(_, C.stepped($Z, p), (C.stepped($Z, p) - C.full($Z) : U32))) : U32}
+  {==}
+
+def same_work(+p: U32, +x: U32, +e: {GL.paced(5368709, 536870912, p) == x : U32}) -> {Nat.add(M.ones(True{} && U32.is_eq(x, GL.paced(5368709, 536870912, p))), 0n) == 1n : Nat}:
+  %Equal.sym(U32, GL.paced(5368709, 536870912, p), x, e) : {Nat.add(M.ones(True{} && U32.is_eq(x, _)), 0n) == 1n : Nat}
+  %Equal.sym(Bool, U32.is_eq(x, x), True{}, full_step(x)) : {Nat.add(M.ones(True{} && _), 0n) == 1n : Nat}
+  {==}
+
+def turns_in(ph: P.Ph, +z: C.Pod, +p: U32, +turn: Bool) -> {GL.turns(P.cells(z, p, turn, ph)) == [GL.Turn{P.maker(z), p}] : +List<GL.Turn>}:
+  match ph:
+    case P.On{i}:
+      {==}
+    case P.Off{nap}:
+      {==}
+    case P.Asleep{}:
+      {==}
+
+def work_of(+p: U32, +turn: Bool, +ph: P.Ph, +woke: Bool, +clock: Nat, +x: U32, +turn2: Bool, +ph2: P.Ph, +woke2: Bool, +clock2: Nat, +e: {GL.paced(5368709, 536870912, p) == x : U32}) ->
+    {GL.between(P.state($Z, p, turn, ph, woke, clock, True{}), P.state($Z, x, turn2, ph2, woke2, clock2, True{}), 18n) == 1n : Nat}:
+  %Equal.sym(+List<GL.Turn>, GL.turns(P.cells($Z, p, turn, ph)), [GL.Turn{P.maker($Z), p}], turns_in(ph, $Z, p, turn)) : {GL.worked(_, GL.turns(P.cells($Z, x, turn2, ph2)), 18n) == 1n : Nat}
+  %Equal.sym(+List<GL.Turn>, GL.turns(P.cells($Z, x, turn2, ph2)), [GL.Turn{P.maker($Z), x}], turns_in(ph2, $Z, x, turn2)) : {GL.worked([GL.Turn{P.maker($Z), p}], _, 18n) == 1n : Nat}
+  same_work(p, x, e)
+
+# How much is left says nothing there.
+def loose(+p: U32, +left: Nat, +j: Nat, h: C.Wound($Z, left, j, p)) -> C.Wound($Z, 1n, j, p):
+  h
+
+#= S1 = P.state($Z, p, turn, ph, woke, clock, True{})
+#= T1 = G.tick(P.plant($Z, 18n), $S1)
+#= On2 = P.state($Z, C.cut(C.stepped($Z, p)), turn, P.next(ph), woke, B.later(clock), True{})
+#= Over2 = P.state($Z, C.cut((C.stepped($Z, p) - C.full($Z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), True{})
+#= Works = Nat.add(GL.between($S1, GL.live_state(G.after(P.plant($Z, 18n), _)), 18n), GL.gained(~(x => GL.work(x)), rest, P.plant($Z, 18n), GL.live_state(G.after(P.plant($Z, 18n), _))))
+def toil_day(b: Bool, +i: Any.Haul, +rest: +List<Any.Haul>, +p: U32, +turn: Bool, +ph: P.Ph, +woke: Bool, +clock: Nat, +j: Nat, +fit: Fit($Z, p, ph, 1n, j), +e: {U32.is_lt(C.stepped($Z, p), C.full($Z)) == b : Bool},
+  go: @+p2:U32 -> @+turn2:Bool -> @+ph2:P.Ph -> @+woke2:Bool -> @+clock2:Nat -> @+j2:Nat -> @+fit2:Fit($Z, p2, ph2, 1n, j2) -> T.Le(Any.ticks(rest), toiled(rest, P.plant($Z, 18n), P.state($Z, p2, turn2, ph2, woke2, clock2, True{}))))
+    -> T.Le(1n+Any.ticks(rest), toiled(i <> rest, P.plant($Z, 18n), $S1)):
+  match b:
+    case True{}:
+      ((+low, (+calm, +lf)), +fits) = fit
+      %Equal.sym(G.After, $T1, G.After{$On2, P.sells(ph)}, P.on_tick($Z, 18n, p, turn, ph, woke, clock, j, fits, e)) : T.Le(1n+Any.ticks(rest), $Works)
+      %Equal.sym(Nat, GL.between($S1, $On2, 18n), 1n, work_of(p, turn, ph, woke, clock, C.cut(C.stepped($Z, p)), turn, P.next(ph), woke, B.later(clock), pace_on(True{}, p, e))) : T.Le(1n+Any.ticks(rest), Nat.add(_, toiled(rest, P.plant($Z, 18n), $On2)))
+      go(C.cut(C.stepped($Z, p)), turn, P.next(ph), woke, B.later(clock), A.pred(j), (loose(C.cut(C.stepped($Z, p)), 0n, A.pred(j), C.wound_on($Z, 1n, j, p, (low, (calm, lf)), e)), P.fits_next(ph, j, fits)))
+    case False{}:
+      ((+low, (+calm, +lf)), +fits) = fit
+      +both = {C.wound_over($Z, 1n, j, p, (low, (calm, lf)), e) : M.Both({j == 0n : Nat}, C.Wound($Z, C.span($Z), C.soon(), C.cut((C.stepped($Z, p) - C.full($Z) : U32))))}
+      +zero = {M.fst({j == 0n : Nat}, C.Wound($Z, C.span($Z), C.soon(), C.cut((C.stepped($Z, p) - C.full($Z) : U32))), both) : {j == 0n : Nat}}
+      +fresh = {M.snd({j == 0n : Nat}, C.Wound($Z, C.span($Z), C.soon(), C.cut((C.stepped($Z, p) - C.full($Z) : U32))), both) : C.Wound($Z, C.span($Z), C.soon(), C.cut((C.stepped($Z, p) - C.full($Z) : U32)))}
+      %Equal.sym(G.After, $T1, G.After{$Over2, 0n}, P.over_tick($Z, 18n, p, turn, ph, woke, clock, P.bare_of(ph, j, zero, fits), e)) : T.Le(1n+Any.ticks(rest), $Works)
+      %Equal.sym(Nat, GL.between($S1, $Over2, 18n), 1n, work_of(p, turn, ph, woke, clock, C.cut((C.stepped($Z, p) - C.full($Z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), pace_on(False{}, p, e))) : T.Le(1n+Any.ticks(rest), Nat.add(_, toiled(rest, P.plant($Z, 18n), $Over2)))
+      go(C.cut((C.stepped($Z, p) - C.full($Z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), C.soon(), (loose(C.cut((C.stepped($Z, p) - C.full($Z) : U32)), 100n, C.soon(), fresh), ({==}, {==})))
+
+def toil_all(w: +List<Any.Haul>, +p: U32, +turn: Bool, +ph: P.Ph, +woke: Bool, +clock: Nat, +j: Nat, +fit: Fit($Z, p, ph, 1n, j)) -> T.Le(Any.ticks(w), toiled(w, P.plant($Z, 18n), $S1)):
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+i, +rest}:
+      toil_day(U32.is_lt(C.stepped($Z, p), C.full($Z)), i, rest, p, turn, ph, woke, clock, j, fit, {==},
+        +p2 => +turn2 => +ph2 => +woke2 => +clock2 => +j2 => +fit2 => toil_all(rest, p2, turn2, ph2, woke2, clock2, j2, fit2))
+
+# It works in every tick but the first.
+def toils_all(w: +List<Any.Haul>) -> T.Le(Any.ticks(w), 1n+toiled(w, P.plant($Z, 18n), dawn($Z))):
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+i, +rest}:
+      toil_all(rest, 0, False{}, P.Off{1n}, False{}, 1n, C.soon(), fit_start($Z))
