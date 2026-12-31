@@ -5,7 +5,10 @@ import ./FloorFine.bend as FF
 import ./FloorStir.bend as ST
 import ./Game.bend as Game
 import ./GenBlocks.bend as G
+import ./FloorRoom.bend as R
+import ./FloorTouch.bend as T
 import ./Machine.bend as M
+import ./Ports.bend as P
 
 # WHETHER THE PARTS SUIT THE RULES (FloorStir.tidy) hangs on the kinds of the rules
 # only, not on the cells, times and numbers in them (tidy_flat). So what is checked
@@ -417,3 +420,305 @@ def tidy_flat(parts, e, y):
   %both(Bool.not(Nat.is_eq(ST.goal(flat(e)), ST.bad(flat(e)))), Bool.not(Nat.is_eq(ST.goal(e), ST.bad(e))), ST.tidy_from(parts, 0n, parts, flat(e)), ST.tidy_from(parts, 0n, parts, e),
     (%goal_flat(e) : {Bool.not(Nat.is_eq(ST.goal(flat(e)), ST.bad(flat(e)))) == Bool.not(Nat.is_eq(_, ST.bad(e))) : Bool}; (%bad_flat(e) : {Bool.not(Nat.is_eq(ST.goal(flat(e)), ST.bad(flat(e)))) == Bool.not(Nat.is_eq(ST.goal(flat(e)), _)) : Bool}; {==})), from_flat(parts, 0n, parts, e)) : Yes(_)
   y
+
+# ---- What the cells hold, by the shapes ----
+
+# The cells that the rules name are such as the shapes stand for.
+def plain(r: ST.Rule) -> Bool:
+  match r:
+    case ST.Wall{d, w}:
+      ST.is_dull(w)
+    case ST.Fresh{p, n, a, b}:
+      Bool.and(Bool.not(a), Bool.not(b))
+    case o:
+      True{}
+
+def all_plain(rs: +List<ST.Rule>) -> Bool:
+  match rs:
+    case Nil{}:
+      True{}
+    case Con{r, q}:
+      Bool.and(plain(r), all_plain(q))
+
+def nth_plain(rs: +List<ST.Rule>, j: Nat, y: Yes(all_plain(rs))) -> Yes(plain(ST.nth(rs, j))):
+  match rs j:
+    case Nil{} j:
+      {==}
+    case Con{+r, +q} 0n:
+      R.and_l(plain(r), all_plain(q), y)
+    case Con{+r, +q} 1n+p:
+      nth_plain(q, p, R.and_r(plain(r), all_plain(q), y))
+
+def side_flat(q: ST.Rule, +dir: Game.Rot, +p: Yes(plain(q)), y: Yes(ST.off_side(shape(q), dir))) -> Yes(ST.off_side(q, dir)):
+  match q:
+    case ST.Wall{None{}, +w}:
+      p
+    case ST.Wall{Some{+rot}, +w}:
+      R.and_i(ST.is_dull(w), P.same_rot(B.back(dir), rot), p, y)
+    case ST.Any{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Lacks{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Picks{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Den{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Free{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Near{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Heavy{k, v}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Bin{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Mixer{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Same{c}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Dead{c}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Fresh{p1, n1, a1, b1}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+
+def side_shape(q: ST.Rule, +dir: Game.Rot, y: Yes(ST.off_side(q, dir))) -> Yes(ST.off_side(shape(q), dir)):
+  match q:
+    case ST.Wall{None{}, +w}:
+      {==}
+    case ST.Wall{Some{+rot}, +w}:
+      R.and_r(ST.is_dull(w), P.same_rot(B.back(dir), rot), y)
+    case ST.Any{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Lacks{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Picks{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Den{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Free{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Near{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Heavy{k, v}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Bin{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Mixer{}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Same{c}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Dead{c}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+    case ST.Fresh{p1, n1, a1, b1}:
+      Empty.absurd(Yes(False{}), M.clash(y))
+
+def pal_flat(q: ST.Rule, +r: ST.Rule, +p: Yes(plain(q)), y: Yes(ST.pal(r, shape(q)))) -> Yes(ST.pal(r, q)):
+  match q:
+    case ST.Fresh{+u, +n, +a, +b}:
+      R.and_i(ST.is_mixer(r), Bool.and(Bool.not(a), Bool.not(b)), y, p)
+    case ST.Any{}:
+      y
+    case ST.Lacks{}:
+      y
+    case ST.Picks{}:
+      y
+    case ST.Den{}:
+      y
+    case ST.Free{}:
+      y
+    case ST.Near{}:
+      y
+    case ST.Heavy{k, v}:
+      y
+    case ST.Bin{}:
+      y
+    case ST.Mixer{}:
+      y
+    case ST.Same{c}:
+      y
+    case ST.Dead{c}:
+      y
+    case ST.Wall{d, w}:
+      y
+
+def pal_shape(q: ST.Rule, +r: ST.Rule, y: Yes(ST.pal(r, q))) -> Yes(ST.pal(r, shape(q))):
+  match q:
+    case ST.Fresh{+u, +n, +a, +b}:
+      R.and_l(ST.is_mixer(r), Bool.and(Bool.not(a), Bool.not(b)), y)
+    case ST.Any{}:
+      y
+    case ST.Lacks{}:
+      y
+    case ST.Picks{}:
+      y
+    case ST.Den{}:
+      y
+    case ST.Free{}:
+      y
+    case ST.Near{}:
+      y
+    case ST.Heavy{k, v}:
+      y
+    case ST.Bin{}:
+      y
+    case ST.Mixer{}:
+      y
+    case ST.Same{c}:
+      y
+    case ST.Dead{c}:
+      y
+    case ST.Wall{d, w}:
+      y
+
+def to_flat(+q: ST.Rule, +r: ST.Rule, +dir: Game.Rot, +p: Yes(plain(q)), y: Yes(ST.pal_to(r, shape(q), dir))) -> Yes(ST.pal_to(r, q, dir)):
+  T.either(ST.off_side(shape(q), dir), ST.pal(r, shape(q)), Yes(ST.pal_to(r, q, dir)), y,
+    z => T.or_l(ST.off_side(q, dir), ST.pal(r, q), side_flat(q, dir, p, z)), z => T.or_r(ST.off_side(q, dir), ST.pal(r, q), pal_flat(q, r, p, z)))
+
+def to_shape(+q: ST.Rule, +r: ST.Rule, +dir: Game.Rot, y: Yes(ST.pal_to(r, q, dir))) -> Yes(ST.pal_to(r, shape(q), dir)):
+  T.either(ST.off_side(q, dir), ST.pal(r, q), Yes(ST.pal_to(r, shape(q), dir)), y,
+    z => T.or_l(ST.off_side(shape(q), dir), ST.pal(r, shape(q)), side_shape(q, dir, z)), z => T.or_r(ST.off_side(shape(q), dir), ST.pal(r, shape(q)), pal_shape(q, r, z)))
+
+def pals_flat(ps: +List<B.Partner>, +e: ST.Env, +r: ST.Rule, +p: Yes(all_plain(ST.rules(e))), +y: Yes(ST.pals(ps, flat(e), r))) -> Yes(ST.pals(ps, e, r)):
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{B.Partner{+to, +dir, used}, +q}:
+      +a = {ST.pal_to(r, ST.rule_at(e, Some{to}), dir) : Bool}
+      +b = {ST.pal_to(r, ST.rule_at(flat(e), Some{to}), dir) : Bool}
+      R.and_i(a, ST.pals(q, e, r), to_flat(ST.rule_at(e, Some{to}), r, dir, nth_plain(ST.rules(e), to, p), (%rule_flat(e, Some{to}) : Yes(ST.pal_to(r, _, dir)); R.and_l(b, ST.pals(q, flat(e), r), y))),
+        pals_flat(q, e, r, p, R.and_r(b, ST.pals(q, flat(e), r), y)))
+
+def pals_shape(ps: +List<B.Partner>, +e: ST.Env, +r: ST.Rule, +y: Yes(ST.pals(ps, e, r))) -> Yes(ST.pals(ps, flat(e), r)):
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{B.Partner{+to, +dir, used}, +q}:
+      +a = {ST.pal_to(r, ST.rule_at(e, Some{to}), dir) : Bool}
+      +b = {ST.pal_to(r, ST.rule_at(flat(e), Some{to}), dir) : Bool}
+      R.and_i(b, ST.pals(q, flat(e), r), (%Equal.sym(ST.Rule, ST.rule_at(flat(e), Some{to}), shape(ST.rule_at(e, Some{to})), rule_flat(e, Some{to})) : Yes(ST.pal_to(r, _, dir)); to_shape(ST.rule_at(e, Some{to}), r, dir, R.and_l(a, ST.pals(q, e, r), y))),
+        pals_shape(q, e, r, R.and_r(a, ST.pals(q, e, r), y)))
+
+def sends_flat(+e: ST.Env, +r: ST.Rule, +item: Nat) -> {ST.sends(flat(e), r, item) == ST.sends(e, r, item) : Bool}:
+  Equal.cong(Nat, Bool, z => Bool.or(Bool.not(ST.strict(r)), Bool.not(Nat.is_eq(item, z))), ST.bad(flat(e)), ST.bad(e), bad_flat(e))
+
+def one_flat(m: Maybe<&2, Nat>, +e: ST.Env, +r: ST.Rule) -> {ST.pure_one(m, flat(e), r) == ST.pure_one(m, e, r) : Bool}:
+  match m:
+    case None{}:
+      {==}
+    case Some{+i}:
+      sends_flat(e, r, i)
+
+def queue_flat(q: +List<G.Parcel>, +e: ST.Env, +r: ST.Rule) -> {ST.pure_queue(q, flat(e), r) == ST.pure_queue(q, e, r) : Bool}:
+  match q:
+    case Nil{}:
+      {==}
+    case Con{G.Parcel{+item, age}, +s}:
+      both(ST.sends(flat(e), r, item), ST.sends(e, r, item), ST.pure_queue(s, flat(e), r), ST.pure_queue(s, e, r), sends_flat(e, r, item), queue_flat(s, e, r))
+
+def load_flat(l: G.Load, +e: ST.Env, +r: ST.Rule) -> {ST.pure_load(l, flat(e), r) == ST.pure_load(l, e, r) : Bool}:
+  match l:
+    case G.Empty{}:
+      {==}
+    case G.One{+a, p}:
+      sends_flat(e, r, a)
+    case G.Two{+a, p, +b, q}:
+      both(ST.sends(flat(e), r, a), ST.sends(e, r, a), ST.sends(flat(e), r, b), ST.sends(e, r, b), sends_flat(e, r, a), sends_flat(e, r, b))
+    case G.Three{+a, p, +b, q, +c, s}:
+      both(ST.sends(flat(e), r, a), ST.sends(e, r, a), Bool.and(ST.sends(flat(e), r, b), ST.sends(flat(e), r, c)), Bool.and(ST.sends(e, r, b), ST.sends(e, r, c)), sends_flat(e, r, a),
+        both(ST.sends(flat(e), r, b), ST.sends(e, r, b), ST.sends(flat(e), r, c), ST.sends(e, r, c), sends_flat(e, r, b), sends_flat(e, r, c)))
+
+def held_flat(+held: +List<Nat>, +e: ST.Env, +r: ST.Rule) -> {ST.none_of(held, flat(e), r) == ST.none_of(held, e, r) : Bool}:
+  Equal.cong(Nat, Bool, z => Bool.or(Bool.not(ST.strict(r)), ST.zero_at(held, z)), ST.bad(flat(e)), ST.bad(e), bad_flat(e))
+
+def good_flat(+m: G.Maker, e: ST.Env) -> {ST.good_maker(m, flat(e)) == ST.good_maker(m, e) : Bool}:
+  match e:
+    case ST.Env{rs, goal, g, x, y, m2, held}:
+      {==}
+
+def is_lift(c: G.Cell) -> Bool:
+  match c:
+    case G.Lift{timer, last, ps}:
+      True{}
+    case o:
+      False{}
+
+# But for an unloader, what a cell may hold is the same by the shapes.
+def pure_flat(c: G.Cell, +e: ST.Env, +r: ST.Rule, n: Yes(Bool.not(is_lift(c)))) -> {ST.pure(c, flat(e), r) == ST.pure(c, e, r) : Bool}:
+  match c:
+    case G.Belt{load, low, nap}:
+      load_flat(load, e, r)
+    case G.Craft{+m, +held, p, turn}:
+      both(ST.good_maker(m, flat(e)), ST.good_maker(m, e), ST.none_of(held, flat(e), r), ST.none_of(held, e, r), good_flat(m, e), held_flat(held, e, r))
+    case G.Held{item, from, gate, age, turns}:
+      one_flat(item, e, r)
+    case G.Lanes{seen, +a, +b, +c2, +d}:
+      both(Bool.and(ST.pure_queue(a, flat(e), r), ST.pure_queue(b, flat(e), r)), Bool.and(ST.pure_queue(a, e, r), ST.pure_queue(b, e, r)), Bool.and(ST.pure_queue(c2, flat(e), r), ST.pure_queue(d, flat(e), r)), Bool.and(ST.pure_queue(c2, e, r), ST.pure_queue(d, e, r)),
+        both(ST.pure_queue(a, flat(e), r), ST.pure_queue(a, e, r), ST.pure_queue(b, flat(e), r), ST.pure_queue(b, e, r), queue_flat(a, e, r), queue_flat(b, e, r)),
+        both(ST.pure_queue(c2, flat(e), r), ST.pure_queue(c2, e, r), ST.pure_queue(d, flat(e), r), ST.pure_queue(d, e, r), queue_flat(c2, e, r), queue_flat(d, e, r)))
+    case G.Stock{+held, take, turn, +buffer, count, had}:
+      both(ST.none_of(held, flat(e), r), ST.none_of(held, e, r), ST.pure_queue(buffer, flat(e), r), ST.pure_queue(buffer, e, r), held_flat(held, e, r), queue_flat(buffer, e, r))
+    case G.Tray{last, count, full, cool, warm, turn}:
+      one_flat(last, e, r)
+    case G.Lift{timer, last, +ps}:
+      Empty.absurd({ST.pals(ps, flat(e), r) == ST.pals(ps, e, r) : Bool}, M.clash(n))
+    case G.Flips{+e1, +n1, +w1, +s1}:
+      {==}
+    case G.Still{}:
+      {==}
+
+def of_shape(c: G.Cell, +e: ST.Env, +r: ST.Rule, +p: Yes(all_plain(ST.rules(e))), +y: Yes(ST.pure(c, flat(e), r))) -> Yes(ST.pure(c, e, r)):
+  match c:
+    case G.Lift{timer, last, +ps}:
+      pals_flat(ps, e, r, p, y)
+    case G.Belt{+load, +low, +nap}:
+      %pure_flat(G.Belt{load, low, nap}, e, r, {==}) : Yes(_)
+      y
+    case G.Craft{+mk, +hd, +pg, +tn}:
+      %pure_flat(G.Craft{mk, hd, pg, tn}, e, r, {==}) : Yes(_)
+      y
+    case G.Held{+it, +fr, +gt, +ag, +ts}:
+      %pure_flat(G.Held{it, fr, gt, ag, ts}, e, r, {==}) : Yes(_)
+      y
+    case G.Lanes{+sn, +e1, +n1, +w1, +s1}:
+      %pure_flat(G.Lanes{sn, e1, n1, w1, s1}, e, r, {==}) : Yes(_)
+      y
+    case G.Stock{+hd, +tk, +tn, +bf, +ct, +hh}:
+      %pure_flat(G.Stock{hd, tk, tn, bf, ct, hh}, e, r, {==}) : Yes(_)
+      y
+    case G.Flips{+e1, +n1, +w1, +s1}:
+      %pure_flat(G.Flips{e1, n1, w1, s1}, e, r, {==}) : Yes(_)
+      y
+    case G.Tray{+ls, +ct, +fl, +cl, +wm, +tn}:
+      %pure_flat(G.Tray{ls, ct, fl, cl, wm, tn}, e, r, {==}) : Yes(_)
+      y
+    case G.Still{}:
+      %pure_flat(G.Still{}, e, r, {==}) : Yes(_)
+      y
+
+def in_shape(c: G.Cell, +e: ST.Env, +r: ST.Rule, +y: Yes(ST.pure(c, e, r))) -> Yes(ST.pure(c, flat(e), r)):
+  match c:
+    case G.Lift{timer, last, +ps}:
+      pals_shape(ps, e, r, y)
+    case G.Belt{+load, +low, +nap}:
+      %Equal.sym(Bool, ST.pure(G.Belt{load, low, nap}, flat(e), r), ST.pure(G.Belt{load, low, nap}, e, r), pure_flat(G.Belt{load, low, nap}, e, r, {==})) : Yes(_)
+      y
+    case G.Craft{+mk, +hd, +pg, +tn}:
+      %Equal.sym(Bool, ST.pure(G.Craft{mk, hd, pg, tn}, flat(e), r), ST.pure(G.Craft{mk, hd, pg, tn}, e, r), pure_flat(G.Craft{mk, hd, pg, tn}, e, r, {==})) : Yes(_)
+      y
+    case G.Held{+it, +fr, +gt, +ag, +ts}:
+      %Equal.sym(Bool, ST.pure(G.Held{it, fr, gt, ag, ts}, flat(e), r), ST.pure(G.Held{it, fr, gt, ag, ts}, e, r), pure_flat(G.Held{it, fr, gt, ag, ts}, e, r, {==})) : Yes(_)
+      y
+    case G.Lanes{+sn, +e1, +n1, +w1, +s1}:
+      %Equal.sym(Bool, ST.pure(G.Lanes{sn, e1, n1, w1, s1}, flat(e), r), ST.pure(G.Lanes{sn, e1, n1, w1, s1}, e, r), pure_flat(G.Lanes{sn, e1, n1, w1, s1}, e, r, {==})) : Yes(_)
+      y
+    case G.Stock{+hd, +tk, +tn, +bf, +ct, +hh}:
+      %Equal.sym(Bool, ST.pure(G.Stock{hd, tk, tn, bf, ct, hh}, flat(e), r), ST.pure(G.Stock{hd, tk, tn, bf, ct, hh}, e, r), pure_flat(G.Stock{hd, tk, tn, bf, ct, hh}, e, r, {==})) : Yes(_)
+      y
+    case G.Flips{+e1, +n1, +w1, +s1}:
+      %Equal.sym(Bool, ST.pure(G.Flips{e1, n1, w1, s1}, flat(e), r), ST.pure(G.Flips{e1, n1, w1, s1}, e, r), pure_flat(G.Flips{e1, n1, w1, s1}, e, r, {==})) : Yes(_)
+      y
+    case G.Tray{+ls, +ct, +fl, +cl, +wm, +tn}:
+      %Equal.sym(Bool, ST.pure(G.Tray{ls, ct, fl, cl, wm, tn}, flat(e), r), ST.pure(G.Tray{ls, ct, fl, cl, wm, tn}, e, r), pure_flat(G.Tray{ls, ct, fl, cl, wm, tn}, e, r, {==})) : Yes(_)
+      y
+    case G.Still{}:
+      %Equal.sym(Bool, ST.pure(G.Still{}, flat(e), r), ST.pure(G.Still{}, e, r), pure_flat(G.Still{}, e, r, {==})) : Yes(_)
+      y
