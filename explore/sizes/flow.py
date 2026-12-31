@@ -6,6 +6,7 @@ import sys,re,ast,collections,multiprocessing as mp
 D4=[(1,0),(0,1),(-1,0),(0,-1)]
 CAP={'Unloader':11,'Belt0':8,'Belt1':11.1,'Belt2':11.1,'Belt3':40,'Router':7.5,'Span0':13,'Span1':30,'Junction':14}
 def parse(l):
+    l,_,o=l.partition(' | ')
     m=re.match(r'L (\[.*?\]) (\[.*?\]) (\[.*?\]) (.*)$',l)
     f=lambda s:ast.literal_eval(s)
     t=[]
@@ -22,7 +23,8 @@ def graph(ports,sm,mv,t):
     for j,p in enumerate(mv): cell[p]=('m',j)
     W=max(x for x,_ in cell)+1
     return cell
-def arcs(ports,sm,mv,t,w,h):
+def arcs(ports,sm,mv,t,w,h,ok):
+    # ok: the sides where silicon can get out and coal and sand surely don't
     cell=graph(ports,sm,mv,t)
     def side(j,e):
         p=(mv[j][0]+D4[e][0],mv[j][1]+D4[e][1])
@@ -52,7 +54,7 @@ def arcs(ports,sm,mv,t,w,h):
             belt=t[j][0]=='Belt' and t[j][1]<3
             c=side(j,d)
             if c is None:
-                if (j,d) not in ports and not pumps(j) and item==2: out.append((item,src,'out'))
+                if (j,d) in ok and item==2: out.append((item,src,'out'))
             elif c[0]=='s':
                 if item!=2: out.append((item,src,c))
             elif c[0]=='m':
@@ -95,9 +97,10 @@ def arcs(ports,sm,mv,t,w,h):
                 for e in range(4): give(x,j,e,0)
     return list(dict.fromkeys(out))
 PORT=(1,0) # items as in sim2: 0 sand, 1 coal, 2 silicon; ports: coal, sand
+def outs(l): return ast.literal_eval(l.partition(' | ')[2])
 def best(line,w,h):
     from scipy.optimize import linprog
-    ports,sm,mv,t=parse(line);A=arcs(ports,sm,mv,t,w,h);n=len(A);K=len(sm)
+    ports,sm,mv,t=parse(line);ok=set(outs(line));A=arcs(ports,sm,mv,t,w,h,ok);n=len(A);K=len(sm)
     eq=collections.defaultdict(dict);ub=collections.defaultdict(dict)
     for v,(i,a,b) in enumerate(A):
         if a!='in': eq[i,a][v]=eq[i,a].get(v,0)-1
