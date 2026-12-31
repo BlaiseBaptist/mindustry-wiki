@@ -4,7 +4,7 @@ Titanium and spore pods come in, plastanium goes out; a spore press hands its oi
 
 | compressors + presses | print | tiles | cost | plastanium a second | smaller ones | calculator now (tiles, score, cost) |
 | ---: | --- | ---: | ---: | ---: | --- | --- |
-| 1 + 1 | k1-4x3 | 12 | 411 | 1 | proof under way | the same print (12, 12, 411) |
+| 1 + 1 | k1-4x3 | 12 | 411 | 1 | none, proved | the same print (12, 12, 411) |
 
     S N T O     S, T  conveyors down: spore pods, titanium (both from the north)
     P P C C     O  conveyor out to the east, N  small power node

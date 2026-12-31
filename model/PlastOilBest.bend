@@ -24,6 +24,7 @@ import ./Rate.bend as R
 # 4x3 below (tests/fixtures/banks/plastoil/k1-4x3.json) has 12 tiles; it is the best
 # answer (own_oil) with TWO ARGUMENTS: Runs, that it keeps up at every rate up to 1 a
 # second, and Presses, that its spore press finishes the crafts for that.
+# PlastOilFirst proves both and gives the law without them (PlastOilFirst.best).
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
