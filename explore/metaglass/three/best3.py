@@ -65,7 +65,7 @@ def not_no(b: Bool, h: M.No(Bool.not(b))) -> M.Yes(b):
     case True{}:
       {==}
     case False{}:
-      Empty.absurd(M.Yes(False{}), A.lt_not_le(0n, 1n, {==}, (%h : M.Yes(Bool.not(_)); {==})))
+      Empty.absurd(M.Yes(False{}), M.clash(Equal.sym(Bool, True{}, False{}, h)))
 
 def told(+b: Bool) -> Either<&2, &2, M.Yes(b), M.No(b)>:
   match b:
