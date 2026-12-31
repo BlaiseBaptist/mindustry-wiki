@@ -118,9 +118,50 @@ def waits_there(+rs: +List<Ta.Page>, +sp: U32, +ok: M.Yes(book_leads(rs, sp)), +
 
 # ---- A visit ----
 
+# The entry of an empty belt is free.
+def Idle(b: Li.Pos, +low: U32) -> Data:
+  match b:
+    case Li.P0{}:
+      {low == M.one() : U32}
+    case o:
+      Unit
+
+def idle_pass(b: Li.Pos, +sp: U32, +some: M.Yes(Li.some(b))) -> Idle(Ro.slid_pos(Li.pass(b, sp)), Ro.slid_low(Li.pass(b, sp))):
+  match b:
+    case Li.P0{}:
+      Empty.absurd(Idle(Ro.slid_pos(Li.pass(Li.P0{}, sp)), Ro.slid_low(Li.pass(Li.P0{}, sp))), M.clash(some))
+    case Li.P1{p}:
+      {==}
+    case Li.P2{p, q}:
+      Unit{}
+    case Li.P3{p, q, r}:
+      Unit{}
+
+def idle_stay(b: Li.Pos, +sp: U32, +some: M.Yes(Li.some(b))) -> Idle(Ro.slid_pos(Li.stay(b, sp)), Ro.slid_low(Li.stay(b, sp))):
+  match b:
+    case Li.P0{}:
+      Empty.absurd(Idle(Ro.slid_pos(Li.stay(Li.P0{}, sp)), Ro.slid_low(Li.stay(Li.P0{}, sp))), M.clash(some))
+    case Li.P1{p}:
+      Unit{}
+    case Li.P2{p, q}:
+      Unit{}
+    case Li.P3{p, q, r}:
+      Unit{}
+
+def idle_push(b: Li.Pos, +low: U32) -> Idle(Li.push(b), low):
+  match b:
+    case Li.P0{}:
+      Unit{}
+    case Li.P1{p}:
+      Unit{}
+    case Li.P2{p, q}:
+      Unit{}
+    case Li.P3{p, q, r}:
+      Unit{}
+
 # What is known of the belt.
 def Known(+rs: +List<Ta.Page>, +sp: U32, +b: Li.Pos, +low: U32, +nap: Nat, +e: Nat) -> Data:
-  M.Both(Ro.Riding(rs, b, low, nap, 15n), M.Yes(first(b, e, sp)))
+  M.Both(Ro.Riding(rs, b, low, nap, 15n), M.Both(M.Yes(first(b, e, sp)), Idle(b, low)))
 
 def Slides(b: Li.Pos, +e: Nat, +e2: Nat) -> Data:
   match b:
@@ -173,7 +214,7 @@ def stays(+parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, +v: G.Wor
   +s = {Li.stay(b, sp) : Li.Slid}
   %Equal.sym(G.Moved, G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w), G.Moved{Li.cell_of(i, s), w}, Li.roll_stay(b, i, nap, sp, parts, tk, ln, w, some, why)) : Rolled(parts, tk, ln, w, v, go, rs, sp, i, b, e,  _)
   (Ro.slid_pos(s), (Ro.slid_low(s), (0n, (False{}, (stuck, (e2, (Equal.cong(G.Cell, G.Moved, y => G.Moved{y, w}, Li.cell_of(i, s), Ro.belt(i, Ro.slid_pos(s), Ro.slid_low(s), 0n), Ro.slid_is(i, s)),
-    (Unit{}, (can, (Ro.stay_count(b, sp), ((rests(b, False{}, stuck, some), goes), ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), f2))))))))))))
+    (Unit{}, (can, (Ro.stay_count(b, sp), ((rests(b, False{}, stuck, some), goes), ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), (f2, idle_stay(b, sp, some))))))))))))))
 
 def ends(go: Bool, +parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, +v: G.Work, +rs: +List<Ta.Page>, +sp: U32, +i: Nat, +b: Li.Pos, +low: U32, +nap: Nat, +e: Nat, +at: M.Yes(Li.at_end(b, sp)), +some: M.Yes(Li.some(b)), +road: Mb.Road(rs, sp, 15n, 5n), +ok: M.Yes(book_leads(rs, sp)), +k: Ta.K(rs, b, low, 15n), +f: M.Yes(first(b, e, sp)), +ask: Ro.Asks(go, v, Li.offer(i, parts, tk, ln, w))) -> Rolled(parts, tk, ln, w, v, go, rs, sp, i, b, e,  G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w)):
   match go:
@@ -183,7 +224,7 @@ def ends(go: Bool, +parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, 
       +k2 = {least(rs, s, 14n, {==}, Ta.k_pass(rs, sp, 15n, True{}, fine, b, low, 15n, k, at)) : Ta.K(rs, Ro.slid_pos(s), Ro.slid_low(s), 15n)}
       %Equal.sym(G.Moved, G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w), G.Moved{Li.cell_of(i, s), v}, Li.roll_pass(b, i, nap, sp, parts, tk, ln, w, v, some, Ta.k_two(rs, sp, 15n, True{}, fine, b, low, 15n, k), at, ask)) : Rolled(parts, tk, ln, w, v, True{}, rs, sp, i, b, e, _)
       (Ro.slid_pos(s), (Ro.slid_low(s), (0n, (True{}, (False{}, (13n, (Equal.cong(G.Cell, G.Moved, y => G.Moved{y, v}, Li.cell_of(i, s), Ro.belt(i, Ro.slid_pos(s), Ro.slid_low(s), 0n), Ro.slid_is(i, s)),
-        ({==}, (Unit{}, (Ro.pass_count(b, sp, some), ((rests(b, True{}, False{}, some), {==}), ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), anew(rs, sp, ok, Ro.slid_pos(s), Ro.slid_low(s), 15n, k2)))))))))))))
+        ({==}, (Unit{}, (Ro.pass_count(b, sp, some), ((rests(b, True{}, False{}, some), {==}), ((Ro.no_nap(Ro.slid_pos(s)), (Unit{}, k2)), (anew(rs, sp, ok, Ro.slid_pos(s), Ro.slid_low(s), 15n, k2), idle_pass(b, sp, some))))))))))))))
     case False{}:
       (+fine, up) = road
       stays(parts, tk, ln, w, v, False{}, rs, sp, i, b, low, nap, e, True{}, 1n, some, {==}, Ro.or_yes(Li.at_end(b, sp), Bool.not(Li.is_given(Li.offer(i, parts, tk, ln, w))), Ro.refused(Li.offer(i, parts, tk, ln, w), ask)), {==},
@@ -267,16 +308,16 @@ def front_turn(b, parts, tk, ln, w, v, go, rs, sp, i, low, nap, e, road, ok, cle
   match b:
     case Li.P0{}:
       (+at, +z) = clear
-      (r, +f) = k
-      (Li.P0{}, (M.one(), (M.doze(Nat.is_lt(nap, 60n), nap), (False{}, (False{}, (e, ({==}, (Unit{}, (Unit{}, ({==}, ((({==}, {==}), {==}), ((Unit{}, (Ro.drowsy_one(Nat.is_lt(nap, 60n), nap), Ro.empty_known(rs, at, z, 15n))), f))))))))))))
+      (r, (+f, il)) = k
+      (Li.P0{}, (M.one(), (M.doze(Nat.is_lt(nap, 60n), nap), (False{}, (False{}, (e, ({==}, (Unit{}, (Unit{}, ({==}, ((({==}, {==}), {==}), ((Unit{}, (Ro.drowsy_one(Nat.is_lt(nap, 60n), nap), Ro.empty_known(rs, at, z, 15n))), (f, {==})))))))))))))
     case Li.P1{+p}:
-      ((n, (n2, +kk)), +f) = k
+      ((n, (n2, +kk)), (+f, il)) = k
       rolls(Li.at_end(Li.P1{p}, sp), parts, tk, ln, w, v, go, rs, sp, i, Li.P1{p}, low, nap, e, {==}, {==}, road, ok, kk, f, ask)
     case Li.P2{+p, +q}:
-      ((n, (n2, +kk)), +f) = k
+      ((n, (n2, +kk)), (+f, il)) = k
       rolls(Li.at_end(Li.P2{p, q}, sp), parts, tk, ln, w, v, go, rs, sp, i, Li.P2{p, q}, low, nap, e, {==}, {==}, road, ok, kk, f, ask)
     case Li.P3{+p, +q, +r}:
-      ((n, (n2, +kk)), +f) = k
+      ((n, (n2, +kk)), (+f, il)) = k
       rolls(Li.at_end(Li.P3{p, q, r}, sp), parts, tk, ln, w, v, go, rs, sp, i, Li.P3{p, q, r}, low, nap, e, {==}, {==}, road, ok, kk, f, ask)
 
 # ---- A scrap gets on ----
@@ -304,5 +345,5 @@ def push_k(+rs: +List<Ta.Page>, +sp: U32, +b: Li.Pos, +low: U32, +nap: Nat, +roa
   Ta.k_push(rs, sp, 15n, True{}, T.first(M.Yes(Ta.pages_fine(rs, rs, sp, 15n, True{})), M.Yes(Mb.all_rise(rs, rs, 5n)), road), b, low, 15n, known(rs, b, low, nap, r), Mb.and_true(Li.takes(b, low), yes))
 
 def push_known(+rs: +List<Ta.Page>, +sp: U32, +b: Li.Pos, +low: U32, +nap: Nat, +e: Nat, +road: Mb.Road(rs, sp, 15n, 5n), +ok: M.Yes(book_leads(rs, sp)), +yes: M.Yes(Li.takes(b, low)), k: Known(rs, sp, b, low, nap, e)) -> Known(rs, sp, Li.push(b), low, 0n, e):
-  (+r, +f) = k
-  (pushed(rs, sp, b, low, nap, push_k(rs, sp, b, low, nap, road, ok, yes, r)), push_first(b, e, sp, low, yes, anew(rs, sp, ok, Li.push(b), low, 15n, push_k(rs, sp, b, low, nap, road, ok, yes, r)), f))
+  (+r, (+f, il)) = k
+  (pushed(rs, sp, b, low, nap, push_k(rs, sp, b, low, nap, road, ok, yes, r)), (push_first(b, e, sp, low, yes, anew(rs, sp, ok, Li.push(b), low, 15n, push_k(rs, sp, b, low, nap, road, ok, yes, r)), f), idle_push(b, low)))
