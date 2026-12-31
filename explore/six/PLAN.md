@@ -26,17 +26,16 @@ Now: high means Pc >= HC and Ps >= HS. V: waits still possible while both stay h
   HS 400: 303 of 577, 450: 243 of 527, 500: 231 of 477, 550: 178 of 427, 600: 162 of 377, 650: 151 of 327, 700: 135 of 277.
   For coal (pot/poor.cpp, HC = 1716 - V): 80 at HC 1439, 86 at 1200, 92 at 1100, 99 at 1000. So HS = 550 with HC = 1289
   leaves the most: about 265 of 427.
-- STILL OPEN: an explicit V that one update at a time keeps. Tried: linear programs over the levels of all smelters
-  (levels 0 to 2..5, the last one open above), with a clock for each unloader and end: no solution, also with weights
-  that depend on all six levels. The abstraction loses how much an open level holds.
-- If every unloader always has a giver with 3 or more, V exists and is small: linear in the timer and the crafts, no order of
-  the queue needed (linear program, pot/rich.py): at most 45.6 for a group of 4, 29.9 for a group of 3.
-- So what is left is supply. For coal at HC = 1439 a group lacks such a giver only in the first 22 ticks (computed). When
-  P and its link are empty, the six hold at least 35 coal, so four of them hold much.
-- pot/joint2.py: linear program for all of coal with supply in two cases (P or its link hold coal; both empty). pot/split.py: the
-  same with V = V1(A,D,E) + V2(B,C,D,F); no solution found.
-- An idea by queues: a smelter behind an unloader is served at the latest after 6 (k + others not yet served) ticks,
-  because both sides of a step go to the back of the queue. Not worked out.
+- One group behind an unloader that always has a giver with 3 or more: V = 3u(u+1) - z(6-k), u unsafe smelters, z smelters at 0,
+  k ticks to the next step. Safe: 2 or more coal, or 1 and k + 6 (others ahead in the queue or unsafe) < r. Tested, pot/queue.cpp: 300
+  million single updates for groups of 2, 3, 4, none broken; at most 60 for 4, 36 for 3. It assumes that a smelter at 0 has r = 39,
+  which is false when the unloader took its last item. Not proved in Bend.
+- STILL OPEN for coal: the first ticks, when a group has no such giver (up to tick 22 at HC = 1439, computed), and D, which is in
+  both groups. When P and its link are empty, the six hold at least 35 coal, so four of them hold much.
+- STILL OPEN for sand: all of V. Its unloader groups {A,B,D}, {C,F} don't overlap, but D, E and F share what Q gives.
+- A V that is linear in the timers and the crafts does not work: there is none even for one group with a giver always there
+  (pot/rich.py), nor for all of coal with levels 0 to 3 (pot/hj.py). CORRECTION: an earlier commit said rich.py had found one (45.6 and
+  29.9). That was a fault in the program: it forgot the craft clock of a smelter that gets its first item. The queue order is needed.
 
 Silicon: as in the Four files (gates and sorter to outside belts), and two set unloaders.
 

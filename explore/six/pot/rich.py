@@ -45,7 +45,7 @@ for x in itertools.product(range(T+1),repeat=N):
                 y=list(x); y[a]+=1; mp=idm
                 if ORD:
                     o=[i for i in range(N) if i not in (a,g)]+[a]+([g] if g is not None else []); y=[y[i] for i in o]; mp=[o.index(i) for i in range(N)]
-                for r in ((0,39) if x[a]>0 else (0,)):
+                for r in (0,39):
                     le([(1,W(y)),(-1,W(x)),(r,rho(y,mp[a])),(-r,rho(x,a)),(KM,K(y))]+corner(x,y,mp,(a,)),0)
     t=[(1,W(x)),(-1,M)]
     le(t+[(39,rho(x,i)) for i in range(N)]+[(KM,K(x))],0); le(t,0); le(t+[(KM,K(x))],0)

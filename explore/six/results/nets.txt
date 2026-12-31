@@ -43,3 +43,6 @@ coal (2,4)v sand (3,4)v
   A  A  Ui B  B  av .  
 7x5 K6 blus2a: 106 of 106 tilings done (0 of them cut short), 104364769 nodes, 36452 coal+sand nets, 2 found in 2 tilings, 6s
 7x5 K6 blus3a: 106 of 106 tilings done (0 of them cut short), 170755851 nodes, 109744 coal+sand nets, 8 found in 8 tilings, 10s
+10x4 K6 bls: 12 of 1080 tilings done (0 of them cut short), 2065270331 nodes, 0 coal+sand nets, 0 found in 0 tilings, 300s
+13x3 K6 bls: 48 of 116 tilings done (0 of them cut short), 1805041982 nodes, 0 coal+sand nets, 0 found in 0 tilings, 200s
+8x5 K6 blus1: 8 of 956 tilings done (0 of them cut short), 3677610988 nodes, 0 coal+sand nets, 0 found in 0 tilings, 300s
