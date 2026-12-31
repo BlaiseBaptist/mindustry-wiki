@@ -4,13 +4,13 @@ import ./BlockPlace.bend as Pl
 import ./Blocks.bend as B
 import ./Files.bend as W
 import ./Final.bend as F
-import ./Flow.bend as Flow
 import ./Game.bend as Game
 import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Rule.bend as Rule
 import ./RuleCertain3.bend as Three
+import ./RuleLeak.bend as Leak
 import ./RuleNamed.bend as N
 import ./RuleTop.bend as Top
 import ./WiringBytes.bend as Y
@@ -23,7 +23,7 @@ import ./WiringSix.bend as Six
 # RuleFiles. For every request in its
 # range each file, in one copy with the ports written here, meets the official
 # law, and no blueprint file in any number of copies that meets it scores lower,
-# or as low with fewer copies. The 6x3 still needs Flow.NoLeak for the second half.
+# or as low with fewer copies. Nothing is open, for any rate up to 4.5 a second.
 #
 # Cost isn't compared: that a file is the cheapest of its score is not said here.
 
@@ -133,10 +133,10 @@ law best_file_2x6:
 def best_file_2x6(m, w, c, s, more, le, coal, sand):
   best(m, R.Request{w, c, s}, N.two_by_six(w), file_2x6(w), 12n, {==}, written_2x6(w), N.best_two(w, c, s, more, le, coal, sand))
 
-# 3 < w <= 9/2, given that no design leaks.
+# 3 < w <= 9/2. RuleLeak.no_tight closes what RuleCertain3 leaves open, as in
+# RuleClosed.best_6x3.
 law best_file_6x3:
   for +m: W.Measure
-  for leak: Flow.NoLeak()
   for +w: R.Rate
   for +c: R.Rate
   for +s: R.Rate
@@ -146,10 +146,10 @@ law best_file_6x3:
   for +sand: R.Le(R.scale(2n, w), s)
   BestFile(m, R.Request{w, c, s}, file_6x3(w), Pl.layout(Three.six_by_three(w)), 18n, 1n)
 
-def best_file_6x3(m, leak, w, c, s, more, le, coal, sand):
-  best(m, R.Request{w, c, s}, Three.six_by_three(w), file_6x3(w), 18n, {==}, written_6x3(w), Three.best_6x3(leak, w, c, s, more, le, coal, sand))
+def best_file_6x3(m, w, c, s, more, le, coal, sand):
+  best(m, R.Request{w, c, s}, Three.six_by_three(w), file_6x3(w), 18n, {==}, written_6x3(w), Three.best_6x3(Leak.no_tight(), w, c, s, more, le, coal, sand))
 
-# That the 6x3 runs has no open argument.
+# Only that the 6x3 serves the request.
 law file_6x3_serves:
   for +w: R.Rate
   for +c: R.Rate

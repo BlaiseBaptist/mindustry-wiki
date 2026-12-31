@@ -429,11 +429,11 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       above(rate, fraction(p.above)) && !above(rate, fraction(p.upTo)) &&
       p.print.inlets.every(i => outside.has(i.item ?? i.liquid)) && [...outside].every(r => p.print.inlets.some(i => (i.item ?? i.liquid) === r)));
   }
-  // 'proved': it runs and no blueprint has a better score. A proof is about one version of the game.
+  // The status in the row's file, which the build holds against its proofs. A proof is about one version of the game.
   const isCurrent = p => p.game === D.version;
-  const unsettled = p => Object.keys(p.without ?? {}).filter(b => !p.without[b]);
-  const proofStatus = p => p && isCurrent(p) && p.runs.proved && p.best.proved && !unsettled(p).length ? 'proved' : p ? 'tested' : 'neither';
-  const PROOF_LABEL = { proved: 'Proved the best', tested: 'Tested', neither: 'Not proved' };
+  const STATUS = { 'proved best': 'proved', 'proved to keep the rate': 'keeps', tested: 'tested' };
+  const proofStatus = p => p ? isCurrent(p) ? STATUS[p.status] : 'tested' : 'neither';
+  const PROOF_LABEL = { proved: 'Proved the best', keeps: 'Proved to keep its rate, not proved the best', tested: 'Tested', neither: 'Not proved' };
   const proofBadge = status => `<span class="badge proof ${status}">${PROOF_LABEL[status]}</span>`;
   const SCORE = 'tiles × copies × 1.2^(copies − 1)';
   const proofNote = p => {
@@ -442,7 +442,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     return [
       p.runs.proved ? 'Proved to keep its rate however unevenly the inputs arrive, as long as they don’t fall behind.' : `Not proved to keep its rate: ${p.runs.open}.`,
       p.best.proved ? `Proved to have the lowest score (${SCORE}).` : `Not proved to have the lowest score (${SCORE}): ${p.best.open}.`,
-      ...Object.entries(p.without ?? {}).map(([b, why]) => why ? `That proof leaves out ${large(b)}, but ${why}.` : `Blueprints with ${large(b)} aren’t ruled out yet.`),
+      ...Object.entries(p.without ?? {}).map(([b, why]) => why ? `That proof leaves out ${large(b)}, but ${why}.` : p.best.proved && `That proof is about blueprints without ${large(b)}; one with them could still be smaller.`),
       p.cheapest.proved ? 'None of the same score costs less.' : `The cost isn’t proved the lowest: ${p.cheapest.open}.`,
       isCurrent(p) ? '' : `This is about v${p.game}; it hasn’t been checked for v${D.version}.`
     ].filter(Boolean).join(' ');
@@ -748,13 +748,13 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     const counts = bp.ports ? inputCounts(bp.ports) : '';
     const byLabel = i => byproducts.length === 1 ? 'BYPRODUCTS' : `BYPRODUCTS ${i + 1}`;
     const ports = bp.ports ? [
-      ...products.map(([, p, label]) => ['out', p.partOf ? label : `${label} · ${outRate(p)}`, p.mark]),
+      ...products.map(([, p, label]) => ['out', p.partOf ? label : `${label} · ${outRate(p)}`, p.mark, p.side]),
       ['ex', 'EXCESS', bp.ports.excess],
       [bp.power ? 'out' : 'in', bp.power ? 'POWER GRID' : 'POWER', bp.power || bp.erekir ? bp.ports.node : null],
       ...(bp.ports.overdrive?.at ?? []).map(at => ['in', 'OVERDRIVE', at]),
       ...vaultInputs(bp.ports).map(([label, v]) => ['in', label, v.at]),
-      ...items.map(([, p, label]) => ['in', label, p.at]),
-      ...liquids.map(([, p, label]) => ['in', label, p.at]),
+      ...items.map(([, p, label]) => ['in', label, p.at, p.from]),
+      ...liquids.map(([, p, label]) => ['in', label, p.at, p.from]),
       ...byproducts.map((p, i) => ['ex', byLabel(i), p.at]),
       ...bp.ports.seeds.map(p => ['in', `PRIME ${R[p.res].name.toUpperCase()}`, p.at])
     ].filter(([, , at]) => at) : [];
@@ -790,8 +790,9 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span> ${proofBadge(proofStatus(bp.known))}
 <p class="bp-proof">${esc(proofNote(bp.known))}</p>
 <p class="bp-how">${instructions}</p>`;
+    const { px, spots, pad } = previewLayout(bp, ports, box.clientWidth - 32);
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
-<a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}<svg class="bp-links" width="${bp.width * PREV}" height="${bp.height * PREV}">${linkLines(bp, PREV)}</svg>${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
+<a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * px}px;height:${bp.height * px}px;--px:${px}px${pad ? `;margin:${pad.map(v => `${v}px`).join(' ')}` : ''}">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, px); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}<svg class="bp-links" width="${bp.width * px}" height="${bp.height * px}">${linkLines(bp, px)}</svg>${ports.map(([kind, label, [x, y]], i) => `${pad ? `<i class="bp-at ${kind}" style="left:${x * px}px;top:${(bp.height - y - 1) * px}px"></i>` : ''}<span class="port ${kind}${spots[i].up ? ' up' : ''}" style="left:${spots[i].x}px;top:${spots[i].y}px${pad ? `;${spots[i].up ? 'height' : 'width'}:${spots[i].long}px` : ''}">${esc(label)}</span>`).join('')}</div></a>
 <textarea readonly rows="3">${bp.b64}</textarea>
 <div class="bp-actions"><button type="button" id="c-bp-copy"><span class="lbl"><span class="cur">Copy</span><span>Copied ✓</span></span></button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.tiled.copies}-copies.msch">Download ${bp.tiled.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
@@ -811,6 +812,30 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
   // Tile placement in a preview `px` pixels per tile (schematic y grows upward; origin is the
   // lower-left-of-center tile for even sizes). Only directional blocks get rotated.
   const PREV = 14;
+  // Small prints are drawn larger, up to 48 pixels a tile, as far as `room` pixels of width allow. Their labels
+  // stand outside the print, next to the side where the belt goes, so that they cover no block.
+  // spots: where each label goes. pad: the space the labels need around the print; none for a print at PREV.
+  function previewLayout(bp, ports, room) {
+    const most = Math.min(48, Math.floor(336 / Math.max(bp.width, bp.height)));
+    const place = (px, up) => {
+      const W = bp.width * px, H = bp.height * px, pad = [8, 0, 8, 0], taken = [];
+      const spots = ports.map(([, label, [x, y], side]) => {
+        const long = Math.ceil(label.length * 7.6 + 12), beside = side === 'west' ? x === 0 : side === 'east' && x === bp.width - 1;
+        const below = side === 'south' && y === 0, turn = up && beside, w = turn ? 17 : long, h = turn ? long : 17;
+        const mx = (x + .5) * px, top = (bp.height - y - 1) * px;
+        const spot = beside ? { x: side === 'west' ? -w - 3 : W + 3, y: top + (px - h) / 2 } : { x: mx - w / 2, y: below ? H + 3 : top - h - 3 };
+        const [dx, dy] = beside ? [side === 'west' ? -w - 2 : w + 2, 0] : [0, below ? h + 2 : -h - 2];
+        while (taken.some(t => spot.x < t.x + t.w && t.x < spot.x + w && spot.y < t.y + t.h && t.y < spot.y + h)) { spot.x += dx; spot.y += dy; }
+        taken.push({ ...spot, w, h });
+        [-spot.y, spot.x + w - W, spot.y + h - H, -spot.x].forEach((v, i) => { pad[i] = Math.max(pad[i], Math.ceil(v) + (i % 2 ? 0 : 8)); });
+        return { ...spot, long, up: turn };
+      });
+      return { px, spots, pad, wide: W + pad[1] + pad[3] };
+    };
+    const largest = up => { for (let px = most; px > PREV; px--) { const p = place(px, up); if (p.wide <= room) return p; } };
+    const flat = largest(false), best = flat?.px >= Math.min(most, 36) ? flat : [largest(true), flat].find(p => p && !(flat?.px >= p.px));
+    return best ?? flat ?? { px: PREV, pad: null, spots: ports.map(([, , [x, y]]) => ({ x: x * PREV - 4, y: (bp.height - y - 1) * PREV - 16 })) };
+  }
   const rotates = b => /(?:conveyor|conduit|factory|fabricator|reconstructor)$/.test(b) || /^(?:armored-duct|duct(?:-bridge|-router)?|underflow-duct)$/.test(b);
   function tileBox(bp, t, px) {
     const off = Math.floor((t.sz - 1) / 2);
@@ -886,7 +911,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
 <table class="data"><thead><tr><th>Request</th><th>Blueprint</th><th>Status</th></tr></thead><tbody>
 ${rows.map(p => `<tr><td>${ic(R[p.product]?.icon)} ${esc(R[p.product]?.name ?? p.product)} ${esc(span(p))}</td><td>${p.copies > 1 ? `${p.copies} × ` : ''}${side(p, 'x')}×${side(p, 'y')}</td><td>${proofBadge(proofStatus(p))}</td></tr>`).join('')}
 <tr><td>Everything else</td><td>from the generator</td><td>${proofBadge('neither')}</td></tr></tbody></table>
-<p class="muted small"><b>Proved the best</b>: it keeps its rate, and no blueprint has a lower score (${SCORE}). <b>Tested</b>: it passed every test, but part of that proof is missing; the blueprint says which. <b>Not proved</b>: a better one may exist. The table is about one product on its own, with its raw inputs supplied and no overdrive, input vault or generators.</p></details>`;
+<p class="muted small"><b>Proved the best</b>: it keeps its rate, and no blueprint has a lower score (${SCORE}). <b>Proved to keep its rate</b>: a smaller one may exist. <b>Tested</b>: it passed its tests, but isn’t proved to keep its rate. <b>Not proved</b>: a better one may exist. The table is about one product on its own, with its raw inputs supplied and no overdrive, input vault or generators.</p></details>`;
   }
   function overdriveNote() {
     const o = odInfo(); if (!o) return '';

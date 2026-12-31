@@ -7,6 +7,8 @@
   "above": "0",
   "upTo": "3/2",
   "copies": 1,
+  "on": true,
+  "status": "proved best",
   "runs": {"proved": "model/WiringFiles.bend best_file_4x2"},
   "best": {"proved": "model/WiringFiles.bend best_file_4x2"},
   "cheapest": {"open": "that none of the same score costs less than its 66 items is proved elsewhere, not for this table"},
@@ -40,6 +42,8 @@
   "above": "3/2",
   "upTo": "3",
   "copies": 1,
+  "on": true,
+  "status": "proved best",
   "runs": {"proved": "model/WiringFiles.bend best_file_2x6"},
   "best": {"proved": "model/WiringFiles.bend best_file_2x6"},
   "cheapest": {"open": "a blueprint of the same score for 126 items, one less, passed all tests from 30/19 to 2 a second"},
@@ -74,8 +78,10 @@
   "above": "3",
   "upTo": "9/2",
   "copies": 1,
-  "runs": {"proved": "model/WiringFiles.bend file_6x3_serves"},
-  "best": {"open": "it is still open whether a smaller one could work by leaking coal or sand"},
+  "on": true,
+  "status": "proved best",
+  "runs": {"proved": "model/WiringFiles.bend best_file_6x3"},
+  "best": {"proved": "model/WiringFiles.bend best_file_6x3"},
   "cheapest": {"open": "it is 192 items"},
   "without": {"power-node-large": ""},
   "print": {
@@ -102,5 +108,92 @@
    "want": 4.5
   },
   "file": "bXNjaAF4AQE7AcT+AAYAAwARAA9zaWxpY29uLXNtZWx0ZXIACnBvd2VyLW5vZGUACGNvbnZleW9yABF0aXRhbml1bS1jb252ZXlvcgAQYXJtb3JlZC1jb252ZXlvcgATcGxhc3Rhbml1bS1jb252ZXlvcgAIanVuY3Rpb24AD2JyaWRnZS1jb252ZXlvcgAOcGhhc2UtY29udmV5b3IABnNvcnRlcgAPaW52ZXJ0ZWQtc29ydGVyAAZyb3V0ZXIAC2Rpc3RyaWJ1dG9yAA1vdmVyZmxvdy1nYXRlAA51bmRlcmZsb3ctZ2F0ZQAIdW5sb2FkZXIAC21hc3MtZHJpdmVyAAAACAAAAAAAAAAOAAIAAAAADgADAAAAAAAABAAAAAAAAAIAAQAAAQAAAAIIAgAE//4AAv//AAMAAQACAAEKAAQAAgAA+VVaRw=="
+ },
+ {
+  "planet": "serpulo",
+  "game": "160.9",
+  "product": "silicon",
+  "recipes": ["silicon-smelter"],
+  "above": "9/2",
+  "upTo": "6",
+  "copies": 1,
+  "on": true,
+  "status": "proved to keep the rate",
+  "runs": {"proved": "model/WiringFile4.bend file_6x4_serves"},
+  "best": {"open": "it is still open whether four smelters fit in fewer tiles, in a strip two tiles high"},
+  "cheapest": {"open": "it is 310 items, and a blueprint of the same size for 277 passed its tests"},
+  "without": {"power-node-large": ""},
+  "print": {
+   "name": "6x4",
+   "tiles": [
+    {"block": "silicon-smelter", "x": 0, "y": 0, "rot": 0},
+    {"block": "silicon-smelter", "x": 1, "y": 2, "rot": 0},
+    {"block": "silicon-smelter", "x": 4, "y": 0, "rot": 0},
+    {"block": "silicon-smelter", "x": 3, "y": 2, "rot": 0},
+    {"block": "phase-conveyor", "x": 2, "y": 0, "rot": 0},
+    {"block": "phase-conveyor", "x": 3, "y": 0, "rot": 0},
+    {"block": "underflow-gate", "x": 2, "y": 1, "rot": 0},
+    {"block": "underflow-gate", "x": 3, "y": 1, "rot": 0},
+    {"block": "titanium-conveyor", "x": 0, "y": 2, "rot": 2},
+    {"block": "titanium-conveyor", "x": 5, "y": 2, "rot": 0},
+    {"block": "power-node", "x": 0, "y": 3, "rot": 0, "links": [[0, 0], [4, 0], [3, 2]]}
+   ],
+   "inlets": [
+    {"item": "coal", "x": 2, "y": 0, "from": "south", "rate": 6},
+    {"item": "sand", "x": 3, "y": 0, "from": "south", "rate": 12}
+   ],
+   "outlets": [
+    {"x": 0, "y": 2, "side": "west"},
+    {"x": 5, "y": 2, "side": "east"}
+   ],
+   "nodes": [[0, 3]],
+   "want": 6
+  },
+  "file": "bXNjaAF4AQFkAZv+AAYABAARAA9zaWxpY29uLXNtZWx0ZXIACnBvd2VyLW5vZGUACGNvbnZleW9yABF0aXRhbml1bS1jb252ZXlvcgAQYXJtb3JlZC1jb252ZXlvcgATcGxhc3Rhbml1bS1jb252ZXlvcgAIanVuY3Rpb24AD2JyaWRnZS1jb252ZXlvcgAOcGhhc2UtY29udmV5b3IABnNvcnRlcgAPaW52ZXJ0ZWQtc29ydGVyAAZyb3V0ZXIAC2Rpc3RyaWJ1dG9yAA1vdmVyZmxvdy1nYXRlAA51bmRlcmZsb3ctZ2F0ZQAIdW5sb2FkZXIAC21hc3MtZHJpdmVyAAAACwAAAAAAAAAAAAEAAgAAAAAEAAAAAAAAAwACAAAIAAIAAAcAAAPoAAAD6AAIAAMAAAcAAAPoAAAD6AAOAAIAAQAADgADAAEAAAMAAAACAAIDAAUAAgAAAQAAAAMIAwAA//0ABP/9AAP//wCFVWAZ"
+ },
+ {
+  "planet": "serpulo",
+  "game": "160.9",
+  "product": "silicon",
+  "recipes": ["silicon-smelter"],
+  "above": "6",
+  "upTo": "15/2",
+  "copies": 1,
+  "on": true,
+  "status": "tested",
+  "runs": {"open": "it passed 20 runs in the real game, with steady supply"},
+  "best": {"open": "without a proof that it keeps its rate, it can’t be proved the best"},
+  "cheapest": {"open": "it is 440 items"},
+  "without": {"power-node-large": ""},
+  "print": {
+   "name": "7x4",
+   "tiles": [
+    {"block": "silicon-smelter", "x": 0, "y": 0, "rot": 0},
+    {"block": "inverted-sorter", "x": 2, "y": 0, "rot": 0, "item": "silicon"},
+    {"block": "unloader", "x": 3, "y": 0, "rot": 0},
+    {"block": "silicon-smelter", "x": 4, "y": 0, "rot": 0},
+    {"block": "power-node", "x": 6, "y": 0, "rot": 0, "links": [[0, 0], [2, 1], [0, 2], [5, 2]]},
+    {"block": "silicon-smelter", "x": 2, "y": 1, "rot": 0},
+    {"block": "conveyor", "x": 6, "y": 1, "rot": 0},
+    {"block": "silicon-smelter", "x": 0, "y": 2, "rot": 0},
+    {"block": "unloader", "x": 4, "y": 2, "rot": 0},
+    {"block": "silicon-smelter", "x": 5, "y": 2, "rot": 0},
+    {"block": "inverted-sorter", "x": 2, "y": 3, "rot": 0, "item": "silicon"},
+    {"block": "underflow-gate", "x": 3, "y": 3, "rot": 0},
+    {"block": "phase-conveyor", "x": 4, "y": 3, "rot": 0}
+   ],
+   "inlets": [
+    {"item": "coal", "x": 3, "y": 3, "from": "north", "rate": 7.5},
+    {"item": "sand", "x": 4, "y": 3, "from": "north", "rate": 15.0}
+   ],
+   "outlets": [
+    {"x": 2, "y": 0, "side": "south"},
+    {"x": 6, "y": 1, "side": "east"},
+    {"x": 2, "y": 3, "side": "north"}
+   ],
+   "nodes": [[6, 0]],
+   "want": 7.5
+  },
+  "file": "bXNjaAF4AQF0AYv+AAcABAARAA9zaWxpY29uLXNtZWx0ZXIACnBvd2VyLW5vZGUACGNvbnZleW9yABF0aXRhbml1bS1jb252ZXlvcgAQYXJtb3JlZC1jb252ZXlvcgATcGxhc3Rhbml1bS1jb252ZXlvcgAIanVuY3Rpb24AD2JyaWRnZS1jb252ZXlvcgAOcGhhc2UtY29udmV5b3IABnNvcnRlcgAPaW52ZXJ0ZWQtc29ydGVyAAZyb3V0ZXIAC2Rpc3RyaWJ1dG9yAA1vdmVyZmxvdy1nYXRlAA51bmRlcmZsb3ctZ2F0ZQAIdW5sb2FkZXIAC21hc3MtZHJpdmVyAAAADQAAAAAAAAAKAAIAAAUAAAkADwADAAAAAAAABAAAAAABAAYAAAgE//oAAP/8AAH/+gAC//8AAgAAAAIAAQAAAgAGAAEAAAAAAAACAAAPAAQAAgAAAAAFAAIAAAoAAgADBQAACQAOAAMAAwAACAAEAAMHAAAD6AAAA+gAZzBgew=="
  }
 ]

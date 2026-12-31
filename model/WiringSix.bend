@@ -13,6 +13,7 @@ import ./Rule.bend as Rule
 import ./RuleCertain3.bend as Three
 import ./RuleGenerate.bend as RG
 import ./RuleNamed.bend as N
+import ./RuleStep.bend as Step
 import ./Supply.bend as Supply
 import ./Table.bend as X
 import ./ThreeAny.bend as Run
@@ -20,7 +21,7 @@ import ./ThreeGood.bend as Good
 
 # That the 6x3 runs has no open argument
 #
-# RuleCertain3.best_6x3 says it together with the size limit, which needs NoLeak.
+# RuleCertain3.best_6x3 says it together with the size limit, which needs Tight.NoTight.
 # As there, the print stays a variable until the rate has been split: with the
 # written design in the goal the kernel runs out of fuel.
 
@@ -51,7 +52,7 @@ def works_asked(t, g, again, claim, ins, a, p, c, s, fit, need):
   +u = {F.units(q) : Nat}
   +e = {C.units_are(a, p, c, s, 3n, need) : {F.ceil(F.units(F.ask(a, p, c, s)), 29n) == 3n : Nat}}
   works_of(q, X.design_of(t, q, 1n), RG.works_any(90n, 3n, t, g, again, claim, ins, q, 1n, {==}, fit,
-    Three.once(1n, q, 90n, N.one_enough(u, 89n, F.units_pos(q, {==}), C.upto(3n, u, e)), X.times_enough(90n, q, {==}, {==}))))
+    Step.once(1n, q, 90n, N.one_enough(u, 89n, F.units_pos(q, {==}), C.upto(3n, u, e)), X.times_enough(90n, q, {==}, {==}))))
 
 # The same for a rate w, 3 < w <= 9/2, with enough coal c and sand s.
 law works_made:
@@ -77,7 +78,7 @@ def works_made(t, g, again, claim, ins, w, c, s, more, le, coal, sand):
       +v = {R.Rate{1n+a, p} : R.Rate}
       runs_as(X.made(t, v, R.scale(2n, v)), X.design_of(t, F.ask(a, p, c, s), 1n), F.ask(a, p, c, s), N.one_copy(t, v, c, s),
         works_asked(t, g, again, claim, ins, a, p, c, s, (coal, sand),
-          N.smelters(a, p, c, s, 2n, Three.more_six(v, R.is_le(v, R.Rate{6n, 1n}), {==}, more), le)))
+          N.smelters(a, p, c, s, 2n, Step.more_than(v, R.Rate{3n, 0n}, R.Rate{6n, 1n}, {==}, more), le)))
 
 law works_6x3:
   for +w: R.Rate

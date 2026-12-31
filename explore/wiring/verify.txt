@@ -1,4 +1,6 @@
 model/WiringBytes.bend
 model/WiringSix.bend
 model/WiringFiles.bend
+model/WiringFour.bend
+model/WiringFile4.bend
 tests/model/wiringfiles.bend

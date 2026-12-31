@@ -6,6 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { marked } from 'marked';
 import { guideHtml } from './guide-html.mjs';
+import { checkPrints } from './prints.mjs';
 import { WIKIS_NAV, wikisFooterLink, wikisBody } from './wikis.mjs';
 
 marked.use(guideHtml);
@@ -1506,9 +1507,11 @@ function calcPage() {
   });
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, power: o.power, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
-  // Prints that are proved the best or tested, one file for each group of recipes (see gen/prints/README.md).
+  // Prints that are proved or tested, one file for each recipe (see gen/prints/README.md). Only rows with "on" are offered.
   const printDir = path.join(ROOT, 'gen/prints');
-  const prints = fs.readdirSync(printDir).filter(f => f.endsWith('.json')).sort().flatMap(f => JSON.parse(fs.readFileSync(path.join(printDir, f), 'utf8')));
+  const printFiles = fs.readdirSync(printDir).filter(f => f.endsWith('.json')).sort().map(f => [f, JSON.parse(fs.readFileSync(path.join(printDir, f), 'utf8'))]);
+  checkPrints(printFiles);
+  const prints = printFiles.flatMap(([, rows]) => rows).filter(p => p.on);
   // logistics blocks used by generated factory blueprints
   for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'overflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'bridge-conduit', 'liquid-router',
     'payload-conveyor', 'payload-router', 'vault', 'container', 'unloader',

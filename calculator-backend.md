@@ -98,7 +98,8 @@ build it once for a class of game rules, not add a proof per recipe.
 5. **Export only the generator's result.** Done for silicon alone on Serpulo up
    to 4.5 a second: [gen/prints](gen/prints/README.md) holds the files, and
    [model/WiringFiles.bend](model/WiringFiles.bend) proves what is said about
-   them. For everything else: in [calc.js](gen/calc.js), keep
+   them. Up to 7.5 a second the table answers too, but there only
+   [the rate up to 6](model/WiringFile4.bend) is proved. For everything else: in [calc.js](gen/calc.js), keep
    the production tree interactive. Clear old controls when inputs change,
    discard stale responses, and use returned bytes and count unchanged for
    preview, copy and download. A merged tiled file is a different deployment;

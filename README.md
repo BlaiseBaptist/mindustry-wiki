@@ -53,8 +53,8 @@ the Rust factory generator (`packages/blueprint`) and its neural packer (`packag
   inside the blueprint and generator plants (Combustion, Steam, Differential,
   RTG, Chemical Combustion Chamber), alone or wired to a line. Generator
   blueprints don't support overdrive.
-  Each blueprint says whether it is proved the best, tested, or neither. The
-  first two come from the table in [gen/prints](gen/prints/README.md), whose
+  Each blueprint says whether it is proved the best, only proved to keep its
+  rate, tested, or none of these. All but the last come from the table in [gen/prints](gen/prints/README.md), whose
   files are handed out byte by byte; everything else comes from the generator.
 - **Blueprints** (`/blueprints/`, `gen/blueprints.js`): view, check and copy
   schematics, and share them in the library.
@@ -126,9 +126,10 @@ outside `build/` so rebuilds keep them.
 ## Calculator proofs (offline)
 
 The site's blueprint export is heuristic and unproved, except for the prints
-in [gen/prints](gen/prints/README.md): silicon on Serpulo up to 3 a second is
+in [gen/prints](gen/prints/README.md): silicon on Serpulo up to 4.5 a second is
 proved (`model/WiringFiles.bend`: the exact bytes, one copy, no better score),
-and up to 4.5 a second given one open fact. A tiled file of several copies is a
+up to 6 a second it is proved to keep its rate (`model/WiringFile4.bend`), and
+up to 7.5 it is tested. A tiled file of several copies is a
 different deployment and never called proved. These offline checks work toward
 the rest.
 

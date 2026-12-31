@@ -3,10 +3,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { write } from '../explore/wiring/row.mjs';
+import { checkPrints } from '../gen/prints.mjs';
 import { calculator } from './blueprint-calculator.mjs';
 
 const dir = 'gen/prints/';
-const prints = readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => JSON.parse(readFileSync(dir + f, 'utf8')));
+const files = readdirSync(dir).filter(f => f.endsWith('.json')).map(f => [f, JSON.parse(readFileSync(dir + f, 'utf8'))]);
+const prints = files.flatMap(([, rows]) => rows);
 const silicon = prints.filter(p => p.product === 'silicon');
 const number = v => { const [a, b = 1] = v.split('/').map(Number); return a / b; };
 
@@ -47,14 +49,16 @@ function read(file) {
 }
 
 test('every row says what is known, and names laws that exist and assume nothing', () => {
-  assert.ok(silicon.length >= 3);
+  checkPrints(files);
+  assert.deepEqual(silicon.map(p => [p.print.name, p.above, p.upTo, p.status, p.on]), [
+    ['4x2', '0', '3/2', 'proved best', true], ['2x6', '3/2', '3', 'proved best', true], ['6x3', '3', '9/2', 'proved best', true],
+    ['6x4', '9/2', '6', 'proved to keep the rate', true], ['7x4', '6', '15/2', 'tested', true]
+  ]);
+  assert.deepEqual(prints.filter(p => p.on && p.product !== 'silicon'), []); // no other recipe is switched on yet
   for (const p of prints) {
     const name = `${p.product} up to ${p.upTo}`;
-    assert.ok(p.planet === 'serpulo' && p.game && p.recipes.length && Number.isInteger(p.copies) && p.copies > 0, name);
-    for (const v of [p.above, p.upTo]) assert.match(v, /^\d+(\.\d+)?(\/[1-9]\d*)?$/, name);
-    assert.ok(number(p.above) < number(p.upTo), name);
+    assert.ok(p.planet === 'serpulo' && p.game && p.recipes.length, name);
     for (const k of ['runs', 'best', 'cheapest']) {
-      assert.deepEqual(Object.keys(p[k]).length, 1, `${name}: ${k}`);
       if (p[k].open) continue;
       const [file, law] = p[k].proved.split(' ');
       const text = readFileSync(file, 'utf8').split(`\nlaw ${law}:\n`)[1]?.split('\n\n')[0];
@@ -62,8 +66,19 @@ test('every row says what is known, and names laws that exist and assume nothing
       assert.doesNotMatch(text, /\.(NoLeak|NoTight|NoCross|Last|Rooms|Run)\b/, `${name}: ${law} has an open argument`);
     }
   }
-  for (const p of prints) for (const q of prints) if (p !== q && p.product === q.product && p.recipes.join() === q.recipes.join())
-    assert.ok(number(p.upTo) <= number(q.above) || number(q.upTo) <= number(p.above), `two rows for ${p.product}: ${p.upTo}, ${q.upTo}`);
+});
+
+test('a status can’t say more than its laws, a file is about one recipe, and ranges don’t overlap', () => {
+  const [one, two, , four, five] = silicon, refuses = (files, why) => assert.throws(() => checkPrints(files), why);
+  checkPrints([['silicon.json', silicon], ['graphite-press.json', []], ['x.json', [{ ...one, product: 'graphite', recipes: ['graphite-press'], on: false }]]]);
+  checkPrints([['x.json', [{ ...one, status: 'tested' }]]]);
+  refuses([['x.json', [{ ...four, status: 'proved best' }]]], /needs a law in best/);
+  refuses([['x.json', [{ ...five, status: 'proved to keep the rate' }]]], /needs a law in runs/);
+  refuses([['x.json', [{ ...one, status: 'proved' }]]], /status is one of/);
+  refuses([['x.json', [{ ...one, on: undefined }]]], /"on"/);
+  refuses([['x.json', [one, { ...two, above: '1' }]]], /overlaps/);
+  refuses([['x.json', [one, { ...two, product: 'graphite' }]]], /about one recipe/);
+  refuses([['x.json', [one]], ['y.json', [two]]], /both about/);
 });
 
 test('every row’s file holds its print, with a power node of its own', () => {
@@ -82,17 +97,18 @@ test('every row’s file holds its print, with a power node of its own', () => {
 
 test('the silicon files are the bytes that model/WiringBytes.bend is about', () => {
   const text = readFileSync('model/WiringBytes.bend', 'utf8');
-  for (const p of silicon.slice(0, 3)) {
+  for (const p of silicon.filter(p => p.runs.proved)) {
     const list = text.split(`def bytes_${p.print.name}() -> +List<U32>:`)[1].split(']')[0].match(/\d+/g).map(Number);
     assert.deepEqual([...Buffer.from(p.file, 'base64')], list);
   }
 });
 
-test('silicon up to 4.5 a second gets the named print, its bytes and one copy; rates are compared exactly', async () => {
+test('silicon up to 7.5 a second gets the named print, its bytes and one copy; rates are compared exactly', async () => {
   for (const [hash, name, width, height, rate] of [
     ['silicon=1e-7', '4x2', 4, 2, 1e-7], ['silicon=1', '4x2', 4, 2, 1], ['silicon=1.5', '4x2', 4, 2, 1.5], ['silicon=90&u=min', '4x2', 4, 2, 1.5],
     ['silicon=1.5001', '2x6', 2, 6, 1.5001], ['silicon=3&nx=1', '2x6', 2, 6, 3], ['silicon=0.1&silicon=0.2&silicon=2.7', '2x6', 2, 6, 3],
-    ['silicon=3.0001', '6x3', 6, 3, 3.0001], ['silicon=270&u=min', '6x3', 6, 3, 4.5]
+    ['silicon=3.0001', '6x3', 6, 3, 3.0001], ['silicon=270&u=min', '6x3', 6, 3, 4.5],
+    ['silicon=4.5001', '6x4', 6, 4, 4.5001], ['silicon=6', '6x4', 6, 4, 6], ['silicon=6.0001', '7x4', 7, 4, 6.0001], ['silicon=450&u=min', '7x4', 7, 4, 7.5]
   ]) {
     const bp = await make(hash + '&p=serpulo'), row = silicon.find(p => p.print.name === name);
     assert.equal(bp.known?.print.name, name, hash);
@@ -107,7 +123,7 @@ test('silicon up to 4.5 a second gets the named print, its bytes and one copy; r
 
 test('any other request goes to the generator, as without the table', async () => {
   const plain = { ...data, prints: undefined };
-  for (const hash of ['silicon=4.5001&p=serpulo', 'silicon=6&p=serpulo', 'silicon=1&graphite=1&p=serpulo', 'graphite=1&p=serpulo', 'silicon=1&p=']) {
+  for (const hash of ['silicon=7.5001&p=serpulo', 'silicon=9&p=serpulo', 'silicon=1&graphite=1&p=serpulo', 'graphite=1&p=serpulo', 'silicon=1&p=']) {
     const [a, b] = [await make(hash), await make(hash, plain)];
     assert.equal(a.known, undefined, hash);
     assert.ok(a.lay || a.why, hash);
@@ -115,19 +131,25 @@ test('any other request goes to the generator, as without the table', async () =
   }
 });
 
-test('proved, tested and neither are told apart, and a row can be turned on', async () => {
-  const [one, , three] = silicon;
+test('the four statuses are told apart, each with its limits', async () => {
+  const [one, , three, four, five] = silicon;
   assert.equal((await show(one))[0], 'proved');
   assert.match((await show(one))[1], /leaves out large power nodes, but one of those and a smelter already fill 8 tiles/);
-  const [status, note, html] = await show(three);
+  let [status, note, html] = await show(three);
+  assert.equal(status, 'proved');
+  assert.match(note, /Proved to keep its rate.*Proved to have the lowest score.*without large power nodes.*cost isn’t proved the lowest/);
+  assert.match(html, /over 3 up to 4\.5\/s.*Proved the best.*Everything else.*Not proved/s);
+  [status, note, html] = await show(four);
+  assert.equal(status, 'keeps');
+  assert.match(note, /^Proved to keep its rate.*Not proved to have the lowest score.*cost isn’t proved the lowest/);
+  assert.match(html, /over 4\.5 up to 6\/s.*Proved to keep its rate, not proved the best/s);
+  [status, note] = await show(five);
   assert.equal(status, 'tested');
-  assert.match(note, /Proved to keep its rate.*Not proved to have the lowest score/);
-  assert.match(html, /over 3 up to 4\.5\/s.*Tested.*Everything else.*Not proved/s);
-  const best = { proved: 'model/WiringFiles.bend best_file_4x2' };
-  assert.equal((await show({ ...three, best }))[0], 'tested'); // large nodes are still open
-  assert.equal((await show({ ...three, best, without: undefined }))[0], 'proved');
-  assert.equal((await show(one, { ...data, version: '161' }))[0], 'tested'); // a proof is about one version of the game
-  assert.match((await show(one, { ...data, version: '161' }))[1], /hasn’t been checked for v161/);
+  assert.match(note, /^Not proved to keep its rate.*Not proved to have the lowest score/);
+  for (const row of [one, four]) {
+    assert.equal((await show(row, { ...data, version: '161' }))[0], 'tested'); // a proof is about one version of the game
+    assert.match((await show(row, { ...data, version: '161' }))[1], /hasn’t been checked for v161/);
+  }
 });
 
 test('rows of other recipes work: several copies, liquids, links, a large node and a second product', async () => {

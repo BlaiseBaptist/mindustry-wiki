@@ -159,12 +159,12 @@ ul.abilities{margin:.2rem 0;padding-left:1.1rem}ul.abilities li{margin:.35rem 0}
 .odtag{color:#ffb86b;font-size:.85em;border:1px solid #6b4a25;background:#2a2016;border-radius:5px;padding:.05rem .4rem}
 .odnote{background:#2a2016;border:1px solid #6b4a25;border-radius:8px;padding:.5rem .8rem;color:#ffcf9a;font-size:.9em}
 .bp-row{margin:1rem 0}.bp-opt{margin-left:.8rem;cursor:pointer;white-space:nowrap}.bp-opt input{vertical-align:middle}.bp-btn{background:var(--btn-bg);border:1px solid var(--btn-line);color:var(--accent);border-radius:9px;padding:.5rem 1rem;font:inherit;cursor:pointer}.bp-btn:hover{background:var(--btn-hover)}
-.badge.proof{white-space:nowrap}.badge.proof.proved{border-color:var(--good);color:var(--good)}.badge.proof.tested{border-color:var(--accent);color:var(--accent)}.badge.proof.neither{color:var(--muted)}
+.badge.proof{white-space:nowrap}.badge.proof.proved{border-color:var(--good);color:var(--good)}.badge.proof.keeps{border-color:#7fd6ff;color:#7fd6ff;white-space:normal;border-radius:10px}.badge.proof.tested{border-color:var(--accent);color:var(--accent)}.badge.proof.neither{color:var(--muted)}
 .bp-proof{margin:.4rem 0;font-size:.92em;color:var(--muted)}.bp-known{margin-top:.7rem}.bp-known summary{cursor:pointer;color:var(--muted)}
 .bp{margin-top:.6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}.bp-head{margin-bottom:.4rem}
 .bp textarea{width:100%;background:var(--inset);color:var(--fg);border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:.8em;padding:.4rem;resize:vertical}
 .bp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:.4rem}.bp-actions button,.bp-actions a{background:var(--btn-bg);border:1px solid var(--btn-line);color:var(--accent);border-radius:6px;padding:.3rem .8rem;font:inherit;cursor:pointer}
-.bp-prev{position:relative;margin:.5rem 0;background:#0e0e10 repeating-linear-gradient(0deg,#1b1b1f 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,#1b1b1f 0 1px,transparent 1px 14px);border:1px solid var(--line);border-radius:6px;max-width:100%;overflow:hidden}.bp-prev img{position:absolute;image-rendering:pixelated}
+.bp-prev{position:relative;margin:.5rem 0;background:#0e0e10 repeating-linear-gradient(0deg,#1b1b1f 0 1px,transparent 1px var(--px,14px)),repeating-linear-gradient(90deg,#1b1b1f 0 1px,transparent 1px var(--px,14px));border:1px solid var(--line);border-radius:6px;max-width:100%;overflow:hidden}.bp-prev img{position:absolute;image-rendering:pixelated}
 .setup-imp{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.9rem}
 .imp-list{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
 .impchip{display:inline-flex;align-items:center;gap:.3rem;background:#18222e;border:1px solid #33506e;color:#cfe3ff;border-radius:7px;padding:.15rem .25rem .15rem .35rem;font-size:.9em}.impchip img{width:20px;height:20px}
@@ -252,6 +252,8 @@ table.waves td.n{width:4.5rem;text-align:right;font-variant-numeric:tabular-nums
 .bp-how{margin:.4rem 0;font-size:.92em}.port{display:inline-block;font-size:.7em;font-weight:700;border-radius:4px;padding:0 .3rem;color:#111}.port.in{background:#7fd6ff}.port.out{background:var(--good)}.port.ex{background:#ffb86b}
 .bp-prev .bp-links{position:absolute;left:0;top:0;pointer-events:none;stroke-width:2;stroke-linecap:round;stroke-opacity:.75}
 .bp-prev .port{position:absolute;z-index:2;pointer-events:none}.bp-prev{overflow:visible}
+.bp-prev .port[style*=width],.bp-prev .port.up{padding:0;text-align:center;font-size:11px;line-height:17px;white-space:nowrap}.bp-prev .port.up{width:17px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.bp-at{position:absolute;z-index:1;width:var(--px);height:var(--px);box-sizing:border-box;border:2px solid;pointer-events:none}.bp-at.in{border-color:#7fd6ff}.bp-at.out{border-color:var(--good)}.bp-at.ex{border-color:#ffb86b}
 .bp-prev-link{display:block;width:max-content;max-width:100%;cursor:zoom-in}.bp-prev-link:hover .bp-prev{border-color:var(--accent)}
 /* unit trees: always five equal tier columns that shrink with the window */
 table.utree{width:100%;table-layout:fixed;min-width:760px}
