@@ -1,0 +1,215 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./Game.bend as Game
+import ./AnySupply.bend as Any
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
+import ./GenRecipes.bend as Rs
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./Order.bend as Or
+import ./PressClock.bend as C
+import ./PressOrder.bend as O
+import ./PressSums.bend as S
+import ./PressOne.bend as P
+import ./PressTick.bend as Tk
+import ./PressTurns.bend as U
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# All ticks of the print of PressOne, for any arrivals that keep the guarantee.
+# Written by explore/graphite/proof/pre.py from any.src.
+
+#use P: Order2 T12 T21 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
+#= Env = +t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat
+#= env = t, o, tk, s, f3, al, o1, gp, v, k
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sup = g, l, base, was
+#= Parts = parts(t, o, s, f3, al)
+#= Rest1 = +u: Out, +low2: U32, +n2: Nat, +n3: Nat
+#= Ghost = +left: Nat, +wait: Nat, +d: Nat
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= ride1 = B.Lane{1n, Some{0n}, Game.West{}}
+#= ride2 = B.Lane{2n, Some{4n}, Game.East{}}
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +u: Out, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= Ghosts = +left: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f0: Nat, +f1: Nat, +f2: Nat
+#= St1 = St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}
+#= Gh1 = Gh{left, wait, d, e, eo, f0, f1, f2}
+#= OldNow = G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
+#= FieldsO = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= StO = St{a, p, turn, r, low1, n1, O0{}, low2, n2, n3, sold}
+#= StX = St{a, p, turn, r, low1, n1, O1{x}, low2, n2, n3, sold}
+#= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
+
+#= Xp = St{+a, +p, +turn, +r, +low1, +n1, +u, +low2, +n2, +n3, +sold}
+#= Yp = Gh{+left, +wait, +d, +e, +eo, +f0, +f1, +f2}
+#= MoreG = M.Both(Made(t, k, g, l, base, was, a, p, left, wait, d, len(r), e, f0, f1, Nat.add(out(u), Nat.add(sold, was))), M.Both(M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), Leaving(o1, v, u, eo, wait, f0, f2)))
+#= X = St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}
+#= Y = Gh{left, wait, d, e, eo, f0, f1, f2}
+#= fields = a, p, turn, r, low1, n1, u, low2, n2, n3, sold
+#= ghosts = left, wait, d, e, eo, f0, f1, f2
+#= W = G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
+#= Hyp = Good(t, o1, v, k, g, l, base, was, $X, $Y,
+
+#= Tail2 = M.Both(O.Once(3n, todo, Nil{}, n3), M.Both(O.Once(4n, todo, Nil{}, 0n), M.Both(Or.All(~(x => U.small(x)), todo), Or.All(~(x => U.small(x)), Nil{}))))
+#= Tail1 = M.Both(U.Turn(2n, todo, Nil{}, nap2(u, n2), f2), M.Both(O.Once(3n, todo, Nil{}, n3), M.Both(O.Once(4n, todo, Nil{}, 0n), M.Both(Or.All(~(x => U.small(x)), todo), Or.All(~(x => U.small(x)), Nil{})))))
+#= Tail0 = M.Both(U.Turn(1n, todo, Nil{}, nap1(r, n1), f1), M.Both(U.Turn(2n, todo, Nil{}, nap2(u, n2), f2), M.Both(O.Once(3n, todo, Nil{}, n3), M.Both(O.Once(4n, todo, Nil{}, 0n), M.Both(Or.All(~(x => U.small(x)), todo), Or.All(~(x => U.small(x)), Nil{}))))))
+#= TickB = G.tick(G.Plant{parts(t, o, s, f3, al), [G.Feed{Some{1n}, Game.West{}, 3n, 1n, R.Rate{M.ones(Any.head_bool(Any.brings_of(h))), 0n}}], gauge}, G.State{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), List.reverse.go(&2, Nat, done, Nil{}), [l], clock, warm, False{}})
+#= LiveH = GL.live_state(G.after(G.Plant{parts(t, o, s, f3, al), [G.Feed{Some{1n}, Game.West{}, 3n, 1n, R.Rate{M.ones(Any.head_bool(Any.brings_of(h))), 0n}}], gauge}, $TickB))
+#= OwedH = Any.owed(Nat.is_le(5n, Any.nth_nat(GL.levels_of($LiveH), 0n)), R.Rate{n, p1}, _, gg)
+#= SettledH = M.Yes(Nat.is_le($OwedH, p1) && Any.settles(GL.seen(rest, 0n, $Plant, $LiveH), R.Rate{n, p1}, $OwedH))
+#= Con3 = +t: M.Timing, +o: Order2, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +rt: R.Rate, +gauge: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat
+#= con3 = t, o, s, f3, al, o1, gp, v, k, rt, gauge, c, n, p1, x
+#= Plant = G.Plant{parts(t, o, s, f3, al), [G.Feed{Some{1n}, Game.West{}, 3n, 1n, rt}], gauge}
+#= PlantB = G.Plant{parts(t, o, s, f3, al), [G.Feed{Some{1n}, Game.West{}, 3n, 1n, R.Rate{M.ones(b), 0n}}], gauge}
+
+def state(x: St, +done: +List<Nat>, +l: Nat, +clock: Nat, +warm: Bool) -> G.State:
+  match x:
+    case $Xp:
+      G.State{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), List.reverse.go(&2, Nat, done, Nil{}), [l], clock, warm, False{}}
+
+# What is known of the sizes: x is asked for in a tick, at most a tick k of
+# work and at most what the supply guarantees; c times one coal is 45 k.
+def Fits(+k: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat) -> Data:
+  M.Both(@le{x <= 1k}, M.Both(T.Le(x, Nat.mul(c, n)), {Nat.mul(c, 1n+p1) == Nat.mul(45n, Nat.mul(1n, k)) : Nat}))
+
+def fit_x(+k: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat, h: Fits(k, c, n, p1, x)) -> @le{x <= 1k}:
+  (a, (b, d)) = h
+  a
+
+def fit_n(+k: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat, h: Fits(k, c, n, p1, x)) -> T.Le(x, Nat.mul(c, n)):
+  (a, (b, d)) = h
+  b
+
+def fit_c(+k: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat, h: Fits(k, c, n, p1, x)) -> {Nat.mul(c, 1n+p1) == Nat.mul(45n, Nat.mul(1n, k)) : Nat}:
+  (a, (b, d)) = h
+  d
+
+# ---- What is owed ----
+
+#: cg = Nat.mul(c, g)
+#: cn = Nat.mul(c, n)
+#: cs = Nat.mul(c, s)
+#: cp = Nat.mul(c, 1n+p1)
+#: csum = Nat.mul(c, Nat.add(n, g))
+#: cadd = Nat.mul(c, Nat.add(s, 1n+p1))
+
+def owed_most(+k: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat, +g: Nat, +h: Fits(k, c, n, p1, x), +low: T.Le(g, p1)) -> @le{cg <= 45k}:
+  @lin{cg <= 45k | cg <= cp : A.mul_le_mul_l(c, g, 1n+p1, A.le_trans(g, p1, 1n+p1, low, A.le_succ(p1)))
+    | cp <= 45(1k) : A.le_of_eq(Nat.mul(c, 1n+p1), Nat.mul(45n, Nat.mul(1n, k)), fit_c(k, c, n, p1, x, h))}
+
+def sub_most(+a: Nat, +b: Nat, or: {Nat.is_le(b, a) == True{} : Bool} | {Nat.is_lt(a, b) == True{} : Bool}) -> T.Le(a, Nat.add(Nat.sub(a, b), b)):
+  match or:
+    case Inl{y}:
+      %A.add_comm(b, Nat.sub(a, b)) : T.Le(a, _)
+      %Equal.sym(Nat, Nat.add(b, Nat.sub(a, b)), a, A.add_sub_of_le(b, a, y)) : T.Le(a, _)
+      A.le_refl(a)
+    case Inr{y}:
+      A.le_trans(a, b, Nat.add(Nat.sub(a, b), b), A.lt_le(a, b, y), A.le_add_l(Nat.sub(a, b), b))
+
+def owing(b: Bool, +k: Nat, +c: Nat, +n: Nat, +p1: Nat, +x: Nat, +g: Nat, +h: Fits(k, c, n, p1, x)) -> S.Owing(M.ones(b), k, x, Nat.mul(c, g), Nat.mul(c, Any.owed(False{}, R.Rate{n, p1}, b, g))):
+  match b:
+    case True{}:
+      +s = {Nat.sub(Nat.add(n, g), 1n+p1) : Nat}
+      @lin{cg + x <= cs + 45(1k) | x <= cn : fit_n(k, c, n, p1, x, h) | cn + cg <= csum : A.le_of_eq(Nat.add(Nat.mul(c, n), Nat.mul(c, g)), Nat.mul(c, Nat.add(n, g)), Equal.sym(Nat, Nat.mul(c, Nat.add(n, g)), Nat.add(Nat.mul(c, n), Nat.mul(c, g)), A.mul_add(c, n, g)))
+        | csum <= cadd : A.mul_le_mul_l(c, Nat.add(n, g), Nat.add(s, 1n+p1), sub_most(Nat.add(n, g), 1n+p1, A.le_or_gt(1n+p1, Nat.add(n, g))))
+        | cadd <= cs + cp : A.le_of_eq(Nat.mul(c, Nat.add(s, 1n+p1)), Nat.add(Nat.mul(c, s), Nat.mul(c, 1n+p1)), A.mul_add(c, s, 1n+p1))
+        | cp <= 45(1k) : A.le_of_eq(Nat.mul(c, 1n+p1), Nat.mul(45n, Nat.mul(1n, k)), fit_c(k, c, n, p1, x, h))}
+    case False{}:
+      @lin{cg + x <= csum + 45(0) | x <= cn : fit_n(k, c, n, p1, x, h) | cn + cg <= csum : A.le_of_eq(Nat.add(Nat.mul(c, n), Nat.mul(c, g)), Nat.mul(c, Nat.add(n, g)), Equal.sym(Nat, Nat.mul(c, Nat.add(n, g)), Nat.add(Nat.mul(c, n), Nat.mul(c, g)), A.mul_add(c, n, g)))}
+
+def kept_owed(full: Bool, +c: Nat, +n: Nat, +p1: Nat, +b: Bool, +g: Nat) -> {Tk.kept(full, Nat.mul(c, Any.owed(False{}, R.Rate{n, p1}, b, g))) == Nat.mul(c, Any.owed(full, R.Rate{n, p1}, b, g)) : Nat}:
+  match full:
+    case True{}:
+      Equal.sym(Nat, Nat.mul(c, 0n), 0n, A.mul_zero(c))
+    case False{}:
+      {==}
+
+# ---- One tick after another ----
+
+#= Live2 = GL.live_state(G.after($PlantB, re))
+#= Full2 = Nat.is_le(5n, Any.nth_nat(GL.levels_of($Live2), 0n))
+#= Owed2 = Any.owed($Full2, R.Rate{n, p1}, b, gg)
+def Settled($Con3, +b: Bool, +gg: Nat, +rest: +List<Any.Haul>, +re: G.After) -> Data:
+  M.Yes(Nat.is_le($Owed2, p1) && Any.settles(GL.seen(rest, 0n, $Plant, $Live2), R.Rate{n, p1}, $Owed2))
+
+# What is sold keeps up with what is asked for, but for 360 ticks of work.
+#: tx = Nat.mul(Any.ticks(w), x)
+def Sells(+k: Nat, +x: Nat, +base: Nat, +ticks: Nat, +sold: Nat) -> Data:
+  T.Le(Nat.add(base, Nat.mul(ticks, x)), Nat.add(Nat.mul(90n, Nat.mul(sold, k)), Nat.mul(360n, k)))
+
+def Bound($Con3, +b: Bool, +rest: +List<Any.Haul>, +base: Nat, +q: Nat, +re: G.After) -> Data:
+  Sells(k, x, base, 1n+Any.ticks(rest), Nat.add(Nat.add(G.report_of(re), GL.gained(~G.report, rest, $Plant, $Live2)), q))
+
+def sums(+s2: Nat, +g: Nat, +q: Nat) -> @le{g + (s2 + q) <= (s2 + g) + q}:
+  @lin{g + (s2 + q) <= (s2 + g) + q}
+
+#: ta = Nat.mul(ticks, x)
+#: xa = Nat.mul(Nat.add(g, Nat.add(s2, q)), k)
+#: xb = Nat.mul(Nat.add(Nat.add(s2, g), q), k)
+def sells_on(+k: Nat, +x: Nat, +base: Nat, +ticks: Nat, +g: Nat, +s2: Nat, +q: Nat, h: Sells(k, x, Nat.add(base, x), ticks, Nat.add(g, Nat.add(s2, q)))) -> Sells(k, x, base, 1n+ticks, Nat.add(Nat.add(s2, g), q)):
+  @lin{base + (x + ta) <= 90xb + 360k | (base + x) + ta <= 90xa + 360k : h | 90xa <= 90xb : A.mul_le_mul_l(90n, Nat.mul(Nat.add(g, Nat.add(s2, q)), k), Nat.mul(Nat.add(Nat.add(s2, g), q), k), A.mul_le_mul_r(Nat.add(g, Nat.add(s2, q)), Nat.add(Nat.add(s2, g), q), k, sums(s2, g, q)))}
+
+#= Rec = @+x2:St -> @+y2:Gh -> @+l:Nat -> @+clock:Nat -> @+done:+List<Nat> -> @+gg:Nat -> @+base:Nat -> @+was:Nat -> @+low:T.Le(gg, p1) -> @+good:Good(t, o1, v, k, Nat.mul(c, gg), l, base, was, x2, y2, Nil{}, done) -> @+hs:M.Yes(Any.settles(GL.seen(rest, 0n, $Plant, state(x2, done, l, clock, True{})), R.Rate{n, p1}, gg)) -> Sells(k, x, base, Any.ticks(rest), Nat.add(GL.gained(~G.report, rest, $Plant, state(x2, done, l, clock, True{})), Nat.add(Tk.sold_of(x2), was)))
+
+#= OwedL = Any.owed(Nat.is_le(5n, lv), R.Rate{n, p1}, b, gg)
+def morning(x2: St, y2: Gh, $Con3, +b: Bool, +gg: Nat, +rest: +List<Any.Haul>, +base: Nat, +q: Nat, +lv: Nat, +done: +List<Nat>, +now: Nat,
+  good: Good(t, o1, v, k, Tk.kept(Nat.is_le(5n, lv), Nat.mul(c, Any.owed(False{}, R.Rate{n, p1}, b, gg))), lv, Nat.add(base, x), q, x2, y2, Nil{}, done),
+  +hs: Settled($con3, b, gg, rest, G.After{Tk.state_of(x2, done, lv, now), Tk.sold_of(x2)}), then: $Rec) -> Bound($con3, b, rest, base, q, G.After{Tk.state_of(x2, done, lv, now), Tk.sold_of(x2)}):
+  match x2 y2:
+    case $Xp $Yp:
+      sells_on(k, x, base, Any.ticks(rest), GL.gained(~G.report, rest, $Plant, state($X, done, lv, now, True{})), sold, q,
+        then($X, $Y, lv, now, done, $OwedL, Nat.add(base, x), q,
+          M.left(Nat.is_le($OwedL, p1), Any.settles(GL.seen(rest, 0n, $Plant, state($X, done, lv, now, True{})), R.Rate{n, p1}, $OwedL), hs),
+          (%kept_owed(Nat.is_le(5n, lv), c, n, p1, b, gg) : Good(t, o1, v, k, _, lv, Nat.add(base, x), q, $X, $Y, Nil{}, done)
+            good),
+          M.right(Nat.is_le($OwedL, p1), Any.settles(GL.seen(rest, 0n, $Plant, state($X, done, lv, now, True{})), R.Rate{n, p1}, $OwedL), hs)))
+
+def evening($Con3, +tk: B.Tick, +b: Bool, +gg: Nat, +rest: +List<Any.Haul>, +base: Nat, +q: Nat, +now: Nat, +re: G.After,
+  ev: Tk.Evening($env, Nat.mul(c, Any.owed(False{}, R.Rate{n, p1}, b, gg)), Nat.add(base, x), q, now, re), hs: Settled($con3, b, gg, rest, re), then: $Rec) -> Bound($con3, b, rest, base, q, re):
+  (+lv, q1) = ev
+  (+x2, q2) = q1
+  (+y2, q3) = q2
+  (+done, q4) = q3
+  (+its, good) = q4
+  %Equal.sym(G.After, re, G.After{Tk.state_of(x2, done, lv, now), Tk.sold_of(x2)}, its) : Bound($con3, b, rest, base, q, _)
+  morning(x2, y2, $con3, b, gg, rest, base, q, lv, done, now, good, (%its : Settled($con3, b, gg, rest, _); hs), then)
+
+#: sk = Nat.mul(Nat.add(P.out(u), Nat.add(sold, was)), k)
+#: qk = Nat.mul(Nat.add(sold, was), k)
+#: ok1 = Nat.mul(P.out(u), k)
+def one_out(u: Out) -> T.Le(out(u), 1n):
+  match u:
+    case O0{}:
+      {==}
+    case O1{x}:
+      {==}
+
+def idle_cap(a: Nat, +f0: Nat, +k: Nat, +d: Nat, +z: {0n == f0 : Nat}, h: S.Cap(a, f0, k, d)) -> S.Cap(a, 0n, k, d):
+  %Equal.sym(Nat, 0n, f0, z) : S.Cap(a, _, k, d)
+  h
+
+def stop($Con3, $Sup, $Fields, $Ghosts, +done: +List<Nat>, good: Good(t, o1, v, k, g, l, base, was, $X, $Y, Nil{}, done)) -> Sells(k, x, base, 0n, Nat.add(0n, Nat.add(sold, was))):
+  (five_, (((one, ((line, cap), due)), (paid, wound)), rest)) = good
+  +five = {five_ : U.Five(Nil{}, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2)}
+  @lin{base + 0 <= 90qk + 360k | base <= 90sk + 270k : S.paid_end(a, k, base, left, d, Nat.add(out(u), Nat.add(sold, was)),
+      idle_cap(a, f0, k, d, T.first({0n == f0 : Nat}, M.Both({0n == f1 : Nat}, {0n == f2 : Nat}), Tk.none_three(done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, five)), cap), paid)
+    | 90sk <= 90(ok1 + qk) : A.mul_le_mul_l(90n, Nat.mul(Nat.add(out(u), Nat.add(sold, was)), k), Nat.add(Nat.mul(out(u), k), Nat.mul(Nat.add(sold, was), k)), A.le_of_eq(Nat.mul(Nat.add(out(u), Nat.add(sold, was)), k), Nat.add(Nat.mul(out(u), k), Nat.mul(Nat.add(sold, was), k)), A.add_mul(out(u), Nat.add(sold, was), k)))
+    | 90ok1 <= 90(1k) : A.mul_le_mul_l(90n, Nat.mul(out(u), k), Nat.mul(1n, k), A.mul_le_mul_r(out(u), 1n, k, one_out(u)))}
+
+# For all arrivals: whatever comes, as long as less than one coal is owed.
+def runs(w: +List<Any.Haul>, x2: St, y2: Gh, $Con3, +l: Nat, +clock: Nat, +warm: Bool, +done: +List<Nat>, +gg: Nat, +base: Nat, +was: Nat, +gear: Gear(s, o1, gp, v), +fits: Fits(k, c, n, p1, x), +low: T.Le(gg, p1),
+  +good: Good(t, o1, v, k, Nat.mul(c, gg), l, base, was, x2, y2, Nil{}, done), +hs: M.Yes(Any.settles(GL.seen(w, 0n, $Plant, state(x2, done, l, clock, warm)), R.Rate{n, p1}, gg))) ->
+    Sells(k, x, base, Any.ticks(w), Nat.add(GL.gained(~G.report, w, $Plant, state(x2, done, l, clock, warm)), Nat.add(Tk.sold_of(x2), was))):
+  match w x2 y2:
+    case Nil{} $Xp $Yp:
+      stop($con3, Nat.mul(c, gg), l, base, was, $fields, $ghosts, done, good)
+    case Con{+h, +rest} $Xp $Yp:
+      evening($con3, B.tick_of(B.later(clock), warm), Any.head_bool(Any.brings_of(h)), gg, rest, base, Nat.add(sold, was), B.later(clock), $TickB,
+        Tk.tick_ok(Any.head_bool(Any.brings_of(h)), clock, warm, gauge, t, o, s, f3, al, o1, gp, v, k, Nat.mul(c, gg), Nat.mul(c, Any.owed(False{}, R.Rate{n, p1}, Any.head_bool(Any.brings_of(h)), gg)), x, l, base, was, $fields, $ghosts, done, gear,
+          fit_x(k, c, n, p1, x, fits), owed_most(k, c, n, p1, x, gg, fits, low), owing(Any.head_bool(Any.brings_of(h)), k, c, n, p1, x, gg, fits), good),
+        (%Equal.sym(Bool, Any.head_bool(Any.brings_of(h)), Any.nth_bool(Any.brings_of(h), 0n), Any.head_bool_nth(Any.brings_of(h))) : $SettledH
+          hs),
+        +x3 => +y3 => +l3 => +clock3 => +done3 => +gg3 => +base3 => +was3 => +low3 => +good3 => +hs3 => runs(rest, x3, y3, $con3, l3, clock3, True{}, done3, gg3, base3, was3, gear, fits, low3, good3, hs3))

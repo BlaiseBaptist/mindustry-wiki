@@ -1,0 +1,6 @@
+sand	3	7x1	7	3	any	3.0000	19	57	1956	480	25	0	0	0	-	some pass the flood	0.0
+sand	3	7x1	7	4	any	3.0000	19	47	1636	183	2	0	0	0	-	none	0.0
+sand	3	7x1	7	5	any	3.0000	12	15	54	0	0	0	0	0	-	none	0.0
+sand	3	7x1	7	6	any	3.0000	4	0	0	0	0	0	0	0	-	none	0.0
+sand	3	7x1	7	3	hardy 3.00	4.5000	19	57	20086	3235	213	0	0	0	233	complete	1.9
+#   cheapest 233: machines [(1, 0), (3, 0), (5, 0)] dists [] in (2, 0)N out (2, 0)S (6, 0)S | (0, 0)=Node (2, 0)=Sorter(255, false) (4, 0)=Unloader(1) (6, 0)=Belt(0, 3)

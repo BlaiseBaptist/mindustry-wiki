@@ -1,0 +1,13 @@
+{
+  "name": "k2-4x1",
+  "tiles": [
+    {"block":"pulverizer","x":0,"y":0,"rot":0},
+    {"block":"pulverizer","x":2,"y":0,"rot":0},
+    {"block":"sorter","x":1,"y":0,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0]]}
+  ],
+  "inlets": [{"item":"scrap","x":1,"y":0,"from":"north","rate":3.000000}],
+  "outlets": [{"x":1,"y":0,"side":"south"}],
+  "nodes": [[3,0]],
+  "want": 3
+}

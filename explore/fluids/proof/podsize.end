@@ -1,0 +1,93 @@
+# ---- The port and the pipe ----
+
+def leaves(outs: +List<P.Outlet>, +ts: +List<G.Tile>, +b: B.Bounds, +some: Yes(B.some_outlet(outs)), +h: Yes(L.outlets_ok(outs, ts, b))) -> T.Le(1n, X.held(2n, ts)):
+  match outs:
+    case Nil{}:
+      Empty.absurd(T.Le(1n, X.held(2n, ts)), M.clash(some))
+    case Con{P.Outlet{+x, +y, +dir}, +r}:
+      +z = {Z.out_port(G.find(ts, 0n, x, y), b, x, y, dir, Z.left(L.outlet_at(G.find(ts, 0n, x, y), b, x, y, dir), L.outlets_ok(r, ts, b), h)) : Z.Both(Yes(Z.spot_isa(2n, G.find(ts, 0n, x, y))), Yes(B.looks_out(b, x, y, dir)))}
+      X.there(ts, 2n, x, y, Z.found(2n, ts, 0n, x, y, M.fst(Yes(Z.spot_isa(2n, G.find(ts, 0n, x, y))), Yes(B.looks_out(b, x, y, dir)), z)))
+
+def unfed(s: W.Source, +names: +List<Nat>, +more: Bool, +ts: +List<G.Tile>, +b: B.Bounds, h: Yes((W.source_ok(s, Nil{}, b) && W.served(W.jets(Nil{}, s), names, ts, Nil{})) && more)) -> Empty:
+  match s:
+    case W.Source{+x, +y, +from, +rate}:
+      M.clash(h)
+
+def piped(ps: +List<W.Pipes>, z: C.Goal, ss: +List<W.Source>, +ts: +List<G.Tile>, +b: B.Bounds, h: Yes(W.drinks_ok(C.drinks(z), ss, ps, ts, b))) -> Yes(Nat.is_lt(0n, List.length(&2, W.Pipes, ps))):
+  match ps z ss:
+    case Con{p, r} z ss:
+      {==}
+    case Nil{} C.Coal{} Nil{}:
+      Empty.absurd(Yes(False{}), M.clash(h))
+    case Nil{} C.Spores{} Nil{}:
+      Empty.absurd(Yes(False{}), M.clash(h))
+    case Nil{} C.Coal{} Con{+s, +r}:
+      Empty.absurd(Yes(False{}), unfed(s, [16n], W.drinks_ok(Nil{}, r, Nil{}, ts, b), ts, b, h))
+    case Nil{} C.Spores{} Con{+s, +r}:
+      Empty.absurd(Yes(False{}), unfed(s, [18n], W.drinks_ok(Nil{}, r, Nil{}, ts, b), ts, b, h))
+
+# ---- The tiles ----
+
+#= Dry = G.Design{G.Layout{wide, high, ts}, ins, outs, grid}
+#= Box = W.around_all(ps, L.bounds(ts))
+#= Ask = L.Request{C.recipe(z), w, bs}
+def print_least(+z: C.Goal, +w: Rate.Rate, +bs: +List<Rate.Rate>, +wide: Nat, +high: Nat, +ts: +List<G.Tile>, +ins: +List<G.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +ps: +List<W.Pipes>, +ss: +List<W.Source>,
+  +laid: Yes(W.laid(C.drinks(z), W.Wet{$Dry, ps, ss})), +h: Yes(L.legal($Dry, $Ask))) -> T.Le(8n, F.area_of($Box)):
+  +rec = {C.recipe(z) : G.Recipe}
+  +q = {$Ask : L.Request}
+  +b = {L.bounds(ts) : B.Bounds}
+  +sup = {L.supplied_ok(G.kinds_of(rec), 0n, ins, q) : Bool}
+  +front = {Z.left(L.all_known(ts, rec) && G.placed($Dry), L.ports_ok($Dry, q) && sup, h) : Yes(L.all_known(ts, rec) && G.placed($Dry))}
+  +rest = {Z.right(L.all_known(ts, rec) && G.placed($Dry), L.ports_ok($Dry, q) && sup, h) : Yes(L.ports_ok($Dry, q) && sup)}
+  +kn = {Z.left(L.all_known(ts, rec), G.placed($Dry), front) : Yes(L.all_known(ts, rec))}
+  +G5 = {P.distinct(grid) && L.all_nodes(grid, ts) : Bool}
+  +G4 = {(B.some_link(grid) || Bool.not(L.needs_power(ts))) && G5 : Bool}
+  +G3 = {L.outlets_ok(outs, ts, b) && G4 : Bool}
+  +G2 = {L.inlets_ok(ins, rec, ts, b) && G3 : Bool}
+  +G1 = {B.some_outlet(outs) && G2 : Bool}
+  +G0 = {Nat.is_lt(0n, L.makers(ts)) && G1 : Bool}
+  +p0 = {Z.right(B.box_ok(b), G0, Z.left(L.ports_ok($Dry, q), sup, rest)) : Yes(G0)}
+  +p1 = {Z.right(Nat.is_lt(0n, L.makers(ts)), G1, p0) : Yes(G1)}
+  +p2 = {Z.right(B.some_outlet(outs), G2, p1) : Yes(G2)}
+  +p3 = {Z.right(L.inlets_ok(ins, rec, ts, b), G3, p2) : Yes(G3)}
+  +p4 = {Z.right(L.outlets_ok(outs, ts, b), G4, p3) : Yes(G4)}
+  +p5 = {Z.right(B.some_link(grid) || Bool.not(L.needs_power(ts)), G5, p4) : Yes(G5)}
+  +some = {Z.left(Nat.is_lt(0n, L.makers(ts)), G1, p0) : Yes(Nat.is_lt(0n, L.makers(ts)))}
+  +sd = {sides(ts, z, kn) : Yes(X.all_sided(ts, 2n))}
+  +pw = {powers(ts, z, kn, some) : M.Both(T.Le(1n, X.held(0n, ts)), Yes(L.needs_power(ts)))}
+  +node = {Fz.node_there(ts, Z.linked(grid, ts, Z.granted(B.some_link(grid), L.needs_power(ts), M.snd(T.Le(1n, X.held(0n, ts)), Yes(L.needs_power(ts)), pw), Z.left(B.some_link(grid) || Bool.not(L.needs_power(ts)), G5, p4)), Z.right(P.distinct(grid), L.all_nodes(grid, ts), p5))) : T.Le(1n, X.held(1n, ts))}
+  +port = {leaves(outs, ts, b, Z.left(B.some_outlet(outs), G2, p1), Z.left(L.outlets_ok(outs, ts, b), G4, p3)) : T.Le(1n, X.held(2n, ts))}
+  +A2 = {G.apart(List.append(&2, G.Tile, G.shift(W.feet(ps)), G.places_of(G.site($Dry)))) : Bool}
+  +A3 = {W.drinks_ok(C.drinks(z), ss, ps, ts, $Box) : Bool}
+  +in = {Z.right(B.box_ok($Box) && W.ports_out($Dry, $Box), (A2 && W.links_ok(ps, ps)) && A3, laid) : Yes((A2 && W.links_ok(ps, ps)) && A3)}
+  +ap = {Z.left(A2, W.links_ok(ps, ps), Z.left(A2 && W.links_ok(ps, ps), A3, in)) : Yes(A2)}
+  +ld = {G.leads(ins, G.shift(ts), G.tlen(G.shift(ts))) : G.Leads}
+  +dr = {G.drains(outs, G.shift(ts)) : G.Drains}
+  +all = {X.whole(ps, ts, List.append(&2, G.Tile, G.extra_of(ld), List.append(&2, G.Tile, G.drain_extra(dr), List.append(&2, G.Tile, G.backs(G.grouped(G.leads_of(ld))), G.voids_of(dr)))), ap) : T.Le(Nat.add(X.mass(W.feet(ps)), X.mass(ts)), F.area_of($Box))}
+  +sum = {Fz.summed(2n, ts, ps, F.area_of($Box), sd, M.fst(T.Le(1n, X.held(0n, ts)), Yes(L.needs_power(ts)), pw), node, port, X.one_pipe(ps, piped(ps, z, ss, ts, $Box, Z.right(A2 && W.links_ok(ps, ps), A3, in))), all) : T.Le(7n, F.area_of($Box))}
+  +rm = {Fz.roomy(ts, 2n, $Box, X.tiles_in(ps, ts, L.bounds(ts), X.in_bounds(ts)), sd, some) : Fz.Roomy($Box, 2n)}
+  %X.area_is($Box) : T.Le(8n, _)
+  Fz.seven(X.wide($Box), X.high($Box), M.fst(T.Le(2n, X.wide($Box)), T.Le(2n, X.high($Box)), rm), M.snd(T.Le(2n, X.wide($Box)), T.Le(2n, X.high($Box)), rm),
+    (%Equal.sym(Nat, Nat.mul(X.wide($Box), X.high($Box)), F.area_of($Box), X.area_is($Box)) : T.Le(7n, _)
+      sum))
+
+# EVERY PRINT THAT MAKES COAL FROM OIL, OR SPORES FROM WATER, HAS 8 TILES OR MORE.
+# n: how many copies share the request. w: any rate. Small and large nodes are allowed.
+law any_pod:
+  for +z: C.Goal
+  for +w: Rate.Rate
+  for +bs: +List<Rate.Rate>
+  for +there: +List<Rate.Rate>
+  for d: W.Wet
+  for +n: Nat
+  for h: W.works(W.Order{L.Request{C.recipe(z), w, bs}, C.drinks(z), there}, d, n)
+  Yes(Nat.is_le(8n, Wet.area(d)))
+
+def any_pod(z, w, bs, there, d, n, h):
+  match d:
+    case W.Wet{G.Design{G.Layout{+wide, +high, +ts}, +ins, +outs, +grid}, +ps, +ss}:
+      (+pl, more) = h
+      (+lg, keeps) = more
+      +k = {Nat.sub(n, 1n) : Nat}
+      +x = {W.Wet{$Dry, ps, ss} : W.Wet}
+      print_least(z, M.share(w, k), L.shares(bs, k), wide, high, ts, ins, outs, grid, ps, ss, Z.left(W.laid(C.drinks(z), x), W.enough(C.drinks(z), ss, there, M.share(w, k), k), pl), lg)
