@@ -34,11 +34,16 @@ Two earlier prints were dropped because they jam for good: k3 when supply pauses
 allows. The patterns are in explore/graphite/sim/cases.
 
 ## Missing, and where to pick it up
-1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. New for the 8x2: the unloader between presses 2 and 3, and shares that aren't
-   equal: the sorter gives press 1 half of the coal until it is full. For the rest PressTwin to PressAny2 are the pattern. With AnyUp,
-   best_for and graphite_size give the best answer at once, as in PressBest2.
-2. Least cost for two presses: exclude 211 to 214, two presses with two of conveyor (1), titanium or armored conveyor, junction, router,
-   plastanium conveyor (3). PressAim and PressDear are the pattern.
+1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. Not begun in Bend; it needs about as many files as two presses did.
+   Computed: every 16-tile print found without an unloader jams for good (8 in 4x4, none in 8x2), so the unloader's turns must be
+   proved. The three presses' lag must be counted together, not one by one as in PressTwin: below full speed press A works ahead.
+   explore/graphite/proof/trial3.py has a model of the print and the inequalities that held in 360 random runs (12000 ticks each):
+   the three together owe at most 653 ticks of work. Still to be found: a bound for the time in which coal is turned away while the
+   third press is empty. The model wasn't compared with the simulator. claude/bend2-auto's checked certificates would do all
+   larger prints at once, but take silicon only and no unloader, junction or router. With AnyUp, best_for and graphite_size give
+   the best answer at once, as in PressBest2.
+2. Least cost for two presses: exclude 210 to 214, two presses with at most two blocks of 4 together: conveyor (1), titanium, armored or
+   plastanium conveyor, junction, router (3), sorter (4). PressAim and PressDear are the pattern.
 Two copies side by side don't help: the law allows one inlet for coal (GenLaw.enough, P10), so 10x2 out of two 5x2 isn't legal.
 
 Scripts: explore/graphite/proof/chk.sh NAME writes the model/Press*.bend files from their sources and checks one. The sources use
