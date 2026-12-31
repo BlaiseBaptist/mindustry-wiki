@@ -28,4 +28,5 @@ What it can be connected to:
   six separators or two disassemblers if all of them touch it.
 - A conveyor (4/s) carries two separators or one disassembler exactly at full load; a titanium one (11/s) six and two.
 - A sorter beside the machine passes an item on at once, so the machine can give straight through it: that is how the 4x2 works without unloader or belt.
-- An outside conduit brings at most 10 slag/s in the law (GenLiquids.most): two separators or one disassembler for each inlet at that limit.
+- An outside conduit counts for up to 600 slag/s in the law (GenLiquids.most), so slag never needs a second inlet.
+- Scrap comes over one inlet at 4/s (conveyor), 11/s (titanium conveyor, sorter) or 30/s (phase conveyor): GenLaw.carries. Three disassemblers need 12/s.

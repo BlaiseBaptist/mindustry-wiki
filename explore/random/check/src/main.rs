@@ -59,8 +59,8 @@ fn run(p: &Print, goal: u8, carries: &[String], o: &Options, luck: Luck, supply:
     let mut now: Vec<(usize, usize)> = vec![(0, 0); machines.len()];
     let mut crafts = vec![0; machines.len()];
     let (mut late, mut most) = (0, 0);
-    let scrap = p.inlets.iter().position(|i| i.item == SCRAP).map(|_| site.feeds.iter().position(|f| f.item == SCRAP).unwrap());
-    let mut lump = (0usize, false);
+    let scrap: Vec<usize> = (0..site.feeds.len()).filter(|&f| site.feeds[f].item == SCRAP).collect();
+    let mut lumps = vec![(0usize, false); scrap.len()];
     for t in 0..ticks {
         if !matches!(luck, Luck::Game(_)) {
             let done = w.crafts();
@@ -91,14 +91,14 @@ fn run(p: &Print, goal: u8, carries: &[String], o: &Options, luck: Luck, supply:
             }
             crafts = done;
         }
-        if let Some(k) = scrap {
+        for (&k, lump) in scrap.iter().zip(&mut lumps) {
             let bring = match supply {
                 0 => false,
                 1 => true,
                 _ => {
                     if lump.0 == 0 {
                         let long = [5, 60, 600][rng.below(3)];
-                        lump = (1 + rng.below(long), rng.below(2) == 0);
+                        *lump = (1 + rng.below(long), rng.below(2) == 0);
                     }
                     lump.0 -= 1;
                     lump.1

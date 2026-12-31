@@ -19,14 +19,15 @@ Score: width x height x copies x 1.2^(copies - 1). "Calculator" is what the site
 | separator 6 | 72/7 | 10x2, 2 copies | 48 | 430 | 7x5 | 35 | 362 | 16x4 | 64 | 630 |
 | disassembler 1 | 4 | 5x3 | 15 | 384 | 4x3 | **12** | 383 | 7x4 | 28 | 412 |
 | disassembler 2 | 8 | 6x4 | 24 | 768 | 6x4 | 24 | 764 | 7x4, 2 copies | 67.2 | 824 |
-| disassembler 3 | 12 | 5x3, 3 copies | 64.8 | 1152 | 9x4 | 36 | 1193 | 7x4, 3 copies | 120.96 | 1236 |
+| disassembler 3 | 12 | 6x4, 2 copies | 57.6 | 1536 | 4x3, 3 copies | 51.84 | 1149 | 7x4, 3 copies | 120.96 | 1236 |
 | disassembler 4 | 16 | 6x4, 2 copies | 57.6 | 1536 | 6x4, 2 copies | 57.6 | 1528 | 7x4, 4 copies | 193.5 | 1648 |
 
 So ours are smaller for every number of machines. Bold: no print of any size scores lower. That none has fewer tiles is proved for separator 1
 and for disassembler 1 (model/RandSize.bend); that the print keeps up is proved in Bend for the mixed separator 1 only (REPORT.md has the state
 of the others).
 
-For 3 disassemblers, two copies of the sorted 6x4 (57.6, cost 1536) score lower than three of the 5x3: use those.
+One inlet of scrap is as much as these prints have, and it carries 11/s: enough for two disassemblers (8/s), not for three (12/s). A 9x4 for
+three passed the simulator only because it fed 12/s into one sorter, so it isn't here; with two inlets none of its variants kept up.
 
 ## What was searched
 
@@ -34,10 +35,10 @@ For 3 disassemblers, two copies of the sorted 6x4 (57.6, cost 1536) score lower 
 is the cheapest that passed the tests.
 
 - Complete, nothing there: separator 2 sorted 6x2; separator 3 sorted 4x4, 8x2, 6x3, 9x2; separator 3 mixed 4x4, 8x2; separator 4 sorted 8x3, 11x2,
-  12x2, 13x2, 14x2, 6x4; disassembler 1 sorted 4x3; disassembler 2 mixed 7x3; disassembler 3 mixed 8x4, 10x3, 11x3, 6x6, 7x5.
+  12x2, 13x2, 14x2, 6x4; disassembler 1 sorted 4x3; disassembler 2 mixed 7x3.
 - Up to a cost only, or stopped for time: separator 3 sorted 5x4 (60 beyond the machines); separator 4 sorted 5x5, 7x4, 9x3; separator 5 sorted
-  10x3, 9x4; separator 6 sorted 10x4, 9x5, 7x6; separator 6 mixed 9x4, 6x6; disassembler 2 sorted 8x3; disassembler 3 sorted 9x4, 10x4;
-  disassembler 4 mixed 12x4, 9x5. A smaller print may be there.
+  10x3, 9x4; separator 6 sorted 10x4, 9x5, 7x6; separator 6 mixed 9x4, 6x6; disassembler 2 sorted 8x3. A smaller print may be there.
+- Not searched: three or more disassemblers with two inlets of scrap.
 - disassembler 2 in 8x3: designs were found, but each has a machine that stands still at times.
 
 ## Tests
@@ -46,5 +47,5 @@ is the cheapest that passed the tests.
   nine kinds of luck (the game's own numbers, always the same item, runs of one item, all machines alike or each its own), and for scrap an even
   belt, a flood and lumps of up to 600 ticks. 20,000 ticks each. No machine stood still after the start, no outlet gave what it isn't for, and at
   most 1 item waited in a machine.
-- The real game (`explore/random/check/src/bin/game.rs`, `explore/sim2/game`): 297 runs of 6,000 ticks and 96 of 12,000 with the game's own draws, uneven
+- The real game (`explore/random/check/src/bin/game.rs`, `explore/sim2/game`): 288 runs of 6,000 ticks and 96 of 12,000 with the game's own draws, uneven
   scrap, several neighbour orders, counters and clocks. The game was in the same state as the simulator after every tick.
