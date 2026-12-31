@@ -1,49 +1,52 @@
-NOT FINISHED: proved for 4.5 to 6 with only StripBuilt and CrossedBuilt open; the small prints in both inlet orders and best_to_six are being worked on.
+NOT FINISHED: best_low without an open argument and best_to_six are written and pass the quick check (--check-only); the real verdicts are still running. In best_to_six only StripBuilt and CrossedBuilt are open.
 
-Branch claude/bend2-final46, from t3/finish-bend-proof 4c045fc3. The laws are in model/Final46.bend.
+Branch claude/bend2-final46. The laws are in model/Final46.bend.
 "Passes the test" below means LastAnyBuild.BuiltRule: the official law, Rule.works, in every order
-of the print's tiles, its inlets and its outlets.
+of the print's tiles, its inlets and its outlets. It is the one test for all of 0 to 6.
 
-## Proved
+## Laws (quick check only until the verdicts below are in)
 
-- Final46.best_6x4: for every w with 9/2 < w <= 6, coal c >= w and sand s >= 2w, one 6x4
-  (RuleCertain4.six_by_four(w), 24 tiles) passes the test, and no print in any number of copies that
-  passes it scores lower, or the same with fewer copies.
-  Open arguments, no others: strip : LastColumnsBuilt.StripBuilt and crossed : LastColumnsBuilt.CrossedBuilt.
-  Flow.Last isn't used.
-- Final46.best_low: for 0 < w <= 9/2 the 4x2, 2x6 or 6x3 (RuleAnswers.design_for(w)) is the best among
-  prints that pass the test, if it passes itself. That "if" is the argument own.
-- Final46.best_loose: the same range and prints with nothing open, for a weaker test they do pass
-  (Final46Low.Loose): BuiltUp.works_built, so every building order, those of the belts outside the ports
-  too, with tiles and outlets listed in any order. The two inlets stay in the order of the file.
-- SwapFourBuilt.six_rule and four_rule: the 6x4 passes the test, in one copy at 9/2 < w <= 6, and in n
-  copies that together make enough. Nothing open. This was open point d of bend2-rename.
-- Final46Size.from_built and floor_built: the size limit for rivals. A copy that has to make more than
-  4.5 a second and works in every order covers at least 24 tiles, if SmallBuilt holds. That covers four
-  smelters shared among several copies as well.
-- For any print with at most one node and no plastanium conveyor (SwapOrders.any_names): if it meets
-  Rule.works in every building order, it still does with its tiles and outlets listed in any order.
+- best_to_six(strip, crossed, w, c, s, ...): for every w with 0 < w <= 6, coal c >= w and sand s >= 2w,
+  the print RuleAnswers.design_for(w) (4x2, 2x6, 6x3, 6x4 of 8, 12, 18, 24 tiles; one copy) passes the
+  test, and no print in any number of copies that passes it scores lower, or the same with fewer copies.
+  Open arguments, no others: strip : LastColumnsBuilt.StripBuilt, crossed : LastColumnsBuilt.CrossedBuilt.
+- best_low: the same for 0 < w <= 9/2 with nothing open. The argument own is gone.
+- best_6x4: the same for 9/2 < w <= 6, with strip and crossed open.
+- Final46Low.low_rule, one_rule, two_rule, three_rule: the 4x2, 2x6 and 6x3 pass the test, also in n
+  copies that together make enough.
+- CoalSure.sound: a print that passes Auto.ok keeps up in every building order, not only the file's.
+- SandSure.sound: the same for a print whose sand inlet is listed first, by the check SandSure.ok.
+- SandRule.coal_rule, sand_rule: from there to Rule.works_in in every building order, for any print with
+  one coal and one sand inlet.
 
-New files: Final46, Final46Size, Final46Small, Final46Low, SwapSure, SwapRule (written by
-explore/final46/make_rule.py from SwapOuter and SwapOutlet), SwapTurn, SwapFourRule, SwapOrders,
-SwapFourBuilt, tests/model/final46.bend.
+best_loose and Final46Low.Loose are gone: the weaker test isn't needed now.
+
+## Which condition fixes the first inlet (your question 2a)
+
+- Auto.ok can't pass for the turned print, with any certificate. AutoPorts.ports_ok wants the inlets to be
+  exactly [coal, sand], and KeepUp.two_fed, AutoFed, AutoDay and AutoRide then fill coal first
+  (tests/model/sand_first.bend, auto_refuses).
+- It can be stated for either order: nothing in the invariant depends on which is first. The Sand* files
+  are the same chain with sand first, written by explore/final46/make_sand.py from the Auto* files.
+- In the turned 2x6 and 6x3 the two belts outside get each other's numbers. The 4x2 keeps its own.
+- The 6x4 doesn't pass this check, in file order either, so it keeps its own proof (SwapFourRule).
+
+## Memory
+
+Being measured. Bend is a Bun program: with BUN_JSC_forceRAMSize=3000000000 set, BuiltBig peaked at 4.4 GB
+instead of 5.3 GB, with the same verdict.
 
 ## Missing
 
-- StripBuilt and CrossedBuilt. Once they are proved, put them into best_6x4 and nothing is left open there.
-- Whether the 4x2, 2x6 and 6x3 pass the full test. The order of the two inlets stands in the way. In the
-  4x2 both inlet belts can be asleep, and with the other inlet first the machine differs after 122 ticks
-  (tests/model/rename_ports.bend). For the 2x6 and 6x3 that hasn't been looked at. No case is known in
-  which one of the three fails. As asked, left alone.
+StripBuilt and CrossedBuilt. Once proved, put them into best_6x4 and best_to_six.
 
 ## Copied
 
-- The 18 Swap* files that t3 lacked, three tests and explore/rename: unchanged from bend2-rename 6a175954.
-- What LastColumnsBuilt needs: unchanged from bend2-columns 9c906525, by explore/final46/copy.py.
+- t3/finish-bend-proof 68cb5682 is merged. The Swap* files are from bend2-rename 6a175954.
+- What LastColumnsBuilt needs: unchanged from bend2-columns 9c906525 (LastStrip, no LastStripTrail).
 
 ## Checks
 
-Real verdicts seen on the final text, each ALL PROOFS CHECK: Final46 (13 min, 13 GB), Final46Size,
-Final46Small, Final46Low, SwapSure, SwapRule, SwapTurn, SwapFourRule, SwapOrders, SwapFourBuilt,
-LastColumnsBuilt, tests/model/final46. The copied files were checked as imports of these, not one by one.
+Real verdicts seen on the final text so far, ALL PROOFS CHECK: SandPrints, SandPorts. Running: Final46 and
+all other new files. Quick checks passed: all new files and tests/model/sand_first; tests/model/final46 not yet.
 Nothing in this report rests on a computer search or a simulator run.
