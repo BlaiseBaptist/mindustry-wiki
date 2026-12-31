@@ -46,6 +46,7 @@ GenLiquids.in_order let a pipe stand on an item block: the print was moved by 4 
 - A liquid that one maker makes for another in the same print (slag for a separator, oil for a compressor), and separators, which draw at random. Sessions fluids and random want what GenSprings has first; a melter beside separators and a spore press beside centrifuges are second for them. The way there: the giving maker's crafts must be part of the claim, as its liquid comes only when its items do.
 - Files of prints with pipes: GenFile reads them, no law says what they build.
 - That a best print of another recipe still works with the power links the game adds. For silicon claude/bend2-paste has it. GEN.md says which of its laws carry over.
+- tests/model-blockfile.mjs (not mine) fails on the fixture tricks/k4-6x4-cost277.json: it takes the belts marked "outside" as part of the print, so all is off by one tile. Its other 8 tests without the game pass. tests/gen-blockfile.mjs leaves those belts out.
 
 ## Mistakes in explore/facts/FACTS.md (facts.json is right)
 A junction costs copper 3, not 2; the crucible has boostScale and outputScale 0.15; the disassembler's weights are 2, 1, 1, 1.
