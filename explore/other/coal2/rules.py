@@ -13,9 +13,9 @@ def mx(a,b): return If(a>b,a,b)
 def mn(a,b): return If(a<b,a,b)
 def rng(s):
     r=[And(0<=s['c'+x],s['c'+x]<=10,40*s['c'+x]-39<=s['y'+x]-s['v'+x],s['y'+x]-s['v'+x]<=40*s['c'+x]) for x in X]
-    r+=[s['y'+x]>=0 for x in 'la']+[And(0<=s['v'+x],s['v'+x]<=1) for x in X+'k68']
+    r+=[s['y'+x]>=s['v'+x] for x in 'la']+[And(0<=s['v'+x],s['v'+x]<=1) for x in X+'k68']
     r+=[0<=s['m'],s['m']<=3,0<=s['R'],If(s['m']==0,s['R']==0,And(s['R']<=8+5*s['m'],s['R']>=5*s['m']-5)),0<=s['W'],s['W']<=200,0<=s['b'],s['b']<=1]
-    r+=[0<=s['x6'],s['x6']<=17,0<=s['x8'],s['x8']<=11,0<=s['u6'],s['u6']<=5,0<=s['u8'],s['u8']<=5,s['x6']+s['v6']>=1,s['x8']+s['v8']>=1]
+    r+=[0<=s['x6'],s['x6']<=17,0<=s['x8'],s['x8']<=11,0<=s['u6'],s['u6']<=5,0<=s['u8'],s['u8']<=5,Or(s['v6']==0,s['x6']>=1),Or(s['v8']==0,s['x8']>=1)]
     return And(r)
 def same(s,t,but=()): return And([t[k]==s[k] for k in VARS if k not in but])
 def T(s): return Sum([s['y'+x] for x in X])+40*s['m']+s['W']
