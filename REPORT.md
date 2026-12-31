@@ -10,8 +10,10 @@ Session bend2-auto, branch claude/bend2-genphase, from claude/bend2-genauto 9998
 | model/GenLuck.bend | model/Luck.bend for any recipe: the order of the neighbours doesn't matter. Same names. |
 | model/GenPhaseEnd.bend | `hands_is`: the end gives one item to a neighbour that takes it, or nobody takes it. |
 | model/GenPhaseLink.bend | `sends_is`: every second update the linked one sends an item, or its end refuses. |
+| model/GenPhaseDoor.bend | `door_asks`, `span_lands`: when an item comes in, and what that leaves. `link_updates`, `end_updates`: which of the laws above an update is. |
+| model/GenPhaseLag.bend | How many items the inlet may refuse, and what that does to the credit: the 51 laws of the silicon files that name no block or item. |
 
-They are written by explore/genphase/moves.py and ends.py. `port.py` there turns any file about Blocks into one about GenBlocks as far as that goes
+They are written by explore/genphase/moves.py, ends.py, door.py and pure.py. `port.py` there turns any file about Blocks into one about GenBlocks as far as that goes
 by itself: B. becomes G. where GenBlocks restates it, items become numbers, patterns get the new fields. It did all of Moves but one law. Session
 recipe may use it for the belts.
 
@@ -26,4 +28,5 @@ recipe may use it for the belts.
   AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep on top of them.
 
 ## Verdicts
-Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink.
+Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink, GenPhaseDoor.
+Quick check only: GenPhaseLag.
