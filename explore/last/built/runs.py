@@ -40,7 +40,7 @@ def placed(f):
 
 def design(i, f, ls, plan):
     t, ports = parsed(ls[i]); at, way = placed(f); t = {at(p, 2 if v[0] == 'Smelter' else 1): v for p, v in t.items()}; order = [tuple(map(int, p.split(','))) for p in plan[i][1].split()]; vs = []; ts = []; on = []; qs = []
-    ty = dict(r='Game.Rot', i='Maybe<&2, M.Item>', t='Maybe<&2, Game.Link>', l='+List<Game.Link>', o='Bool', e='Bool', n='Bool')
+    ty = dict(r='Game.Rot', i='Maybe<&2, M.Item>', t='Maybe<&2, Game.Link>', l='+List<Game.Link>', o='Bool', e='Bool', n='Bool', w='Bool')
     def var(k, j): vs.append((f'{k}{j}', ty[k])); return f'{k}{j}'
     for j, p in enumerate(order):
         b, it, to = t[p]; x, y = p
@@ -49,7 +49,7 @@ def design(i, f, ls, plan):
         ts.append(f'B.Tile{{B.{b}{{}}, {x}n, {y}n, {var("r", j)}, {item}, {link}, {var("l", j)}}}')
     dv = list(vs)
     for j, p in enumerate(order): on.append('True{}' if t[p][0] == 'Smelter' or t[p][0] == 'Phase' and t[p][2] != 'None' else var('o', j))
-    for j, p in enumerate(order): qs.append((var('e', j), var('n', j)) if t[p][0] in ('Overflow', 'Underflow', 'Sorter', 'Inverted') else ('False{}', 'False{}'))
+    for j, p in enumerate(order): qs.append((var('e', j), var('n', j), var('w', j)) if t[p][0] in ('Overflow', 'Underflow', 'Sorter', 'Inverted') else ('False{}', 'False{}'))
     ins = [f'P.Inlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}, M.{I[v]}{{}}, Rate.Rate{{11n, 0n}}}}' for p, d, v in ports if v != 4]
     outs = [f'P.Outlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}}}' for p, d, v in ports if v == 4]
     text = f'B.Design{{B.Layout{{w, h, [' + ',\n    '.join(ts) + f']}},\n    [{", ".join(ins)}], [{", ".join(outs)}], gr}}'
@@ -106,7 +106,7 @@ def laws(d, line, row, live):
     def state_text(x, but):
         cells, *rest = inside(x); cs = split(cells[1:-1])
         for j in gates:
-            c = inside(cs[j]); cs[j] = 'B.Flips{%s}' % ', '.join([c[k] if f'{v}{j}' in but else f'{v}{j}' for k, v in enumerate('en')] + c[2:])
+            c = inside(cs[j]); cs[j] = 'B.Flips{%s}' % ', '.join([c[k] if f'{v}{j}' in but else f'{v}{j}' for k, v in enumerate('enw')] + c[3:])
         return f'B.State{{[{", ".join(cs)}], {", ".join(rest)}}}'
     fl = [v for v in qv if v[0] != 'qt']; plant = lambda: f'{nm}_plant({args(used)})'; state = lambda but: f'{nm}_start({args(fl, but)})'
     o = f'# {line}\ndef {nm}({sig(dv)}) -> B.Design:\n  {d["text"]}\n\ndef {nm}_lit({sig(lv)}) -> +List<Bool>:\n  {" <> ".join(d["on"] + ["os"])}\n\n'
@@ -114,7 +114,7 @@ def laws(d, line, row, live):
     o += f'def {nm}_plant({sig(used)}) -> B.Plant:\n  B.Plant{{{nm}_parts({args(used)}), {nm}_feeds()}}\n\ndef {nm}_start({sig(fl)}) -> B.State:\n  {state_text(live[0][1], {})}\n\n'
     o += f'def {nm}_stands({sig(dv)}) -> M.Yes(K.stands({nm}({args(dv)}), {LUCK})):\n  {{==}}\n\n'
     o += f'def {nm}_wired({sig(dv + lv)}) -> {{K.wired(B.site({nm}({args(dv)})), {nm}_lit({args(lv)}), {LUCK}) == {plant()} : B.Plant}}:\n  {{==}}\n\n'
-    turn = {v: ('W.lo' if v[0] == 'e' else 'W.hi') + f'(r{v[1:]})' for v, _ in fl}; D = f'{nm}({args(dv)})'
+    turn = {v: {'e': 'W.lo', 'n': 'W.hi', 'w': 'False{}'}[v[0]] + (f'(r{v[1:]})' if v[0] != 'w' else '') for v, _ in fl}; D = f'{nm}({args(dv)})'
     o += f'def {nm}_begins({sig(dv)}) -> {{W.begin(B.site({D}), W.site_bits(B.site({D})), {LUCK}) == {state(turn)} : B.State}}:\n  {{==}}\n\n'
     cases = []
     for c, (n, b) in enumerate(runs):
