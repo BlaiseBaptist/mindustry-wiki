@@ -5,12 +5,18 @@ import os, re, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','two'))
 from parts import write, M
 from line import holds, feeds
+def tighter(t):
+    """An open entrance means at most eight visits, not twelve: model/KilnFourGap.bend."""
+    for a,b,n in (("T.Le(n, 12n)","T.Le(n, 8n)",1),("Nat.mul(l, 17n)","Nat.mul(l, 13n)",2),("x2 <= 17*ll","x2 <= 13*ll",1),("Nat.mul(17n, l), swap_mul(l, 17n)","Nat.mul(13n, l), swap_mul(l, 13n)",1),
+        ("Nat.add(n1, 0n), 17n","Nat.add(n1, 0n), 13n",1),("N + 0 <= 17","N + 0 <= 13",1),("Q <= 12 := mx_le(n, 8n, 12n","Q <= 8 := mx_le(n, 8n, 8n",1),("N <= 12 := n12","N <= 8 := n12",1)):
+        assert t.count(a)==n,(a,t.count(a)); t=t.replace(a,b)
+    return t
 P,CAP,N,W,UP=30,1264,4,8,8
 src=open(M('TwoRuns')).read(); blocks={}
 for p in re.split(r'\n(?=(?:# |def |type |law ))',src):
     m=re.match(r'def ([\w.]+)',p)
     if m: blocks[m.group(1)]=p.rstrip()
-o=[holds('k',P,CAP,'supply',N,W,UP,40)+feeds('k',P,CAP,N,W,UP)]
+o=[holds('k',P,CAP,'supply',N,W,UP,40)+tighter(feeds('k',P,CAP,N,W,UP))]
 o.append('''
 # ---- The gates ----
 
@@ -59,7 +65,7 @@ for gate in ('lead','sand'):
     for q in itertools.product(TF,repeat=4):
         for f in TF:
             z=res(gate,[u[0]=='T' for u in q],f[0]=='T'); s+=f'    case {" ".join(q)} {f}:\n      '
-            if z is None: s+='('+', ('.join(f'A.le_of_lt_false({v}, 10n, e{i})' for i,v in enumerate(VS))+')))\n'; continue
+            if z is None: l=[f'A.le_of_lt_false({v}, 10n, e{i})' for i,v in enumerate(VS)]; s+=f'({l[0]}, ({l[1]}, ({l[2]}, {l[3]})))\n'; continue
             h=[f'h{i}' for i in range(4)]; h[z]=f'A.succ_le_of_lt({VS[z]}, 10n, e{z})'
             s+=f"(({h[0]}, ({h[1]}, ({h[2]}, {h[3]}))), one_{VS[z]}(x, y, w, v))\n"
     o.append(s+f'''
@@ -165,4 +171,4 @@ def line_belt(+m: Nat, +l: Nat, +h: Nat, +j: Nat, +g: Nat, +k: Pot, +b: Pos, +lo
 ''')
 write('KilnFourLine','''# The supply lines of the 6x4 with four kilns: what the feeds put on the two belts, how a belt
 # hands items to the kilns through its gates, and how much is held when it can't.
-# Written by explore/metaglass/four/lines.py.''',[('Fr','KilnFour'),('Tr','KilnTrio'),('Two','TwoRuns')],'\n\n'.join(o)+'\n')
+# Written by explore/metaglass/four/lines.py.''',[('Gp','KilnFourGap'),('Fr','KilnFour'),('Tr','KilnTrio'),('Two','TwoRuns')],'\n\n'.join(o)+'\n')
