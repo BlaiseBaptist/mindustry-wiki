@@ -178,7 +178,7 @@ pub fn nets(g: &Grid, liquid: bool, inward: bool, rate: f64, most: usize, limit:
 
 impl Go<'_> {
     fn links(&self, s: &St, c: usize, d: usize, far: i32) -> Vec<u8> {
-        (0..4).filter(|&l| l != (d + 2) % 4).flat_map(|l| (2..=far).filter_map(move |n| self.g.step(c, l, n)))
+        (0..4).filter(|&l| l != (d + 2) % 4).flat_map(|l| (if far > SPAN { 1 } else { 2 }..=far).filter_map(move |n| self.g.step(c, l, n)))
             .filter(|&t| self.g.who[t] == 255 && s.mask >> t & 1 == 0).map(|t| t as u8).collect()
     }
     /// What can stand on a free cell and take what comes in direction `d`; `by`: over a link of this block. Belts get
