@@ -1,6 +1,7 @@
 import Base
 import ./Drift.bend as Dr
 import ./GenAutoCert.bend as C
+import ./GenAutoSpot.bend as Sp
 import ./GenBlocks.bend as G
 import ./Machine.bend as M
 import ./Stock.bend as St
@@ -47,7 +48,7 @@ def val(q: Of, k: Sel, x: C.Spot) -> Nat:
       C.when(Nat.is_eq(it, item), Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), Dr.many(due)), h))
     case Of{+mk, +short} InLine{+item, +m} C.Link{fresh, +it, +n, odd, had, far}:
       C.when(Nat.is_eq(it, item), Nat.mul(Nat.mul(m, G.ticks_of(mk)), n))
-    case Of{+mk, +short} InLine{+item, +m} C.Tail{fresh, +it, +n, r, h, from}:
+    case Of{+mk, +short} InLine{+item, +m} C.Tail{fresh, +it, +n, r, h, from, side}:
       C.when(Nat.is_eq(it, item), Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), n), h))
     case Of{+mk, +short} Yet{} C.Make{fresh, did, out, +g, +held, +steps, +rest}:
       M.ones(fresh)
@@ -104,9 +105,13 @@ def Outlet(+q: Of, +xs: +List<C.Spot>, +b: Nat, +extra: Nat) -> Data:
     St.OneOf(T.Le(1n, open_in(xs, b)), {sum(q, xs, Waits{b}) == 0n : Nat}))
 
 # own: the outlet with the extra.
-def Outlets(+q: Of, bs: +List<Nat>, +xs: +List<C.Spot>, +own: Nat, +extra: Nat) -> Data:
+def Owes(+q: Of, bs: +List<Nat>, +xs: +List<C.Spot>, +own: Nat, +extra: Nat) -> Data:
   match bs:
     case Nil{}:
       Unit
     case Con{+b, r}:
-      M.Both(Outlet(q, xs, b, C.when(Nat.is_eq(own, b), extra)), Outlets(q, r, xs, own, extra))
+      M.Both(Outlet(q, xs, b, C.when(Nat.is_eq(own, b), extra)), Owes(q, r, xs, own, extra))
+
+# The outlets, and that every phase conveyor is in step with its end.
+def Outlets(+q: Of, +bs: +List<Nat>, +xs: +List<C.Spot>, +own: Nat, +extra: Nat) -> Data:
+  M.Both(Owes(q, bs, xs, own, extra), Sp.Ties(xs, xs, 0n))

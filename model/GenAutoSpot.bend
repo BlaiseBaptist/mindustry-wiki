@@ -7,6 +7,8 @@ import ./Game.bend as Game
 import ./GenAutoCert.bend as C
 import ./GenBlocks.bend as G
 import ./GenLaw.bend as L
+import ./GenPhaseEnd.bend as En
+import ./GenPhaseLag.bend as Lg
 import ./Law.bend as Lw
 import ./Machine.bend as M
 import ./Stock.bend as St
@@ -19,48 +21,65 @@ import ./Timing.bend as T
 
 # o, gap: the end of a belt and the gap between two items (variables for the checker). vq, vs: a step of a quick and
 # of a slow belt. m: the scale of the rates. owed: a tick's use is owed / m crafts' steps. now: the tick.
+# cap: how much credit a line may have in the middle of a tick: any, or at most what the list says for its item.
+type Caps is Data:
+  Free{}
+  Tied{most: +List<Nat>}
+
 type Rule is Data:
-  Rule{t: M.Timing, mk: G.Maker, short: Nat, late: Nat, o: U32, gap: U32, vq: Nat, vs: Nat, m: Nat, owed: Nat, now: Nat}
+  Rule{t: M.Timing, mk: G.Maker, short: Nat, late: Nat, o: U32, gap: U32, vq: Nat, vs: Nat, m: Nat, owed: Nat, now: Nat, cap: Caps}
 
 def r_t(e: Rule) -> M.Timing:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       t
 
 def r_mk(e: Rule) -> G.Maker:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       mk
 
 def r_short(e: Rule) -> Nat:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       short
 
 def r_o(e: Rule) -> U32:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       o
 
 def r_v(e: Rule, quick: Bool) -> Nat:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       C.by(quick, vq, vs)
 
 def r_m(e: Rule) -> Nat:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       m
 
 def r_owed(e: Rule) -> Nat:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       owed
 
 def r_now(e: Rule) -> Nat:
   match e:
-    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       now
+
+def r_cap(e: Rule) -> Caps:
+  match e:
+    case Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
+      cap
+
+def Under(a: Caps, +item: Nat, +h: Nat) -> Data:
+  match a:
+    case Free{}:
+      Unit
+    case Tied{+most}:
+      T.Le(h, G.nth0(most, item))
 
 # ---- The clock of a craft ----
 
@@ -164,6 +183,56 @@ def front_of(p: G.Part) -> Maybe<&2, Nat>:
     case o:
       None{}
 
+# Of a phase conveyor: the way of its link, and its open sides.
+def aim_of(p: G.Part) -> Game.Rot:
+  match p:
+    case G.Span{phase, powered, Some{B.Way{to, dir}}, open, near}:
+      dir
+    case o:
+      Game.North{}
+
+def open_of(p: G.Part) -> B.Sides:
+  match p:
+    case G.Span{phase, powered, to, open, near}:
+      open
+    case o:
+      B.all_sides()
+
+def power_of(p: G.Part) -> Bool:
+  match p:
+    case G.Span{phase, powered, to, open, near}:
+      powered
+    case o:
+      True{}
+
+def take_of(c: G.Cell) -> Nat:
+  match c:
+    case G.Stock{held, take, turn, buffer, count, had}:
+      take
+    case o:
+      0n
+
+def scan_of(c: G.Cell) -> Nat:
+  match c:
+    case G.Stock{held, take, turn, buffer, count, had}:
+      turn
+    case o:
+      0n
+
+def count_of(c: G.Cell) -> Nat:
+  match c:
+    case G.Stock{held, take, turn, buffer, count, had}:
+      count
+    case o:
+      0n
+
+def had_of(c: G.Cell) -> Bool:
+  match c:
+    case G.Stock{held, take, turn, buffer, count, had}:
+      had
+    case o:
+      False{}
+
 def is_track(p: G.Part) -> Bool:
   match p:
     case G.Track{speed, armored, rot, front, aligned}:
@@ -186,6 +255,20 @@ def oven_part(+t: M.Timing, +mk: G.Maker, +p: G.Part) -> G.Part:
 
 def belt_part(+quick: Bool, +p: G.Part) -> G.Part:
   G.Track{C.speed(quick), armored_of(p), rot_of(p), front_of(p), False{}}
+
+# An item of the recipe that mk is of: every item has an entry in its needs.
+def ore(+mk: G.Maker, +item: Nat) -> En.Ore:
+  En.Ore{item, Nat.sub(Nat.sub(M.len(G.needs_of(mk)), 1n), item)}
+
+def span_part(+far: Nat, +p: G.Part) -> G.Part:
+  G.Span{True{}, True{}, Some{B.Way{far, aim_of(p)}}, open_of(p), near_of(p)}
+
+# The end: its link comes in from side, and nothing else is there.
+def exit_part(+side: Game.Rot, +p: G.Part) -> G.Part:
+  G.Span{True{}, power_of(p), None{}, En.open_but(side), near_of(p)}
+
+def stock_cell(+mk: G.Maker, +item: Nat, +n: Nat, +count: Nat, +had: Bool, +c: G.Cell) -> G.Cell:
+  En.stock(ore(mk, item), n, take_of(c), scan_of(c), count, had)
 
 # ---- Items on a belt: Drift.Row for any item ----
 
@@ -256,6 +339,14 @@ def togo(fresh: Bool, r: Nat) -> Nat:
 def Lazy(+part: G.Part, +cell: G.Cell) -> Data:
   St.OneOf(M.Both(M.Yes(is_track(part)), {cell == G.Belt{G.Empty{}, M.one(), nap_of(cell)} : G.Cell}), M.Both(M.Yes(is_end(part)), {cell == G.Still{} : G.Cell}))
 
+# In the first tick no phase conveyor had an update before.
+def Kept(fresh: Bool, +had: Bool, +c0: G.Cell) -> Data:
+  match fresh:
+    case True{}:
+      {had == had_of(c0) : Bool}
+    case False{}:
+      Unit
+
 # What an item counts, and what the makers use of it in a tick at the rate asked, in the same measure.
 def item_worth(+e: Rule) -> Nat:
   Nat.mul(r_m(e), G.ticks_of(r_mk(e)))
@@ -269,15 +360,16 @@ def Fit(+e: Rule, +part: G.Part, spot: C.Spot, +cell: G.Cell, +c0: G.Cell) -> Da
     case C.Make{+fresh, +did, out, g, +held, +steps, +rest}:
       Makes(e, part, cell, c0, fresh, did, held, steps, rest)
     case C.Head{+fresh, +item, +quick, +due, +h}:
-      M.Both(M.No(is_craft(c0)), M.Both(Runs(e, item, quick, part, cell, due),
+      M.Both(M.Both(M.No(is_craft(c0)), Under(r_cap(e), item, h)), M.Both(Runs(e, item, quick, part, cell, due),
         Li.Calm(h, item_owed(e, item), item_worth(e), C.room(quick, False{}), 0n, togo(fresh, Dr.rear(due)))))
     case C.Drain{+fresh, +quick, +side, +due, +s}:
       M.Both(M.No(is_craft(c0)), M.Both(Runs(e, G.makes_of(r_mk(e)), quick, part, cell, due),
         M.Both(T.Le(1n+Dr.rear(due), Nat.add(Nat.add(C.room(quick, side), s), M.ones(fresh))), {B.rem5(Nat.add(s, r_now(e))) == 0n : Nat})))
-    case C.Link{fresh, item, n, odd, had, far}:
-      Empty
-    case C.Tail{fresh, item, n, r, h, from}:
-      Empty
+    case C.Link{+fresh, +item, +n, +odd, +had, +far}:
+      M.Both(M.No(is_craft(c0)), M.Both(M.Both({part == span_part(far, part) : G.Part}, {cell == stock_cell(r_mk(e), item, n, M.ones(odd), had, cell) : G.Cell}), M.Both(T.Le(n, 10n), Kept(fresh, had, c0))))
+    case C.Tail{+fresh, +item, +n, +r, +h, +from, +side}:
+      M.Both(M.Both(M.No(is_craft(c0)), Under(r_cap(e), item, h)), M.Both(M.Both({part == exit_part(side, part) : G.Part}, {cell == stock_cell(r_mk(e), item, n, count_of(cell), had_of(cell), cell) : G.Cell}),
+        M.Both(T.Le(n, 10n), T.Le(Nat.add(h, Nat.mul(r, item_owed(e, item))), Nat.mul(5n, item_worth(e))))))
     case C.Idle{fresh}:
       M.Both(M.No(is_craft(c0)), Lazy(part, cell))
     case C.Rest{}:
@@ -295,7 +387,7 @@ def fresh_of(x: C.Spot) -> Bool:
       fresh
     case C.Link{fresh, item, n, odd, had, far}:
       fresh
-    case C.Tail{fresh, item, n, r, h, from}:
+    case C.Tail{fresh, item, n, r, h, from, side}:
       fresh
     case C.Idle{fresh}:
       fresh
@@ -323,3 +415,38 @@ def Good(parts: +List<G.Part>, spots: +List<C.Spot>, cells: +List<G.Cell>, olds:
       M.Both(M.Both(Fit(e, p, x, c, c0), Queue(k, x, c, todo, done)), Good(ps, xs, cs, os, e, todo, done, 1n+k))
     case _ _ _ _:
       Empty
+
+# ---- A phase conveyor and its end ----
+
+# What the conveyor at j, whose end is y, asks of it.
+def Drawn(+j: Nat, +fresh: Bool, +item: Nat, +n: Nat, +odd: Bool, +had: Bool, y: Maybe<&2, C.Spot>) -> Data:
+  match y:
+    case Some{C.Tail{+end, +it, +k, +r, +h, +from, +side}}:
+      M.Both({it == item : Nat}, M.Both({from == j : Nat}, T.Le(Lg.lag_of(Nat.is_lt(n, 10n), Lg.lag(fresh, had, odd, Lg.is_full(k), end)), r)))
+    case o:
+      Empty
+
+# What the end at j asks of the block its link comes from.
+def Pulls(+j: Nat, +item: Nat, y: Maybe<&2, C.Spot>) -> Data:
+  match y:
+    case Some{C.Link{+fresh, +it, +n, +odd, +had, +far}}:
+      M.Both({it == item : Nat}, {far == j : Nat})
+    case o:
+      Empty
+
+def Tie(+zs: +List<C.Spot>, +j: Nat, x: C.Spot) -> Data:
+  match x:
+    case C.Link{+fresh, +item, +n, +odd, +had, +far}:
+      Drawn(j, fresh, item, n, odd, had, List.get(&2, C.Spot, zs, far))
+    case C.Tail{+fresh, +item, +n, +r, +h, +from, +side}:
+      Pulls(j, item, List.get(&2, C.Spot, zs, from))
+    case o:
+      Unit
+
+# Every phase conveyor of xs, whose first block is j, fits its other end among zs.
+def Ties(xs: +List<C.Spot>, +zs: +List<C.Spot>, +j: Nat) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{+x, +r}:
+      M.Both(Tie(zs, j, x), Ties(r, zs, 1n+j))

@@ -3,60 +3,25 @@ import ./Blocks.bend as B
 import ./Game.bend as Game
 import ./GenAutoCert.bend as C
 import ./GenBlocks.bend as G
+import ./GenMoves.bend as Mo
 import ./Machine.bend as M
 
-# Where an item can end, for GenBlocks: Moves.outs and the tests of AutoDoor and AutoPlan. A sorter or gate holds
-# nothing, so an item given to one ends in a block behind it. Which blocks these can be never changes.
-
-# part: the block numbered to. dir and from: how the item gets there.
-type Door is Data:
-  Door{to: Maybe<&2, Nat>, dir: Game.Rot, from: B.From, part: Maybe<&2, G.Part>}
-
-def through(third: Bool, kind: B.Valve, straight: Bool, front: +List<Door>, right: +List<Door>, left: +List<Door>) -> +List<Door>:
-  match third:
-    case True{}:
-      Nil{}
-    case False{}:
-      match kind:
-        case B.Over{}:
-          List.append(&2, Door, front, List.append(&2, Door, right, left))
-        case B.Under{}:
-          List.append(&2, Door, front, List.append(&2, Door, right, left))
-        case o:
-          match straight:
-            case True{}:
-              front
-            case False{}:
-              List.append(&2, Door, right, left)
+# The tests on where an item can end (GenMoves.outs), for GenBlocks: those of AutoDoor and AutoPlan.
 
 # Where an item can end that is given to block `me` in direction dir.
-def outs(fuel: Nat, +parts: +List<G.Part>, +me: Maybe<&2, Nat>, part: Maybe<&2, G.Part>, +dir: Game.Rot, +f: B.From, +item: Nat) -> +List<Door>:
-  match fuel:
-    case 0n:
-      Nil{}
-    case 1n++p:
-      match part:
-        case Some{G.Gate{+kind, set, +near}}:
-          through(B.third_of(f), kind, G.straight(kind, set, item),
-            outs(p, parts, B.pick4(near, dir), G.part_at(parts, B.pick4(near, dir)), dir, B.onward(me, kind, f), item),
-            outs(p, parts, B.pick4(near, B.right(dir)), G.part_at(parts, B.pick4(near, B.right(dir))), B.right(dir), B.onward(me, kind, f), item),
-            outs(p, parts, B.pick4(near, B.left(dir)), G.part_at(parts, B.pick4(near, B.left(dir))), B.left(dir), B.onward(me, kind, f), item))
-        case o:
-          [Door{me, dir, f, o}]
-
-def ends(+ps: +List<G.Part>, +me: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: Nat) -> +List<Door>:
-  outs(3n, ps, me, G.part_at(ps, me), dir, f, item)
+def ends(+ps: +List<G.Part>, +me: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: Nat) -> +List<Mo.Door>:
+  Mo.outs(3n, ps, me, G.part_at(ps, me), dir, f, item)
 
 # ---- One end ----
 
-def to_of(e: Door) -> Maybe<&2, Nat>:
+def to_of(e: Mo.Door) -> Maybe<&2, Nat>:
   match e:
-    case Door{to, dir, f, part}:
+    case Mo.Door{to, dir, f, part}:
       to
 
-def part_in(e: Door) -> Maybe<&2, G.Part>:
+def part_in(e: Mo.Door) -> Maybe<&2, G.Part>:
   match e:
-    case Door{to, dir, f, part}:
+    case Mo.Door{to, dir, f, part}:
       part
 
 # How an item gets onto a belt: None if never, else whether from the side.
@@ -79,9 +44,9 @@ def way_in(e: M.Exit, armored: Bool, belt: Bool) -> Maybe<&2, Bool>:
     case o:
       None{}
 
-def way_of(e: Door) -> Maybe<&2, Bool>:
+def way_of(e: Mo.Door) -> Maybe<&2, Bool>:
   match e:
-    case Door{to, +dir, +f, Some{G.Track{speed, armored, +rot, front, aligned}}}:
+    case Mo.Door{to, +dir, +f, Some{G.Track{speed, armored, +rot, front, aligned}}}:
       way_in(M.meet(0n, dir, rot), armored, B.belt_of(f))
     case o:
       None{}
@@ -130,9 +95,9 @@ def dead_part(part: Maybe<&2, G.Part>, +dir: Game.Rot, +f: B.From, used: Bool) -
     case o:
       False{}
 
-def dead(+used: Bool, e: Door) -> Bool:
+def dead(+used: Bool, e: Mo.Door) -> Bool:
   match e:
-    case Door{to, +dir, +f, part}:
+    case Mo.Door{to, +dir, +f, part}:
       dead_part(part, dir, f, used)
 
 # ---- What a print asks of its ends ----
@@ -190,7 +155,7 @@ type Test is Data:
   Opens{j: Nat, side: Bool}
   Mouth{j: Nat}
 
-def passes(q: Test, +e: Door) -> Bool:
+def passes(q: Test, +e: Mo.Door) -> Bool:
   match q:
     case Makes{xs, used}:
       dead(used, e) || (is_oven(part_in(e)) && make_at(xs, to_of(e)))
@@ -205,14 +170,14 @@ def passes(q: Test, +e: Door) -> Bool:
     case Mouth{j}:
       B.is_place(to_of(e), j) && is_oven(part_in(e))
 
-def every(+q: Test, es: +List<Door>) -> Bool:
+def every(+q: Test, es: +List<Mo.Door>) -> Bool:
   match es:
     case Nil{}:
       True{}
     case Con{+e, r}:
       passes(q, e) && every(q, r)
 
-def some(+q: Test, es: +List<Door>) -> Bool:
+def some(+q: Test, es: +List<Mo.Door>) -> Bool:
   match es:
     case Nil{}:
       False{}
@@ -220,7 +185,7 @@ def some(+q: Test, es: +List<Door>) -> Bool:
       passes(q, e) || some(q, r)
 
 # Where an item of the block i ends that it offers to a neighbour.
-def beyond(+ps: +List<G.Part>, +i: Nat, item: Nat, w: B.Way) -> +List<Door>:
+def beyond(+ps: +List<G.Part>, +i: Nat, item: Nat, w: B.Way) -> +List<Mo.Door>:
   match w:
     case B.Way{to, +dir}:
       ends(ps, Some{to}, dir, B.plain(i), item)
@@ -244,7 +209,7 @@ def on_belt(i: Nat) -> B.From:
   B.From{i, True{}, False{}, False{}, False{}, False{}}
 
 # Every maker has an end of its own in the list.
-def reaches(xs: +List<C.Spot>, +k: Nat, +es: +List<Door>) -> Bool:
+def reaches(xs: +List<C.Spot>, +k: Nat, +es: +List<Mo.Door>) -> Bool:
   match xs:
     case Nil{}:
       True{}

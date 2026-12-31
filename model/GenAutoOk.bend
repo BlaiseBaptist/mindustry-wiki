@@ -6,9 +6,10 @@ import ./GenAutoCert.bend as C
 import ./GenAutoDoor.bend as D
 import ./GenBlocks.bend as G
 import ./GenLaw.bend as L
+import ./GenLuck.bend as Lu
+import ./GenMoves.bend as Mo
 import ./GenUp.bend as Up
 import ./Law.bend as Lw
-import ./Luck.bend as Lu
 import ./Machine.bend as M
 import ./Rate.bend as R
 
@@ -207,7 +208,7 @@ def is_end(p: G.Part) -> Bool:
     case o:
       False{}
 
-def is_con(es: +List<D.Door>) -> Bool:
+def is_con(es: +List<Mo.Door>) -> Bool:
   match es:
     case Nil{}:
       False{}
@@ -215,7 +216,7 @@ def is_con(es: +List<D.Door>) -> Bool:
       True{}
 
 # Where the items of the belt i end.
-def leaves(+ps: +List<G.Part>, +i: Nat, +b: G.Part, +item: Nat) -> +List<D.Door>:
+def leaves(+ps: +List<G.Part>, +i: Nat, +b: G.Part, +item: Nat) -> +List<Mo.Door>:
   D.ends(ps, front_of(b), rot_of(b), D.on_belt(i), item)
 
 # The outlet at a block: its Drops test for entries of g rounds.
@@ -248,7 +249,7 @@ def some_may(q: Maybe<&2, D.Test>, +ws: +List<B.Way>, +ps: +List<G.Part>, +i: Na
       D.some_way(ws, t, ps, i, item)
 
 # An item leaves a line only into makers, and every maker has a way of its own.
-def feeds_all(+xs: +List<C.Spot>, +es: +List<D.Door>) -> Bool:
+def feeds_all(+xs: +List<C.Spot>, +es: +List<Mo.Door>) -> Bool:
   D.every(D.Makes{xs, True{}}, es) && D.reaches(xs, 0n, es)
 
 def fit_at(p: Plan, +i: Nat, +b: G.Part, +w: Ways, x: C.Spot) -> Bool:
@@ -268,7 +269,7 @@ def fit_at(p: Plan, +i: Nat, +b: G.Part, +w: Ways, x: C.Spot) -> Bool:
       True{}
     case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Link{fresh, item, n, odd, had, far}:
       False{}
-    case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Tail{fresh, item, n, r, h, from}:
+    case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Tail{fresh, item, n, r, h, from, side}:
       False{}
 
 def fit_all(+p: Plan, bs: +List<G.Part>, ns: +List<Ways>, xs: +List<C.Spot>, +i: Nat) -> Bool:
@@ -315,8 +316,8 @@ def fresh_spot(+n: Nat, +t: Nat, x: C.Spot) -> C.Spot:
       C.Drain{True{}, quick, side, Dr.D0{}, 0n}
     case C.Link{fresh, item, i, odd, had, far}:
       C.Link{True{}, item, 0n, False{}, False{}, far}
-    case C.Tail{fresh, item, i, r, h, from}:
-      C.Tail{True{}, item, 0n, 3n, 0n, from}
+    case C.Tail{fresh, item, i, r, h, from, side}:
+      C.Tail{True{}, item, 0n, 3n, 0n, from, side}
     case C.Idle{fresh}:
       C.Idle{True{}}
     case C.Rest{}:
@@ -357,7 +358,7 @@ def heads_of(xs: +List<C.Spot>, +item: Nat) -> Nat:
       0n
     case Con{C.Head{fresh, i, quick, due, h}, r}:
       Nat.add(M.ones(Nat.is_eq(i, item)), heads_of(r, item))
-    case Con{C.Tail{fresh, i, n, k, h, from}, r}:
+    case Con{C.Tail{fresh, i, n, k, h, from, side}, r}:
       Nat.add(M.ones(Nat.is_eq(i, item)), heads_of(r, item))
     case Con{o, r}:
       heads_of(r, item)
