@@ -27,10 +27,17 @@
    "item": "titanium"
   },
   {
-   "block": "armored-conveyor",
-   "x": 5,
-   "y": 0,
-   "rot": 2
+   "block": "overflow-gate",
+   "x": 2,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 1,
+   "y": 3,
+   "rot": 0,
+   "item": "lead"
   },
   {
    "block": "power-node",
@@ -49,17 +56,10 @@
    ]
   },
   {
-   "block": "sorter",
-   "x": 1,
-   "y": 3,
-   "rot": 0,
-   "item": "lead"
-  },
-  {
-   "block": "overflow-gate",
-   "x": 2,
-   "y": 3,
-   "rot": 0
+   "block": "armored-conveyor",
+   "x": 5,
+   "y": 0,
+   "rot": 2
   }
  ],
  "inlets": [
@@ -81,7 +81,7 @@
    "item": "titanium",
    "x": 5,
    "y": 0,
-   "from": "south",
+   "from": "east",
    "rate": 3.2
   },
   {
