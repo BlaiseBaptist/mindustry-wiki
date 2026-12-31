@@ -8,6 +8,7 @@ from scipy.optimize import linprog
 from multiprocessing import Pool
 def go(a): return F.attack(*a)
 def go1(a): F.only(a[0]); F.assume(*LACK); return F.attack(*a[1:])
+LSMAX=1e9   # L stands idle for sand only while the lag is at most this
 LACK=(1e9,1e9)   # above so much L no smelter lacks (sand, coal)
 def pairs(X):
     o=[]
@@ -16,7 +17,7 @@ def pairs(X):
 def matf(X): return np.array([F.feat(x) for x in X])
 def _pf(X): p=pairs(X); return p,matf(p[:,:F.V]),matf(p[:,F.V:2*F.V])
 def limits(P): # the most L at which the event of a pair can happen
-    o=np.full(len(P),1e9); k=P[:,-2]; x=np.nonzero((k>=1)&(k<=5)&(P[:,-1]==0))[0]; j=k[x]-1; o[x]=np.maximum(np.where(P[x,5+j]<2,np.where(j==0,1e9,LACK[0]),-1e9),np.where(P[x,j]<1,LACK[1],-1e9)); return o
+    o=np.full(len(P),1e9); k=P[:,-2]; x=np.nonzero((k>=1)&(k<=5)&(P[:,-1]==0))[0]; j=k[x]-1; o[x]=np.maximum(np.where(P[x,5+j]<2,np.where(j==0,LSMAX,LACK[0]),-1e9),np.where(P[x,j]<1,LACK[1],-1e9)); return o
 class Fit:
     """D: name -> dict of the line now; may: name -> features the LP may change; box: feature -> (low, high)"""
     def __init__(z,D,may,box={},reg=.02,G=[],only=None):
@@ -31,7 +32,8 @@ class Fit:
         for p,s,t in pool.map(_pf,[X[i::4] for i in range(4) if X[i::4]]): z.P=np.vstack([z.P,p]); z.S=np.vstack([z.S,s]); z.T=np.vstack([z.T,t]); z.lim=np.r_[z.lim,limits(p)]
     def keep(z): ok=(z.S@z.G.T).min(1)>=0; z.P,z.S,z.T,z.lim=z.P[ok],z.S[ok],z.T[ok],z.lim[ok]
     def gap(z,A=None): # of each pair and line: how far below what is needed
-        A=z.A if A is None else A; b=z.S@A.T; return np.minimum(b.min(1),z.lim)[:,None]+z.P[:,-1:]-z.T@A.T, np.where(b.min(1)<=z.lim,b.argmin(1),-1)
+        A=z.A if A is None else A; b=z.S@A.T; g=np.minimum(b.min(1),z.lim)[:,None]+z.P[:,-1:]-z.T@A.T
+        return g, np.where(b.min(1)<=z.lim,b.argmin(1),-1)
     def lp(z,step,near=80,cap=14000,big=30.):
         g,arg=z.gap(); I,J=np.nonzero(g>-near)
         if len(I)>cap: k=np.argsort(-g[I,J])[:cap//2]; r=np.random.choice(len(I),cap-cap//2,replace=False); k=np.unique(np.r_[k,r]); I,J=I[k],J[k]
@@ -82,7 +84,8 @@ class Fit:
         return False
     def show(z,eps=.004):
         for k,a in zip(z.names,z.A): print('%-3s'%k,F.show(a,eps))
-MARGIN=0.05
+import os
+MARGIN=float(os.environ.get('MARGIN','.05'))
 SC=np.ones(F.NF)*.5
 for a,i in F.IX.items():
     if a[0]=='R': SC[i]=1.

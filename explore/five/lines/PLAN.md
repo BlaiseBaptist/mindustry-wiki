@@ -56,3 +56,11 @@ A region needs no L: a few conditions on the sand of h, r, e, a and the timers, 
 search gave empty regions (it asked for more than a smelter holds); now thousands of settled states from hostile runs must lie inside.
 region.cpp, sigma 700: all 5550 settled states inside, but 50 of 300 climbs still break it: 2 at a tick, up to 15 at a move of 6. Not a region yet.
 region2.cpp: each of h, r, e is high, or has enough for its real wait for 8, those served first included. See region2-result.txt.
+
+## The plan now in use (after the restart)
+
+Coal and sand are taken apart. Z3 answers one "event and line" question in about a tenth of a second, so it finds the breaks itself (cegis.py), and an LP moves the coefficients.
+
+1. **Coal alone** (coal3.json, SANDFREE=1): h, a, r, e standing idle for sand counts as work, so the lines bound L less that idle time. L (the lower left smelter) stands idle for sand only while the lag is at most LSMAX=1346; the sand count must give that. K is 1400 here. The largest break left is about 0.2.
+2. **Sand credits** (idleloop.py): for each of h, a, r, e, how many ticks can it still stand idle for sand from any state with SIGMA sand. The four numbers are added to K.
+3. **Sand count**: lag is at most the sand held plus a constant, because sand is thrown away only when l, h, e, o, q and the belt are full.

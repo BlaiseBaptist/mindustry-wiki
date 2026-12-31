@@ -79,6 +79,7 @@ int feats(const St&s,double*f){int m=0;
     f[m++]=y[0];for(int c=1;c<=3;c++)f[m++]=min(y[0],W*c);f[m++]=y[1];for(int c=1;c<=4;c++)f[m++]=min(y[1],W*c);f[m++]=min(y[1],0);f[m++]=big;}
   f[m++]=s[ca]==10;f[m++]=s[sa]==10;f[m++]=s[T6]/11.;f[m++]=s[T8]/11.;f[m++]=s[n]?min(5,s[e1]):5;for(int x=0;x<5;x++)f[m++]=s[pl+x];f[m++]=min(20*s[q],60);f[m++]=min(20*s[o]+20*s[ws]+s[ds],280);for(int c=240;c<=320;c+=40)for(int x=0;x<5;x++)f[m++]=min(40*s[cl+x]-s[pl+x],c);
   {double e=20*(s[sh]+s[se])-s[ph]-s[pe];f[m++]=min(20*s[q],20);f[m++]=min(20*s[o],20);f[m++]=min(e,400.);f[m++]=min(e,200.);f[m++]=min(e,300.);double q_[3];int X_[3]={1,4,3};for(int i=0;i<3;i++)q_[i]=20*s[sl+X_[i]]-s[pl+X_[i]]-1+s[fl+X_[i]];sort(q_,q_+3);f[m++]=min(q_[0],80.);f[m++]=min(q_[1],120.);f[m++]=min(q_[0],30.);double a_=20*s[sa]-s[pa];f[m++]=min(a_,30.);f[m++]=min(a_,60.);}
+  {int y[3]={40*s[ch]-s[ph]-1+s[fh],40*s[cr]-s[pr]-1+s[fr],40*s[ce]-s[pe]-1+s[fe]};sort(y,y+3);for(int c:{20,30,60})f[m++]=min(y[0],c);for(int c:{20,60,70,100})f[m++]=min(y[1],c);}
   for(int i=fl;i<V;i++)f[m++]=1-s[i];
   f[m++]=1; return m;}
 struct Rng{uint64_t x;uint64_t next(){x+=0x9E3779B97F4A7C15ull;uint64_t z=x;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return z^(z>>31);}int below(int k){return next()%k;}};
