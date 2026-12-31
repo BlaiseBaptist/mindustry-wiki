@@ -1,0 +1,151 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PulvManyBelt.bend as Mb
+import ./PulvManyCook.bend as Co
+import ./PulvManyPair.bend as Pa
+import ./PulvManyRoll.bend as Ro
+import ./PulvTri.bend as F
+import ./PulvTriBooks.bend as Bk
+import ./PulvTriDraw.bend as Dr
+import ./PulvTriFront.bend as Fr
+import ./PulvTriIdle.bend as Id
+import ./PulvTriMove0.bend as V0
+import ./PulvTriMove1.bend as V1
+import ./PulvTriMove2.bend as V2
+import ./PulvTriOrder.bend as On
+import ./PulvTriSand.bend as Sa
+import ./PulvTriState.bend as Fs
+import ./PulvTriTake.bend as Tk
+import ./PulvTriTurns.bend as Or
+import ./PyraLine.bend as Li
+import ./PyraTable.bend as Ta
+import ./Timing.bend as T
+#include tristate.inc
+
+# All turns of a tick in the 7x1 of PulvTri, in any order: what PulvTriState says holds
+# at the end. Written by explore/pulver/proof/triloop.py and pre.py, after PulvManyLoop of claude/bend2-pulver2.
+
+def at0(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{0n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 0n, whole(xx, done, rest))):
+  match xx zz:
+    case St{Mill{+a, +p, +turn}, +m1, +m2, +ks, +fs, +lf, +bc, +bi, +bs, +nb, +sold} Gh{Run{+w, +left, +y0, +made}, +r1, +r2, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      V0.turn0($con, m1, m2, ks, fs, lf, bc, bi, bs, nb, sold, done, rest, r1, u1, r2, u2, d, e, v, qs, qc, u4, u5, u7, u8, f, a, p, turn, w, left, made, y0, u0, slow, same, beat, g40, good)
+
+def at1(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{1n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 1n, whole(xx, done, rest))):
+  match xx zz:
+    case St{+m0, Mill{+a, +p, +turn}, +m2, +ks, +fs, +lf, +bc, +bi, +bs, +nb, +sold} Gh{+r0, Run{+w, +left, +y0, +made}, +r2, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      V1.turn1($con, m0, m2, ks, fs, lf, bc, bi, bs, nb, sold, done, rest, r0, u0, r2, u2, d, e, v, qs, qc, u4, u5, u7, u8, f, a, p, turn, w, left, made, y0, u1, slow, same, beat, g40, good)
+
+def at2(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{2n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 2n, whole(xx, done, rest))):
+  match xx zz:
+    case St{+m0, +m1, Mill{+a, +p, +turn}, +ks, +fs, +lf, +bc, +bi, +bs, +nb, +sold} Gh{+r0, +r1, Run{+w, +left, +y0, +made}, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      V2.turn2($con, m0, m1, ks, fs, lf, bc, bi, bs, nb, sold, done, rest, r0, u0, r1, u1, d, e, v, qs, qc, u4, u5, u7, u8, f, a, p, turn, w, left, made, y0, u2, slow, same, beat, g40, good)
+
+def at5(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{5n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 5n, whole(xx, done, rest))):
+  match xx zz:
+    case St{+m0, +m1, +m2, +ks, +fs, +lf, Band{+x, +low, +nap}, +bi, +bs, +nb, +sold} Gh{+r0, +r1, +r2, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      Sa.turn5($con, f, m0, m1, m2, ks, fs, lf, bi, bs, nb, sold, done, rest, r0, r1, r2, d, e, v, qs, qc, u0, u1, u2, u4, u7, u8, x, low, nap, u5, good)
+
+def at8(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{8n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 8n, whole(xx, done, rest))):
+  match xx zz:
+    case St{+m0, +m1, +m2, +ks, +fs, +lf, +bc, +bi, Band{+x, +low, +nap}, +nb, +sold} Gh{+r0, +r1, +r2, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      Sa.turn8($con, f, m0, m1, m2, ks, fs, lf, bi, bc, nb, sold, done, rest, r0, r1, r2, d, e, v, qs, qc, u0, u1, u2, u4, u5, u7, x, low, nap, u8, slow, cb, good)
+
+def at4(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{4n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 4n, whole(xx, done, rest))):
+  match xx zz:
+    case St{+m0, Mill{+a1, +p1, +t1}, Mill{+a2, +p2, +t2}, +ks, +fs, Lift{+timer, +west, +lu, +lv}, +bc, +bi, +bs, +nb, +sold} Gh{+r0, +r1, +r2, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      Dr.turn4($con, f, m0, a1, p1, t1, a2, p2, t2, ks, fs, timer, west, lu, lv, bc, bi, bs, nb, done, rest, sold, r0, r1, r2, d, e, v, qs, qc, u0, u1, u2, u5, u7, u8, u4, good)
+
+def at7(xx: St, zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{7n, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, 7n, whole(xx, done, rest))):
+  match xx zz:
+    case St{Mill{+a0, +p0, +t0}, Mill{+a1, +p1, +t1}, Mill{+a2, +p2, +t2}, +ks, B.Sides{+e3, +n3, +w3, +s3}, +lf, +bc, Band{+x, +low, +nap}, Band{+b8, +l8, +z8}, +nb, +sold} Gh{+r0, +r1, +r2, +d, +e, +v, +qs, +qc, +u0, +u1, +u2, +u4, +u5, +u7, +u8}:
+      Tk.turn7($con, f, a0, p0, t0, a1, p1, t1, a2, p2, t2, ks, e3, n3, w3, s3, lf, bc, x, low, nap, b8, l8, z8, nb, done, rest, sold, r0, r1, r2, d, e, v, qs, qc, u0, u1, u2, u4, u5, u8, u7, fast, ok, ca, good)
+
+def outside(xx: St, zz: Gh, +j: Nat, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, good: Good($con, 1n+f, xx, zz, Con{12n+j, rest}, done)) -> Empty:
+  match xx zz:
+    case $Xp $Zp:
+      (ord, more) = good
+      On.none_outside(j, 1n+f, done, rest, u0, u1, u2, u4, u5, u7, u8, nap_of(bc), nap_of(bi), nap_of(bs), ord)
+
+def step(i: Nat, +xx: St, +zz: Gh, $Con, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, good: Good($con, 1n+f, xx, zz, Con{i, rest}, done)) -> Fine($con, f, Id.seen($prs, tk, i, whole(xx, done, rest))):
+  match i:
+    case 0n:
+      at0(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 1n:
+      at1(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 2n:
+      at2(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 3n:
+      Id.idle3(xx, zz, $con, f, done, rest, good)
+    case 4n:
+      at4(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 5n:
+      at5(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 6n:
+      Id.idle6(xx, zz, $con, f, done, rest, good)
+    case 7n:
+      at7(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 8n:
+      at8(xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good)
+    case 9n:
+      Id.idle9(xx, zz, $con, f, done, rest, good)
+    case 10n:
+      Id.idle10(xx, zz, $con, f, done, rest, good)
+    case 11n:
+      Id.idle11(xx, zz, $con, f, done, rest, good)
+    case 12n++j:
+      Empty.absurd(Fine($con, f, Id.seen($prs, tk, 12n+j, whole(xx, done, rest))), outside(xx, zz, j, $con, f, done, rest, good))
+
+def Ended($Con, +wo: G.Work) -> Type:
+  &xx:St -> &zz:Gh -> &f:Nat -> &done:+List<Nat> -> {wo == whole(xx, done, Nil{}) : G.Work} & Good($con, f, xx, zz, Nil{}, done)
+
+#= Then = @+xx:St -> @+zz:Gh -> @+todo:+List<Nat> -> @+done:+List<Nat> -> @+good:Good($con, f, xx, zz, todo, done) -> Ended($con, G.run(f, $Parts, tk, whole(xx, done, todo)))
+def turn_on($Con, +f: Nat, +wo: G.Work, fine: Fine($con, f, wo), then: $Then) -> Ended($con, G.run(f, $Parts, tk, wo)):
+  (+xx, more1) = fine
+  (+zz, more2) = more1
+  (+todo, more3) = more2
+  (+done, more4) = more3
+  (its, good_) = more4
+  +good = {good_ : Good($con, f, xx, zz, todo, done)}
+  %Equal.sym(G.Work, wo, whole(xx, done, todo), its) : Ended($con, G.run(f, $Parts, tk, _))
+  then(xx, zz, todo, done, good)
+
+def spent(xx: St, zz: Gh, $Con, +i: Nat, +rest: +List<Nat>, +done: +List<Nat>, good: Good($con, 0n, xx, zz, Con{i, rest}, done)) -> Empty:
+  match xx zz:
+    case $Xp $Zp:
+      ((seats, (past, (room, fuel))), more) = good
+      M.clash(fuel)
+
+def nil_run(g: Nat, $Prs, $Cel, +tk: B.Tick, +done: +List<Nat>, +sold: Nat) -> {G.run(g, $Parts, tk, work($cel, done, Nil{}, sold)) == work($cel, done, Nil{}, sold) : G.Work}:
+  match g:
+    case 0n:
+      {==}
+    case 1n+h:
+      {==}
+
+def nothing(xx: St, +g: Nat, +done: +List<Nat>, $Prs, +tk: B.Tick) -> {G.run(g, $Parts, tk, whole(xx, done, Nil{})) == whole(xx, done, Nil{}) : G.Work}:
+  match xx:
+    case $Xp:
+      nil_run(g, $prs, $cel, tk, done, sold)
+
+def go_run(xx: St, +i: Nat, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, $Prs, +tk: B.Tick) -> {G.run(1n+f, $Parts, tk, whole(xx, done, Con{i, rest})) == G.run(f, $Parts, tk, Id.seen($prs, tk, i, whole(xx, done, rest))) : G.Work}:
+  match xx:
+    case $Xp:
+      {==}
+
+def loop(fuel: Nat, todo: +List<Nat>, +xx: St, +zz: Gh, $Con, +done: +List<Nat>, +fast: Mb.Road(ra, sp, 15n, 5n), +ok: M.Yes(Fr.book_leads(ra, sp)), +slow: Mb.Road(rb, s2, 35n, 12n), +same: {18790482 == s2 : U32}, +ca: Ro.Clear(ra), +cb: Ro.Clear(rb), +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}, +good: Good($con, fuel, xx, zz, todo, done)) -> Ended($con, G.run(fuel, $Parts, tk, whole(xx, done, todo))):
+  match fuel todo:
+    case 0n Nil{}:
+      %Equal.sym(G.Work, G.run(0n, $Parts, tk, whole(xx, done, Nil{})), whole(xx, done, Nil{}), nothing(xx, 0n, done, $prs, tk)) : Ended($con, _)
+      (xx, (zz, (0n, (done, ({==}, good)))))
+    case 1n++f Nil{}:
+      %Equal.sym(G.Work, G.run(1n+f, $Parts, tk, whole(xx, done, Nil{})), whole(xx, done, Nil{}), nothing(xx, 1n+f, done, $prs, tk)) : Ended($con, _)
+      (xx, (zz, (1n+f, (done, ({==}, good)))))
+    case 0n Con{+i, +rest}:
+      Empty.absurd(Ended($con, G.run(0n, $Parts, tk, whole(xx, done, Con{i, rest}))), spent(xx, zz, $con, i, rest, done, good))
+    case 1n++f Con{+i, +rest}:
+      %Equal.sym(G.Work, G.run(1n+f, $Parts, tk, whole(xx, done, Con{i, rest})), G.run(f, $Parts, tk, Id.seen($prs, tk, i, whole(xx, done, rest))), go_run(xx, i, f, done, rest, $prs, tk)) : Ended($con, _)
+      turn_on($con, f, Id.seen($prs, tk, i, whole(xx, done, rest)), step(i, xx, zz, $con, f, done, rest, fast, ok, slow, same, ca, cb, beat, g40, good), (+x2 => +z2 => +todo2 => +done2 => +good2 => loop(f, todo2, x2, z2, $con, done2, fast, ok, slow, same, ca, cb, beat, g40, good2)))

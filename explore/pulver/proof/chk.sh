@@ -12,6 +12,7 @@ python3 $P/triturns.py > $P/triTurns.src
 python3 $P/tribooks.py > $P/triBooks.src
 for i in 0 1 2; do python3 $P/trimills.py $i > $P/triMove$i.src; done
 python3 $P/tribelts.py > $P/triSand.src
+python3 $P/triloop.py
 python3 $P/crew.py > $P/crew.src
 python3 $P/feed2.py > $P/feed2.src
 python3 $P/goal2.py sold > $P/sold2.src
