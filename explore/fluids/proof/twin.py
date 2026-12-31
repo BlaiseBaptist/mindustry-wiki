@@ -4,7 +4,7 @@ one maker (podclock.py, podtick.src, podany.src):
   python3 explore/fluids/proof/twin.py clock|tick|any > explore/fluids/proof/twinclock.src
 
 After a craft the belt holds two items; 25 ticks later it is empty."""
-import io, contextlib, os, sys
+import io, contextlib, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 read = lambda n: open(os.path.join(here, n)).read()
 SOON = 25
@@ -38,6 +38,8 @@ def clock():
 
 
 BOOLS = ('True{}', 'False{}')
+PLACES = list(zip(FRONT, BACK))
+MORE = {'True{}': '[4n, 2n]', 'False{}': '[2n, 4n]'}
 
 
 def tick():
@@ -64,11 +66,26 @@ import ./Timing.bend as T
     s += f'''def near_a() -> +List<B.Way>:
   [B.Way{{2n, Game.East{{}}}}]
 
-def near_b() -> +List<B.Way>:
-  [B.Way{{2n, Game.West{{}}}}]
+# The node touches the second maker too. o: the belt comes first in its list.
+def near_b(o: Bool) -> +List<B.Way>:
+  match o:
+    case True{{}}:
+      [B.Way{{2n, Game.West{{}}}}, B.Way{{3n, Game.East{{}}}}]
+    case False{{}}:
+      [B.Way{{3n, Game.East{{}}}}, B.Way{{2n, Game.West{{}}}}]
+
+# Whose turn it is there, once it has given something.
+def seat(turn: Bool, o: Bool) -> Nat:
+  match turn o:
+    case False{{}} o:
+      0n
+    case True{{}} True{{}}:
+      1n
+    case True{{}} False{{}}:
+      2n
 
 def parts(+z: C.Pod) -> +List<G.Part>:
-  [G.Oven{{True{{}}, True{{}}, C.gain(z), C.full(z), near_a()}}, G.Oven{{True{{}}, True{{}}, C.gain(z), C.full(z), near_b()}}, G.Track{{18790482, False{{}}, Game.North{{}}, Some{{4n}}, False{{}}}}, G.Fixed{{}}, G.Sink{{0n}}]
+  [G.Oven{{True{{}}, True{{}}, C.gain(z), C.full(z), near_a()}}, G.Oven{{True{{}}, True{{}}, C.gain(z), C.full(z), near_b(o)}}, G.Track{{18790482, False{{}}, Game.North{{}}, Some{{4n}}, False{{}}}}, G.Fixed{{}}, G.Sink{{0n}}]
 
 # The belt: the items i ticks after a craft, empty for nap ticks, or asleep.
 type Ph is Data:
@@ -122,7 +139,7 @@ def pair(+z: C.Pod, +p: U32, +q: U32, +j: Nat, +k: Nat, b: G.Cell) -> +List<G.Ce
   [G.Craft{maker(z), [0n], p, j}, G.Craft{maker(z), [0n], q, k}, b, G.Still{}, G.Still{}]
 
 def cells(+z: C.Pod, +p: U32, +turn: Bool, ph: Ph) -> +List<G.Cell>:
-  pair(z, p, p, M.ones(turn), M.ones(turn), belt(ph))
+  pair(z, p, p, M.ones(turn), seat(turn, o), belt(ph))
 
 '''.replace(f'def front() -> +List<U32>:\n  {FRONT}\n\ndef back() -> +List<U32>:\n  {BACK}\n\n', '')
     s = s.replace(f'def front() -> +List<U32>:\n  {FRONT}\n\ndef back() -> +List<U32>:\n  {BACK}\n\ndef last', 'def last')
@@ -189,7 +206,7 @@ def tail(xs: +List<Nat>) -> +List<Nat>:
 def second(go: Bool, +t: B.Tick, +z: C.Pod, +p: U32, +turn: Bool, w: G.Work) -> G.Work:
   match w:
     case G.Work{cells, done, todo, sold, wrong, lost}:
-      G.settle(1n, G.dump(B.fire_of(t), parts(z), t, 1n, near_b(), G.heat(go, maker(z), [0n], C.stepped(z, p), C.full(z), M.ones(turn), parts(z), t, 1n, near_b(),
+      G.settle(1n, G.dump(B.fire_of(t), parts(z), t, 1n, near_b(o), G.heat(go, maker(z), [0n], C.stepped(z, p), C.full(z), seat(turn, o), parts(z), t, 1n, near_b(o),
         G.Work{cells, done, tail(todo), sold, wrong, lost})))
 
 def then(+t: B.Tick, +z: C.Pod, now: Nat, w: G.Work) -> G.After:
@@ -198,9 +215,18 @@ def then(+t: B.Tick, +z: C.Pod, now: Nat, w: G.Work) -> G.After:
 def late(+t: B.Tick, +z: C.Pod, now: Nat, w: G.Work) -> G.After:
   G.close(G.Pour{[], G.run(18n, parts(z), t, w)}, now, False{})
 
-def both(go: Bool, +t: B.Tick, +z: C.Pod, +p: U32, +turn: Bool, +now: Nat, +w: G.Work, +r: G.After, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == go : Bool}, h: {late(t, z, now, second(go, t, z, p, turn, w)) == r : G.After}) ->
-    {late(t, z, now, second(U32.is_lt(C.stepped(z, p), C.full(z)), t, z, p, turn, w)) == r : G.After}:
-  %Equal.sym(Bool, U32.is_lt(C.stepped(z, p), C.full(z)), go, e) : {late(t, z, now, second(_, t, z, p, turn, w)) == r : G.After}
+#= Tk = B.Tick{fire, beat, tock, True{}}
+#= Wk = G.Work{pair(z, a, p, j, seat(turn, o), b), [0n], 1n <> more, 0n, False{}, False{}}
+def turned(+fire: Bool, +beat: Bool, +tock: Bool, +z: C.Pod, +p: U32, +turn: Bool, +now: Nat, +a: U32, +j: Nat, +b: G.Cell, +more: +List<Nat>) ->
+    {then($Tk, z, now, $Wk) == late($Tk, z, now, second(U32.is_lt(C.stepped(z, p), C.full(z)), $Tk, z, p, turn, $Wk)) : G.After}:
+  {==}
+
+# go: the second maker's craft goes on as well, for it is where the first one is.
+# a, j: the first one after its part. b: the belt then. more: whose turn it is after the second.
+def both(go: Bool, +fire: Bool, +beat: Bool, +tock: Bool, +z: C.Pod, +p: U32, +turn: Bool, +now: Nat, +a: U32, +j: Nat, +b: G.Cell, +more: +List<Nat>, +r: G.After, +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == go : Bool}, h: {late($Tk, z, now, second(go, $Tk, z, p, turn, $Wk)) == r : G.After}) ->
+    {then($Tk, z, now, $Wk) == r : G.After}:
+  %Equal.sym(G.After, then($Tk, z, now, $Wk), late($Tk, z, now, second(U32.is_lt(C.stepped(z, p), C.full(z)), $Tk, z, p, turn, $Wk)), turned(fire, beat, tock, z, p, turn, now, a, j, b, more)) : {_ == r : G.After}
+  %Equal.sym(Bool, U32.is_lt(C.stepped(z, p), C.full(z)), go, e) : {late($Tk, z, now, second(_, $Tk, z, p, turn, $Wk)) == r : G.After}
   h
 
 '''
@@ -223,27 +249,81 @@ def dozing(g: Bool, +nap: Nat, fire: Bool, woke: Bool, +beat: Bool, +tock: Bool,
                 done, todo, left = ('[1n, 0n]', '[4n]', 17) if w == 'False{}' else ('[4n, 1n, 0n]', '[]', 16)
                 t = f'B.Tick{{{f}, beat, tock, True{{}}}}'
                 R = f'G.After{{state(z, $New, turn, nodded({g}, nap), {w}, now, True{{}}), 0n}}'
-                lz = f'G.Work{{pair(z, $New, $New, M.ones(turn), M.ones(turn), G.Belt{{G.Empty{{}}, M.one(), nap}}), {done}, {todo}, 0n, False{{}}, False{{}}}}'
-                wa = f'G.Work{{pair(z, $New, p, M.ones(turn), M.ones(turn), G.Belt{{G.Empty{{}}, M.one(), nap}}), [0n], after({w}), 0n, False{{}}, False{{}}}}'
+                lz = f'G.Work{{pair(z, $New, $New, M.ones(turn), seat(turn, o), G.Belt{{G.Empty{{}}, M.one(), nap}}), {done}, {todo}, 0n, False{{}}, False{{}}}}'
+                wa = '$New, M.ones(turn), G.Belt{G.Empty{}, M.one(), nap}, ' + MORE[w]
                 s += f'''    case {g} {f} {w}:
-      both(True{{}}, {t}, z, p, turn, now, {wa}, {R}, e,
+      both(True{{}}, {f}, beat, tock, z, p, turn, now, {wa}, {R}, e,
         (%Equal.sym(G.Work, lazy(M.doze(Nat.is_lt(nap, 60n), nap), {lz}), G.requeue({g}, belt(nodded({g}, nap)), 2n, {lz}), nods({g}, nap, {lz}, a, b)) :
           {{G.close(G.Pour{{[], G.run({left}n, parts(z), {t}, _)}}, now, False{{}}) == {R} : G.After}}
           {{==}}))
 '''
-    s += '''
-def going_on(+i: Nat, fire: Bool, woke: Bool, +beat: Bool, +tock: Bool, +z: C.Pod, +now: Nat, +p: U32, +turn: Bool, +e: $Go, +le: T.Le(i, 24n)) ->
-    {then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(True{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, On{i}, woke)) == G.After{state(z, $New, turn, next(On{i}), woke, now, True{}), sells(On{i})} : G.After}:
-  match i fire woke:
-'''
+    at = '{then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(True{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, On{I}, woke)) == G.After{state(z, $New, turn, next(On{I}), woke, now, True{}), sells(On{I})} : G.After}'
+    s += """
+# The second maker's turn, when its craft goes on.
+#= Tk = B.Tick{fire, beat, tock, True{}}
+def seconded(fire: Bool, +beat: Bool, +tock: Bool, +z: C.Pod, +p: U32, +turn: Bool, +a: U32, +j: Nat, +b: G.Cell, +more: +List<Nat>) ->
+    {second(True{}, $Tk, z, p, turn, G.Work{pair(z, a, p, j, seat(turn, o), b), [0n], 1n <> more, 0n, False{}, False{}}) == G.Work{pair(z, a, $New, j, seat(turn, o), b), [1n, 0n], more, 0n, False{}, False{}} : G.Work}:
+  match fire:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# Two items on a belt that has no belt after it, a step on: the front one is not out
+# yet. In variables, for on the numbers the kernel needs too many steps.
+#= Lone = M.one()
+#= Sp = 18790482
+def rolled_last(+t: B.Tick, +z: C.Pod, +now: Nat, +a: U32, +j: Nat, +k: Nat, +b: G.Cell, +b1: G.Cell, +r: G.After, +p: U32, +q: U32, +low0: U32, +p1: U32, +q1: U32, +low: U32,
+  +e0: {G.Belt{G.Two{0n, p, 0n, q}, low0, 0n} == b : G.Cell}, +e1: {M.lead(p, $Sp, $Lone) == p1 : U32}, +e2: {U32.is_le($Lone, p1) == False{} : Bool}, +e3: {M.follow(q, p1, $Sp, $Lone) == q1 : U32}, +e4: {M.lower(p1, q1) == low : U32}, +e5: {b1 == G.Belt{G.Two{0n, p1, 0n, q1}, low, 0n} : G.Cell},
+  h: {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.Moved{b1, G.Work{pair(z, a, a, j, k, b), [4n, 1n, 0n], [], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}) -> {late(t, z, now, G.Work{pair(z, a, a, j, k, b), [1n, 0n], [4n, 2n], 0n, False{}, False{}}) == r : G.After}:
+  %e0 : {late(t, z, now, G.Work{pair(z, a, a, j, k, _), [1n, 0n], [4n, 2n], 0n, False{}, False{}}) == r : G.After}
+  %Equal.sym(U32, M.lead(p, $Sp, $Lone), p1, e1) : {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.move2(0n, _, 0n, q, $Sp, $Lone, parts(z), t, B.Lane{2n, Some{4n}, Game.North{}}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [4n, 1n, 0n], [], 0n, False{}, False{}})))}, now, False{}) == r : G.After}
+  %Equal.sym(Bool, U32.is_le($Lone, p1), False{}, e2) : {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.two.go(G.exits(_, parts(z), t, B.Lane{2n, Some{4n}, Game.North{}}, 0n, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [4n, 1n, 0n], [], 0n, False{}, False{}}), 0n, p1, 0n, q, $Sp, $Lone, parts(z), t, B.Lane{2n, Some{4n}, Game.North{}}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [4n, 1n, 0n], [], 0n, False{}, False{}})))}, now, False{}) == r : G.After}
+  %Equal.sym(U32, M.follow(q, p1, $Sp, $Lone), q1, e3) : {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.Moved{G.Belt{G.Two{0n, p1, 0n, _}, M.lower(p1, _), 0n}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [4n, 1n, 0n], [], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  %Equal.sym(U32, M.lower(p1, q1), low, e4) : {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.Moved{G.Belt{G.Two{0n, p1, 0n, q1}, _, 0n}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [4n, 1n, 0n], [], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  %e5 : {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.Moved{_, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [4n, 1n, 0n], [], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  %Equal.sym(G.Cell, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}, b, e0) : {G.close(G.Pour{[], G.run(16n, parts(z), t, G.settle(2n, G.Moved{b1, G.Work{pair(z, a, a, j, k, _), [4n, 1n, 0n], [], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  h
+
+def rolled_first(+t: B.Tick, +z: C.Pod, +now: Nat, +a: U32, +j: Nat, +k: Nat, +b: G.Cell, +b1: G.Cell, +r: G.After, +p: U32, +q: U32, +low0: U32, +p1: U32, +q1: U32, +low: U32,
+  +e0: {G.Belt{G.Two{0n, p, 0n, q}, low0, 0n} == b : G.Cell}, +e1: {M.lead(p, $Sp, $Lone) == p1 : U32}, +e2: {U32.is_le($Lone, p1) == False{} : Bool}, +e3: {M.follow(q, p1, $Sp, $Lone) == q1 : U32}, +e4: {M.lower(p1, q1) == low : U32}, +e5: {b1 == G.Belt{G.Two{0n, p1, 0n, q1}, low, 0n} : G.Cell},
+  h: {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.Moved{b1, G.Work{pair(z, a, a, j, k, b), [1n, 0n], [4n], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}) -> {late(t, z, now, G.Work{pair(z, a, a, j, k, b), [1n, 0n], [2n, 4n], 0n, False{}, False{}}) == r : G.After}:
+  %e0 : {late(t, z, now, G.Work{pair(z, a, a, j, k, _), [1n, 0n], [2n, 4n], 0n, False{}, False{}}) == r : G.After}
+  %Equal.sym(U32, M.lead(p, $Sp, $Lone), p1, e1) : {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.move2(0n, _, 0n, q, $Sp, $Lone, parts(z), t, B.Lane{2n, Some{4n}, Game.North{}}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [1n, 0n], [4n], 0n, False{}, False{}})))}, now, False{}) == r : G.After}
+  %Equal.sym(Bool, U32.is_le($Lone, p1), False{}, e2) : {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.two.go(G.exits(_, parts(z), t, B.Lane{2n, Some{4n}, Game.North{}}, 0n, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [1n, 0n], [4n], 0n, False{}, False{}}), 0n, p1, 0n, q, $Sp, $Lone, parts(z), t, B.Lane{2n, Some{4n}, Game.North{}}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [1n, 0n], [4n], 0n, False{}, False{}})))}, now, False{}) == r : G.After}
+  %Equal.sym(U32, M.follow(q, p1, $Sp, $Lone), q1, e3) : {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.Moved{G.Belt{G.Two{0n, p1, 0n, _}, M.lower(p1, _), 0n}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [1n, 0n], [4n], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  %Equal.sym(U32, M.lower(p1, q1), low, e4) : {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.Moved{G.Belt{G.Two{0n, p1, 0n, q1}, _, 0n}, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [1n, 0n], [4n], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  %e5 : {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.Moved{_, G.Work{pair(z, a, a, j, k, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}), [1n, 0n], [4n], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  %Equal.sym(G.Cell, G.Belt{G.Two{0n, p, 0n, q}, low0, 0n}, b, e0) : {G.close(G.Pour{[], G.run(17n, parts(z), t, G.settle(2n, G.Moved{b1, G.Work{pair(z, a, a, j, k, _), [1n, 0n], [4n], 0n, False{}, False{}}}))}, now, False{}) == r : G.After}
+  h
+"""
+    s += '\n# One lemma for each place of the items: the kernel runs out of steps on all of them at once.\n'
     for i in range(SOON):
+        s += f"""def going_{i}(fire: Bool, woke: Bool, +beat: Bool, +tock: Bool, +z: C.Pod, +now: Nat, +p: U32, +turn: Bool, +e: $Go) ->
+    {at.replace('{I}', '{' + str(i) + 'n}')}:
+  match fire woke:
+"""
         for f in BOOLS:
             for w in BOOLS:
-                wa = f'G.Work{{pair(z, $New, p, M.ones(turn), M.ones(turn), laid({i}n)), [0n], after({w}), 0n, False{{}}, False{{}}}}'
-                s += f'''    case {i}n {f} {w}:
-      both(True{{}}, B.Tick{{{f}, beat, tock, True{{}}}}, z, p, turn, now, {wa}, G.After{{state(z, $New, turn, next(On{{{i}n}}), {w}, now, True{{}}), sells(On{{{i}n}})}}, e, {{==}})
-'''
-    s += '''    case 25n++i fire woke:
+                t = f'B.Tick{{{f}, beat, tock, True{{}}}}'
+                r = f'G.After{{state(z, $New, turn, next(On{{{i}n}}), {w}, now, True{{}}), sells(On{{{i}n}})}}'
+                first = f'second(True{{}}, {t}, z, p, turn, G.Work{{pair(z, $New, p, M.ones(turn), seat(turn, o), laid({i}n)), [0n], 1n <> {MORE[w]}, 0n, False{{}}, False{{}}}})'
+                then = f'G.Work{{pair(z, $New, $New, M.ones(turn), seat(turn, o), laid({i}n)), [1n, 0n], {MORE[w]}, 0n, False{{}}, False{{}}}}'
+                last = '{==}'
+                if i < 13:
+                    (a, b), (c, d) = PLACES[i], PLACES[i + 1]
+                    last = f"rolled_{'last' if w == 'True{}' else 'first'}({t}, z, now, $New, M.ones(turn), seat(turn, o), laid({i}n), laid({i + 1}n), {r}, {a}, {b}, {b}, {c}, {d}, {d}, {{==}}, {{==}}, {{==}}, {{==}}, {{==}}, {{==}}, {{==}})"
+                s += f"""    case {f} {w}:
+      both(True{{}}, {f}, beat, tock, z, p, turn, now, $New, M.ones(turn), laid({i}n), {MORE[w]}, {r}, e,
+        (%Equal.sym(G.Work, {first}, {then}, seconded({f}, beat, tock, z, p, turn, $New, M.ones(turn), laid({i}n), {MORE[w]})) : {{late({t}, z, now, _) == {r} : G.After}}
+        {last}))
+"""
+        s += '\n'
+    s += f"""def going_on(+i: Nat, +fire: Bool, +woke: Bool, +beat: Bool, +tock: Bool, +z: C.Pod, +now: Nat, +p: U32, +turn: Bool, +e: $Go, +le: T.Le(i, 24n)) ->
+    {at.replace('{I}', '{i}')}:
+  match i:
+""" + ''.join(f'    case {i}n:\n      going_{i}(fire, woke, beat, tock, z, now, p, turn, e)\n' for i in range(SOON))
+    s += '''    case 25n++i:
       Empty.absurd({then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(True{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, On{25n+i}, woke)) == G.After{state(z, $New, turn, next(On{25n+i}), woke, now, True{}), sells(On{25n+i})} : G.After}, M.clash(le))
 
 def goes(ph: Ph, +j: Nat, fire: Bool, +beat: Bool, +tock: Bool, +woke: Bool, +z: C.Pod, +now: Nat, +p: U32, +turn: Bool, +e: $Go, fit: Fits(ph, j)) -> $Fine:
@@ -256,33 +336,33 @@ def goes(ph: Ph, +j: Nat, fire: Bool, +beat: Bool, +tock: Bool, +woke: Bool, +z:
 '''
     for f in BOOLS:
         s += f'''    case Asleep{{}} {f}:
-      both(True{{}}, B.Tick{{{f}, beat, tock, True{{}}}}, z, p, turn, now, G.Work{{pair(z, $New, p, M.ones(turn), M.ones(turn), belt(Asleep{{}})), [0n], [1n, 4n], 0n, False{{}}, False{{}}}}, G.After{{state(z, $New, turn, Asleep{{}}, woke, now, True{{}}), 0n}}, e, {{==}})
+      both(True{{}}, {f}, beat, tock, z, p, turn, now, $New, M.ones(turn), belt(Asleep{{}}), [4n], G.After{{state(z, $New, turn, Asleep{{}}, woke, now, True{{}}), 0n}}, e, {{==}})
 '''
     s += '\n' + swap(between(pod, '# ---- A tick that ends a craft', 'def ends('), ('takes the item', 'takes both items'), ('14n, Nat.add(i, 0n), 13n', '25n, Nat.add(i, 0n), 24n'), ('T.Le(14n', 'T.Le(25n'), ('T.Le(_, 13n)', 'T.Le(_, 24n)'))
     s += '''#= Not = {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}
 #= Rest = C.cut((C.stepped(z, p) - C.full(z) : U32))
 def ends(ph: Ph, fire: Bool, +beat: Bool, +tock: Bool, woke: Bool, +z: C.Pod, +now: Nat, +p: U32, turn: Bool, +e: $Not, bare: Bare(ph)) ->
     {then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(False{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, ph, woke)) == G.After{state(z, $Rest, True{}, On{0n}, woken(ph, woke), now, True{}), 0n} : G.After}:
-  match ph fire woke turn:
-    case On{i} fire woke turn:
+  match ph fire woke o turn:
+    case On{i} fire woke o turn:
       Empty.absurd({then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(False{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, On{i}, woke)) == G.After{state(z, $Rest, True{}, On{0n}, woke, now, True{}), 0n} : G.After}, A.true_false(bare))
 '''
     for f in BOOLS:
         for w in BOOLS:
-            for u in BOOLS:
+            for u, o in ((u, o) for u in BOOLS for o in BOOLS):
                 t = f'B.Tick{{{f}, beat, tock, True{{}}}}'
-                wa = lambda todo: f'G.Work{{pair(z, $Rest, p, 1n, M.ones({u}), G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}), [0n], {todo}, 0n, False{{}}, False{{}}}}'
+                wa = lambda todo: f'G.Work{{pair(z, $Rest, p, 1n, seat({u}, {o}), G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}), [0n], {todo}, 0n, False{{}}, False{{}}}}'
                 R = f'G.After{{state(z, $Rest, True{{}}, On{{0n}}, {w}, now, True{{}}), 0n}}'
-                s += f'''    case Off{{+nap}} {f} {w} {u}:
+                s += f'''    case Off{{+nap}} {f} {w} {o} {u}:
       %Equal.sym(Bool, Nat.is_eq(nap, 60n), False{{}}, bare) : {{then({t}, z, now, {wa(f'M.wake(_, 2n, after({w}))')}) == {R} : G.After}}
-      both(False{{}}, {t}, z, p, {u}, now, {wa(f'after({w})')}, {R}, e, {{==}})
+      both(False{{}}, {f}, beat, tock, z, p, {u}, now, $Rest, 1n, G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}, {MORE[w]}, {R}, e, {{==}})
 '''
     for f in BOOLS:
         for w in BOOLS:
-            for u in BOOLS:
+            for u, o in ((u, o) for u in BOOLS for o in BOOLS):
                 t = f'B.Tick{{{f}, beat, tock, True{{}}}}'
-                s += f'''    case Asleep{{}} {f} {w} {u}:
-      both(False{{}}, {t}, z, p, {u}, now, G.Work{{pair(z, $Rest, p, 1n, M.ones({u}), G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}), [0n], [1n, 4n, 2n], 0n, False{{}}, False{{}}}}, G.After{{state(z, $Rest, True{{}}, On{{0n}}, True{{}}, now, True{{}}), 0n}}, e, {{==}})
+                s += f'''    case Asleep{{}} {f} {w} {o} {u}:
+      both(False{{}}, {f}, beat, tock, z, p, {u}, now, $Rest, 1n, G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}, [4n, 2n], G.After{{state(z, $Rest, True{{}}, On{{0n}}, True{{}}, now, True{{}}), 0n}}, e, {{==}})
 '''
     s += '\n' + swap(between(pod, '# ---- Both, for the law', '# ---- What the belt fits after it'), ('p, turn, fit)', 'p, turn, e, fit)'), ('p, turn, bare)', 'p, turn, e, bare)'))
     s += swap(between(pod, '# ---- What the belt fits after it', '# An item on the belt is there'), ('14n', '25n'), ('13n', '24n'))
@@ -346,7 +426,23 @@ def kept_bare(ph: Ph, bare: Bare(ph)) -> {kept(ph) == 0n : Nat}:
     case Asleep{}:
       {==}
 '''
-    return s
+    return give_o(s, 'def parts(')
+
+
+def give_o(s, start):
+    """Every def from start on that has the kind z gets the order o after it, and so does every call."""
+    i = s.index(start)
+    a, b = s[:i], s[i:]
+    b = b.replace('+z: C.Pod', '+z: C.Pod, +o: Bool')
+    b = re.sub(r'(?<![.\w])(?<!C\.)((?:P\.)?(?:parts|pair|cells|state|plant|opened|on_tick|over_tick|first_tick))\((z|\$Z|C\.SporeF\{\})([,)])', r'\1(\2, o\3', b)
+    b = re.sub(r'(?<!C\.Left\(t), z, ', ', z, o, ', b)
+    out, now = [], None
+    for l in b.split('\n'):  # where o was matched, its value
+        m = re.match(r'    case .*(?:True|False)\{\} (?:True|False)\{\} ((?:True|False)\{\}) (?:True|False)\{\}:$', l)
+        if m or not l or l.startswith(('    case', 'def')):
+            now = m and m[1]
+        out.append(l.replace('z, o, ', f'z, {now}, ') if now else l)
+    return a + '\n'.join(out)
 
 
 def any_():
@@ -423,7 +519,13 @@ def turns_in('''), ('    case P.On{i}:\n      {==}\n    case P.Off{nap}:\n      
     a = s.index('def toil_day(')
     s = s[:a] + swap(s[a:], ('T.Le(Any.ticks(rest), toiled', 'T.Le(twice(Any.ticks(rest)), toiled'), ('T.Le(1n+Any.ticks(rest)', 'T.Le(twice(1n+Any.ticks(rest))'), ('T.Le(Any.ticks(w), toiled', 'T.Le(twice(Any.ticks(w)), toiled'),
                      ('T.Le(Any.ticks(w), 1n+toiled', 'T.Le(twice(Any.ticks(w)), 2n+toiled'), ('# It works in every tick but the first.', '# Both work in every tick but the first.'))
-    return s
+    # The order o of the second maker's neighbours.
+    s = re.sub(r'(P\.(?:cells|state|plant|on_tick|over_tick|first_tick)|dawn)\((z|\$Z)([,)])', r'\1(\2, o\3', s)
+    for d in ('sell_day', 'sell_all', 'dawn', 'sells_all', 'turns_in'):
+        s = re.sub(rf'(def {d}\(.*?\+z: C\.Pod)', r'\1, +o: Bool', s)
+    return swap(s, ('rest, z, gauge', 'rest, z, o, gauge'), ('turns_in(ph, $Z,', 'turns_in(ph, $Z, o,'), ('turns_in(ph2, $Z,', 'turns_in(ph2, $Z, o,'), ('def work_of(', 'def work_of(+o: Bool, '), ('work_of(p,', 'work_of(o, p,'),
+                ('def toil_day(b: Bool,', 'def toil_day(b: Bool, +o: Bool,'), ('toil_day(U32.is_lt(C.stepped($Z, p), C.full($Z)),', 'toil_day(U32.is_lt(C.stepped($Z, p), C.full($Z)), o,'),
+                ('toil_all(rest,', 'toil_all(rest, o,'), ('toil_all(w: +List<Any.Haul>,', 'toil_all(w: +List<Any.Haul>, +o: Bool,'), ('toils_all(w: +List<Any.Haul>', 'toils_all(w: +List<Any.Haul>, +o: Bool'))
 
 
 if __name__ == '__main__':

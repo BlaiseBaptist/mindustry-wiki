@@ -1,0 +1,30 @@
+# A SINGLE PRINT THAT MAKES MORE THAN 2 COAL OR 3/5 OF A SPORE POD A SECOND HAS 12
+# TILES OR MORE. Small and large nodes are allowed.
+law two_makers:
+  for +z: C.Goal
+  for +w: Rate.Rate
+  for +bs: +List<Rate.Rate>
+  for +there: +List<Rate.Rate>
+  for +more: {Rate.is_le(w, C.top(z)) == False{} : Bool}
+  for d: W.Wet
+  for h: W.works(W.Order{L.Request{C.recipe(z), w, bs}, C.drinks(z), there}, d, 1n)
+  Yes(Nat.is_le(12n, Wet.area(d)))
+
+#= Asks = L.Request{C.recipe(z), M.share(w, 0n), L.shares(bs, 0n)}
+#= Luck = B.Luck{Nil{}, Nil{}}
+#= Busy = N.busy_of(Fl.begin($Ask, $Dry, $Luck), 0n)
+def makers_two(+z: C.Goal, +w: Rate.Rate, +bs: +List<Rate.Rate>, +more: {Rate.is_le(w, C.top(z)) == False{} : Bool}, +wide: Nat, +high: Nat, +ts: +List<G.Tile>, +ins: +List<G.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>,
+  h: L.works($Ask, $Dry, 1n)) -> T.Le(2n, X.held(0n, ts)):
+  +u = {$Busy : Nat}
+  +two = {two_or(z, w, u, more, Fl.enough($Ask, $Dry, 1n, $Luck, 0n, orb(z), orb_single(z), orb_even(z), orb_clock(z), h), A.lt_or_ge(u, 2n)) : T.Le(2n, u)}
+  A.le_trans(2n, u, X.held(0n, ts), two, busy_held(C.recipe(z), wide, high, ts, ins, outs, grid, Nil{}, Nil{}, 0n))
+
+def two_makers(z, w, bs, there, more, d, h):
+  match d:
+    case W.Wet{G.Design{G.Layout{+wide, +high, +ts}, +ins, +outs, +grid}, +ps, +ss}:
+      (+pl, rest) = h
+      (+lg, keeps) = rest
+      +x = {W.Wet{$Dry, ps, ss} : W.Wet}
+      +q = {$Asks : L.Request}
+      print_twelve(z, M.share(w, 0n), L.shares(bs, 0n), wide, high, ts, ins, outs, grid, ps, ss, Z.left(W.laid(C.drinks(z), x), W.enough(C.drinks(z), ss, there, M.share(w, 0n), 0n), pl), lg,
+        makers_two(z, w, bs, more, wide, high, ts, ins, outs, grid, (lg, keeps)))
