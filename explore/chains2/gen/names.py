@@ -13,7 +13,7 @@ TILES = [(f'Factory{{{KP}}}', 4, 5, 1, 'East', None, ''), (f'Factory{{{KB}}}', 5
          ('Titanium{}', 4, 3, 1, 'North', None, ''), ('Titanium{}', 8, 4, 1, 'West', None, ''), ('Conveyor{}', 3, 4, 1, 'West', None, ''),
          ('Conveyor{}', 4, 2, 1, 'North', None, ''), ('Conveyor{}', 9, 4, 1, 'West', None, ''), ('Void{}', 2, 4, 1, 'West', None, '')]
 OWN = 5; NBL = len(TILES); FU = 4 * NBL         # FU: the most steps of an update loop
-SITE = (4, 2)
+SITE = (4, 2); COST = 191
 INLET = [('L', 0, 0, 'South'), ('D', 3, 0, 'East')]; OUTLET = (0, 0, 'West')
 TP, TB = 40, 30; SAND, GOAL = 2, 1
 LB = TB - 1; IDB = 402; TOPP = 360; TOPB = IDB + TB     # least steps of a craft of B; the bounds in the work of a step
@@ -51,7 +51,7 @@ def work(**k):
     g = lambda n: k.get(n, n)
     return cells(**k).replace('Pl.cells(', 'Pl.work(')[:-1] + f", {g('done')}, {g('todo')}, {g('sold')})"
 MODS = {'A': 'Arith', 'B': 'Blocks', 'Game': 'Game', 'G': 'GenBlocks', 'L': 'GenLaw', 'Rs': 'GenRecipes', 'Lu': 'Luck', 'M': 'Machine', 'P': 'Ports', 'S': 'AnySupply', 'R': 'Rate', 'T': 'Timing', 'Lw': 'Law',
-        'Be': 'ChainBeat', 'Lo': 'ChainBits', 'Ws': 'ChainStore', 'Ti': 'ChainTime', 'Ot': 'ChainOut', 'Wp': F_ + 'Pot', 'Pl': F_ + 'Plant', 'Cs': F_ + 'Steps', 'Co': F_ + 'Order', 'Bp': F_ + 'Loop', 'Bm': F_ + 'Mix', 'Bf': F_ + 'Feed', 'Wh': F_ + 'Whole', 'Ne': F_ + 'Next', 'Ru': F_ + 'Runs', 'St': F_ + 'Start',
+        'Be': 'ChainBeat', 'Lo': 'ChainBits', 'Ws': 'ChainStore', 'Ti': 'ChainTime', 'Ot': 'ChainOut', 'Wp': F_ + 'Pot', 'Pl': F_ + 'Plant', 'Cs': F_ + 'Steps', 'Co': F_ + 'Order', 'Bp': F_ + 'Loop', 'Bm': F_ + 'Mix', 'Bf': F_ + 'Feed', 'Wh': F_ + 'Whole', 'Ne': F_ + 'Next', 'Ru': F_ + 'Runs', 'St': F_ + 'Start', 'Cl': F_ + 'Close', 'An': F_ + 'Any',
         'Cr': 'PyraCredit', 'Fe': 'PyraFeed', 'Fi': 'PyraFill', 'In': 'PyraIn', 'Li': 'PyraLine', 'On': 'PyraOne', 'Or': 'PyraOrder', 'Ou': 'PyraOut', 'Ps': 'ChainBits', 'Su': 'PyraSums', 'Ta': 'PyraTable', 'Tk': 'PyraTick', 'Tu': 'PyraTurns', 'Ga': 'PyraGate',
         'Bl': 'PyraBelt', 'La': 'PyraLast', 'C': 'GenCopies', 'Up': 'GenUp', 'X': 'GenBest', 'Nu': 'ChainNumbers', 'I': '../Inventory', 'Pn': 'ChainBits', 'Pr': 'ChainBits', 'Pw': 'ChainBits'}
 def write(name, note, text, own=None):
@@ -60,5 +60,5 @@ def write(name, note, text, own=None):
     for z in ('Ps', 'Pn', 'Pr', 'Pw'): text = re.sub(rf'(?<![\w.]){z}\.(?=[a-zA-Z])', 'Lo.', text)
     if own: text = re.sub(rf'(?<![\w.]){own}\.(?=[a-zA-Z])', '', text)
     used = [a for a in MODS if re.search(rf'(?<![\w.]){a}\.[a-zA-Z]', text)]
-    imp = 'import Base\n' + ''.join(sorted(f'import ./{MODS[a]}.bend as {a}\n' for a in used))
+    imp = 'import Base\n' + ''.join(sorted(f'import ./{MODS[a]}.bend as {a}\n'.replace('./../', '../') for a in used))
     open(f'{ROOT}/model/{name}.bend', 'w').write(imp + '\n' + ''.join(f'# {l}\n' if l else '#\n' for l in note.strip().split('\n')) + '\n' + text.strip() + '\n'); print(name, text.count('\n'), 'lines')
