@@ -26,6 +26,15 @@ Seconds are for all searches of the box, on 4 cores.
 | 3x2 | 6 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
 | 4x2 | 8 | completely | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 1.5 |
 
+## metaglass, 2 machines
+
+| box | tiles | searched | hardy 2.00 | to 2.00 | at 2.00 | to 1.75 | at 1.75 | to 1.50 | at 1.50 | to 1.25 | at 1.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x3 | 9 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 5x2 | 10 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 6x2 | 12 | completely | 257 | 257 | 257 | 257 | 257 | 257 | 257 | 257 | 257 | 3.0 |
+| 4x3 | 12 | completely | 258 | 258 | 256 | 258 | 256 | 258 | 258 | 258 | 258 | 12.3 |
+
 ## phase, 1 machine
 
 | box | tiles | searched | hardy 1.00 | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
