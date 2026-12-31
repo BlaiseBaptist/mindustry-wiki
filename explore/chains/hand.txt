@@ -1,0 +1,49 @@
+# 4 wide 3 high. Smelter bottom left; scrap falls onto a gate between two pulverizers.
+design silicon-12
+silicon-smelter 0 0 0
+pulverizer 2 1 0
+pulverizer 1 2 0
+overflow-gate 2 2 0
+armored-conveyor 0 2 1
+armored-conveyor 2 0 2
+power-node 3 1 0 -3:-1,-1:0,-2:1
+in scrap 2 2 3 3
+in coal 2 0 1 1.5
+out silicon 0 2 1 1.5
+grid 3 1
+design glass-9
+kiln 0 0 0
+pulverizer 2 1 0
+conveyor 2 2 3
+armored-conveyor 2 0 2
+conveyor 0 2 1
+power-node 1 2 0 -1:-2,1:-1
+in scrap 2 2 3 1.5
+in lead 2 0 1 1.5
+out metaglass 0 2 1 1.5
+grid 1 2
+design glass-12
+kiln 0 0 0
+pulverizer 2 1 0
+pulverizer 1 2 0
+overflow-gate 2 2 0
+armored-conveyor 0 2 1
+armored-conveyor 2 0 2
+power-node 3 1 0 -3:-1,-1:0,-2:1
+in scrap 2 2 3 2
+in lead 2 0 1 2
+out metaglass 0 2 1 2
+grid 3 1
+design pyratite-10
+pyratite-mixer 1 0 0
+conveyor 0 0 0
+conveyor 0 1 1
+pulverizer 3 0 0
+armored-conveyor 3 1 2
+conveyor 4 0 2
+power-node 4 1 0 -3:-1,-1:-1
+in coal 0 0 1 0.75
+in scrap 4 0 1 1.5
+in lead 3 1 3 1.5
+out pyratite 0 1 1 0.75
+grid 4 1
