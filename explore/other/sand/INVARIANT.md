@@ -1,6 +1,7 @@
 # The sand half of FiveBelt.five: the invariant
 
-31 December. Z3 says every event keeps it, for all integers in range: `python3 keeps2.py 109`, 43 of 43 cases, a few seconds. Not yet proved in Bend.
+31 December. Z3 says every event keeps it, for all integers in range: `python3 keeps2.py 109`, 43 of 43 cases, a few seconds. Proved in Bend in model/FiveSand*.bend, with
+n = lag + 200, l = l' + 40 and so on, v written out as two lines, and 1 more in `open` for rounding (explore/other/bend/events.py).
 The model is so3.cpp / `events` in keeps2.py: the blocks may be visited in any order, once a tick; 6 and 8 follow their clocks (model/FiveTurns.bend).
 Supply is AnyUp's: at most what is used falls due in a tick, and an item may also come early. Any rate up to the full one.
 

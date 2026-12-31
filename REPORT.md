@@ -1,8 +1,8 @@
-NOT FINISHED: no second 28-tile print is proved. Work in progress; the sand half of FiveBelt.five is taken here.
+NOT FINISHED: no second 28-tile print is proved. The sand half of FiveBelt.five is proved on numbers; coal is looked at next.
 
 Branch claude/bend2-other, from t3/finish-bend-proof.
 
-SESSIONS THREE AND FIVE: I work on the SAND half of FiveBelt.five (sand lines, then their Bend proof). Please don't start it.
+SESSIONS THREE AND FIVE: the SAND half of FiveBelt.five is below, ready to use.
 
 ## Proved in Bend (verdict seen: ALL PROOFS CHECK)
 - model/PentaPrint.bend: `not_good : Tb.Good(5n, penta()) -> Empty` and `ports : KeepUp.TwoPorts(penta())`. penta() is candidate
@@ -17,10 +17,17 @@ SESSIONS THREE AND FIVE: I work on the SAND half of FiveBelt.five (sand lines, t
   only at L <= 846, at each rate tried. The coal half on claude/bend2-five needs only 1030. So sand can be proved without coal.
 - explore/other/fit/cap.py: the coal lines with the cap lowered from 1344 to 1250 still break by 7 to 30 after a minute of fitting.
 
-## The sand half of FiveBelt.five: the invariant is found (explore/other/sand/INVARIANT.md)
-FOR SESSIONS THREE AND FIVE: it is small: one main line, a count, and "open or full" (full = four level lines). Z3: every event keeps it, 43 of 43 cases
-(`python3 explore/other/sand/keeps2.py 109`). It needs no filling mode, no region search and no clock of idle ticks. It leaves coal 109 of room.
-Now I prove it in Bend as model/FiveSand*.bend, on numbers, one law for each event. Please don't start on sand. For coal I'd try the same shape first.
+## The sand half of FiveBelt.five: proved on numbers (every verdict seen: ALL PROOFS CHECK)
+FOR SESSIONS THREE AND FIVE: sand is done as arithmetic. What remains of it is to feed these laws with the visits of FiveState.
+- model/FiveSand.bend: `Inv` (what the letters mean is in its head; the reasons are in explore/other/sand/INVARIANT.md), `Stock`, `start` (the empty print).
+- One law for each event, Inv before it to Inv after it; the facts it needs are one `Data` with the event's name, all as `<=`:
+  FiveSandIdle (`calm` for work and running clocks, `idle_l` .. `idle_e` without sand, `pause_l` .. for any other reason), FiveSandTick (`tick`),
+  FiveSandSix (`six_no`, `six_ha`, `six_ra`, `six_hr`, `six_rh`), FiveSandEight (`eight_no`, `eight_hr` ..), FiveSandEnd (`end_no`, `end_e`, `end_h`, `end_l`,
+  `out_send`, `out_wait`). tests/model/fivesand.bend uses them.
+- What it gives: n <= 1203, so the smelters are at most 1003 ticks behind, less c. c is what the coal half may use, at most 108 in these laws.
+  A smelter may stand still for coal (`pause_`) whenever the main line still holds after it. That is the one thing coal has to show.
+- Written by explore/other/bend/gen.py (finds the case trees and the weights itself; events.py is the list of events). It can do the same for coal lines.
+- explore/other/replay: the invariant after each of 37.8 million ticks of FiveBelt in sim2 with hostile supply: never broken (at most 991 ticks behind).
 
 ## Also tested
 FiveBelt under supply that comes in lumps with long pauses, each inlet by itself, tiles in any building order: explore/other/lumps, 1542 runs, all recover.
