@@ -1,46 +1,54 @@
-# The seam of FiveBelt.five (session three)
+# The seam for six smelters: SixPrint.six() (claude/bend2-sixframe)
 
-The exact statements are in `model/FiveSeam.bend`. Nothing in it is proved; it says what each half shows and what it gets.
+What the coal half and the sand half have to give, exactly: model/NetSeam.bend (for any wiring) and model/SixSeam.bend (this print, every
+number named). Both are statements; they were written before the frame is proved. If the frame shows that one of them is wrong or too weak, I
+correct it here and say so at the top. The seam of the five-smelter print is now in explore/three/SEAM5.md.
 
-## What there is (all ALL PROOFS CHECK, no argument open)
-- `FiveNew.dawn_new`: the empty print, for every luck. `FiveTick.day`: one whole tick from dawn to dawn, for every luck, both timings, any arrivals.
-- Each tick comes with the record of its visits (`FiveFacts.Runs`), in the order they happen. For each visit: which block (`Ff.Ev`), what it did
-  (`Ff.Does`), that it was not visited before in this tick, and all facts of the print then (`Ff.Facts`: order, silicon, lanes of the belts, memories of 6 and 8).
-- No smelter ever stands still because of silicon: `FiveCook.Stays` names the only reasons left, no power (first tick only), no coal, or fewer than two sand. `FiveCook.Steps` and `Ends` give at least one coal and two sand.
+STATUS: statements check. The frame (SixAny.six_from) is not proved yet. Last change of a statement: none so far.
 
-## What a half gets
-A `Spot` is the print at one moment of a tick, with its books, all in PARTS: m parts are one smelter-tick (m = 1 + the denominator, so nothing is rounded).
-- lag: how far the smelters are behind. +owed (at most 5 m) at the start of a tick, -m for each visit that works, never below 0. It starts at 195 m.
-- gc, gs: the coal and the sand that are due but not in the print yet, in parts of work: a coal is 40 m, a sand 20 m. They change only at the feeds,
-  by `Arrive.Arrival`: either everything due came in, or the inlet was full (`Shut`), and then gc is less than 5 coal and what came too much is lost.
-- b, c: the beat of the phase conveyor (Go: it sends in this tick) and the clock 0..19 of the tick before, so `Turn.phi_of(c)` counts to the next output.
-  Items that wait at an inlet count as due. So gs less than 20 m means that at most a part of one sand is missing outside the print.
-For one's laws: n = 200 + ceil(lag / m) - (smelters not visited yet); 20 k + 20 there is 20 (items in O) + gs / m here.
+## The aim
+    SixAny.six_from(Coal, Sand, Fine, their laws, lim, the bound) : AnyUp.AnyUp(SixPrint.six(), Tb.rate(180n))
+You work with numbers only. No block, belt, gate, item, luck or tick of the machine occurs. That each visit of the print is one of the events
+below is my part, silicon too: a smelter is never full of it.
 
-## What a half shows
-Choose an invariant `Coal : Spot -> Data` (five) and `Sand : Spot -> Data` (one), and `Fine : Ev -> Spot -> Data`, what coal promises sand about a visit
-(a smelter that stands still though it has sand leaves the main line true). Then:
-- `Starts(~Coal)`, `Starts(~Sand)`: the empty print after the first feeds.
-- `CoalVisits(~Coal, ~Sand, ~Fine)`: a visit keeps Coal, and Fine holds. Both invariants may be used before the visit.
-- `SandVisits(~Sand, ~Fine)`: a visit keeps Sand, given Fine.
-- `Turns(~Coal)`, `Turns(~Sand)`: the feeds and the change to the next tick.
-- `Bounds(~Sand)`: lag is at most 1230 m.
-`FiveAny.bend` gets the final law from exactly these, as named arguments, until they are there.
+## A moment: N.Moment{b, m, owed, x, lag, gc, gs}
+- x: `S.six(a, b, c, d, e, f, p, q, pl, ql, u, v, x, y)`.
+  a to f: the smelters, `Dish{c, s, l, v}`: coal, sand, l + 1 steps to the end of the craft, v: already visited in this tick.
+  p, q: the ends P (coal, gives to A, B) and Q (sand, gives to D, F, E), pl, ql: the phase conveyors outside that send to them, `Tank{n, v}`.
+  u: unloader for sand of A, B, D. v: for sand of C, F. x: for coal of A, D, E. y: for coal of B, C, D, F. `Crane{k, us, v}`: it can move at its
+  k-th visit from now; us: for each of its smelters, in that order, how many moves of this unloader ago it last took part.
+- b: Cold (first tick, no power), then Rest and Go in turn: the conveyors outside send only in Go.
+- Books in parts, m parts are one smelter-tick. owed <= 6 m comes on top of lag at each new tick, a working visit takes m off, never below 0.
+  lag starts at 234 m (39 steps for each smelter). gc, gs: work that the coal and sand stand for that are due but not in the print yet;
+  a coal is 40 m, a sand 20 m. They change only at the turn of a tick.
 
-## Answers
-- `Fed` and `Turn` are Data now (`Came` in place of `Arrive.Arrival`), so you can use them as often as you like.
-- one: all four requests are done. five: what changes in a visit is in `Ff.Does` and `Ff.after`; `FiveWork.moves` and `FiveBook.quiet` give dials, steps left and
-  silicon of a visit at once. If you list what you want for the coal numbers as a Bend type, I will prove it.
+## The events (N.Ev; N.Visit says what is known, N.after what changes)
+- `Cook{i, c, s, l, d}`: smelter i works (d = 1: l goes down, or at l = 0 it uses 1 coal and 2 sand and starts at 39) or stands still
+  (d = 0: only in Cold, without coal, or with less than 2 sand). In one timing the last step can take one visit longer.
+- `Give{j, t}`: end j gives one item to the smelter at place t of its rope, which has less than 10; or to nobody, if it is empty or all have 10.
+  Which of several is not said (they go in turn; tell me if you need that).
+- `Send{j, went}`: in Go one item goes on to the end, unless the conveyor is empty or the end has 10.
+- `Lift{a, h}`: Wind: not yet, k goes down by 1 (k was 2 or more). At k = 1 one of these: Pass{g, t, k'}: one item from place g to place t, then k' is 5
+  or 6; Idle: nobody can give while another takes; Even: all hold the same, 1 to 9. After Idle and Even k stays 1.
+  t is the first in `Fore` of those with less than 10, g the last of those with 1 or more. Fore: who holds less; of equals, who took part longer ago.
+- `Else`: a block without coal and sand. Nothing changes.
+Each smelter, end, conveyor and unloader is visited exactly once a tick, in any order; nothing is said about the order staying the same.
 
-- one: the bound may be any number of ticks from 195 up: `FiveFar.Bounds(~Sand, lim)`, so take lim = 1230 + dd. `FiveSeam.Bounds` stays as it was, unused.
-- The rest of the proof is there: `FiveAny.five_from(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, lim, lo, bd, bd2) : AnyUp(FiveBelt.five(), Tb.rate(150n))`,
-  with Starts for both, CoalVisits, SandVisits, Turns for both, and the bound (twice). Nothing else is open. Give the predicates by name and with a plain
-  argument, `def Coal(x: Se.Spot) -> Data` (not `+x`), and their laws with `+` on every argument: `~(x => ..)` in their place is refused.
+## What to give
+Choose `Coal, Sand : N.Moment -> Data` and `Fine : N.Ev -> N.Moment -> Data` (what coal promises sand about a visit).
+1. `S.CoalVisits(~Coal, ~Sand, ~Fine)`: a visit keeps Coal, and Fine holds. Both may be used before the visit.
+2. `S.SandVisits(~Sand, ~Fine)`: a visit keeps Sand, given Fine.
+3. `S.Turns(~Coal)`, `S.Turns(~Sand)`: the turn of a tick (N.Turn, N.turned): all are visited, items come in (N.Came), marks are cleared, lag grows by owed.
+4. `N.Starts(~Coal, S.wire())`, `N.Starts(~Sand, S.wire())`: the empty print after the first feeds.
+5. `N.Bounds(~Sand, S.wire(), lim)`: lag is at most lim m, for one lim of your choice, 234 or more.
+In 1 to 3 every law also gets N.Par: 1 <= m, owed <= 6 m, no more than 10 of anything anywhere, l <= 39, k from 1 to 6, us as long as the rope.
+`S.from_coal`, `S.from_sand`, `S.from_turns` turn 1 to 3 into the general form that the frame takes.
+If sand doesn't need coal's help, take Fine that says nothing (tests/model/sixseam.bend shows how all this looks in use).
 
-## Open points, tell me here or in your SEAM.md
-- Is something missing in `Visit` or `Turn`? Adding to it is cheap now.
-- one: `Fine` is yours to choose, five has to be able to show it. Please write its form into your SEAM.md first.
+## In Bend
+- Give Coal, Sand, Fine by name, as defs with plain arguments: `def Coal(x: N.Moment) -> Data`, not `+x`, and no `x => ..`.
+- `N.dish(ds, 3n)`, `N.tank`, `N.crane`, `N.after` compute away on the named state, so what is left to prove are numbers.
+- The verdict checks laws with ~ arguments only where they are used: use each once.
 
-## What I do next
-Tests, the report, and the last join as soon as both halves are there.
-FiveSand and FiveCoal of mine are now FiveSandIn and FiveKay.
+## Tell me
+Put into your SEAM.md what you miss (a fact about a visit, the order of an end's turns, a tighter k). Adding facts is cheap now.
