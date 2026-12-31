@@ -44,6 +44,7 @@ struct Plan {
     cells: Vec<Option<Place>>,
     node: (i32, i32),
     large: bool,
+    plain: bool,
     inlets: [Face; 4],
     outlets: Vec<Face>,
 }
@@ -84,10 +85,14 @@ impl Plan {
     }
     fn block(&self, d: &mut Dice, x: i32, y: i32) -> Option<Place> {
         use Block::*;
-        let block = d.pick(&[
+        let mut block = d.pick(&[
             Sorter, Sorter, Sorter, InvertedSorter, InvertedSorter, InvertedSorter, Overflow, Overflow, Overflow, Underflow, Underflow,
             Conveyor, Titanium, Titanium, Armored, Router, Junction, Unloader, Unloader, Unloader, Bridge, Bridge, Plastanium, Phase, Node,
         ]);
+        // PLAIN=1: no unloaders, bridges, phase or plastanium conveyors (easier to prove).
+        while self.plain && matches!(block, Unloader | Bridge | Phase | Plastanium) {
+            block = d.pick(&[Sorter, InvertedSorter, Overflow, Underflow, Conveyor, Titanium, Armored, Router, Junction]);
+        }
         let mut p = Place::new(block, x, y, 0);
         match block {
             Node => return None,
@@ -471,7 +476,7 @@ fn find(w: i32, h: i32, n: usize, seconds: u64, seed: u64, large: bool) {
                 let mut d = Dice(seed * 1000 + c);
                 let o = Options { timing: Timing::Nominal, ..Options::default() };
                 while Instant::now() < end && !stop.load(Relaxed) {
-                    let mut p = Plan { w, h, makers: vec![], cells: vec![], node: (-9, -9), large, inlets: [(-1, 0, 0), (-2, 0, 0), (-3, 0, 0), (-4, 0, 0)], outlets: vec![] };
+                    let mut p = Plan { w, h, makers: vec![], cells: vec![], node: (-9, -9), large, plain: std::env::var("PLAIN").is_ok(), inlets: [(-1, 0, 0), (-2, 0, 0), (-3, 0, 0), (-4, 0, 0)], outlets: vec![] };
                     if !p.place(&mut d, n) {
                         println!("{n} makers and a node don't fit into {w}x{h}");
                         stop.store(true, Relaxed);
