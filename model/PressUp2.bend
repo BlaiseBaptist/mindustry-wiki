@@ -51,6 +51,13 @@ def slow() -> W.Slow(18790482, M.one(), M.gap(), T.val(18790450), 268435456):
   slow_with(18790482, M.one(), M.gap(), T.val(18790450), 268435456, Fe.slow_belt(), {==},
     middle_go(18790450, 37580900, 75161800, 150323600, 225485400, 263066300, 281856750, 268435456, 550292206, M.one(), {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}))
 
+def fast_with(+s: U32, +o1: U32, +gp: U32, +v: Nat, h: Fe.Belt(o1, gp, s, v, 5n, 12n)) -> W.Fast(s, o1, gp, v):
+  (speed, wide) = h
+  (speed, wide)
+
+def fast() -> W.Fast(43003360, M.one(), M.gap(), T.val(43003328)):
+  fast_with(43003360, M.one(), M.gap(), T.val(43003328), Fe.quick_belt())
+
 # ---- The first state is good ----
 
 def all_start() -> U.All([0n, 0n, 60n, 0n, 0n, 0n, 0n], [0n, 0n, 0n, 0n, 0n, 0n, 0n], Nil{}, [6n, 5n, 4n, 3n, 1n, 0n]):
