@@ -52,6 +52,7 @@ silicon-k3-9x2-hardy3.00.json float: Float at 4.5/s: no failure found: 16 beams,
 silicon-k3-9x2-hardy3.00.json nominal: Nominal at 4.5/s: no failure found: 16 beams, 21926842 ticks, 16 random ones of 96 orders; lost at most 532, after tick 6000 9; one after the other [[376], [376
 surge-k1-5x3-hardy1.00.json float: Float at 0.8/s: no failure found: 16 beams, 106360043 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118], [118], [118]]
 surge-k1-5x3-hardy1.00.json nominal: Nominal at 0.8/s: no failure found: 16 beams, 34431449 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118], [118], [118]]
-surge-k2-6x4-hardy2.00.json float: 
+surge-k2-6x4-hardy2.00.json float: Float at 1.6/s: no failure found: 16 beams, 96095010 ticks, 16 random ones of 216 orders; lost at most 820, after tick 6000 0; one after the other [[820], [820]
 surge-k2-6x4-hardy2.00.json nominal: Nominal at 1.6/s: no failure found: 16 beams, 24385134 ticks, 16 random ones of 216 orders; lost at most 826, after tick 6000 0; one after the other [[820], [82
-surge-k2-8x3-hardy2.00.json nominal: 
+surge-k2-8x3-hardy2.00.json float: Float at 1.6/s: no failure found: 16 beams, 101395384 ticks, 16 random ones of 24 orders; lost at most 444, after tick 6000 68; one after the other [[363], [363
+surge-k2-8x3-hardy2.00.json nominal: Nominal at 1.6/s: no failure found: 16 beams, 44477353 ticks, 16 random ones of 24 orders; lost at most 418, after tick 6000 15; one after the other [[353], [35
