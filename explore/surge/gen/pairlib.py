@@ -44,7 +44,7 @@ def imports(text, own=(), extra=None):
     body = '\n'.join(l for l in text.split('\n') if not l.startswith('#'))
     if '@lin{{' in body: body += ' T.x A.x'
     use = [m for m in d if m not in own and re.search(rf'(?<![\w.]){m}\.[a-zA-Z_]', body)]
-    return 'import Base\n' + ''.join(f'import ./{d[m]}.bend as {m}\n' for m in sorted(use, key=lambda m: d[m]))
+    return 'import Base\n' + ''.join(f'import {"" if d[m].startswith("..") else "./"}{d[m]}.bend as {m}\n' for m in sorted(use, key=lambda m: d[m]))
 # Where the small facts of pyratite's PyraLoop.bend are in the surge files.
 _where = {}
 for m, f in (('Io', 'SurgeInv'), ('Sx', 'SurgeExit'), ('Co', 'SurgeCook'), ('Ov', 'SurgeOver'), ('Lp', 'SurgeLoop')):
