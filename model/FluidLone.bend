@@ -559,10 +559,13 @@ def Fits(+r: Rate.Rate, +n: Nat, k: Gear) -> Data:
     case Gear{gain, whole}:
       Le(Nat.mul(Rate.num(r), Tm.val(whole)), Nat.mul(Rate.den(r), Nat.mul(n, Nat.add(Tm.val(gain), 32n))))
 
-def zero_low(+w: U32) -> Tm.Below(0, w):
-  Tm.val_le(0, w, A.zero_le(Tm.val(w)))
+# No progress is less than a whole craft.
+def low_in(k: Gear) -> Data:
+  match k:
+    case Gear{gain, whole}:
+      Tm.Below(0, whole)
 
-def sums(+rt: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, x: G.Live, +j: Nat, k: Gear, +sl: Yes(N.all_slow(gs)), +ck: clock_in(k), al: Alone(x, j, k), h: L.sure_from(~(z => Gp.crafts(z)), rt, n, gs, x)) -> Fits(rt, n, k):
+def sums(+rt: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, x: G.Live, +j: Nat, k: Gear, +sl: Yes(N.all_slow(gs)), +ck: clock_in(k), +zl: low_in(k), al: Alone(x, j, k), h: L.sure_from(~(z => Gp.crafts(z)), rt, n, gs, x)) -> Fits(rt, n, k):
   match x k:
     case G.Live{+m, +s} Gear{+gain, +whole}:
       (+cm, al2) = al
@@ -577,6 +580,6 @@ def sums(+rt: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, x: G.Live, +j: Nat, k: 
       +t = {N.flood_ticks(1n+e, N.ones(gs)) : {S.ticks(w) == 1n+e : Nat}}
       +got = {L.gained(~(z => Gp.crafts(z)), w, m, s) : Nat}
       +y = {A.le_of_covers(Nat.mul(Rate.num(rt), S.ticks(w)), Nat.add(Nat.mul(de, Nat.mul(n, got)), c), f(w, N.fair(1n+e, gs, m, s, sl))) : Le(Nat.mul(Rate.num(rt), S.ticks(w)), Nat.add(Nat.mul(de, Nat.mul(n, got)), c))}
-      +z = {(%A.mul_comm(got, v) : Le(_, Nat.add(c0, Nat.mul(S.ticks(w), p))); P.all_made(w, m, s, j, 0, gain, whole, ck, cm, hd, so, zero_low(whole))) : Le(Nat.mul(v, got), Nat.add(c0, Nat.mul(S.ticks(w), p)))}
+      +z = {(%A.mul_comm(got, v) : Le(_, Nat.add(c0, Nat.mul(S.ticks(w), p))); P.all_made(w, m, s, j, 0, gain, whole, ck, cm, hd, so, zl)) : Le(Nat.mul(v, got), Nat.add(c0, Nat.mul(S.ticks(w), p)))}
       N.steady_le(Nat.mul(Rate.num(rt), v), Nat.mul(de, Nat.mul(n, p)), e,
         (%t : Le(Nat.mul(Nat.mul(Rate.num(rt), v), _), Nat.add(Nat.mul(Nat.mul(de, Nat.mul(n, p)), _), e)); Fl.long_run(Rate.num(rt), de, n, got, c, v, c0, S.ticks(w), p, y, z)))
