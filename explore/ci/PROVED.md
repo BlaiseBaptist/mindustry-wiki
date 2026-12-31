@@ -63,7 +63,9 @@ These blocks may be used: silicon smelter, power node, conveyor, titanium, armor
 
 ### Tests with bad supply
 
-The five prints of the table are being tested now with supply in lumps and long pauses, each inlet on its own, and with blocks built in reverse and random order (`prints/search.sh`). No result yet.
+All five prints of the table were tested, not proved, by a program that looks for a supply that makes a print fall behind (`sim2 adversary`). Coal and sand came in lumps or as late as allowed, each inlet by itself; blocks were built in the file's order, in reverse and in six random orders; at full rate and at two lower ones; with both ways of rounding time. In 240 searches no print fell behind for good. The program and its results are in `prints/`.
+
+How far to trust this: where the game picks freely, the 4x2, 2x6, 6x3 and 6x4 were tried with every choice in each search, the 7x4 with 100 of its 6912. The same search finds the jam of the 126-cost print at once. But with a short search it did not find the known jam of the ten-smelter print, which has far more choices. So "no failure found" is no proof, and for the 7x4 it is all there is.
 
 ## How it fits together
 
