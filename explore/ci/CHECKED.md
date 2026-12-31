@@ -3,16 +3,24 @@
 Not finished. Only a file listed here with ALL PROOFS CHECK was seen to pass `bend FILE --verdict` in this session.
 
 - model/Rate.bend, model/Arith.bend, model/Law.bend: ALL PROOFS CHECK
-- explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend, RuleCertain3.bend: ALL PROOFS CHECK (each covers all it imports, so RuleCertain3 covers RuleBest.bend)
+- explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend, and RuleCertain3.bend in its older text (the new copies of RuleStep and RuleCertain3 to 5 are still to be checked): ALL PROOFS CHECK (each covers all it imports, so RuleCertain3 covers RuleBest.bend)
 - model/RuleNamed.bend (the best print up to 3 a second): ALL PROOFS CHECK
-- model/RuleCertain3.bend as on this branch (the 6x3 for 3 to 4.5 a second, with the open arguments it has here): ALL PROOFS CHECK
+- model/RuleCertain3.bend as it was before the merge (the 6x3 for 3 to 4.5 a second, with the open arguments it has here): ALL PROOFS CHECK
 
 From claude/bend2-core4 4b4cc28, all their imports as on that branch:
 
 - model/RuleClosed.bend (the main result, with everything it uses: 161 files): ALL PROOFS CHECK, 317 s, 11.3 GB
 - model/RuleLeak.bend, model/RuleCertain5.bend: ALL PROOFS CHECK
 
-Still to come: all branches together. The first run of all files together was killed partway and gives no result.
+Results still only in branches, in a folder with all branches together (`gather.mjs`), each file by itself with bend's own kernel: ALL PROOFS CHECK
+
+- BuiltSmall, BuiltBig (claude/bend2-audit 44a22b1), PasteLinks (claude/bend2-paste 99a01bc), Cheapest (claude/bend2-cost d2f5864),
+  ManyCopies (claude/bend2-designs 6b7ffb8), GenCopies, GenSameBlocks (claude/bend2-recipe 272aa5a), RuleRooms4 (claude/bend2-rest 5d26ba2)
+
+WiringFiles of claude/bend2-wiring dbf8324 failed there: its WiringSix used a law that the shared branch has moved from RuleCertain3 to RuleStep.
+The branch has put that right since (22a1818); that version is being checked.
+
+The whole shared branch (281 files at 2fedf1b): a run is under way. 185 of 268 files passed before the last merge; of the 281, 137 passes still hold and 144 files are to be checked. No file was refused so far.
 
 ## Template laws (arguments with ~)
 

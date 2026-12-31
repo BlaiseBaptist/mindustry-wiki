@@ -1,6 +1,7 @@
 { "boxes": [
   {"name": "The best file, byte for byte", "files": ["Wiring.*"]},
   {"name": "Any order of building", "files": ["Built.*"]},
+  {"name": "Chains of crafters", "files": ["ChainRule", "Link(Chains|Craft|Even|Herd|Law|Mill|Not|Print|Size|Stock|Use)"]},
   {"name": "Tier 1 units", "files": ["Unit.*"]},
   {"name": "Power of its own", "files": ["Lasting"]},
   {"name": "Any recipe", "files": ["Gen[A-Z].*"]},

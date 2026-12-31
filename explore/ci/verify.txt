@@ -1,5 +1,8 @@
 explore/ci/faster/RowPick.bend
 explore/ci/faster/RuleCertain.bend
-explore/ci/faster/RuleNamed.bend
 explore/ci/faster/RuleBest.bend
+explore/ci/faster/RuleNamed.bend
+explore/ci/faster/RuleStep.bend
 explore/ci/faster/RuleCertain3.bend
+explore/ci/faster/RuleCertain4.bend
+explore/ci/faster/RuleCertain5.bend

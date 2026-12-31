@@ -50,6 +50,7 @@ These blocks may be used: silicon smelter, power node, conveyor, titanium, armor
 | **Cost.** No working print for up to 1.5 a second costs less than 66 items, and the 4x2 costs 66. | Cheapest | proved |
 | **Units.** One ground, air or naval factory for a dagger, crawler, flare, mono, risso or retusa: the 4x3 print with a conveyor for each item is the best, in cost too. For a nova it is a print of 15 tiles. | UnitBest, UnitNova | proved |
 | A plant with its own generators never runs short of power, if its fuel comes in time and it starts with enough in its batteries. | Lasting | proved |
+| **Chains.** Crafters that touch and feed each other keep their full rate however unevenly the raw items come: 2 pulverizers and a smelter (silicon from scrap, 1.5 a second), 1 or 2 pulverizers and a kiln (metaglass, 1.5 or 2), 1 pulverizer and a pyratite mixer (0.75). With its node and ports, the first needs a box of at least 9 tiles, one with a single pulverizer at least 8. This is about the crafters alone, not about whole prints with belts and gates, and no chain print is proved to be the best. | LinkChains, LinkSize, ChainRule | proved |
 | Copies of a print that keeps up do the job for any recipe with items and power, not only silicon. No print of another recipe is proved to keep up yet. | GenCopies | proved |
 
 ## What is open
@@ -58,7 +59,7 @@ These blocks may be used: silicon smelter, power node, conveyor, titanium, armor
 2. **6 to 7.5 a second.** No print under 28 tiles can do it; that is proved. Open is a proof that the 7x4 keeps up when supply is uneven (`AnyUp` of `FiveBelt.five`). See "Tests with bad supply" below.
 3. **Above 7.5 a second** no print is proved to be the best. A print with ten smelters (10x6) looked fine in most tests, but when its blocks are built in reverse order a certain supply stops one smelter for good. So it should not be handed out.
 4. **The cheapest print for two smelters.** The 2x6 costs 127. A 4x3 for 126 jams at 3 a second. From 30/19 (1.58) to 2 a second no supply was found that stops it; a proof is being built.
-5. **Other recipes.** The general rules are written down. No best print is proved, except for units.
+5. **Other recipes.** The general rules are written down. No best print is proved, except for units; for chains only the parts in the table above.
 
 ### Tests with bad supply
 

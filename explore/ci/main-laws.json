@@ -21,6 +21,12 @@
     {"file": "model/UnitBest.bend", "laws": ["one_factory"]},
     {"file": "model/UnitNova.bend", "laws": ["one_nova"]},
     {"file": "model/Lasting.bend", "laws": ["lasting", "lasting_dry"]} ] },
+  { "name": "Chains of crafters", "files": [
+    {"file": "model/LinkChains.bend", "laws": ["silicon_keeps", "glass_keeps", "glass_two_keeps", "pyratite_keeps"]},
+    {"file": "model/ChainRule.bend", "laws": ["silicon_works", "nine_best", "eight_best", "pyratite_best"]},
+    {"file": "model/LinkPrint.bend", "laws": ["works_even"]},
+    {"file": "model/LinkUse.bend", "laws": ["gives"]},
+    {"file": "model/LinkNot.bend", "laws": ["not_on_time"]} ] },
   { "name": "Parts that stand on their own", "files": [
     {"file": "model/NoCross.bend", "laws": ["rooms_three", "rooms_five"]},
     {"file": "model/Rooms3.bend", "laws": ["rooms_three", "rooms_four", "rooms_five"]},
