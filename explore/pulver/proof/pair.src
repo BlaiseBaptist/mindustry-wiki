@@ -1,0 +1,403 @@
+#include pair.inc
+
+# The print of 4 by 1 for two pulverizers, and what its blocks hand over.
+# Written by explore/pulver/proof/pre.py from pair.src, after PressPair and PressSort of
+# claude/bend2-graphite.
+#
+# Blocks 0 and 1 are the pulverizers, left and right. 2 is the unset sorter between them:
+# it shares out the scrap that belt 4 brings from above, and lets the sand of both
+# through to belt 5 below it. 3 is the power node. 6 is the belt outside before 4 (always
+# empty; a feed holds the scrap itself), 7 takes the sand. Any order of updates, any
+# order of a pulverizer's neighbours, both timings.
+
+type Order2 is Data:
+  T12{}
+  T21{}
+
+def west() -> +List<B.Way>:
+  [B.Way{2n, Game.East{}}]
+
+def east(o: Order2) -> +List<B.Way>:
+  match o:
+    case T12{}:
+      [B.Way{2n, Game.West{}}, B.Way{3n, Game.East{}}]
+    case T21{}:
+      [B.Way{3n, Game.East{}}, B.Way{2n, Game.West{}}]
+
+def around() -> B.Four:
+  B.Four{Some{1n}, Some{4n}, Some{0n}, Some{5n}}
+
+def parts(+t: M.Timing, +ob: Order2, +s: U32, +sf: U32) -> +List<G.Part>:
+  [G.Oven{True{}, True{}, C.gain(t), C.full(t), west()}, G.Oven{True{}, True{}, C.gain(t), C.full(t), east(ob)}, G.Gate{B.Sort{}, None{}, around()}, G.Fixed{},
+    G.Track{sf, False{}, Game.South{}, Some{2n}, False{}}, G.Track{s, False{}, Game.South{}, Some{7n}, False{}}, G.Track{s, False{}, Game.South{}, Some{4n}, True{}}, G.Sink{0n}]
+
+# ---- What is where ----
+
+def load_of(+item: Nat, r: Ride) -> G.Load:
+  match r:
+    case R0{}:
+      G.Empty{}
+    case R1{p}:
+      G.One{item, p}
+    case R2{p, q}:
+      G.Two{item, p, item, q}
+    case R3{p, q, z}:
+      G.Three{item, p, item, q, item, z}
+
+# An empty belt counts how long it has been so; one with items doesn't.
+def low_of(r: Ride, +low: U32) -> U32:
+  match r:
+    case R0{}:
+      M.one()
+    case R1{p}:
+      low
+    case R2{p, q}:
+      low
+    case R3{p, q, z}:
+      low
+
+def nap_of(r: Ride, +nap: Nat) -> Nat:
+  match r:
+    case R0{}:
+      nap
+    case R1{p}:
+      0n
+    case R2{p, q}:
+      0n
+    case R3{p, q, z}:
+      0n
+
+def belt(+item: Nat, +r: Ride, +low: U32, +nap: Nat) -> G.Cell:
+  G.Belt{load_of(item, r), low_of(r, low), nap_of(r, nap)}
+
+# a: scrap. m: sand it holds.
+def crusher(+a: Nat, +m: Nat, +p: U32, +turn: Nat) -> G.Cell:
+  G.Craft{oven(), [m, a], p, turn}
+
+# b: the sorter's bit, whether the next scrap that both would take goes to the right one.
+def cells($Cells) -> +List<G.Cell>:
+  [crusher($press0), crusher($press1), G.Flips{False{}, False{}, False{}, b}, G.Still{}, belt(1n, r, low4, n4), belt(0n, u, low5, n5), G.Belt{G.Empty{}, M.one(), n6}, G.Still{}]
+
+# ---- Sand onto the belt out ----
+
+# Whether the belt takes one from behind. c: what it says of its room.
+def lets_in(r: Ride, +c: Bool) -> Bool:
+  match r:
+    case R0{}:
+      True{}
+    case R1{p}:
+      c
+    case R2{p, q}:
+      c
+    case R3{p, q, z}:
+      False{}
+
+#= more = La.more
+#= Room5 = U32.is_le(M.gap(), low5)
+#= Take = G.belt_in(U32.is_le(M.gap(), low_of(u, low5)) && True{}, load_of(0n, u), 0n, 0, low_of(u, low5))
+#= Put = Some{belt(0n, $more(u), low_of(u, low5), 0n)}
+
+def taken_one(c: Bool, +x: U32, +low5: U32) -> {G.taken(G.belt_in(c && True{}, G.One{0n, x}, 0n, 0, low5)) == c : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def taken_two(c: Bool, +x: U32, +y: U32, +low5: U32) -> {G.taken(G.belt_in(c && True{}, G.Two{0n, x, 0n, y}, 0n, 0, low5)) == c : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def taken_none(c: Bool, +x: U32, +y: U32, +z: U32, +low5: U32) -> {G.taken(G.belt_in(c && True{}, G.Three{0n, x, 0n, y, 0n, z}, 0n, 0, low5)) == False{} : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def takes(u: Ride, +low5: U32, +c: Bool, +ec: {$Room5 == c : Bool}) -> {G.taken($Take) == lets_in(u, c) : Bool}:
+  match u:
+    case R0{}:
+      {==}
+    case R1{+x}:
+      %Equal.sym(Bool, $Room5, c, ec) : {G.taken(G.belt_in(_ && True{}, G.One{0n, x}, 0n, 0, low5)) == c : Bool}
+      taken_one(c, x, low5)
+    case R2{+x, +y}:
+      %Equal.sym(Bool, $Room5, c, ec) : {G.taken(G.belt_in(_ && True{}, G.Two{0n, x, 0n, y}, 0n, 0, low5)) == c : Bool}
+      taken_two(c, x, y, low5)
+    case R3{+x, +y, +z}:
+      %Equal.sym(Bool, $Room5, c, ec) : {G.taken(G.belt_in(_ && True{}, G.Three{0n, x, 0n, y, 0n, z}, 0n, 0, low5)) == False{} : Bool}
+      taken_none(c, x, y, z, low5)
+
+def puts(u: Ride, +low5: U32, +c: Bool, +ec: {$Room5 == c : Bool}, +yes: {lets_in(u, c) == True{} : Bool}) -> {$Take == $Put : Maybe<&2, G.Cell>}:
+  match u:
+    case R0{}:
+      {==}
+    case R1{+x}:
+      %Equal.sym(Bool, $Room5, True{}, Equal.trans(Bool, $Room5, c, True{}, ec, yes)) : {G.belt_in(_ && True{}, G.One{0n, x}, 0n, 0, low5) == Some{G.Belt{G.Two{0n, x, 0n, 0}, low5, 0n}} : Maybe<&2, G.Cell>}
+      {==}
+    case R2{+x, +y}:
+      %Equal.sym(Bool, $Room5, True{}, Equal.trans(Bool, $Room5, c, True{}, ec, yes)) : {G.belt_in(_ && True{}, G.Two{0n, x, 0n, y}, 0n, 0, low5) == Some{G.Belt{G.Three{0n, x, 0n, y, 0n, 0}, low5, 0n}} : Maybe<&2, G.Cell>}
+      {==}
+    case R3{x, y, z}:
+      Empty.absurd({$Take == $Put : Maybe<&2, G.Cell>}, A.false_true(yes))
+
+# The place of the sorter among a pulverizer's neighbours.
+def place(o: Order2) -> Nat:
+  match o:
+    case T12{}:
+      0n
+    case T21{}:
+      1n
+
+def seen(d: Bool, +k: Nat, +dir: Game.Rot) -> Maybe<&2, G.Found>:
+  match d:
+    case True{}:
+      Some{G.Found{k, 2n, dir, 0n}}
+    case False{}:
+      None{}
+
+def sent_if(d: Bool, +k: Nat, +w: G.Work) -> Maybe<&2, G.Sent>:
+  match d:
+    case True{}:
+      Some{G.Sent{1n+k, 0n, w}}
+    case False{}:
+      None{}
+
+#= Laid = G.Work{cells($press0, $press1, b, r, low4, n4, $more(u), low_of(u, low5), 0n, n6), done, M.wake(Nat.is_eq(nap_of(u, n5), 60n), 5n, rest), sold, False{}, False{}}
+#= Seen0 = G.scan(west(), turn, $Parts, cells($cell), B.plain(0n), G.only(0n, None{}))
+#= Seen1 = G.scan(east(ob), turn, $Parts, cells($cell), B.plain(1n), G.only(0n, None{}))
+#= Pick0 = B.split(Game.South{}, _, Game.North{}, False{}, Game.East{}, False{})
+#= Pick1 = B.split(Game.North{}, False{}, Game.South{}, _, Game.West{}, False{})
+
+# What the sorter does with it, once it is known where it goes.
+def onto(+pick: B.Pick, +dir: Game.Rot, +f: B.From, +item: Nat, $Plant, +b: Bool, +w: G.Work) -> G.Work:
+  +w2 = {G.flip(Some{2n}, pick, B.Sides{False{}, False{}, False{}, b}, w) : G.Work}
+  G.hand(2n, $Parts, tk, B.target(around(), pick), G.part_at($Parts, B.target(around(), pick)), G.cell_at(G.cells_of(w2), B.target(around(), pick)), B.heading(pick, dir), B.onward(Some{2n}, B.Sort{}, f), item, w2)
+
+def ends0_00(d: Bool, $Plant, $Cells) -> {G.or_early(G.found(G.first_taken(B.going(B.split(Game.South{}, d, Game.North{}, False{}, Game.East{}, False{})), 0n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}), west(), 0n, parts(t, ob, s, sf), cells($cell), B.plain(0n), G.only(0n, None{})) == seen(d, 0n, Game.East{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ends0_01(d: Bool, $Plant, $Cells, +x: Nat) -> {G.found(G.first_taken(B.going(B.split(Game.South{}, d, Game.North{}, False{}, Game.East{}, False{})), 0n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(d, 0n, Game.East{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def scans0($Plant, $Cells, turn: Nat, +d: Bool, +ed: {G.taken($Take) == d : Bool}) -> {$Seen0 == seen(d, 0n, Game.East{}) : Maybe<&2, G.Found>}:
+  match turn:
+    case 0n:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.or_early(G.found(G.first_taken(B.going($Pick0), 0n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}), west(), 0n, parts(t, ob, s, sf), cells($cell), B.plain(0n), G.only(0n, None{})) == seen(d, 0n, Game.East{}) : Maybe<&2, G.Found>}
+      ends0_00(d, $plant, $cell)
+    case 1n++x:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.found(G.first_taken(B.going($Pick0), 0n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(d, 0n, Game.East{}) : Maybe<&2, G.Found>}
+      ends0_01(d, $plant, $cell, x)
+
+def lands0(d: Bool, $Plant, $Cells, $Lists, +sold: Nat, +c: Bool, +ec: {$Room5 == c : Bool}, +ed: {lets_in(u, c) == d : Bool}) ->
+    {G.emit(seen(d, 0n, Game.East{}), $Parts, tk, B.plain(0n), $Now) == sent_if(d, 0n, $Laid) : Maybe<&2, G.Sent>}:
+  match d:
+    case True{}:
+      %Equal.sym(Bool, G.taken($Take), True{}, Equal.trans(Bool, G.taken($Take), lets_in(u, c), True{}, takes(u, low5, c, ec), ed)) : {Some{G.Sent{1n+0n, 0n, onto($Pick0, Game.East{}, B.plain(0n), 0n, $plant, b, $Now)}} == Some{G.Sent{1n+0n, 0n, $Laid}} : Maybe<&2, G.Sent>}
+      %Equal.sym(Maybe<&2, G.Cell>, $Take, $Put, puts(u, low5, c, ec, ed)) : {Some{G.Sent{1n+0n, 0n, G.stored(_, Nat.is_eq(nap_of(u, n5), 60n), Some{5n}, $Now)}} == Some{G.Sent{1n+0n, 0n, $Laid}} : Maybe<&2, G.Sent>}
+      {==}
+    case False{}:
+      {==}
+
+# Whoever's turn it is: the sorter lets sand through to belt 5 only.
+def lays0($Plant, $Cells, +turn: Nat, $Lists, +sold: Nat) -> {G.unload($Parts, tk, 0n, west(), turn, G.only(0n, None{}), $Now) == sent_if(lets_in(u, $Room5), 0n, $Laid) : Maybe<&2, G.Sent>}:
+  +d = {lets_in(u, $Room5) : Bool}
+  %Equal.sym(Maybe<&2, G.Found>, $Seen0, seen(d, 0n, Game.East{}), scans0($plant, $cell, turn, d, takes(u, low5, $Room5, {==}))) : {G.emit(_, $Parts, tk, B.plain(0n), $Now) == sent_if(d, 0n, $Laid) : Maybe<&2, G.Sent>}
+  lands0(d, $plant, $cell, rest, done, sold, $Room5, {==}, {==})
+
+def ends1_00(d: Bool, +t: M.Timing, +tk: B.Tick, +s: U32, +sf: U32, $Cells) -> {G.or_early(G.found(G.first_taken(B.going(B.split(Game.North{}, False{}, Game.South{}, d, Game.West{}, False{})), 0n, w => None{}), B.Way{2n, Game.West{}}, 0n, w => None{}), east(T12{}), 0n, parts(t, T12{}, s, sf), cells($cell), B.plain(1n), G.only(0n, None{})) == seen(d, 0n, Game.West{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ends1_01(d: Bool, +t: M.Timing, +tk: B.Tick, +s: U32, +sf: U32, $Cells) -> {G.found(G.first_taken(B.going(B.split(Game.North{}, False{}, Game.South{}, d, Game.West{}, False{})), 0n, w => None{}), B.Way{2n, Game.West{}}, 0n, w => None{}) == seen(d, 0n, Game.West{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ends1_02(d: Bool, +t: M.Timing, +tk: B.Tick, +s: U32, +sf: U32, $Cells, +x: Nat) -> {G.found(G.first_taken(B.going(B.split(Game.North{}, False{}, Game.South{}, d, Game.West{}, False{})), 0n, w => None{}), B.Way{2n, Game.West{}}, 0n, w => None{}) == seen(d, 0n, Game.West{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ends1_10(d: Bool, +t: M.Timing, +tk: B.Tick, +s: U32, +sf: U32, $Cells) -> {G.or_early(G.found(G.first_taken(B.going(B.split(Game.North{}, False{}, Game.South{}, d, Game.West{}, False{})), 0n, w => None{}), B.Way{2n, Game.West{}}, 1n, w => None{}), east(T21{}), 0n, parts(t, T21{}, s, sf), cells($cell), B.plain(1n), G.only(0n, None{})) == seen(d, 1n, Game.West{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ends1_11(d: Bool, +t: M.Timing, +tk: B.Tick, +s: U32, +sf: U32, $Cells) -> {G.or_early(G.found(G.first_taken(B.going(B.split(Game.North{}, False{}, Game.South{}, d, Game.West{}, False{})), 0n, w => None{}), B.Way{2n, Game.West{}}, 1n, w => None{}), east(T21{}), 1n, parts(t, T21{}, s, sf), cells($cell), B.plain(1n), G.only(0n, None{})) == seen(d, 1n, Game.West{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ends1_12(d: Bool, +t: M.Timing, +tk: B.Tick, +s: U32, +sf: U32, $Cells, +x: Nat) -> {G.found(G.first_taken(B.going(B.split(Game.North{}, False{}, Game.South{}, d, Game.West{}, False{})), 0n, w => None{}), B.Way{2n, Game.West{}}, 1n, w => None{}) == seen(d, 1n, Game.West{}) : Maybe<&2, G.Found>}:
+  match d:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def scans1($Plant, $Cells, turn: Nat, +d: Bool, +ed: {G.taken($Take) == d : Bool}) -> {$Seen1 == seen(d, place(ob), Game.West{}) : Maybe<&2, G.Found>}:
+  match ob turn:
+    case T12{} 0n:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.or_early(G.found(G.first_taken(B.going($Pick1), 0n, w => None{}), B.Way{2n, Game.West{}}, 0n, w => None{}), east(T12{}), 0n, parts(t, T12{}, s, sf), cells($cell), B.plain(1n), G.only(0n, None{})) == seen(d, 0n, Game.West{}) : Maybe<&2, G.Found>}
+      ends1_00(d, t, tk, s, sf, $cell)
+    case T12{} 1n:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.found(G.first_taken(B.going($Pick1), 0n, w => None{}), B.Way{2n, Game.West{}}, 0n, w => None{}) == seen(d, 0n, Game.West{}) : Maybe<&2, G.Found>}
+      ends1_01(d, t, tk, s, sf, $cell)
+    case T12{} 2n++x:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.found(G.first_taken(B.going($Pick1), 0n, w => None{}), B.Way{2n, Game.West{}}, 0n, w => None{}) == seen(d, 0n, Game.West{}) : Maybe<&2, G.Found>}
+      ends1_02(d, t, tk, s, sf, $cell, x)
+    case T21{} 0n:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.or_early(G.found(G.first_taken(B.going($Pick1), 0n, w => None{}), B.Way{2n, Game.West{}}, 1n, w => None{}), east(T21{}), 0n, parts(t, T21{}, s, sf), cells($cell), B.plain(1n), G.only(0n, None{})) == seen(d, 1n, Game.West{}) : Maybe<&2, G.Found>}
+      ends1_10(d, t, tk, s, sf, $cell)
+    case T21{} 1n:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.or_early(G.found(G.first_taken(B.going($Pick1), 0n, w => None{}), B.Way{2n, Game.West{}}, 1n, w => None{}), east(T21{}), 1n, parts(t, T21{}, s, sf), cells($cell), B.plain(1n), G.only(0n, None{})) == seen(d, 1n, Game.West{}) : Maybe<&2, G.Found>}
+      ends1_11(d, t, tk, s, sf, $cell)
+    case T21{} 2n++x:
+      %Equal.sym(Bool, G.taken($Take), d, ed) : {G.found(G.first_taken(B.going($Pick1), 0n, w => None{}), B.Way{2n, Game.West{}}, 1n, w => None{}) == seen(d, 1n, Game.West{}) : Maybe<&2, G.Found>}
+      ends1_12(d, t, tk, s, sf, $cell, x)
+
+def lands1(d: Bool, $Plant, $Cells, $Lists, +sold: Nat, +c: Bool, +ec: {$Room5 == c : Bool}, +ed: {lets_in(u, c) == d : Bool}) ->
+    {G.emit(seen(d, place(ob), Game.West{}), $Parts, tk, B.plain(1n), $Now) == sent_if(d, place(ob), $Laid) : Maybe<&2, G.Sent>}:
+  match d:
+    case True{}:
+      %Equal.sym(Bool, G.taken($Take), True{}, Equal.trans(Bool, G.taken($Take), lets_in(u, c), True{}, takes(u, low5, c, ec), ed)) : {Some{G.Sent{1n+place(ob), 0n, onto($Pick1, Game.West{}, B.plain(1n), 0n, $plant, b, $Now)}} == Some{G.Sent{1n+place(ob), 0n, $Laid}} : Maybe<&2, G.Sent>}
+      %Equal.sym(Maybe<&2, G.Cell>, $Take, $Put, puts(u, low5, c, ec, ed)) : {Some{G.Sent{1n+place(ob), 0n, G.stored(_, Nat.is_eq(nap_of(u, n5), 60n), Some{5n}, $Now)}} == Some{G.Sent{1n+place(ob), 0n, $Laid}} : Maybe<&2, G.Sent>}
+      {==}
+    case False{}:
+      {==}
+
+# Whoever's turn it is: the sorter lets sand through to belt 5 only.
+def lays1($Plant, $Cells, +turn: Nat, $Lists, +sold: Nat) -> {G.unload($Parts, tk, 1n, east(ob), turn, G.only(0n, None{}), $Now) == sent_if(lets_in(u, $Room5), place(ob), $Laid) : Maybe<&2, G.Sent>}:
+  +d = {lets_in(u, $Room5) : Bool}
+  %Equal.sym(Maybe<&2, G.Found>, $Seen1, seen(d, place(ob), Game.West{}), scans1($plant, $cell, turn, d, takes(u, low5, $Room5, {==}))) : {G.emit(_, $Parts, tk, B.plain(1n), $Now) == sent_if(d, place(ob), $Laid) : Maybe<&2, G.Sent>}
+  lands1(d, $plant, $cell, rest, done, sold, $Room5, {==}, {==})
+
+# ---- Scrap into the pulverizers ----
+
+def room(+a: Nat) -> Bool:
+  Nat.is_lt(a, 10n)
+
+# What comes of it: to whom it goes, and the bit after it.
+type Goes is Data:
+  Left{b: Bool}
+  Right{b: Bool}
+  Stays{}
+
+def goes(c0: Bool, c1: Bool, b: Bool) -> Goes:
+  match c0 c1 b:
+    case True{} True{} False{}:
+      Left{True{}}
+    case True{} True{} True{}:
+      Right{False{}}
+    case True{} False{} b:
+      Left{b}
+    case False{} True{} b:
+      Right{b}
+    case False{} False{} b:
+      Stays{}
+
+#= After = done, rest, sold, False{}, False{}}
+def after(g: Goes, $Press0, $Press1, $Belts, $Lists, +sold: Nat) -> Maybe<&2, G.Work>:
+  match g:
+    case Left{+b}:
+      Some{G.Work{cells(1n+a0, m0, p0, t0, $press1, b, $belts), $After}
+    case Right{+b}:
+      Some{G.Work{cells($press0, 1n+a1, m1, p1, t1, b, $belts), $After}
+    case Stays{}:
+      None{}
+
+#= Give = G.exits(True{}, $Parts, tk, $Lane4, 1n, $Now)
+#= From4 = B.From{4n, True{}, False{}, False{}, False{}, False{}}
+#= Into0 = G.guard(room(a0), crusher(1n+a0, m0, p0, t0))
+#= Into1 = G.guard(room(a1), crusher(1n+a1, m1, p1, t1))
+
+def guard_is(c: Bool, +x: G.Cell) -> {G.taken(G.guard(c, x)) == c : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def guard_yes(+c: Bool, +x: G.Cell, +e: {c == True{} : Bool}) -> {G.guard(c, x) == Some{x} : Maybe<&2, G.Cell>}:
+  %Equal.sym(Bool, c, True{}, e) : {G.guard(_, x) == Some{x} : Maybe<&2, G.Cell>}
+  {==}
+
+#= ToLeft = Some{G.stored(_, False{}, Some{0n}, G.Work{cells($press0, $press1, b2, $belts), $After)} == after(Left{b2}, $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}
+#= ToRight = Some{G.stored(_, False{}, Some{1n}, G.Work{cells($press0, $press1, b2, $belts), $After)} == after(Right{b2}, $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}
+def to_left(+b2: Bool, $Cells, $Lists, +sold: Nat, +e0: {room(a0) == True{} : Bool}) -> {Some{G.stored($Into0, False{}, Some{0n}, G.Work{cells($press0, $press1, b2, $belts), $After)} == after(Left{b2}, $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}:
+  %Equal.sym(Maybe<&2, G.Cell>, $Into0, Some{crusher(1n+a0, m0, p0, t0)}, guard_yes(room(a0), crusher(1n+a0, m0, p0, t0), e0)) : {$ToLeft
+  {==}
+
+def to_right(+b2: Bool, $Cells, $Lists, +sold: Nat, +e1: {room(a1) == True{} : Bool}) -> {Some{G.stored($Into1, False{}, Some{1n}, G.Work{cells($press0, $press1, b2, $belts), $After)} == after(Right{b2}, $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}:
+  %Equal.sym(Maybe<&2, G.Cell>, $Into1, Some{crusher(1n+a1, m1, p1, t1)}, guard_yes(room(a1), crusher(1n+a1, m1, p1, t1), e1)) : {$ToRight
+  {==}
+
+def given_if(ok: Bool, +w: G.Work) -> Maybe<&2, G.Work>:
+  match ok:
+    case True{}:
+      Some{w}
+    case False{}:
+      None{}
+
+#= HandS = G.hand(3n, $Parts, tk, Some{2n}, G.part_at($Parts, Some{2n}), G.cell_at(G.cells_of(w), Some{2n}), Game.South{}, $From4, 1n, w)
+#= SentS = G.sent(ok, $Parts, tk, Some{2n}, Game.South{}, $From4, 1n, w)
+def sent_is(ok: Bool, $Plant, +w: G.Work) -> {$SentS == given_if(ok, $HandS) : Maybe<&2, G.Work>}:
+  match ok:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# The sorter with the answers of both.
+def given(+c0: Bool, +c1: Bool, $Plant, +b: Bool, +w: G.Work) -> Maybe<&2, G.Work>:
+  +pick = {B.split(Game.West{}, c0, Game.East{}, c1, Game.South{}, b) : B.Pick}
+  given_if(B.going(pick), onto(pick, Game.South{}, $From4, 1n, $plant, b, w))
+
+def gives_by(c0: Bool, c1: Bool, $Plant, $Press0, $Press1, b: Bool, $Belts, $Lists, +sold: Nat, +e0: {room(a0) == c0 : Bool}, +e1: {room(a1) == c1 : Bool}) ->
+    {given(c0, c1, $plant, b, $Now) == after(goes(c0, c1, b), $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}:
+  match c0 c1 b:
+    case True{} True{} False{}:
+      to_left(True{}, $press0, $press1, False{}, $belts, rest, done, sold, e0)
+    case True{} True{} True{}:
+      to_right(False{}, $press0, $press1, True{}, $belts, rest, done, sold, e1)
+    case True{} False{} +b:
+      to_left(b, $press0, $press1, b, $belts, rest, done, sold, e0)
+    case False{} True{} +b:
+      to_right(b, $press0, $press1, b, $belts, rest, done, sold, e1)
+    case False{} False{} b:
+      {==}
+
+def gives(+c0: Bool, +c1: Bool, $Plant, $Cells, $Lists, +sold: Nat, +e0: {room(a0) == c0 : Bool}, +e1: {room(a1) == c1 : Bool}) ->
+    {$Give == after(goes(c0, c1, b), $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}:
+  +ok = {G.accepts(3n, $Parts, cells($cell), Some{2n}, G.part_at($Parts, Some{2n}), G.cell_at(cells($cell), Some{2n}), Game.South{}, $From4, 1n) : Bool}
+  +w = {$Now : G.Work}
+  %Equal.sym(Maybe<&2, G.Work>, $SentS, given_if(ok, $HandS), sent_is(ok, $plant, w)) : {_ == after(goes(c0, c1, b), $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, G.taken($Into0), c0, Equal.trans(Bool, G.taken($Into0), room(a0), c0, guard_is(room(a0), crusher(1n+a0, m0, p0, t0)), e0)) :
+    {given(_, G.taken($Into1), $plant, b, $Now) == after(goes(c0, c1, b), $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, G.taken($Into1), c1, Equal.trans(Bool, G.taken($Into1), room(a1), c1, guard_is(room(a1), crusher(1n+a1, m1, p1, t1)), e1)) :
+    {given(c0, _, $plant, b, $Now) == after(goes(c0, c1, b), $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}
+  gives_by(c0, c1, $plant, $press0, $press1, b, $belts, rest, done, sold, e0, e1)

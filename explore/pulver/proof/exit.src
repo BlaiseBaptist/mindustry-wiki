@@ -7,7 +7,7 @@ import ./Timing.bend as T
 # Written by explore/pulver/proof/pre.py from exit.src, after PressExit of
 # claude/bend2-graphite.
 #
-# c: visits of the belt until it takes the next sand, 12 after it took one. mx and my:
+# c: visits of the belt until it surely takes the next sand; each sand put on it adds 12. mx and my:
 # sand the pulverizers hold. z: ticks after which all of it is out and the belt is free
 # again: 17 for each held, which gets out at the first fifth tick with the belt free.
 # wx, wy: ticks the pulverizer can't end its next craft in (39 after one ends).
@@ -189,6 +189,20 @@ def on(c: Nat, mx: Nat, my: Nat, z: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat,
       (x, y) = h
       (@lin{(1 + i) + 17(mx + my) <= q | (2 + i) + 17(mx + my) <= 1 + q : x}, slack_on(tag, q, wx, ux, wy, uy, y))
 
+# The last sand has left the belt.
+def clears(c: Nat, mx: Nat, my: Nat, +z: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +few: T.Le(j, 4n), h: Room(c, mx, my, $roomt, 0n)) -> Room(0n, mx, my, $roomt, 0n):
+  match c mx my:
+    case 0n +mx +my:
+      h
+    case 1n++i 0n 0n:
+      Unit{}
+    case 1n++i 0n 1n++b:
+      (x, y) = h
+      (@lin{12 + (17b + (0 + phy)) <= z | (1 + i) + 17(0 + (1 + b)) <= z : x | phy <= 5 : phase_most(j, 0n, gx, 1n+b, gy, few)}, y)
+    case 1n++i 1n++a +my:
+      (x, y) = h
+      (@lin{12 + (17(a + my) + (0 + phx)) <= z | (1 + i) + 17((1 + a) + my) <= z : x | phx <= 5 : phase_most(j, 1n+a, gx, my, gy, few)}, y)
+
 # ---- The first pulverizer's turn. The second's is the same after room_swap ----
 
 #: pw = A.pred(wx)
@@ -264,10 +278,21 @@ def keeps(+i: Nat, +mx: Nat, +my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy,
   +x = {x_ : @le{(1 + i) + 17(mx + my) <= z}}
   (@lin{(1 + i) + 17((1 + mx) + my) <= 17 + z | (1 + i) + 17(mx + my) <= z : x}, slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | (1 + i) + 17(mx + my) <= z : x}, top, y))
 
+# The belt takes it although it need not have been free yet: it is busy for longer.
+def lays_on(+i: Nat, +mx: Nat, +my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy, 39n), h: Room(1n+i, mx, my, j, tag, z, 0n, 1n, gx, wy, uy, gy, f)) ->
+    Room(13n+i, mx, my, j, 2n, Nat.add(17n, z), 39n, 0n, gx, wy, uy, gy, f):
+  (x_, y) = h
+  +x = {x_ : @le{(1 + i) + 17(mx + my) <= z}}
+  (@lin{(13 + i) + 17(mx + my) <= 17 + z | (1 + i) + 17(mx + my) <= z : x}, slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | (1 + i) + 17(mx + my) <= z : x}, top, y))
+
 # A held one goes on the belt.
 def hands(+a: Nat, +my: Nat, $RoomT, +f: Nat, +g2: Nat, h: Room(0n, 1n+a, my, $roomt, f)) -> Room(12n, a, my, j, tag, z, wx, ux, g2, wy, uy, gy, f):
   (x, y) = h
   (@lin{12 + 17(a + my) <= z | 12 + (17(a + my) + (f + phx)) <= z : x}, y)
+
+def hands_on(+i: Nat, +a: Nat, +my: Nat, $RoomT, +f: Nat, +g2: Nat, h: Room(1n+i, 1n+a, my, $roomt, f)) -> Room(13n+i, a, my, j, tag, z, wx, ux, g2, wy, uy, gy, f):
+  (x, y) = h
+  (@lin{(13 + i) + 17(a + my) <= z | (1 + i) + 17((1 + a) + my) <= z : x}, y)
 
 # Nothing goes out: it holds nothing, or this is no such tick, or the belt is full.
 def Quiet(c: Nat, mx: Nat, j: Nat) -> Data:

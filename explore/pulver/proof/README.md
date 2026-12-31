@@ -34,4 +34,13 @@ Laws for two pulverizers and more; none of them knows a print:
 - `PulvSplit.bend` (ALL PROOFS CHECK): the same, by how much scrap is on its way and for whom its first is.
 - `PulvExit.bend` (ALL PROOFS CHECK): two pulverizers that share one belt out through a sorter never hold more than two sand together
   (`holds_few`), so neither ever stops because it is full.
+  (`lays_on`, `hands_on`: a sand that the belt takes earlier than it had to; `clears`: the belt is empty).
+- `PulvLane.bend` (ALL PROOFS CHECK): a slow belt that is loaded from behind only takes the next item after so many visits. A belt
+  looks for room only in its own turn (`GenBlocks.belted` keeps the old `low` when an item is put on), so it can take more than one
+  in a tick; each one makes it busy for 12 visits more.
+- `PulvGears.bend` (ALL PROOFS CHECK): the 4/s conveyor does what PulvLane asks of a belt.
+- `PressTurns.bend`, `PressSeats.bend` (ALL PROOFS CHECK): copied unchanged from claude/bend2-graphite 85e70c5c; the list of the
+  blocks that still have their turn, and when each comes.
+- `PulvPair.bend` (ALL PROOFS CHECK): the blocks of the 4x1 (two pulverizers, a sorter between them, a node): `lays0`, `lays1` say
+  what happens when a pulverizer hands out sand, `gives` who gets a scrap from the sorter.
 - `try_two.py` runs the whole invariant of the 4x1 on random arrivals (tested, not proved).

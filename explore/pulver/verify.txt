@@ -50,3 +50,8 @@ model/PulvBest.bend
 model/PulvShare.bend
 model/PulvSplit.bend
 model/PulvExit.bend
+model/PulvLane.bend
+model/PulvGears.bend
+model/PressTurns.bend
+model/PressSeats.bend
+model/PulvPair.bend

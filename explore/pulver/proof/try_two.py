@@ -6,15 +6,17 @@ Of each pulverizer: a scrap in it, s scrap on its way that is for it, q 1 if the
 for the other, h 1 if the next to arrive is for it, w ticks
 it can work before the one that ends its craft at least, d ticks of work behind. e visits of belt 4 until its first is in
 (13 for the whole belt), g what the supply owes, twice as much a tick as one pulverizer asks.
-c: visits of belt 5 until it takes the next sand, exactly. z: ticks until all sand is out of the
+c: visits of belt 5 until it surely takes the next sand; 12 more for each sand put on it. A
+belt looks for room only in its own turn, so more than one sand can go on it in one tick. z: ticks until all sand is out of the
 pulverizers and belt 5 is free again."""
 import collections, random, sys
 ONE, GAP, SLOW, FAST = 536870912, 214748368, 18790482, 43003360
 K, E, B = 60, 13, 66
-V, W = 17895706, 18790528          # a visit of belt 5 is at least V and at most W, rounding and all
+V = 17895706          # a visit of belt 5 is at least V, rounding and all
 R1 = ONE - GAP
 R2 = R1 - 12 * V
 R4 = R2 - 5 * V
+twice = 0
 least = collections.defaultdict(lambda: 10**12)
 
 def rounded(s):
@@ -33,6 +35,7 @@ def le(name, a, b, who):
     least[name] = min(least[name], b - a)
 
 def run(rng, ticks):
+    global twice
     flt = rng.random() < .5
     gain, full = (13421773, 1 << 29) if flt else (1, 40)
     x = rng.choice([K, K, K, 40, 7])
@@ -78,12 +81,11 @@ def run(rng, ticks):
             n = len(sand)
             if n:
                 assert sand[-1] + c * V + R1 >= ONE, who
-                if c: assert sand[-1] <= (12 - c) * W < GAP, who
                 if n > 1: assert sand[-2] + c * V + R2 >= ONE, who
                 if n > 2: assert c >= 7 and sand[0] + (c - 7) * V + R4 >= ONE, who
             else: assert c == 0
-            assert c <= 12
-            assert (n < 3 and belts[5][1] >= GAP) == (c == 0), who
+            assert c or (n < 3 and belts[5][1] >= GAP), who
+            twice = max(twice, sum(x == 0 for x in sand))
             held = sum(made)
             if c or held:
                 if c: le('hold', c + 17 * held, z, who)
@@ -102,7 +104,7 @@ def run(rng, ticks):
                 def out():
                     if len(bo[0]) < 3 and bo[1] >= GAP:
                         if bo[2] == 60: todo.append(5)
-                        bo[0].append(0); bo[1] = 0; bo[2] = 0
+                        bo[0].append(0); bo[2] = 0
                         return True
                 if a[i] and time:
                     p = rounded(prog[i] + gain)
@@ -112,10 +114,10 @@ def run(rng, ticks):
                         prog[i] = p - full; d[i] = max(0, d[i] - K); a[i] -= 1; w[i] = 39; done += 1
                         clear = not c and not held
                         if out():
-                            c = 12
+                            c += 12
                         else: made[i] += 1
                         tag, z = (i, 12) if clear else (2, z + 17)
-                if fire and made[i] and out(): made[i] -= 1; c = 12
+                if fire and made[i] and out(): made[i] -= 1; c += 12
             else:
                 b, s = belts[i], FAST if i == 4 else SLOW; gave = False
                 if not b[0]:
@@ -136,7 +138,7 @@ def run(rng, ticks):
                     b[1] = min(ps) if ps else ONE; b[2] = 0
                 if i == 4: e = E if not b[0] else E - 1 if gave else 1 if b[0][0] >= ONE else max(1, e - 1)
                 else:
-                    c = max(0, c - 1); z = max(0, z - 1)
+                    c = max(0, c - 1) if b[0] else 0; z = max(0, z - 1)
             if slept:
                 if todo: todo.insert(0, todo.pop())
             else: fin.append(i)
@@ -144,4 +146,4 @@ def run(rng, ticks):
 
 runs, ticks = int(sys.argv[1]), int(sys.argv[2]); seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 for r in range(runs): run(random.Random(seed * 10**6 + r), ticks)
-print('held in', runs, 'runs of', ticks, 'ticks; least room:', {k: round(v / K, 2) if k in ('line', 'cap', 'due0', 'due1') else v for k, v in sorted(least.items())})
+print('held in', runs, 'runs of', ticks, 'ticks; least room:', {k: round(v / K, 2) if k in ('line', 'cap', 'due0', 'due1') else v for k, v in sorted(least.items())}, 'sand put on the belt out in one tick, at most:', twice)

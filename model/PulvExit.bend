@@ -7,7 +7,7 @@ import ./Timing.bend as T
 # Written by explore/pulver/proof/pre.py from exit.src, after PressExit of
 # claude/bend2-graphite.
 #
-# c: visits of the belt until it takes the next sand, 12 after it took one. mx and my:
+# c: visits of the belt until it surely takes the next sand; each sand put on it adds 12. mx and my:
 # sand the pulverizers hold. z: ticks after which all of it is out and the belt is free
 # again: 17 for each held, which gets out at the first fifth tick with the belt free.
 # wx, wy: ticks the pulverizer can't end its next craft in (39 after one ends).
@@ -176,6 +176,20 @@ def on(c: Nat, mx: Nat, my: Nat, z: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat,
       (x, y) = h
       (T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{17n, T.Plus{T.V{1n}, T.V{2n}}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{2n}, T.V{0n}}, T.Times{17n, T.Plus{T.V{1n}, T.V{2n}}}}, T.Plus{T.K{1n}, T.V{3n}}}], [i, mx, my, q], (x, Unit{}), {==}), slack_on(tag, q, wx, ux, wy, uy, y))
 
+# The last sand has left the belt.
+def clears(c: Nat, mx: Nat, my: Nat, +z: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +few: T.Le(j, 4n), h: Room(c, mx, my, j, tag, z, wx, ux, gx, wy, uy, gy, 0n)) -> Room(0n, mx, my, j, tag, z, wx, ux, gx, wy, uy, gy, 0n):
+  match c mx my:
+    case 0n +mx +my:
+      h
+    case 1n++i 0n 0n:
+      Unit{}
+    case 1n++i 0n 1n++b:
+      (x, y) = h
+      (T.lin(T.Claim{T.Plus{T.K{12n}, T.Plus{T.Times{17n, T.V{0n}}, T.Plus{T.K{0n}, T.V{1n}}}}, T.V{2n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{3n}}, T.Times{17n, T.Plus{T.K{0n}, T.Plus{T.K{1n}, T.V{0n}}}}}, T.V{2n}}, T.Claim{T.V{1n}, T.K{5n}}], [b, Phase(j, 0n, gx, 1n+b, gy), z, i], (x, (phase_most(j, 0n, gx, 1n+b, gy, few), Unit{})), {==}), y)
+    case 1n++i 1n++a +my:
+      (x, y) = h
+      (T.lin(T.Claim{T.Plus{T.K{12n}, T.Plus{T.Times{17n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.K{0n}, T.V{2n}}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{4n}}, T.Times{17n, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}}}, T.V{3n}}, T.Claim{T.V{2n}, T.K{5n}}], [a, my, Phase(j, 1n+a, gx, my, gy), z, i], (x, (phase_most(j, 1n+a, gx, my, gy, few), Unit{})), {==}), y)
+
 # ---- The first pulverizer's turn. The second's is the same after room_swap ----
 
 # No craft ends.
@@ -247,10 +261,21 @@ def keeps(+i: Nat, +mx: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +wx: Nat, +g
   +x = {x_ : T.Le(Nat.add(Nat.add(1n, i), Nat.mul(17n, Nat.add(mx, my))), z)}
   (T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{17n, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}}, T.Plus{T.K{17n}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{17n, T.Plus{T.V{1n}, T.V{2n}}}}, T.V{3n}}], [i, mx, my, z], (x, Unit{}), {==}), slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Times{17n, T.Plus{T.V{2n}, T.V{3n}}}}, T.V{0n}}], [z, i, mx, my], (x, Unit{}), {==}), top, y))
 
+# The belt takes it although it need not have been free yet: it is busy for longer.
+def lays_on(+i: Nat, +mx: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +wx: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +few: T.Le(f, 1n), +top: T.Le(wy, 39n), h: Room(1n+i, mx, my, j, tag, z, 0n, 1n, gx, wy, uy, gy, f)) ->
+    Room(13n+i, mx, my, j, 2n, Nat.add(17n, z), 39n, 0n, gx, wy, uy, gy, f):
+  (x_, y) = h
+  +x = {x_ : T.Le(Nat.add(Nat.add(1n, i), Nat.mul(17n, Nat.add(mx, my))), z)}
+  (T.lin(T.Claim{T.Plus{T.Plus{T.K{13n}, T.V{0n}}, T.Times{17n, T.Plus{T.V{1n}, T.V{2n}}}}, T.Plus{T.K{17n}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{17n, T.Plus{T.V{1n}, T.V{2n}}}}, T.V{3n}}], [i, mx, my, z], (x, Unit{}), {==}), slack_made(tag, z, wy, uy, f, few, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Times{17n, T.Plus{T.V{2n}, T.V{3n}}}}, T.V{0n}}], [z, i, mx, my], (x, Unit{}), {==}), top, y))
+
 # A held one goes on the belt.
 def hands(+a: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +g2: Nat, h: Room(0n, 1n+a, my, j, tag, z, wx, ux, gx, wy, uy, gy, f)) -> Room(12n, a, my, j, tag, z, wx, ux, g2, wy, uy, gy, f):
   (x, y) = h
   (T.lin(T.Claim{T.Plus{T.K{12n}, T.Times{17n, T.Plus{T.V{0n}, T.V{1n}}}}, T.V{2n}}, [T.Claim{T.Plus{T.K{12n}, T.Plus{T.Times{17n, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{3n}, T.V{4n}}}}, T.V{2n}}], [a, my, z, f, Phase(j, 1n+a, gx, my, gy)], (x, Unit{}), {==}), y)
+
+def hands_on(+i: Nat, +a: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +g2: Nat, h: Room(1n+i, 1n+a, my, j, tag, z, wx, ux, gx, wy, uy, gy, f)) -> Room(13n+i, a, my, j, tag, z, wx, ux, g2, wy, uy, gy, f):
+  (x, y) = h
+  (T.lin(T.Claim{T.Plus{T.Plus{T.K{13n}, T.V{0n}}, T.Times{17n, T.Plus{T.V{1n}, T.V{2n}}}}, T.V{3n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{17n, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}}, T.V{3n}}], [i, a, my, z], (x, Unit{}), {==}), y)
 
 # Nothing goes out: it holds nothing, or this is no such tick, or the belt is full.
 def Quiet(c: Nat, mx: Nat, j: Nat) -> Data:
