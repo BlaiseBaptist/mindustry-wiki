@@ -52,3 +52,8 @@ def one_press(claim: Up.AnyUp(Rs.graphite(), print(), press()), size: Best.Size(
     Best.Best(L.Request{Rs.graphite(), w, bs}, C.design_of(print(), L.Request{Rs.graphite(), w, bs}, 1n), 1n):
   Best.best_for(~room, ~room_least, press(), {==}, print(), press(), L.Request{Rs.graphite(), w, bs}, ({==}, ({==}, ({==}, {==}))), print_placed(),
     claim, size, 1n, want, fit, enough, 1n, need, {==})
+
+# floor_rooms is a template: the kernel checks it only where it is used, as here.
+def press_rooms(+q: L.Request, want: Up.positive(L.wanted_of(q)), size: Best.Size(L.recipe_of(q), press(), room), +best: F.Plan, rooms: Best.Rooms(room, press(), q, best)) ->
+    Best.Floor(q, best):
+  Best.floor_rooms(~room, press(), {==}, q, want, size, best, rooms)

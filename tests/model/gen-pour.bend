@@ -1,5 +1,7 @@
 import Base
 import ../../model/Blocks.bend as B
+import ../../model/Final.bend as F
+import ../../model/GenBest.bend as Best
 import ../../model/Game.bend as Game
 import ../../model/GenBlocks.bend as G
 import ../../model/GenCopies.bend as C
@@ -86,3 +88,19 @@ def melted(n: Nat, +x: G.Live) -> Nat:
 
 def melts() -> {Nat.is_le(3n, melted(60n, G.aim(11n, L.start(G.Job{Rs.slag(), slag_dry(), M.Float{}, B.no_luck()})))) == True{} : Bool}:
   {==}
+
+# Pour.floor is a template: the kernel checks it only where it is used, as here,
+# with 8 tiles for a maker and 4 more for each other.
+def room(k: Nat) -> Nat:
+  Nat.add(4n, Nat.mul(k, 4n))
+
+def room_least(m: Nat) -> Pour.Yes(Nat.is_le(room(1n), room(1n+m))):
+  match m:
+    case 0n:
+      {==}
+    case 1n+k:
+      {==}
+
+def limit_used(+one: R.Rate, +some: Up.positive(one), o: W.Order, want: Up.positive(L.wanted_of(W.request_of(o))),
+  size: Pour.Size(L.recipe_of(W.request_of(o)), W.drinks_of(o), one, room)) -> Pour.Floor(o, F.lowest(~room, Best.makers_for(L.wanted_of(W.request_of(o)), one))):
+  Pour.floor(~room, ~room_least, one, some, o, want, size)

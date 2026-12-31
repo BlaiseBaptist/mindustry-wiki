@@ -83,3 +83,19 @@ def dry() -> {fine([pipe(W.Conduit{}, 1n, 3n, Game.North{}), pipe(W.Conduit{}, 1
 # On the coal's tile.
 def crowded() -> {fine([pipe(W.Conduit{}, 0n, 3n, Game.South{}), pipe(W.Conduit{}, 1n, 4n, Game.South{})]) == False{} : Bool}:
   {==}
+
+# Wet.floor is a template: the kernel checks it only where it is used, as here,
+# with 8 tiles for a maker and 4 more for each other.
+def room(k: Nat) -> Nat:
+  Nat.add(4n, Nat.mul(k, 4n))
+
+def room_least(m: Nat) -> Wet.Yes(Nat.is_le(room(1n), room(1n+m))):
+  match m:
+    case 0n:
+      {==}
+    case 1n+k:
+      {==}
+
+def limit_used(+one: R.Rate, +some: Up.positive(one), o: W.Order, want: Up.positive(L.wanted_of(W.request_of(o))),
+  size: Wet.Size(L.recipe_of(W.request_of(o)), W.drinks_of(o), one, room)) -> Wet.Floor(o, F.lowest(~room, Best.makers_for(L.wanted_of(W.request_of(o)), one))):
+  Wet.floor(~room, ~room_least, one, some, o, want, size)
