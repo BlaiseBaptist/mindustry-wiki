@@ -5,7 +5,7 @@ One inlet for each item, every inlet and outlet is a distribution block of the p
 
 | weavers | rate | print | tiles | cost | fewest tiles? | keeps up? | calculator today | ours smaller by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0.5 | k1-4x2 | 8 | 338 | proved (WeaverSize.eight) | see REPORT.md | 4x2: 8, cost 338 | 0 |
+| 1 | 0.5 | k1-4x2 | 8 | 338 | proved (WeaverSize.eight) | proved for any arrivals (WeaverAny) | 4x2: 8, cost 338 | 0 |
 | 2 | 1 | k2-6x2 | 12 | 667 | proved (FloorPhase, claude/bend2-floor) | tested | two 4x2: 19.2, cost 676 | 7.2 |
 | 2 | 1 | k2-4x3-proved | 12 | 674 | proved (FloorPhase) | see REPORT.md | two 4x2: 19.2, cost 676 | 7.2 |
 | 3 | 1.5 | k3-6x3 | 18 | 1077 | limit 16 proved; 16 and 17 tiles searched, none | tested | three 4x2: 34.56, cost 1014 | 16.56 |
