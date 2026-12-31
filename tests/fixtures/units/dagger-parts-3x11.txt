@@ -1,0 +1,12 @@
+PRINT dagger-parts-3x11 3 11 dagger 11.736
+B ground-factory 0 0 0 unit:dagger
+B ground-factory 0 4 0 unit:dagger
+B ground-factory 0 8 0 unit:dagger
+B bridge-conveyor 0 3 0
+B bridge-conveyor 2 3 0
+B unloader 2 7 0
+B power-node 1 3 0 node:0,6
+I lead 0 3 0 10
+I silicon 2 3 2 10
+G 1 3
+END

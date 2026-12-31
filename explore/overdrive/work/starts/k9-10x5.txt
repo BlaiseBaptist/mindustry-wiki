@@ -1,0 +1,31 @@
+P k9-10x5 10 5 -1
+T silicon-smelter 0 0 0 - - - -
+T overflow-gate 2 0 0 - - - -
+T silicon-smelter 3 0 0 - - - -
+T phase-conveyor 5 0 0 - - - -
+T silicon-smelter 6 0 0 - - - -
+T unloader 8 0 0 - - - -
+T inverted-sorter 9 0 0 silicon - - -
+T power-node 2 1 0 - - - 6:0;8:1;6:2;0:3;4:3;8:3
+T overflow-gate 5 1 0 - - - -
+T silicon-smelter 8 1 0 - - - -
+T sorter 0 2 0 silicon - - -
+T unloader 1 2 0 - - - -
+T silicon-smelter 2 2 0 - - - -
+T unloader 4 2 0 coal - - -
+T unloader 5 2 0 sand - - -
+T silicon-smelter 6 2 0 - - - -
+T silicon-smelter 0 3 0 - - - -
+T silicon-smelter 4 3 0 - - - -
+T silicon-smelter 8 3 0 - - - -
+T phase-conveyor 2 4 0 - - - -
+T sorter 3 4 0 sand - - -
+T unloader 6 4 0 - - - -
+T inverted-sorter 7 4 0 silicon - - -
+I coal 0 5 0 south 13.5
+I sand 0 2 4 north 27
+O silicon 0 7 4 north 2.7
+O silicon 0 9 0 south 2.7
+O silicon 0 0 2 west 2.7
+O silicon 0 2 0 south 2.7
+O silicon 0 3 4 north 2.7

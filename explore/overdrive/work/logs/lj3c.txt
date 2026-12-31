@@ -1,0 +1,403 @@
+graphite:1+p 4x3: 1 of 1 seeds, best 2.000
+graphite:1+p 4x3 = 12 cost 412 power -1
+  tv No OO OO
+  GP GP OO OO
+  GP GP sc Be
+  in: coal 0,2 west 1.989
+  out: graphite 2,0 south 0.995
+
+graphite:1+pp 4x3: 1 of 1 seeds, best 2.000
+graphite:1+pp 4x3 = 12 cost 406 power -1
+  Ju Un OO OO
+  GP GP OO OO
+  GP GP No ic
+  in: coal 0,2 west 2.973; phase-fabric 1,2 north 0.150
+  out: graphite 0,2 north 1.486
+
+graphite:1+pp 6x2: 1 of 1 seeds, best 2.000
+graphite:1+pp 6x2 = 12 cost 405 power -1
+  OO OO No sp GP GP
+  OO OO ip sp GP GP
+  in: coal 3,1 north 2.973; phase-fabric 2,0 south 0.150
+  out: graphite 3,0 south 1.486
+
+graphite:1+p 5x2: 1 of 1 seeds, best 2.000
+graphite:1+p 5x2 = 10 cost 397 power -1
+  sc GP GP OO OO
+  No GP GP OO OO
+  in: coal 0,1 west 1.989
+  out: graphite 0,1 north 0.995
+
+metaglass:1+p 5x2: 0 of 1 seeds, best -0.333
+graphite:1+pp 5x2: 0 of 1 seeds, best -0.333
+metaglass:1+p 4x3: 0 of 1 seeds, best 1.250
+pyratite:1+p 6x2: 1 of 1 seeds, best 2.000
+pyratite:1+p 6x2 = 12 cost 385 power -1
+  Un PM PM OO OO Be
+  ip PM PM OO OO No
+  in: coal 0,1 west 1.119; lead 0,1 north 2.238; sand 0,0 south 2.238
+  out: pyratite 5,1 north 0.559; pyratite 0,0 west 0.559
+
+metaglass:1+pp 4x3: 0 of 1 seeds, best 1.667
+pyratite:1+p 4x3: 1 of 1 seeds, best 2.000
+pyratite:1+p 4x3 = 12 cost 375 power -1
+  OO OO No is
+  OO OO PM PM
+  is ip PM PM
+  in: coal 3,2 north 1.119; lead 0,0 west 2.238; sand 3,2 east 2.238
+  out: pyratite 1,0 south 0.559; pyratite 0,0 south 0.559
+
+metaglass:1+pp 6x2: 0 of 1 seeds, best 1.667
+pyratite:1+pp 4x3: 0 of 1 seeds, best 0.157
+pyratite:1+pp 7x2: 1 of 1 seeds, best 2.000
+pyratite:1+pp 7x2 = 14 cost 395 power -1
+  il PM PM No OO OO Ov
+  ip PM PM Un OO OO Be
+  in: coal 0,0 west 1.672; lead 0,0 south 3.344; sand 0,1 west 3.344; phase-fabric 6,1 north 0.150
+  out: pyratite 6,0 east 0.836; pyratite 3,0 south 0.836
+
+graphite:2+p 5x3: 0 of 1 seeds, best -9.000
+graphite:2+pp 5x3: 0 of 1 seeds, best -9.000
+metaglass:2+p 5x3: 0 of 1 seeds, best -9.000
+graphite:2+p 4x4: 1 of 1 seeds, best 2.000
+graphite:2+p 4x4 = 16 cost 520 power -1
+  GP GP sc Be
+  GP GP GP GP
+  OO OO GP GP
+  OO OO Ov No
+  in: coal 3,3 north 3.978
+  out: graphite 2,3 north 0.995; graphite 2,0 south 0.995
+
+graphite:2+pp 4x4: 0 of 1 seeds, best -9.000
+metaglass:2+p 4x4: 1 of 1 seeds, best 2.000
+metaglass:2+p 4x4 = 16 cost 570 power -1
+  OO OO Pe No
+  OO OO K. K.
+  K. K. K. K.
+  K. K. Ov im
+  in: lead 2,0 south 5.967; sand 3,0 east 5.967
+  out: metaglass 3,0 south 2.984; metaglass 2,3 north 2.984
+
+metaglass:2+pp 4x4: 0 of 1 seeds, best -9.000
+graphite:2+p 7x2: 0 of 1 seeds, best -0.250
+metaglass:1+pp 7x2: 1 of 1 seeds, best 2.000
+metaglass:1+pp 7x2 = 14 cost 458 power -1
+  ip K. K. sm No OO OO
+  sp K. K. Pe Un OO OO
+  in: lead 0,0 south 4.459; sand 0,1 west 4.459; phase-fabric 3,0 south 0.150
+  out: metaglass 0,1 north 2.230; metaglass 3,1 north 2.230
+
+graphite:3+p 6x3: 0 of 1 seeds, best -9.000
+graphite:2+pp 6x3: 0 of 1 seeds, best -9.000
+metaglass:2+p 7x2: 0 of 1 seeds, best -0.500
+pyratite:2+p 6x3: 1 of 1 seeds, best 2.000
+pyratite:2+p 6x3 = 18 cost 454 power -1
+  PM PM Ov No .. ..
+  PM PM PM PM OO OO
+  ip Ov PM PM OO OO
+  in: coal 2,2 north 2.238; lead 0,0 west 4.475; sand 1,0 south 4.475
+  out: pyratite 0,0 south 2.238
+
+metaglass:2+pp 6x3: 1 of 1 seeds, best 2.000
+metaglass:2+pp 6x3 = 18 cost 580 power -1
+  im No K. K. OO OO
+  K. K. K. K. OO OO
+  K. K. Ov Un im Pe
+  in: lead 3,0 south 8.918; sand 2,0 south 8.918; phase-fabric 5,0 east 0.150
+  out: metaglass 0,2 west 4.459; metaglass 4,0 south 4.459
+
+graphite:3+p 5x4: 0 of 1 seeds, best -9.000
+graphite:2+pp 5x4: 1 of 1 seeds, best 2.000
+graphite:2+pp 5x4 = 20 cost 621 power -1
+  GP GP uc OO OO
+  GP GP uc OO OO
+  ip GP GP .. Ro
+  t< GP GP t< No
+  in: coal 3,0 south 5.945; phase-fabric 4,1 east 0.150
+  out: graphite 0,0 west 1.486; graphite 0,1 west 1.486
+
+graphite:3+pp 5x4: 0 of 1 seeds, best -9.000
+metaglass:3+p 5x4: 0 of 1 seeds, best -9.000
+pyratite:2+p 4x4: 0 of 1 seeds, best 0.431
+graphite:3+p 7x3: 0 of 1 seeds, best -9.000
+graphite:3+pp 7x3: 0 of 1 seeds, best -9.000
+graphite:2+d 7x3: 0 of 1 seeds, best -9.000
+metaglass:3+p 7x3: 0 of 1 seeds, best -9.000
+metaglass:2+d 7x3: 0 of 1 seeds, best -9.000
+pyratite:2+pp 6x3: 1 of 1 seeds, best 2.000
+pyratite:2+pp 6x3 = 18 cost 488 power -1
+  OO OO Pe ic PM PM
+  OO OO PM PM PM PM
+  ip No PM PM il Ov
+  in: coal 5,0 east 3.344; lead 2,2 north 6.689; sand 5,0 south 6.689; phase-fabric 0,0 south 0.150
+  out: pyratite 4,0 south 1.672; pyratite 3,2 north 1.672
+
+pyratite:2+pp 4x4: 0 of 1 seeds, best -0.143
+graphite:3+p 11x2: 1 of 1 seeds, best 2.000
+graphite:3+p 11x2 = 22 cost 678 power -1
+  GP GP ig uc GP GP ic GP GP OO OO
+  GP GP Un No GP GP Un GP GP OO OO
+  in: coal 6,0 south 5.967
+  out: graphite 6,1 north 1.492; graphite 2,0 south 1.492
+
+metaglass:3+p 11x2: 0 of 1 seeds, best -9.000
+graphite:4+p 6x4: 0 of 1 seeds, best -9.000
+graphite:3+pp 6x4: 0 of 1 seeds, best -9.000
+graphite:2+d 6x4: 0 of 1 seeds, best -9.000
+graphite:2+d 8x3: 1 of 1 seeds, best 2.000
+graphite:2+d 8x3 = 24 cost 963 power -1
+  t> OO OO OO Ov No GP GP
+  ug OO OO OO GP GP GP GP
+  Un OO OO OO GP GP Ju Be
+  in: coal 7,0 south 6.601; phase-fabric 0,0 west 0.200; silicon 0,2 north 0.200
+  out: graphite 4,2 north 1.650; graphite 6,0 south 1.650
+
+graphite:3+d 6x4: 0 of 1 seeds, best -9.000
+metaglass:3+p 6x4: 1 of 1 seeds, best 2.000
+metaglass:3+p 6x4 = 24 cost 690 power -1
+  No Be Ov K. K. Ju
+  K. K. Un K. K. ..
+  K. K. K. K. OO OO
+  Be tv K. K. OO OO
+  in: lead 2,3 north 8.951; sand 1,3 north 8.951
+  out: metaglass 5,3 east 4.475; metaglass 1,0 south 4.475
+
+pyratite:2+pp 7x3: 1 of 1 seeds, best 2.000
+pyratite:2+pp 7x3 = 21 cost 489 power -1
+  PM PM Ov Be t> OO OO
+  PM PM PM PM No OO OO
+  Ov Ov PM PM Ro Be t^
+  in: coal 0,0 south 3.344; lead 0,0 west 6.689; sand 1,0 south 6.689; phase-fabric 6,0 east 0.150
+  out: pyratite 2,2 north 1.115; pyratite 5,0 south 1.115; pyratite 3,2 north 1.115
+
+metaglass:2+d 6x4: 0 of 1 seeds, best -9.000
+metaglass:2+d 8x3: 0 of 1 seeds, best -9.000
+pyratite:2+pp 5x4: 0 of 1 seeds, best 1.250
+pyratite:2+d 7x3: 0 of 1 seeds, best -0.227
+metaglass:3+pp 6x4: 0 of 1 seeds, best 1.083
+pyratite:2+d 8x3: 1 of 1 seeds, best 2.000
+pyratite:2+d 8x3 = 24 cost 850 power -1
+  .. OO OO OO PM PM Ov ip
+  Be OO OO OO PM PM PM PM
+  sc OO OO OO No Ov PM PM
+  in: coal 5,0 south 3.713; lead 7,2 east 7.426; sand 6,2 north 7.426; phase-fabric 0,0 south 0.200; silicon 0,1 west 0.200
+  out: pyratite 7,2 north 3.713
+
+graphite:4+p 5x5: 0 of 1 seeds, best -9.000
+graphite:3+pp 5x5: 0 of 1 seeds, best -9.000
+graphite:3+d 5x5: 0 of 1 seeds, best -9.000
+metaglass:3+pp 5x5: 0 of 1 seeds, best -9.000
+pyratite:3+p 6x4: 0 of 1 seeds, best 1.250
+pyratite:2+d 6x4: 0 of 1 seeds, best 1.083
+graphite:4+p 9x3: 0 of 1 seeds, best -9.000
+graphite:3+d 9x3: 0 of 1 seeds, best -9.000
+pyratite:3+pp 6x4: 0 of 1 seeds, best 1.083
+pyratite:3+p 9x3: 0 of 1 seeds, best -9.000
+pyratite:3+pp 9x3: 0 of 1 seeds, best -9.000
+pyratite:3+p 5x5: 0 of 1 seeds, best 1.083
+graphite:3+d 7x4: 0 of 1 seeds, best -9.000
+pyratite:3+pp 5x5: 0 of 1 seeds, best 0.778
+metaglass:3+pp 7x4: 1 of 1 seeds, best 2.000
+metaglass:3+pp 7x4 = 28 cost 938 power -1
+  Pe ip K. K. Pe OO OO
+  Be t^ K. K. us OO OO
+  Pe K. K. ul K. K. No
+  ss K. K. us K. K. Un
+  in: lead 0,1 west 13.377; sand 0,3 north 13.377; phase-fabric 4,3 north 0.150
+  out: metaglass 6,0 south 6.689; metaglass 1,3 north 6.689
+
+metaglass:3+pp 9x3: 0 of 1 seeds, best 1.250
+graphite:4+p 7x4: 1 of 1 seeds, best 2.000
+graphite:4+p 7x4 = 28 cost 791 power -1
+  GP GP Ro GP GP No Ju
+  GP GP ic GP GP OO OO
+  GP GP Ro GP GP OO OO
+  GP GP Ro GP GP Be uc
+  in: coal 2,0 south 7.956
+  out: graphite 2,3 north 1.989; graphite 6,3 north 1.989
+
+graphite:1+pp 5x2: 0 of 1 seeds, best -0.333
+metaglass:1+p 5x2: 0 of 1 seeds, best -0.333
+metaglass:1+p 4x3: 1 of 1 seeds, best 2.000
+metaglass:1+p 4x3 = 12 cost 421 power -1
+  Ju il OO OO
+  K. K. OO OO
+  K. K. Un No
+  in: lead 0,2 west 2.984; sand 1,2 north 2.984
+  out: metaglass 2,0 south 1.492; metaglass 0,2 north 1.492
+
+metaglass:1+pp 6x2: 1 of 1 seeds, best 2.000
+metaglass:1+pp 6x2 = 12 cost 421 power -1
+  Un OO OO K. K. Ju
+  No OO OO K. K. ss
+  in: lead 5,1 east 4.459; sand 5,0 east 4.459; phase-fabric 0,1 north 0.150
+  out: metaglass 5,1 north 2.230; metaglass 5,0 south 2.230
+
+pyratite:3+pp 7x4: 0 of 1 seeds, best 0.670
+pyratite:3+p 7x4: 0 of 1 seeds, best 1.083
+pyratite:1+pp 4x3: 1 of 1 seeds, best 2.000
+pyratite:1+pp 4x3 = 12 cost 375 power -1
+  PM PM sl ic
+  PM PM OO OO
+  sc No OO OO
+  in: coal 0,0 south 1.672; lead 3,2 east 3.344; sand 0,0 west 3.344; phase-fabric 3,2 north 0.150
+  out: pyratite 2,2 north 1.672
+
+graphite:2+p 5x3: 0 of 1 seeds, best -9.000
+graphite:2+pp 5x3: 0 of 1 seeds, best -9.000
+metaglass:2+p 5x3: 0 of 1 seeds, best -9.000
+metaglass:1+pp 4x3: 0 of 1 seeds, best 1.667
+metaglass:2+pp 4x4: 1 of 1 seeds, best 2.000
+metaglass:2+pp 4x4 = 16 cost 570 power -1
+  K. K. OO OO
+  K. K. OO OO
+  im K. K. Pe
+  Ov K. K. No
+  in: lead 0,0 south 8.918; sand 0,0 west 8.918; phase-fabric 3,1 east 0.150
+  out: metaglass 0,1 west 8.918
+
+graphite:2+p 7x2: 0 of 1 seeds, best -0.250
+metaglass:2+p 7x2: 0 of 1 seeds, best -0.500
+graphite:3+p 6x3: 0 of 1 seeds, best -9.000
+graphite:2+pp 6x3: 1 of 1 seeds, best 2.000
+graphite:2+pp 6x3 = 18 cost 528 power -1
+  Be Ju GP GP OO OO
+  GP GP GP GP OO OO
+  GP GP Un Ro No Un
+  in: coal 0,2 west 5.945; phase-fabric 5,0 south 0.150
+  out: graphite 3,0 south 2.973
+
+graphite:3+p 5x4: 1 of 1 seeds, best 2.000
+graphite:3+p 5x4 = 20 cost 717 power -1
+  sc GP GP OO OO
+  No GP GP OO OO
+  GP GP uc GP GP
+  GP GP ug GP GP
+  in: coal 0,3 west 5.967
+  out: graphite 0,3 north 1.492; graphite 2,0 south 1.492
+
+graphite:2+pp 4x4: 0 of 1 seeds, best 0.546
+pyratite:2+p 4x4: 0 of 1 seeds, best 0.421
+graphite:3+pp 7x3: 0 of 1 seeds, best -9.000
+pyratite:2+pp 4x4: 0 of 1 seeds, best -0.143
+metaglass:3+p 7x3: 0 of 1 seeds, best -9.000
+graphite:3+pp 5x4: 0 of 1 seeds, best -0.118
+metaglass:3+p 5x4: 0 of 1 seeds, best -0.105
+graphite:2+d 7x3: 0 of 1 seeds, best -0.062
+graphite:4+p 6x4: 0 of 1 seeds, best -9.000
+metaglass:2+d 7x3: 0 of 1 seeds, best -0.167
+graphite:2+d 6x4: 1 of 1 seeds, best 2.000
+graphite:2+d 6x4 = 24 cost 963 power -1
+  sg GP GP OO OO OO
+  Un GP GP OO OO OO
+  GP GP uc OO OO OO
+  GP GP Be ip No ic
+  in: coal 0,2 west 6.601; phase-fabric 2,0 south 0.200; silicon 5,0 south 0.200
+  out: graphite 0,3 north 1.650; graphite 5,0 east 1.650
+
+graphite:3+d 6x4: 0 of 1 seeds, best -9.000
+pyratite:2+d 7x3: 0 of 1 seeds, best -0.273
+metaglass:3+p 11x2: 0 of 1 seeds, best 0.662
+metaglass:2+d 6x4: 1 of 1 seeds, best 2.000
+metaglass:2+d 6x4 = 24 cost 940 power -1
+  K. K. ss OO OO OO
+  K. K. No OO OO OO
+  Un K. K. OO OO OO
+  Be K. K. sp .. Ov
+  in: lead 0,1 west 9.902; sand 0,0 south 9.902; phase-fabric 5,0 east 0.200; silicon 5,0 south 0.200
+  out: metaglass 2,3 north 4.951; metaglass 3,0 south 4.951
+
+graphite:3+pp 6x4: 0 of 1 seeds, best 1.667
+metaglass:3+pp 6x4: 0 of 1 seeds, best 1.250
+metaglass:2+d 8x3: 0 of 1 seeds, best 1.250
+graphite:4+p 5x5: 0 of 1 seeds, best -9.000
+pyratite:3+pp 6x4: 0 of 1 seeds, best 0.662
+pyratite:3+p 6x4: 0 of 1 seeds, best 1.250
+pyratite:2+d 6x4: 0 of 1 seeds, best 1.250
+graphite:3+pp 5x5: 1 of 1 seeds, best 2.000
+graphite:3+pp 5x5 = 25 cost 724 power -1
+  No OO OO .. Ju
+  Pe OO OO GP GP
+  GP GP uc GP GP
+  GP GP Be GP GP
+  Ju Be sc GP GP
+  in: coal 1,0 south 8.918; phase-fabric 0,3 west 0.150
+  out: graphite 2,0 south 1.486; graphite 4,4 north 1.486; graphite 0,0 south 1.486
+
+graphite:3+d 5x5: 0 of 1 seeds, best -0.167
+graphite:4+p 9x3: 0 of 1 seeds, best -9.000
+metaglass:3+pp 5x5: 0 of 1 seeds, best 0.450
+pyratite:3+p 5x5: 0 of 1 seeds, best 1.167
+pyratite:3+pp 5x5: 0 of 1 seeds, best 1.167
+graphite:3+d 9x3: 1 of 1 seeds, best 2.000
+graphite:3+d 9x3 = 27 cost 1015 power -1
+  OO OO OO Un sg GP GP Be No
+  OO OO OO GP GP GP GP GP GP
+  OO OO OO GP GP Ov sc GP GP
+  in: coal 5,0 south 9.902; phase-fabric 4,2 north 0.200; silicon 3,2 north 0.200
+  out: graphite 7,2 north 2.475; graphite 6,0 south 2.475
+
+metaglass:3+pp 9x3: 0 of 1 seeds, best 0.662
+pyratite:3+p 9x3: 0 of 1 seeds, best 0.673
+pyratite:3+pp 9x3: 0 of 1 seeds, best 0.797
+pyratite:3+p 7x4: 0 of 1 seeds, best 1.250
+graphite:1+pp 5x2: 0 of 1 seeds, best -0.333
+metaglass:1+pp 4x3: 0 of 1 seeds, best 1.667
+graphite:2+p 5x3: 0 of 1 seeds, best -9.000
+graphite:2+pp 5x3: 0 of 1 seeds, best -9.000
+metaglass:2+p 5x3: 0 of 1 seeds, best -9.000
+pyratite:3+pp 7x4: 0 of 1 seeds, best 1.000
+graphite:2+p 7x2: 0 of 1 seeds, best -0.250
+metaglass:2+p 7x2: 0 of 1 seeds, best -0.500
+graphite:3+p 6x3: 0 of 1 seeds, best -9.000
+graphite:3+pp 5x4: 0 of 1 seeds, best -9.000
+metaglass:3+p 5x4: 0 of 1 seeds, best -9.000
+graphite:3+pp 7x3: 0 of 1 seeds, best -9.000
+graphite:2+pp 4x4: 1 of 1 seeds, best 2.000
+graphite:2+pp 4x4 = 16 cost 540 power -1
+  ic Un GP GP
+  GP GP GP GP
+  GP GP OO OO
+  No Pe OO OO
+  in: coal 1,3 north 5.945; phase-fabric 1,0 south 0.150
+  out: graphite 0,3 west 2.973
+
+metaglass:3+p 7x3: 0 of 1 seeds, best -9.000
+pyratite:2+p 4x4: 0 of 1 seeds, best 0.400
+pyratite:2+pp 4x4: 0 of 1 seeds, best -0.143
+metaglass:3+p 11x2: 0 of 1 seeds, best -9.000
+graphite:3+pp 6x4: 0 of 1 seeds, best -9.000
+graphite:3+d 6x4: 0 of 1 seeds, best -9.000
+graphite:2+d 7x3: 0 of 1 seeds, best -0.062
+metaglass:2+d 8x3: 1 of 1 seeds, best 2.000
+metaglass:2+d 8x3 = 24 cost 941 power -1
+  Be OO OO OO No t^ K. K.
+  ss OO OO OO K. K. K. K.
+  sl OO OO OO K. K. im Ov
+  in: lead 7,0 east 9.902; sand 7,0 south 9.902; phase-fabric 0,2 west 0.200; silicon 0,1 west 0.200
+  out: metaglass 6,0 south 4.951; metaglass 0,0 south 4.951
+
+metaglass:2+d 7x3: 0 of 1 seeds, best -0.167
+pyratite:2+d 7x3: 0 of 1 seeds, best -0.318
+metaglass:3+pp 6x4: 0 of 1 seeds, best 0.448
+graphite:3+d 5x5: 0 of 1 seeds, best -9.000
+metaglass:3+pp 5x5: 0 of 1 seeds, best -9.000
+pyratite:2+d 6x4: 1 of 1 seeds, best 2.000
+pyratite:2+d 6x4 = 24 cost 844 power -1
+  OO OO OO PM PM Ju
+  OO OO OO PM PM Un
+  OO OO OO PM PM Un
+  il Ro No PM PM sp
+  in: coal 5,3 north 3.713; lead 5,1 east 7.426; sand 5,2 east 7.426; phase-fabric 0,0 west 0.200; silicon 0,0 south 0.200
+  out: pyratite 5,3 east 1.857; pyratite 5,0 south 1.857
+
+pyratite:3+p 6x4: 0 of 1 seeds, best 0.699
+pyratite:3+pp 6x4: 0 of 1 seeds, best 0.450
+pyratite:3+p 9x3: 0 of 1 seeds, best -9.000
+pyratite:3+pp 9x3: 0 of 1 seeds, best -9.000
+pyratite:3+p 5x5: 0 of 1 seeds, best 1.167
+pyratite:3+pp 5x5: 0 of 1 seeds, best 0.662
+metaglass:3+pp 9x3: 0 of 1 seeds, best 0.662
+pyratite:3+p 7x4: 0 of 1 seeds, best 1.333
+pyratite:3+pp 7x4: 0 of 1 seeds, best 0.662
+END

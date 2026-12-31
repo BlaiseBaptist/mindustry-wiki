@@ -54,10 +54,13 @@ const plain = ({ width, height, tiles }) => ({
     links: array(t.links).map(l => [l.x, l.y])
   }))
 });
+// Compiled Bend counts a Nat down to 0, so a negative number would keep it busy for ever.
+const nat = n => (assert.ok(Number.isInteger(n) && n >= 0, `${n} is no natural number`), n);
+const spot = ([x, y]) => link([nat(x), nat(y)]);
 const bend = ({ width, height, tiles }) => ({
-  $: 'Layout', width, height, tiles: list(tiles.map(t => ({
-    $: 'Tile', block: { $: constructors[t.block] }, x: t.x, y: t.y, rot: { $: rots[t.rot] },
-    item: some(t.item && { $: title(t.item) }), to: some(t.to && link(t.to)), links: list(t.links.map(link))
+  $: 'Layout', width: nat(width), height: nat(height), tiles: list(tiles.map(t => ({
+    $: 'Tile', block: { $: constructors[t.block] }, x: nat(t.x), y: nat(t.y), rot: { $: rots[t.rot] },
+    item: some(t.item && { $: title(t.item) }), to: some(t.to && spot(t.to)), links: list(t.links.map(spot))
   })))
 });
 const decode = bytes => {
@@ -67,11 +70,16 @@ const decode = bytes => {
 const encode = lay => Buffer.from(array(F.encode(bend(lay))));
 const tile = (block, x, y, more = {}) => ({ block, x, y, rot: 0, item: null, to: null, links: [], ...more });
 
-// A fixture as a layout, and as the calculator's encoder writes it.
+// A fixture as a layout, and as the calculator's encoder writes it. A test's supply may stand left of the print or
+// below it: then everything moves until no tile is negative, as decode does it.
 function fixture(path) {
   const design = JSON.parse(readFileSync(path, 'utf8'));
   const tiles = design.tiles.map(t => tile(t.block, t.x, t.y,
     { rot: t.rot || 0, item: t.item ?? null, to: t.to ?? null, links: t.links ?? [] }));
+  const [dx, dy] = ['x', 'y'].map(k => Math.max(0, ...tiles.map(t => -t[k])));
+  for (const t of tiles) {
+    Object.assign(t, { x: t.x + dx, y: t.y + dy, to: t.to && [t.to[0] + dx, t.to[1] + dy], links: t.links.map(([x, y]) => [x + dx, y + dy]) });
+  }
   const size = t => ({ 'silicon-smelter': 2, distributor: 2, 'mass-driver': 3 })[t.block] || 1;
   return {
     width: Math.max(...tiles.map(t => t.x + size(t))), height: Math.max(...tiles.map(t => t.y + size(t))), tiles

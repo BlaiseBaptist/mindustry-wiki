@@ -1,0 +1,68 @@
+PRINT nova-4x6-2.97-1 4 6 nova 2.97
+B ground-factory 1 0 0 unit:nova
+B ground-factory 0 3 1 unit:nova
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B bridge-conveyor 0 2 0
+B unloader 3 3 0
+B power-node 3 4 0 node:-1,-3
+I lead 0 0 1 20
+I titanium 0 1 0 20
+I silicon 0 2 0 30
+G 3 4
+END
+PRINT nova-4x6-2.97-2 4 6 nova 2.97
+B ground-factory 1 0 0 unit:nova
+B ground-factory 0 3 1 unit:nova
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B bridge-conveyor 0 2 0
+B unloader 3 3 0
+B unloader 3 5 0
+B power-node 3 4 0 node:-1,-3
+I lead 0 0 1 20
+I titanium 0 1 0 20
+I silicon 0 2 0 30
+G 3 4
+END
+PRINT nova-4x6-2.97-3 4 6 nova 2.97
+B ground-factory 1 0 0 unit:nova
+B ground-factory 0 3 1 unit:nova
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B bridge-conveyor 0 2 0
+B unloader 3 3 0
+B unloader 3 5 0 item:lead
+B power-node 3 4 0 node:-1,-3
+I lead 0 0 1 20
+I titanium 0 1 0 20
+I silicon 0 2 0 30
+G 3 4
+END
+PRINT nova-4x6-2.97-4 4 6 nova 2.97
+B ground-factory 0 0 2 unit:nova
+B ground-factory 1 3 0 unit:nova
+B bridge-conveyor 3 0 0
+B bridge-conveyor 3 1 0
+B bridge-conveyor 3 2 0
+B unloader 0 3 0
+B power-node 0 4 0 node:1,-3
+I lead 3 0 1 20
+I titanium 3 1 2 20
+I silicon 3 2 2 30
+G 0 4
+END
+PRINT nova-4x6-2.97-5 4 6 nova 2.97
+B ground-factory 0 0 2 unit:nova
+B ground-factory 1 3 0 unit:nova
+B bridge-conveyor 3 0 0
+B bridge-conveyor 3 1 0
+B bridge-conveyor 3 2 0
+B unloader 0 3 0
+B unloader 0 5 0
+B power-node 0 4 0 node:1,-3
+I lead 3 0 1 20
+I titanium 3 1 2 20
+I silicon 3 2 2 30
+G 0 4
+END

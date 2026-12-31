@@ -1,0 +1,18 @@
+{
+  "name": "pyratite:2+p",
+  "width": 6, "height": 3, "cost": 454,
+  "tiles": [
+    {"block":"pyratite-mixer","x":0,"y":1,"rot":0},
+    {"block":"pyratite-mixer","x":2,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":4,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":0,"rot":0,"item":"pyratite"},
+    {"block":"overflow-gate","x":1,"y":0,"rot":0},
+    {"block":"overflow-gate","x":2,"y":2,"rot":0},
+    {"block":"power-node","x":3,"y":2,"rot":0,"links":[[0,1],[4,0]]}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":2,"from":"north","rate":2.237705}, {"item":"lead","x":0,"y":0,"from":"west","rate":4.47541}, {"item":"sand","x":1,"y":0,"from":"south","rate":4.47541}],
+  "outlets": [{"item":"pyratite","x":0,"y":0,"side":"south"}],
+  "nodes": [[3,2]],
+  "want": 2.237704918032787,
+  "power": -1
+}

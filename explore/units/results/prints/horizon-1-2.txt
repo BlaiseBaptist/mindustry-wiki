@@ -1,0 +1,97 @@
+PRINT horizon-5x8-1.636-1 5 8 horizon 1.636
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+G 4 0
+END
+PRINT horizon-5x8-1.636-2 5 8 horizon 1.636
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B unloader 3 7 0
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+G 4 0
+END
+PRINT horizon-5x8-1.636-3 5 8 horizon 1.636
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B unloader 3 7 0 item:silicon
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+G 4 0
+END
+PRINT horizon-5x8-1.636-4 5 8 horizon 1.636
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B unloader 4 6 0
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+G 4 0
+END
+PRINT horizon-5x8-1.636-5 5 8 horizon 1.636
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B unloader 4 6 0
+B unloader 3 7 0
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+G 4 0
+END
+PRINT horizon-5x8-1.636-6 5 8 horizon 1.636
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B unloader 4 6 0
+B unloader 3 7 0 item:silicon
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+G 4 0
+END

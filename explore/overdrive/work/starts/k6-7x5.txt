@@ -1,0 +1,23 @@
+P k6-7x5 7 5 -1
+T silicon-smelter 0 0 0 - - - -
+T silicon-smelter 2 0 0 - - - -
+T inverted-sorter 4 0 0 silicon - - -
+T unloader 5 0 0 - - - -
+T silicon-smelter 4 1 0 - - - -
+T power-node 6 1 0 - - - 0:0;2:0;2:2;0:3;5:3
+T sorter 0 2 0 silicon - - -
+T unloader 1 2 0 - - - -
+T silicon-smelter 2 2 0 - - - -
+T titanium-conveyor 6 2 0 - - - -
+T silicon-smelter 0 3 0 - - - -
+T underflow-gate 4 3 0 - - - -
+T silicon-smelter 5 3 0 - - - -
+T junction 2 4 0 - - - -
+T phase-conveyor 3 4 0 - - - -
+T sorter 4 4 0 coal - - -
+I coal 0 4 4 north 9.0
+I sand 0 3 4 north 18
+O silicon 0 4 0 south 2.25
+O silicon 0 0 2 west 2.25
+O silicon 0 6 2 east 2.25
+O silicon 0 2 4 north 2.25

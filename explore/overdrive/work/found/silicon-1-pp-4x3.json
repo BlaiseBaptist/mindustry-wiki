@@ -1,0 +1,17 @@
+{
+  "name": "silicon:1+pp",
+  "width": 4, "height": 3, "cost": 355,
+  "tiles": [
+    {"block":"overdrive-projector","x":0,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":0,"rot":0},
+    {"block":"sorter","x":0,"y":2,"rot":0,"item":"phase-fabric"},
+    {"block":"power-node","x":1,"y":2,"rot":0,"links":[[2,0]]},
+    {"block":"sorter","x":2,"y":2,"rot":0,"item":"coal"},
+    {"block":"inverted-sorter","x":3,"y":2,"rot":0,"item":"phase-fabric"}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":2,"from":"north","rate":3.344262}, {"item":"sand","x":3,"y":2,"from":"north","rate":6.688525}, {"item":"phase-fabric","x":0,"y":2,"from":"north","rate":0.15}],
+  "outlets": [{"item":"silicon","x":3,"y":2,"side":"east"}, {"item":"silicon","x":0,"y":2,"side":"west"}],
+  "nodes": [[1,2]],
+  "want": 3.344262295081967,
+  "power": -1
+}

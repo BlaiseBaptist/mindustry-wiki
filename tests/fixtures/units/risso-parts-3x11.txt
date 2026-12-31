@@ -1,0 +1,12 @@
+PRINT risso-parts-3x11 3 11 risso 3.964
+B naval-factory 0 0 0 unit:risso
+B naval-factory 0 4 0 unit:risso
+B naval-factory 0 8 0 unit:risso
+B bridge-conveyor 0 3 0
+B bridge-conveyor 2 3 0
+B unloader 2 7 0
+B power-node 1 3 0 node:0,6
+I silicon 0 3 0 20
+I metaglass 2 3 2 35
+G 1 3
+END
