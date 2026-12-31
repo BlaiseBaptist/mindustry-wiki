@@ -462,6 +462,13 @@ def pays(c: G.Cell, +n: Nat, +k: FF.Orb) -> Bool:
     case o:
       True{}
 
+def pays_at(part: Maybe<&2, G.Part>, c: G.Cell, +n: Nat, +k: FF.Orb) -> Bool:
+  match part:
+    case Some{G.Oven{powered, late, gain, full, near}}:
+      pays(c, n, k)
+    case o:
+      True{}
+
 def idle(r: Bool, a: Bool, y: Yes(Bool.not(a))) -> {Bool.and(r, a) == False{} : Bool}:
   match r a:
     case True{} True{}:
@@ -486,7 +493,7 @@ def kind_right(k: FF.Orb, +m: G.Maker, km: Yes(FF.is_kind(m, k))) -> Yes(Nat.is_
   %O.kind_makes(k, m, km) : Yes(Nat.is_eq(G.makes_of(m), _))
   A.is_eq_refl(G.makes_of(m))
 
-def update_ok($CTX, part: Maybe<&2, G.Part>, c: G.Cell, +i: Nat, +w: G.Work, +n: Nat, +a: Nat, y: D.Fits(o, w, Nat.add(D.mass($K, c), Nat.add(n, a))), +ev: Yes(O.even($K)), +tp: Yes(FF.timed(part, $K)), +fi: Yes(FF.fine(c, $K)), +fc: Yes(FF.clean(G.cells_of(w), $K)), h: Yes(pays(c, n, $K)),
+def update_ok($CTX, part: Maybe<&2, G.Part>, c: G.Cell, +i: Nat, +w: G.Work, +n: Nat, +a: Nat, y: D.Fits(o, w, Nat.add(D.mass($K, c), Nat.add(n, a))), +ev: Yes(O.even($K)), +tp: Yes(FF.timed(part, $K)), +fi: Yes(FF.fine(c, $K)), +fc: Yes(FF.clean(G.cells_of(w), $K)), h: Yes(pays_at(part, c, n, $K)),
   +ne: {G.cell_at(G.cells_of(w), D.left_out(o)) == Some{c} : Maybe<&2, G.Cell>}) -> O.Ok(G.update(part, c, $PS, t, i, w), o, a):
   match part:
     case None{}:

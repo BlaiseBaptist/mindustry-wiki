@@ -142,10 +142,11 @@ def total(+k: FF.Orb, cs: +List<G.Cell>, x: Maybe<&2, Nat>) -> Nat:
 type Crew is Data:
   Crew{ps: +List<G.Part>, ms: +List<W.Mark>}
 
+# A place without a mark counts too.
 def nth_mark(ms: +List<W.Mark>, i: Nat) -> Nat:
   match ms i:
     case Nil{} i:
-      0n
+      1n
     case Con{a, r} 0n:
       W.one(a)
     case Con{a, r} 1n+p:
