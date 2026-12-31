@@ -17,7 +17,7 @@ import ./Ports.bend as Ports
 # counts at the place where it lies.
 #
 # Left out, as in BlockPlace: the power links the game adds by itself
-# (claude/bend2-paste has these for silicon; see GEN.md).
+# (The Paste files have these for silicon; see GEN.md).
 
 # ---- What a player gets from a file ----
 #

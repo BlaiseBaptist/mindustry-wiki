@@ -1,0 +1,12 @@
+PRINT horizon-parts-4x6 4 6 horizon 3.91
+B air-factory 1 0 1 unit:flare
+B additive-reconstructor 0 3 1
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B conveyor 0 2 1
+B unloader 3 3 0
+B power-node 3 4 0 node:-1,-3
+I silicon 0 0 1 55
+I graphite 0 1 0 40
+G 3 4
+END

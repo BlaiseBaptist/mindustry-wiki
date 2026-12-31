@@ -1,0 +1,20 @@
+{
+  "name": "pyratite:2+d",
+  "width": 8, "height": 3, "cost": 850,
+  "tiles": [
+    {"block":"pyratite-mixer","x":6,"y":0,"rot":0},
+    {"block":"pyratite-mixer","x":4,"y":1,"rot":0},
+    {"block":"overdrive-dome","x":1,"y":0,"rot":0},
+    {"block":"sorter","x":0,"y":0,"rot":0,"item":"coal"},
+    {"block":"power-node","x":4,"y":0,"rot":0,"links":[[6,0]]},
+    {"block":"overflow-gate","x":5,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":1,"rot":0},
+    {"block":"overflow-gate","x":6,"y":2,"rot":0},
+    {"block":"inverted-sorter","x":7,"y":2,"rot":0,"item":"pyratite"}
+  ],
+  "inlets": [{"item":"coal","x":5,"y":0,"from":"south","rate":3.713115}, {"item":"lead","x":7,"y":2,"from":"east","rate":7.42623}, {"item":"sand","x":6,"y":2,"from":"north","rate":7.42623}, {"item":"phase-fabric","x":0,"y":0,"from":"south","rate":0.2}, {"item":"silicon","x":0,"y":1,"from":"west","rate":0.2}],
+  "outlets": [{"item":"pyratite","x":7,"y":2,"side":"north"}],
+  "nodes": [[4,0]],
+  "want": 3.7131147540983607,
+  "power": -1
+}

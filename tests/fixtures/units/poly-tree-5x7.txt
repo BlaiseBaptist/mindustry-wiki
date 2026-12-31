@@ -1,0 +1,17 @@
+PRINT poly-tree-5x7 5 7 poly 1
+B air-factory 2 3 3 unit:mono
+B additive-reconstructor 2 0 0
+B silicon-smelter 0 3 0
+B graphite-press 0 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B bridge-conveyor 0 5 0
+B bridge-conveyor 0 6 0
+B conveyor 1 6 0
+B conveyor 2 6 3
+B power-node 1 5 0 node:2,-4
+I sand 0 2 0 140
+I coal 0 5 0 150
+I lead 0 6 3 15
+G 1 5
+END

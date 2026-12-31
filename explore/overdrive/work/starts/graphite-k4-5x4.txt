@@ -1,0 +1,11 @@
+P k4-5x4 5 4 0
+T graphite-press 0 0 0 - - - -
+T graphite-press 3 0 0 - - - -
+T graphite-press 0 2 0 - - - -
+T graphite-press 3 2 0 - - - -
+T conveyor 2 0 3 - - - -
+T inverted-sorter 2 1 0 coal - - -
+T router 2 2 0 - - - -
+T router 2 3 0 - - - -
+I coal 0 2 3 north 5.333333333333333
+O graphite 0 2 0 south 2.6666666656666664

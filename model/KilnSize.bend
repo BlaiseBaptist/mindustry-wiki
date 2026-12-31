@@ -80,7 +80,7 @@ def or_out(a: Bool, h: Yes(a || False{})) -> Yes(a):
     case False{}:
       h
 
-# From claude/bend2-floor, FloorGround.
+# The same as in FloorGround.
 def min_a(a: Nat, b: Nat) -> Yes(Nat.is_le(Nat.min(a, b), a)):
   match a b:
     case 0n b:

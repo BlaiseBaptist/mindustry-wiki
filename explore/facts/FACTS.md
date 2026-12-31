@@ -52,8 +52,8 @@ Note on `float` precision in `Blocks.java`: `separator` uses `consumeLiquid(Liqu
 
 ### Attribute (Heat / Floor) Scaling (`AttributeCrafter.java`)
 
-- `silicon-crucible`: `attribute = heat`, `baseEfficiency = 1`, `boostScale = 1`, `maxBoost = 1`, `minEfficiency = -1`, `outputScale = 0`, `scaleLiquidConsumption = false`. Each of its 9 tiles sums `floor.attributes.get(heat)`, giving speed multiplier `1 + min(1, attrsum)` (up to `2x`).
-- `cultivator`: `attribute = spores`, `baseEfficiency = 1`, `boostScale = 0.2`, `maxBoost = 1`, `minEfficiency = -1`, `outputScale = 0`, `scaleLiquidConsumption = false`. Each of its 4 tiles sums `floor.attributes.get(spores)`, giving speed multiplier `1 + min(1, 0.2 * attrsum)` (up to `2x`).
+- `silicon-crucible`: `attribute = heat`, `baseEfficiency = 1`, `boostScale = 0.15`, `maxBoost = 1`, `minEfficiency = -1`, `outputScale = 0.15`, `scaleLiquidConsumption = false`. Its 9 tiles sum `floor.attributes.get(heat)`, giving speed multiplier `1 + min(1, 0.15 * attrsum)` (up to `2x`).
+- `cultivator`: `attribute = spores`, `baseEfficiency = 1`, `boostScale = 1`, `maxBoost = 2`, `minEfficiency = -1`, `outputScale = 0`, `scaleLiquidConsumption = false`. Each of its 4 tiles sums `floor.attributes.get(spores)`, giving speed multiplier `1 + min(2, attrsum)` (up to `3x`).
 
 ### Random Output Weights (`Separator.java:138-156`)
 
@@ -62,11 +62,11 @@ Note on `float` precision in `Blocks.java`: `separator` uses `consumeLiquid(Liqu
   - `lead`: weight `3`, probability `1/4`, expected rate `3/7`/s
   - `graphite`: weight `2`, probability `1/6`, expected rate `2/7`/s
   - `titanium`: weight `2`, probability `1/6`, expected rate `2/7`/s
-- **`disassembler`** (total weight = `10`, craftTime = `15` ticks, `4/1` crafts/s):
-  - `sand`: weight `4`, probability `2/5`, expected rate `8/5`/s
-  - `graphite`: weight `2`, probability `1/5`, expected rate `4/5`/s
-  - `titanium`: weight `2`, probability `1/5`, expected rate `4/5`/s
-  - `thorium`: weight `2`, probability `1/5`, expected rate `4/5`/s
+- **`disassembler`** (total weight = `5`, craftTime = `15` ticks, `4/1` crafts/s):
+  - `sand`: weight `2`, probability `2/5`, expected rate `8/5`/s
+  - `graphite`: weight `1`, probability `1/5`, expected rate `4/5`/s
+  - `titanium`: weight `1`, probability `1/5`, expected rate `4/5`/s
+  - `thorium`: weight `1`, probability `1/5`, expected rate `4/5`/s
 
 ---
 
@@ -80,7 +80,7 @@ Note on `float` precision in `Blocks.java`: `separator` uses `consumeLiquid(Liqu
 | `titanium-conveyor` | 1 | copper 1, lead 1, titanium 1 (3) | — | 3 | `2403/200` | `speed = 801/10000`/t (`0.0801f`), `displayedSpeed = 11` |
 | `armored-conveyor` | 1 | plastanium 1, thorium 1, metaglass 1 (3) | — | 3 | `2403/200` | `speed = 801/10000`/t (`0.0801f`), side-accepts conveyors only |
 | `plastanium-conveyor` | 1 | plastanium 1, silicon 1, graphite 1 (3) | — | 10 | `20000001/1000000` | `speed = 4f/60f` (`20/1`/s exact), `unloadable = true` (`StackConveyor.java:38,52`) |
-| `junction` | 1 | copper 2 (2) | — | 6/dir | `60/1`/dir | `26` ticks transit, `displayedSpeed = 13` (`Junction.java:13-15`) |
+| `junction` | 1 | copper 3 (3) | — | 6/dir | `60/1`/dir | `26` ticks transit, `displayedSpeed = 13` (`Junction.java:13-15`) |
 | `bridge-conveyor` | 1 | lead 6, copper 6 (12) | 4 | 10 + 14 | `15/1` | 1 item per 4 ticks after 74-tick buffer (`BufferedItemBridge.java:12-14`) |
 | `phase-conveyor` | 1 | phase-fabric 5, silicon 7, lead 10, graphite 10 (32) | 12 | 10 | `30/1` | `transportTime = 2` ticks, `18/1` power/s (`ItemBridge.java:27,53`) |
 | `sorter` | 1 | lead 2, copper 2 (4) | — | 0 | instant | Pass-through (`Sorter.java`), max 2 consecutive |
@@ -138,7 +138,7 @@ Note on `float` precision in `Blocks.java`: `separator` uses `consumeLiquid(Liqu
 
 ## Comparison with `model/BLOCKS.md` and `calc/data.json`
 
-1. **`calc/data.json` (`/home/blaise/mindustry-wiki/build/site/calc/data.json`)**:
+1. **`calc/data.json` (`build/site/calc/data.json`)**:
    - All Serpulo crafters, generators, and overdrive blocks present in `calc/data.json` match `facts.json` on `size`, `req` (build cost), `power` (including `cultivator` `80.000004` and `separator` slag `4.0000002`), `craftSeconds`, `liquidCapacity`, `inputs`, `outputs`, `overdrive.mult`, `overdrive.range`, `overdrive.power`, and `overdrive.fuel`.
    - `calc/data.json` omits `incinerator` and 14 transport blocks not used by its planner (`plastanium-conveyor`, `armored-conveyor`, `junction`, `router`, `distributor`, `mass-driver`, `conduit`, `plated-conduit`, `liquid-container`, `liquid-tank`, `liquid-junction`, `phase-conduit`, `power-node-large`, `surge-tower`).
    - `calc/data.json` reports `overdrive.effective` as `1 + (mult - 1) * 60/61` (`1.4918032786885247`, `2.2295081967213113`, `2.4754098360655736`), whereas `OverdriveProjector.java:108-112` fires every `reload = 60` ticks and applies boost for `reload + 1 = 61` ticks.

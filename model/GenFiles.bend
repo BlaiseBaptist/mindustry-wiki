@@ -618,7 +618,7 @@ def entry_copies(+rec: G.Recipe, d: G.Design, n: Nat) -> {n == copies(entry(rec,
     case G.Design{l, ins, outs, grid}:
       {==}
 
-# THE BEST FILE. best: from GenBest (best_print, best_for or a session's law).
+# THE BEST FILE. best: from GenBest (best_print, best_for or a law of its own).
 law best_file:
   for +m: Measure
   for +q: L.Request

@@ -48,7 +48,7 @@ Recipes with items and power, with one or several kinds of maker in a print, the
    - `want`: something is asked for; `fit`: the budget has what is used; `enough`: n copies at `top` make it.
    `tests/model/gen-copies.bend` does this for a press and for a kiln, with the claim as an argument.
 
-Every session that proves a limit should prove it about `GenLaw.works`, and say so if it leaves out the large node.
+A limit should be proved about `GenLaw.works`, and say so if it leaves out the large node.
 
 ## How to prove that it is the best
 
@@ -134,7 +134,7 @@ A computation (`plumbed`) settles:
 
 What it takes for granted about pipes, and doesn't prove about the game:
 
-- Pipes carry whatever is asked of them and share it out as well as any sharing could. The real limits are in session fluids' `model/LIQUIDS.md`; only long rows of liquid routers come near them. `explore/recipe/share.py` ran about 2,800 random prints in the simulator: none makes less than the largest flow allows.
+- Pipes carry whatever is asked of them and share it out as well as any sharing could. The real limits belong in `model/LIQUIDS.md`; only long rows of liquid routers come near them. `explore/recipe/share.py` ran about 2,800 random prints in the simulator: none makes less than the largest flow allows.
 - A maker that gets just enough on average keeps the pace of the item print. In the game it works slower instead of in turns.
 - A pump stands wholly on ground of its liquid with measure 1, an extractor on ground without a bonus. The rates are the exact 6.6, 7, 48 and 118.8 a second; the game's floats are off by one part in 100 million or less.
 - For the item blocks a spring or pipe is an empty tile. (`tests/gen-traces.mjs` compares this: 22 prints with extractors.)
@@ -161,7 +161,7 @@ With a `GenBest.Best(q, d, n)` for your recipe, copy `GenKiln.bend`: `best_file`
 - A file with a maker of another recipe, a pipe or a pump is no print of `GenBlocks`, and counts for nothing. Neither does an unloader set to an item the recipe doesn't have. A sorter set to one is read as unset.
 - So files of prints with pipes are read and written by `GenFile`, but there is no law about them yet: `GenPlace` doesn't say what the game does with overlapping pipes.
 
-What of `claude/bend2-paste` (99a01bc) carries over to all recipes:
+What of the paste laws (`PasteBest.bend`, silicon only) carries over to all recipes:
 
 - `PasteBest.floor_pasted`: yes, `GenPasted.floor_pasted`.
 - For silicon all of it, through `GenSame.to_general`: a pasted print that meets `Rule.works` meets `GenLaw.works`.

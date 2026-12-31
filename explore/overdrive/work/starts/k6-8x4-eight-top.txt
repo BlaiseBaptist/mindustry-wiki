@@ -1,0 +1,19 @@
+P k6-8x4-eight-top 8 4 -1
+T power-node 7 0 0 - - - 0:0;3:0;0:2;3:2;6:2
+T overflow-gate 5 3 0 - - - -
+T phase-conveyor 2 3 0 - - - -
+T unloader 5 2 0 - - - -
+T unloader 2 2 0 - - - -
+T unloader 7 1 0 silicon - - -
+T sorter 2 1 0 silicon - - -
+T titanium-conveyor 2 0 3 - - - -
+T silicon-smelter 6 2 0 - - - -
+T silicon-smelter 3 2 0 - - - -
+T silicon-smelter 0 2 0 - - - -
+T silicon-smelter 5 0 0 - - - -
+T silicon-smelter 3 0 0 - - - -
+T silicon-smelter 0 0 0 - - - -
+I coal 0 5 3 north 8
+I sand 0 2 3 north 16
+O silicon 0 2 0 south 4.0
+O silicon 0 7 1 east 4.0

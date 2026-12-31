@@ -1,0 +1,20 @@
+PRINT dagger-3x7-7.824-1 3 7 dagger 7.824
+B ground-factory 0 0 0 unit:dagger
+B ground-factory 0 4 0 unit:dagger
+B bridge-conveyor 0 3 0
+B bridge-conveyor 2 3 0
+B power-node 1 3 0
+I lead 0 3 0 10
+I silicon 2 3 2 10
+G 1 3
+END
+PRINT dagger-3x7-7.824-2 3 7 dagger 7.824
+B ground-factory 0 0 0 unit:dagger
+B ground-factory 0 4 0 unit:dagger
+B bridge-conveyor 0 3 0
+B bridge-conveyor 2 3 0
+B power-node 1 3 0
+I silicon 0 3 0 10
+I lead 2 3 2 10
+G 1 3
+END

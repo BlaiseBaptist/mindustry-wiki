@@ -1,0 +1,27 @@
+{
+  "name": "metaglass:3+pp",
+  "width": 7, "height": 4, "cost": 938,
+  "tiles": [
+    {"block":"overdrive-projector","x":5,"y":2,"rot":0},
+    {"block":"kiln","x":2,"y":2,"rot":0},
+    {"block":"kiln","x":4,"y":0,"rot":0},
+    {"block":"kiln","x":1,"y":0,"rot":0},
+    {"block":"sorter","x":0,"y":0,"rot":0,"item":"sand"},
+    {"block":"unloader","x":3,"y":0,"rot":0,"item":"sand"},
+    {"block":"underflow-gate","x":6,"y":0,"rot":0},
+    {"block":"phase-conveyor","x":0,"y":1,"rot":0},
+    {"block":"unloader","x":3,"y":1,"rot":0,"item":"lead"},
+    {"block":"power-node","x":6,"y":1,"rot":0,"links":[[2,2],[1,0]]},
+    {"block":"bridge-conveyor","x":0,"y":2,"rot":0},
+    {"block":"titanium-conveyor","x":1,"y":2,"rot":1},
+    {"block":"unloader","x":4,"y":2,"rot":0,"item":"sand"},
+    {"block":"phase-conveyor","x":0,"y":3,"rot":0},
+    {"block":"inverted-sorter","x":1,"y":3,"rot":0,"item":"phase-fabric"},
+    {"block":"phase-conveyor","x":4,"y":3,"rot":0}
+  ],
+  "inlets": [{"item":"lead","x":0,"y":1,"from":"west","rate":13.377049}, {"item":"sand","x":0,"y":3,"from":"north","rate":13.377049}, {"item":"phase-fabric","x":4,"y":3,"from":"north","rate":0.15}],
+  "outlets": [{"item":"metaglass","x":6,"y":0,"side":"south"}, {"item":"metaglass","x":1,"y":3,"side":"north"}],
+  "nodes": [[6,1]],
+  "want": 13.377049180327868,
+  "power": -1
+}

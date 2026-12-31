@@ -1,0 +1,26 @@
+gen:combustion-generator:1:coal 10 -,- 3x1
+gen:combustion-generator:2:coal 10 -,- 4x1 2x2
+gen:combustion-generator:3:coal 20 -,- 5x1 3x2
+gen:combustion-generator:4:coal 25 -,- 7x1 4x2 3x3
+gen:combustion-generator:5:coal 25 -,-,- 4x2 3x3 5x2
+gen:combustion-generator:6:coal 25 -,-,- 3x3 5x2 4x3
+gen:combustion-generator:7:coal 25 -,-,- 5x2 4x3 7x2
+gen:combustion-generator:8:coal 25 -,-,- 6x2 4x3 7x2 5x3
+gen:combustion-generator:10:coal 30 -,-,- 7x2 5x3 4x4 6x3
+gen:steam-generator:1:coal 20 -,- 4x2
+gen:steam-generator:2:coal 30 -,-,- 6x2 4x3 7x2 5x3
+gen:steam-generator:3:coal 30 -,-,- 5x3 8x2 4x4 6x3
+gen:steam-generator:4:coal 30 -,-,- 5x4 7x3 6x4
+gen:differential-generator:1:pyratite 20 -,- 4x3
+gen:differential-generator:2:pyratite 25 -,-,- 7x3 6x4 8x3
+gen:differential-generator:3:pyratite 30 -,-,- 10x3 6x5 7x5 6x6
+gen:rtg-generator:1:thorium 20 -,- 3x2
+gen:rtg-generator:2:thorium 20 -,- 5x2 4x3
+gen:rtg-generator:3:thorium 25 -,-,- 7x2 5x3 8x2 4x4
+gen:rtg-generator:4:thorium 25 -,-,- 6x3 9x2 5x4
+gen:rtg-generator:5:thorium 25 -,-,- 6x4 8x3 5x5
+gen:rtg-generator:6:thorium 25 -,-,- 9x3 7x4 6x5
+own:1:combustion-generator:1 25 -,-,- 3x3 5x2
+own:2:combustion-generator:1 25 -,-,- 7x2 5x3 4x4
+own:3:combustion-generator:2 30 -,-,- 5x4 7x3 11x2 6x4
+own:4:combustion-generator:2 40 -,-,-,- 6x4 5x5 9x3 7x4

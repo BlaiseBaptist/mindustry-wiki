@@ -1,0 +1,10 @@
+explore/law/k2-cost126.json: Nominal: FAILS: 13 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 1037 on loses 10 smelter-ticks and gives 0 silicon every 5 ticks
+explore/law/k2-cost126.json: Float: FAILS: 13 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 1037 on loses 10 smelter-ticks and gives 0 silicon every 5 ticks
+tests/fixtures/banks/tricks/k4-6x4.json: Nominal: no failure found: 600 beams, 748547110 ticks, all of 288 orders; lost at most 1219, after tick 6000 38; one after the other [[1209, 0], [1209, 0], [1215, 0]]
+tests/fixtures/banks/tricks/k4-6x4.json: Float: no failure found: 600 beams, 2150624037 ticks, all of 288 orders; lost at most 1217, after tick 6000 36; one after the other [[1208, 0], [1208, 0], [1213, 0]]
+tests/fixtures/banks/tricks/k3-9x2.json: Nominal: no failure found: 600 beams, 754238656 ticks, all of 96 orders; lost at most 559, after tick 6000 14; one after the other [[554, 0], [554, 0], [555, 0]]
+tests/fixtures/banks/tricks/k3-9x2.json: Float: no failure found: 600 beams, 1436450562 ticks, all of 96 orders; lost at most 536, after tick 6000 24; one after the other [[531, 0], [531, 0], [531, 0]]
+tests/fixtures/banks/tricks/k5-7x4.json: Nominal: no failure found: 300 beams, 428425773 ticks, 300 random ones of 110592 orders; lost at most 1592, after tick 6000 85; one after the other [[1580, 7, 0], [1561, 0], [1563, 19, 0]]
+tests/fixtures/banks/tricks/k5-7x4.json: Float: no failure found: 300 beams, 1090264135 ticks, 300 random ones of 110592 orders; lost at most 1581, after tick 6000 70; one after the other [[1564, 0], [1561, 0], [1561, 0]]
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: Nominal: no failure found: 200 beams, 224500803 ticks, all of 96 orders; lost at most 1226, after tick 6000 0; one after the other [[1218, 0], [1218, 0], [1218, 0]]
+tests/fixtures/banks/tricks/k4-6x4-cost277.json: Float: no failure found: 200 beams, 468038208 ticks, all of 96 orders; lost at most 1214, after tick 6000 0; one after the other [[1206, 0], [1206, 0], [1206, 0]]

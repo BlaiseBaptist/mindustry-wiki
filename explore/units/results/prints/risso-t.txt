@@ -1,0 +1,74 @@
+PRINT risso-4x6-1.323-1 4 6 risso 1.323
+B naval-factory 0 3 1 unit:risso
+B silicon-smelter 0 0 0
+B kiln 2 1 0
+B bridge-conveyor 2 0 0
+B bridge-conveyor 3 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B power-node 3 3 0 node:-3,-3
+I sand 2 0 1 75
+I lead 3 0 1 35
+I coal 0 2 0 20
+G 3 3
+END
+PRINT risso-4x6-1.323-2 4 6 risso 1.323
+B naval-factory 0 3 1 unit:risso
+B silicon-smelter 0 0 0
+B kiln 2 1 0
+B bridge-conveyor 2 0 0
+B bridge-conveyor 3 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B unloader 3 5 0
+B power-node 3 3 0 node:-3,-3
+I sand 2 0 1 75
+I lead 3 0 1 35
+I coal 0 2 0 20
+G 3 3
+END
+PRINT risso-4x6-1.323-3 4 6 risso 1.323
+B naval-factory 0 3 1 unit:risso
+B silicon-smelter 0 0 0
+B kiln 2 1 0
+B bridge-conveyor 2 0 0
+B bridge-conveyor 3 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B unloader 3 5 0 item:silicon
+B power-node 3 3 0 node:-3,-3
+I sand 2 0 1 75
+I lead 3 0 1 35
+I coal 0 2 0 20
+G 3 3
+END
+PRINT risso-4x6-1.323-4 4 6 risso 1.323
+B naval-factory 0 3 1 unit:risso
+B silicon-smelter 0 0 0
+B kiln 2 1 0
+B bridge-conveyor 2 0 0
+B bridge-conveyor 3 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B unloader 3 5 0 item:metaglass
+B power-node 3 3 0 node:-3,-3
+I sand 2 0 1 75
+I lead 3 0 1 35
+I coal 0 2 0 20
+G 3 3
+END
+PRINT risso-4x6-1.323-5 4 6 risso 1.323
+B naval-factory 0 3 1 unit:risso
+B silicon-smelter 0 0 0
+B kiln 2 1 0
+B bridge-conveyor 2 0 0
+B bridge-conveyor 3 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B unloader 3 4 0
+B power-node 3 3 0 node:-3,-3
+I sand 2 0 1 75
+I lead 3 0 1 35
+I coal 0 2 0 20
+G 3 3
+END

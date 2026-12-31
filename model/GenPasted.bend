@@ -13,7 +13,7 @@ import ./Ports.bend as P
 # The game adds power links when a file is pasted, and may drop some. GenFiles
 # counts what stands without that. Here: whatever the links of nodes, bridges and
 # drivers are in the end, no pasted file scores better than the best print. It is
-# PasteBest.floor_pasted (claude/bend2-paste) for every recipe. That the best
+# PasteBest.floor_pasted for every recipe. That the best
 # print itself still works with other links is not here: see GEN.md.
 
 # A tile without its links.

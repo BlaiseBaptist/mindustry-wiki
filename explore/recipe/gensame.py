@@ -783,7 +783,7 @@ def from_general(q, d, n, w):
     ok), keeps_back(q, d, n, k))
 ''')
 txt='\n'.join(out)
-src=open('/home/user/mindustry-wiki/model/Blocks.bend').read()
+src=open('model/Blocks.bend').read()
 c=src[src.index('type Cell is'):]; c=c[:c.index('\n\n')]
 cells=re.findall(r'^  (\w+)\{(.*)\}',c,re.M)
 rows=''
@@ -792,4 +792,4 @@ for n,a in cells:
     fs=', '.join(x.split(':')[0].strip().lstrip('+') for x in re.findall(r'\+?\w+: ',a))
     rows+=f'    case Con{{B.{n}{{{fs}}}, +r}}:\n      same_turns(r)\n'
 txt=txt.replace('CELLS\n',rows)
-open('/home/user/mindustry-wiki/model/GenSame.bend','w').write(re.sub(r'\n{3,}','\n\n',txt))
+open('model/GenSame.bend','w').write(re.sub(r'\n{3,}','\n\n',txt))

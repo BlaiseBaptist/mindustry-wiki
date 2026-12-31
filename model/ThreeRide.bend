@@ -23,7 +23,7 @@ import ./Timing.bend as T
 
 # The 6x3 print for as long as any arrivals go on: from one tick (ThreeTick.day)
 # to all ticks. Ride, made_gained, come_owes, silicon_least and labour_least
-# follow model/TwoAny.bend of claude/bend2-two f83dfab.
+# follow model/TwoAny.bend.
 
 # ---- A run with its arrivals, as one machine ----
 

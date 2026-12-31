@@ -1,0 +1,21 @@
+SpoiltNoCross.bend exit 1 47s 1.3GB 'gal(d, M.split(q, Nat.s
+SpoiltNoCrossLast.bend exit 1 49s 1.3GB '                   
+SpoiltFlow.bend exit 1 46s 0.9GB '.legal(d, M.split(q, Nat.s
+SpoiltRooms3.bend exit 1 55s 1.3GB '_from(Flow.from_five(lea
+SpoiltLeakRun.bend exit 1 53s 1.1GB 'M.Coal{})) && L.enough(
+SpoiltLeakRunSetup.bend exit 1 54s 1.1GB 'l{})) && L.enough(
+SpoiltLast.bend exit 1 43s 0.8GB ')\n     |                 
+SpoiltHome.bend exit 1 24s 1.2GB ' starts_by(q, start, ok)))
+SpoiltTop.bend exit -9 52s 11.2GB ''
+SpoiltLaw.bend exit 1 42s 1.3GB 'j.span(a, n), Obj.span(a, n
+SpoiltFiles.bend exit 1 39s 1.5GB 'e_right(m, q):\n1144>|   
+SpoiltGenerate.bend exit 1 19s 1.3GB '+q: R.Request) -> Neve
+SpoiltThree.bend exit 1 65s 2.2GB '.three(), {==}, Three.goo
+SpoiltThreeNo.bend exit 1 65s 2.4GB ' |                     
+SpoiltNamedArea.bend exit 1 27s 1.9GB '^^^^^^^^^^^^^^^^^^^^^
+SpoiltNamedRange.bend exit 1 27s 1.7GB '))\n    |           
+SpoiltNamed2Range.bend exit 1 27s 1.8GB '                   
+SpoiltNamed2Sand.bend exit 1 26s 1.7GB 'ate{3n, 0n}, rate_of
+SpoiltCertain.bend exit 1 28s 1.9GB 'ts(F.ask(a, p, c, s))))
+SpoiltTop.bend exit -9 119s 13.7GB ''
+DONE

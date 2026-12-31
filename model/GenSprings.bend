@@ -29,7 +29,7 @@ import ./Rate.bend as R
 #   - Pipes carry whatever is asked of them, and share it out so that all makers
 #     get what they need, if any way of sharing does. The game moves half the
 #     difference in fullness each tick, in 32-bit floats. model/LIQUIDS.md of
-#     session fluids has what each pipe carries: far more than any spring gives,
+#     what each pipe carries is measured apart: far more than any spring gives,
 #     but for long rows of liquid routers, 7200 / (n + 1) a second for n.
 #     Tested by explore/recipe/share.py on random prints with cultivators,
 #     extractors, routers and conduits: all make what the largest flow allows.

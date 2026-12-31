@@ -1,4 +1,4 @@
-Hostile supply (lumps, long pauses, each inlet by itself): sim2 adversary of claude/bend2-sims 0055bf5, on the prints in this
+Hostile supply (lumps, long pauses, each inlet by itself): sim2 adversary, on the prints in this
 folder at full rate. `lost`: ticks of work a machine is behind at most. Only prints for tests; none is claimed to be the best.
 sim2 adversary --count 8 --stages 3 --timing T --tiles ORDER print.json
 
