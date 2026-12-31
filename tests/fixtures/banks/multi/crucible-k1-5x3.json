@@ -9,16 +9,9 @@
   },
   {
    "block": "conveyor",
-   "x": 0,
-   "y": 0,
-   "rot": 0
-  },
-  {
-   "block": "power-node",
    "x": 4,
-   "y": 0,
-   "rot": 0,
-   "links": []
+   "y": 2,
+   "rot": 2
   },
   {
    "block": "conveyor",
@@ -28,51 +21,63 @@
   },
   {
    "block": "conveyor",
-   "x": 0,
-   "y": 2,
-   "rot": 1
+   "x": 4,
+   "y": 0,
+   "rot": 2
   },
   {
-   "block": "conveyor",
-   "x": 4,
-   "y": 2,
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 0,
    "rot": 2
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 1,
+   "rot": 0,
+   "links": [
+    [
+     2,
+     1
+    ]
+   ]
   }
  ],
  "inlets": [
   {
-   "item": "coal",
-   "x": 0,
-   "y": 0,
-   "from": "west",
-   "rate": 2.666667
-  },
-  {
    "item": "sand",
    "x": 4,
    "y": 2,
-   "from": "north",
+   "from": "east",
    "rate": 4.0
+  },
+  {
+   "item": "coal",
+   "x": 4,
+   "y": 1,
+   "from": "east",
+   "rate": 2.6666666667
   },
   {
    "item": "pyratite",
    "x": 4,
-   "y": 1,
+   "y": 0,
    "from": "east",
-   "rate": 0.666667
+   "rate": 0.6666666667
   }
  ],
  "outlets": [
   {
    "x": 0,
-   "y": 2,
-   "side": "north"
+   "y": 0,
+   "side": "west"
   }
  ],
  "nodes": [
   [
-   4,
-   0
+   0,
+   1
   ]
  ],
  "want": 5.333333333333333
