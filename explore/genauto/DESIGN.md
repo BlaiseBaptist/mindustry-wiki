@@ -91,3 +91,8 @@ outlets, the tick, all ticks. None of auto's files was started here.
 - AutoSpot's belt_cell and melt_cell are Sp.belt_cell(c) and Sp.make_cell(mk, held, c); Pl.door_way is D.way_of.
 - La.Burns and La.brimful speak of a maker's list: G.more_at(held, item), below its cap.
 - AutoSums is copied unchanged from claude/bend2-auto deba92aa.
+- Taken so that nobody writes a file twice. Here, done: Oven (the update of a maker), Outlet, Wake, Fill, Board, Refuse
+  (a door that doesn't take the item; AutoPlan's Refuses, some_shut, every_in, and under_none), Full. Here, next: Caps,
+  Stow, Open, Head, Flow, Run, Roll, Night, Tall, Gauge, Books, Melt, Meal, Cooks. GenAutoDrop, Shut and Goes are session auto's.
+- `explore/genauto/port2.py DIR/AutoX.bend` runs autoport.py and then rewrites worth, owed, the goal, the sums' argument and
+  the list `held`. Drop and Board passed as it wrote them.
