@@ -1,0 +1,33 @@
+import Base
+import ./AnySupply.bend as Any
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./FluidClock.bend as C
+import ./FluidOne.bend as P
+import ./FluidSums.bend as S
+import ./FluidTick.bend as Tk
+import ./FluidAny.bend as An
+import ./FluidMade.bend as Md
+import ./ThreeFeed.bend as Fe
+import ./GenUp.bend as Up
+import ./GenWet.bend as Wet
+import ./GenWetRecipes.bend as Rs
+import ./GenLiquids.bend as W
+import ./GenCopies.bend as Co
+import ./Ports.bend as Po
+import ./FourRuns.bend as Fo
+import ./FluidTurns.bend as U
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
+import ./GenPour.bend as Gp
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./PressOrder.bend as O
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# The belts of the three prints: how far an item gets in how many ticks.
+# Written by explore/fluids/proof/pre.py from gear.src.
+
