@@ -12,7 +12,8 @@ TILES = [(f'Factory{{{KP}}}', 4, 5, 1, 'East', None, ''), (f'Factory{{{KB}}}', 5
          ('Inverted{}', 4, 4, 1, 'East', 0, ''), ('Sorter{}', 7, 4, 1, 'East', 0, ''), ('Node{}', 7, 5, 1, 'East', None, [(0, 1), (1, 0)]),
          ('Titanium{}', 4, 3, 1, 'North', None, ''), ('Titanium{}', 8, 4, 1, 'West', None, ''), ('Conveyor{}', 3, 4, 1, 'West', None, ''),
          ('Conveyor{}', 4, 2, 1, 'North', None, ''), ('Conveyor{}', 9, 4, 1, 'West', None, ''), ('Void{}', 2, 4, 1, 'West', None, '')]
-OWN = 5; NBL = len(TILES); SITE = (4, 2)
+OWN = 5; NBL = len(TILES); FU = 4 * NBL         # FU: the most steps of an update loop
+SITE = (4, 2)
 INLET = [('L', 0, 0, 'South'), ('D', 3, 0, 'East')]; OUTLET = (0, 0, 'West')
 TP, TB = 40, 30; SAND, GOAL = 2, 1
 LB = TB - 1; IDB = 402; TOPP = 360; TOPB = IDB + TB     # least steps of a craft of B; the bounds in the work of a step
