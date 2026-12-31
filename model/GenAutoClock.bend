@@ -8,7 +8,7 @@ import ./GenLaw.bend as L
 import ./Machine.bend as M
 import ./Timing.bend as T
 
-# The clock of a craft, for every maker that passes GenAutoCert.clock_ok and both timings: a craft that goes on has
+# The clock of a craft, for every maker that passes GenAutoCert.clock_for, in either timing: a craft that goes on has
 # one step more, and one that ends took pace ticks or more. Nothing here depends on the recipe.
 
 # ---- More ticks ----
@@ -79,31 +79,20 @@ def beat_is(+g: U32, +w: U32, +least: Nat, +most: Nat, +h: M.Yes(C.beat_ok(g, w,
   ((T.not_no(T.tall32(g), M.left(a1, a2 && (a3 && (a4 && a5)), u)), (T.not_no(T.tall32(s), M.left(a2, a3 && (a4 && a5), u2)), (M.left(a3, a4 && a5, u3), (T.not_no(T.tall32(w), M.left(a4, a5, u4)), M.right(a4, a5, u4))))),
     (M.left(b1, b2 && (b3 && b4), v), (M.left(b2, b3 && b4, v2), (M.left(b3, b4, v3), M.right(b3, b4, v3)))))
 
-# The clock of a maker under both timings.
-def beats.if(t: M.Timing, +mk: G.Maker, +least: Nat, +most: Nat, +h: M.Yes(C.beat_ok(G.gain_of(mk), G.whole_of(mk), least, most) && C.beat_ok(1, U32.from_nat(G.ticks_of(mk)), least, most))) ->
-    Beat(Sp.gain(t, mk), Sp.full(t, mk), least, most):
-  match t:
-    case M.Float{}:
-      beat_is(G.gain_of(mk), G.whole_of(mk), least, most, M.left(C.beat_ok(G.gain_of(mk), G.whole_of(mk), least, most), C.beat_ok(1, U32.from_nat(G.ticks_of(mk)), least, most), h))
-    case M.Nominal{}:
-      beat_is(1, U32.from_nat(G.ticks_of(mk)), least, most, M.right(C.beat_ok(G.gain_of(mk), G.whole_of(mk), least, most), C.beat_ok(1, U32.from_nat(G.ticks_of(mk)), least, most), h))
+# The clock of a maker in its timing, and that its own cap does nothing.
+def beats(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +h: M.Yes(C.clock_for(t, mk, short, late))) -> Beat(Sp.gain(t, mk), Sp.full(t, mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))):
+  beat_is(Sp.gain(t, mk), Sp.full(t, mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk)),
+    M.right(Nat.is_le(Nat.add(short, late), 1n) && U32.is_le(C.full(t, mk), G.whole_of(mk)), C.beat_ok(C.gain(t, mk), C.full(t, mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))), h))
 
-def beats(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +h: M.Yes(C.clock_ok(mk, short, late))) -> Beat(Sp.gain(t, mk), Sp.full(t, mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))):
-  beats.if(t, mk, C.pace(mk, short), Nat.add(late, G.ticks_of(mk)), M.right(Nat.is_le(short, 1n) && U32.is_le(U32.from_nat(G.ticks_of(mk)), G.whole_of(mk)),
-    C.beat_ok(G.gain_of(mk), G.whole_of(mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))) && C.beat_ok(1, U32.from_nat(G.ticks_of(mk)), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))), h))
+def either(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +h: M.Yes(C.clock_for(t, mk, short, late))) -> M.Yes(Nat.is_le(Nat.add(short, late), 1n) && U32.is_le(C.full(t, mk), G.whole_of(mk))):
+  M.left(Nat.is_le(Nat.add(short, late), 1n) && U32.is_le(C.full(t, mk), G.whole_of(mk)), C.beat_ok(C.gain(t, mk), C.full(t, mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))), h)
 
-def full_whole(t: M.Timing, +mk: G.Maker, +e: T.Below(U32.from_nat(G.ticks_of(mk)), G.whole_of(mk))) -> T.Below(Sp.full(t, mk), G.whole_of(mk)):
-  match t:
-    case M.Float{}:
-      T.val_le(G.whole_of(mk), G.whole_of(mk), A.le_refl(T.val(G.whole_of(mk))))
-    case M.Nominal{}:
-      e
+def capped(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +h: M.Yes(C.clock_for(t, mk, short, late))) -> T.Below(Sp.full(t, mk), G.whole_of(mk)):
+  M.right(Nat.is_le(Nat.add(short, late), 1n), U32.is_le(C.full(t, mk), G.whole_of(mk)), either(t, mk, short, late, h))
 
-# What the makers' own cap does: nothing.
-def capped(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +h: M.Yes(C.clock_ok(mk, short, late))) -> T.Below(Sp.full(t, mk), G.whole_of(mk)):
-  +a = {Nat.is_le(short, 1n) : Bool}
-  +b = {U32.is_le(U32.from_nat(G.ticks_of(mk)), G.whole_of(mk)) : Bool}
-  full_whole(t, mk, M.right(a, b, M.left(a && b, C.beat_ok(G.gain_of(mk), G.whole_of(mk), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))) && C.beat_ok(1, U32.from_nat(G.ticks_of(mk)), C.pace(mk, short), Nat.add(late, G.ticks_of(mk))), h)))
+# A craft can be shorter or longer, not both.
+def one_way(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +h: M.Yes(C.clock_for(t, mk, short, late))) -> T.Le(Nat.add(short, late), 1n):
+  M.left(Nat.is_le(Nat.add(short, late), 1n), U32.is_le(C.full(t, mk), G.whole_of(mk)), either(t, mk, short, late, h))
 
 # ---- A tick of work ----
 
@@ -276,7 +265,7 @@ law goes:
   for +late: Nat
   for +steps: Nat
   for +p: U32
-  for +ok: M.Yes(C.clock_ok(mk, short, late))
+  for +ok: M.Yes(C.clock_for(t, mk, short, late))
   for +h: Sp.Timed(t, mk, late, steps, p)
   for +lt: T.Under(next(t, mk, p), Sp.full(t, mk))
   Goes(t, mk, late, steps, p)
@@ -306,7 +295,7 @@ law ends:
   for +late: Nat
   for +steps: Nat
   for +p: U32
-  for +ok: M.Yes(C.clock_ok(mk, short, late))
+  for +ok: M.Yes(C.clock_for(t, mk, short, late))
   for +h: Sp.Timed(t, mk, late, steps, p)
   for +no: M.No(U32.is_lt(next(t, mk, p), Sp.full(t, mk)))
   Ends(t, mk, short, late, steps, p)

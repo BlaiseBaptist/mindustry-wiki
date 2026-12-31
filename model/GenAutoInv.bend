@@ -47,7 +47,7 @@ def Speeds(e: Sp.Rule) -> Data:
 def Clock(e: Sp.Rule) -> Data:
   match e:
     case Sp.Rule{+t, +mk, +short, +late, o, gap, vq, vs, m, owed, now, cap}:
-      M.Yes(C.clock_ok(mk, short, late))
+      M.Yes(C.clock_for(t, mk, short, late))
 
 # The makers use at most what all of them can.
 def Ask(e: Sp.Rule, +k: Nat) -> Data:
