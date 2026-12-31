@@ -2,6 +2,8 @@ import Base
 import ./Arith.bend as A
 import ./AnySupply.bend as S
 import ./Blocks.bend as B
+import ./FloorFine.bend as FF
+import ./FloorHeft.bend as H
 import ./FloorRoom.bend as R
 import ./FloorTouch.bend as T
 import ./FloorStill.bend as F
@@ -20,6 +22,9 @@ import ./Rate.bend as Rate
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
 
+def Le(+a: Nat, +b: Nat) -> Data:
+  Yes(Nat.is_le(a, b))
+
 def Two(A: Data, B: Data) -> Data:
   M.Both(A, B)
 
@@ -35,7 +40,9 @@ def snd(-A: Data, -B: Data, y: Two(A, B)) -> B:
 
 # Any: whatever may stand there. Lacks: it never holds the item g of Env, and an
 # unloader there has only such blocks around. Picks: an unloader set to another
-# item than g. Den: as Any, but no unloader outside touches it. Bin: a block without
+# item than g. Den: as Any, but no unloader outside touches it. Free: as Any, for an
+# unloader that may touch those of Den. Near: an unloader that touches those only.
+# Heavy: whatever counts at least so much (FloorHeft.heft). Bin: a block without
 # items. Mixer: an unloader with machines around only. Same: the cell is c. Fresh:
 # a machine with n of the goal, as far as p, that holds some of x if a, some of y if b.
 type Rule is Data:
@@ -43,6 +50,9 @@ type Rule is Data:
   Lacks{}
   Picks{}
   Den{}
+  Free{}
+  Near{}
+  Heavy{orb: FF.Orb, least: Nat}
   Bin{}
   Mixer{}
   Same{c: G.Cell}
@@ -119,6 +129,12 @@ def allows(+e: Env, r: Rule, item: Nat) -> Bool:
       False{}
     case Den{}:
       True{}
+    case Free{}:
+      True{}
+    case Near{}:
+      True{}
+    case Heavy{+hk, +hv}:
+      True{}
     case Bin{}:
       True{}
     case Mixer{}:
@@ -138,6 +154,12 @@ def may(r: Rule, q: Rule) -> Bool:
     case Picks{}:
       False{}
     case Den{}:
+      True{}
+    case Free{}:
+      True{}
+    case Near{}:
+      True{}
+    case Heavy{+hk, +hv}:
       True{}
     case Bin{}:
       True{}
@@ -313,8 +335,27 @@ def pure_one(m: Maybe<&2, Nat>, +e: Env, +r: Rule) -> Bool:
       sends(e, r, i)
 
 # None of g in the store, if r says so.
+# The stock list has a place g, and nothing in it.
+def zero_at(held: +List<Nat>, g: Nat) -> Bool:
+  match held g:
+    case Nil{} g:
+      False{}
+    case Con{x, r} 0n:
+      Nat.is_eq(x, 0n)
+    case Con{x, r} 1n+j:
+      zero_at(r, j)
+
+def zero_is(held: +List<Nat>, g: Nat, y: Yes(zero_at(held, g))) -> Yes(Nat.is_eq(G.nth0(held, g), 0n)):
+  match held g:
+    case Nil{} g:
+      {==}
+    case Con{x, r} 0n:
+      y
+    case Con{x, r} 1n+j:
+      zero_is(r, j, y)
+
 def none_of(held: +List<Nat>, +e: Env, +r: Rule) -> Bool:
-  Bool.or(Bool.not(strict(r)), Nat.is_eq(G.nth0(held, bad(e)), 0n))
+  Bool.or(Bool.not(strict(r)), zero_at(held, bad(e)))
 
 def open_to(r: Rule) -> Bool:
   match r:
@@ -324,12 +365,24 @@ def open_to(r: Rule) -> Bool:
       True{}
     case Den{}:
       True{}
+    case Free{}:
+      True{}
+    case Near{}:
+      False{}
+    case Heavy{+hk, +hv}:
+      True{}
     case o:
       False{}
 
 def is_den(r: Rule) -> Bool:
   match r:
     case Den{}:
+      True{}
+    case Free{}:
+      True{}
+    case Near{}:
+      True{}
+    case Heavy{+hk, +hv}:
       True{}
     case o:
       False{}
@@ -359,6 +412,12 @@ def pal(r: Rule, q: Rule) -> Bool:
       False{}
     case Den{}:
       is_den(r)
+    case Free{}:
+      open_to(r)
+    case Near{}:
+      open_to(r)
+    case Heavy{hk, hv}:
+      False{}
     case Bin{}:
       Bool.not(is_mixer(r))
     case Mixer{}:
@@ -375,9 +434,18 @@ def pals(ps: +List<B.Partner>, +e: Env, +r: Rule) -> Bool:
     case Con{B.Partner{to, dir, used}, q}:
       Bool.and(pal(r, rule_at(e, Some{to})), pals(q, e, r))
 
-# It makes the goal and needs none.
+def maker(e: Env) -> G.Maker:
+  match e:
+    case Env{rs, goal, g, x, y, m, held}:
+      m
+
+# It makes the goal and needs none, and it is of the one kind there is.
 def good_maker(+m: G.Maker, +e: Env) -> Bool:
-  Bool.and(Nat.is_eq(G.makes_of(m), goal(e)), Bool.not(G.needed(G.nth0(G.needs_of(m), goal(e)))))
+  Bool.and(L.same_maker(m, maker(e)), Bool.and(Nat.is_eq(G.makes_of(m), goal(e)), Bool.not(G.needed(G.nth0(G.needs_of(m), goal(e))))))
+
+def made_goal(+m: G.Maker, +e: Env, +mk: Yes(good_maker(m, e))) -> Yes(Nat.is_eq(G.makes_of(m), goal(e))):
+  +b = {Bool.not(G.needed(G.nth0(G.needs_of(m), goal(e)))) : Bool}
+  R.and_l(Nat.is_eq(G.makes_of(m), goal(e)), b, R.and_r(L.same_maker(m, maker(e)), Bool.and(Nat.is_eq(G.makes_of(m), goal(e)), b), mk))
 
 # What a cell holds that its block may hand on.
 def pure(c: G.Cell, +e: Env, +r: Rule) -> Bool:
@@ -431,6 +499,12 @@ def Fits(q: Rule, +c: G.Cell, +e: Env) -> Data:
       Yes(pure(c, e, Picks{}))
     case Den{}:
       Yes(pure(c, e, Den{}))
+    case Free{}:
+      Yes(pure(c, e, Free{}))
+    case Near{}:
+      Yes(pure(c, e, Near{}))
+    case Heavy{+hk, +hv}:
+      Le(hv, H.heft(hk, c))
     case Bin{}:
       Yes(is_still(c))
     case Mixer{}:
@@ -556,6 +630,12 @@ def may_allow(+r: Rule, q: Rule, +item: Nat, +e: Env, +y: Yes(may(r, q)), +s: Ye
       {==}
     case Den{}:
       {==}
+    case Free{}:
+      {==}
+    case Near{}:
+      {==}
+    case Heavy{+hk, +hv}:
+      {==}
     case Bin{}:
       {==}
     case Fresh{p, n, a, b}:
@@ -576,6 +656,12 @@ def allow_sends(q: Rule, +item: Nat, +e: Env, y: Yes(allows(e, q, item))) -> Yes
     case Any{}:
       {==}
     case Den{}:
+      {==}
+    case Free{}:
+      {==}
+    case Near{}:
+      {==}
+    case Heavy{+hk, +hv}:
       {==}
     case Bin{}:
       {==}
@@ -745,10 +831,10 @@ def cross_take_pure(+near: B.Four, +seen: Bool, +a: +List<G.Parcel>, +b: +List<G
     case Game.South{}:
       guard_pure(G.lane_ok(d, B.pick4(near, Game.South{})), G.Lanes{seen, a, b, c, G.add(d, item, B.fresh_age(seen, tock))}, e, r, z => four_i(pure_queue(a, e, r), pure_queue(b, e, r), pure_queue(c, e, r), pure_queue(G.add(d, item, B.fresh_age(seen, tock)), e, r), four_1(pure_queue(a, e, r), pure_queue(b, e, r), pure_queue(c, e, r), pure_queue(d, e, r), y), four_2(pure_queue(a, e, r), pure_queue(b, e, r), pure_queue(c, e, r), pure_queue(d, e, r), y), four_3(pure_queue(a, e, r), pure_queue(b, e, r), pure_queue(c, e, r), pure_queue(d, e, r), y), add_pure(d, item, B.fresh_age(seen, tock), e, r, four_4(pure_queue(a, e, r), pure_queue(b, e, r), pure_queue(c, e, r), pure_queue(d, e, r), y), s)))
 
-def none_more(held: +List<Nat>, item: Nat, g: Nat, +n: Yes(Bool.not(Nat.is_eq(item, g))), y: Yes(Nat.is_eq(G.nth0(held, g), 0n))) -> Yes(Nat.is_eq(G.nth0(G.more_at(held, item), g), 0n)):
+def none_more(held: +List<Nat>, item: Nat, g: Nat, +n: Yes(Bool.not(Nat.is_eq(item, g))), y: Yes(zero_at(held, g))) -> Yes(zero_at(G.more_at(held, item), g)):
   match held item g:
     case Nil{} item g:
-      {==}
+      y
     case Con{h, t} 0n 0n:
       Empty.absurd(Yes(False{}), M.clash(n))
     case Con{h, t} 0n 1n+q:
@@ -773,9 +859,9 @@ def same_more(held: +List<Nat>, item: Nat, g: Nat, +v: Nat, +n: Yes(Bool.not(Nat
 
 def more_none(+held: +List<Nat>, +item: Nat, +e: Env, +r: Rule, y: Yes(none_of(held, e, r)), +s: Yes(sends(e, r, item))) -> Yes(none_of(G.more_at(held, item), e, r)):
   +a = {Bool.not(strict(r)) : Bool}
-  +b = {Nat.is_eq(G.nth0(held, bad(e)), 0n) : Bool}
+  +b = {zero_at(held, bad(e)) : Bool}
   +n = {Bool.not(Nat.is_eq(item, bad(e))) : Bool}
-  +c = {Nat.is_eq(G.nth0(G.more_at(held, item), bad(e)), 0n) : Bool}
+  +c = {zero_at(G.more_at(held, item), bad(e)) : Bool}
   T.either(a, b, Yes(Bool.or(a, c)), y, z => T.or_l(a, c, z), +z => T.either(a, n, Yes(Bool.or(a, c)), s, x => T.or_l(a, c, x), x => T.or_r(a, c, none_more(held, item, bad(e), x, z))))
 
 def tray_pure(ok: Bool, +item: Nat, +count: Nat, +cool: Nat, +warm: Nat, +turn: Nat, +e: Env, +r: Rule, s: Yes(sends(e, r, item))) -> Pure(G.tray_in(ok, item, count, cool, warm, turn), e, r):
@@ -1100,6 +1186,8 @@ def take_fresh(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +dir: Game.Rot,
 # Rules that say what a block may hold.
 def calm(r: Rule) -> Bool:
   match r:
+    case Heavy{hk, hv}:
+      False{}
     case Bin{}:
       False{}
     case Same{c}:
@@ -1119,6 +1207,12 @@ def to_fits(q: Rule, +c: G.Cell, +e: Env, +k: Yes(calm(q)), y: Yes(pure(c, e, q)
       y
     case Den{}:
       y
+    case Free{}:
+      y
+    case Near{}:
+      y
+    case Heavy{+hk, +hv}:
+      Empty.absurd(Le(hv, H.heft(hk, c)), M.clash(k))
     case Mixer{}:
       y
     case Bin{}:
@@ -1138,6 +1232,12 @@ def of_fits(q: Rule, +c: G.Cell, +e: Env, +k: Yes(calm(q)), y: Fits(q, c, e)) ->
       y
     case Den{}:
       y
+    case Free{}:
+      y
+    case Near{}:
+      y
+    case Heavy{+hk, +hv}:
+      Empty.absurd(Yes(pure(c, e, Heavy{hk, hv})), M.clash(k))
     case Mixer{}:
       y
     case Bin{}:
@@ -1228,12 +1328,32 @@ def still_take(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +dir: Game.Rot,
     case Some{G.Tray{+ls, +ct, +fl, +cl, +wm, +tn} }:
       Empty.absurd(FitsAt(Bin{}, G.take(part, Some{G.Tray{ls, ct, fl, cl, wm, tn}}, dir, f, item, tock), e), M.clash(h))
 
+def to_least(c: Maybe<&2, G.Cell>, +e: Env, +hk: FF.Orb, +hv: Nat, h: FitsAt(Heavy{hk, hv}, c, e)) -> H.AtLeast(hk, hv, c):
+  match c:
+    case None{}:
+      Unit{}
+    case Some{+d}:
+      h
+
+def of_least(c: Maybe<&2, G.Cell>, +e: Env, +hk: FF.Orb, +hv: Nat, h: H.AtLeast(hk, hv, c)) -> FitsAt(Heavy{hk, hv}, c, e):
+  match c:
+    case None{}:
+      Unit{}
+    case Some{+d}:
+      h
+
 def take_ok(q: Rule, +part: Maybe<&2, G.Part>, +cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, +e: Env, +h: FitsAt(q, cell, e), +s: Yes(safe(part, e, q, item))) -> FitsAt(q, G.take(part, cell, dir, f, item, tock), e):
   match q:
     case Any{}:
       pure_at(Any{}, G.take(part, cell, dir, f, item, tock), e, {==}, take_pure(part, cell, dir, f, item, tock, e, Any{}, at_pure(Any{}, cell, e, {==}, h), {==}))
     case Den{}:
       pure_at(Den{}, G.take(part, cell, dir, f, item, tock), e, {==}, take_pure(part, cell, dir, f, item, tock, e, Den{}, at_pure(Den{}, cell, e, {==}, h), {==}))
+    case Free{}:
+      pure_at(Free{}, G.take(part, cell, dir, f, item, tock), e, {==}, take_pure(part, cell, dir, f, item, tock, e, Free{}, at_pure(Free{}, cell, e, {==}, h), {==}))
+    case Near{}:
+      pure_at(Near{}, G.take(part, cell, dir, f, item, tock), e, {==}, take_pure(part, cell, dir, f, item, tock, e, Near{}, at_pure(Near{}, cell, e, {==}, h), {==}))
+    case Heavy{+hk, +hv}:
+      of_least(G.take(part, cell, dir, f, item, tock), e, hk, hv, H.take_more(hk, hv, part, cell, dir, f, item, tock, to_least(cell, e, hk, hv, h)))
     case Lacks{}:
       T.either(shut(part), Bool.not(Nat.is_eq(item, bad(e))), FitsAt(Lacks{}, G.take(part, cell, dir, f, item, tock), e), s, z => shut_take(part, cell, dir, f, item, tock, Lacks{}, e, z),
         z => pure_at(Lacks{}, G.take(part, cell, dir, f, item, tock), e, {==}, take_pure(part, cell, dir, f, item, tock, e, Lacks{}, at_pure(Lacks{}, cell, e, {==}, h), z)))
@@ -1293,12 +1413,36 @@ def toggle_fits(q: Rule, f: B.Sides, d: Game.Rot, +a: Bool, +b: Bool, +c: Bool, 
       {==}
     case Den{} B.Sides{x, y, z, w} Game.East{}:
       {==}
+    case Free{} B.Sides{x, y, z, w} Game.East{}:
+      {==}
+    case Near{} B.Sides{x, y, z, w} Game.East{}:
+      {==}
+    case Heavy{+hk, +hv} B.Sides{x, y, z, w} Game.East{}:
+      h
     case Den{} B.Sides{x, y, z, w} Game.North{}:
       {==}
+    case Free{} B.Sides{x, y, z, w} Game.North{}:
+      {==}
+    case Near{} B.Sides{x, y, z, w} Game.North{}:
+      {==}
+    case Heavy{+hk, +hv} B.Sides{x, y, z, w} Game.North{}:
+      h
     case Den{} B.Sides{x, y, z, w} Game.West{}:
       {==}
+    case Free{} B.Sides{x, y, z, w} Game.West{}:
+      {==}
+    case Near{} B.Sides{x, y, z, w} Game.West{}:
+      {==}
+    case Heavy{+hk, +hv} B.Sides{x, y, z, w} Game.West{}:
+      h
     case Den{} B.Sides{x, y, z, w} Game.South{}:
       {==}
+    case Free{} B.Sides{x, y, z, w} Game.South{}:
+      {==}
+    case Near{} B.Sides{x, y, z, w} Game.South{}:
+      {==}
+    case Heavy{+hk, +hv} B.Sides{x, y, z, w} Game.South{}:
+      h
     case Picks{} f d:
       Empty.absurd(Fits(Picks{}, G.toggle(f, d), e), M.clash(s))
     case Bin{} f d:
@@ -1331,6 +1475,12 @@ def not_skipped(q: Rule, +m: Bool, +a: Bool, +b: Bool, +c: Bool, +g: Bool, +item
       y
     case Den{}:
       y
+    case Free{}:
+      y
+    case Near{}:
+      y
+    case Heavy{+hk, +hv}:
+      y
     case Bin{}:
       y
     case Mixer{}:
@@ -1351,6 +1501,12 @@ def not_same(q: Rule, +l: Bool, +item: Nat, +e: Env, s: Yes(allows(e, q, item)),
     case Picks{}:
       or_false(l, y)
     case Den{}:
+      or_false(l, y)
+    case Free{}:
+      or_false(l, y)
+    case Near{}:
+      or_false(l, y)
+    case Heavy{+hk, +hv}:
       or_false(l, y)
     case Bin{}:
       or_false(l, y)
@@ -1689,11 +1845,11 @@ def craft_ok(+m: G.Maker, +held: +List<Nat>, +p: U32, +turn: Nat, +e: Env, +r: R
   R.and_i(good_maker(m, e), none_of(held, e, r), mk, no)
 
 def goal_offer(+m: G.Maker, +near: +List<B.Way>, +parts: +List<G.Part>, +e: Env, +mk: Yes(good_maker(m, e)), +ne: Yes(safe_ways(near, parts, e, goal(e)))) -> Yes(offers_ok([G.makes_of(m)], near, parts, e)):
-  %Equal.sym(Nat, G.makes_of(m), goal(e), A.eq_of_is_eq(G.makes_of(m), goal(e), R.and_l(Nat.is_eq(G.makes_of(m), goal(e)), Bool.not(G.needed(G.nth0(G.needs_of(m), goal(e)))), mk))) : Yes(offers_ok([_], near, parts, e))
+  %Equal.sym(Nat, G.makes_of(m), goal(e), A.eq_of_is_eq(G.makes_of(m), goal(e), made_goal(m, e, mk))) : Yes(offers_ok([_], near, parts, e))
   one_offer(goal(e), near, parts, e, ne)
 
 def goal_more(+m: G.Maker, +held: +List<Nat>, +p: U32, +turn: Nat, +e: Env, +r: Rule, +mk: Yes(good_maker(m, e)), +no: Yes(none_of(held, e, r)), +ng: Yes(sends(e, r, goal(e)))) -> Yes(none_of(G.more_at(held, G.makes_of(m)), e, r)):
-  more_none(held, G.makes_of(m), e, r, no, (%Equal.sym(Nat, G.makes_of(m), goal(e), A.eq_of_is_eq(G.makes_of(m), goal(e), R.and_l(Nat.is_eq(G.makes_of(m), goal(e)), Bool.not(G.needed(G.nth0(G.needs_of(m), goal(e)))), mk))) : Yes(sends(e, r, _)) ng))
+  more_none(held, G.makes_of(m), e, r, no, (%Equal.sym(Nat, G.makes_of(m), goal(e), A.eq_of_is_eq(G.makes_of(m), goal(e), made_goal(m, e, mk))) : Yes(sends(e, r, _)) ng))
 
 def crafted_ok(out: Maybe<&2, G.Sent>, +m: G.Maker, +held: +List<Nat>, +p: U32, +turn: Nat, +w: G.Work, +e: Env, +r: Rule, +mk: Yes(good_maker(m, e)), +no: Yes(none_of(held, e, r)), +ng: Yes(sends(e, r, goal(e))), +y: Good(w, e), z: OkSent(out, e)) -> Ok(G.crafted(out, m, held, p, turn, w), e, r):
   match out:
@@ -1743,10 +1899,10 @@ def less_zero(h: Nat, y: Yes(Nat.is_eq(h, 0n)), n: Nat) -> Yes(Nat.is_eq(Nat.sub
     case 1n+p n:
       Empty.absurd(Yes(Nat.is_eq(Nat.sub(1n+p, n), 0n)), M.clash(y))
 
-def none_paid(held: +List<Nat>, needs: +List<Nat>, g: Nat, y: Yes(Nat.is_eq(G.nth0(held, g), 0n))) -> Yes(Nat.is_eq(G.nth0(G.paid(held, needs), g), 0n)):
+def none_paid(held: +List<Nat>, needs: +List<Nat>, g: Nat, y: Yes(zero_at(held, g))) -> Yes(zero_at(G.paid(held, needs), g)):
   match held needs g:
     case Nil{} needs g:
-      {==}
+      y
     case Con{h, t} Nil{} g:
       y
     case Con{h, t} Con{n, ns} 0n:
@@ -1754,10 +1910,10 @@ def none_paid(held: +List<Nat>, needs: +List<Nat>, g: Nat, y: Yes(Nat.is_eq(G.nt
     case Con{h, t} Con{n, ns} 1n+q:
       none_paid(t, ns, q, y)
 
-def none_less(held: +List<Nat>, i: Nat, g: Nat, y: Yes(Nat.is_eq(G.nth0(held, g), 0n))) -> Yes(Nat.is_eq(G.nth0(G.less_at(held, i), g), 0n)):
+def none_less(held: +List<Nat>, i: Nat, g: Nat, y: Yes(zero_at(held, g))) -> Yes(zero_at(G.less_at(held, i), g)):
   match held i g:
     case Nil{} i g:
-      {==}
+      y
     case Con{h, t} 0n 0n:
       less_zero(h, y, 1n)
     case Con{h, t} 0n 1n+q:
@@ -1769,13 +1925,13 @@ def none_less(held: +List<Nat>, i: Nat, g: Nat, y: Yes(Nat.is_eq(G.nth0(held, g)
 
 def paid_none(+held: +List<Nat>, +needs: +List<Nat>, +e: Env, +r: Rule, y: Yes(none_of(held, e, r))) -> Yes(none_of(G.paid(held, needs), e, r)):
   +a = {Bool.not(strict(r)) : Bool}
-  +c = {Nat.is_eq(G.nth0(G.paid(held, needs), bad(e)), 0n) : Bool}
-  T.either(a, Nat.is_eq(G.nth0(held, bad(e)), 0n), Yes(Bool.or(a, c)), y, z => T.or_l(a, c, z), z => T.or_r(a, c, none_paid(held, needs, bad(e), z)))
+  +c = {zero_at(G.paid(held, needs), bad(e)) : Bool}
+  T.either(a, zero_at(held, bad(e)), Yes(Bool.or(a, c)), y, z => T.or_l(a, c, z), z => T.or_r(a, c, none_paid(held, needs, bad(e), z)))
 
 def less_none(+held: +List<Nat>, +i: Nat, +e: Env, +r: Rule, y: Yes(none_of(held, e, r))) -> Yes(none_of(G.less_at(held, i), e, r)):
   +a = {Bool.not(strict(r)) : Bool}
-  +c = {Nat.is_eq(G.nth0(G.less_at(held, i), bad(e)), 0n) : Bool}
-  T.either(a, Nat.is_eq(G.nth0(held, bad(e)), 0n), Yes(Bool.or(a, c)), y, z => T.or_l(a, c, z), z => T.or_r(a, c, none_less(held, i, bad(e), z)))
+  +c = {zero_at(G.less_at(held, i), bad(e)) : Bool}
+  T.either(a, zero_at(held, bad(e)), Yes(Bool.or(a, c)), y, z => T.or_l(a, c, z), z => T.or_r(a, c, none_less(held, i, bad(e), z)))
 
 def heat_ok(unfinished: Bool, +m: G.Maker, +held: +List<Nat>, +p: U32, +full: U32, +turn: Nat, +parts: +List<G.Part>, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +w: G.Work, +e: Env, +r: Rule, +lo: Yes(tidy(parts, e)), +ne: Yes(safe_ways(near, parts, e, goal(e))), +ng: Yes(sends(e, r, goal(e))), +mk: Yes(good_maker(m, e)), +no: Yes(none_of(held, e, r)), +y: Good(w, e)) ->
     Ok(G.heat(unfinished, m, held, p, full, turn, parts, t, i, near, w), e, r):
@@ -2004,9 +2160,9 @@ def no_need(n: Nat, z: Yes(Nat.is_eq(n, 0n)), y: Yes(G.needed(n))) -> Empty:
 # What is held isn't what is lacking.
 def held_sends(+held: +List<Nat>, +i: Nat, +e: Env, +r: Rule, +h: Yes(none_of(held, e, r)), +n: Yes(G.needed(G.nth0(held, i)))) -> Yes(sends(e, r, i)):
   +a = {Bool.not(strict(r)) : Bool}
-  +b = {Nat.is_eq(G.nth0(held, bad(e)), 0n) : Bool}
+  +b = {zero_at(held, bad(e)) : Bool}
   +c = {Bool.not(Nat.is_eq(i, bad(e))) : Bool}
-  T.either(a, b, Yes(Bool.or(a, c)), h, z => T.or_l(a, c, z), +z => T.or_r(a, c, T.not_i(Nat.is_eq(i, bad(e)), +q => no_need(G.nth0(held, bad(e)), z, (%A.eq_of_is_eq(i, bad(e), q) : Yes(G.needed(G.nth0(held, _))) n)))))
+  T.either(a, b, Yes(Bool.or(a, c)), h, z => T.or_l(a, c, z), +z => T.or_r(a, c, T.not_i(Nat.is_eq(i, bad(e)), +q => no_need(G.nth0(held, bad(e)), zero_is(held, bad(e), z), (%A.eq_of_is_eq(i, bad(e), q) : Yes(G.needed(G.nth0(held, _))) n)))))
 
 # A place that is held, or none.
 def holds_one(m: Maybe<&2, Nat>, +held: +List<Nat>) -> Bool:
@@ -2523,6 +2679,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
       k
     case Any{} Den{}:
       {==}
+    case Any{} Free{}:
+      {==}
+    case Any{} Near{}:
+      {==}
+    case Any{} Heavy{+hk, +hv}:
+      {==}
     case Any{} Mixer{}:
       {==}
     case Any{} Bin{}:
@@ -2538,6 +2700,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
     case Lacks{} Picks{}:
       k
     case Lacks{} Den{}:
+      {==}
+    case Lacks{} Free{}:
+      {==}
+    case Lacks{} Near{}:
+      {==}
+    case Lacks{} Heavy{+hk, +hv}:
       {==}
     case Lacks{} Mixer{}:
       {==}
@@ -2555,6 +2723,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
       k
     case Picks{} Den{}:
       {==}
+    case Picks{} Free{}:
+      {==}
+    case Picks{} Near{}:
+      {==}
+    case Picks{} Heavy{+hk, +hv}:
+      {==}
     case Picks{} Mixer{}:
       {==}
     case Picks{} Bin{}:
@@ -2565,19 +2739,91 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
       {==}
     case Den{} Any{}:
       {==}
+    case Free{} Any{}:
+      {==}
+    case Near{} Any{}:
+      {==}
+    case Heavy{+hk, +hv} Any{}:
+      {==}
     case Den{} Lacks{}:
+      Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
+    case Free{} Lacks{}:
+      Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
+    case Near{} Lacks{}:
+      Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
+    case Heavy{+hk, +hv} Lacks{}:
       Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
     case Den{} Picks{}:
       k
+    case Free{} Picks{}:
+      k
+    case Near{} Picks{}:
+      k
+    case Heavy{+hk, +hv} Picks{}:
+      k
     case Den{} Den{}:
+      {==}
+    case Den{} Free{}:
+      {==}
+    case Den{} Near{}:
+      {==}
+    case Den{} Heavy{+hk, +hv}:
+      {==}
+    case Free{} Den{}:
+      {==}
+    case Free{} Free{}:
+      {==}
+    case Free{} Near{}:
+      {==}
+    case Free{} Heavy{+hk, +hv}:
+      {==}
+    case Near{} Den{}:
+      {==}
+    case Near{} Free{}:
+      {==}
+    case Near{} Near{}:
+      {==}
+    case Near{} Heavy{+hk, +hv}:
+      {==}
+    case Heavy{+hk, +hv} Den{}:
+      {==}
+    case Heavy{+hk, +hv} Free{}:
+      {==}
+    case Heavy{+hk, +hv} Near{}:
+      {==}
+    case Heavy{+hk, +hv} Heavy{+hk1, +hv1}:
       {==}
     case Den{} Mixer{}:
       {==}
+    case Free{} Mixer{}:
+      {==}
+    case Near{} Mixer{}:
+      {==}
+    case Heavy{+hk, +hv} Mixer{}:
+      {==}
     case Den{} Bin{}:
+      {==}
+    case Free{} Bin{}:
+      {==}
+    case Near{} Bin{}:
+      {==}
+    case Heavy{+hk, +hv} Bin{}:
       {==}
     case Den{} Same{+c1}:
       {==}
+    case Free{} Same{+c1}:
+      {==}
+    case Near{} Same{+c1}:
+      {==}
+    case Heavy{+hk, +hv} Same{+c1}:
+      {==}
     case Den{} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Free{} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Near{} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Heavy{+hk, +hv} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Mixer{} Any{}:
       {==}
@@ -2586,6 +2832,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
     case Mixer{} Picks{}:
       k
     case Mixer{} Den{}:
+      {==}
+    case Mixer{} Free{}:
+      {==}
+    case Mixer{} Near{}:
+      {==}
+    case Mixer{} Heavy{+hk, +hv}:
       {==}
     case Mixer{} Mixer{}:
       {==}
@@ -2603,6 +2855,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
       k
     case Bin{} Den{}:
       {==}
+    case Bin{} Free{}:
+      {==}
+    case Bin{} Near{}:
+      {==}
+    case Bin{} Heavy{+hk, +hv}:
+      {==}
     case Bin{} Mixer{}:
       {==}
     case Bin{} Bin{}:
@@ -2619,6 +2877,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
       k
     case Same{+c} Den{}:
       {==}
+    case Same{+c} Free{}:
+      {==}
+    case Same{+c} Near{}:
+      {==}
+    case Same{+c} Heavy{+hk, +hv}:
+      {==}
     case Same{+c} Mixer{}:
       {==}
     case Same{+c} Bin{}:
@@ -2634,6 +2898,12 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), k: Yes(p
     case Fresh{+p, +n, +a, +b} Picks{}:
       k
     case Fresh{+p, +n, +a, +b} Den{}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Free{}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Near{}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Heavy{+hk, +hv}:
       {==}
     case Fresh{+p, +n, +a, +b} Mixer{}:
       {==}
@@ -2655,6 +2925,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
       {==}
     case Any{} Den{}:
       {==}
+    case Any{} Free{}:
+      {==}
+    case Any{} Near{}:
+      {==}
+    case Any{} Heavy{+hk, +hv}:
+      {==}
     case Any{} Mixer{}:
       {==}
     case Any{} Bin{}:
@@ -2670,6 +2946,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
     case Lacks{} Picks{}:
       s
     case Lacks{} Den{}:
+      Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
+    case Lacks{} Free{}:
+      Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
+    case Lacks{} Near{}:
+      Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
+    case Lacks{} Heavy{+hk, +hv}:
       Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
     case Lacks{} Mixer{}:
       Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
@@ -2687,6 +2969,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
     case Picks{} Den{}:
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
+    case Picks{} Free{}:
+      Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
+    case Picks{} Near{}:
+      Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
+    case Picks{} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
     case Picks{} Mixer{}:
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
     case Picks{} Bin{}:
@@ -2697,19 +2985,91 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
     case Den{} Any{}:
       {==}
+    case Free{} Any{}:
+      {==}
+    case Near{} Any{}:
+      {==}
+    case Heavy{+hk, +hv} Any{}:
+      {==}
     case Den{} Lacks{}:
+      {==}
+    case Free{} Lacks{}:
+      {==}
+    case Near{} Lacks{}:
+      {==}
+    case Heavy{+hk, +hv} Lacks{}:
       {==}
     case Den{} Picks{}:
       {==}
+    case Free{} Picks{}:
+      {==}
+    case Near{} Picks{}:
+      {==}
+    case Heavy{+hk, +hv} Picks{}:
+      {==}
     case Den{} Den{}:
+      {==}
+    case Den{} Free{}:
+      {==}
+    case Den{} Near{}:
+      {==}
+    case Den{} Heavy{+hk, +hv}:
+      {==}
+    case Free{} Den{}:
+      {==}
+    case Free{} Free{}:
+      {==}
+    case Free{} Near{}:
+      {==}
+    case Free{} Heavy{+hk, +hv}:
+      {==}
+    case Near{} Den{}:
+      {==}
+    case Near{} Free{}:
+      {==}
+    case Near{} Near{}:
+      {==}
+    case Near{} Heavy{+hk, +hv}:
+      {==}
+    case Heavy{+hk, +hv} Den{}:
+      {==}
+    case Heavy{+hk, +hv} Free{}:
+      {==}
+    case Heavy{+hk, +hv} Near{}:
+      {==}
+    case Heavy{+hk, +hv} Heavy{+hk1, +hv1}:
       {==}
     case Den{} Mixer{}:
       {==}
+    case Free{} Mixer{}:
+      {==}
+    case Near{} Mixer{}:
+      {==}
+    case Heavy{+hk, +hv} Mixer{}:
+      {==}
     case Den{} Bin{}:
+      {==}
+    case Free{} Bin{}:
+      {==}
+    case Near{} Bin{}:
+      {==}
+    case Heavy{+hk, +hv} Bin{}:
       {==}
     case Den{} Same{+c1}:
       {==}
+    case Free{} Same{+c1}:
+      {==}
+    case Near{} Same{+c1}:
+      {==}
+    case Heavy{+hk, +hv} Same{+c1}:
+      {==}
     case Den{} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Free{} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Near{} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Heavy{+hk, +hv} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Mixer{} Any{}:
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
@@ -2718,6 +3078,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
     case Mixer{} Picks{}:
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
     case Mixer{} Den{}:
+      Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
+    case Mixer{} Free{}:
+      Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
+    case Mixer{} Near{}:
+      Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
+    case Mixer{} Heavy{+hk, +hv}:
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
     case Mixer{} Mixer{}:
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
@@ -2735,6 +3101,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
       {==}
     case Bin{} Den{}:
       {==}
+    case Bin{} Free{}:
+      {==}
+    case Bin{} Near{}:
+      {==}
+    case Bin{} Heavy{+hk, +hv}:
+      {==}
     case Bin{} Mixer{}:
       {==}
     case Bin{} Bin{}:
@@ -2751,6 +3123,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
     case Same{+c} Den{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Same{+c} Free{}:
+      Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Same{+c} Near{}:
+      Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Same{+c} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
     case Same{+c} Mixer{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
     case Same{+c} Bin{}:
@@ -2766,6 +3144,12 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, +e: Env, y: Yes(pal(r, q)), s: Yes(
     case Fresh{+p, +n, +a, +b} Picks{}:
       {==}
     case Fresh{+p, +n, +a, +b} Den{}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Free{}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Near{}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Heavy{+hk, +hv}:
       {==}
     case Fresh{+p, +n, +a, +b} Mixer{}:
       {==}
@@ -2855,6 +3239,12 @@ def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Pa
       R.and_i(sends(e, r, item), True{}, pal_sends(Picks{}, r, item, e, a, pk, gives_sends(cell, part, item, e, Picks{}, at_pure(Picks{}, cell, e, {==}, h), y), {==}), {==})
     case Den{} +r:
       R.and_i(sends(e, r, item), True{}, pal_sends(Den{}, r, item, e, a, pk, gives_sends(cell, part, item, e, Den{}, at_pure(Den{}, cell, e, {==}, h), y), {==}), {==})
+    case Free{} +r:
+      R.and_i(sends(e, r, item), True{}, pal_sends(Free{}, r, item, e, a, pk, gives_sends(cell, part, item, e, Free{}, at_pure(Free{}, cell, e, {==}, h), y), {==}), {==})
+    case Near{} +r:
+      R.and_i(sends(e, r, item), True{}, pal_sends(Near{}, r, item, e, a, pk, gives_sends(cell, part, item, e, Near{}, at_pure(Near{}, cell, e, {==}, h), y), {==}), {==})
+    case Heavy{+hk, +hv} +r:
+      Empty.absurd(Yes(Bool.and(sends(e, r, item), True{})), M.clash(a))
     case Mixer{} +r:
       R.and_i(sends(e, r, item), True{}, pal_sends(Mixer{}, r, item, e, a, pk, gives_sends(cell, part, item, e, Mixer{}, at_pure(Mixer{}, cell, e, {==}, h), y), {==}), {==})
     case Bin{} +r:
@@ -2867,6 +3257,12 @@ def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Pa
       Empty.absurd(Yes(Bool.and(sends(e, Picks{}, item), True{})), M.clash(a))
     case Same{+c} Den{}:
       Empty.absurd(Yes(Bool.and(sends(e, Den{}, item), True{})), M.clash(a))
+    case Same{+c} Free{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Free{}, item), True{})), M.clash(a))
+    case Same{+c} Near{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Near{}, item), True{})), M.clash(a))
+    case Same{+c} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(Bool.and(sends(e, Heavy{hk, hv}, item), True{})), M.clash(a))
     case Same{+c} Mixer{}:
       Empty.absurd(Yes(Bool.and(sends(e, Mixer{}, item), True{})), M.clash(a))
     case Same{+c} Bin{}:
@@ -2883,6 +3279,12 @@ def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Pa
       Empty.absurd(Yes(Bool.and(sends(e, Picks{}, item), True{})), M.clash(a))
     case Fresh{+p, +n, +u, +v} Den{}:
       Empty.absurd(Yes(Bool.and(sends(e, Den{}, item), True{})), M.clash(a))
+    case Fresh{+p, +n, +u, +v} Free{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Free{}, item), True{})), M.clash(a))
+    case Fresh{+p, +n, +u, +v} Near{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Near{}, item), True{})), M.clash(a))
+    case Fresh{+p, +n, +u, +v} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(Bool.and(sends(e, Heavy{hk, hv}, item), True{})), M.clash(a))
     case Fresh{+p, +n, +u, +v} Mixer{}:
       {==}
     case Fresh{+p, +n, +u, +v} Bin{}:
@@ -2912,6 +3314,12 @@ def open_calm(r: Rule, y: Yes(open_to(r))) -> Yes(Bool.not(is_mixer(r))):
       {==}
     case Den{}:
       {==}
+    case Free{}:
+      {==}
+    case Near{}:
+      {==}
+    case Heavy{+hk, +hv}:
+      {==}
     case Bin{}:
       {==}
     case Same{c}:
@@ -2931,6 +3339,12 @@ def strict_calm(r: Rule, y: Yes(strict(r))) -> Yes(Bool.not(is_mixer(r))):
       {==}
     case Den{}:
       {==}
+    case Free{}:
+      {==}
+    case Near{}:
+      {==}
+    case Heavy{+hk, +hv}:
+      {==}
     case Bin{}:
       {==}
     case Same{c}:
@@ -2949,6 +3363,12 @@ def den_calm(r: Rule, y: Yes(is_den(r))) -> Yes(Bool.not(is_mixer(r))):
     case Picks{}:
       {==}
     case Den{}:
+      {==}
+    case Free{}:
+      {==}
+    case Near{}:
+      {==}
+    case Heavy{+hk, +hv}:
       {==}
     case Bin{}:
       {==}
@@ -3048,6 +3468,12 @@ def takes_heeds(q: Rule, +r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.
       T.or_l(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), strict_calm(r, a))
     case Den{}:
       T.or_l(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), den_calm(r, a))
+    case Free{}:
+      T.or_l(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), open_calm(r, a))
+    case Near{}:
+      T.or_l(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), open_calm(r, a))
+    case Heavy{hk, hv}:
+      Empty.absurd(Yes(heeds(e, r, item)), M.clash(a))
     case Bin{}:
       T.or_l(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), a)
     case Picks{}:
@@ -3312,6 +3738,12 @@ def mixer_heeds(r: Rule, +e: Env, +item: Nat, y: Yes(is_mixer(r)), h: Yes(heeds(
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Den{}:
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
+    case Free{}:
+      Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
+    case Near{}:
+      Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
+    case Heavy{+hk, +hv}:
+      Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Bin{}:
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Same{c}:
@@ -3353,6 +3785,12 @@ def gave_ok(q: Rule, +c: Maybe<&2, G.Cell>, +item: Nat, +e: Env, +r: Rule, +a: Y
       pure_at(Picks{}, G.less_one(c, item), e, {==}, less_one_pure(c, item, e, Picks{}, at_pure(Picks{}, c, e, {==}, h)))
     case Den{}:
       pure_at(Den{}, G.less_one(c, item), e, {==}, less_one_pure(c, item, e, Den{}, at_pure(Den{}, c, e, {==}, h)))
+    case Free{}:
+      pure_at(Free{}, G.less_one(c, item), e, {==}, less_one_pure(c, item, e, Free{}, at_pure(Free{}, c, e, {==}, h)))
+    case Near{}:
+      pure_at(Near{}, G.less_one(c, item), e, {==}, less_one_pure(c, item, e, Near{}, at_pure(Near{}, c, e, {==}, h)))
+    case Heavy{+hk, +hv}:
+      Empty.absurd(FitsAt(Heavy{hk, hv}, G.less_one(c, item), e), M.clash(a))
     case Mixer{}:
       pure_at(Mixer{}, G.less_one(c, item), e, {==}, less_one_pure(c, item, e, Mixer{}, at_pure(Mixer{}, c, e, {==}, h)))
     case Bin{}:
@@ -3459,8 +3897,20 @@ def tray_put(q: Rule, last: Maybe<&2, Nat>, +l2: Maybe<&2, Nat>, +c2: Nat, +cool
       {==}
     case Den{} None{}:
       {==}
+    case Free{} None{}:
+      {==}
+    case Near{} None{}:
+      {==}
+    case Heavy{+hk, +hv} None{}:
+      A.le_trans(hv, 0n, H.heft(hk, G.Tray{None{}, c3, True{}, 16n, 0n, t2}), g, A.zero_le(H.heft(hk, G.Tray{None{}, c3, True{}, 16n, 0n, t2})))
     case Den{} Some{i}:
       {==}
+    case Free{} Some{i}:
+      {==}
+    case Near{} Some{i}:
+      {==}
+    case Heavy{+hk, +hv} Some{+i}:
+      A.le_trans(hv, 0n, H.heft(hk, G.Tray{Some{i}, c3, True{}, 16n, 0n, t2}), g, A.zero_le(H.heft(hk, G.Tray{Some{i}, c3, True{}, 16n, 0n, t2})))
     case Lacks{} None{}:
       {==}
     case Lacks{} Some{+i}:
@@ -3746,6 +4196,12 @@ def calm_minds(r: Rule, +m: Bool, y: Yes(Bool.or(skips(r), m)), k: Yes(calm(r)))
       y
     case Den{}:
       y
+    case Free{}:
+      y
+    case Near{}:
+      y
+    case Heavy{hk, hv}:
+      Empty.absurd(Yes(m), M.clash(k))
     case Mixer{}:
       y
     case Bin{}:
