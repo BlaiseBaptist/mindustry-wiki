@@ -288,13 +288,13 @@ def nears(+k: Nat, +g: Nat, +m: Nat, +s: Mode, +r: Nat, +d: Nat, +e: Nat, +j: Na
   (a, (due, (es, (v1, v6)))) = x
   (a, (near_due(m, s, k, r, d, e, j, f, due), (es, (some, A.le_trans(j, 1n+j, 6n, A.le_succ(j), v6)))))
 
-# It is due. If the sorter was shut, it is open now; if it shuts by that, the third had ten.
+# It is due. The sorter is open now, or there is plenty.
 def Draws(s: Mode, s2: Mode, +r: Nat) -> Data:
   match s s2:
     case Open{} Shut{}:
       T.Le(1159n, r)
     case Shut{} Shut{}:
-      M.Yes(False{})
+      T.Le(1159n, r)
     case Full{} s2:
       T.Le(1159n, r)
     case s s2:
@@ -311,8 +311,8 @@ def draw_due(m: Nat, s: Mode, s2: Mode, +k: Nat, +r: Nat, +d: Nat, +e: Nat, +v: 
     case 1n+n Shut{} Open{}:
       (a, b) = x
       b
-    case 1n+n Shut{} Shut{}:
-      Empty.absurd(M.Both(Frees(k, r, d, 6n, 0n), Soon(k, r, d, e, f)), M.clash(dr))
+    case 1n++n Shut{} Shut{}:
+      rich_due(1n+n, Shut{}, k, r, d, e, 6n, f, 0n, times(1159n, r, k, dr), cap, hi, {==})
     case 1n++n Full{} +s2:
       rich_due(1n+n, s2, k, r, d, e, 6n, f, 0n, times(1159n, r, k, dr), cap, hi, {==})
     case 1n+n Open{} Full{}:

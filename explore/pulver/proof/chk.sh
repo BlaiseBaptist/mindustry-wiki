@@ -7,6 +7,9 @@ P=explore/pulver/proof
 O=$(mktemp)
 python3 $P/clock.py > "$O" && { cmp -s "$O" model/PulvClock.bend || cp "$O" model/PulvClock.bend; }
 python3 $P/turns.py > $P/turns.src
+python3 $P/lift.py > $P/triLift.src
+python3 $P/triturns.py > $P/triTurns.src
+python3 $P/tribooks.py > $P/triBooks.src
 python3 $P/crew.py > $P/crew.src
 python3 $P/feed2.py > $P/feed2.src
 python3 $P/goal2.py sold > $P/sold2.src
