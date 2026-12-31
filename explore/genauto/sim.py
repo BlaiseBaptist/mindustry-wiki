@@ -11,10 +11,11 @@ def rounded(s):
 def above(a, b): return rounded(a - b) if b < a else 0
 def lead(p, s): return min(rounded(p + s), ONE)
 def follow(q, a, s): return min(rounded(q + min(above(above(a, GAP), q), s)), ONE)
-import struct
+import re
+MAKERS = {int(t): (int(g), int(w)) for f in ('GenRecipes', 'GenWetRecipes') for t, g, w in re.findall(r'G\.Maker\{\d+n, \d+n, \d+n, \w+\{\}, (\d+)n, (\d+), (\d+)', open(os.path.join(ROOT, 'model/%s.bend' % f)).read())}
 def gain(T):
-    """1f / craftTime and 1f in units of 2^-30, as in model/GenRecipes.bend"""
-    g = struct.unpack('f', struct.pack('f', 1 / T))[0] * 2 ** 30; assert g == int(g); return int(g), 2 ** 30
+    """1f / craftTime and 1f, as in model/GenRecipes.bend"""
+    return MAKERS[T]
 
 class Sim:
     def __init__(s, p, nominal=True, rng=None):
@@ -31,11 +32,14 @@ class Sim:
             elif t.b in GATES: c = dict(flip=[bool(t.rot & 1), bool(t.rot & 2), False, False])
             else: c = {}
             s.cells.append(c)
-            if t.b in SPEED or t.b in CRAFT or t.b in LINKS or t.b == 'sink': s.order.append(k)
+        # as GenBlocks.site: the print, belts before inlets, belts after outlets, supply belts (numbers from len(B)), sinks
+        ups = [k for k, t in enumerate(p.B) if t.b not in GATES and t.b not in NODES]; fed = {k for k, _ in p.feeds}; group = lambda k: 0 if p.B[k].own or k in fed or p.B[k].b in LINKS else 3 if p.B[k].b == 'sink' else 1
+        back_ = range(len(p.B), len(p.B) + len(p.feeds)); s.cells += [dict(nap=0) for _ in back_]
+        s.order = [k for k in ups if group(k) == 0] + [k for k in ups if group(k) == 1] + list(back_) + [k for k in ups if group(k) == 3]
         s.ends = {p.link(k): p.way(k) for k, t in enumerate(p.B) if t.b in LINKS and t.to}
         s.items = sorted(s.need, key=lambda i: s.item_no(i)); s.todo = list(s.order); s.done = []; s.clock = 0; s.warm = False; s.sold = 0; s.watch = lambda *a: None
         if rng:
-            own = [k for k in s.order if p.B[k].own]; rng.shuffle(own); s.todo = own + [k for k in s.order if not p.B[k].own]
+            own = [k for k in s.order if k < len(p.B) and p.B[k].own]; rng.shuffle(own); s.todo = own + [k for k in s.order if k not in own]
     @staticmethod
     def item_no(i): return ['copper', 'lead', 'metaglass', 'graphite', 'sand', 'coal', 'titanium', 'thorium', 'scrap', 'silicon', 'plastanium', 'phase-fabric', 'surge-alloy', 'spore-pod', 'blast-compound', 'pyratite'].index(i)
     def ok(s, k, d, inst, third, bel, link, item):
@@ -85,6 +89,7 @@ class Sim:
                 if s.ok(j, d, False, False, False, False, it): s.hand(j, d, False, it); return i + 1, it
         return None
     def visit(s, i):
+        if i >= len(s.p.B): s.cells[i]['nap'] += 1; return s.cells[i]['nap'] == 60
         t, c = s.p.B[i], s.cells[i]; s.watch(s, 'start', i)
         if t.b in SPEED:
             L = c['load']; sp = SPEED[t.b]
