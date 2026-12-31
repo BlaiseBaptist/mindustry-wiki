@@ -1,0 +1,35 @@
+# ---- The counts stay ----
+
+# What only blocks with goods or makers count is nothing for a phase conveyor.
+def five_two(q: Ta.Of, +xs: +List<C.Spot>, +zs: +List<C.Spot>, +item: Nat, +m: Nat, +here: {Ta.sum(q, zs, Ta.InLine{item, m}) == Ta.sum(q, xs, Ta.InLine{item, m}) : Nat}, +ho: {Co.others(q, zs, item, m, Co.items_of(q), 0n) == Co.others(q, xs, item, m, Co.items_of(q), 0n) : +List<Nat>},
+  +ey: {Ta.sum(q, zs, Ta.Yet{}) == Ta.sum(q, xs, Ta.Yet{}) : Nat}, +ed: {Ta.sum(q, zs, Ta.Did{}) == Ta.sum(q, xs, Ta.Did{}) : Nat}, +ew: {Ta.sum(q, zs, Ta.Worth{}) == Ta.sum(q, xs, Ta.Worth{}) : Nat}) -> {Co.five(q, zs, item, m) == Co.five(q, xs, item, m) : Co.Five}:
+  match q:
+    case Ta.Of{+mk, +short}:
+      +o = {Ta.Of{mk, short} : Ta.Of}
+      Co.five_is(Ta.sum(o, zs, Ta.InLine{item, m}), Co.others(o, zs, item, m, Co.items_of(o), 0n), Ta.sum(o, zs, Ta.Yet{}), Ta.sum(o, zs, Ta.Did{}), Ta.sum(o, zs, Ta.Worth{}),
+        Ta.sum(o, xs, Ta.InLine{item, m}), Co.others(o, xs, item, m, Co.items_of(o), 0n), Ta.sum(o, xs, Ta.Yet{}), Ta.sum(o, xs, Ta.Did{}), Ta.sum(o, xs, Ta.Worth{}), here, ho, ey, ed, ew)
+
+# A link that waits counts the same, for every item.
+def wait_same(+e: S.Hall, +xs: +List<C.Spot>, +j: Nat, +item: Nat, +k: Nat, +odd: Bool, +had: Bool, +odd2: Bool, +far: Nat, +i: Nat, +get: {List.get(&2, C.Spot, xs, j) == Some{C.Link{True{}, item, k, odd, had, far}} : Maybe<&2, C.Spot>}) ->
+    {Ta.sum(S.h_q(e), List.set(&2, C.Spot, xs, j, C.Link{False{}, item, k, odd2, True{}, far}), Ta.InLine{i, Sp.r_m(S.h_r(e))}) == Ta.sum(S.h_q(e), xs, Ta.InLine{i, Sp.r_m(S.h_r(e))}) : Nat}:
+  Ta.sum_same(S.h_q(e), xs, j, Ta.InLine{i, Sp.r_m(S.h_r(e))}, C.Link{True{}, item, k, odd, had, far}, C.Link{False{}, item, k, odd2, True{}, far}, get, {==})
+
+def others_wait(+e: S.Hall, +xs: +List<C.Spot>, +j: Nat, +item: Nat, +k: Nat, +odd: Bool, +had: Bool, +odd2: Bool, +far: Nat, n: Nat, +i: Nat, +get: {List.get(&2, C.Spot, xs, j) == Some{C.Link{True{}, item, k, odd, had, far}} : Maybe<&2, C.Spot>}) ->
+    {Co.others(S.h_q(e), List.set(&2, C.Spot, xs, j, C.Link{False{}, item, k, odd2, True{}, far}), item, Sp.r_m(S.h_r(e)), n, i) == Co.others(S.h_q(e), xs, item, Sp.r_m(S.h_r(e)), n, i) : +List<Nat>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n++r:
+      +zs = {List.set(&2, C.Spot, xs, j, C.Link{False{}, item, k, odd2, True{}, far}) : +List<C.Spot>}
+      +b = {Bool.not(Nat.is_eq(i, item)) : Bool}
+      Co.cons_is(C.when(b, Sc.stock(e, i, zs)), C.when(b, Sc.stock(e, i, xs)), Co.others(S.h_q(e), zs, item, Sp.r_m(S.h_r(e)), r, 1n+i), Co.others(S.h_q(e), xs, item, Sp.r_m(S.h_r(e)), r, 1n+i),
+        Equal.cong(Nat, Nat, z => C.when(b, z), Sc.stock(e, i, zs), Sc.stock(e, i, xs), wait_same(e, xs, j, item, k, odd, had, odd2, far, i, get)),
+        others_wait(e, xs, j, item, k, odd, had, odd2, far, r, 1n+i, get))
+
+def five_wait(+e: S.Hall, +xs: +List<C.Spot>, +j: Nat, +item: Nat, +k: Nat, +odd: Bool, +had: Bool, +odd2: Bool, +far: Nat, +get: {List.get(&2, C.Spot, xs, j) == Some{C.Link{True{}, item, k, odd, had, far}} : Maybe<&2, C.Spot>}) ->
+    {Co.five(S.h_q(e), List.set(&2, C.Spot, xs, j, C.Link{False{}, item, k, odd2, True{}, far}), item, Sp.r_m(S.h_r(e))) == Co.five(S.h_q(e), xs, item, Sp.r_m(S.h_r(e))) : Co.Five}:
+  +x = {C.Link{True{}, item, k, odd, had, far} : C.Spot}
+  +y = {C.Link{False{}, item, k, odd2, True{}, far} : C.Spot}
+  five_two(S.h_q(e), xs, List.set(&2, C.Spot, xs, j, y), item, Sp.r_m(S.h_r(e)), wait_same(e, xs, j, item, k, odd, had, odd2, far, item, get), others_wait(e, xs, j, item, k, odd, had, odd2, far, Sc.items(e), 0n, get),
+    Ta.sum_same(S.h_q(e), xs, j, Ta.Yet{}, x, y, get, {==}), Ta.sum_same(S.h_q(e), xs, j, Ta.Did{}, x, y, get, {==}), Ta.sum_same(S.h_q(e), xs, j, Ta.Worth{}, x, y, get, {==}))
+

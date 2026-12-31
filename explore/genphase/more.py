@@ -153,6 +153,53 @@ def worth_some(+m: Nat, t: Nat, +h: T.Le(1n, m), +ht: T.Le(1n, t)) -> T.Le(1n, N
     s = re.sub(r'scale_num\(Sp\.item_owed[^\n]*?, hw, M\.snd\([^\n]*?, fi\)\)', lambda m: f'scale_num(S.h_r(e), k, item, Nat.sub(1n+C.whole(quick), C.room(quick, False{{}})), hw, M.snd({F}))', s)
     return imports(s, 'import ./GenAutoFirm.bend as Fm\nimport ./GenBlocks.bend as G\n')
 
+def hop(s):
+    s = general(s)
+    HERE = Path(__file__).resolve().parent
+    def cut(s, a, b, new=''): i = s.index(a); return s[:i] + new + s[s.index(b, i):]
+    # the counts of all items at once: hop.txt, hop2.txt
+    s = cut(s, '# ---- The sums stay ----', '# ---- Its end ----', (HERE / 'hop.txt').read_text())
+    s = cut(s, '# The link had 1 + k', '# The outlets: first the link', (HERE / 'hop2.txt').read_text())
+    s = re.sub(r'level_even\(e, B\.warm_of\(t\).*?(, A\.le_of_eq\(Sl)', r'Le.level_even(e, B.warm_of(t), v, xs, List.set(&2, C.Spot, xs, i, C.Link{False{}, item, k, odd2, True{}, far}), w, out, item, five_wait(e, xs, i, item, k, odd, had, odd2, far, get)\1', s)
+    s = re.sub(r'level_even\(e, warm, v, xs.*?(A\.le_trans\(Sl)', r'Le.level_even(e, warm, v, xs, went(xs, i, item, k, far, end, k2, r, h), w, out, item, five_went(e, xs, i, item, k, odd, had, far, end, k2, r, h, gy, gi),\n      \1', s, flags=re.S)
+    # small laws that GenPhaseLag has
+    s = cut(s, '# ---- The numbers ----', 'def lit_had(', '# ---- Its count ----\n\n')
+    s = cut(s, 'def four_moved(', 'def moved_when(')
+    s = cut(s, 'def pred_eq(', 'def Goes(')
+    s = re.sub(r'(?<![\w.])(lag_wait|lag_room|lag_open|lag_same|counts|four_moved|eq_turn|turn_ne|pred_eq)\(', r'Lg.\1(', s)
+    s = re.sub(r'\bSc\.(bare_get|Lit)\b', r'Fm.\1', s)
+    # its ore names the item itself
+    s = cut(s, 'def door_as(', 'def now_shut(')
+    s = re.sub(r'\(%door_as\(.*?\n', '(%M.fst(DOOR, dr) : Mo.Landing(S.h_parts(e), t, item, _, w, w2)\n', s)
+    D = '{Mo.outs(3n, S.h_parts(e), Some{far}, G.part_at(S.h_parts(e), Some{far}), Sp.aim_of(p), B.linked(i), item) == [Mo.Door{Some{far}, Sp.aim_of(p), B.linked(i), G.part_at(S.h_parts(e), Some{far})}] : +List<Mo.Door>}, M.Yes(Mo.plain(G.part_at(S.h_parts(e), Some{far})))'
+    s = s.replace('M.fst(DOOR, dr)', f'M.fst({D}, dr)')
+    s = re.sub(r'\n *%ore_item\([^\n]*', '', s)
+    s = re.sub(r'\(%ore_item\([^\n]*\n *a\)', 'a', s)
+    # its update
+    s = cut(s, 'def ore_go(', 'def part_cell(')
+    a = s.index('def update_is('); b = s.index('def wait_go(')
+    u = s[a:b].replace('def update_is(', 'def update_is(+mk: G.Maker, ').replace('Sp.r_mk(r)', 'mk').replace('ore_go(item, k, Sp.take_of(c), Sp.scan_of(c), M.ones(odd), had, parts, t, i, far, Sp.aim_of(p), Sp.open_of(p), Sp.near_of(p), w)', 'Dn.link_updates(Sp.ore(mk, item), k, Sp.take_of(c), Sp.scan_of(c), M.ones(odd), had, Sp.open_of(p), Sp.near_of(p), parts, t, i, far, Sp.aim_of(p), w)')
+    s = s[:a] + u + s[b:]
+    s = s.replace('update_is(p, c, item', f'update_is({MK}, p, c, item')
+    s = s.replace('Ph.stock_wakes(', 'Dn.stock_wakes(').replace('Ph.door_asks(item,', 'Dn.door_asks(Sp.ore(Sp.r_mk(r0), item),')
+    s = re.sub(r'Ph\.own_stock\((?:[^()]|\([^()]*\))*\)', '{==}', s)
+    # the side of the end
+    s = re.sub(r'\br, h, (i|j), ?(is|js)\}', r'r, h, \1}', s).replace('h, _, _s}', 'h, _, side}').replace('end, _, k, r, h, j}', 'end, _, k, r, h, j, side}')
+    s = re.sub(r'\br, h, (i|j)\}', r'r, h, \1, side}', s)
+    s = re.sub(r'(Ph\.tail_\w+\([^\n]*?\br, h, i), ', r'\1, side, ', s)
+    head, tail = s.split('# ---- Its count ----')
+    head = head.replace('Sigma<&2, &2, Nat, +h => M.Both(', 'Sigma<&2, &2, Nat, +h => Sigma<&2, &2, Game.Rot, +side => M.Both(').replace(', r))>>>>', ', r))>>>>>').replace('(end, (k, (r, (h, ((', '(end, (k, (r, (h, (side, ((').replace('{==}), le)))))', '{==}), le))))))')
+    i = tail.index('# The link had 1 + k'); j = tail.index('# The outlets: first the link')
+    def sided(t):
+        t = re.sub(r'\+r: Nat, \+h: Nat(?!, \+side)', '+r: Nat, +h: Nat, +side: Game.Rot', t)
+        return re.sub(r'\br, h, (?!i, side)(?!side)', 'r, h, side, ', t).replace('k2, r, h)', 'k2, r, h, side)').replace('  (+h, r4) = r3\n  (gy, mt) = r4', '  (+h, r4) = r3\n  (+side, r5) = r4\n  (gy, mt) = r5')
+    s = head + '# ---- Its count ----' + sided(tail[:i]) + tail[i:j] + sided(tail[j:])
+    s = s.replace('exit_part(pf)', 'exit_part(side, pf)').replace('def one_door(+parts: +List<G.Part>, +far: Nat, ', 'def one_door(+parts: +List<G.Part>, +far: Nat, +side: Game.Rot, ').replace('one_door(S.h_parts(e), far, ', 'one_door(S.h_parts(e), far, side, ').replace('def exit_plain(', 'def exit_plain(+side: Game.Rot, ').replace('exit_plain(p,', 'exit_plain(side, p,')
+    s = s.replace('Ph.outlets_phase(S.p_outs', 'Ph.outlets_phase(S.h_q(e), S.p_outs')
+    a = s.index('def outs_moved('); b = s.index('def sent_after(')
+    s = s[:a] + s[a:b].replace('def outs_moved(', 'def outs_moved(+qq: Ta.Of, ').replace('S.h_q(e)', 'qq').replace('Ph.outlets_phase(bs', 'Ph.outlets_phase(qq, bs') + s[b:].replace('outs_moved(', 'outs_moved(S.h_q(e), ')
+    return imports(s, 'import ./GenAutoCount.bend as Co\nimport ./GenAutoFirm.bend as Fm\nimport ./GenPhaseDoor.bend as Dn\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())
