@@ -17,3 +17,6 @@ The boxes are 6x2 and 4x3, or 2x6 and 3x4 with `turned`. 12x1 has no room for a 
 - `gates`, `part K M`: only prints with an overflow or underflow gate; only every M-th drawing.
 
 `parts.py` writes model/CheapParts.bend. `src/sim.rs` is the simulator of explore/cost (claude/bend2-cost ca560b8).
+
+`set_sorter.py` and `set_sorter_real.py`: which views left over for four smelters (claude/bend2-rest) have a trail, and would a law for sorters
+with an item set give more? The second runs `rushed` itself, on a tree of claude/bend2-last. results/one_inlet_trails.txt.gz: its answer for all 928.
