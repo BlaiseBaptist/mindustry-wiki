@@ -103,12 +103,12 @@ update order after every tick.
 | smelter, press and weaver with overdrive domes | 1,200 | 1,800,000 | 2,848 | 0 |
 | multi-press, cryofluid mixer and spore press with projectors and domes | 1,196 | 1,780,573 | 2,784 | 0 |
 | separator, disassembler and compressor with domes | 1,198 | 539,443 | 676 | 0 |
-| ground and air factory, additive reconstructor | 1,635 | 4,087,500 | 822 units | 0 |
-| smelter, ground factory, additive and multiplicative reconstructor | 1,352 | 3,380,000 | 2,183, and 737 units | 0 |
-| kiln, naval factory, additive and multiplicative reconstructor | 1,375 | 3,437,500 | 3,071, and 609 units | 0 |
-| press, ground and air factory, additive reconstructor, projectors | 1,616 | 4,040,000 | 3,803, and 1,016 units | 0 |
-| all four reconstructors | 1,151 | 2,848,024 | 256 units | 0 |
-| all three factories, all four reconstructors, domes | 1,171 | 2,895,238 | 395 units | 0 |
+| ground and air factory, additive reconstructor | 2,181 | 5,452,500 | 1,128 units | 0 |
+| smelter, ground factory, additive and multiplicative reconstructor | 1,775 | 4,437,500 | 2,800, and 974 units | 0 |
+| kiln, naval factory, additive and multiplicative reconstructor | 1,809 | 4,522,500 | 4,110, and 809 units | 0 |
+| press, ground and air factory, additive reconstructor, projectors | 2,159 | 5,397,500 | 5,062, and 1,343 units | 0 |
+| all four reconstructors | 1,538 | 3,808,029 | 332 units | 0 |
+| all three factories, all four reconstructors, domes | 1,553 | 3,835,277 | 529 units | 0 |
 
 Those that use liquids have conduits of all kinds, liquid routers, containers, tanks, junctions, bridge and phase conduits and water extractors in
 them, and compare every amount of liquid bit by bit. They stop where slag gets out: its puddles set blocks on fire at random. The others

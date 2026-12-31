@@ -1,4 +1,4 @@
-NOT FINISHED: everything is in; the last full test run and silicon check are still running.
+FINISHED: every block of the task is in explore/sim2 and agrees with the game on random prints; what is left out is listed at the end.
 
 # One simulator for every Serpulo block (explore/sim2)
 
@@ -13,14 +13,16 @@ Numbers of prints and ticks for each are in the table at the end of explore/sim2
 - Separator and disassembler, with the game's own random draws.
 - Overdrive projector and dome.
 - Ground, air and naval factory, and all four reconstructors.
-- Still running: the last comparisons, the full tests and the silicon check.
+- The harder prints for units (machines that start with a unit inside) first showed differences: two faults of mine and two of the
+  test's map. All are fixed, and those prints agree now. The unit rows add four sets of seeds; two were run again after the last fix.
+- The full tests pass (explore/sim2/tests/run.sh), and the silicon results are the same as before (explore/sims/gold.sh).
 
 ## What works for what
 | command | crafters | liquids | separators | projectors | units |
 | --- | --- | --- | --- | --- | --- |
 | run, orders, adversary, drift | yes | yes | yes, one luck at a time | yes | yes |
 | forever | yes | yes | no: they never repeat | no | yes |
-| lumps | yes | yes | not tried | not tried | yes |
+| lumps | yes | yes | yes | yes | yes |
 | split | yes | leaves them out: says nothing about them | no | no | no |
 
 ## Found on the way

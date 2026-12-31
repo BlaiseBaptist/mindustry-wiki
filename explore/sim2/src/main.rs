@@ -432,7 +432,8 @@ fn lumps(f: &str, p: &Print, o: &Options, count: u64, seed: u64, ticks: Option<u
         if let Some(r) = ask {
             w.spare = w.spare_at(r)?;
         } else if !p.makes_units() && p.want < p.most() * 0.999 {
-            w.spare = w.spare_at(p.want)?;
+            // Where that can't be asked for: full speed.
+            w.spare = w.spare_at(p.want).unwrap_or(w.spare);
         }
         Ok(sim2::lumps::search(&w, seed + n).map(|x| match ticks {
             Some(t) => cases::write_fed(f, &site, w.clone(), &o, t, &x.arrivals),
