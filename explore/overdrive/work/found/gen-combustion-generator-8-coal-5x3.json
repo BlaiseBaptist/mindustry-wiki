@@ -1,0 +1,26 @@
+{
+  "name": "gen:combustion-generator:8:coal",
+  "width": 5, "height": 3, "cost": 423,
+  "tiles": [
+    {"block":"combustion-generator","x":4,"y":2,"rot":0},
+    {"block":"combustion-generator","x":3,"y":2,"rot":0},
+    {"block":"combustion-generator","x":0,"y":0,"rot":0},
+    {"block":"combustion-generator","x":2,"y":1,"rot":0},
+    {"block":"combustion-generator","x":4,"y":0,"rot":0},
+    {"block":"combustion-generator","x":3,"y":0,"rot":0},
+    {"block":"combustion-generator","x":1,"y":2,"rot":0},
+    {"block":"combustion-generator","x":0,"y":2,"rot":0},
+    {"block":"power-node","x":1,"y":0,"rot":0,"links":[[4,2],[2,1],[4,0],[1,2]]},
+    {"block":"bridge-conveyor","x":2,"y":0,"rot":0},
+    {"block":"underflow-gate","x":0,"y":1,"rot":0},
+    {"block":"underflow-gate","x":1,"y":1,"rot":0},
+    {"block":"unloader","x":3,"y":1,"rot":0,"item":"coal"},
+    {"block":"inverted-sorter","x":4,"y":1,"rot":0,"item":"coal"},
+    {"block":"bridge-conveyor","x":2,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":1,"from":"west","rate":4}],
+  "outlets": [],
+  "nodes": [[1,0]],
+  "want": -0,
+  "power": 480
+}

@@ -1,0 +1,22 @@
+{
+  "name": "metaglass:3+p",
+  "width": 6, "height": 4, "cost": 690,
+  "tiles": [
+    {"block":"overdrive-projector","x":4,"y":0,"rot":0},
+    {"block":"kiln","x":0,"y":1,"rot":0},
+    {"block":"kiln","x":3,"y":2,"rot":0},
+    {"block":"kiln","x":2,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":0,"rot":0},
+    {"block":"titanium-conveyor","x":1,"y":0,"rot":3},
+    {"block":"underflow-gate","x":2,"y":2,"rot":0},
+    {"block":"power-node","x":0,"y":3,"rot":0,"links":[[4,0],[3,2],[2,0]]},
+    {"block":"bridge-conveyor","x":1,"y":3,"rot":0},
+    {"block":"overflow-gate","x":2,"y":3,"rot":0},
+    {"block":"junction","x":5,"y":3,"rot":0}
+  ],
+  "inlets": [{"item":"lead","x":2,"y":3,"from":"north","rate":8.95082}, {"item":"sand","x":1,"y":3,"from":"north","rate":8.95082}],
+  "outlets": [{"item":"metaglass","x":5,"y":3,"side":"east"}, {"item":"metaglass","x":1,"y":0,"side":"south"}],
+  "nodes": [[0,3]],
+  "want": 8.950819672131148,
+  "power": -1
+}

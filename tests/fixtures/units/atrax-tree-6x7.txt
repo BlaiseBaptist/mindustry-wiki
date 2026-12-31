@@ -1,0 +1,15 @@
+PRINT atrax-tree-6x7 6 7 atrax 1.875
+B ground-factory 0 2 0 unit:crawler
+B additive-reconstructor 3 1 0
+B silicon-smelter 4 4 0
+B graphite-press 0 0 0
+B graphite-press 2 5 0
+B bridge-conveyor 2 0 0
+B unloader 2 1 0
+B unloader 3 4 0
+B bridge-conveyor 4 6 0
+B power-node 3 0 0 node:-2,3,1,4
+I coal 2 0 1 138
+I sand 4 6 3 96
+G 3 0
+END

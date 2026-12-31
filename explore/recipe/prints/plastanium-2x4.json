@@ -1,0 +1,71 @@
+{
+ "name": "plastanium-2x4",
+ "tiles": [
+  {
+   "block": "plastanium-compressor",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 1,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "block": "conduit",
+   "x": 0,
+   "y": 3,
+   "rot": 3
+  }
+ ],
+ "inlets": [
+  {
+   "item": "titanium",
+   "x": 0,
+   "y": 0,
+   "from": "south",
+   "rate": 2
+  },
+  {
+   "item": "oil",
+   "x": 0,
+   "y": 3,
+   "from": "north",
+   "rate": 15.5
+  }
+ ],
+ "outlets": [
+  {
+   "x": 1,
+   "y": 0,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   1,
+   3
+  ]
+ ],
+ "want": 1
+}

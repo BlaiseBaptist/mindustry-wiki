@@ -1,0 +1,18 @@
+{
+  "name": "gen:rtg-generator:3:thorium",
+  "width": 8, "height": 2, "cost": 1097,
+  "tiles": [
+    {"block":"rtg-generator","x":0,"y":0,"rot":0},
+    {"block":"rtg-generator","x":6,"y":0,"rot":0},
+    {"block":"rtg-generator","x":3,"y":0,"rot":0},
+    {"block":"power-node","x":2,"y":0,"rot":0,"links":[[6,0]]},
+    {"block":"unloader","x":5,"y":0,"rot":0,"item":"thorium"},
+    {"block":"unloader","x":2,"y":1,"rot":0,"item":"thorium"},
+    {"block":"inverted-sorter","x":5,"y":1,"rot":0,"item":"thorium"}
+  ],
+  "inlets": [{"item":"thorium","x":5,"y":1,"from":"north","rate":0.214286}],
+  "outlets": [],
+  "nodes": [[2,0]],
+  "want": -0,
+  "power": 810
+}

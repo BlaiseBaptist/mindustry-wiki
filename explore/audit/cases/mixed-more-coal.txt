@@ -1,0 +1,11 @@
+CASE	mixed	3000	1	exact	0	last
+B	silicon-smelter	0	0	0	-	-	-
+B	inverted-sorter	0	2	0	silicon	-	-
+B	power-node	1	2	0	-	-	0:0
+B	titanium-conveyor	0	3	3	-	-	-
+B	titanium-conveyor	0	4	3	-	-	-
+B	conveyor	-1	2	2	-	-	-
+B	item-void	-2	2	0	-	-	-
+G	2
+F	3	4	coal	1.6
+F	3	4	sand	3

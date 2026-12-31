@@ -1,0 +1,19 @@
+{
+  "name": "spores-k4-6x4",
+  "tiles": [
+    {"block":"cultivator","x":0,"y":0,"rot":0},
+    {"block":"cultivator","x":4,"y":0,"rot":0},
+    {"block":"cultivator","x":1,"y":2,"rot":0},
+    {"block":"cultivator","x":3,"y":2,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":1},
+    {"block":"liquid-router","x":2,"y":1,"rot":0},
+    {"block":"liquid-router","x":3,"y":1,"rot":0},
+    {"block":"conveyor","x":0,"y":2,"rot":2},
+    {"block":"conveyor","x":5,"y":2,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0],[4,0],[1,2],[3,2]]}
+  ],
+  "inlets": [{"item":"water","x":2,"y":0,"from":"south","rate":79.2}],
+  "outlets": [{"x":0,"y":2,"side":"west"}, {"x":5,"y":2,"side":"east"}],
+  "nodes": [[3,0]],
+  "want": 2.4
+}

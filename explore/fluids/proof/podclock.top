@@ -1,0 +1,30 @@
+import Base
+import ./Arith.bend as A
+import ./GenLaw.bend as GL
+import ./Machine.bend as M
+import ./PressClock.bend as C
+import ./PressRound.bend as Rd
+import ./Timing.bend as T
+
+# The clocks of the makers that take no item: the coal centrifuge and the
+# cultivator, N under Nominal timing, F in the game's 32-bit floats. The cultivator
+# now and then takes a tick longer than its 100 for a craft in floats, so there its
+# ticks of work are counted. As FluidClock; written by explore/fluids/proof/podclock.py.
+#
+# mark(z, c): the least progress when at most c ticks are left.
+# brim(z, j): the most progress when at least j ticks more don't end the craft.
+
+type Pod is Data:
+  CoalN{}
+  CoalF{}
+  SporeN{}
+  SporeF{}
+
+# After a craft this many ticks go by before the next can end: an item is off the belt by then.
+def soon() -> Nat:
+  14n
+
+# The game keeps progress below a whole craft of this size.
+def whole() -> U32:
+  536870912
+

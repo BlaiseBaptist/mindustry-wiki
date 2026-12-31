@@ -1,0 +1,16 @@
+{
+  "name": "k3-7x1",
+  "tiles": [
+    {"block":"pulverizer","x":1,"y":0,"rot":0},
+    {"block":"pulverizer","x":3,"y":0,"rot":0},
+    {"block":"pulverizer","x":5,"y":0,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0,"links":[[3,0],[5,0]]},
+    {"block":"sorter","x":2,"y":0,"rot":0},
+    {"block":"unloader","x":4,"y":0,"rot":0,"item":"scrap"},
+    {"block":"conveyor","x":6,"y":0,"rot":3}
+  ],
+  "inlets": [{"item":"scrap","x":2,"y":0,"from":"north","rate":4.500000}],
+  "outlets": [{"x":2,"y":0,"side":"south"}, {"x":6,"y":0,"side":"south"}],
+  "nodes": [[0,0]],
+  "want": 4.5
+}

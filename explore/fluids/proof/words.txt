@@ -1,0 +1,24 @@
+#= Env = +z: C.Brew, +ws: +List<B.Way>, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +E: Nat, +h: Nat
+#= env = z, ws, fi, be, tt, w, s, f3, al, o1, gp, v, k, E, h
+#= tk = B.Tick{fi, be, tt, w}
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat, +p0: U32
+#= sup = g, l, base, was, p0
+#= Z = k, C.span(z), E, h
+#= Sizes = S.Sizes($Z)
+#= Parts = parts(z, ws, s, f3, al)
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low: U32, +n1: Nat, +n3: Nat
+#= fields = a, p, turn, r, low, n1, n3
+#= Ghosts = +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +f1: Nat, +n: Nat
+#= ghosts = left, d, row, f0, f1, n
+#= X = St{a, p, turn, r, low, n1, n3}
+#= Y = Gh{left, d, row, f0, f1, n}
+#= Xp = St{+a, +p, +turn, +r, +low, +n1, +n3}
+#= Yp = Gh{+left, +d, +row, +f0, +f1, +n}
+#= W = G.Work{cells(z, a, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= ride = B.Lane{1n, Some{0n}, Game.East{}}
+#= GoodE = Good(z, w, o1, v, k, E, h, $sup,
+#= Oven = G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}
+#= Track = G.Track{s, False{}, Game.East{}, Some{0n}, False{}}
+#= Gear = Gear(s, o1, gp, v, E, h)
+#use P: maker Ride R0 R1 R2 R3 len St Gh parts belt1 nap1 cells work Good Fine Few f0_of Gear Rides In Near Did Cool Owes seen

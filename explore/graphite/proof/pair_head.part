@@ -1,0 +1,131 @@
+#include pair.inc
+
+# The print of 5 by 2 for two graphite presses, and what its blocks hand over.
+# Written by explore/graphite/proof/pre.py from pair.src.
+#
+# Blocks 0 and 1 are the presses, left and right. 2 is the sorter between them, set
+# to graphite: it shares out the coal that belt 4 brings from above. Belt 3 below it
+# takes the graphite of both. 5 is the belt outside that would bring the coal (always
+# empty; a feed holds the coal itself), 6 takes the graphite. Any order of updates,
+# any order of a press's neighbours, both timings.
+
+def west(+o: P.Order2) -> +List<B.Way>:
+  P.two(o, B.Way{2n, Game.East{}}, B.Way{3n, Game.East{}})
+
+def east(+o: P.Order2) -> +List<B.Way>:
+  P.two(o, B.Way{2n, Game.West{}}, B.Way{3n, Game.West{}})
+
+def around() -> B.Four:
+  B.Four{Some{1n}, Some{4n}, Some{0n}, Some{3n}}
+
+def parts(+t: M.Timing, +oa: P.Order2, +ob: P.Order2, +s: U32, +sf: U32, +f5: Maybe<&2, Nat>, +al: Bool) -> +List<G.Part>:
+  [G.Oven{True{}, False{}, C.gain(t), C.full(t), west(oa)}, G.Oven{True{}, False{}, C.gain(t), C.full(t), east(ob)}, G.Gate{B.Sort{}, Some{0n}, around()},
+    G.Track{s, False{}, Game.South{}, Some{6n}, False{}}, G.Track{sf, False{}, Game.South{}, Some{2n}, False{}}, G.Track{s, False{}, Game.South{}, f5, al}, G.Sink{0n}]
+
+# ---- What is where ----
+
+def load_of(+item: Nat, r: P.Ride) -> G.Load:
+  match r:
+    case P.R0{}:
+      G.Empty{}
+    case P.R1{p}:
+      G.One{item, p}
+    case P.R2{p, q}:
+      G.Two{item, p, item, q}
+    case P.R3{p, q, z}:
+      G.Three{item, p, item, q, item, z}
+
+# An empty belt counts how long it has been so; one with items doesn't.
+def low_of(r: P.Ride, +low: U32) -> U32:
+  match r:
+    case P.R0{}:
+      M.one()
+    case P.R1{p}:
+      low
+    case P.R2{p, q}:
+      low
+    case P.R3{p, q, z}:
+      low
+
+def nap_of(r: P.Ride, +nap: Nat) -> Nat:
+  match r:
+    case P.R0{}:
+      nap
+    case P.R1{p}:
+      0n
+    case P.R2{p, q}:
+      0n
+    case P.R3{p, q, z}:
+      0n
+
+def belt(+item: Nat, r: P.Ride, +low: U32, +nap: Nat) -> G.Cell:
+  match r:
+    case P.R0{}:
+      G.Belt{G.Empty{}, M.one(), nap}
+    case P.R1{p}:
+      G.Belt{G.One{item, p}, low, 0n}
+    case P.R2{p, q}:
+      G.Belt{G.Two{item, p, item, q}, low, 0n}
+    case P.R3{p, q, z}:
+      G.Belt{G.Three{item, p, item, q, item, z}, low, 0n}
+
+# One more item at y, the last.
+def more(r: P.Ride, +y: U32) -> P.Ride:
+  match r:
+    case P.R0{}:
+      P.R1{y}
+    case P.R1{p}:
+      P.R2{p, y}
+    case P.R2{p, q}:
+      P.R3{p, q, y}
+    case P.R3{p, q, z}:
+      P.R3{p, q, z}
+
+# a: coal. m: graphite it holds.
+def oven(+a: Nat, +m: Nat, +p: U32, +turn: Nat) -> G.Cell:
+  G.Craft{P.press(), [m, a], p, turn}
+
+# b: the sorter's bit, whether the next coal that both presses would take goes to the right one.
+def cells($Cells) -> +List<G.Cell>:
+  [oven($press0), oven($press1), G.Flips{False{}, False{}, False{}, b}, belt(0n, u, low3, n3), belt(1n, r, low4, n4), G.Belt{G.Empty{}, M.one(), n5}, G.Still{}]
+
+# ---- Graphite onto the belt out ----
+
+def next_turn(o: P.Order2) -> Nat:
+  match o:
+    case P.T12{}:
+      2n
+    case P.T21{}:
+      1n
+
+# Whether the belt takes one from the side.
+def lets_in(r: P.Ride, +c: Bool) -> Bool:
+  match r:
+    case P.R0{}:
+      True{}
+    case P.R1{p}:
+      c
+    case P.R2{p, q}:
+      c
+    case P.R3{p, q, z}:
+      False{}
+
+def sent_if(c: Bool, +o: P.Order2, +w: G.Work) -> Maybe<&2, G.Sent>:
+  match c:
+    case True{}:
+      Some{G.Sent{next_turn(o), 0n, w}}
+    case False{}:
+      None{}
+
+#= Laid = G.Work{cells($press0, $press1, b, more(u, M.middle()), low_of(u, low3), 0n, r, low4, n4, n5), done, M.wake(Nat.is_eq(nap_of(u, n3), 60n), 3n, rest), sold, False{}, False{}}
+#= Seen0 = G.scan(west(oa), turn, $Parts, cells($cell), B.plain(0n), G.only(0n, None{}))
+#= Seen1 = G.scan(east(ob), turn, $Parts, cells($cell), B.plain(1n), G.only(0n, None{}))
+#= Take = G.belt_in(_ && True{}, load_of(0n, u), 0n, M.middle(), low_of(u, low3))
+#= Item = G.first_taken(G.taken($Take), 0n, w => None{})
+
+def seen(c: Bool, +o: P.Order2, +dir: Game.Rot) -> Maybe<&2, G.Found>:
+  match c:
+    case True{}:
+      Some{G.Found{A.pred(next_turn(o)), 3n, dir, 0n}}
+    case False{}:
+      None{}

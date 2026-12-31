@@ -1,0 +1,13 @@
+{"name": "solar-9-5x2", "width": 5, "height": 2, "cost": 170, 
+"tiles": [
+ {"block": "solar-panel", "x": 0, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 1, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 2, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 3, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 4, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 0, "y": 1, "rot": 0},
+ {"block": "solar-panel", "x": 1, "y": 1, "rot": 0},
+ {"block": "solar-panel", "x": 2, "y": 1, "rot": 0},
+ {"block": "solar-panel", "x": 3, "y": 1, "rot": 0},
+ {"block": "power-node", "x": 4, "y": 1, "rot": 0}],
+"inlets": [], "outlets": [], "nodes": [[4, 1]], "want": 0, "power": 64.8}

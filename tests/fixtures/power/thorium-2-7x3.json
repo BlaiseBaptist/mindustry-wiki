@@ -1,0 +1,8 @@
+{"name": "thorium-2-7x3", "width": 7, "height": 3, "cost": 1717, 
+"tiles": [
+ {"block": "thorium-reactor", "x": 0, "y": 0, "rot": 0},
+ {"block": "thorium-reactor", "x": 4, "y": 0, "rot": 0},
+ {"block": "router", "x": 3, "y": 0, "rot": 0},
+ {"block": "power-node", "x": 3, "y": 1, "rot": 0},
+ {"block": "liquid-router", "x": 3, "y": 2, "rot": 0}],
+"inlets": [{"item": "thorium", "x": 3, "y": 0, "from": "south", "rate": 2}, {"liquid": "cryofluid", "x": 3, "y": 2, "from": "north", "rate": 4.8}], "outlets": [], "nodes": [[3, 1]], "want": 0, "power": 1800}

@@ -1,0 +1,19 @@
+{
+  "name": "pyratite:1+pp",
+  "width": 7, "height": 2, "cost": 395,
+  "tiles": [
+    {"block":"pyratite-mixer","x":1,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":4,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":0,"rot":0,"item":"pyratite"},
+    {"block":"underflow-gate","x":3,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":6,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":1,"rot":0,"item":"lead"},
+    {"block":"power-node","x":3,"y":1,"rot":0},
+    {"block":"overflow-gate","x":6,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":0,"from":"west","rate":1.672131}, {"item":"lead","x":0,"y":0,"from":"south","rate":3.344262}, {"item":"sand","x":0,"y":1,"from":"west","rate":3.344262}, {"item":"phase-fabric","x":6,"y":1,"from":"north","rate":0.15}],
+  "outlets": [{"item":"pyratite","x":6,"y":0,"side":"east"}, {"item":"pyratite","x":3,"y":0,"side":"south"}],
+  "nodes": [[3,1]],
+  "want": 1.6721311475409835,
+  "power": -1
+}

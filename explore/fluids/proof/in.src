@@ -1,0 +1,424 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./FluidClock.bend as C
+import ./FluidOne.bend as P
+import ./FluidSums.bend as S
+import ./FluidTurns.bend as U
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PressOrder.bend as O
+import ./Timing.bend as T
+
+# The belt in of FluidOne: it offers its items to the maker.
+# Written by explore/fluids/proof/pre.py from in.src.
+
+#= Env = +z: C.Brew, +ws: +List<B.Way>, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +E: Nat, +h: Nat
+#= env = z, ws, fi, be, tt, w, s, f3, al, o1, gp, v, k, E, h
+#= tk = B.Tick{fi, be, tt, w}
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat, +p0: U32
+#= sup = g, l, base, was, p0
+#= Z = k, C.span(z), E, h
+#= Sizes = S.Sizes($Z)
+#= Parts = parts(z, ws, s, f3, al)
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low: U32, +n1: Nat, +n3: Nat
+#= fields = a, p, turn, r, low, n1, n3
+#= Ghosts = +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +f1: Nat, +n: Nat
+#= ghosts = left, d, row, f0, f1, n
+#= X = St{a, p, turn, r, low, n1, n3}
+#= Y = Gh{left, d, row, f0, f1, n}
+#= Xp = St{+a, +p, +turn, +r, +low, +n1, +n3}
+#= Yp = Gh{+left, +d, +row, +f0, +f1, +n}
+#= W = G.Work{cells(z, a, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= ride = B.Lane{1n, Some{0n}, Game.East{}}
+#= GoodE = Good(z, w, o1, v, k, E, h, $sup,
+#= Oven = G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}
+#= Track = G.Track{s, False{}, Game.East{}, Some{0n}, False{}}
+#= Gear = Gear(s, o1, gp, v, E, h)
+#use P: maker Ride R0 R1 R2 R3 len St Gh parts belt1 nap1 cells work Good Fine Few f0_of Gear Rides In Near Did Cool Owes seen
+#= Mid = +a: Nat, +p: U32, +turn: Nat, +n1: Nat, +n3: Nat
+#= Cnt = +left: Nat, +d: Nat, +f0: Nat, +n: Nat
+#= Old = +ro: Ride, +lowo: U32
+#= Held = G.Work{cells(z, a, p, turn, ro, lowo, n1, n3), done, rest, 0n, False{}, False{}}
+#= Given = G.Work{cells(z, 1n+a, p, turn, ro, lowo, n1, n3), done, rest, 0n, False{}, False{}}
+#= Offer = G.leave(x, $Parts, $tk, $ride, 0n, $Held)
+#= All = $Env, $Sup, $Mid, $Cnt, $Old, $Lists
+#= all_ = $env, $sup, a, p, turn, n1, n3, left, d, f0, n, ro, lowo, rest, done, m
+#= alls = $env, $sup, 1n+a, p, turn, n1, n3, left, d, f0, n, ro, lowo, rest, done, m
+#= Side = Aside(z, w, k, base, was, p0, p, n3, left, d, f0, n, rest, done, m)
+#= Stk = S.Stock($Z, g, l, a, left, d, row, f0, 1n, 0n)
+
+# What the belt in doesn't change, after its turn.
+def Aside(+z: C.Brew, +w: Bool, +k: Nat, +base: Nat, +was: Nat, +p0: U32, +p: U32, +n3: Nat, $Cnt, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat) -> Data:
+  M.Both(U.Three(rest, 1n <> done, 0n, n3, f0, 0n), M.Both(M.Both(M.Both(Owes(z, k, base, left, d, n), C.Wound(z, left, p)), Did(f0, z, p0, p, was, n)),
+    M.Both(Cool(w, k, d), M.Both(T.Le(f0, 1n), T.Le(Nat.add(M.len(rest), f0), m)))))
+
+def gift(yes: Bool, w: G.Work) -> Maybe<&2, G.Work>:
+  match yes:
+    case True{}:
+      Some{w}
+    case False{}:
+      None{}
+
+# The maker takes an item while it has less than ten.
+def give_item(a: Nat, $Env, +p: U32, +turn: Nat, +n1: Nat, +n3: Nat, $Old, +rest: +List<Nat>, +done: +List<Nat>) ->
+    {G.exits(True{}, $Parts, $tk, $ride, 0n, $Held) == gift(Nat.is_lt(a, 10n), $Given) : Maybe<&2, G.Work>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n+b:
+      {==}
+
+# The first item at x: it gets in, or it isn't at the end, or the maker is full.
+def Gone($Env, +p: U32, +turn: Nat, +n1: Nat, +n3: Nat, $Old, +rest: +List<Nat>, +done: +List<Nat>, +a: Nat, +x: U32) -> Type:
+  {$Offer == Some{$Given} : Maybe<&2, G.Work>} | ({$Offer == None{} : Maybe<&2, G.Work>} & ({U32.is_le(M.one(), x) == False{} : Bool} | {Nat.is_lt(a, 10n) == False{} : Bool}))
+
+#= Gn = Gone($env, p, turn, n1, n3, ro, lowo, rest, done, a, x)
+def taken_if(b: Bool, $Env, +p: U32, +turn: Nat, +n1: Nat, +n3: Nat, $Old, +rest: +List<Nat>, +done: +List<Nat>, +a: Nat, +x: U32, +eb: {Nat.is_lt(a, 10n) == b : Bool}, +its: {$Offer == gift(b, $Given) : Maybe<&2, G.Work>}) -> $Gn:
+  match b:
+    case True{}:
+      Inl{its}
+    case False{}:
+      Inr{(its, Inr{eb})}
+
+def gone_if(c: Bool, $Env, +p: U32, +turn: Nat, +n1: Nat, +n3: Nat, $Old, +rest: +List<Nat>, +done: +List<Nat>, +a: Nat, +x: U32, +ec: {U32.is_le(M.one(), x) == c : Bool},
+  +its: {$Offer == G.exits(c, $Parts, $tk, $ride, 0n, $Held) : Maybe<&2, G.Work>}) -> $Gn:
+  match c:
+    case True{}:
+      taken_if(Nat.is_lt(a, 10n), $env, p, turn, n1, n3, ro, lowo, rest, done, a, x, {==},
+        Equal.trans(Maybe<&2, G.Work>, $Offer, G.exits(True{}, $Parts, $tk, $ride, 0n, $Held), gift(Nat.is_lt(a, 10n), $Given), its, give_item(a, $env, p, turn, n1, n3, ro, lowo, rest, done)))
+    case False{}:
+      Inr{(its, Inl{ec})}
+
+def gone($Env, +p: U32, +turn: Nat, +n1: Nat, +n3: Nat, $Old, +rest: +List<Nat>, +done: +List<Nat>, +a: Nat, +x: U32) -> $Gn:
+  gone_if(U32.is_le(M.one(), x), $env, p, turn, n1, n3, ro, lowo, rest, done, a, x, {==}, {==})
+
+# ---- How the belt moves when the first item stays ----
+
+def next(r: Ride, +s: U32) -> Ride:
+  match r:
+    case R0{}:
+      R0{}
+    case R1{p}:
+      R1{M.lead(p, s, M.one())}
+    case R2{p, +q}:
+      +x = {M.lead(p, s, M.one()) : U32}
+      R2{x, M.follow(q, x, s, M.one())}
+    case R3{p, +q, +y}:
+      +x = {M.lead(p, s, M.one()) : U32}
+      +x2 = {M.follow(q, x, s, M.one()) : U32}
+      R3{x, x2, M.follow(y, x2, s, M.one())}
+
+def low_next(r: Ride, +low: U32) -> U32:
+  match r:
+    case R0{}:
+      low
+    case R1{p}:
+      p
+    case R2{+p, +q}:
+      M.lower(p, q)
+    case R3{+p, +q, +y}:
+      M.lower(M.lower(p, q), y)
+
+def lower_near(+o1: U32, +v: Nat, +p: U32, +q: U32, +e: Nat, +f: Nat, +a: Near(o1, v, p, e), +b: Near(o1, v, q, f), +le: T.Le(e, f)) -> Near(o1, v, M.lower(p, q), f):
+  D.pick_near(U32.is_lt(q, p), o1, q, p, Nat.mul(f, v), b, D.longer(o1, p, v, e, f, a, le))
+
+def pred_most(f: Nat) -> T.Le(f, 1n+A.pred(f)):
+  match f:
+    case 0n:
+      {==}
+    case 1n+x:
+      A.le_refl(x)
+
+# One that follows, with its new deadline.
+def comes($Env, +q: U32, +x: U32, +f: Nat, +e2: Nat, +gear: $Gear, +inq: In(q), +inx: In(x), +hq: Near(o1, v, q, f), +hx: Near(o1, v, x, e2)) -> Near(o1, v, M.follow(q, x, s, M.one()), S.moved(f, e2, h)):
+  D.follow_due(o1, gp, q, x, s, v, h, f, e2, S.moved(f, e2, h), P.gear_speed(s, o1, gp, v, E, h, gear), inq, inx, hq, hx,
+    A.le_trans(f, 1n+A.pred(f), 1n+S.moved(f, e2, h), pred_most(f), S.later_l(A.pred(f), Nat.add(e2, h))), S.later_r(A.pred(f), Nat.add(e2, h)))
+
+def behind(+f: Nat, +e2: Nat, +h: Nat) -> T.Le(e2, S.moved(f, e2, h)):
+  A.le_trans(e2, Nat.add(e2, h), S.moved(f, e2, h), A.le_add_r(e2, h), S.later_r(A.pred(f), Nat.add(e2, h)))
+
+def leads($Env, +x: U32, +e: Nat, +gear: $Gear, +inx: In(x), +hx: Near(o1, v, x, e)) -> Near(o1, v, M.lead(x, s, M.one()), A.pred(e)):
+  D.fall_near(o1, gp, x, s, v, h, e, P.gear_speed(s, o1, gp, v, E, h, gear), inx, hx)
+
+#= Moves = Rides(o1, v, next(r, s), S.slide(row, h), low_next(next(r, s), low))
+def rides_next(r: Ride, row: S.Row, $Env, +low: U32, +gear: $Gear, rid: Rides(o1, v, r, row, low)) -> $Moves:
+  match r row:
+    case R0{} S.W0{}:
+      Unit{}
+    case R1{+x} S.W1{+e}:
+      ((inx_, hx_), b) = rid
+      +inx = {inx_ : In(x)}
+      +hx = {hx_ : Near(o1, v, x, e)}
+      +n1 = {leads($env, x, e, gear, inx, hx) : Near(o1, v, M.lead(x, s, M.one()), A.pred(e))}
+      ((P.in_lead(x, s), n1), n1)
+    case R2{+x, +q} S.W2{+e, +f}:
+      ((inx_, hx_), ((inq_, hq_), b)) = rid
+      +inx = {inx_ : In(x)}
+      +hx = {hx_ : Near(o1, v, x, e)}
+      +inq = {inq_ : In(q)}
+      +hq = {hq_ : Near(o1, v, q, f)}
+      +x1 = {M.lead(x, s, M.one()) : U32}
+      +n1 = {leads($env, x, e, gear, inx, hx) : Near(o1, v, x1, A.pred(e))}
+      +n2 = {comes($env, q, x1, f, A.pred(e), gear, inq, P.in_lead(x, s), hq, n1) : Near(o1, v, M.follow(q, x1, s, M.one()), S.moved(f, A.pred(e), h))}
+      ((P.in_lead(x, s), n1), ((P.in_follow(q, x1, s), n2), lower_near(o1, v, x1, M.follow(q, x1, s, M.one()), A.pred(e), S.moved(f, A.pred(e), h), n1, n2, behind(f, A.pred(e), h))))
+    case R3{+x, +q, +y} S.W3{+e, +f, +i}:
+      ((inx_, hx_), ((inq_, hq_), ((iny_, hy_), b))) = rid
+      +inx = {inx_ : In(x)}
+      +hx = {hx_ : Near(o1, v, x, e)}
+      +inq = {inq_ : In(q)}
+      +hq = {hq_ : Near(o1, v, q, f)}
+      +iny = {iny_ : In(y)}
+      +hy = {hy_ : Near(o1, v, y, i)}
+      +x1 = {M.lead(x, s, M.one()) : U32}
+      +x2 = {M.follow(q, x1, s, M.one()) : U32}
+      +x3 = {M.follow(y, x2, s, M.one()) : U32}
+      +e2 = {S.moved(f, A.pred(e), h) : Nat}
+      +n1 = {leads($env, x, e, gear, inx, hx) : Near(o1, v, x1, A.pred(e))}
+      +n2 = {comes($env, q, x1, f, A.pred(e), gear, inq, P.in_lead(x, s), hq, n1) : Near(o1, v, x2, e2)}
+      +n3 = {comes($env, y, x2, i, e2, gear, iny, P.in_follow(q, x1, s), hy, n2) : Near(o1, v, x3, S.moved(i, e2, h))}
+      ((P.in_lead(x, s), n1), ((P.in_follow(q, x1, s), n2), ((P.in_follow(y, x2, s), n3),
+        lower_near(o1, v, M.lower(x1, x2), x3, e2, S.moved(i, e2, h), lower_near(o1, v, x1, x2, A.pred(e), e2, n1, n2, behind(f, A.pred(e), h)), n3, behind(i, e2, h)))))
+    case R0{} S.W1{e}:
+      Empty.absurd(Rides(o1, v, next(R0{}, s), S.slide(S.W1{e}, h), low_next(next(R0{}, s), low)), rid)
+    case R0{} S.W2{e, i}:
+      Empty.absurd(Rides(o1, v, next(R0{}, s), S.slide(S.W2{e, i}, h), low_next(next(R0{}, s), low)), rid)
+    case R0{} S.W3{e, i, j}:
+      Empty.absurd(Rides(o1, v, next(R0{}, s), S.slide(S.W3{e, i, j}, h), low_next(next(R0{}, s), low)), rid)
+    case R1{x} S.W0{}:
+      Empty.absurd(Rides(o1, v, next(R1{x}, s), S.slide(S.W0{}, h), low_next(next(R1{x}, s), low)), rid)
+    case R1{x} S.W2{e, i}:
+      Empty.absurd(Rides(o1, v, next(R1{x}, s), S.slide(S.W2{e, i}, h), low_next(next(R1{x}, s), low)), rid)
+    case R1{x} S.W3{e, i, j}:
+      Empty.absurd(Rides(o1, v, next(R1{x}, s), S.slide(S.W3{e, i, j}, h), low_next(next(R1{x}, s), low)), rid)
+    case R2{x, y} S.W0{}:
+      Empty.absurd(Rides(o1, v, next(R2{x, y}, s), S.slide(S.W0{}, h), low_next(next(R2{x, y}, s), low)), rid)
+    case R2{x, y} S.W1{e}:
+      Empty.absurd(Rides(o1, v, next(R2{x, y}, s), S.slide(S.W1{e}, h), low_next(next(R2{x, y}, s), low)), rid)
+    case R2{x, y} S.W3{e, i, j}:
+      Empty.absurd(Rides(o1, v, next(R2{x, y}, s), S.slide(S.W3{e, i, j}, h), low_next(next(R2{x, y}, s), low)), rid)
+    case R3{x, y, b} S.W0{}:
+      Empty.absurd(Rides(o1, v, next(R3{x, y, b}, s), S.slide(S.W0{}, h), low_next(next(R3{x, y, b}, s), low)), rid)
+    case R3{x, y, b} S.W1{e}:
+      Empty.absurd(Rides(o1, v, next(R3{x, y, b}, s), S.slide(S.W1{e}, h), low_next(next(R3{x, y, b}, s), low)), rid)
+    case R3{x, y, b} S.W2{e, i}:
+      Empty.absurd(Rides(o1, v, next(R3{x, y, b}, s), S.slide(S.W2{e, i}, h), low_next(next(R3{x, y, b}, s), low)), rid)
+
+def anew_slide(row: S.Row, +E: Nat, +h: Nat) -> {S.anew(S.slide(row, h), E, h) == S.anew(row, E, h) : S.Row}:
+  match row:
+    case S.W0{}:
+      {==}
+    case S.W1{e}:
+      {==}
+    case S.W2{e, f}:
+      {==}
+    case S.W3{e, f, i}:
+      {==}
+
+# ---- The first item stays ----
+
+#= Kept = &two:S.Row -> (S.Stock($Z, g, l, a, left, d, two, f0, 0n, 0n) & S.Kept(S.slide(row, h), two, E, h))
+def hold_any(a: Nat, +k: Nat, +c: Nat, +E: Nat, +h: Nat, +g: Nat, +l: Nat, +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +sz: S.Sizes(k, c, E, h), +few: T.Le(f0, 1n), +full: {Nat.is_lt(a, 10n) == False{} : Bool}, st: S.Stock(k, c, E, h, g, l, a, left, d, row, f0, 1n, 0n)) ->
+    S.Stock(k, c, E, h, g, l, a, left, d, S.anew(row, E, h), f0, 0n, 0n):
+  match a:
+    case 0n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 0n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 1n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 1n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 2n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 2n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 3n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 3n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 4n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 4n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 5n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 5n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 6n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 6n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 7n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 7n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 8n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 8n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 9n:
+      Empty.absurd(S.Stock(k, c, E, h, g, l, 9n, left, d, S.anew(row, E, h), f0, 0n, 0n), A.true_false(full))
+    case 10n++b:
+      S.stock_hold(k, c, E, h, g, l, b, left, d, row, f0, sz, few, st)
+
+def stays($Env, $Sup, +a: Nat, +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +x: U32, +gear: $Gear, +sz: $Sizes, +few: T.Le(f0, 1n), +near: Near(o1, v, x, A.pred(S.first_of(row))),
+  why: {U32.is_le(M.one(), x) == False{} : Bool} | {Nat.is_lt(a, 10n) == False{} : Bool}, st: $Stk) -> $Kept:
+  match why:
+    case Inl{e}:
+      (S.slide(row, h), (S.stock_slide($Z, g, l, a, left, d, row, f0, sz, D.still_to_go(A.pred(S.first_of(row)), o1, x, v, D.speed_one(o1, gp, s, v, h, P.gear_speed(s, o1, gp, v, E, h, gear)), near, e), st), Inl{{==}}))
+    case Inr{full}:
+      (S.anew(row, E, h), (hold_any(a, $Z, g, l, left, d, row, f0, sz, few, full, st), Inr{anew_slide(row, E, h)}))
+
+# After its turn the belt is awake if anything is on it.
+#= Done_ = Fine($env, $sup, m, G.Work{cells(z, a, p, turn, r, low, 0n, n3), 1n <> done, rest, 0n, False{}, False{}})
+def in_done($All, +r: Ride, +low: U32, +row: S.Row, +awake: {nap1(r, 0n) == 0n : Nat}, st: S.Stock($Z, g, l, a, left, d, row, f0, 0n, 0n), rid: Rides(o1, v, r, row, low), side: $Side) -> $Done_:
+  (three, (made, (cool, (f, few)))) = side
+  (St{a, p, turn, r, low, 0n, n3}, (Gh{left, d, row, f0, 0n, n}, (rest, (1n <> done, ({==},
+    (((%Equal.sym(Nat, nap1(r, 0n), 0n, awake) : U.Three(rest, 1n <> done, _, n3, f0, 0n)
+      three), (st, (made, (rid, cool)))), few))))))
+
+def in_kept($All, +r: Ride, +low: U32, +row: S.Row, +gear: $Gear, +awake: {nap1(r, 0n) == 0n : Nat}, rid: Rides(o1, v, r, S.slide(row, h), low), side: $Side, kept: $Kept) -> $Done_:
+  (+two, both) = kept
+  (st, how) = both
+  in_done($all_, r, low, two, awake, st, P.rides_kept(r, S.slide(row, h), two, s, gp, o1, v, E, h, low, gear, rid, how), side)
+
+#= hyp = gear, sz, side, st
+#= Hyp = +gear: $Gear, +sz: $Sizes, +side: $Side, +st: S.Stock($Z, g, l, a, left, d,
+def side_few(+z: C.Brew, +w: Bool, +k: Nat, $Sup, +p: U32, +n3: Nat, $Cnt, +rest: +List<Nat>, +done: +List<Nat>, +m: Nat, side: $Side) -> T.Le(f0, 1n):
+  (three, (made, (cool, (f, few)))) = side
+  f
+
+#= sidefew = side_few(z, w, k, $sup, p, n3, left, d, f0, n, rest, done, m, side)
+#= Goal = Fine($env, $sup, m, G.settle(1n,
+# ---- One, two or three items ----
+
+def drop2(+o1: U32, +v: Nat, +x: U32, +y: U32, +e: Nat, +f: Nat, +low: U32, r: Rides(o1, v, R2{x, y}, S.W2{e, f}, low)) -> Rides(o1, v, R1{y}, S.W1{f}, low):
+  (a, b) = r
+  b
+
+def drop3(+o1: U32, +v: Nat, +x: U32, +y: U32, +b: U32, +e: Nat, +f: Nat, +i: Nat, +low: U32, r: Rides(o1, v, R3{x, y, b}, S.W3{e, f, i}, low)) -> Rides(o1, v, R2{y, b}, S.W2{f, i}, low):
+  (a, c) = r
+  c
+
+def first2(+o1: U32, +v: Nat, +x: U32, +y: U32, +e: Nat, +f: Nat, +low: U32, r: Rides(o1, v, R2{x, y}, S.W2{e, f}, low)) -> Near(o1, v, x, e):
+  ((i, a), b) = r
+  a
+
+def first3(+o1: U32, +v: Nat, +x: U32, +y: U32, +b: U32, +e: Nat, +f: Nat, +i: Nat, +low: U32, r: Rides(o1, v, R3{x, y, b}, S.W3{e, f, i}, low)) -> Near(o1, v, x, e):
+  ((j, a), c) = r
+  a
+
+
+#= Turned1 = $Goal G.one.go($Offer, 0n, x, $Held)))
+def one_ends($All, +q: U32, +low: U32, +e: Nat, $Hyp S.W1{e}, f0, 1n, 0n), +rid: Rides(o1, v, R1{q}, S.W1{e}, low), +x: U32, +ex: {M.lead(q, s, M.one()) == x : U32}, got: $Gn) -> $Turned1:
+  match got:
+    case Inl{its}:
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, Some{$Given}, its) : $Goal G.one.go(_, 0n, x, $Held)))
+      in_done($alls, R0{}, M.one(), S.W0{}, {==}, S.stock_bare($Z, g, l, 1n+a, left, d, f0, 1n, 0n, 0n, S.stock_give($Z, g, l, a, left, d, S.W1{e}, f0, 1n, 0n, Unit{}, st)), Unit{}, side)
+    case Inr{g1}:
+      (its, why) = g1
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, None{}, its) : $Goal G.one.go(_, 0n, x, $Held)))
+      +moved = {(%ex : Rides(o1, v, R1{_}, S.slide(S.W1{e}, h), _); rides_next(R1{q}, S.W1{e}, $env, low, gear, rid)) : Rides(o1, v, R1{x}, S.slide(S.W1{e}, h), x)}
+      in_kept($all_, R1{x}, x, S.W1{e}, gear, {==}, moved, side, stays($env, $sup, a, left, d, S.W1{e}, f0, x, gear, sz, $sidefew,
+        T.second(In(x), Near(o1, v, x, A.pred(e)), T.first(M.Both(In(x), Near(o1, v, x, A.pred(e))), Near(o1, v, x, A.pred(e)), moved)), why, st))
+
+def one_turn($All, +q: U32, +low: U32, +e: Nat, $Hyp S.W1{e}, f0, 1n, 0n), +rid: Rides(o1, v, R1{q}, S.W1{e}, low)) -> $Goal G.move1(0n, M.lead(q, s, M.one()), $Parts, $tk, $ride, $Held))):
+  one_ends($all_, q, low, e, $hyp, rid, M.lead(q, s, M.one()), {==}, gone($env, p, turn, n1, n3, ro, lowo, rest, done, a, M.lead(q, s, M.one())))
+
+#= Two_ = G.two.go($Offer, 0n, x, 0n, y, s, M.one(), $Parts, $tk, $ride, $Held)
+def two_ends($All, +q: U32, +y: U32, +low: U32, +e: Nat, +f: Nat, $Hyp S.W2{e, f}, f0, 1n, 0n), +rid: Rides(o1, v, R2{q, y}, S.W2{e, f}, low), +x: U32, +ex: {M.lead(q, s, M.one()) == x : U32}, got: $Gn) -> $Goal $Two_)):
+  match got:
+    case Inl{its}:
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, Some{$Given}, its) : $Goal G.two.go(_, 0n, x, 0n, y, s, M.one(), $Parts, $tk, $ride, $Held)))
+      one_turn($alls, y, low, f, gear, sz, side, S.stock_give($Z, g, l, a, left, d, S.W2{e, f}, f0, 1n, 0n, Unit{}, st), drop2(o1, v, q, y, e, f, low, rid))
+    case Inr{g1}:
+      (its, why) = g1
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, None{}, its) : $Goal G.two.go(_, 0n, x, 0n, y, s, M.one(), $Parts, $tk, $ride, $Held)))
+      +y2 = {M.follow(y, x, s, M.one()) : U32}
+      +moved = {(%ex : Rides(o1, v, R2{_, M.follow(y, _, s, M.one())}, S.slide(S.W2{e, f}, h), M.lower(_, M.follow(y, _, s, M.one()))); rides_next(R2{q, y}, S.W2{e, f}, $env, low, gear, rid)) : Rides(o1, v, R2{x, y2}, S.slide(S.W2{e, f}, h), M.lower(x, y2))}
+      in_kept($all_, R2{x, y2}, M.lower(x, y2), S.W2{e, f}, gear, {==}, moved, side, stays($env, $sup, a, left, d, S.W2{e, f}, f0, x, gear, sz, $sidefew, first2(o1, v, x, y2, A.pred(e), S.moved(f, A.pred(e), h), M.lower(x, y2), moved), why, st))
+
+def two_turn($All, +q: U32, +y: U32, +low: U32, +e: Nat, +f: Nat, $Hyp S.W2{e, f}, f0, 1n, 0n), +rid: Rides(o1, v, R2{q, y}, S.W2{e, f}, low)) -> $Goal G.move2(0n, M.lead(q, s, M.one()), 0n, y, s, M.one(), $Parts, $tk, $ride, $Held))):
+  two_ends($all_, q, y, low, e, f, $hyp, rid, M.lead(q, s, M.one()), {==}, gone($env, p, turn, n1, n3, ro, lowo, rest, done, a, M.lead(q, s, M.one())))
+
+#= Three_ = G.three.go($Offer, 0n, x, 0n, y, 0n, b, s, M.one(), $Parts, $tk, $ride, $Held)
+def three_ends($All, +q: U32, +y: U32, +b: U32, +low: U32, +e: Nat, +f: Nat, +i: Nat, $Hyp S.W3{e, f, i}, f0, 1n, 0n), +rid: Rides(o1, v, R3{q, y, b}, S.W3{e, f, i}, low), +x: U32, +ex: {M.lead(q, s, M.one()) == x : U32}, got: $Gn) -> $Goal $Three_)):
+  match got:
+    case Inl{its}:
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, Some{$Given}, its) : $Goal G.three.go(_, 0n, x, 0n, y, 0n, b, s, M.one(), $Parts, $tk, $ride, $Held)))
+      two_turn($alls, y, b, low, f, i, gear, sz, side, S.stock_give($Z, g, l, a, left, d, S.W3{e, f, i}, f0, 1n, 0n, Unit{}, st), drop3(o1, v, q, y, b, e, f, i, low, rid))
+    case Inr{g1}:
+      (its, why) = g1
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, None{}, its) : $Goal G.three.go(_, 0n, x, 0n, y, 0n, b, s, M.one(), $Parts, $tk, $ride, $Held)))
+      +y2 = {M.follow(y, x, s, M.one()) : U32}
+      +b2 = {M.follow(b, y2, s, M.one()) : U32}
+      +moved = {(%ex : Rides(o1, v, R3{_, M.follow(y, _, s, M.one()), M.follow(b, M.follow(y, _, s, M.one()), s, M.one())}, S.slide(S.W3{e, f, i}, h), M.lower(M.lower(_, M.follow(y, _, s, M.one())), M.follow(b, M.follow(y, _, s, M.one()), s, M.one())));
+        rides_next(R3{q, y, b}, S.W3{e, f, i}, $env, low, gear, rid)) : Rides(o1, v, R3{x, y2, b2}, S.slide(S.W3{e, f, i}, h), M.lower(M.lower(x, y2), b2))}
+      in_kept($all_, R3{x, y2, b2}, M.lower(M.lower(x, y2), b2), S.W3{e, f, i}, gear, {==}, moved, side, stays($env, $sup, a, left, d, S.W3{e, f, i}, f0, x, gear, sz, $sidefew, first3(o1, v, x, y2, b2, A.pred(e), S.moved(f, A.pred(e), h), S.moved(i, S.moved(f, A.pred(e), h), h), M.lower(M.lower(x, y2), b2), moved), why, st))
+
+def three_turn($All, +q: U32, +y: U32, +b: U32, +low: U32, +e: Nat, +f: Nat, +i: Nat, $Hyp S.W3{e, f, i}, f0, 1n, 0n), +rid: Rides(o1, v, R3{q, y, b}, S.W3{e, f, i}, low)) -> $Goal G.move3(0n, M.lead(q, s, M.one()), 0n, y, 0n, b, s, M.one(), $Parts, $tk, $ride, $Held))):
+  three_ends($all_, q, y, b, low, e, f, i, $hyp, rid, M.lead(q, s, M.one()), {==}, gone($env, p, turn, n1, n3, ro, lowo, rest, done, a, M.lead(q, s, M.one())))
+
+# ---- The belt's turn ----
+
+def ones_yes(+n: Nat, c: Bool, +e: {Nat.is_eq(n, 60n) == c : Bool}) -> {O.rests(n) == M.ones(c) : Nat}:
+  %e : {O.rests(n) == M.ones(_) : Nat}
+  {==}
+
+def dozed(+n: Nat) -> Nat:
+  M.doze(Nat.is_lt(n, 60n), n)
+
+#= Empty1 = G.Work{cells(z, a, p, turn, R0{}, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= Whole = +three: U.Three(1n <> rest, done, nap1(r, n1), n3, f0, 1n), +st: $Stk, +made: M.Both(M.Both(Owes(z, k, base, left, d, n), C.Wound(z, left, p)), Did(f0, z, p0, p, was, n)), +cool: Cool(w, k, d), +f: T.Le(f0, 1n), +few: T.Le(Nat.add(M.len(rest), f0), m)
+def dry_nod(c: Bool, +new: Nat, $Env, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Sup, $Mid, $Cnt, +low: U32, $Lists, +three: U.Three(1n <> rest, done, n1, n3, f0, 1n), +st: S.Stock($Z, g, l, a, left, d, S.W0{}, f0, 0n, 0n),
+  +made: M.Both(M.Both(Owes(z, k, base, left, d, n), C.Wound(z, left, p)), Did(f0, z, p0, p, was, n)), +cool: Cool(w, k, d), +few: T.Le(Nat.add(M.len(rest), f0), m)) -> Fine($env, $sup, m, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 1n, $Empty1)):
+  match c:
+    case True{}:
+      (St{a, p, turn, R0{}, low, new, n3}, (Gh{left, d, S.W0{}, f0, 0n, n}, (M.swap(rest), (done, ({==}, ((T.second({1n == 1n : Nat}, U.Three(M.swap(rest), done, new, n3, f0, 0n), U.three_slept1(rest, done, n1, n3, f0, 1n, new, ones_yes(new, True{}, ec), three)),
+        (st, (made, (Unit{}, cool)))), P.swap_few(rest, f0, m, few)))))))
+    case False{}:
+      (St{a, p, turn, R0{}, low, new, n3}, (Gh{left, d, S.W0{}, f0, 0n, n}, (rest, (1n <> done, ({==}, ((T.second({1n == 1n : Nat}, U.Three(rest, 1n <> done, new, n3, f0, 0n), U.three_had1(rest, done, n1, n3, f0, 1n, new, ones_yes(new, False{}, ec), three)),
+        (st, (made, (Unit{}, cool)))), few))))))
+
+#= Visit = G.visit(Some{belt1(r, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}})
+#= Sided = (T.second({1n == 1n : Nat}, U.Three(rest, 1n <> done, 0n, n3, f0, 0n), U.three_had1(rest, done, 0n, n3, f0, 1n, 0n, {==}, three)), (made, (cool, (f, few))))
+def belt_turn(r: Ride, row: S.Row, $Env, $Sup, $Mid, $Cnt, +low: U32, $Lists, +gear: $Gear, +sz: $Sizes, $Whole, +rid: Rides(o1, v, r, row, low)) -> Fine($env, $sup, m, $Visit):
+  match r row:
+    case R0{} S.W0{}:
+      dry_nod(Nat.is_eq(dozed(n1), 60n), dozed(n1), $env, {==}, $sup, a, p, turn, n1, n3, left, d, f0, n, low, rest, done, m, three, S.stock_bare($Z, g, l, a, left, d, f0, 1n, 0n, 0n, st), made, cool, few)
+    case R1{+x} S.W1{+e}:
+      one_turn($env, $sup, a, p, turn, n1, n3, left, d, f0, n, R1{x}, low, rest, done, m, x, low, e, gear, sz, $Sided, st, rid)
+    case R2{+x, +y} S.W2{+e, +i}:
+      two_turn($env, $sup, a, p, turn, n1, n3, left, d, f0, n, R2{x, y}, low, rest, done, m, x, y, low, e, i, gear, sz, $Sided, st, rid)
+    case R3{+x, +y, +b} S.W3{+e, +i, +j}:
+      three_turn($env, $sup, a, p, turn, n1, n3, left, d, f0, n, R3{x, y, b}, low, rest, done, m, x, y, b, low, e, i, j, gear, sz, $Sided, st, rid)
+    case R0{} S.W1{e}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R0{}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R0{}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R0{} S.W2{e, i}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R0{}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R0{}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R0{} S.W3{e, i, j}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R0{}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R0{}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R1{x} S.W0{}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R1{x}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R1{x}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R1{x} S.W2{e, i}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R1{x}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R1{x}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R1{x} S.W3{e, i, j}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R1{x}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R1{x}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R2{x, y} S.W0{}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R2{x, y}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R2{x, y}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R2{x, y} S.W1{e}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R2{x, y}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R2{x, y}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R2{x, y} S.W3{e, i, j}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R2{x, y}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R2{x, y}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R3{x, y, b} S.W0{}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R3{x, y, b}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R3{x, y, b}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R3{x, y, b} S.W1{e}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R3{x, y, b}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R3{x, y, b}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)
+    case R3{x, y, b} S.W2{e, i}:
+      Empty.absurd(Fine($env, $sup, m, G.visit(Some{belt1(R3{x, y, b}, low, n1)}, Some{$Track}, $Parts, $tk, 1n, G.Work{cells(z, a, p, turn, R3{x, y, b}, low, n1, n3), done, rest, 0n, False{}, False{}})), rid)

@@ -1,0 +1,20 @@
+k1-3x1: hostile supply: 24 of 24 ok
+k1-3x1: lumps and pauses: 1 of 1 ok
+k1-3x1: neighbour orders: 6 of 6 ok
+k1-3x1: real game: 1 of 1 ok
+k2-4x1: hostile supply: 24 of 24 ok
+k2-4x1: lumps and pauses: 1 of 1 ok
+k2-4x1: neighbour orders: 6 of 6 ok
+k2-4x1: real game: 1 of 1 ok
+k3-7x1: hostile supply: 24 of 24 ok
+k3-7x1: lumps and pauses: 1 of 1 ok
+k3-7x1: neighbour orders: 6 of 6 ok
+k3-7x1: real game: 1 of 1 ok
+k4-4x2: hostile supply: 24 of 24 ok
+k4-4x2: lumps and pauses: 1 of 1 ok
+k4-4x2: neighbour orders: 6 of 6 ok
+k4-4x2: real game: 1 of 1 ok
+
+real	0m45.012s
+user	1m16.555s
+sys	0m1.156s

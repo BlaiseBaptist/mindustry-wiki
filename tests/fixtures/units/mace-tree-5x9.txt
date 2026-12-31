@@ -1,0 +1,21 @@
+PRINT mace-tree-5x9 5 9 mace 2
+B ground-factory 0 1 1 unit:dagger
+B additive-reconstructor 0 4 2
+B silicon-smelter 3 0 0
+B silicon-smelter 3 3 0
+B graphite-press 3 6 0
+B graphite-press 0 7 0
+B bridge-conveyor 0 0 0
+B bridge-conveyor 1 0 0
+B conveyor 2 0 0
+B unloader 3 2 0
+B bridge-conveyor 4 2 0
+B unloader 4 5 0
+B conveyor 2 8 2
+B unloader 3 8 0 item:coal
+B power-node 3 5 0 node:-2,-3,0,-5
+I lead 0 0 1 10
+I sand 1 0 1 100
+I coal 4 2 2 130
+G 3 5
+END

@@ -1,0 +1,19 @@
+{
+  "name": "graphite:3+p",
+  "width": 5, "height": 4, "cost": 717,
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":1,"y":2,"rot":0},
+    {"block":"graphite-press","x":3,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":3,"y":2,"rot":0},
+    {"block":"unloader","x":2,"y":0,"rot":0,"item":"graphite"},
+    {"block":"unloader","x":2,"y":1,"rot":0,"item":"coal"},
+    {"block":"power-node","x":0,"y":2,"rot":0,"links":[[3,2]]},
+    {"block":"sorter","x":0,"y":3,"rot":0,"item":"coal"}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":3,"from":"west","rate":5.967213}],
+  "outlets": [{"item":"graphite","x":0,"y":3,"side":"north"}, {"item":"graphite","x":2,"y":0,"side":"south"}],
+  "nodes": [[0,2]],
+  "want": 2.9836065573770494,
+  "power": -1
+}

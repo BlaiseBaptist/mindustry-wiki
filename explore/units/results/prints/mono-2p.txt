@@ -1,0 +1,20 @@
+PRINT mono-3x7-3.39-1 3 7 mono 3.39
+B air-factory 0 0 0 unit:mono
+B air-factory 0 4 0 unit:mono
+B bridge-conveyor 0 3 0
+B bridge-conveyor 2 3 0
+B power-node 1 3 0
+I lead 0 3 0 15
+I silicon 2 3 2 30
+G 1 3
+END
+PRINT mono-3x7-3.39-2 3 7 mono 3.39
+B air-factory 0 0 0 unit:mono
+B air-factory 0 4 0 unit:mono
+B bridge-conveyor 0 3 0
+B bridge-conveyor 2 3 0
+B power-node 1 3 0
+I silicon 0 3 0 30
+I lead 2 3 2 15
+G 1 3
+END

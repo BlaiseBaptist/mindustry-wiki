@@ -1,0 +1,64 @@
+# Mindustry v160.9, written by game/Blocks.java. Don't edit.
+item	0	copper	0.0	0.0	0.0
+item	1	lead	0.0	0.0	0.0
+item	2	metaglass	0.0	0.0	0.0
+item	3	graphite	0.0	0.0	0.0
+item	4	sand	0.0	0.0	0.0
+item	5	coal	1.0	0.0	0.2
+item	6	titanium	0.0	0.0	0.0
+item	7	thorium	0.0	1.0	0.2
+item	8	scrap	0.0	0.0	0.0
+item	9	silicon	0.0	0.0	0.0
+item	10	plastanium	0.1	0.0	0.2
+item	11	phase-fabric	0.0	0.6	0.0
+item	12	surge-alloy	0.0	0.0	0.0
+item	13	spore-pod	1.15	0.0	0.0
+item	14	blast-compound	0.4	0.0	1.2
+item	15	pyratite	1.4	0.0	0.4
+block	silicon-smelter	kind=Crafter	size=2	cost=55	materials=0:30,1:25	items=10	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=0.5	in=5:1,4:2	craft=40.0	dump=5	out=9:1
+block	silicon-crucible	kind=Crafter	size=3	cost=295	materials=2:80,6:120,9:60,10:35	items=30	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=4.0	in=5:4,4:6,15:1	craft=90.0	dump=5	out=9:8
+block	graphite-press	kind=Crafter	size=2	cost=105	materials=0:75,1:30	items=10	liquids=0.0	boosted=1	power=0	gives=0	uses=1	in=5:2	craft=90.0	dump=5	out=3:1
+block	multi-press	kind=Crafter	size=3	cost=275	materials=1:100,3:50,6:100,9:25	items=20	liquids=60.0	boosted=1	power=1	gives=0	uses=1	use=1.8	in=5:3	liquid=0:0.1	craft=30.0	dump=5	out=3:2
+block	kiln	kind=Crafter	size=2	cost=120	materials=0:60,1:30,3:30	items=10	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=0.6	in=1:1,4:1	craft=30.0	dump=5	out=2:1
+block	plastanium-compressor	kind=Crafter	size=2	cost=335	materials=1:115,3:60,6:80,9:80	items=10	liquids=60.0	boosted=1	power=1	gives=0	uses=1	use=3.0	liquid=2:0.25	in=6:2	craft=60.0	dump=5	out=10:1
+block	phase-weaver	kind=Crafter	size=2	cost=325	materials=1:120,7:75,9:130	items=30	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=5.0	in=7:4,4:10	craft=120.0	dump=5	out=11:1
+block	surge-smelter	kind=Crafter	size=3	cost=230	materials=1:80,7:70,9:80	items=20	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=4.0	in=0:3,1:4,6:2,9:3	craft=75.0	dump=5	out=12:1
+block	pyratite-mixer	kind=Crafter	size=2	cost=75	materials=0:50,1:25	items=10	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=0.2	in=5:1,1:2,4:2	craft=80.0	dump=5	out=15:1
+block	blast-mixer	kind=Crafter	size=2	cost=50	materials=1:30,6:20	items=10	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=0.4	in=15:1,13:1	craft=80.0	dump=5	out=14:1
+block	cryofluid-mixer	kind=Crafter	size=2	cost=165	materials=1:65,6:60,9:40	items=10	liquids=36.0	boosted=1	power=1	gives=0	uses=1	use=1.0	in=6:1	liquid=0:0.2	craft=120.0	dump=5	pours=3:0.2
+block	melter	kind=Crafter	size=1	cost=110	materials=0:30,1:35,3:45	items=10	liquids=10.0	boosted=1	power=1	gives=0	uses=1	use=1.0	in=8:1	craft=10.0	dump=5	pours=1:0.2
+block	pulverizer	kind=Crafter	size=1	cost=55	materials=0:30,1:25	items=10	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=0.5	in=8:1	craft=40.0	dump=5	out=4:1
+block	coal-centrifuge	kind=Crafter	size=2	cost=90	materials=1:30,3:40,6:20	items=10	liquids=60.0	boosted=1	power=1	gives=0	uses=1	use=0.7	liquid=2:0.1	craft=30.0	dump=5	out=5:1
+block	spore-press	kind=Crafter	size=2	cost=65	materials=1:35,9:30	items=10	liquids=60.0	boosted=1	power=1	gives=0	uses=1	use=0.7	in=13:1	craft=20.0	dump=5	pours=2:0.3
+block	cultivator	kind=Crafter	size=2	cost=60	materials=0:25,1:25,9:10	items=10	liquids=80.0	boosted=1	power=1	gives=0	uses=1	use=1.3333334	liquid=0:0.3	craft=100.0	dump=5	out=13:1
+block	water-extractor	kind=Extractor	size=2	cost=120	materials=0:30,1:30,2:30,3:30	items=0	liquids=40.0	boosted=1	power=1	gives=0	uses=1	use=1.5	pours=0:0.11
+block	combustion-generator	kind=Burner	size=1	cost=40	materials=0:25,1:15	items=10	liquids=0.0	boosted=1	power=1	gives=1	uses=0	burns=flammable	make=1.0	burn=120.0	longer=15:3.0
+block	steam-generator	kind=Burner	size=2	cost=130	materials=0:35,1:40,3:25,9:30	items=10	liquids=60.0	boosted=1	power=1	gives=1	uses=0	liquid=0:0.1	burns=flammable	make=5.5	burn=90.0	longer=15:3.0
+block	differential-generator	kind=Burner	size=3	cost=335	materials=0:70,1:100,2:50,6:50,9:65	items=10	liquids=60.0	boosted=1	power=1	gives=1	uses=0	in=15:1	liquid=3:0.1	make=18.0	burn=220.0
+block	rtg-generator	kind=Burner	size=2	cost=325	materials=1:100,7:50,9:75,10:75,11:25	items=10	liquids=0.0	boosted=1	power=1	gives=1	uses=0	burns=radioactive	make=4.5	burn=840.0	longer=11:15.0
+block	solar-panel	kind=Solar	size=1	cost=18	materials=1:10,9:8	items=0	liquids=0.0	boosted=1	power=1	gives=1	uses=0	make=0.12
+block	solar-panel-large	kind=Solar	size=3	cost=145	materials=1:60,9:70,11:15	items=0	liquids=0.0	boosted=1	power=1	gives=1	uses=0	make=1.6
+block	thorium-reactor	kind=Reactor	size=3	cost=850	materials=1:300,2:50,3:150,7:150,9:200	items=30	liquids=30.0	boosted=1	power=1	gives=1	uses=0	in=7:1	liquid=3:0.04	make=15.0	burn=360.0	heating=0.005	coolant=0.125	hotter=10.0	ambient=1200.0
+block	impact-reactor	kind=Impact	size=4	cost=1800	materials=1:500,2:250,3:400,7:100,9:300,12:250	items=10	liquids=80.0	boosted=1	power=1	gives=1	uses=1	use=25.0	in=14:1	liquid=3:0.25	make=130.0	burn=140.0	warmup=0.001
+block	battery	kind=Battery	size=1	cost=25	materials=0:5,1:20	items=0	liquids=0.0	boosted=0	power=1	gives=1	uses=1	buffer=4000.0
+block	battery-large	kind=Battery	size=3	cost=100	materials=1:50,6:20,9:30	items=0	liquids=0.0	boosted=0	power=1	gives=1	uses=1	buffer=50000.0
+block	power-node	kind=Node	size=1	cost=8	materials=0:2,1:6	items=0	liquids=0.0	boosted=0	power=1	gives=0	uses=0	range=6.0	links=10
+block	power-node-large	kind=Node	size=2	cost=18	materials=1:10,6:5,9:3	items=0	liquids=0.0	boosted=0	power=1	gives=0	uses=0	range=15.0	links=15
+block	overdrive-projector	kind=Booster	size=2	cost=280	materials=1:100,6:75,9:75,10:30	items=10	liquids=0.0	boosted=0	power=1	gives=0	uses=1	use=3.5	boost=11:1	reload=60.0	range=80.0	speed=1.5	phase=0.75	farther=20.0	burn=400.0
+block	overdrive-dome	kind=Booster	size=3	cost=660	materials=1:200,6:130,9:130,10:80,12:120	items=10	liquids=0.0	boosted=0	power=1	gives=0	uses=1	use=10.0	in=11:1,9:1	reload=60.0	range=200.0	speed=2.5	phase=0.0	farther=0.0	burn=300.0
+block	conveyor	kind=Belt	size=1	cost=1	materials=0:1	items=3	liquids=0.0	boosted=1	power=0	gives=0	uses=1	speed=0.035
+block	titanium-conveyor	kind=Belt	size=1	cost=3	materials=0:1,1:1,6:1	items=3	liquids=0.0	boosted=1	power=0	gives=0	uses=1	speed=0.0801
+block	junction	kind=Junction	size=1	cost=3	materials=0:3	items=0	liquids=0.0	boosted=1	power=0	gives=0	uses=1	speed=26.0
+block	router	kind=Router	size=1	cost=3	materials=0:3	items=1	liquids=0.0	boosted=1	power=0	gives=0	uses=1	speed=8.0
+block	distributor	kind=Router	size=2	cost=8	materials=0:4,1:4	items=1	liquids=0.0	boosted=1	power=0	gives=0	uses=1	speed=8.0
+block	sorter	kind=Sorter	size=1	cost=4	materials=0:2,1:2	items=0	liquids=0.0	boosted=1	power=0	gives=0	uses=1
+block	inverted-sorter	kind=Inverted	size=1	cost=4	materials=0:2,1:2	items=0	liquids=0.0	boosted=1	power=0	gives=0	uses=1
+block	overflow-gate	kind=Overflow	size=1	cost=6	materials=0:4,1:2	items=0	liquids=0.0	boosted=0	power=0	gives=0	uses=1
+block	underflow-gate	kind=Underflow	size=1	cost=6	materials=0:4,1:2	items=0	liquids=0.0	boosted=0	power=0	gives=0	uses=1
+block	unloader	kind=Unloader	size=1	cost=55	materials=6:25,9:30	items=0	liquids=0.0	boosted=1	power=0	gives=0	uses=1	speed=5.4545455
+block	bridge-conveyor	kind=Bridge	size=1	cost=12	materials=0:6,1:6	items=10	liquids=0.0	boosted=1	power=0	gives=0	uses=1	range=4
+block	phase-conveyor	kind=Phase	size=1	cost=32	materials=1:10,3:10,9:7,11:5	items=10	liquids=0.0	boosted=1	power=1	gives=0	uses=1	use=0.3	range=12
+block	conduit	kind=Conduit	size=1	cost=1	materials=2:1	items=0	liquids=20.0	boosted=0	power=0	gives=0	uses=1	pressure=1.0
+block	pulse-conduit	kind=Conduit	size=1	cost=3	materials=2:1,6:2	items=0	liquids=40.0	boosted=0	power=0	gives=0	uses=1	pressure=1.025
+block	liquid-router	kind=LiquidRouter	size=1	cost=6	materials=2:2,3:4	items=0	liquids=120.0	boosted=0	power=0	gives=0	uses=1
+block	bridge-conduit	kind=LiquidBridge	size=1	cost=12	materials=2:8,3:4	items=0	liquids=100.0	boosted=0	power=0	gives=0	uses=1	range=4

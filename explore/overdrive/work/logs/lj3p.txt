@@ -1,0 +1,26 @@
+pyratite:3 6x4: 1 of 1 seeds, best 2.000
+pyratite:3 6x4 = 24 cost 352 power -1
+  PM PM Be Be Un Bb
+  PM PM Un Un up is
+  Ro PM PM PM PM ..
+  No PM PM PM PM t<
+  in: coal 3,3 north 2.250; lead 2,3 north 4.500; sand 5,3 north 4.500
+  out: pyratite 0,1 west 1.125; pyratite 5,2 east 1.125
+
+pyratite:4 8x3: 0 of 1 seeds, best -9.000
+pyratite:4 5x5: 0 of 1 seeds, best -9.000
+pyratite:4 9x3: 0 of 1 seeds, best -9.000
+pyratite:3 6x3: 0 of 1 seeds, best 1.083
+pyratite:3 5x4: 0 of 1 seeds, best 1.250
+pyratite:3 7x3: 0 of 1 seeds, best 1.250
+pyratite:4 7x4: 0 of 1 seeds, best 0.770
+pyratite:3 5x4: 1 of 1 seeds, best 2.000
+pyratite:3 5x4 = 20 cost 260 power -1
+  tv PM PM t^ No
+  ip PM PM PM PM
+  PM PM Ov PM PM
+  PM PM sc Ju il
+  in: coal 2,0 south 2.250; lead 4,0 south 4.500; sand 4,0 east 4.500
+  out: pyratite 0,2 west 1.125; pyratite 3,0 south 1.125
+
+pyratite:4 8x3: 0 of 1 seeds, best -9.000

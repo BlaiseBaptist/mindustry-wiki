@@ -1,0 +1,72 @@
+PRINT minke-5x8-1.323-1 5 8 minke 1.323
+B naval-factory 0 5 3 unit:risso
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 3 0
+B graphite-press 0 0 0
+B graphite-press 3 0 0
+B kiln 3 6 0
+B bridge-conveyor 2 0 0
+B unloader 3 2 0
+B bridge-conveyor 4 2 0
+B unloader 3 5 0
+B bridge-conveyor 4 5 0
+B power-node 2 1 0 node:-1,5,1,2,1,5
+I coal 2 0 1 140
+I sand 4 2 2 155
+I lead 4 5 2 35
+G 2 1
+END
+PRINT minke-5x8-1.323-2 5 8 minke 1.323
+B naval-factory 0 0 1 unit:risso
+B additive-reconstructor 0 3 2
+B silicon-smelter 3 3 0
+B graphite-press 0 6 0
+B graphite-press 3 6 0
+B kiln 3 0 0
+B unloader 3 2 0
+B bridge-conveyor 4 2 0
+B unloader 3 5 0
+B bridge-conveyor 4 5 0
+B bridge-conveyor 2 7 0
+B power-node 2 6 0 node:-1,-5,1,-3,1,-6
+I lead 4 2 2 35
+I sand 4 5 2 155
+I coal 2 7 3 140
+G 2 6
+END
+PRINT minke-5x8-1.323-3 5 8 minke 1.323
+B naval-factory 2 5 3 unit:risso
+B additive-reconstructor 2 2 0
+B silicon-smelter 0 3 0
+B graphite-press 0 0 0
+B graphite-press 3 0 0
+B kiln 0 6 0
+B bridge-conveyor 2 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B bridge-conveyor 0 5 0
+B unloader 1 5 0
+B power-node 2 1 0 node:1,5,-2,2,-2,5
+I coal 2 0 1 140
+I sand 0 2 0 155
+I lead 0 5 0 35
+G 2 1
+END
+PRINT minke-5x8-1.323-4 5 8 minke 1.323
+B naval-factory 2 0 1 unit:risso
+B additive-reconstructor 2 3 0
+B silicon-smelter 0 3 0
+B graphite-press 0 6 0
+B graphite-press 3 6 0
+B kiln 0 0 0
+B bridge-conveyor 0 2 0
+B unloader 1 2 0
+B bridge-conveyor 0 5 0
+B unloader 1 5 0
+B bridge-conveyor 2 7 0
+B power-node 2 6 0 node:1,-5,-2,-3,-2,-6
+I lead 0 2 0 35
+I sand 0 5 0 155
+I coal 2 7 3 140
+G 2 6
+END

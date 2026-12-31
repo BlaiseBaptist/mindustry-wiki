@@ -103,7 +103,7 @@ fn prints(dir: &Path, out: &mut Vec<PathBuf>) {
         let p = e.unwrap().path();
         if p.is_dir() {
             prints(&p, out);
-        } else {
+        } else if p.extension().is_some_and(|e| e == "json") {
             out.push(p);
         }
     }

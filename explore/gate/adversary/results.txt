@@ -1,0 +1,80 @@
+tiles placed: gate.json: Nominal at 1.5/s: FAILS: 35 ticks [Every(17), Late], 23 ticks [Every(11), Late], then for ever 1 ticks [Late, Late], which from tick 2106 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles placed: gate.json: Float at 1.5/s: FAILS: 35 ticks [Every(17), Late], 12 ticks [Every(11), Late], then for ever 1 ticks [Late, Late], which from tick 2095 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles reversed: gate.json: Nominal at 1.5/s: FAILS: 40 ticks [Late, Flood], 28 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 580 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles reversed: gate.json: Float at 1.5/s: FAILS: 39 ticks [Late, Late], 4 ticks [Late, Late], 2 ticks [Late, Late], 5 ticks [Flood, Every(18)], then for ever 1 ticks [Late, Late], which from tick 2098 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 1: gate.json: Nominal at 1.5/s: FAILS: 13 ticks [Late, Flood], 33 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 558 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 1: gate.json: Float at 1.5/s: FAILS: 36 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 548 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 2: gate.json: Nominal at 1.5/s: FAILS: 40 ticks [Late, Flood], 28 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 580 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 2: gate.json: Float at 1.5/s: FAILS: 5 ticks [Flood, Upto(4)], then for ever 1 ticks [Flood, Late], which from tick 517 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 3: gate.json: Nominal at 1.5/s: FAILS: 9 ticks [Late, Flood], then for ever 1 ticks [Flood, Late], which from tick 521 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 3: gate.json: Float at 1.5/s: FAILS: 17 ticks [Late, Flood], 14 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 543 on loses 5.0 smelter-ticks and gives 0 silicon every 5 ticks
+tiles placed: gate.json: Nominal at 1.57/s: FAILS: 7 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 4103 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles placed: gate.json: Float at 1.57/s: FAILS: 7 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 4103 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles reversed: gate.json: Nominal at 1.57/s: FAILS: 8 ticks [Flood, Flood], then for ever 1 ticks [Late, Late], which from tick 2056 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles reversed: gate.json: Float at 1.57/s: FAILS: 26 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 2074 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 1: gate.json: Nominal at 1.57/s: FAILS: 7 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 4103 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 1: gate.json: Float at 1.57/s: FAILS: 7 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 4103 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 2: gate.json: Nominal at 1.57/s: FAILS: 294 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 806 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 2: gate.json: Float at 1.57/s: FAILS: 16 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 2064 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 3: gate.json: Nominal at 1.57/s: FAILS: 5 ticks [Late, Late], then for ever 1 ticks [Flood, Late], which from tick 1029 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles 3: gate.json: Float at 1.57/s: FAILS: 7 ticks [Flood, Late], then for ever 1 ticks [Late, Late], which from tick 4103 on loses 5.2 smelter-ticks and gives 0 silicon every 5 ticks
+tiles placed: gate.json: Nominal at 1.579/s: no failure found: 60 beams, 114955714 ticks, all of 12 orders; lost at most 415, after tick 6000 37; one after the other [[415, 0], [415, 0], [415, 0]]
+tiles placed: gate.json: Float at 1.579/s: no failure found: 60 beams, 135561116 ticks, all of 12 orders; lost at most 413, after tick 6000 37; one after the other [[412, 0, 0, 0], [412, 0, 0, 0], [412, 0, 0, 0]]
+tiles reversed: gate.json: Nominal at 1.579/s: no failure found: 60 beams, 129762101 ticks, all of 12 orders; lost at most 415, after tick 6000 35; one after the other [[414, 0, 0, 0], [414, 0, 0, 0], [414, 0, 0, 0]]
+tiles reversed: gate.json: Float at 1.579/s: no failure found: 60 beams, 156718663 ticks, all of 12 orders; lost at most 413, after tick 6000 34; one after the other [[413, 0, 0], [413, 0, 0], [413, 0, 0]]
+tiles 1: gate.json: Nominal at 1.579/s: no failure found: 60 beams, 117366028 ticks, all of 12 orders; lost at most 415, after tick 6000 37; one after the other [[415, 0], [415, 0], [415, 0]]
+tiles 1: gate.json: Float at 1.579/s: no failure found: 60 beams, 139349720 ticks, all of 12 orders; lost at most 413, after tick 6000 37; one after the other [[412, 0, 0, 0], [412, 0, 0, 0], [412, 0, 0, 0]]
+tiles 2: gate.json: Nominal at 1.579/s: no failure found: 60 beams, 121943567 ticks, all of 12 orders; lost at most 415, after tick 6000 37; one after the other [[414, 0, 0, 0], [414, 0, 0, 0], [414, 0, 0, 0]]
+tiles 2: gate.json: Float at 1.579/s: no failure found: 60 beams, 146359315 ticks, all of 12 orders; lost at most 413, after tick 6000 33; one after the other [[413, 0, 0, 0], [413, 0, 0, 0], [413, 0, 0, 0]]
+tiles 3: gate.json: Nominal at 1.579/s: no failure found: 60 beams, 121197540 ticks, all of 12 orders; lost at most 415, after tick 6000 37; one after the other [[414, 0, 0], [414, 0, 0], [414, 0, 0]]
+tiles 3: gate.json: Float at 1.579/s: no failure found: 60 beams, 146510162 ticks, all of 12 orders; lost at most 413, after tick 6000 35; one after the other [[413, 0], [413, 0], [413, 0]]
+tiles placed: gate.json: Nominal at 1.62/s: no failure found: 60 beams, 73350217 ticks, all of 12 orders; lost at most 416, after tick 6000 35; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles placed: gate.json: Float at 1.62/s: no failure found: 60 beams, 124244085 ticks, all of 12 orders; lost at most 415, after tick 6000 35; one after the other [[414, 0], [414, 0], [414, 0]]
+tiles reversed: gate.json: Nominal at 1.62/s: no failure found: 60 beams, 73646669 ticks, all of 12 orders; lost at most 416, after tick 6000 32; one after the other [[416, 0, 0, 0], [416, 0, 0, 0], [416, 0, 0, 0]]
+tiles reversed: gate.json: Float at 1.62/s: no failure found: 60 beams, 124211276 ticks, all of 12 orders; lost at most 415, after tick 6000 34; one after the other [[414, 0], [414, 0], [414, 0]]
+tiles 1: gate.json: Nominal at 1.62/s: no failure found: 60 beams, 73268055 ticks, all of 12 orders; lost at most 416, after tick 6000 36; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles 1: gate.json: Float at 1.62/s: no failure found: 60 beams, 124242893 ticks, all of 12 orders; lost at most 415, after tick 6000 36; one after the other [[414, 0], [414, 0], [414, 0]]
+tiles 2: gate.json: Nominal at 1.62/s: no failure found: 60 beams, 73631875 ticks, all of 12 orders; lost at most 416, after tick 6000 33; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles 2: gate.json: Float at 1.62/s: no failure found: 60 beams, 124195204 ticks, all of 12 orders; lost at most 415, after tick 6000 37; one after the other [[413, 0, 0], [413, 0, 0], [413, 0, 0]]
+tiles 3: gate.json: Nominal at 1.62/s: no failure found: 60 beams, 74049845 ticks, all of 12 orders; lost at most 416, after tick 6000 33; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles 3: gate.json: Float at 1.62/s: no failure found: 60 beams, 124200018 ticks, all of 12 orders; lost at most 415, after tick 6000 34; one after the other [[414, 0, 0], [414, 0, 0], [414, 0, 0]]
+tiles placed: gate.json: Nominal at 1.7/s: no failure found: 60 beams, 68173905 ticks, all of 12 orders; lost at most 419, after tick 6000 34; one after the other [[417, 0, 0], [417, 0, 0], [417, 0, 0]]
+tiles placed: gate.json: Float at 1.7/s: no failure found: 60 beams, 124221119 ticks, all of 12 orders; lost at most 417, after tick 6000 34; one after the other [[416, 0, 0], [416, 0, 0], [416, 0, 0]]
+tiles reversed: gate.json: Nominal at 1.7/s: no failure found: 60 beams, 68272015 ticks, all of 12 orders; lost at most 419, after tick 6000 34; one after the other [[417, 0], [417, 0], [417, 0]]
+tiles reversed: gate.json: Float at 1.7/s: no failure found: 60 beams, 124270678 ticks, all of 12 orders; lost at most 417, after tick 6000 35; one after the other [[416, 0, 0], [416, 0, 0], [416, 0, 0]]
+tiles 1: gate.json: Nominal at 1.7/s: no failure found: 60 beams, 67796811 ticks, all of 12 orders; lost at most 419, after tick 6000 34; one after the other [[417, 0, 0], [417, 0, 0], [417, 0, 0]]
+tiles 1: gate.json: Float at 1.7/s: no failure found: 60 beams, 124224630 ticks, all of 12 orders; lost at most 417, after tick 6000 36; one after the other [[416, 0, 0], [416, 0, 0], [416, 0, 0]]
+tiles 2: gate.json: Nominal at 1.7/s: no failure found: 60 beams, 68160696 ticks, all of 12 orders; lost at most 419, after tick 6000 31; one after the other [[416, 0, 0], [416, 0, 0], [416, 0, 0]]
+tiles 2: gate.json: Float at 1.7/s: no failure found: 60 beams, 124188091 ticks, all of 12 orders; lost at most 417, after tick 6000 34; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles 3: gate.json: Nominal at 1.7/s: no failure found: 60 beams, 68267658 ticks, all of 12 orders; lost at most 419, after tick 6000 31; one after the other [[417, 0], [417, 0], [417, 0]]
+tiles 3: gate.json: Float at 1.7/s: no failure found: 60 beams, 124182837 ticks, all of 12 orders; lost at most 417, after tick 6000 33; one after the other [[415, 0, 0], [415, 0, 0], [415, 0, 0]]
+tiles placed: gate.json: Nominal at 1.8/s: no failure found: 60 beams, 57886191 ticks, all of 12 orders; lost at most 421, after tick 6000 29; one after the other [[417, 0], [417, 0], [417, 0]]
+tiles placed: gate.json: Float at 1.8/s: no failure found: 60 beams, 125017493 ticks, all of 12 orders; lost at most 419, after tick 6000 30; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles reversed: gate.json: Nominal at 1.8/s: no failure found: 60 beams, 58257218 ticks, all of 12 orders; lost at most 421, after tick 6000 35; one after the other [[421, 0, 0], [421, 0, 0], [421, 0, 0]]
+tiles reversed: gate.json: Float at 1.8/s: no failure found: 60 beams, 124941285 ticks, all of 12 orders; lost at most 419, after tick 6000 29; one after the other [[415, 0], [415, 0], [415, 0]]
+tiles 1: gate.json: Nominal at 1.8/s: no failure found: 60 beams, 57621601 ticks, all of 12 orders; lost at most 421, after tick 6000 29; one after the other [[417, 0], [417, 0], [417, 0]]
+tiles 1: gate.json: Float at 1.8/s: no failure found: 60 beams, 125821345 ticks, all of 12 orders; lost at most 419, after tick 6000 30; one after the other [[416, 0], [416, 0], [416, 0]]
+tiles 2: gate.json: Nominal at 1.8/s: no failure found: 60 beams, 58010655 ticks, all of 12 orders; lost at most 421, after tick 6000 29; one after the other [[421, 0], [421, 0], [421, 0]]
+tiles 2: gate.json: Float at 1.8/s: no failure found: 60 beams, 125944303 ticks, all of 12 orders; lost at most 419, after tick 6000 30; one after the other [[415, 0], [415, 0], [415, 0]]
+tiles 3: gate.json: Nominal at 1.8/s: no failure found: 60 beams, 58602280 ticks, all of 12 orders; lost at most 421, after tick 6000 29; one after the other [[421, 0], [421, 0], [421, 0]]
+tiles 3: gate.json: Float at 1.8/s: no failure found: 60 beams, 124967146 ticks, all of 12 orders; lost at most 419, after tick 6000 30; one after the other [[415, 0], [415, 0], [415, 0]]
+tiles placed: gate.json: Nominal at 1.9/s: no failure found: 60 beams, 67532873 ticks, all of 12 orders; lost at most 424, after tick 6000 30; one after the other [[424, 0, 0], [424, 0, 0], [424, 0, 0]]
+tiles placed: gate.json: Float at 1.9/s: no failure found: 60 beams, 124180264 ticks, all of 12 orders; lost at most 423, after tick 6000 30; one after the other [[422, 0], [422, 0], [422, 0]]
+tiles reversed: gate.json: Nominal at 1.9/s: no failure found: 60 beams, 67611645 ticks, all of 12 orders; lost at most 424, after tick 6000 30; one after the other [[424, 0], [424, 0], [424, 0]]
+tiles reversed: gate.json: Float at 1.9/s: no failure found: 60 beams, 124174095 ticks, all of 12 orders; lost at most 423, after tick 6000 43; one after the other [[421, 0, 0], [421, 0, 0], [421, 0, 0]]
+tiles 1: gate.json: Nominal at 1.9/s: no failure found: 60 beams, 67444497 ticks, all of 12 orders; lost at most 424, after tick 6000 30; one after the other [[424, 0, 0], [424, 0, 0], [424, 0, 0]]
+tiles 1: gate.json: Float at 1.9/s: no failure found: 60 beams, 124269307 ticks, all of 12 orders; lost at most 423, after tick 6000 30; one after the other [[422, 0], [422, 0], [422, 0]]
+tiles 2: gate.json: Nominal at 1.9/s: no failure found: 60 beams, 67317347 ticks, all of 12 orders; lost at most 424, after tick 6000 29; one after the other [[423, 0, 0], [423, 0, 0], [423, 0, 0]]
+tiles 2: gate.json: Float at 1.9/s: no failure found: 60 beams, 124244248 ticks, all of 12 orders; lost at most 423, after tick 6000 31; one after the other [[422, 0], [422, 0], [422, 0]]
+tiles 3: gate.json: Nominal at 1.9/s: no failure found: 60 beams, 67709079 ticks, all of 12 orders; lost at most 424, after tick 6000 30; one after the other [[423, 0, 0], [423, 0, 0], [423, 0, 0]]
+tiles 3: gate.json: Float at 1.9/s: no failure found: 60 beams, 124200912 ticks, all of 12 orders; lost at most 422, after tick 6000 31; one after the other [[421, 0], [421, 0], [421, 0]]
+tiles placed: gate.json: Nominal at 2/s: no failure found: 60 beams, 55583176 ticks, all of 12 orders; lost at most 426, after tick 6000 24; one after the other [[423, 0, 0], [423, 0, 0], [423, 0, 0]]
+tiles placed: gate.json: Float at 2/s: no failure found: 60 beams, 124219778 ticks, all of 12 orders; lost at most 424, after tick 6000 24; one after the other [[422, 0, 0], [422, 0, 0], [422, 0, 0]]
+tiles reversed: gate.json: Nominal at 2/s: no failure found: 60 beams, 56238811 ticks, all of 12 orders; lost at most 426, after tick 6000 24; one after the other [[423, 0], [423, 0], [423, 0]]
+tiles reversed: gate.json: Float at 2/s: no failure found: 60 beams, 124146650 ticks, all of 12 orders; lost at most 424, after tick 6000 24; one after the other [[422, 0], [422, 0], [422, 0]]
+tiles 1: gate.json: Nominal at 2/s: no failure found: 60 beams, 55667491 ticks, all of 12 orders; lost at most 426, after tick 6000 24; one after the other [[423, 0, 0], [423, 0, 0], [423, 0, 0]]
+tiles 1: gate.json: Float at 2/s: no failure found: 60 beams, 124154695 ticks, all of 12 orders; lost at most 424, after tick 6000 24; one after the other [[422, 0, 0], [422, 0, 0], [422, 0, 0]]
+tiles 2: gate.json: Nominal at 2/s: no failure found: 60 beams, 55684010 ticks, all of 12 orders; lost at most 426, after tick 6000 24; one after the other [[423, 0], [423, 0], [423, 0]]
+tiles 2: gate.json: Float at 2/s: no failure found: 60 beams, 124165606 ticks, all of 12 orders; lost at most 424, after tick 6000 26; one after the other [[422, 0], [422, 0], [422, 0]]
+tiles 3: gate.json: Nominal at 2/s: no failure found: 60 beams, 56234930 ticks, all of 12 orders; lost at most 426, after tick 6000 24; one after the other [[423, 0], [423, 0], [423, 0]]
+tiles 3: gate.json: Float at 2/s: no failure found: 60 beams, 124153379 ticks, all of 12 orders; lost at most 425, after tick 6000 24; one after the other [[422, 0], [422, 0], [422, 0]]

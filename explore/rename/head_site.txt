@@ -1,0 +1,14 @@
+import Base
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Swap.bend as Sw
+import ./SwapNear.bend as Nr
+import ./SwapStep.bend as St
+
+# Two neighbours in the file change numbers: the machine that is built from the
+# site. As in SwapStep.bend, same_f says that f commutes with the change; here
+# the list of what stands where and the rows of links change places too. A site
+# is fit (fitsL_Tile) if it has both places and the two blocks don't overlap.
+# Written by explore/rename/make_site.py; the rest is from hand_site.bend there.

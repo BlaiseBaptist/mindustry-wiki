@@ -1,0 +1,14 @@
+PRINT retusa-tree-3x9 3 9 retusa 3.39
+B naval-factory 0 2 0 unit:retusa
+B naval-factory 0 6 0 unit:retusa
+B silicon-smelter 1 0 0
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B bridge-conveyor 0 5 0
+B unloader 2 5 0
+B power-node 1 5 0 node:0,-5
+I sand 0 0 1 30
+I coal 0 1 0 15
+I titanium 0 5 0 20
+G 1 5
+END

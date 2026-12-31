@@ -1,0 +1,19 @@
+{
+  "name": "own:2:combustion-generator:1",
+  "width": 7, "height": 2, "cost": 174,
+  "tiles": [
+    {"block":"silicon-smelter","x":1,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":0,"rot":0},
+    {"block":"combustion-generator","x":4,"y":1,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0,"links":[[5,0]]},
+    {"block":"sorter","x":3,"y":0,"rot":0,"item":"coal"},
+    {"block":"overflow-gate","x":4,"y":0,"rot":0},
+    {"block":"titanium-conveyor","x":0,"y":1,"rot":0},
+    {"block":"router","x":3,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":4,"y":0,"from":"south","rate":3.5}, {"item":"sand","x":3,"y":0,"from":"south","rate":6}],
+  "outlets": [{"item":"silicon","x":3,"y":1,"side":"north"}],
+  "nodes": [[0,0]],
+  "want": 3,
+  "power": 0
+}

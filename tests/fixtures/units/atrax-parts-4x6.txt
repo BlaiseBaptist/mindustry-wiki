@@ -1,0 +1,13 @@
+PRINT atrax-parts-4x6 4 6 atrax 5.4
+B ground-factory 1 0 1 unit:crawler
+B additive-reconstructor 0 3 1
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B bridge-conveyor 0 2 0
+B unloader 3 3 0
+B power-node 3 4 0 node:-1,-3
+I coal 0 0 1 10
+I silicon 0 1 0 48
+I graphite 0 2 0 40
+G 3 4
+END

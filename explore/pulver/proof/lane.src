@@ -1,0 +1,315 @@
+import Base
+import ./Arith.bend as A
+import ./Drift.bend as D
+import ./Machine.bend as M
+import ./PulvOne.bend as P
+import ./Timing.bend as T
+
+# A slow belt that is loaded from behind and nowhere else: when it takes the next item.
+# Written by explore/pulver/proof/pre.py from lane.src.
+#
+# c: after so many visits it surely does. Each item put on it adds 12: a belt looks for
+# room only in its own turn, so it can get more than one in a tick. At least v is what a
+# visit moves an item. r1, r2, r4: how far from the end the last item, the one before it
+# and the lead of three may still be when the belt opens.
+
+#use P: In Ride R0 R1 R2 R3 in_lead in_follow
+
+def Near1(+o: U32, +v: Nat, +r: Nat, +c: Nat, +x: U32) -> Data:
+  D.Near(o, x, Nat.add(Nat.mul(c, v), r))
+
+# One item and how far it is.
+def Mid(+o: U32, +v: Nat, +r: Nat, +c: Nat, +x: U32) -> Data:
+  M.Both(In(x), Near1(o, v, r, c, x))
+
+def Head(+o: U32, +v: Nat, +r4: Nat, c: Nat, +x: U32) -> Data:
+  match c:
+    case 0n:
+      M.Yes(False{})
+    case 1n:
+      M.Yes(False{})
+    case 2n:
+      M.Yes(False{})
+    case 3n:
+      M.Yes(False{})
+    case 4n:
+      M.Yes(False{})
+    case 5n:
+      M.Yes(False{})
+    case 6n:
+      M.Yes(False{})
+    case 7n+i:
+      Mid(o, v, r4, i, x)
+
+#= Rs = +r1: Nat, +r2: Nat, +r4: Nat
+#= rs = r1, r2, r4
+def Lane(+o: U32, +v: Nat, $Rs, u: Ride, +c: Nat) -> Data:
+  match u:
+    case R0{}:
+      {c == 0n : Nat}
+    case R1{+x}:
+      Mid(o, v, r1, c, x)
+    case R2{+p, +x}:
+      M.Both(Mid(o, v, r2, c, p), Mid(o, v, r1, c, x))
+    case R3{+h, +p, +x}:
+      M.Both(Head(o, v, r4, c, h), M.Both(Mid(o, v, r2, c, p), Mid(o, v, r1, c, x)))
+
+# What the belt itself looks at to take an item.
+def Open(c: Nat, +low: U32) -> Data:
+  match c:
+    case 0n:
+      T.Below(M.gap(), low)
+    case 1n+i:
+      Unit
+
+# ---- What the belt's speed has to satisfy ----
+
+# g: the gap between two items.
+def Fits(+o: Nat, +g: Nat, +v: Nat, $Rs) -> Data:
+  M.Both(M.Both(@le{r2 + 12v <= r1}, @le{r1 <= 12v + r2}), M.Both(M.Both(@le{r4 + 5v <= r2}, @le{r2 <= 5v + r4}), M.Both(M.Both(T.Le(r4, v), @le{o <= 12v + r1}), @le{g + r1 <= o})))
+
+def Gear(+s: U32, +o: U32, +g: U32, +v: Nat, $Rs) -> Data:
+  M.Both(D.Speed(o, g, s, v, 12n), Fits(T.val(o), T.val(g), v, $rs))
+
+#= Env = +s: U32, +o: U32, +g: U32, +v: Nat, $Rs, +gear: Gear(s, o, g, v, $rs)
+#= env = s, o, g, v, $rs, gear
+def speed(+s: U32, +o: U32, +g: U32, +v: Nat, $Rs, gear: Gear(s, o, g, v, $rs)) -> D.Speed(o, g, s, v, 12n):
+  (a, b) = gear
+  a
+
+def fits(+s: U32, +o: U32, +g: U32, +v: Nat, $Rs, gear: Gear(s, o, g, v, $rs)) -> Fits(T.val(o), T.val(g), v, $rs):
+  (a, b) = gear
+  b
+
+def fit12(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> @le{r2 + 12v <= r1}:
+  ((a, b), ((c, d), ((e, f), i))) = h
+  a
+
+def fit21(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> @le{r1 <= 12v + r2}:
+  ((a, b), ((c, d), ((e, f), i))) = h
+  b
+
+def fit42(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> @le{r4 + 5v <= r2}:
+  ((a, b), ((c, d), ((e, f), i))) = h
+  c
+
+def fit24(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> @le{r2 <= 5v + r4}:
+  ((a, b), ((c, d), ((e, f), i))) = h
+  d
+
+def fit4(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> T.Le(r4, v):
+  ((a, b), ((c, d), ((e, f), i))) = h
+  e
+
+def fit_new(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> @le{o <= 12v + r1}:
+  ((a, b), ((c, d), ((e, f), i))) = h
+  f
+
+def fit_gap(+o: Nat, +g: Nat, +v: Nat, $Rs, h: Fits(o, g, v, $rs)) -> @le{g + r1 <= o}:
+  ((a, b), ((c, d), ((e, f), i))) = h
+  i
+
+# ---- One item's step ----
+
+def mid_in(+o: U32, +v: Nat, +r: Nat, +c: Nat, +x: U32, h: Mid(o, v, r, c, x)) -> In(x):
+  (a, b) = h
+  a
+
+def mid_near(+o: U32, +v: Nat, +r: Nat, +c: Nat, +x: U32, h: Mid(o, v, r, c, x)) -> Near1(o, v, r, c, x):
+  (a, b) = h
+  b
+
+# c v and what is left, a step less.
+def less(c: Nat, +o: Nat, +x: Nat, +v: Nat, +r: Nat, h: T.Le(o, Nat.add(x, Nat.add(Nat.mul(c, v), r)))) -> T.Le(o, Nat.add(x, Nat.add(v, Nat.add(Nat.mul(A.pred(c), v), r)))):
+  match c:
+    case 0n:
+      @lin{o <= x + (v + (0 + r)) | o <= x + (0 + r) : h}
+    case 1n++i:
+      +iv = Nat.mul(i, v)
+      @lin{o <= x + (v + (iv + r)) | o <= x + ((v + iv) + r) : h}
+
+def near_lead($Env, +r: Nat, +c: Nat, +x: U32, +inx: In(x), h: Near1(o, v, r, c, x)) -> Near1(o, v, r, A.pred(c), M.lead(x, s, M.one())):
+  D.lead_near(o, g, x, s, v, 12n, Nat.add(Nat.mul(A.pred(c), v), r), speed($env), inx, less(c, T.val(o), T.val(x), v, r, h))
+
+def near_follow($Env, +r: Nat, +fa: Nat, +c: Nat, +x: U32, +p: U32, +inx: In(x), +inp: In(p), h: Near1(o, v, r, c, x), +ahead: D.Near(o, p, fa), +d: T.Le(Nat.add(fa, Nat.mul(12n, v)), Nat.add(Nat.mul(A.pred(c), v), r))) ->
+    Near1(o, v, r, A.pred(c), M.follow(x, p, s, M.one())):
+  D.follow_near(o, g, x, p, s, v, 12n, fa, Nat.add(Nat.mul(A.pred(c), v), r), speed($env), inx, inp, less(c, T.val(o), T.val(x), v, r, h), ahead, d)
+
+def behind(+n: Nat, +v: Nat, +a: Nat, +b: Nat, +h: @le{a + 12v <= b}) -> @le{(n + a) + 12v <= n + b}:
+  @lin{(n + a) + 12v <= n + b | a + 12v <= b : h}
+
+# The one ahead has had its step.
+def tail_follow($Env, +c: Nat, +x: U32, +p: U32, +ahead: Mid(o, v, r2, A.pred(c), p), +h: Mid(o, v, r1, c, x)) -> Mid(o, v, r1, A.pred(c), M.follow(x, p, s, M.one())):
+  (in_follow(x, p, s), near_follow($env, r1, Nat.add(Nat.mul(A.pred(c), v), r2), c, x, p, mid_in(o, v, r1, c, x, h), mid_in(o, v, r2, A.pred(c), p, ahead), mid_near(o, v, r1, c, x, h), mid_near(o, v, r2, A.pred(c), p, ahead),
+      behind(Nat.mul(A.pred(c), v), v, r2, r1, fit12(T.val(o), T.val(g), v, $rs, fits($env)))))
+
+def mid_lead($Env, +r: Nat, +c: Nat, +x: U32, +h: Mid(o, v, r, c, x)) -> Mid(o, v, r, A.pred(c), M.lead(x, s, M.one())):
+  (in_lead(x, s), near_lead($env, r, c, x, mid_in(o, v, r, c, x, h), mid_near(o, v, r, c, x, h)))
+
+def over_soon(+o: Nat, +x: Nat, +v: Nat, +r4: Nat, +h: @le{o <= x + (0 + r4)}, +le: T.Le(r4, v)) -> @le{o <= x + (v + 0)}:
+  @lin{o <= x + (v + 0) | o <= x + (0 + r4) : h | r4 <= v : le}
+
+# The lead of three gets out before the last is seven visits from where the belt opens.
+def head_stays($Env, c: Nat, +x: U32, +off: {U32.is_le(M.one(), M.lead(x, s, M.one())) == False{} : Bool}, h: Head(o, v, r4, c, x)) -> Head(o, v, r4, A.pred(c), M.lead(x, s, M.one())):
+  match c:
+    case 0n:
+      Empty.absurd(Head(o, v, r4, 0n, M.lead(x, s, M.one())), M.clash(h))
+    case 1n:
+      Empty.absurd(Head(o, v, r4, 0n, M.lead(x, s, M.one())), M.clash(h))
+    case 2n:
+      Empty.absurd(Head(o, v, r4, 1n, M.lead(x, s, M.one())), M.clash(h))
+    case 3n:
+      Empty.absurd(Head(o, v, r4, 2n, M.lead(x, s, M.one())), M.clash(h))
+    case 4n:
+      Empty.absurd(Head(o, v, r4, 3n, M.lead(x, s, M.one())), M.clash(h))
+    case 5n:
+      Empty.absurd(Head(o, v, r4, 4n, M.lead(x, s, M.one())), M.clash(h))
+    case 6n:
+      Empty.absurd(Head(o, v, r4, 5n, M.lead(x, s, M.one())), M.clash(h))
+    case 7n:
+      (inx, near) = h
+      Empty.absurd(Head(o, v, r4, 6n, M.lead(x, s, M.one())), D.at_end(o, M.lead(x, s, M.one()), D.speed_one(o, g, s, v, 12n, speed($env)),
+        D.lead_near(o, g, x, s, v, 12n, 0n, speed($env), inx, over_soon(T.val(o), T.val(x), v, r4, near, fit4(T.val(o), T.val(g), v, $rs, fits($env)))), off))
+    case 8n++i:
+      mid_lead($env, r4, 1n+i, x, h)
+
+def seven(+iv: Nat, +v: Nat, +r2: Nat, +r4: Nat, +h: @le{r4 + 5v <= r2}) -> @le{(iv + r4) + 12v <= (v + (v + (v + (v + (v + (v + (v + iv))))))) + r2}:
+  @lin{(iv + r4) + 12v <= (v + (v + (v + (v + (v + (v + (v + iv))))))) + r2 | r4 + 5v <= r2 : h}
+
+# The second of three, behind a lead that stays.
+def mid_follow($Env, c: Nat, +x: U32, +p: U32, ahead: Head(o, v, r4, A.pred(c), p), +h: Mid(o, v, r2, c, x)) -> Mid(o, v, r2, A.pred(c), M.follow(x, p, s, M.one())):
+  match c:
+    case 0n:
+      Empty.absurd(Mid(o, v, r2, 0n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 1n:
+      Empty.absurd(Mid(o, v, r2, 0n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 2n:
+      Empty.absurd(Mid(o, v, r2, 1n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 3n:
+      Empty.absurd(Mid(o, v, r2, 2n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 4n:
+      Empty.absurd(Mid(o, v, r2, 3n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 5n:
+      Empty.absurd(Mid(o, v, r2, 4n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 6n:
+      Empty.absurd(Mid(o, v, r2, 5n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 7n:
+      Empty.absurd(Mid(o, v, r2, 6n, M.follow(x, p, s, M.one())), M.clash(ahead))
+    case 8n++i:
+      (inp, near) = ahead
+      (in_follow(x, p, s), near_follow($env, r2, Nat.add(Nat.mul(i, v), r4), 8n+i, x, p, mid_in(o, v, r2, 8n+i, x, h), inp, mid_near(o, v, r2, 8n+i, x, h), near,
+        seven(Nat.mul(i, v), v, r2, r4, fit42(T.val(o), T.val(g), v, $rs, fits($env)))))
+
+# ---- Whether it is open ----
+
+def far_enough(+o: Nat, +g: Nat, +x: Nat, +r: Nat, +h: @le{o <= x + (0 + r)}, +f: @le{g + r <= o}) -> T.Le(g, x):
+  @lin{g <= x | o <= x + (0 + r) : h | g + r <= o : f}
+
+def past_gap($Env, +r: Nat, +x: U32, +f: T.Le(Nat.add(T.val(g), r), T.val(o)), +h: Near1(o, v, r, 0n, x)) -> T.Below(M.gap(), x):
+  %Equal.sym(U32, M.gap(), g, D.speed_apart(o, g, s, v, 12n, speed($env))) : T.Below(_, x)
+  T.val_le(g, x, far_enough(T.val(o), T.val(g), T.val(x), r, h, f))
+
+def open_tail($Env, c: Nat, +x: U32, h: Mid(o, v, r1, c, x)) -> Open(c, x):
+  match c:
+    case 0n:
+      (inx, near) = h
+      past_gap($env, r1, x, fit_gap(T.val(o), T.val(g), v, $rs, fits($env)), near)
+    case 1n+i:
+      Unit{}
+
+# Behind y, which is past the gap when x is.
+def open_behind(c: Nat, +y: U32, +x: U32, hy: {c == 0n : Nat} -> T.Below(M.gap(), y), h: Open(c, x)) -> Open(c, M.lower(y, x)):
+  match c:
+    case 0n:
+      T.pick_le(U32.is_lt(x, y), M.gap(), x, y, h, hy({==}))
+    case 1n+i:
+      Unit{}
+
+def gap_mid(+o: Nat, +g: Nat, +v: Nat, +r1: Nat, +r2: Nat, +a: @le{r2 + 12v <= r1}, +b: @le{g + r1 <= o}) -> @le{g + r2 <= o}:
+  @lin{g + r2 <= o | r2 + 12v <= r1 : a | g + r1 <= o : b}
+
+def mid_past($Env, c: Nat, +x: U32, h: Mid(o, v, r2, c, x), +z: {c == 0n : Nat}) -> T.Below(M.gap(), x):
+  match c:
+    case 0n:
+      (inx, near) = h
+      past_gap($env, r2, x, gap_mid(T.val(o), T.val(g), v, r1, r2, fit12(T.val(o), T.val(g), v, $rs, fits($env)), fit_gap(T.val(o), T.val(g), v, $rs, fits($env))), near)
+    case 1n+i:
+      Empty.absurd(T.Below(M.gap(), x), A.true_false(Equal.cong(Nat, Bool, w => Bool.not(Nat.is_eq(w, 0n)), 1n+i, 0n, z)))
+
+def no_head(c: Nat, +o: U32, +v: Nat, +r4: Nat, +x: U32, h: Head(o, v, r4, c, x), +z: {c == 0n : Nat}) -> T.Below(M.gap(), x):
+  match c:
+    case 0n:
+      Empty.absurd(T.Below(M.gap(), x), M.clash(h))
+    case 1n+i:
+      Empty.absurd(T.Below(M.gap(), x), A.true_false(Equal.cong(Nat, Bool, w => Bool.not(Nat.is_eq(w, 0n)), 1n+i, 0n, z)))
+
+# ---- One more item ----
+
+def more(u: Ride) -> Ride:
+  match u:
+    case R0{}:
+      R1{0}
+    case R1{p}:
+      R2{p, 0}
+    case R2{p, q}:
+      R3{p, q, 0}
+    case R3{p, q, z}:
+      R3{p, q, z}
+
+def full(u: Ride) -> Bool:
+  match u:
+    case R0{}:
+      False{}
+    case R1{p}:
+      False{}
+    case R2{p, q}:
+      False{}
+    case R3{p, q, z}:
+      True{}
+
+#: cv = Nat.mul(c, v)
+def new_near(+o: Nat, +v: Nat, +r1: Nat, +z: Nat, +c: Nat, +h: @le{o <= 12v + r1}) -> T.Le(o, Nat.add(z, Nat.add(Nat.mul(12n+c, v), r1))):
+  @lin{o <= z + ((v + (v + (v + (v + (v + (v + (v + (v + (v + (v + (v + (v + cv)))))))))))) + r1) | o <= 12v + r1 : h}
+
+def up_mid(+o: Nat, +x: Nat, +v: Nat, +r1: Nat, +r2: Nat, +c: Nat, +h: @le{o <= x + (cv + r1)}, +f: @le{r1 <= 12v + r2}) -> T.Le(o, Nat.add(x, Nat.add(Nat.mul(12n+c, v), r2))):
+  @lin{o <= x + ((v + (v + (v + (v + (v + (v + (v + (v + (v + (v + (v + (v + cv)))))))))))) + r2) | o <= x + (cv + r1) : h | r1 <= 12v + r2 : f}
+
+def up_head(+o: Nat, +x: Nat, +v: Nat, +r2: Nat, +r4: Nat, +c: Nat, +h: @le{o <= x + (cv + r2)}, +f: @le{r2 <= 5v + r4}) -> T.Le(o, Nat.add(x, Nat.add(Nat.mul(5n+c, v), r4))):
+  @lin{o <= x + ((v + (v + (v + (v + (v + cv))))) + r4) | o <= x + (cv + r2) : h | r2 <= 5v + r4 : f}
+
+def lane_new($Env, +c: Nat) -> Mid(o, v, r1, 12n+c, 0):
+  (D.k10(), new_near(T.val(o), v, r1, T.val(0), c, fit_new(T.val(o), T.val(g), v, $rs, fits($env))))
+
+def tail_mid($Env, +c: Nat, +x: U32, h: Mid(o, v, r1, c, x)) -> Mid(o, v, r2, 12n+c, x):
+  (inx, near) = h
+  (inx, up_mid(T.val(o), T.val(x), v, r1, r2, c, near, fit21(T.val(o), T.val(g), v, $rs, fits($env))))
+
+def mid_head($Env, +c: Nat, +x: U32, h: Mid(o, v, r2, c, x)) -> Head(o, v, r4, 12n+c, x):
+  (inx, near) = h
+  (inx, up_head(T.val(o), T.val(x), v, r2, r4, c, near, fit24(T.val(o), T.val(g), v, $rs, fits($env))))
+
+# One more item, 12 visits more.
+def lane_more($Env, u: Ride, +c: Nat, +free: {full(u) == False{} : Bool}, h: Lane(o, v, $rs, u, c)) -> Lane(o, v, $rs, more(u), 12n+c):
+  match u:
+    case R0{}:
+      lane_new($env, c)
+    case R1{+x}:
+      (tail_mid($env, c, x, h), lane_new($env, c))
+    case R2{+p, +x}:
+      (a, b) = h
+      (mid_head($env, c, p, a), (tail_mid($env, c, x, b), lane_new($env, c)))
+    case R3{+a, +p, +x}:
+      Empty.absurd(Lane(o, v, $rs, R3{a, p, x}, 12n+c), A.true_false(free))
+
+# A belt that must be open has room.
+def free_open(u: Ride, +o: U32, +v: Nat, $Rs, h: Lane(o, v, $rs, u, 0n)) -> {full(u) == False{} : Bool}:
+  match u:
+    case R0{}:
+      {==}
+    case R1{x}:
+      {==}
+    case R2{p, x}:
+      {==}
+    case R3{a, p, x}:
+      (x1, y) = h
+      Empty.absurd({True{} == False{} : Bool}, M.clash(x1))

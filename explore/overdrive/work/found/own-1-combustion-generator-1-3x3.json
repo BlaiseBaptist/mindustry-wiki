@@ -1,0 +1,17 @@
+{
+  "name": "own:1:combustion-generator:1",
+  "width": 3, "height": 3, "cost": 143,
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":0,"rot":0},
+    {"block":"combustion-generator","x":2,"y":2,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":0,"rot":0,"item":"silicon"},
+    {"block":"power-node","x":2,"y":1,"rot":0},
+    {"block":"sorter","x":0,"y":2,"rot":0,"item":"silicon"},
+    {"block":"phase-conveyor","x":1,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":2,"from":"north","rate":2}, {"item":"sand","x":0,"y":2,"from":"west","rate":3}],
+  "outlets": [{"item":"silicon","x":2,"y":0,"side":"south"}],
+  "nodes": [[2,1]],
+  "want": 1.5,
+  "power": 0
+}

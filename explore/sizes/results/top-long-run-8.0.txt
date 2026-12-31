@@ -1,0 +1,2 @@
+print 1 float true coal (18038, 1648) sand (16, 0), 1600000000 ticks: most behind so far [835, 835, 835, 835, 835, 835, 835, 835] fault false
+print 1 float true coal (53153, 5448) sand (284819, 9711), 1600000000 ticks: most behind so far [833, 833, 833, 833, 833, 833, 833, 833] fault false

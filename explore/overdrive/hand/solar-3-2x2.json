@@ -1,0 +1,7 @@
+{"name": "solar-3-2x2", "width": 2, "height": 2, "cost": 62, 
+"tiles": [
+ {"block": "solar-panel", "x": 0, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 1, "y": 0, "rot": 0},
+ {"block": "solar-panel", "x": 0, "y": 1, "rot": 0},
+ {"block": "power-node", "x": 1, "y": 1, "rot": 0}],
+"inlets": [], "outlets": [], "nodes": [[1, 1]], "want": 0, "power": 21.6}

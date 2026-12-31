@@ -1,0 +1,14 @@
+PRINT dagger-tree-3x9 3 9 dagger 7.82
+B ground-factory 0 2 0 unit:dagger
+B ground-factory 0 6 0 unit:dagger
+B silicon-smelter 1 0 0
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 1 0
+B bridge-conveyor 0 5 0
+B unloader 2 5 0
+B power-node 1 5 0 node:0,-5
+I sand 0 0 1 20
+I coal 0 1 0 10
+I lead 0 5 0 10
+G 1 5
+END

@@ -1,0 +1,11 @@
+P k2-4x3 4 3 -1
+T pyratite-mixer 0 0 0 - - - -
+T pyratite-mixer 2 1 0 - - - -
+T inverted-sorter 0 2 0 pyratite - - -
+T overflow-gate 1 2 0 - - - -
+T overflow-gate 2 0 0 - - - -
+T power-node 3 0 0 - - - 0:0
+I lead 0 0 2 west 3
+I sand 0 1 2 north 3
+I coal 0 2 0 south 1.5
+O pyratite 0 0 2 north 1.5

@@ -1,0 +1,116 @@
+#include three.inc
+import ./PulvAway.bend as Ou
+import ./PulvBring.bend as Bi
+import ./PulvCrew.bend as Ov
+
+# The update loop of a tick for the print of PulvPair: the blocks' turns, in any order.
+# Written by explore/pulver/proof/pre.py from loop2.src, after
+# PressLoop2.
+
+#= Xp = St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +b, +r, +low4, +n4, +u, +low5, +n5, +n6, +sold}
+#= Yp = Gh{+left0, +wait0, +d0, +c0, +y0, +left1, +wait1, +d1, +c1, +y1, +e, +c5, +z, +tag, +f0, +f1, +f4, +f5, +h6, +f7}
+#= X = St{$fields}
+#= Y = Gh{$ghosts}
+#= Hyp = Good(t, tk, o1, v, vf, $rs, k, j, $sup, $X, $Y,
+#= Gears = $Fire, +gear: La.Gear(s, o1, gp, v, $rs), +fast: Fast(sf, o1, gp, vf), +j4: T.Le(j, 4n)
+#= Fire = +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}
+#= gears = fj, gear, fast, j4
+
+def few0(+fs: +List<Nat>, h: U.Once(fs)) -> T.Le(U.at(fs, 0n), 1n):
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{f, q}:
+      (a, b) = h
+      a
+
+def few1(+fs: +List<Nat>, h: U.Once(fs)) -> T.Le(U.at(fs, 1n), 1n):
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{f, q}:
+      (a, b) = h
+      few0(q, b)
+
+#= OvenP = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t),
+def left_turn($Env, $Sup, $Fields, $Ghosts, $Lot, $Gears, h: $Hyp 0n <> rest, done), +few: Few(1n+mm, $Y, 0n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{crusher($press0)}, $OvenP west()}}, $Parts, tk, 0n, $Now)):
+  Ov.takes0($env, $sup, $press0, $press1, b, $belts, sold, $lot, $ghosts, fj, gear, h, few)
+
+def right_turn($Env, $Sup, $Fields, $Ghosts, $Lot, $Gears, h: $Hyp 1n <> rest, done), +few: Few(1n+mm, $Y, 1n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{crusher($press1)}, $OvenP east(ob)}}, $Parts, tk, 1n, $Now)):
+  Ov.takes1($env, $sup, $press0, $press1, b, $belts, sold, $lot, $ghosts, fj, gear, h, few)
+
+def scrap_turn($Env, $Sup, $Fields, $Ghosts, $Lot, $Gears, h: $Hyp 4n <> rest, done), +few: Few(1n+mm, $Y, 4n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{belt(1n, r, low4, n4)}, Some{G.Track{sf, False{}, Game.South{}, Some{2n}, False{}}}, $Parts, tk, 4n, $Now)):
+  (all_, more) = h
+  +all = {all_ : U.All($Naps, $Fs, 4n <> rest, done)}
+  +once = {U.once($Naps, $Fs, 4n <> rest, done, Unit{}, all) : U.Once($Fs)}
+  Bi.in_turn($env, $sup, $fields, $ghosts, $lot, few0($Fs, once), few1($Fs, once), fast, (all, more), few)
+
+def whose($Env, $Sup, $Fields, $Ghosts, +todo: +List<Nat>, +done: +List<Nat>, h: $Hyp todo, done)) -> U.All($Naps, $Fs, todo, done):
+  (all, more) = h
+  all
+
+# The sorter and the node sleep, and there are no more blocks.
+def no_sorter(+naps: +List<Nat>, +rest: +List<Nat>, +done: +List<Nat>, $Turns, h: U.All(naps, $Fs, 2n <> rest, done)) -> Empty:
+  A.zero_succ(0n, T.first({0n == 1n : Nat}, U.All(U.set(naps, 2n, 0n), $Fs, rest, 2n <> done), U.had(2n, naps, $Fs, rest, done, 0n, {==}, h)))
+
+def no_node(+naps: +List<Nat>, +rest: +List<Nat>, +done: +List<Nat>, $Turns, h: U.All(naps, $Fs, 3n <> rest, done)) -> Empty:
+  A.zero_succ(0n, T.first({0n == 1n : Nat}, U.All(U.set(naps, 3n, 0n), $Fs, rest, 3n <> done), U.had(3n, naps, $Fs, rest, done, 0n, {==}, h)))
+
+def no_more(+naps: +List<Nat>, +fs: +List<Nat>, +i: Nat, +rest: +List<Nat>, +done: +List<Nat>, +eight: {M.len(naps) == 8n : Nat}, h: U.All(naps, fs, Con{8n+i, rest}, done)) -> Empty:
+  (seats, ((this_, more), was)) = h
+  M.clash((%eight : T.Le(9n+i, _); this_))
+
+# ---- All of them ----
+
+# Every block had its turn.
+def Ended($Env, $Sup, +w: G.Work) -> Type:
+  &x:St -> &y:Gh -> &done:+List<Nat> -> {w == work(x, Nil{}, done) : G.Work} & Good(t, tk, o1, v, vf, $rs, k, j, $sup, x, y, Nil{}, done)
+
+#= Then = @+x:St -> @+y:Gh -> @+todo:+List<Nat> -> @+done:+List<Nat> -> @+h:Good(t, tk, o1, v, vf, $rs, k, j, $sup, x, y, todo, done) -> @+few:Few(mm, y, todo) -> Ended($env, $sup, G.run(mm, $Parts, tk, work(x, todo, done)))
+
+def turn_on($Env, $Sup, +mm: Nat, +w: G.Work, fine: Fine($env, $sup, mm, w), then: $Then) -> Ended($env, $sup, G.run(mm, $Parts, tk, w)):
+  (+x, more1) = fine
+  (+y, more2) = more1
+  (+todo, more3) = more2
+  (+done, more4) = more3
+  (its, both) = more4
+  (good_, few_) = both
+  +good = {good_ : Good(t, tk, o1, v, vf, $rs, k, j, $sup, x, y, todo, done)}
+  +few = {few_ : Few(mm, y, todo)}
+  %Equal.sym(G.Work, w, work(x, todo, done), its) : Ended($env, $sup, G.run(mm, $Parts, tk, _))
+  then(x, y, todo, done, good, few)
+
+#= Onward = (+x2 => +y2 => +todo2 => +done2 => +h2 => +few2 => loop(mm, todo2, x2, y2, $env, $sup, done2, $gears, h2, few2))
+#= On = turn_on($env, $sup, mm,
+#= Args = $env, $sup, $fields, $ghosts, $lot
+#= Gone = Ended($env, $sup, G.run(1n+mm, $Parts, tk, work($X,
+def loop(fuel: Nat, todo: +List<Nat>, x: St, y: Gh, $Env, $Sup, +done: +List<Nat>, $Gears, +h: Good(t, tk, o1, v, vf, $rs, k, j, $sup, x, y, todo, done), +few: Few(fuel, y, todo)) ->
+    Ended($env, $sup, G.run(fuel, $Parts, tk, work(x, todo, done))):
+  match fuel todo x y:
+    case 0n Nil{} $Xp $Yp:
+      ($X, ($Y, (done, ({==}, h))))
+    case 0n Con{+i, +rest} $Xp $Yp:
+      Empty.absurd(Ended($env, $sup, G.run(0n, $Parts, tk, work($X, Con{i, rest}, done))), M.clash(few))
+    case 1n++mm Nil{} $Xp $Yp:
+      ($X, ($Y, (done, ({==}, h))))
+    case 1n++mm Con{0n, +rest} $Xp $Yp:
+      $On G.visit(Some{crusher($press0)}, $OvenP west()}}, $Parts, tk, 0n, $Now), left_turn($env, $sup, $fields, $ghosts, $lot, $gears, h, few), $Onward)
+    case 1n++mm Con{1n, +rest} $Xp $Yp:
+      $On G.visit(Some{crusher($press1)}, $OvenP east(ob)}}, $Parts, tk, 1n, $Now), right_turn($env, $sup, $fields, $ghosts, $lot, $gears, h, few), $Onward)
+    case 1n++mm Con{2n, +rest} $Xp $Yp:
+      Empty.absurd($Gone Con{2n, rest}, done))), no_sorter($Naps, rest, done, $turns, whose($env, $sup, $fields, $ghosts, 2n <> rest, done, h)))
+    case 1n++mm Con{3n, +rest} $Xp $Yp:
+      Empty.absurd($Gone Con{3n, rest}, done))), no_node($Naps, rest, done, $turns, whose($env, $sup, $fields, $ghosts, 3n <> rest, done, h)))
+    case 1n++mm Con{4n, +rest} $Xp $Yp:
+      $On G.visit(Some{belt(1n, r, low4, n4)}, Some{G.Track{sf, False{}, Game.South{}, Some{2n}, False{}}}, $Parts, tk, 4n, $Now), scrap_turn($env, $sup, $fields, $ghosts, $lot, $gears, h, few), $Onward)
+    case 1n++mm Con{5n, +rest} $Xp $Yp:
+      $On G.visit(Some{belt(0n, u, low5, n5)}, Some{G.Track{s, False{}, Game.South{}, Some{7n}, False{}}}, $Parts, tk, 5n, $Now), Ou.out_turn($env, $sup, $fields, $ghosts, $lot, gear, j4, h, few), $Onward)
+    case 1n++mm Con{6n, +rest} $Xp $Yp:
+      $On G.visit(Some{G.Belt{G.Empty{}, M.one(), n6}}, Some{G.Track{s, False{}, Game.South{}, Some{4n}, True{}}}, $Parts, tk, 6n, $Now), Ou.idle_turn($env, $sup, $fields, $ghosts, $lot, h, few), $Onward)
+    case 1n++mm Con{7n, +rest} $Xp $Yp:
+      $On G.visit(Some{G.Still{}}, Some{G.Sink{0n}}, $Parts, tk, 7n, $Now), Ou.sink_turn($env, $sup, $fields, $ghosts, $lot, h, few), $Onward)
+    case 1n++mm Con{8n++i, +rest} $Xp $Yp:
+      Empty.absurd($Gone Con{8n+i, rest}, done))), no_more($Naps, $Fs, i, rest, done, {==}, whose($env, $sup, $fields, $ghosts, Con{8n+i, rest}, done, h)))

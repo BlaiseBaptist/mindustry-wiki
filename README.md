@@ -127,7 +127,10 @@ work toward proofs.
 
 **General backend.** `npm run test:proofs` (Bend 2.0.41 and Lean 4.34.0 on
 PATH, or `BEND` set) rechecks the proofs with the independent BendTT kernel
-(`--verdict`); no build needed. The
+(`--verdict`); no build needed. It checks only files that changed, or whose
+imports or tools changed, since they last passed; `npm run test:proofs -- --full`
+checks all of them, `--joint` is quicker, and the options are at the top of
+[the script](tests/general-proofs.mjs). The
 [generator law](LAWS.bend) says: given any feasible seed, an exact
 feasibility decision procedure and proved cost ceilings, the generator
 returns a deployment (bytes and copy count) with the least total area, and

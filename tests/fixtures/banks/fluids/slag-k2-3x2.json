@@ -1,0 +1,14 @@
+{
+  "name": "slag-k2-3x2",
+  "tiles": [
+    {"block":"melter","x":0,"y":0,"rot":0},
+    {"block":"melter","x":1,"y":1,"rot":0},
+    {"block":"conduit","x":1,"y":0,"rot":3},
+    {"block":"phase-conveyor","x":0,"y":1,"rot":0},
+    {"block":"power-node","x":2,"y":0,"rot":0,"links":[[0,0],[1,1]]}
+  ],
+  "inlets": [{"item":"scrap","x":0,"y":1,"from":"north","rate":12}],
+  "outlets": [{"x":1,"y":0,"side":"south"}],
+  "nodes": [[2,0]],
+  "want": 24
+}

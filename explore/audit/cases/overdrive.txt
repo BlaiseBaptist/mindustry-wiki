@@ -1,0 +1,27 @@
+CASE	explore/audit/prints/k2-2x6-ti.json	60	1	exact	0	last
+B	silicon-smelter	0	0	0	-	-	-
+B	silicon-smelter	0	4	0	-	-	-
+B	sorter	0	2	0	sand	-	-
+B	titanium-conveyor	1	2	0	-	-	-
+B	inverted-sorter	0	3	0	sand	-	-
+B	power-node	1	3	0	-	-	0:0
+B	titanium-conveyor	-1	2	0	-	-	-
+B	titanium-conveyor	-1	3	0	-	-	-
+B	conveyor	-2	2	0	-	-	-
+B	conveyor	-2	3	0	-	-	-
+B	item-void	2	2	0	-	-	-
+N	2,3
+N	4,5
+N	0,3,4,6
+N	0,2,5,10
+N	1,2,5,7
+N	1,3,4
+N	2,7,8
+N	4,6,9
+N	6,9
+N	7,8
+N	3
+G	5
+F	6	8	coal	4.47
+F	7	9	sand	8.94
+H	282d40a7a38145d742f20e30589a9fdf5b858aa14113ce49927bc4da4e872108aa37ddd256d1d26cc7f04a64ade55df8bc2b40a6a8ff57e1986a3a4ebba2a4097771e603860ea88f4df9d658b4b4c9ad21b6d7119da642031ec50af8ac71dfe744af8e58f60c782a4d997fe58648b28a4c9f94348f1e256dbeaae71974777a66b894b3b94106b3b6476370b68786b06c5b47d021cf26a71a3207d3b57c843572d07a2c75ce0632019b1f1c178c9d19b904462181dfd95a545110a9c4589a1a96c6468a211492c0ee4f2549304ad1086197ac32bfa6a5ecb1fc03125f2208c52f01da608869167422b502c60ac8d7bcbc
