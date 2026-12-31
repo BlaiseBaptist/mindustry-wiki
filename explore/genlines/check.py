@@ -42,7 +42,7 @@ class Line:
             elif p.B[v[0]].to: s.cap[v], s.lag[v] = 10, 2
             else: s.cap[v], s.lag[v] = 10, 1
         # what a block lets go between "it is shut and nothing below is open" and now; a block that also carries the goal waits for that one
-        s.slip = {v: s.lag[v] + (1 if b in SPEED or b in ('junction', 'link') else 0 if b in LINKS and p.B[v[0]].to else -1) for v, b in s.kind.items()}; s.shared = set(); s.wait = {}; s.pit = set()
+        s.slip = {v: s.lag[v] + 1 for v in s.kind}; s.shared = set(); s.wait = {}; s.pit = set()
         for v in s.to:
             if v[0] not in p.makers and s.kind[v] in HUBS and goal and (v, goal) in p.go:
                 s.shared.add(v); wait = 1 + max(belt(SPEED.get(p.B[x[0]].b, SPEED['conveyor']))['c'] for x, _ in p.go[v, goal]); s.wait[v] = wait; s.lag[v] += wait; s.slip[v] += wait
@@ -181,5 +181,5 @@ if __name__ == '__main__':
     own = [(f, json.load(open(f))) for f in a.names if f.endswith('.json')]; names = [f for f in a.names if not f.endswith('.json')]
     J = [(n, d, a.n, a.r) for n, d in own] + [(n, d, a.n, a.r) for _, n, d in (load(names) if names or not own else [])]
     J = [j for j in J if study(j[1])['class_'][0] in '12']
-    with mp.Pool(3) as pool:
+    with mp.Pool(2) as pool:
         for n, k, v, t, b in pool.imap(one, J): print('%-30s %d  %-5s %s\n%s' % (n, k, v, t, '      ' + b + '\n' if b else ''), end='', flush=True)
