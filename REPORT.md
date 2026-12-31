@@ -1,3 +1,13 @@
+NOT FINISHED, paused: the coal half of FiveBelt.five() is not proved. This block is the newest state; what follows it is older.
+- Proved in Bend about coal: nothing yet. All below is computed with Z3 only, in explore/five/coal2 (rules, settle, keep, game and others are session one's, 98647935; facts.py is changed).
+- one's new form (dd free, room 0) needs two things: no stop for coal above a lag THETA, and lag <= all coal in the print up to LIM = THETA + 104.
+- Inlet facts, kept by every event (near.py, 304 of 304 unsat): cap, near, nearh, blog. They tell how long ago L and H were full.
+- Stops: with an earlier, weaker backlog fact and r - h + x8 <= 90, 4 or 5 breaks were left at THETA 1600 (set4.py; one needed 1750). Not run again with near.py.
+- Count: with a reserve for coal still to be lost, and one line in a + r + e (limq.py: C 1027, m0 360, 3.6, 1.4), all is kept up to LIM 1167. Needed: about 1700, or a lower THETA.
+- Running at the pause: only near.py and limq.py; both had ended with the numbers above. Nothing runs now.
+- Next: the ties of H with R or E just after a jam (eight_re, eight_er, six_ra, at a lag of 1168), then the cap m0 (nosand_r, nosand_e, 1285); run set4.py again at 1600, 1500, 1400.
+- Then: replay in sim2, LINES.md, a new SEAM.md (the old one is out of date), model/FiveCoal*.bend with one's gen.py.
+
 NOT FINISHED: `AnyUp` for five smelters isn't proved. An easier 28-tile print is found, placed and tested; its invariant is open, and I stopped there.
 
 # Five smelters in 28 tiles for every arrival pattern (branch claude/bend2-five, from t3/finish-bend-proof bbeffe1)
