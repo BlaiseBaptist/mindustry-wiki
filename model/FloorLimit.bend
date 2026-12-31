@@ -4,6 +4,10 @@ import ./Blocks.bend as B
 import ./FloorRoom.bend as R
 import ./FloorTouch.bend as T
 import ./FloorSite.bend as V
+import ./FloorFine.bend as FF
+import ./FloorFlood.bend as X
+import ./FloorFlow.bend as O
+import ./FloorMade.bend as D
 import ./FloorNeed.bend as N
 import ./FloorGround.bend as U
 import ./FloorRim.bend as Q
@@ -443,88 +447,74 @@ def ground(q, d, u, power, n, a, c, z, h, m):
 
 # ---- The request ----
 
-def first_ticks(ts: +List<G.Toil>) -> Maybe<&2, Rate.Rate>:
-  match ts:
-    case Nil{}:
-      None{}
-    case Con{G.Toil{name, ticks}, r}:
-      Some{ticks}
+# q wants more than what n copies with j machines of kind k each make at once.
+def needs_more(+q: L.Request, +n: Nat, +k: FF.Orb, +j: Nat) -> Bool:
+  Nat.is_lt(Nat.mul(Rate.den(Rate.per_tick(L.wanted_of(q))), Nat.mul(n, Nat.mul(D.count(k), j))), Nat.mul(Rate.num(Rate.per_tick(L.wanted_of(q))), D.ticks(k)))
 
-# What q wants takes more than n copies with k machines each, at full speed.
-def beyond(m: Maybe<&2, Rate.Rate>, +w: Rate.Rate, +n: Nat, +k: Nat) -> Bool:
-  match m:
-    case None{}:
-      False{}
-    case Some{+ticks}:
-      Nat.is_lt(Nat.mul(Rate.den(Rate.per_tick(L.times(ticks, w))), Nat.mul(n, k)), Rate.num(Rate.per_tick(L.times(ticks, w))))
-
-def needs_more(q: L.Request, +n: Nat, +k: Nat) -> Bool:
-  match q:
-    case L.Request{r, w, b}:
-      beyond(first_ticks(G.toils_of(r)), w, n, k)
-
-def more_go(+num: Nat, +den: Nat, +n: Nat, +k: Nat, +u: Nat, t: Bool, e: {Nat.is_lt(k, u) == t : Bool}, +y: Yes(Nat.is_lt(Nat.mul(den, Nat.mul(n, k)), num)), +f: Yes(Nat.is_le(num, Nat.mul(den, Nat.mul(n, u))))) -> Yes(t):
+def more_go(+a: Nat, +den: Nat, +n: Nat, +c: Nat, +j: Nat, +u: Nat, t: Bool, e: {Nat.is_lt(j, u) == t : Bool}, +y: Yes(Nat.is_lt(Nat.mul(den, Nat.mul(n, Nat.mul(c, j))), a)), +f: Yes(Nat.is_le(a, Nat.mul(den, Nat.mul(n, Nat.mul(c, u)))))) -> Yes(t):
   match t:
     case True{}:
       {==}
     case False{}:
-      Empty.absurd(Yes(False{}), A.lt_not_le(Nat.mul(den, Nat.mul(n, k)), num, y, A.le_trans(num, Nat.mul(den, Nat.mul(n, u)), Nat.mul(den, Nat.mul(n, k)), f, A.mul_le_mul_l(den, Nat.mul(n, u), Nat.mul(n, k), A.mul_le_mul_l(n, u, k, A.le_of_lt_false(k, u, e))))))
+      Empty.absurd(Yes(False{}), A.lt_not_le(Nat.mul(den, Nat.mul(n, Nat.mul(c, j))), a, y, A.le_trans(a, Nat.mul(den, Nat.mul(n, Nat.mul(c, u))), Nat.mul(den, Nat.mul(n, Nat.mul(c, j))), f,
+        A.mul_le_mul_l(den, Nat.mul(n, Nat.mul(c, u)), Nat.mul(n, Nat.mul(c, j)), A.mul_le_mul_l(n, Nat.mul(c, u), Nat.mul(c, j), A.mul_le_mul_l(c, u, j, A.le_of_lt_false(j, u, e)))))))
 
-def more(ts: +List<G.Toil>, +w: Rate.Rate, +n: Nat, +k: Nat, +u: Nat, y: Yes(beyond(first_ticks(ts), w, n, k)), h: N.Needs(ts, w, n, u)) -> Yes(Nat.is_lt(k, u)):
-  match ts:
-    case Nil{}:
-      Empty.absurd(Yes(Nat.is_lt(k, u)), M.clash(y))
-    case Con{G.Toil{+name, +ticks}, +rest}:
-      (f, g) = h
-      +r = {Rate.per_tick(L.times(ticks, w)) : Rate.Rate}
-      more_go(Rate.num(r), Rate.den(r), n, k, u, Nat.is_lt(k, u), {==}, y, f)
+# ENOUGH MACHINES BESIDE A CARRYING BLOCK. n copies of the design d keep q, a
+# request for a recipe with one kind of machine, k (sg; one: it makes what is
+# wanted from something else; ev, ck: its clock is right; each by {==}). q needs
+# more than n times j of them at full speed (y). Then more than j machines of d
+# touch a block that carries items.
+law enough_touched:
+  for +q: L.Request
+  for +d: G.Design
+  for +n: Nat
+  for +j: Nat
+  for +k: FF.Orb
+  for +sg: Yes(X.single(L.recipe_of(q), k))
+  for +one: Yes(V.one_step(L.recipe_of(q)))
+  for +ev: Yes(O.even(k))
+  for +ck: Yes(FF.clock(k))
+  for +y: Yes(needs_more(q, n, k, j))
+  for h: L.works(q, d, n)
+  Yes(Nat.is_le(1n+j, V.touched(d)))
 
-def same_recipe(q: L.Request, e: Nat) -> {L.recipe_of(q) == L.recipe_of(L.split(q, e)) : G.Recipe}:
-  match q:
-    case L.Request{r, w, b}:
-      {==}
+def enough_touched(q, d, n, j, k, sg, one, ev, ck, y, h):
+  (+le, kp) = h
+  +l = {B.Luck{Nil{}, Nil{}} : B.Luck}
+  +qs = {L.split(q, Nat.sub(n, 1n)) : L.Request}
+  +g = {G.goal_of(L.recipe_of(q)) : Nat}
+  +bu = {N.busy_of(X.begin(q, d, l), g) : Nat}
+  +rt = {Rate.per_tick(L.wanted_of(q)) : Rate.Rate}
+  A.le_trans(1n+j, bu, V.touched(d),
+    A.succ_le_of_lt(j, bu, more_go(Nat.mul(Rate.num(rt), D.ticks(k)), Rate.den(rt), n, D.count(k), j, bu, Nat.is_lt(j, bu), {==}, y, X.enough(q, d, n, l, g, k, sg, ev, ck, (le, kp)))),
+    V.busy_touched(L.recipe_of(q), d, M.Nominal{}, l, one,
+      (%X.split_same(q, Nat.sub(n, 1n)) : Yes(L.all_known(G.tiles_of(d), _)); X.known_of(qs, d, le))))
 
-def known_of(q: L.Request, d: G.Design, +h: Yes(L.legal(d, q))) -> Yes(L.all_known(G.tiles_of(d), L.recipe_of(q))):
-  match q d:
-    case L.Request{+rr, +ww, +bb} G.Design{+ly, +ins, +outs, +grid}:
-      +q = {L.Request{rr, ww, bb} : L.Request}
-      +d = {G.Design{ly, ins, outs, grid} : G.Design}
-      +kp = {L.all_known(G.tiles_of(d), rr) && G.placed(d) : Bool}
-      M.left(L.all_known(G.tiles_of(d), rr), G.placed(d), M.left(kp, L.ports_ok(d, q) && L.supplied_ok(G.kinds_of(rr), 0n, ins, q), h))
-
-def ask(q: L.Request, +n: Nat, +k: Nat, y: Yes(needs_more(q, n, k))) -> Yes(beyond(first_ticks(G.toils_of(L.recipe_of(q))), L.wanted_of(q), n, k)):
-  match q:
-    case L.Request{r, w, b}:
-      y
-
-# THE LEAST GROUND A PRINT NEEDS. q: a request for a recipe whose makers all
-# are 1+u wide (z) and do one step a tick at most (one); power: whether they all
-# use power. n copies of the design d keep q, and q needs more than n times k
-# makers at full speed (y). c: the scan of FloorTouch.limit for 1+k machines.
-# Then the box round one copy has at least a tiles.
+# THE LEAST GROUND A PRINT NEEDS, as above; the machines are 1+u wide and power
+# says whether they use power (z). c: the scan of FloorTouch.limit for 1+j
+# machines. Then the box round one copy has at least a tiles, whatever is in it,
+# large power nodes included.
 law least:
   for +q: L.Request
   for +d: G.Design
   for +n: Nat
-  for +k: Nat
+  for +j: Nat
+  for +k: FF.Orb
   for +u: Nat
   for +power: Bool
   for +a: Nat
-  for c: T.Clean(T.Job{u, power, 0n, False{}}, 1n+k, a)
+  for c: T.Clean(T.Job{u, power, 0n, False{}}, 1n+j, a)
   for +z: Yes(alike(G.makers_of(L.recipe_of(q)), 1n+u, power))
+  for +sg: Yes(X.single(L.recipe_of(q), k))
   for +one: Yes(V.one_step(L.recipe_of(q)))
-  for +y: Yes(needs_more(q, n, k))
+  for +ev: Yes(O.even(k))
+  for +ck: Yes(FF.clock(k))
+  for +y: Yes(needs_more(q, n, k, j))
   for h: L.works(q, d, n)
   Yes(Nat.is_le(a, U.area(d)))
 
-def least(q, d, n, k, u, power, a, c, z, one, y, h):
+def least(q, d, n, j, k, u, power, a, c, z, sg, one, ev, ck, y, h):
   (+le, kp) = h
-  +l = {B.Luck{Nil{}, Nil{}} : B.Luck}
   +e = {Nat.sub(n, 1n) : Nat}
-  +g = {G.goal_of(L.recipe_of(q)) : Nat}
-  +bu = {N.busy_of(N.begin(q, d, l), g) : Nat}
-  ground(L.split(q, e), d, u, power, k, a, c, (%same_recipe(q, e) : Yes(alike(G.makers_of(_), 1n+u, power)); z), le,
-    A.le_trans(1n+k, bu, V.touched(d),
-      A.succ_le_of_lt(k, bu, more(G.toils_of(L.recipe_of(q)), L.wanted_of(q), n, k, bu, ask(q, n, k, y), N.needs(q, d, n, l, g, (le, kp)))),
-      V.busy_touched(L.recipe_of(q), d, M.Float{}, l, one,
-        (%Equal.sym(G.Recipe, L.recipe_of(q), L.recipe_of(L.split(q, e)), same_recipe(q, e)) : Yes(L.all_known(G.tiles_of(d), _)); known_of(L.split(q, e), d, le)))))
+  ground(L.split(q, e), d, u, power, j, a, c, (%Equal.sym(G.Recipe, L.recipe_of(L.split(q, e)), L.recipe_of(q), X.split_same(q, e)) : Yes(alike(G.makers_of(_), 1n+u, power)); z), le,
+    enough_touched(q, d, n, j, k, sg, one, ev, ck, y, (le, kp)))
