@@ -1,3 +1,14 @@
+# claude/bend2-gensums: NOT FINISHED, paused on 31 December
+
+- Proved: nothing yet. Step 1 (tests and searches for class 1*) is done: explore/gensums/SUMS.md.
+- New, for (L) on a line that is one belt: explore/gensums/belt.py, simpler facts than in SUMS.md; the check would be (k + 1) n <= C.
+  Tested from the worst debt the facts allow: held for metaglass k3 and k4 (fast). For phase k1 and k2 the run was stopped; an easier test had passed.
+- Next: finish that run (belt.py phase/k1 phase/k2), then (L) in Bend in files of its own, then (S). GenAutoInv, Tally and Ok stay as they are.
+
+---
+
+Below: the report that came with claude/bend2-genauto, unchanged.
+
 NOT FINISHED: the check `ok`, the certificate and the invariant are there as definitions; the law GenAuto.sound is not proved yet.
 
 Session recipe, branch claude/bend2-genauto, from t3/finish-bend-proof 9bb36629. Goal: GenAuto.sound, one law that proves "keeps up" for
