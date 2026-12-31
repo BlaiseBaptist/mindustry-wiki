@@ -19,7 +19,7 @@ import ./Timing.bend as T
 GEN='# Written by explore/other/bend/gen.py; explore/other/sand/INVARIANT.md explains the lines.\n'
 def params(vs):return ', '.join('+%s: Nat'%v for v in vs)
 def base():
-    pf={'c <= 108':'hc','x6 <= 17':'h6','x8 <= 11':'h8'};g=['195 + c <= 1203','195 + c + x6 <= 1143 + 39','195 + c + x8 <= 1143 + 39','195 + c + x6 + x8 <= 1083 + 39 + 39']
+    pf={'c <= 130':'hc','x6 <= 17':'h6','x8 <= 11':'h8'};g=['195 + c <= 1225','195 + c + x6 <= 1165 + 39','195 + c + x8 <= 1165 + 39','195 + c + x6 + x8 <= 1105 + 39 + 39']
     START=pair([lin(l,cert(list(pf),l),pf) for l in g])
     I=inv();o=HEAD+'''
 # The sand half of the print with five smelters (FiveBelt.five): the invariant, on plain numbers.
@@ -33,7 +33,7 @@ def base():
 # it 1 if it sends in the next tick, else 0. z: the tens of P's sand that count, 4, or 2 once P is visited.
 
 '''
-    for k,t in (('main','n is at most 1000, less what A and R may still lack until 6 and 8 have their turns.'),('small','Ranges.'),('count','No sand gets lost: what is behind is in the print or was asked for just now.'),
+    for k,t in (('main','n is at most 1225 (1025 ticks behind), less what A and R may still lack until 6 and 8 have their turns.'),('small','Ranges.'),('count','No sand gets lost: what is behind is in the print or was asked for just now.'),
                 ('arm','While P isn\'t full O brings enough. This is what the count becomes when items are thrown away.'),('mode','Nearly no sand outside the smelters; or open: P gives it away as fast as it comes; or full: E, H, both and L are supplied.')):
         o+='# %s\ndef %s(%s) -> Data:\n  %s\n\n'%(t,k.capitalize(),params(NUM),typ(I[k]))
     al=', '.join(NUM);o+='def Inv(%s) -> Data:\n  %s\n\n'%(params(NUM),conj(['%s(%s)'%(k.capitalize(),al) for k in I]))
@@ -49,7 +49,7 @@ def cmp(+a: Nat, +b: Nat) -> St.OneOf(T.Le(a, b), T.Le(Nat.add(1n, b), a)):
   cmp_go(a, b, A.le_or_gt(a, b))
 
 # The empty print before the first visit: no sand, 39 steps left everywhere, nobody visited, so n is 200 - 5.
-def start(+c: Nat, +x6: Nat, +x8: Nat, +t: Nat, +hc: T.Le(c, 108n), +h6: T.Le(x6, 17n), +h8: T.Le(x8, 11n), +ht: T.Le(t, 1n)) -> Inv(39n, 39n, 39n, 39n, 39n, 195n, c, x6, x8, 0n, 0n, 0n, 0n, 1n, 4n, t):
+def start(+c: Nat, +x6: Nat, +x8: Nat, +t: Nat, +hc: T.Le(c, 130n), +h6: T.Le(x6, 17n), +h8: T.Le(x8, 11n), +ht: T.Le(t, 1n)) -> Inv(39n, 39n, 39n, 39n, 39n, 195n, c, x6, x8, 0n, 0n, 0n, 0n, 1n, 4n, t):
   (@START, ((h6, (h8, ({==}, ({==}, ({==}, ({==}, ({==}, (ht, {==})))))))), ({==}, (Inr{({==}, {==})}, Inl{{==}}))))
 '''
     return o.replace('@START',START)

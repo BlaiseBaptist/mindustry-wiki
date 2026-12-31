@@ -43,12 +43,12 @@ fn main() {
                 let n = (200 + lag).max(0); let [l, h, a, r, e] = y; let s = l + h + a + r + e;
                 let waits = tabs.iter().enumerate().filter(|(k, _)| p.inlets[*k].item == SAND).map(|x| x.1.0 as i64).sum::<i64>();
                 let q = w.holds(end)[SAND as usize] as i64; let k = w.holds(send)[SAND as usize] as i64 + waits;
-                let main = n <= 1203 && n + 1 <= 1143 + a && n + 1 <= 1143 + r && n + 2 <= 1083 + a + r;
+                let main = n <= 1225 && n + 1 <= 1165 + a && n + 1 <= 1165 + r && n + 2 <= 1105 + a + r;
                 let count = n <= s + 20 * (q + k) + 20;
                 let (mut arm, mut mode) = (false, false);
                 for t in 0..2 { for p in 0..2 {
                     let v = (20 * q + 10 * p).min(20);
-                    let ar = if q == 10 { 2 * n + 20 <= 2 * s + 990 } else { 2 * n <= 2 * s + 40 * q + 580 + 10 * p };
+                    let ar = if q == 10 { 2 * n + 20 <= 2 * s + 1030 } else { 2 * n <= 2 * s + 40 * q + 620 + 10 * p };
                     let op = n <= s + 35 + v; let fu = 400 <= 2 * e + 40 + 20 * t + v && 288 + 20 * t <= 2 * h + 40 + v && 386 <= h + e + 40 + v && 1638 <= 5 * l + s + v;
                     arm |= ar; mode |= q + k <= 1 || op || fu; if t + p == 2 { if op { open += 1 } if fu { full += 1 } }
                 } }

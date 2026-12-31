@@ -1,4 +1,4 @@
-NOT FINISHED: no second 28-tile print is proved. The sand half of FiveBelt.five is proved on numbers; coal is looked at next.
+NOT FINISHED: no second 28-tile print is proved. The sand half of FiveBelt.five is proved on numbers; coal is open.
 
 Branch claude/bend2-other, from t3/finish-bend-proof.
 
@@ -24,10 +24,21 @@ FOR SESSIONS THREE AND FIVE: sand is done as arithmetic. What remains of it is t
   FiveSandIdle (`calm` for work and running clocks, `idle_l` .. `idle_e` without sand, `pause_l` .. for any other reason), FiveSandTick (`tick`),
   FiveSandSix (`six_no`, `six_ha`, `six_ra`, `six_hr`, `six_rh`), FiveSandEight (`eight_no`, `eight_hr` ..), FiveSandEnd (`end_no`, `end_e`, `end_h`, `end_l`,
   `out_send`, `out_wait`). tests/model/fivesand.bend uses them.
-- What it gives: n <= 1203, so the smelters are at most 1003 ticks behind, less c. c is what the coal half may use, at most 108 in these laws.
-  A smelter may stand still for coal (`pause_`) whenever the main line still holds after it. That is the one thing coal has to show.
+- What it gives: n <= 1225, so the smelters are at most 1025 ticks behind, less c. c is what the coal half may use, at most 130 in these laws.
+  A smelter may stand still for coal (`pause_`) whenever the main line still holds after it. That is the one thing coal has to show. No argument is open in
+  them, but they speak of numbers: that the print's own visits are these events is not proved yet.
 - Written by explore/other/bend/gen.py (finds the case trees and the weights itself; events.py is the list of events). It can do the same for coal lines.
-- explore/other/replay: the invariant after each of 37.8 million ticks of FiveBelt in sim2 with hostile supply: never broken (at most 991 ticks behind).
+- explore/other/replay: the invariant after each of 36.6 million ticks of FiveBelt in sim2 with uneven supply: never broken (at most 991
+  ticks behind). It can't see the clocks of 6 and 8, P's turn and O's beat, so there it tests a slightly weaker form.
+
+## What is missing: coal, and a warning about it (tested, not proved)
+- Coal must never let anyone stand still when the smelters are 1025 ticks behind (less c, less what A and R still lack of sand). Beyond that, sand that is needed
+  can be thrown away: L, H and E full, A and R nearly empty is 1027. The 1030 that session five's coal lines assume is too much for these laws.
+- Found by a beam search on sim2 (explore/other/replay/src/bin/push.rs, 8 seeds, about 5 minutes in all): at most 1003.
+  A search can miss worse cases. If 1003 is near the truth, there is room for about 20 ticks, not more.
+- How the worst runs go: above 960 behind, L and A hold 350 to 400 each, H, R and E share 200 to 240, and again and again R or E runs dry for 5 to 10 ticks before its
+  turn at 8. (My guess at one cause, not checked: 8 finds all three equal and moves nothing.) So coal needs credits for R and E that come back while h + r + e is below about 240.
+- explore/other/coal/co.cpp: the coal half alone with blocks in any order. It reaches 975 in 45 seconds, less than sim2 does, so as a search it is weak.
 
 ## Also tested
 FiveBelt under supply that comes in lumps with long pauses, each inlet by itself, tiles in any building order: explore/other/lumps, 1542 runs, all recover.

@@ -11,12 +11,12 @@ import ../../model/Timing.bend as T
 # The laws of FiveSand in use, on numbers.
 
 # The empty print, and then its smelter L is visited first and stands still.
-def first() -> S.Inv(39n, 39n, 39n, 39n, 39n, 195n, 108n, 17n, 11n, 0n, 0n, 0n, 0n, 1n, 4n, 1n):
-  S.start(108n, 17n, 11n, 1n, {==}, {==}, {==}, {==})
+def first() -> S.Inv(39n, 39n, 39n, 39n, 39n, 195n, 130n, 17n, 11n, 0n, 0n, 0n, 0n, 1n, 4n, 1n):
+  S.start(130n, 17n, 11n, 1n, {==}, {==}, {==}, {==})
 
 def no_sand() -> S.Stock(39n, 39n, 39n, 39n, 39n, 0n, 0n, 0n, 0n, 0n):
   ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, {==}))))))))))))))))
 
-def then() -> S.Inv(40n, 39n, 39n, 39n, 39n, 196n, 108n, 17n, 11n, 0n, 0n, 0n, 0n, 1n, 4n, 1n):
-  Idle.idle_l(39n, 39n, 39n, 39n, 39n, 195n, 108n, 17n, 11n, 0n, 0n, 0n, 0n, 1n, 4n, 1n, 40n, 196n, 0n, 0n, 0n, 0n, 0n, first(), no_sand(),
+def then() -> S.Inv(40n, 39n, 39n, 39n, 39n, 196n, 130n, 17n, 11n, 0n, 0n, 0n, 0n, 1n, 4n, 1n):
+  Idle.idle_l(39n, 39n, 39n, 39n, 39n, 195n, 130n, 17n, 11n, 0n, 0n, 0n, 0n, 1n, 4n, 1n, 40n, 196n, 0n, 0n, 0n, 0n, 0n, first(), no_sand(),
     ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, {==})))))))
