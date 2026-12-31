@@ -1,0 +1,10 @@
+N  g  F  F  G  G  g  .
+D  D  F  F  G  G  E  E
+D  D  U* C  C  U* E  E
+P  A  A  C  C  B  B  g
+L> A  A  g  c= B  B  P
+coal 3 0 south
+sand 0 1 west
+out 1 4 north
+out 6 4 north
+out 4 0 south

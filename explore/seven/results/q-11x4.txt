@@ -1,0 +1,1 @@
+11x4 K7 blq: 2156 of 2156 tilings done, 3261484304 nodes, 2339 coal+sand nets, 0 found in 0 tilings, 235s

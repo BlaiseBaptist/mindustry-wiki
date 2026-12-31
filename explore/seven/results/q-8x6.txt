@@ -1,0 +1,1 @@
+8x6 K7 lq: 4932 of 9506 tilings done, 17319751515 nodes, 5153 coal+sand nets, 0 found in 0 tilings, 900s

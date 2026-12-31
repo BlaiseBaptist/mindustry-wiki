@@ -1,4 +1,4 @@
-"""Writes model/SevenPrint.bend's print from a design file: bend_print.py FILE.json NAME COST > FILE.bend"""
+"""Writes a Seven print from a design file: bend_print.py FILE.json NAME COST > FILE.bend"""
 import sys,json
 d=json.load(open(sys.argv[1])); name,cost=sys.argv[2],sys.argv[3]
 K={'silicon-smelter':'Smelter','overflow-gate':'Overflow','underflow-gate':'Underflow','phase-conveyor':'Phase','unloader':'Unloader','power-node':'Node',

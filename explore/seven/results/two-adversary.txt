@@ -1,0 +1,4 @@
+nominal tiles placed seed 1: k7-8x5-two.json: Nominal: no failure found: 60 beams, 91928731 ticks, 60 random ones of 3538944 orders; lost at most 886, after tick 6000 73; one after the other [[719, 43, 0], [719, 43, 0], [727, 149, 0]]
+nominal tiles placed seed 2: k7-8x5-two.json: Nominal: no failure found: 60 beams, 99478905 ticks, 60 random ones of 3538944 orders; lost at most 874, after tick 6000 150; one after the other [[854, 0], [854, 0], [848, 9, 0]]
+nominal tiles reversed seed 1: k7-8x5-two.json: Nominal: no failure found: 60 beams, 93099311 ticks, 60 random ones of 3538944 orders; lost at most 922, after tick 6000 101; one after the other [[758, 50, 0], [732, 47, 0], [780, 0]]
+nominal tiles reversed seed 2: k7-8x5-two.json: Nominal: no failure found: 60 beams, 100740791 ticks, 60 random ones of 3538944 orders; lost at most 907, after tick 6000 72; one after the other [[905, 0], [878, 0], [793, 39, 53, 6, 0]]
