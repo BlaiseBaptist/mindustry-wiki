@@ -38,6 +38,40 @@ def thru(s):
     s = s[:i] + s[i:j].replace('def done_link(', 'def done_link(+mk: G.Maker, ').replace('Sp.r_mk(r)', 'mk') + s[j:].replace('done_link(p, ', f'done_link({MK}, p, ')
     return imports(one_block(s), 'import ./GenPhaseDoor.bend as Dn\nimport ./GenAutoOk.bend as Ok\nimport ./GenAutoFill.bend as Fl\n')
 
+CAPS = Path(__file__).resolve().parent / 'caps.txt'
+
+def tie(s):
+    s = general(s)
+    # one head for each item: written new, for a list of caps (caps.txt)
+    i = s.index('# ---- One head for each item ----'); j = s.index('# ---- Without its credit ----')
+    s = s[:i] + CAPS.read_text() + s[j:]
+    # the rule has the maker in it
+    s = s.replace('ts, o, g, vq, vs, m, owed', 'ts, mk, short, late, o, g, vq, vs, m, owed').replace('+ts: M.Timing, +o: U32', '+ts: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat, +o: U32')
+    s = s.replace('  for +ts: M.Timing\n', '  for +ts: M.Timing\n  for +mk: G.Maker\n  for +short: Nat\n  for +late: Nat\n').replace('Pl.Plan', 'Ok.Plan').replace('Pl.Lip', 'C.Lip').replace('Pl.Onto', 'C.Onto').replace('Pl.Thru', 'C.Thru')
+    # stand_note and set_same of AutoPaid, which needs more than this file does
+    q = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / 'AutoPaid.bend')], capture_output=True, text=True, check=True).stdout
+    a = q.index('def set_same('); b = q.index('# ---- The line one update later ----')
+    s = s.replace('# ---- Without its credit ----\n', '# ---- Without its credit ----\n\n' + q[a:b].rstrip() + '\n').replace('Pd.stand_note(', 'stand_note(')
+    # an end and its side
+    k = s.index('# ---- The other head ----'); h, t = s[:k], s[k:]
+    t = t.replace("    case o:\n      G.makes_of(Sp.r_mk(r))", "    case o:\n      0n")
+    t = re.sub(r'item, from\)', 'item, from, side)', t).replace('from, same', 'from, side, same').replace('from, {==}', 'from, side, {==}').replace('_, _s}', '_, side}')
+    t = t.replace('''r2, h2, _, side}} : Maybe<&2, C.Spot>}
+        gx''', '''r2, h2, _, side}} : Maybe<&2, C.Spot>}
+        %Equal.cong(C.Spot, Game.Rot, y => side_of(y), C.Tail{False{}, it, 0n, 0n, 0n, fa, fas}, C.Tail{False{}, item, 0n, 0n, 0n, from, side}, e) : {List.get(&2, C.Spot, xs, j) == Some{C.Tail{fresh, it, k2, r2, h2, fa, _}} : Maybe<&2, C.Spot>}
+        gx''')
+    t = t.replace('+quick, +side, +due, +s9}', '+quick, +sd, +due, +s9}').replace('quick, side, due, s9}', 'quick, sd, due, s9}')
+    t = t.replace('def link_like(', """def side_of(x: C.Spot) -> Game.Rot:
+  match x:
+    case C.Tail{fresh, item, n, r, h, from, side}:
+      side
+    case o:
+      Game.East{}
+
+def link_like(""")
+    t = t.replace('{List.get(&2, C.Spot, ks, far) == Some{C.Tail{False{}, item, 0n, 0n, 0n, j, js}} : Maybe<&2, C.Spot>})', 'Sigma<&2, &2, Game.Rot, +side => {List.get(&2, C.Spot, ks, far) == Some{C.Tail{False{}, item, 0n, 0n, 0n, j, side}} : Maybe<&2, C.Spot>}>)')
+    return imports(h + t, 'import ./Game.bend as Game\nimport ./GenAutoList.bend as Ls\nimport ./GenMoves.bend as Mo\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())
