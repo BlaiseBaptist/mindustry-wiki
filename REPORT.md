@@ -1,4 +1,4 @@
-NOT FINISHED: everything is written, but the real verdict on SwapBuilt.bend (four_built) is still running; it has only passed the quick check.
+FINISHED: the general law and Built for the 6x4 are proved, and the real checker accepts every new file.
 
 Renaming is harmless (branch claude/bend2-rename, from t3/finish-bend-proof). No new law has an open argument.
 
@@ -57,5 +57,4 @@ difference. It is now also proved. The programs in `explore/rename/` write `Swap
 ## Verdicts seen (`bend FILE --verdict`, ALL PROOFS CHECK, on the final text)
 
 Swap, SwapStep, SwapNear, SwapParts, SwapSite, SwapStart, SwapInit, SwapBegin, SwapKind, SwapRun, SwapLegal, SwapLaw,
-SwapOuter, SwapOutlet, SwapFeeds, SwapFour, LastAnyBuild. SwapAny: seen before a comment line was added, running again. Still running: SwapBuilt,
-tests/model/rename_any.bend.
+SwapOuter, SwapOutlet, SwapFeeds, SwapFour, SwapAny, SwapBuilt, LastAnyBuild; tests/model/rename, rename_ports, rename_any.
