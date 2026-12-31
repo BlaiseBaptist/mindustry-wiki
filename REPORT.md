@@ -40,7 +40,9 @@ allows. The patterns are in explore/graphite/sim/cases.
    below full speed press A works ahead. The sums are done: the laws of PressSums3Tick, Press, Belt, Lift and Held say that each of 59 steps (supply, a
    press, the coal belt with its sorter, the unloader) keeps the 52 bounds of PressSums3, so the lag stays under 1403 ticks of work
    (explore/graphite/proof/sums3.py finds the certificates, PressSift.keeps proves the check right; both work for any such system).
-   Missing: that the blocks of this print do these steps (the unloader's are there, the belts, first sorter and presses not), graphite never piles
+   What each turn of the three belts does is proved too, whatever the state (PressDrain.turn4 and turn8, PressFlow.turn7 with the first sorter),
+   and how a press hands out graphite for every order of its neighbours (PressOffers.laid_i, refused_i). PressState3 only states the whole
+   invariant; nothing is proved about it yet. Missing: the presses' turns, that every turn keeps that invariant, graphite never piles
    up to 10, the tick, and that the compiled print is this plant. claude/bend2-auto's checked certificates would do all
    larger prints at once, but take silicon only and no unloader, junction or router. With AnyUp, best_for and graphite_size give
    the best answer at once, as in PressBest2.

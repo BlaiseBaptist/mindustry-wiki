@@ -70,7 +70,7 @@ for src in 'BC':
             else f'us, 0n, False{{}}, True{{}}, ux, 0n, False{{}}, True{{}}, uy, Nat.mul(3n, 1n+k), True{{}}, room(1n+k)')
     ct0 = '$CoalT'
     bit = f'b2'
-    zfact = 'not_or(b2)' if src == 'B' else 'or_not(b2)'
+    zfact = 'Ho.stays_ok(%s, b2, 1n+k, 0n, {==})' % ('True{}' if src == 'B' else 'False{}')
     does = 'Ho.BC{b2}' if src == 'B' else 'Ho.CB{b2}'
     put(f'''def direct_{src.lower()}($PlantT, {params0}, $Mid, +b2: Bool, $Lifts, $Ends, $Lists3, $Now2, $Used, +ct: M.Both(No(wait), Yes(Nat.is_eq(old, 0n) || Bool.not(can_made(v, low8, m1, m2))))) ->
     {T(f'G.sorted_move(1n, {l0}, now, full, $Pt, tk, 6n, {W0})', all0)}:
@@ -79,20 +79,5 @@ for src in 'BC':
   from_order({all0}, rest, done, sold, $now2, {does}, Some{{{i}n}}, Some{{{to}n}}, {l0}, reorder({form}, Some{{{i}n}}, Some{{{to}n}}, {vals}), (ct, ((A.zero_le(1n+k), A.zero_le(k)), ({{==}}, {zfact}))))
 ''')
 text = '\n'.join(O)
-text = text.replace('def through_b(', '''def not_or(b: Bool) -> Yes(Bool.not(b) || b):
-  match b:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-def or_not(b: Bool) -> Yes(b || Bool.not(b)):
-  match b:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-def through_b(''', 1)
 text += open(os.path.join(here, 'lift_tail.part')).read() if os.path.exists(os.path.join(here, 'lift_tail.part')) else ''
 print(text)

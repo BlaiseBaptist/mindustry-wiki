@@ -14,9 +14,13 @@ python3 $P/pick.py > $P/pick.src
 python3 $P/tries.py > $P/tries.src
 python3 $P/hoist.py > $P/hoist.src
 python3 $P/lift.py > $P/lift.src
+python3 $P/drain.py > $P/drain.src
+python3 $P/offers.py > $P/offers.src
+python3 $P/flow.py > $P/flow.src
 python3 $P/cheap.py > $P/cheap.src
 python3 $P/feed2.py > $P/feed2.src
 python3 $P/sums3.py bend
+
 python3 $P/size.py > model/PressSize.bend
 python3 $P/aim.py > model/PressAim.bend
 for p in $P/*.src; do b=$(basename $p .src); [ $b = share_laws ] && continue; python3 $P/pre.py $p > /tmp/pre.out && { cmp -s /tmp/pre.out model/Press${b^}.bend || cp /tmp/pre.out model/Press${b^}.bend; }; done

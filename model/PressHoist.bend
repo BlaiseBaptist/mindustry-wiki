@@ -62,8 +62,35 @@ def Yes(b: Bool) -> Data:
 def No(b: Bool) -> Data:
   {b == False{} : Bool}
 
-def Same(+x: Bool, +y: Bool) -> Data:
-  {x == y : Bool}
+def same(x: Bool, y: Bool) -> Bool:
+  match x:
+    case True{}:
+      y
+    case False{}:
+      Bool.not(y)
+
+# The second sorter turns from was, or it stays: then the giver (g) is full or the taker (c) is empty.
+def shifts(+was: Bool, +z: Bool, +b2: Bool, +g: Nat, +c: Nat) -> Bool:
+  (same(b2, was) && Bool.not(same(z, was))) || (same(z, b2) && (Nat.is_eq(c, 0n) || Bool.not(Tr.room(g))))
+
+def full_ok(c: Nat, +g: Nat, +e: {Tr.room(g) == False{} : Bool}) -> Yes(Nat.is_eq(c, 0n) || Bool.not(Tr.room(g))):
+  match c:
+    case 0n:
+      {==}
+    case 1n+x:
+      %Equal.sym(Bool, Tr.room(g), False{}, e) : Yes(Bool.not(_))
+      {==}
+
+def stays_ok(was: Bool, b2: Bool, +g: Nat, +c: Nat, +h: Yes(Nat.is_eq(c, 0n) || Bool.not(Tr.room(g)))) -> Yes(shifts(was, b2, b2, g, c)):
+  match was b2:
+    case True{} True{}:
+      h
+    case True{} False{}:
+      h
+    case False{} True{}:
+      h
+    case False{} False{}:
+      h
 
 # When it does that.
 def When(l: Does, +a1: Nat, +m1: Nat, +a2: Nat, +m2: Nat, +b2: Bool, +v: P.Ride, +low8: U32, +last: Nat, +wait: Bool) -> Data:
@@ -79,11 +106,11 @@ def When(l: Does, +a1: Nat, +m1: Nat, +a2: Nat, +m2: Nat, +b2: Bool, +v: P.Ride,
     case BB{}:
       M.Both(M.Both(No(wait), Yes(Nat.is_eq(last, 0n) || Bool.not(Ts.can_made(v, low8, m1, m2)))), M.Both(M.Both(T.Le(a2, a1), T.Le(1n, a1)), No(b2)))
     case BC{+z}:
-      M.Both(M.Both(No(wait), Yes(Nat.is_eq(last, 0n) || Bool.not(Ts.can_made(v, low8, m1, m2)))), M.Both(M.Both(T.Le(a2, a1), T.Le(1n, a1)), M.Both(Yes(Tr.room(a2)), Yes(Bool.not(z) || b2))))
+      M.Both(M.Both(No(wait), Yes(Nat.is_eq(last, 0n) || Bool.not(Ts.can_made(v, low8, m1, m2)))), M.Both(M.Both(T.Le(a2, a1), T.Le(1n, a1)), M.Both(Yes(Tr.room(a2)), Yes(shifts(True{}, z, b2, a1, a2)))))
     case CC{}:
       M.Both(M.Both(No(wait), Yes(Nat.is_eq(last, 0n) || Bool.not(Ts.can_made(v, low8, m1, m2)))), M.Both(M.Both(T.Le(a1, a2), T.Le(1n, a2)), Yes(b2)))
     case CB{+z}:
-      M.Both(M.Both(No(wait), Yes(Nat.is_eq(last, 0n) || Bool.not(Ts.can_made(v, low8, m1, m2)))), M.Both(M.Both(T.Le(a1, a2), T.Le(1n, a2)), M.Both(Yes(Tr.room(a1)), Yes(z || Bool.not(b2)))))
+      M.Both(M.Both(No(wait), Yes(Nat.is_eq(last, 0n) || Bool.not(Ts.can_made(v, low8, m1, m2)))), M.Both(M.Both(T.Le(a1, a2), T.Le(1n, a2)), M.Both(Yes(Tr.room(a1)), Yes(shifts(False{}, z, b2, a2, a1)))))
 
 def timer_of(l: Does, +now: U32, +full: U32) -> U32:
   match l:
@@ -157,9 +184,9 @@ def coal_b(x: Bool, y: Bool, b2: Bool, +t: M.Timing, +wa: +List<B.Way>, +wb: +Li
     case True{} False{} False{}:
       Empty.absurd(Turned(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, G.lifted(Dp.landed(Dp.falls(True{}, False{}, False{}), a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold), 1n, 5n, 1n, [Pi.sorter(5n, Game.South{}, us), Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], now, full, G.Work{Tr.cells3(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9), done, rest, sold, False{}, False{}})), fuller(a2, 1n+k, le, ex, ey))
     case False{} True{} True{}:
-      from_order(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, BC{True{}}, Some{1n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], reorder(Pi.SYX{}, Some{1n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k), uy, Nat.mul(3n, a2), Bool.not(Nat.is_eq(a2, 0n)), Tr.room(a2)), (ct, ((le, A.zero_le(k)), (ey, {==}))))
+      from_order(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, BC{True{}}, Some{1n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], reorder(Pi.SYX{}, Some{1n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k), uy, Nat.mul(3n, a2), Bool.not(Nat.is_eq(a2, 0n)), Tr.room(a2)), (ct, ((le, A.zero_le(k)), (ey, stays_ok(True{}, True{}, 1n+k, a2, full_ok(a2, 1n+k, ex))))))
     case False{} True{} False{}:
-      from_order(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, BC{False{}}, Some{1n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], reorder(Pi.SYX{}, Some{1n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k), uy, Nat.mul(3n, a2), Bool.not(Nat.is_eq(a2, 0n)), Tr.room(a2)), (ct, ((le, A.zero_le(k)), (ey, {==}))))
+      from_order(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, BC{False{}}, Some{1n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], reorder(Pi.SYX{}, Some{1n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k), uy, Nat.mul(3n, a2), Bool.not(Nat.is_eq(a2, 0n)), Tr.room(a2)), (ct, ((le, A.zero_le(k)), (ey, stays_ok(True{}, False{}, 1n+k, a2, full_ok(a2, 1n+k, ex))))))
     case False{} False{} True{}:
       Empty.absurd(Turned(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, G.lifted(Dp.landed(Dp.falls(False{}, False{}, True{}), a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold), 1n, 5n, 1n, [Pi.sorter(5n, Game.South{}, us), Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], now, full, G.Work{Tr.cells3(a0, m0, p0, t0, 1n+k, m1, p1, t1, a2, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9), done, rest, sold, False{}, False{}})), M.clash(some))
     case False{} False{} False{}:
@@ -174,9 +201,9 @@ def coal_c(x: Bool, y: Bool, b2: Bool, +t: M.Timing, +wa: +List<B.Way>, +wb: +Li
     case True{} True{} False{}:
       from_order(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, CB{True{}}, Some{2n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.SXY{}, Some{2n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, a1), Bool.not(Nat.is_eq(a1, 0n)), Tr.room(a1), uy, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k)), (ct, ((le, A.zero_le(k)), (ex, {==}))))
     case True{} False{} True{}:
-      from_order(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, CB{True{}}, Some{2n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.SXY{}, Some{2n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, a1), Bool.not(Nat.is_eq(a1, 0n)), Tr.room(a1), uy, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k)), (ct, ((le, A.zero_le(k)), (ex, {==}))))
+      from_order(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, CB{True{}}, Some{2n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.SXY{}, Some{2n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, a1), Bool.not(Nat.is_eq(a1, 0n)), Tr.room(a1), uy, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k)), (ct, ((le, A.zero_le(k)), (ex, stays_ok(False{}, True{}, 1n+k, a1, full_ok(a1, 1n+k, ey))))))
     case True{} False{} False{}:
-      from_order(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, CB{False{}}, Some{2n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.SXY{}, Some{2n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, a1), Bool.not(Nat.is_eq(a1, 0n)), Tr.room(a1), uy, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k)), (ct, ((le, A.zero_le(k)), (ex, {==}))))
+      from_order(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, False{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, CB{False{}}, Some{2n}, Some{5n}, [Pi.sorter(5n, Game.South{}, us), Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.SXY{}, Some{2n}, Some{5n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, a1), Bool.not(Nat.is_eq(a1, 0n)), Tr.room(a1), uy, Nat.mul(3n, 1n+k), True{}, Tr.room(1n+k)), (ct, ((le, A.zero_le(k)), (ex, stays_ok(False{}, False{}, 1n+k, a1, full_ok(a1, 1n+k, ey))))))
     case False{} True{} True{}:
       Empty.absurd(Turned(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold, old, wait, now, full, G.lifted(Dp.landed(Dp.falls(False{}, True{}, True{}), a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9, rest, done, sold), 2n, 5n, 1n, [Pi.sorter(5n, Game.South{}, us), Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], now, full, G.Work{Tr.cells3(a0, m0, p0, t0, a1, m1, p1, t1, 1n+k, m2, p2, t2, b, u, low4, n4, True{}, tm, last, ps, r, low7, n7, v, low8, n8, n9), done, rest, sold, False{}, False{}})), fuller(a1, 1n+k, le, ey, ex))
     case False{} True{} False{}:

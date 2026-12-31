@@ -23,20 +23,6 @@ import ./KilnSize.bend as Z
 #= Hy = Pi.holds(2n, Game.East{}, uy, a2)
 #= MadeT = M.Both(No(wait), Yes(Nat.is_eq(old, 1n) || Bool.not(can_coal(a1, a2))))
 
-def not_or(b: Bool) -> Yes(Bool.not(b) || b):
-  match b:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-def or_not(b: Bool) -> Yes(b || Bool.not(b)):
-  match b:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
 def through_b($PlantT, $PressA, +k: Nat, +m1: Nat, +p1: U32, +t1: Nat, $PressC, $Mid, +b2: Bool, $Lifts, $Ends, $Lists3, $Now2, $Used, +ct: $CoalT, +le: T.Le(a2, 1n+k), +top: T.Le(1n+k, 10n), +some: {room(1n+k) || room(a2) == True{} : Bool}) ->
     Turned($pressA, 1n+k, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, rest, done, sold, $now2, G.sorted_move(1n, [$Sx, Pi.holds(2n, Game.East{}, uy, a2), Pi.holds(1n, Game.West{}, ux, 1n+k)], now, full, $Pt, tk, 6n, G.Work{cells3($pressA, 1n+k, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}})):
   %Equal.sym(Maybe<&2, G.Work>, G.give($Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 1n, G.Work{cells3($pressA, 1n+k, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), Dp.landed(Dp.falls(room(1n+k), room(a2), b2), $pressA, 1n+k, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, rest, done, sold), Dp.gives_coal(room(1n+k), room(a2), $plantT, $pressA, 1n+k, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, $lists3, {==}, {==}, some)) :
@@ -47,7 +33,7 @@ def direct_b($PlantT, $PressA, +k: Nat, +m1: Nat, +p1: U32, +t1: Nat, +m2: Nat, 
     Turned($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, G.sorted_move(1n, [Pi.holds(2n, Game.East{}, uy, 0n), $Sx, Pi.holds(1n, Game.West{}, ux, 1n+k)], now, full, $Pt, tk, 6n, G.Work{cells3($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}})):
   %Equal.sym(Maybe<&2, G.Work>, G.give($Pt, tk, Some{2n}, Game.East{}, B.plain(6n), 1n, G.Work{cells3($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), Some{G.Work{cells3($pressA, 1n+k, m1, p1, t1, 1n, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}, Dp.straight_c($plantT, $pressA, 1n+k, m1, p1, t1, m2, p2, t2, $mid, b2, $lifts, $ends, $lists3)) :
     Turned($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, G.lifted(_, 1n, 2n, 1n, [Pi.holds(2n, Game.East{}, uy, 0n), $Sx, Pi.holds(1n, Game.West{}, ux, 1n+k)], now, full, G.Work{cells3($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}))
-  from_order($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, Ho.BC{b2}, Some{1n}, Some{2n}, [Pi.holds(2n, Game.East{}, uy, 0n), $Sx, Pi.holds(1n, Game.West{}, ux, 1n+k)], reorder(Pi.YSX{}, Some{1n}, Some{2n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, 1n+k), True{}, room(1n+k), uy, 0n, False{}, True{}), (ct, ((A.zero_le(1n+k), A.zero_le(k)), ({==}, not_or(b2)))))
+  from_order($pressA, 1n+k, m1, p1, t1, 0n, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, Ho.BC{b2}, Some{1n}, Some{2n}, [Pi.holds(2n, Game.East{}, uy, 0n), $Sx, Pi.holds(1n, Game.West{}, ux, 1n+k)], reorder(Pi.YSX{}, Some{1n}, Some{2n}, us, 0n, False{}, True{}, ux, Nat.mul(3n, 1n+k), True{}, room(1n+k), uy, 0n, False{}, True{}), (ct, ((A.zero_le(1n+k), A.zero_le(k)), ({==}, Ho.stays_ok(True{}, b2, 1n+k, 0n, {==})))))
 
 def through_c($PlantT, $PressA, $PressB, +k: Nat, +m2: Nat, +p2: U32, +t2: Nat, $Mid, +b2: Bool, $Lifts, $Ends, $Lists3, $Now2, $Used, +ct: $CoalT, +le: T.Le(a1, 1n+k), +top: T.Le(1n+k, 10n), +some: {room(a1) || room(1n+k) == True{} : Bool}) ->
     Turned($pressA, $pressB, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, G.sorted_move(1n, [$Sx, Pi.holds(1n, Game.West{}, ux, a1), Pi.holds(2n, Game.East{}, uy, 1n+k)], now, full, $Pt, tk, 6n, G.Work{cells3($pressA, $pressB, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}})):
@@ -59,7 +45,7 @@ def direct_c($PlantT, $PressA, +m1: Nat, +p1: U32, +t1: Nat, +k: Nat, +m2: Nat, 
     Turned($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, G.sorted_move(1n, [Pi.holds(1n, Game.West{}, ux, 0n), $Sx, Pi.holds(2n, Game.East{}, uy, 1n+k)], now, full, $Pt, tk, 6n, G.Work{cells3($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}})):
   %Equal.sym(Maybe<&2, G.Work>, G.give($Pt, tk, Some{1n}, Game.West{}, B.plain(6n), 1n, G.Work{cells3($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), Some{G.Work{cells3($pressA, 1n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}, Dp.straight_b($plantT, $pressA, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends, $lists3)) :
     Turned($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, G.lifted(_, 2n, 1n, 1n, [Pi.holds(1n, Game.West{}, ux, 0n), $Sx, Pi.holds(2n, Game.East{}, uy, 1n+k)], now, full, G.Work{cells3($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}))
-  from_order($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, Ho.CB{b2}, Some{2n}, Some{1n}, [Pi.holds(1n, Game.West{}, ux, 0n), $Sx, Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.XSY{}, Some{2n}, Some{1n}, us, 0n, False{}, True{}, ux, 0n, False{}, True{}, uy, Nat.mul(3n, 1n+k), True{}, room(1n+k)), (ct, ((A.zero_le(1n+k), A.zero_le(k)), ({==}, or_not(b2)))))
+  from_order($pressA, 0n, m1, p1, t1, 1n+k, m2, p2, t2, $mid, b2, $lifts, $ends, rest, done, sold, $now2, Ho.CB{b2}, Some{2n}, Some{1n}, [Pi.holds(1n, Game.West{}, ux, 0n), $Sx, Pi.holds(2n, Game.East{}, uy, 1n+k)], reorder(Pi.XSY{}, Some{2n}, Some{1n}, us, 0n, False{}, True{}, ux, 0n, False{}, True{}, uy, Nat.mul(3n, 1n+k), True{}, room(1n+k)), (ct, ((A.zero_le(1n+k), A.zero_le(k)), ({==}, Ho.stays_ok(False{}, b2, 1n+k, 0n, {==})))))
 
 # ---- A coal, for each order the sort can end in ----
 

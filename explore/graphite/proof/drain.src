@@ -1,0 +1,162 @@
+#include trio.inc
+
+# The turns of the two belts out of the three-press print, of the belt that stays empty and of
+# what takes the graphite: what is on them afterwards, as plain functions of what was.
+# Written by explore/graphite/proof/drain.py and pre.py.
+
+# What a belt holds after its turn, and what has been sold by then.
+type Dr is Data:
+  Dr{u: P.Ride, low: U32, sold: Nat}
+
+# c: whether its first item, at y, is at the end. What takes it never refuses.
+def out1(c: Bool, +y: U32, +low: U32, +sold: Nat) -> Dr:
+  match c:
+    case True{}:
+      Dr{P.R0{}, low, 1n+sold}
+    case False{}:
+      Dr{P.R1{y}, y, sold}
+
+def out2(c: Bool, +y: U32, +q: U32, +s: U32, +low: U32, +sold: Nat) -> Dr:
+  match c:
+    case True{}:
+      out1(U32.is_le(M.one(), M.lead(q, s, M.one())), M.lead(q, s, M.one()), low, 1n+sold)
+    case False{}:
+      Dr{P.R2{y, M.follow(q, y, s, M.one())}, M.lower(y, M.follow(q, y, s, M.one())), sold}
+
+def out3(c: Bool, +y: U32, +q: U32, +z: U32, +s: U32, +low: U32, +sold: Nat) -> Dr:
+  match c:
+    case True{}:
+      out2(U32.is_le(M.one(), M.lead(q, s, M.one())), M.lead(q, s, M.one()), z, s, low, 1n+sold)
+    case False{}:
+      Dr{P.R3{y, M.follow(q, y, s, M.one()), M.follow(z, M.follow(q, y, s, M.one()), s, M.one())},
+        M.lower(M.lower(y, M.follow(q, y, s, M.one())), M.follow(z, M.follow(q, y, s, M.one()), s, M.one())), sold}
+
+def drain(r: P.Ride, +s: U32, +low: U32, +sold: Nat) -> Dr:
+  match r:
+    case P.R0{}:
+      Dr{P.R0{}, low, sold}
+    case P.R1{+x}:
+      out1(U32.is_le(M.one(), M.lead(x, s, M.one())), M.lead(x, s, M.one()), low, sold)
+    case P.R2{+x, +q}:
+      out2(U32.is_le(M.one(), M.lead(x, s, M.one())), M.lead(x, s, M.one()), q, s, low, sold)
+    case P.R3{+x, +q, +z}:
+      out3(U32.is_le(M.one(), M.lead(x, s, M.one())), M.lead(x, s, M.one()), q, z, s, low, sold)
+
+def dozed(+n: Nat) -> Nat:
+  M.doze(Nat.is_lt(n, 60n), n)
+
+#= MidU = +b: Bool, +low4: U32, +n4: Nat
+#= midu = b, low4, n4
+#= EndsV = +r: P.Ride, +low7: U32, +n7: Nat, +low8: U32, +n8: Nat, +n9: Nat
+#= endsv = r, low7, n7, low8, n8, n9
+
+# ---- Belt 4 ----
+
+def put4(d: Dr, $PressA, $PressB, $PressC, $MidU, +b2: Bool, $Lifts, $Ends, $Lists) -> G.Work:
+  match d:
+    case Dr{+u2, +low2, +s2}:
+      G.Work{cells3($pressA, $pressB, $pressC, b, u2, low2, 0n, b2, $lifts, $ends), 4n <> done, rest, s2, False{}, False{}}
+
+def one4(c: Bool, $PlantT, $PressA, $PressB, $PressC, $MidU, +b2: Bool, $Lifts, $Ends, +tk: B.Tick, $Lists, +sold: Nat, +u: P.Ride, +y: U32) ->
+    {G.settle(4n, G.one.go(G.exits(c, $Pt, tk, B.Lane{4n, Some{10n}, Game.South{}}, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), 0n, y, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}})) == put4(out1(c, y, low4, sold), $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, rest, done) : G.Work}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def two4(c: Bool, $PlantT, $PressA, $PressB, $PressC, $MidU, +b2: Bool, $Lifts, $Ends, +tk: B.Tick, $Lists, +sold: Nat, +u: P.Ride, +y: U32, +q: U32) ->
+    {G.settle(4n, G.two.go(G.exits(c, $Pt, tk, B.Lane{4n, Some{10n}, Game.South{}}, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), 0n, y, 0n, q, s, M.one(), $Pt, tk, B.Lane{4n, Some{10n}, Game.South{}}, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}})) == put4(out2(c, y, q, s, low4, sold), $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, rest, done) : G.Work}:
+  match c:
+    case True{}:
+      one4(U32.is_le(M.one(), M.lead(q, s, M.one())), $plantT, $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, tk, rest, done, 1n+sold, u, M.lead(q, s, M.one()))
+    case False{}:
+      {==}
+
+def three4(c: Bool, $PlantT, $PressA, $PressB, $PressC, $MidU, +b2: Bool, $Lifts, $Ends, +tk: B.Tick, $Lists, +sold: Nat, +u: P.Ride, +y: U32, +q: U32, +z: U32) ->
+    {G.settle(4n, G.three.go(G.exits(c, $Pt, tk, B.Lane{4n, Some{10n}, Game.South{}}, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), 0n, y, 0n, q, 0n, z, s, M.one(), $Pt, tk, B.Lane{4n, Some{10n}, Game.South{}}, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}})) == put4(out3(c, y, q, z, s, low4, sold), $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, rest, done) : G.Work}:
+  match c:
+    case True{}:
+      two4(U32.is_le(M.one(), M.lead(q, s, M.one())), $plantT, $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, tk, rest, done, 1n+sold, u, M.lead(q, s, M.one()), z)
+    case False{}:
+      {==}
+
+# With nothing on it, it may fall asleep.
+def after4(u: P.Ride, $PressA, $PressB, $PressC, $MidU, +b2: Bool, $Lifts, $Ends, $PlantT, $Lists, +sold: Nat) -> G.Work:
+  match u:
+    case P.R0{}:
+      G.requeue(Nat.is_eq(dozed(n4), 60n), G.Belt{G.Empty{}, M.one(), dozed(n4)}, 4n, G.Work{cells3($pressA, $pressB, $pressC, b, P.R0{}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}})
+    case P.R1{+x}:
+      put4(drain(P.R1{x}, s, low4, sold), $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, rest, done)
+    case P.R2{+x, +q}:
+      put4(drain(P.R2{x, q}, s, low4, sold), $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, rest, done)
+    case P.R3{+x, +q, +z}:
+      put4(drain(P.R3{x, q, z}, s, low4, sold), $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, rest, done)
+
+def turn4(u: P.Ride, $PlantT, $PressA, $PressB, $PressC, $MidU, +b2: Bool, $Lifts, $Ends, +tk: B.Tick, $Lists, +sold: Nat) ->
+    {G.visit(Some{belt(0n, u, low4, n4)}, Some{G.Track{s, False{}, Game.South{}, Some{10n}, False{}}}, $Pt, tk, 4n, G.Work{cells3($pressA, $pressB, $pressC, b, u, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == after4(u, $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, $plantT, rest, done, sold) : G.Work}:
+  match u:
+    case P.R0{}:
+      {==}
+    case P.R1{+x}:
+      one4(U32.is_le(M.one(), M.lead(x, s, M.one())), $plantT, $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, tk, rest, done, sold, P.R1{x}, M.lead(x, s, M.one()))
+    case P.R2{+x, +q}:
+      two4(U32.is_le(M.one(), M.lead(x, s, M.one())), $plantT, $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, tk, rest, done, sold, P.R2{x, q}, M.lead(x, s, M.one()), q)
+    case P.R3{+x, +q, +z}:
+      three4(U32.is_le(M.one(), M.lead(x, s, M.one())), $plantT, $pressA, $pressB, $pressC, $midu, b2, $lifts, $ends, tk, rest, done, sold, P.R3{x, q, z}, M.lead(x, s, M.one()), q, z)
+
+# ---- Belt 8 ----
+
+def put8(d: Dr, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, $EndsV, $Lists) -> G.Work:
+  match d:
+    case Dr{+u2, +low2, +s2}:
+      G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u2, low2, 0n, n9), 8n <> done, rest, s2, False{}, False{}}
+
+def one8(c: Bool, $PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, $EndsV, +tk: B.Tick, $Lists, +sold: Nat, +u: P.Ride, +y: U32) ->
+    {G.settle(8n, G.one.go(G.exits(c, $Pt, tk, B.Lane{8n, Some{11n}, Game.South{}}, 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}}), 0n, y, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}})) == put8(out1(c, y, low8, sold), $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, rest, done) : G.Work}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def two8(c: Bool, $PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, $EndsV, +tk: B.Tick, $Lists, +sold: Nat, +u: P.Ride, +y: U32, +q: U32) ->
+    {G.settle(8n, G.two.go(G.exits(c, $Pt, tk, B.Lane{8n, Some{11n}, Game.South{}}, 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}}), 0n, y, 0n, q, s, M.one(), $Pt, tk, B.Lane{8n, Some{11n}, Game.South{}}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}})) == put8(out2(c, y, q, s, low8, sold), $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, rest, done) : G.Work}:
+  match c:
+    case True{}:
+      one8(U32.is_le(M.one(), M.lead(q, s, M.one())), $plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, tk, rest, done, 1n+sold, u, M.lead(q, s, M.one()))
+    case False{}:
+      {==}
+
+def three8(c: Bool, $PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, $EndsV, +tk: B.Tick, $Lists, +sold: Nat, +u: P.Ride, +y: U32, +q: U32, +z: U32) ->
+    {G.settle(8n, G.three.go(G.exits(c, $Pt, tk, B.Lane{8n, Some{11n}, Game.South{}}, 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}}), 0n, y, 0n, q, 0n, z, s, M.one(), $Pt, tk, B.Lane{8n, Some{11n}, Game.South{}}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}})) == put8(out3(c, y, q, z, s, low8, sold), $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, rest, done) : G.Work}:
+  match c:
+    case True{}:
+      two8(U32.is_le(M.one(), M.lead(q, s, M.one())), $plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, tk, rest, done, 1n+sold, u, M.lead(q, s, M.one()), z)
+    case False{}:
+      {==}
+
+# With nothing on it, it may fall asleep.
+def after8(u: P.Ride, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, $EndsV, $PlantT, $Lists, +sold: Nat) -> G.Work:
+  match u:
+    case P.R0{}:
+      G.requeue(Nat.is_eq(dozed(n8), 60n), G.Belt{G.Empty{}, M.one(), dozed(n8)}, 8n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R0{}, low8, n8, n9), done, rest, sold, False{}, False{}})
+    case P.R1{+x}:
+      put8(drain(P.R1{x}, s, low8, sold), $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, rest, done)
+    case P.R2{+x, +q}:
+      put8(drain(P.R2{x, q}, s, low8, sold), $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, rest, done)
+    case P.R3{+x, +q, +z}:
+      put8(drain(P.R3{x, q, z}, s, low8, sold), $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, rest, done)
+
+def turn8(u: P.Ride, $PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, $EndsV, +tk: B.Tick, $Lists, +sold: Nat) ->
+    {G.visit(Some{belt(0n, u, low8, n8)}, Some{G.Track{s, False{}, Game.South{}, Some{11n}, False{}}}, $Pt, tk, 8n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, u, low8, n8, n9), done, rest, sold, False{}, False{}}) == after8(u, $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, $plantT, rest, done, sold) : G.Work}:
+  match u:
+    case P.R0{}:
+      {==}
+    case P.R1{+x}:
+      one8(U32.is_le(M.one(), M.lead(x, s, M.one())), $plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, tk, rest, done, sold, P.R1{x}, M.lead(x, s, M.one()))
+    case P.R2{+x, +q}:
+      two8(U32.is_le(M.one(), M.lead(x, s, M.one())), $plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, tk, rest, done, sold, P.R2{x, q}, M.lead(x, s, M.one()), q)
+    case P.R3{+x, +q, +z}:
+      three8(U32.is_le(M.one(), M.lead(x, s, M.one())), $plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, $endsv, tk, rest, done, sold, P.R3{x, q, z}, M.lead(x, s, M.one()), q, z)
+

@@ -166,7 +166,7 @@ def sum_steps():
         for fed in (0, 1):
             for hi in (0, 1):
                 l1 = v['l'] + came
-                cs = [[le(1, l1)], [le(v['n'], 2)], [le(v['w'], 0)]] if fed else [[le(l1, 0), le(3, v['n']), le(1, v['w'])]]
+                cs = [[le(1, l1)], [le(v['n'], 2)], [le(v['w'], 1)]] if fed else [[le(l1, 0), le(3, v['n']), le(1, v['w'])]]
                 cs += [[le(5, l1 - fed)]] if hi else [[le(l1 - fed, 4)]]
                 new = dict(ones, n=v['n'] + fed, l=5 if hi else var('l2'), w=6 if fed else v['w'], Y=Y2)
                 cs += [[le(Y2, v['Y'] + 3)]]
@@ -191,9 +191,8 @@ def sum_steps():
             for both in (0, 1):
                 other = 'ab'.replace(to, '')
                 cs = [[le(v[to], 9)], [le(v[other], 9)] if both else [le(10, v[other])]]
-                new = {'f4': 0, 'n': k - 1, 'w': 0 if k == 1 else w2, 'e': 13 if k == 1 else e2, to: 1 + v[to]}
-                if k > 1:
-                    cs += pred(v['w'], w2) + [[le(1, e2)], [le(e2, 13)], [le(e2, w2 + (7 if k == 2 else 2))]]
+                # the next coal, if there is one, moves on in the same visit: that is a step of its own
+                new = {'f4': 0 if k == 1 else 1, 'n': k - 1, 'w': 0 if k == 1 else v['w'], 'e': 13 if k == 1 else v['w'] + (7 if k == 2 else 2), to: 1 + v[to]}
                 old = {'f4': 1, 'n': k}
                 if both:
                     old['y'], new['y'] = (1, 0) if to == 'a' else (0, 1)

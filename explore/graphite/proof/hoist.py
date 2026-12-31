@@ -53,8 +53,35 @@ def Yes(b: Bool) -> Data:
 def No(b: Bool) -> Data:
   {b == False{} : Bool}
 
-def Same(+x: Bool, +y: Bool) -> Data:
-  {x == y : Bool}
+def same(x: Bool, y: Bool) -> Bool:
+  match x:
+    case True{}:
+      y
+    case False{}:
+      Bool.not(y)
+
+# The second sorter turns from was, or it stays: then the giver (g) is full or the taker (c) is empty.
+def shifts(+was: Bool, +z: Bool, +b2: Bool, +g: Nat, +c: Nat) -> Bool:
+  (same(b2, was) && Bool.not(same(z, was))) || (same(z, b2) && (Nat.is_eq(c, 0n) || Bool.not(room(g))))
+
+def full_ok(c: Nat, +g: Nat, +e: {room(g) == False{} : Bool}) -> Yes(Nat.is_eq(c, 0n) || Bool.not(room(g))):
+  match c:
+    case 0n:
+      {==}
+    case 1n+x:
+      %Equal.sym(Bool, room(g), False{}, e) : Yes(Bool.not(_))
+      {==}
+
+def stays_ok(was: Bool, b2: Bool, +g: Nat, +c: Nat, +h: Yes(Nat.is_eq(c, 0n) || Bool.not(room(g)))) -> Yes(shifts(was, b2, b2, g, c)):
+  match was b2:
+    case True{} True{}:
+      h
+    case True{} False{}:
+      h
+    case False{} True{}:
+      h
+    case False{} False{}:
+      h
 
 # When it does that.
 #= State = +a1: Nat, +m1: Nat, +a2: Nat, +m2: Nat, +b2: Bool, +v: P.Ride, +low8: U32, +last: Nat, +wait: Bool
@@ -74,11 +101,11 @@ def When(l: Does, $State) -> Data:
     case BB{}:
       M.Both($CoalTurn, M.Both(M.Both(T.Le(a2, a1), T.Le(1n, a1)), No(b2)))
     case BC{+z}:
-      M.Both($CoalTurn, M.Both(M.Both(T.Le(a2, a1), T.Le(1n, a1)), M.Both(Yes(room(a2)), Yes(Bool.not(z) || b2))))
+      M.Both($CoalTurn, M.Both(M.Both(T.Le(a2, a1), T.Le(1n, a1)), M.Both(Yes(room(a2)), Yes(shifts(True{}, z, b2, a1, a2)))))
     case CC{}:
       M.Both($CoalTurn, M.Both(M.Both(T.Le(a1, a2), T.Le(1n, a2)), Yes(b2)))
     case CB{+z}:
-      M.Both($CoalTurn, M.Both(M.Both(T.Le(a1, a2), T.Le(1n, a2)), M.Both(Yes(room(a1)), Yes(z || Bool.not(b2)))))
+      M.Both($CoalTurn, M.Both(M.Both(T.Le(a1, a2), T.Le(1n, a2)), M.Both(Yes(room(a1)), Yes(shifts(False{}, z, b2, a2, a1)))))
 
 def timer_of(l: Does, +now: U32, +full: U32) -> U32:
   match l:
@@ -190,7 +217,10 @@ for src in 'BC':
                 if to == src and x == y:
                     does, extra = src + src + '{}', '{==}'
                 elif to != src:
-                    does, extra = f'{src}{to}{{{nz}}}', f'({room_other}, {{==}})'
+                    ot = 'a2' if src == 'B' else 'a1'
+                    was = 'True{}' if src == 'B' else 'False{}'
+                    why = '{==}' if x == y else f'stays_ok({was}, {z}{{}}, 1n+k, {ot}, full_ok({ot}, 1n+k, {"ex" if src == "B" else "ey"}))'
+                    does, extra = f'{src}{to}{{{nz}}}', f'({room_other}, {why})'
                 else:
                     # the giver has room and the other has none: it can't be, since the giver holds as many
                     who = 'a2' if src == 'B' else 'a1'

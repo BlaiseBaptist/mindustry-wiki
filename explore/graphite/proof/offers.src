@@ -1,0 +1,522 @@
+#include trio.inc
+
+# A press of the three-press print offers a graphite to its neighbours, whatever their order and
+# whoever's turn it is. A and B can only give it to the belt out between them, C to nobody.
+# Written by explore/graphite/proof/offers.py and pre.py.
+
+type Nb is Data:
+  X3{}
+  X4{}
+  X5{}
+  X6{}
+
+# The neighbours of A, B and C, each list in any order.
+def way0(x: Nb) -> B.Way:
+  match x:
+    case X4{}:
+      B.Way{4n, Game.East{}}
+    case o:
+      B.Way{3n, Game.East{}}
+
+def way1(x: Nb) -> B.Way:
+  match x:
+    case X3{}:
+      B.Way{3n, Game.West{}}
+    case X4{}:
+      B.Way{4n, Game.West{}}
+    case X5{}:
+      B.Way{5n, Game.East{}}
+    case X6{}:
+      B.Way{6n, Game.East{}}
+
+def way2(x: Nb) -> B.Way:
+  match x:
+    case X6{}:
+      B.Way{6n, Game.West{}}
+    case o:
+      B.Way{5n, Game.West{}}
+
+def is4(x: Nb) -> Bool:
+  match x:
+    case X4{}:
+      True{}
+    case o:
+      False{}
+
+# The belt out is one of them.
+def has4(xs: +List<Nb>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{x, r}:
+      is4(x) || has4(r)
+
+# x takes the graphite if it is the belt and that has room.
+def takes(x: Nb, c: Bool) -> Maybe<&2, Nat>:
+  match x c:
+    case X4{} True{}:
+      Some{0n}
+    case x c:
+      None{}
+
+#= C4 = U32.is_lt(M.side_gap(), low4)
+#= Side4 = +low4: U32
+
+
+def open1(c: Bool, +x: U32, +low: U32) -> {G.first_taken(G.taken(G.belt_in(c && True{}, load_of(0n, P.R1{x}), 0n, M.middle(), low)), 0n, w => None{}) == takes(X4{}, lets_in(P.R1{x}, c)) : Maybe<&2, Nat>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def open2(c: Bool, +x: U32, +y: U32, +low: U32) -> {G.first_taken(G.taken(G.belt_in(c && True{}, load_of(0n, P.R2{x, y}), 0n, M.middle(), low)), 0n, w => None{}) == takes(X4{}, lets_in(P.R2{x, y}, c)) : Maybe<&2, Nat>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def open3(c: Bool, +x: U32, +y: U32, +z: U32, +low: U32) -> {G.first_taken(G.taken(G.belt_in(c && True{}, load_of(0n, P.R3{x, y, z}), 0n, M.middle(), low)), 0n, w => None{}) == takes(X4{}, lets_in(P.R3{x, y, z}, c)) : Maybe<&2, Nat>}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+#= U4 = $PlantT, $PressA, $PressB, $PressC, +b: Bool, +low4: U32, +n4: Nat, +b2: Bool, $Lifts, $Ends
+#= u4 = $plantT, $pressA, $pressB, $pressC, b, low4, n4, b2, $lifts, $ends
+#= AllP = $PlantT, $All3
+#= allp = $plantT, $all3
+#= Lets = lets_in(u, $C4)
+#= Lists3 = +tk: B.Tick, $Lists, +sold: Nat
+#= lists3 = tk, rest, done, sold
+def there(m: Maybe<&2, G.Found>) -> Bool:
+  match m:
+    case Some{x}:
+      True{}
+    case None{}:
+      False{}
+
+def no_found(+x: G.Found, e: {None{} == Some{x} : Maybe<&2, G.Found>}) -> Empty:
+  M.clash((%e : {False{} == there(_) : Bool}; {==}))
+
+def takes_none(x: Nb, +c: Bool, +not4: {is4(x) == False{} : Bool}) -> {takes(x, c) == None{} : Maybe<&2, Nat>}:
+  match x:
+    case X4{}:
+      Empty.absurd({takes(X4{}, c) == None{} : Maybe<&2, Nat>}, A.true_false(not4))
+    case X3{}:
+      {==}
+    case X5{}:
+      {==}
+    case X6{}:
+      {==}
+
+def shut(x: Nb) -> {takes(x, False{}) == None{} : Maybe<&2, Nat>}:
+  match x:
+    case X3{}:
+      {==}
+    case X4{}:
+      {==}
+    case X5{}:
+      {==}
+    case X6{}:
+      {==}
+
+# Nobody, or the belt.
+def Seen(+dir: Game.Rot, +r: Maybe<&2, G.Found>) -> Type:
+  {r == None{} : Maybe<&2, G.Found>} | (&j:Nat -> {r == Some{G.Found{j, 4n, dir, 0n}} : Maybe<&2, G.Found>})
+
+# ---- Press A ----
+
+def belt_wants0(u: P.Ride, $U4) -> {G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})) == takes(X4{}, $Lets) : Maybe<&2, Nat>}:
+  match u:
+    case P.R0{}:
+      {==}
+    case P.R1{+x}:
+      open1($C4, x, low4)
+    case P.R2{+x, +y}:
+      open2($C4, x, y, low4)
+    case P.R3{+x, +y, +z}:
+      open3($C4, x, y, z, low4)
+
+def wants0(x: Nb, $AllP) -> {G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)) == takes(x, $Lets) : Maybe<&2, Nat>}:
+  match x:
+    case X4{}:
+      belt_wants0(u, $u4)
+    case X3{}:
+      {==}
+    case X5{}:
+      {==}
+    case X6{}:
+      {==}
+
+def ways0(xs: +List<Nb>) -> +List<B.Way>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      way0(x) <> ways0(r)
+
+# With no room on the belt, nobody.
+def none_now0(now: Bool, +x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == False{} : Bool}, +more: {G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{})) == None{} : Maybe<&2, G.Found>}) -> {G.found(G.due(now, $Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)), way0(x), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))) == None{} : Maybe<&2, G.Found>}:
+  match now:
+    case False{}:
+      more
+    case True{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)), takes(x, $Lets), None{}, wants0(x, $allp), (%Equal.sym(Bool, $Lets, False{}, ec) : {takes(x, _) == None{} : Maybe<&2, Nat>}; shut(x)))) : {G.found(_, way0(x), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))) == None{} : Maybe<&2, G.Found>}
+      more
+
+def none0(xs: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == False{} : Bool}) -> {G.seek(ways0(xs), k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{})) == None{} : Maybe<&2, G.Found>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +rest}:
+      none_now0(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, rest, k, turn, late, $allp, ec, none0(rest, 1n+k, turn, late, $allp, ec))
+
+def refused0($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3, +ec: {$Lets == False{} : Bool}) -> {G.unload($Pt, tk, 0n, ways0(xs), turn, G.only(0n, None{}), $W3) == None{} : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, G.seek(ways0(xs), 0n, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), None{}, none0(xs, 0n, turn, True{}, $allp, ec)) :
+    {G.emit(G.or_early(_, ways0(xs), turn, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), $Pt, tk, B.plain(0n), $W3) == None{} : Maybe<&2, G.Sent>}
+  %Equal.sym(Maybe<&2, G.Found>, G.seek(ways0(xs), 0n, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), None{}, none0(xs, 0n, turn, False{}, $allp, ec)) :
+    {G.emit(_, $Pt, tk, B.plain(0n), $W3) == None{} : Maybe<&2, G.Sent>}
+  {==}
+
+# With room, the belt or nobody, each time round.
+def some_now0(now: Bool, x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == True{} : Bool}, more: Seen(Game.East{}, G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))) -> Seen(Game.East{}, G.found(G.due(now, $Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)), way0(x), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))):
+  match now x:
+    case False{} +x:
+      more
+    case True{} X4{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})), Some{0n}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})), takes(X4{}, $Lets), Some{0n}, wants0(X4{}, $allp), (%Equal.sym(Bool, $Lets, True{}, ec) : {takes(X4{}, _) == Some{0n} : Maybe<&2, Nat>}; {==}))) : Seen(Game.East{}, G.found(_, way0(X4{}), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      Inr{(k, {==})}
+    case True{} X3{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X3{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X3{})), takes(X3{}, $Lets), None{}, wants0(X3{}, $allp), takes_none(X3{}, $Lets, {==}))) : Seen(Game.East{}, G.found(_, way0(X3{}), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      more
+    case True{} X5{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X5{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X5{})), takes(X5{}, $Lets), None{}, wants0(X5{}, $allp), takes_none(X5{}, $Lets, {==}))) : Seen(Game.East{}, G.found(_, way0(X5{}), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      more
+    case True{} X6{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X6{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X6{})), takes(X6{}, $Lets), None{}, wants0(X6{}, $allp), takes_none(X6{}, $Lets, {==}))) : Seen(Game.East{}, G.found(_, way0(X6{}), k, w => G.seek(ways0(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      more
+
+def some0(xs: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == True{} : Bool}) -> Seen(Game.East{}, G.seek(ways0(xs), k, turn, late, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))):
+  match xs:
+    case Nil{}:
+      Inl{{==}}
+    case Con{+x, +rest}:
+      some_now0(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, rest, k, turn, late, $allp, ec, some0(rest, 1n+k, turn, late, $allp, ec))
+
+#= Is0 = Some{G.Found{j, 4n, Game.East{}, 0n}} : Maybe<&2, G.Found>
+# In one of the two rounds it is found.
+def Either0(+a: Maybe<&2, G.Found>, +c: Maybe<&2, G.Found>) -> Type:
+  (&j:Nat -> {a == $Is0}) | (&j:Nat -> {c == $Is0})
+
+def either_now0(at: Bool, x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, $AllP, +ec: {$Lets == True{} : Bool}, +has: {is4(x) || has4(rest) == True{} : Bool}, later: @+h:{has4(rest) == True{} : Bool} -> Either0(G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))) ->
+    Either0(G.found(G.due(Bool.not(Bool.xor(at, True{})), $Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)), way0(x), k, w => G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))), G.found(G.due(Bool.not(Bool.xor(at, False{})), $Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(x)), way0(x), k, w => G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))):
+  match at x:
+    case True{} X4{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})), Some{0n}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})), takes(X4{}, $Lets), Some{0n}, wants0(X4{}, $allp), (%Equal.sym(Bool, $Lets, True{}, ec) : {takes(X4{}, _) == Some{0n} : Maybe<&2, Nat>}; {==}))) : Either0(G.found(_, way0(X4{}), k, w => G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))), G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))
+      Inl{(k, {==})}
+    case False{} X4{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})), Some{0n}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X4{})), takes(X4{}, $Lets), Some{0n}, wants0(X4{}, $allp), (%Equal.sym(Bool, $Lets, True{}, ec) : {takes(X4{}, _) == Some{0n} : Maybe<&2, Nat>}; {==}))) : Either0(G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), G.found(_, way0(X4{}), k, w => G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      Inr{(k, {==})}
+    case True{} X3{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X3{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X3{})), takes(X3{}, $Lets), None{}, wants0(X3{}, $allp), takes_none(X3{}, $Lets, {==}))) : Either0(G.found(_, way0(X3{}), k, w => G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))), G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))
+      later(has)
+    case False{} X3{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X3{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X3{})), takes(X3{}, $Lets), None{}, wants0(X3{}, $allp), takes_none(X3{}, $Lets, {==}))) : Either0(G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), G.found(_, way0(X3{}), k, w => G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      later(has)
+    case True{} X5{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X5{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X5{})), takes(X5{}, $Lets), None{}, wants0(X5{}, $allp), takes_none(X5{}, $Lets, {==}))) : Either0(G.found(_, way0(X5{}), k, w => G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))), G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))
+      later(has)
+    case False{} X5{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X5{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X5{})), takes(X5{}, $Lets), None{}, wants0(X5{}, $allp), takes_none(X5{}, $Lets, {==}))) : Either0(G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), G.found(_, way0(X5{}), k, w => G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      later(has)
+    case True{} X6{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X6{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X6{})), takes(X6{}, $Lets), None{}, wants0(X6{}, $allp), takes_none(X6{}, $Lets, {==}))) : Either0(G.found(_, way0(X6{}), k, w => G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))), G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})))
+      later(has)
+    case False{} X6{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X6{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(0n), G.only(0n, None{}), way0(X6{})), takes(X6{}, $Lets), None{}, wants0(X6{}, $allp), takes_none(X6{}, $Lets, {==}))) : Either0(G.seek(ways0(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), G.found(_, way0(X6{}), k, w => G.seek(ways0(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))))
+      later(has)
+
+def either0(xs: +List<Nb>, +k: Nat, +turn: Nat, $AllP, +ec: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> Either0(G.seek(ways0(xs), k, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), G.seek(ways0(xs), k, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))):
+  match xs:
+    case Nil{}:
+      Empty.absurd(Either0(None{}, None{}), M.clash(has))
+    case Con{+x, +rest}:
+      either_now0(Nat.is_le(turn, k), x, rest, k, turn, $allp, ec, has, +h => either0(rest, 1n+k, turn, $allp, ec, h))
+
+#= Early0 = G.seek(ways0(xs), 0n, turn, False{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))
+#= Late0 = G.seek(ways0(xs), 0n, turn, True{}, $Pt, $Cs, B.plain(0n), G.only(0n, None{}))
+#= Found0 = &j:Nat -> {G.or_early(_, ways0(xs), turn, $Pt, $Cs, B.plain(0n), G.only(0n, None{})) == $Is0}
+def found_by0(+xs: +List<Nb>, +turn: Nat, $AllP, late: Seen(Game.East{}, $Late0), both: Either0($Late0, $Early0)) -> &j:Nat -> {G.scan(ways0(xs), turn, $Pt, $Cs, B.plain(0n), G.only(0n, None{})) == $Is0}:
+  match late both:
+    case Inr{q} both:
+      (+j, its) = q
+      %Equal.sym(Maybe<&2, G.Found>, $Late0, Some{G.Found{j, 4n, Game.East{}, 0n}}, its) : $Found0
+      (j, {==})
+    case Inl{none} Inr{q}:
+      %Equal.sym(Maybe<&2, G.Found>, $Late0, None{}, none) : $Found0
+      q
+    case Inl{none} Inl{q}:
+      (+j, its) = q
+      Empty.absurd(&j:Nat -> {G.scan(ways0(xs), turn, $Pt, $Cs, B.plain(0n), G.only(0n, None{})) == $Is0}, no_found(G.Found{j, 4n, Game.East{}, 0n}, Equal.trans(Maybe<&2, G.Found>, None{}, $Late0, Some{G.Found{j, 4n, Game.East{}, 0n}}, Equal.sym(Maybe<&2, G.Found>, $Late0, None{}, none), its)))
+
+#= Laid4 = G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}
+def lies0_1(c: Bool, $PlantT, $PressA, $PressB, $PressC, +b: Bool, +low4: U32, +n4: Nat, +b2: Bool, $Lifts, $Ends, $Lists3, +x: U32, +yes: {c == True{} : Bool}) ->
+    {G.stored(G.belt_in(c && True{}, G.One{0n, x}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R1{x}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R1{x}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({G.stored(G.belt_in(False{}, G.One{0n, x}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R1{x}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R1{x}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}, M.clash(yes))
+
+def lies0_2(c: Bool, $PlantT, $PressA, $PressB, $PressC, +b: Bool, +low4: U32, +n4: Nat, +b2: Bool, $Lifts, $Ends, $Lists3, +x: U32, +y: U32, +yes: {c == True{} : Bool}) ->
+    {G.stored(G.belt_in(c && True{}, G.Two{0n, x, 0n, y}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R2{x, y}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R2{x, y}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({G.stored(G.belt_in(False{}, G.Two{0n, x, 0n, y}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R2{x, y}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R2{x, y}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}, M.clash(yes))
+
+def lies0(u: P.Ride, $U4, $Lists3, +ec: {$Lets == True{} : Bool}) -> {G.hand(3n, $Pt, tk, Some{4n}, G.part_at($Pt, Some{4n}), G.cell_at($Cs, Some{4n}), Game.East{}, B.plain(0n), 0n, $W3) == $Laid4 : G.Work}:
+  match u:
+    case P.R0{}:
+      {==}
+    case P.R1{+x}:
+      lies0_1($C4, $u4, $lists3, x, ec)
+    case P.R2{+x, +y}:
+      lies0_2($C4, $u4, $lists3, x, y, ec)
+    case P.R3{+x, +y, +z}:
+      Empty.absurd({G.hand(3n, $Pt, tk, Some{4n}, G.part_at($Pt, Some{4n}), G.cell_at(cells3($pressA, $pressB, $pressC, b, P.R3{x, y, z}, low4, n4, b2, $lifts, $ends), Some{4n}), Game.East{}, B.plain(0n), 0n, G.Work{cells3($pressA, $pressB, $pressC, b, P.R3{x, y, z}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R3{x, y, z}, M.middle()), low_of(P.R3{x, y, z}, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(P.R3{x, y, z}, n4), 60n), 4n, rest), sold, False{}, False{}} : G.Work}, M.clash(ec))
+
+def laid_at0($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3, +ec: {$Lets == True{} : Bool}, got: &j:Nat -> {G.scan(ways0(xs), turn, $Pt, $Cs, B.plain(0n), G.only(0n, None{})) == $Is0}) ->
+    &j:Nat -> {G.unload($Pt, tk, 0n, ways0(xs), turn, G.only(0n, None{}), $W3) == Some{G.Sent{1n+j, 0n, $Laid4}} : Maybe<&2, G.Sent>}:
+  (+j, its) = got
+  (j, (%Equal.sym(Maybe<&2, G.Found>, G.scan(ways0(xs), turn, $Pt, $Cs, B.plain(0n), G.only(0n, None{})), Some{G.Found{j, 4n, Game.East{}, 0n}}, its) : {G.emit(_, $Pt, tk, B.plain(0n), $W3) == Some{G.Sent{1n+j, 0n, $Laid4}} : Maybe<&2, G.Sent>}
+    %lies0(u, $u4, $lists3, ec) : {Some{G.Sent{1n+j, 0n, G.hand(3n, $Pt, tk, Some{4n}, G.part_at($Pt, Some{4n}), G.cell_at($Cs, Some{4n}), Game.East{}, B.plain(0n), 0n, $W3)}} == Some{G.Sent{1n+j, 0n, _}} : Maybe<&2, G.Sent>}
+    {==}))
+
+# IT LIES ON THE BELT.
+def laid0($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3, +ec: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) ->
+    &j:Nat -> {G.unload($Pt, tk, 0n, ways0(xs), turn, G.only(0n, None{}), $W3) == Some{G.Sent{1n+j, 0n, $Laid4}} : Maybe<&2, G.Sent>}:
+  laid_at0($allp, xs, turn, $lists3, ec, found_by0(xs, turn, $allp, some0(xs, 0n, turn, True{}, $allp, ec), either0(xs, 0n, turn, $allp, ec, has)))
+
+# ---- Press B ----
+
+def belt_wants1(u: P.Ride, $U4) -> {G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})) == takes(X4{}, $Lets) : Maybe<&2, Nat>}:
+  match u:
+    case P.R0{}:
+      {==}
+    case P.R1{+x}:
+      open1($C4, x, low4)
+    case P.R2{+x, +y}:
+      open2($C4, x, y, low4)
+    case P.R3{+x, +y, +z}:
+      open3($C4, x, y, z, low4)
+
+def wants1(x: Nb, $AllP) -> {G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)) == takes(x, $Lets) : Maybe<&2, Nat>}:
+  match x:
+    case X4{}:
+      belt_wants1(u, $u4)
+    case X3{}:
+      {==}
+    case X5{}:
+      {==}
+    case X6{}:
+      {==}
+
+def ways1(xs: +List<Nb>) -> +List<B.Way>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      way1(x) <> ways1(r)
+
+# With no room on the belt, nobody.
+def none_now1(now: Bool, +x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == False{} : Bool}, +more: {G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{})) == None{} : Maybe<&2, G.Found>}) -> {G.found(G.due(now, $Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)), way1(x), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))) == None{} : Maybe<&2, G.Found>}:
+  match now:
+    case False{}:
+      more
+    case True{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)), takes(x, $Lets), None{}, wants1(x, $allp), (%Equal.sym(Bool, $Lets, False{}, ec) : {takes(x, _) == None{} : Maybe<&2, Nat>}; shut(x)))) : {G.found(_, way1(x), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))) == None{} : Maybe<&2, G.Found>}
+      more
+
+def none1(xs: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == False{} : Bool}) -> {G.seek(ways1(xs), k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{})) == None{} : Maybe<&2, G.Found>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +rest}:
+      none_now1(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, rest, k, turn, late, $allp, ec, none1(rest, 1n+k, turn, late, $allp, ec))
+
+def refused1($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3, +ec: {$Lets == False{} : Bool}) -> {G.unload($Pt, tk, 1n, ways1(xs), turn, G.only(0n, None{}), $W3) == None{} : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, G.seek(ways1(xs), 0n, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), None{}, none1(xs, 0n, turn, True{}, $allp, ec)) :
+    {G.emit(G.or_early(_, ways1(xs), turn, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), $Pt, tk, B.plain(1n), $W3) == None{} : Maybe<&2, G.Sent>}
+  %Equal.sym(Maybe<&2, G.Found>, G.seek(ways1(xs), 0n, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), None{}, none1(xs, 0n, turn, False{}, $allp, ec)) :
+    {G.emit(_, $Pt, tk, B.plain(1n), $W3) == None{} : Maybe<&2, G.Sent>}
+  {==}
+
+# With room, the belt or nobody, each time round.
+def some_now1(now: Bool, x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == True{} : Bool}, more: Seen(Game.West{}, G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))) -> Seen(Game.West{}, G.found(G.due(now, $Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)), way1(x), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))):
+  match now x:
+    case False{} +x:
+      more
+    case True{} X4{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})), Some{0n}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})), takes(X4{}, $Lets), Some{0n}, wants1(X4{}, $allp), (%Equal.sym(Bool, $Lets, True{}, ec) : {takes(X4{}, _) == Some{0n} : Maybe<&2, Nat>}; {==}))) : Seen(Game.West{}, G.found(_, way1(X4{}), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      Inr{(k, {==})}
+    case True{} X3{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X3{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X3{})), takes(X3{}, $Lets), None{}, wants1(X3{}, $allp), takes_none(X3{}, $Lets, {==}))) : Seen(Game.West{}, G.found(_, way1(X3{}), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      more
+    case True{} X5{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X5{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X5{})), takes(X5{}, $Lets), None{}, wants1(X5{}, $allp), takes_none(X5{}, $Lets, {==}))) : Seen(Game.West{}, G.found(_, way1(X5{}), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      more
+    case True{} X6{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X6{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X6{})), takes(X6{}, $Lets), None{}, wants1(X6{}, $allp), takes_none(X6{}, $Lets, {==}))) : Seen(Game.West{}, G.found(_, way1(X6{}), k, w => G.seek(ways1(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      more
+
+def some1(xs: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +ec: {$Lets == True{} : Bool}) -> Seen(Game.West{}, G.seek(ways1(xs), k, turn, late, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))):
+  match xs:
+    case Nil{}:
+      Inl{{==}}
+    case Con{+x, +rest}:
+      some_now1(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, rest, k, turn, late, $allp, ec, some1(rest, 1n+k, turn, late, $allp, ec))
+
+#= Is1 = Some{G.Found{j, 4n, Game.West{}, 0n}} : Maybe<&2, G.Found>
+# In one of the two rounds it is found.
+def Either1(+a: Maybe<&2, G.Found>, +c: Maybe<&2, G.Found>) -> Type:
+  (&j:Nat -> {a == $Is1}) | (&j:Nat -> {c == $Is1})
+
+def either_now1(at: Bool, x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, $AllP, +ec: {$Lets == True{} : Bool}, +has: {is4(x) || has4(rest) == True{} : Bool}, later: @+h:{has4(rest) == True{} : Bool} -> Either1(G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))) ->
+    Either1(G.found(G.due(Bool.not(Bool.xor(at, True{})), $Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)), way1(x), k, w => G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))), G.found(G.due(Bool.not(Bool.xor(at, False{})), $Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(x)), way1(x), k, w => G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))):
+  match at x:
+    case True{} X4{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})), Some{0n}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})), takes(X4{}, $Lets), Some{0n}, wants1(X4{}, $allp), (%Equal.sym(Bool, $Lets, True{}, ec) : {takes(X4{}, _) == Some{0n} : Maybe<&2, Nat>}; {==}))) : Either1(G.found(_, way1(X4{}), k, w => G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))), G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))
+      Inl{(k, {==})}
+    case False{} X4{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})), Some{0n}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X4{})), takes(X4{}, $Lets), Some{0n}, wants1(X4{}, $allp), (%Equal.sym(Bool, $Lets, True{}, ec) : {takes(X4{}, _) == Some{0n} : Maybe<&2, Nat>}; {==}))) : Either1(G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), G.found(_, way1(X4{}), k, w => G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      Inr{(k, {==})}
+    case True{} X3{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X3{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X3{})), takes(X3{}, $Lets), None{}, wants1(X3{}, $allp), takes_none(X3{}, $Lets, {==}))) : Either1(G.found(_, way1(X3{}), k, w => G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))), G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))
+      later(has)
+    case False{} X3{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X3{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X3{})), takes(X3{}, $Lets), None{}, wants1(X3{}, $allp), takes_none(X3{}, $Lets, {==}))) : Either1(G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), G.found(_, way1(X3{}), k, w => G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      later(has)
+    case True{} X5{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X5{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X5{})), takes(X5{}, $Lets), None{}, wants1(X5{}, $allp), takes_none(X5{}, $Lets, {==}))) : Either1(G.found(_, way1(X5{}), k, w => G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))), G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))
+      later(has)
+    case False{} X5{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X5{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X5{})), takes(X5{}, $Lets), None{}, wants1(X5{}, $allp), takes_none(X5{}, $Lets, {==}))) : Either1(G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), G.found(_, way1(X5{}), k, w => G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      later(has)
+    case True{} X6{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X6{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X6{})), takes(X6{}, $Lets), None{}, wants1(X6{}, $allp), takes_none(X6{}, $Lets, {==}))) : Either1(G.found(_, way1(X6{}), k, w => G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))), G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})))
+      later(has)
+    case False{} X6{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X6{})), None{}, Equal.trans(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(1n), G.only(0n, None{}), way1(X6{})), takes(X6{}, $Lets), None{}, wants1(X6{}, $allp), takes_none(X6{}, $Lets, {==}))) : Either1(G.seek(ways1(rest), 1n+k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), G.found(_, way1(X6{}), k, w => G.seek(ways1(rest), 1n+k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))))
+      later(has)
+
+def either1(xs: +List<Nb>, +k: Nat, +turn: Nat, $AllP, +ec: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> Either1(G.seek(ways1(xs), k, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), G.seek(ways1(xs), k, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))):
+  match xs:
+    case Nil{}:
+      Empty.absurd(Either1(None{}, None{}), M.clash(has))
+    case Con{+x, +rest}:
+      either_now1(Nat.is_le(turn, k), x, rest, k, turn, $allp, ec, has, +h => either1(rest, 1n+k, turn, $allp, ec, h))
+
+#= Early1 = G.seek(ways1(xs), 0n, turn, False{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))
+#= Late1 = G.seek(ways1(xs), 0n, turn, True{}, $Pt, $Cs, B.plain(1n), G.only(0n, None{}))
+#= Found1 = &j:Nat -> {G.or_early(_, ways1(xs), turn, $Pt, $Cs, B.plain(1n), G.only(0n, None{})) == $Is1}
+def found_by1(+xs: +List<Nb>, +turn: Nat, $AllP, late: Seen(Game.West{}, $Late1), both: Either1($Late1, $Early1)) -> &j:Nat -> {G.scan(ways1(xs), turn, $Pt, $Cs, B.plain(1n), G.only(0n, None{})) == $Is1}:
+  match late both:
+    case Inr{q} both:
+      (+j, its) = q
+      %Equal.sym(Maybe<&2, G.Found>, $Late1, Some{G.Found{j, 4n, Game.West{}, 0n}}, its) : $Found1
+      (j, {==})
+    case Inl{none} Inr{q}:
+      %Equal.sym(Maybe<&2, G.Found>, $Late1, None{}, none) : $Found1
+      q
+    case Inl{none} Inl{q}:
+      (+j, its) = q
+      Empty.absurd(&j:Nat -> {G.scan(ways1(xs), turn, $Pt, $Cs, B.plain(1n), G.only(0n, None{})) == $Is1}, no_found(G.Found{j, 4n, Game.West{}, 0n}, Equal.trans(Maybe<&2, G.Found>, None{}, $Late1, Some{G.Found{j, 4n, Game.West{}, 0n}}, Equal.sym(Maybe<&2, G.Found>, $Late1, None{}, none), its)))
+
+#= Laid4 = G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}
+def lies1_1(c: Bool, $PlantT, $PressA, $PressB, $PressC, +b: Bool, +low4: U32, +n4: Nat, +b2: Bool, $Lifts, $Ends, $Lists3, +x: U32, +yes: {c == True{} : Bool}) ->
+    {G.stored(G.belt_in(c && True{}, G.One{0n, x}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R1{x}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R1{x}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({G.stored(G.belt_in(False{}, G.One{0n, x}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R1{x}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R1{x}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}, M.clash(yes))
+
+def lies1_2(c: Bool, $PlantT, $PressA, $PressB, $PressC, +b: Bool, +low4: U32, +n4: Nat, +b2: Bool, $Lifts, $Ends, $Lists3, +x: U32, +y: U32, +yes: {c == True{} : Bool}) ->
+    {G.stored(G.belt_in(c && True{}, G.Two{0n, x, 0n, y}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R2{x, y}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R2{x, y}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({G.stored(G.belt_in(False{}, G.Two{0n, x, 0n, y}, 0n, M.middle(), low4), False{}, Some{4n}, G.Work{cells3($pressA, $pressB, $pressC, b, P.R2{x, y}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R2{x, y}, M.middle()), low4, 0n, b2, $lifts, $ends), done, rest, sold, False{}, False{}} : G.Work}, M.clash(yes))
+
+def lies1(u: P.Ride, $U4, $Lists3, +ec: {$Lets == True{} : Bool}) -> {G.hand(3n, $Pt, tk, Some{4n}, G.part_at($Pt, Some{4n}), G.cell_at($Cs, Some{4n}), Game.West{}, B.plain(1n), 0n, $W3) == $Laid4 : G.Work}:
+  match u:
+    case P.R0{}:
+      {==}
+    case P.R1{+x}:
+      lies1_1($C4, $u4, $lists3, x, ec)
+    case P.R2{+x, +y}:
+      lies1_2($C4, $u4, $lists3, x, y, ec)
+    case P.R3{+x, +y, +z}:
+      Empty.absurd({G.hand(3n, $Pt, tk, Some{4n}, G.part_at($Pt, Some{4n}), G.cell_at(cells3($pressA, $pressB, $pressC, b, P.R3{x, y, z}, low4, n4, b2, $lifts, $ends), Some{4n}), Game.West{}, B.plain(1n), 0n, G.Work{cells3($pressA, $pressB, $pressC, b, P.R3{x, y, z}, low4, n4, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Work{cells3($pressA, $pressB, $pressC, b, more(P.R3{x, y, z}, M.middle()), low_of(P.R3{x, y, z}, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(P.R3{x, y, z}, n4), 60n), 4n, rest), sold, False{}, False{}} : G.Work}, M.clash(ec))
+
+def laid_at1($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3, +ec: {$Lets == True{} : Bool}, got: &j:Nat -> {G.scan(ways1(xs), turn, $Pt, $Cs, B.plain(1n), G.only(0n, None{})) == $Is1}) ->
+    &j:Nat -> {G.unload($Pt, tk, 1n, ways1(xs), turn, G.only(0n, None{}), $W3) == Some{G.Sent{1n+j, 0n, $Laid4}} : Maybe<&2, G.Sent>}:
+  (+j, its) = got
+  (j, (%Equal.sym(Maybe<&2, G.Found>, G.scan(ways1(xs), turn, $Pt, $Cs, B.plain(1n), G.only(0n, None{})), Some{G.Found{j, 4n, Game.West{}, 0n}}, its) : {G.emit(_, $Pt, tk, B.plain(1n), $W3) == Some{G.Sent{1n+j, 0n, $Laid4}} : Maybe<&2, G.Sent>}
+    %lies1(u, $u4, $lists3, ec) : {Some{G.Sent{1n+j, 0n, G.hand(3n, $Pt, tk, Some{4n}, G.part_at($Pt, Some{4n}), G.cell_at($Cs, Some{4n}), Game.West{}, B.plain(1n), 0n, $W3)}} == Some{G.Sent{1n+j, 0n, _}} : Maybe<&2, G.Sent>}
+    {==}))
+
+# IT LIES ON THE BELT.
+def laid1($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3, +ec: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) ->
+    &j:Nat -> {G.unload($Pt, tk, 1n, ways1(xs), turn, G.only(0n, None{}), $W3) == Some{G.Sent{1n+j, 0n, $Laid4}} : Maybe<&2, G.Sent>}:
+  laid_at1($allp, xs, turn, $lists3, ec, found_by1(xs, turn, $allp, some1(xs, 0n, turn, True{}, $allp, ec), either1(xs, 0n, turn, $allp, ec, has)))
+
+# ---- Press C ----
+
+def wants2(x: Nb, $AllP) -> {G.wants($Pt, $Cs, B.plain(2n), G.only(0n, None{}), way2(x)) == None{} : Maybe<&2, Nat>}:
+  match x:
+    case X4{}:
+      {==}
+    case X3{}:
+      {==}
+    case X5{}:
+      {==}
+    case X6{}:
+      {==}
+
+def ways2(xs: +List<Nb>) -> +List<B.Way>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      way2(x) <> ways2(r)
+
+# With no room on the belt, nobody.
+def none_now2(now: Bool, +x: Nb, +rest: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP, +more: {G.seek(ways2(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(2n), G.only(0n, None{})) == None{} : Maybe<&2, G.Found>}) -> {G.found(G.due(now, $Pt, $Cs, B.plain(2n), G.only(0n, None{}), way2(x)), way2(x), k, w => G.seek(ways2(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(2n), G.only(0n, None{}))) == None{} : Maybe<&2, G.Found>}:
+  match now:
+    case False{}:
+      more
+    case True{}:
+      %Equal.sym(Maybe<&2, Nat>, G.wants($Pt, $Cs, B.plain(2n), G.only(0n, None{}), way2(x)), None{}, wants2(x, $allp)) : {G.found(_, way2(x), k, w => G.seek(ways2(rest), 1n+k, turn, late, $Pt, $Cs, B.plain(2n), G.only(0n, None{}))) == None{} : Maybe<&2, G.Found>}
+      more
+
+def none2(xs: +List<Nb>, +k: Nat, +turn: Nat, +late: Bool, $AllP) -> {G.seek(ways2(xs), k, turn, late, $Pt, $Cs, B.plain(2n), G.only(0n, None{})) == None{} : Maybe<&2, G.Found>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +rest}:
+      none_now2(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, rest, k, turn, late, $allp, none2(rest, 1n+k, turn, late, $allp))
+
+def refused2($AllP, +xs: +List<Nb>, +turn: Nat, $Lists3) -> {G.unload($Pt, tk, 2n, ways2(xs), turn, G.only(0n, None{}), $W3) == None{} : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, G.seek(ways2(xs), 0n, turn, True{}, $Pt, $Cs, B.plain(2n), G.only(0n, None{})), None{}, none2(xs, 0n, turn, True{}, $allp)) :
+    {G.emit(G.or_early(_, ways2(xs), turn, $Pt, $Cs, B.plain(2n), G.only(0n, None{})), $Pt, tk, B.plain(2n), $W3) == None{} : Maybe<&2, G.Sent>}
+  %Equal.sym(Maybe<&2, G.Found>, G.seek(ways2(xs), 0n, turn, False{}, $Pt, $Cs, B.plain(2n), G.only(0n, None{})), None{}, none2(xs, 0n, turn, False{}, $allp)) :
+    {G.emit(_, $Pt, tk, B.plain(2n), $W3) == None{} : Maybe<&2, G.Sent>}
+  {==}
+
