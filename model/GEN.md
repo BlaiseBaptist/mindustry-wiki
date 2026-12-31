@@ -182,15 +182,35 @@ With a `GenBest.Best(q, d, n)` for your recipe, copy `GenKiln.bend`: `best_file`
 - A file with a maker of another recipe, a pipe or a pump is no print of `GenBlocks`, and counts for nothing. Neither does an unloader set to an item the recipe doesn't have. A sorter set to one is read as unset.
 - So files of prints with pipes are read and written by `GenFile`, but there is no law about them yet: `GenPlace` doesn't say what the game does with overlapping pipes.
 
-What of the paste laws (`PasteBest.bend`, silicon only) carries over to all recipes:
+## Power links after pasting
 
-- `PasteBest.floor_pasted`: yes, `GenPasted.floor_pasted`.
-- For silicon all of it, through `GenSame.to_general`: a pasted print that meets `Rule.works` meets `GenLaw.works`.
-- `PasteGame.stands`, `PasteEnd.any_order`, `PasteCrowd`: the way in which the game links doesn't depend on the recipe, but the program is about `Blocks`. It has to be written again for `GenBlocks`, with the large node's range and slots and the other makers' sizes and use of power.
-- `PasteSame.works_powered`, `PasteQuiet`, `PasteLinks.all_lit`, `more_links`: about the machine of `Blocks`. The same should hold for `GenBlocks`, whose rules for power are the same, but it isn't proved.
-- `PasteOne` to `PasteFour`, `PasteBuilt*`, `PasteNear`: about four silicon prints only.
+When a file is pasted, the game adds power links by itself. `GenCrowd.pasted_print` says that a print that works still works then, for every recipe, with small and large nodes and any number of them, among any other blocks. To use it, copy `GenKilnPasted.bend`: next to `works` it asks for two calculations, both `{==}` for a print with numbers.
 
-So for another recipe it isn't proved that the print still works with the links the game adds. In the game (`tests/gen-paste.mjs`) the metaglass file pasted alone gets just the links it says.
+- `GenRelink.powered(d)`: with the file's links and the grid at its places every maker with power and every linked phase conveyor has power, and all links of the file lead to blocks of the item print.
+- `GenCrowd.paste_ok(d)`: when the nodes are finished one after another, as the game queues them, each finds something of its own list, and the links that come out give power too.
+
+| File | What it says |
+| --- | --- |
+| `GenQuiet`, `GenBare` | A block without a use for power runs the same with and without it; lists of links are read only for power. Written by the scripts in `explore/recipe/paste`. |
+| `GenLit`, `GenWired` | More links, blocks and sources take power from nobody. |
+| `GenRelink` | `any_power`: however the power gets there, the print runs the same. |
+| `GenMore` | `more_links`: a print that works also works with any further links between its blocks, if `adds` holds (all links of the file are there, each node of the grid that had a free slot has one still). |
+| `GenLinks` | The game's linking as a program, `links_made(order, ties, seen, blocks)`. |
+| `GenRows`, `GenPaste` | `as_filed`: right after the print is finished its nodes have exactly the file's links, whatever is around. `links_stay`: what is built later takes none of them away. |
+| `GenCrowd` | `linked`: the print works among any blocks and with any links that hold those of the file. `pasted`, `pasted_print`: so it works when it is pasted. |
+| `GenShare` | When two joined networks make enough power: `both_enough`, `spare_covers`. |
+| `GenKilnPasted` | The best metaglass print, pasted. Nothing open. |
+
+More links do harm in these cases and, by `linked`, only in these. The examples are in `tests/model/gen-paste.bend`, and `explore/recipe/paste/harm.mjs` does 1, 2 and 4 in the game.
+
+1. A link of the file is missing because a node was full. A node has 10 slots, a large one 15. Finished before the block it feeds, with 10 (15) other users of power in range, it has none left for it; with 9 (14) it has. Finished last, as the game queues it, it can't happen. A plan that lacks items goes to the end of the queue, so a player can still get there.
+2. Two nodes that have only each other in the file. The first is finished when the second isn't there, links itself to what is near and can be full when the second comes. `paste_ok` refuses such a file. One link from the first node to a maker mends it.
+3. No free slot for the link that brings the power: a small node with 10 links of its own. `powered` refuses it. Neighbours that are built later can fill the slots too, so link the grid when the print is finished.
+4. The joined network makes too little. Then everybody gets the share `made / used`. By `spare_covers` that happens exactly if the neighbour lacks more than the print's own network has to spare. In the game a kiln on 5 solar panels finishes 99 crafts in 3000 ticks, 49 after a node links it to a kiln without panels, and 99 if the other has its 5. The model knows only full power or none, so this stands beside the law, not in it.
+
+Not covered: a file in which a maker has no power until the game links it (`powered` refuses it; no example where that does harm). Nodes with links to water extractors or pumps: the item print doesn't have these, so `powered` says no (`tests/model/gen-paste-prints.bend`). Nodes finished before other blocks of the print, even without a crowd. Insulators, diodes and conductive blocks. That a print of a law for liquids keeps its pipes: `pasted` is about the `GenLaw.works` in it.
+
+Of the old paste laws `PasteBest.floor_pasted` is `GenPasted.floor_pasted`. `PasteEnd.any_order`, every order with nothing around, isn't carried over; `PasteOne` to `PasteFour` are about silicon prints.
 
 ## Tested, not proved
 
@@ -199,6 +219,8 @@ So for another recipe it isn't proved that the print still works with the links 
 `node --test tests/gen-traces.mjs` runs 16 prints of each of the nine recipes with one maker and 8 of each of the six with two, and 132 with pipes, in the real game and in the model, 900 ticks each, and compares every block after every tick. All agree. (Needs the game's jar.) They cover belts, set and unset unloaders, sorters, routers, distributors, bridges, phase, plastanium and armored conveyors, junctions, underflow gates and both nodes. Mass drivers are compared only for silicon, in the old model.
 
 `node --test tests/gen-blockfile.mjs` compares `GenFile` with the game's own reader: name, size, place and kinds of setting of all 49 blocks, the 22 item ids, random prints both ways, and 1500 odd files. `node tests/gen-paste.mjs` pastes 85 files into the game and compares what stands with `GenPlace.built`: 17 differ, all in power links or in links that carry nothing.
+
+`node explore/recipe/paste/links.mjs` compares `GenLinks.links_made` with the game on random files with up to 5 nodes, makers of all sizes, phase conveyors and drivers, half of them in the queue's order and half in a random one. 600 files with 5,000 links: none differs (10 need another order of equally near blocks, which the game leaves to its quadtree).
 
 ## Silicon
 

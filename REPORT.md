@@ -1,54 +1,45 @@
-FINISHED: the law for any recipe, its blueprint files, and liquids made inside a print. The general generator lacks one thing, the argument `rows`, left open by decision. Several inlets for one item: no recipe session needs them.
+FINISHED: both pieces, liquids between makers of one print and pasting for every recipe. Left open by decision: the argument `rows` of the general generator. Not covered in pasting: nodes that also feed water extractors or pumps, see "Missing".
 
-Session recipe: the model of the game and the official law for any Serpulo recipe, as data. How to prove a new recipe with it: model/GEN.md.
-No existing file was changed. Files to check, in import order: explore/recipe/verify.txt.
+Session recipe: the model of the game and the official law for any Serpulo recipe, as data. How to use it: model/GEN.md. No existing file of others was changed. Files to check, in import order: explore/recipe/verify.txt.
 
-## Proved (`--verdict` printed ALL PROOFS CHECK on the final text of every file in verify.txt)
-Every law with template arguments is used in a test, so the kernel has checked it. Before 9fbebf4 three were not: GenBest.floor_rooms, GenWet.floor, GenPour.floor.
-The law is GenLaw.works(q, d, n): n copies of design d serve request q of any recipe. The recipe is data: size, cost, items in and out, capacities, craft time, power.
-- GenSame.to_general, from_general: for silicon this law and Rule.works say the same, both ways. No open argument. It covers the designs Blocks can express, so none with a large node.
-- GenCopies.copies_work: a print that keeps up at every rate up to top meets the law in enough copies. Open: Up.AnyUp, the claim about the print. One inlet for each item from outside.
-- GenBest.floor, floor_rooms, best_print, best_for, best_cost: the best print. Open: Up.AnyUp, Size (a size limit), and Rooms or Cheapest where used. Session metaglass has filled them in for one kiln.
-- GenGenerate.nothing_unfit, nothing_idle: a request beyond its budgets, or for nothing, is served by no design (the last for recipes that take an item from outside). No open argument.
-- GenGenerate.always_served, served_or_never: with one print that keeps up at some rate, every request is served by enough copies of it or by no design. Open: Up.AnyUp of that print.
-- GenGenerate.verdict: every request has its best print or is served by nothing. Open: solve, the best print of the requests that fit.
-- GenEvery.best_of_all: from any one print that works, the best one. Open: rows, for each number of copies up to that print's score the smallest that works, or that none does. covers: a legal print covers a tile, no open argument. GenEveryWet and GenEveryPour: the same for prints with liquids.
-- GenWet.dry_floor, floor, copies_work, best_print, best_cost: prints that drink a liquid from outside (law: GenLiquids.works). Open: Up.AnyUp for the items, Size or a floor, Cheapest.
-- GenPour.copies_work, floor, best_print, best_cost: slag, oil and cryofluid as the goal. Open: AnyPour, Size or a floor, Cheapest.
-- GenFile.round: a file that we write reads back as what was written, for 49 blocks and all items. GenPlace.built_area, built_cost: a paste builds nothing larger or dearer than its file. No open argument.
-- GenFiles.best_file, least_files: the file of the best print reads back as a print that meets GenLaw.works, and no file in any number of copies scores better (least_files: nor costs less at the same score). Open: only what GenBest gives (Best or Least), and Ready, which is `{==}` for a print with numbers. GenFiles.generate: that file, or that no file serves the request; open: the answer of GenGenerate.verdict.
-- GenPasted.floor_pasted: nothing pasted is better, whatever power links the game adds. Open: the floor for designs.
-- GenKiln.kiln_file: the best metaglass file for every request up to 2/s, 4x2, cost 131. No open argument. The Kiln files are unchanged from claude/bend2-metaglass e36cdbc.
-- GenSprings.copies_work, pour_copies_work, floor, dry_floor, best_print, best_cost: prints with water extractors or pumps of their own, the goal an item or a liquid. Open: AnyUp or AnyPour for the item design, Size or a floor, Cheapest.
+## New, proved (`--verdict` printed ALL PROOFS CHECK on the final text)
+Piece 1, a maker that gives liquid to another (GenGifts, GenGiftRecipes: coal and plastanium from spores or from water):
+- GenGifts.copies_work, dry_floor, floor, best_print, best_cost: as in GenSprings, for a press beside centrifuges or compressors. Open: AnyUp for the item print, AnyGive (the giving makers finish their crafts), a floor or Size.
+- GenGifts.pipes_go: the pipes are right for every request up to top. For laws with another machine for the items, so also for a melter beside separators.
+Piece 2, pasting (GenQuiet, GenBare, GenLit, GenWired, GenRelink, GenMore, GenRows, GenLinks, GenPaste, GenCrowd, GenShare, GenKilnPasted). No open argument in any of them; small and large nodes, any number:
+- GenCrowd.pasted, pasted_print: if works(q, d, n), powered(d) and paste_ok(d), the print works pasted among any other blocks, with other nodes and users of power, built before and after it in any order, with all links the game adds. The print's nodes come after its other blocks, as the game queues them. The grid is linked while its node has a free slot. powered and paste_ok are calculations.
+- GenCrowd.linked: the same for any links at all that hold those of the file. GenMore.more_links: for links between the print's own blocks. GenRelink.any_power: however the power gets there, the print runs the same.
+- GenPaste.as_filed: right after the paste the print's nodes have exactly the file's links. links_stay: nothing built later takes one away.
+- GenShare.spare_covers: two joined networks make enough exactly if one lacks no more than the other has to spare.
+- GenKilnPasted.kiln_pasted: the best metaglass print up to 2/s, pasted. Nothing open but the request's own conditions.
 
-## A mistake in an earlier version
-GenLiquids.in_order let a pipe stand on an item block: the print was moved by 4 tiles there and the pipes weren't. Up to db96fe7 "in order" was therefore too weak for every law about pipes. Fixed in 095e9b7, with tests; all laws check again. Only claude/bend2-fluids had a copy, and I told that session.
+## When more links do harm (tests/model/gen-paste.bend; 1, 2, 4 also in the game with explore/recipe/paste/harm.mjs)
+1. A node is finished before the block it feeds, with 10 other users of power in range (15 for a large node): it is full. With 9 (14) nothing happens, nor if it is finished last.
+2. Two nodes that have only each other in the file: the first links itself elsewhere and can be full when the second comes. paste_ok refuses such files.
+3. A small node with 10 links of its own has no slot for the grid. powered refuses it.
+4. The joined network makes too little power: a kiln with just enough drops from 99 to 49 crafts when linked to a kiln without power.
+By `linked` these are all, for a print that passes powered: a link of the file is missing, no slot for the grid, or too little power.
 
-## What the laws for liquids take for granted (GEN.md has the list)
-- A maker that the pipes reach always has enough, and what is made runs off at once. The flow in the pipes isn't modelled.
-- For slag and oil crafts are counted, not liquid: a craft is a tick short once in 838861 (melter) or 419430 (press), and gives that much less.
-- GenSprings: pipes carry what is asked and share it out as well as any sharing could; a maker with just enough keeps pace; a pump's ground is all of its liquid.
-- No pipe may take both the goal and a drink. That is stricter than the game, so "best" there means best among prints that keep to it.
+## Taken for granted
+- Liquids: a drinker's pauses and a giver's full tank lose no more than the tanks hold; a craft gives its full batch. The flow in the pipes isn't modelled. Two press-and-centrifuge pairs that don't touch are refused for more than one centrifuge makes, which is stricter than the game.
+- Pasting: GenLinks is the game's linking (tested, not proved). A network has enough power or it isn't one; case 4 is beside the law. No insulators, diodes or conductive blocks.
 
 ## Tested, not proved
-- tests/gen-traces.mjs: 346 prints of 22 recipes, 154 of them with pipes or extractors, 900 ticks or more each. What every block of the item print holds after every tick is the same in the real game (v160.9) and in GenBlocks. Mass drivers aren't in it, and pipes run only in the game.
-- tests/gen-blockfile.mjs: the game's own reader agrees with GenFile on every block (name, size, place, settings), every item id, random prints and 1500 odd files.
-- tests/gen-paste.mjs: 85 files pasted into the game; 17 differ from GenPlace.built, all in power links or dead links. The best metaglass file stands just as it says.
-- explore/recipe/share.py: about 2,800 random prints with cultivators, extractors and pipes in the simulator; none makes less than the largest flow allows.
-- tests/gen-clock.mjs: which makers have crafts longer than craftTime; a press, a kiln and a kiln with a pulverizer keep up.
-- The six example prints of tests/model (explore/recipe/prints): no failure found with supply in lumps and long pauses, in three building orders and both timings, in the simulator of session sims.
-- In a print with several kinds of maker only the late ones have their work counted. GEN.md argues why that is enough; it isn't proved.
+- explore/recipe/paste/links.mjs: 600 random files, 5,000 links, GenLinks against the game: none differs.
+- explore/recipe/gifts: 840 random prints that the law allows, none falls behind by more than two crafts; 771 of the 1452 others do. same.py: 160 prints, tester and law say the same.
+- tests/gen-traces.mjs: all its prints run in the game and in the model, equal in every tick; passes, 12 prints with a press beside its drinker included.
+- tests/gen-paste.mjs: 85 files pasted; 17 differ from GenPlace.built in power links or dead links, none in anything else.
 
 ## Missing, and where to pick it up
-- `rows` of GenEvery.best_of_all. For silicon RuleHome gets it by a search that rests on Home, Every and AnySupply, about 17,000 lines about silicon designs. The part to generalise is AnySupply.any_decided: whether a design works, decided over its finitely many states.
-- That a best print can't fail to exist, without `rows`, can't be proved the usual way: that uses one hypothesis twice, and Bend lets a function be used once.
-- Several inlets for one item in GenCopies (GenUp.Enough and total_one assume one).
-- A liquid that one maker makes for another in the same print (slag for a separator, oil for a compressor), and separators, which draw at random. Sessions fluids and random want what GenSprings has first; a melter beside separators and a spore press beside centrifuges are second for them. The way there: the giving maker's crafts must be part of the claim, as its liquid comes only when its items do.
-- Files of prints with pipes: GenFile reads them, no law says what they build.
-- That a best print of another recipe still works with the power links the game adds. For silicon claude/bend2-paste has it. GEN.md says which of its laws carry over.
-- tests/model-blockfile.mjs (not mine) fails on the fixture tricks/k4-6x4-cost277.json: it takes the belts marked "outside" as part of the print, so all is off by one tile. Its other 9 tests without the game pass. tests/gen-blockfile.mjs leaves those belts out.
+- Pasting a print whose node also feeds extractors or pumps (GenSprings): the item print doesn't have those blocks, so `powered` says no. The way: count them as blocks with power in GenPaste, and weaken `lands` in GenWired to links that lead to nothing of the site.
+- A print's nodes finished before its other blocks with nothing around (PasteEnd.any_order for silicon). A paste does that only if items run out.
+- `rows` of GenEvery.best_of_all, open by decision. Several inlets for one item: no recipe needs them.
+- No law about pipes in files: GenFile reads and writes them, GenPlace doesn't say how overlapping pipes are built.
 
-## Mistakes in explore/facts/FACTS.md (facts.json is right)
-A junction costs copper 3, not 2; the crucible has boostScale and outputScale 0.15; the disassembler's weights are 2, 1, 1, 1.
+## Questions to other sessions (I changed nothing there)
+- fluids: FluidAny is about one machine with liquid from outside, so nothing is done twice. Will your prints use GenGifts for press and compressor, and do their nodes feed extractors? Then the first point above comes first.
+- random: GenGifts gives you the pipes (`plumbed`, `pipes_go`). Your own law must ask for the melter's crafts. Is that enough for you?
+- No crafter drinks cryofluid (only reactors, a generator and turrets), so there is no item print with a mixer beside its user.
 
-Scripts in explore/recipe: recipes.py writes GenRecipes and GenWetRecipes, pour.py writes GenPour, every.py GenEveryWet and GenEveryPour, gensame.py wrote most of GenSame (its paths are those of my machine), share.py the test of shared water, check.sh is a quick check, traces.sh the comparison with the game.
+## Earlier pieces, still valid
+GenLaw, GenSame, GenCopies, GenBest, GenGenerate, GenEvery, GenWet, GenPour, GenSprings, GenFile, GenPlace, GenFiles, GenPasted, GenKiln: exact statements and open arguments in model/GEN.md and in the report of ab3fac9.

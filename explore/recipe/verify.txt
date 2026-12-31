@@ -38,7 +38,9 @@ model/GenRows.bend
 model/GenLinks.bend
 model/GenPaste.bend
 model/GenCrowd.bend
+model/GenShare.bend
 model/GenKiln.bend
+model/GenKilnPasted.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend
 tests/model/gen-best.bend
@@ -49,3 +51,5 @@ tests/model/gen-every.bend
 tests/model/gen-files.bend
 tests/model/gen-springs.bend
 tests/model/gen-gifts.bend
+tests/model/gen-paste.bend
+tests/model/gen-paste-prints.bend
