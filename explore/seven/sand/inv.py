@@ -1,6 +1,6 @@
 # First form of the invariant for the sand of two(); see INVARIANT.md. All constants in K.
 from model import *
-import zeta
+import zeta,os
 # the tables as decision trees with shared branches
 def grow(z):
   memo={}
@@ -62,6 +62,9 @@ def inv(s,K=K):
   full['W']=lag<=T+20*g('P')+q['phO']+K['X2']+table(zeta.z2,(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),p_,g('bo'),g('fO')))
   tk=(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),2),g('bo'),g('fO'))
   full['N']=5*(y['a']+y['d']+y['b']+y['e']+20*g('L')+20*g('Q'))+2*(y['c']+y['f']+y['g'])+12*(q['U']+q['V'])>=K['CN']-5*table(zeta.z3,tk)
+  if 'LOW' in os.environ: # instead of the lines for the sources: each holds at least LOW
+    full.pop('AD');full.pop('BE');l,m=[int(x) for x in os.environ['LOW'].split()]
+    full['AD']=And(y['a']>=l,y['d']>=l,y['a']+y['d']>=m);full['BE']=And(y['b']>=l,y['e']>=l,y['b']+y['e']>=m)
   r['op']=op; r['full']=full
   main={'z0':lag<=K['z0']}
   for I,(w,al,be) in LINES.items(): main['m'+I]=40*lag-sum(wi*(y[x] if wi>=30 else mn(y[x],y['c']+K['h'],K['H'])) for wi,x in zip(w,'cfg') if wi)+al*q['kU']+be*q['kV']+wait(w,y,q)<=int(40*K[I])

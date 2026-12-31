@@ -15,14 +15,16 @@ LN=list(FAM)
 def exprs(q,p):
   y=q['y'];L=FAM
   return {n:40*q['lag']-sum(wi*(y[x] if wi>=30 or x=='c' else mn(y[x],y['c']+p['h'],p['H'])) for wi,x in zip(w,'cfg') if wi)+al*q['kU']+be*q['kV']+wait(w,y,q) for n,(w,al,be) in L.items()}
+def diff(q): # c is never far behind f or g
+  y=q['y'];h=int(os.environ.get('DIFF','0'));return [Or(y['c']>=101,y[x]<=y['c']+h) for x in 'fg'] if h else []
 def top(a):
   n,l,p,k,z0=a;s=Solver();s.set('timeout',20000);q=parts(S0);s.add(rng(S0)+[q['lag']<=z0]);y=q['y']
   if n=='open': s.add(q['lag']<=1067+y['c']+y['f']+y['g']);g=exprs(q,p)[l]
   else:
     c,t=EV[n];e=exprs(q,p);s.add([c]+[e[i]<=k[i] for i in LN]);yy={x:20*S0[x]-S0['p'+x] for x in 'ad'}
-    if n[:2] in('U_','Un','Uc'): s.add([yy['a']>=LOW,yy['d']>=LOW,Or(S0['a']>=8,S0['d']>=8)])
+    if n[:2] in('U_','Un','Uc'): s.add([eval(os.environ.get('EX','True'),globals(),dict(a=S0['a'],d=S0['d'],ya=yy['a'],yd=yy['d'],c=S0['c'],f=S0['f'],far=y['c']+y['f']+y['g'],cf=y['c']+y['f'],yc=y['c'],yf=y['f'])),S0['a']>=int(os.environ.get('NA','2')),S0['d']>=int(os.environ.get('NA','2')),S0['a']+S0['d']>=int(os.environ.get('NS','4')),yy['a']>=LOW,yy['d']>=LOW,yy['a']+yy['d']>=int(os.environ.get('SUM','281'))])
     g=exprs(parts(t),p)[l]
-  s.push();s.add(g>k[l]);r=s.check()
+  s.add(diff(q));s.push();s.add(g>k[l]);r=s.check()
   if r!=sat: return l,k[l],n
   m=s.model();lo=m.eval(g).as_long();s.pop();st=400;hi=None
   while hi is None or hi-lo>3:
@@ -30,6 +32,7 @@ def top(a):
     if r==sat:m=s.model();lo=max(mid,m.eval(g).as_long());st*=2
     else:hi=mid
     s.pop()
+  if os.environ.get('SHOW')==l: print(l,round(hi/40,1),n,' '.join('%s%s/%s'%(x,m.eval(S0[x]),m.eval(S0['p'+x])) for x in 'acdfg'),*(m.eval(q[x],model_completion=True) for x in('kU','kV','lag')),flush=True)
   return l,hi,n
 LOW=int(os.environ.get('LOW','121'))
 def least(p,z0,pool,verbose=0,stop=None,rounds=60):
