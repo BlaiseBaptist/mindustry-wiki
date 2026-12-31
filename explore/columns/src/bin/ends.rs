@@ -203,7 +203,7 @@ impl Env {
     fn b_mask(&self, s: &St) -> String { let v: Vec<String> = (0..6).map(|j| { let ks: Vec<String> = self.kinds(j, s.c[j]).into_iter().map(|k| self.b_kind(j, k)).collect();
         let ps: Vec<String> = (0..4).map(|d| { let v: Vec<&str> = ["B.Shut{}", "B.In{B.Coal{}}", "B.In{B.Sand{}}", "B.Way{}"].into_iter().enumerate().filter(|(i, _)| s.p[j][d] >> i & 1 == 1).map(|x| x.1).collect(); format!("[{}]", v.join(", ")) }).collect();
         format!("B.Mask{{[{}], {}}}", ks.join(", "), ps.join(", ")) }).collect(); format!("[{}]", v.join(",\n    ")) }
-    fn b_test(&self, t: Test) -> String { match t { Test::Is(Inert) => "B.Dead{}".into(), Test::Is(Hub) => "B.Hubs{}".into(), Test::Is(Cross) => "B.Crosses{}".into(), Test::Is(Gate) => "B.Overs{}".into(), Test::Is(End) => "B.Ends{}".into(), Test::Is(Tray) => "B.Trays{}".into(), Test::Is(Load(r)) => format!("B.Faces{{{}}}", R4[r as usize]),
+    fn b_test(&self, t: Test) -> String { match t { Test::Is(Inert) => "B.Dead{}".into(), Test::Is(Hub) => "B.Hubs{}".into(), Test::Is(Cross) => "B.Crosses{}".into(), Test::Is(Gate) => "B.Overs{}".into(), Test::Is(End) => "B.Ends{}".into(), Test::Is(Tray) => "B.Packs{}".into(), Test::Is(Load(r)) => format!("B.Faces{{{}}}", R4[r as usize]),
         Test::Is(Arm(r)) => format!("B.Armed{{{}}}", R4[r as usize]), Test::To(k) => format!("B.To{{{k}n}}"), Test::Aims(r) => format!("B.Aims{{{}}}", R4[r as usize]), Test::Is(_) => "B.Frees{}".into(), Test::Points(r) => format!("B.Points{{{}}}", R4[r as usize]), Test::Passes(i) => format!("B.Passes{{{}}}", IT[i as usize]), Test::Lets(i) => format!("B.Lets{{{}}}", IT[i as usize]), t => format!("B.{t:?}{{}}") } }
     fn b_tree(&self, t: &Tree, rest: &mut dyn Iterator<Item = usize>, o: &mut String) { match t {
         Tree::Leaf(Leaf::Out(i, w)) => { let v: Vec<String> = w.iter().map(|&(j, a)| format!("B.At{{{j}n, {}, {}n}}", R4[a % 4], a / 4)).collect(); o.push_str(&format!("B.Leak{{{}, [{}]}}", IT[*i], v.join(", "))) }
@@ -248,7 +248,8 @@ fn main() {
     println!("both: {n:?} of {} starts; in all {total:?} (trail, unfed, stuck, tap, left, cuts, dark), {} tests {:?}; {:?}", starts.len(), k.iter().sum::<u64>(), &k[..ons.len()], t0.elapsed());
     if let Some(dir) = a.get(2) {
         // FOOT, FULL, one TREE a line with the number of its start; BOX: the boxes of each stage
-        let mut o = format!("FOOT\n{}\nFULL\n{}\n", e.b_foot(), e.b_mask(&st));
+        let lamps: Vec<String> = (0..4).map(|q| format!("[{}]", (0..6).filter(|&j| e.reach(j, q)).map(|j| format!("{j}n")).collect::<Vec<_>>().join(", "))).collect();
+        let mut o = format!("LAMPS\n[{}]\nFOOT\n{}\nFULL\n{}\n", lamps.join(", "), e.b_foot(), e.b_mask(&st));
         for (n, (on, g)) in sides.iter().enumerate() { let mut t = String::new(); e.b_tree(&trees[n].1, &mut boxes[n].iter().copied(), &mut t); o += &format!("STAGE {n} {on}\n{t}\n"); for x in g { o += &format!("BOX\n{}\n", e.b_mask(&x.1)) } }
         for (s, t) in &trees[ons.len()..] { let mut x = String::new(); e.b_tree(t, &mut std::iter::empty(), &mut x); o += &format!("START\n{}\nTREE\n{x}\n", e.b_mask(s)) }
         std::fs::write(dir, o).unwrap();

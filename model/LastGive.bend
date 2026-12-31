@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Chain.bend as C
+import ./ChainLoad.bend as CL
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./LastBoard.bend as K
@@ -526,12 +527,12 @@ def link_gives(w: Maybe<&2, B.Way>, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<
     case Some{v}:
       Empty.absurd(M.Yes(K.ask(K.Give{i, Game.East{}, n, o}, W.link_kind(Some{v}, g, lx, ly, ts, m))), M.clash(h))
 
-def tray_gives(b: Bool, +i: K.Item, +d: Game.Rot, +n: Nat, +o: Game.Rot, h: M.Yes(b), +z: M.Yes(K.east(d, n))) -> M.Yes(K.ask(K.Give{i, Game.East{}, n, o}, W.tray_if(b))):
+def tray_gives(b: Bool, +r: Game.Rot, +i: K.Item, +d: Game.Rot, +n: Nat, +o: Game.Rot, +z: M.Yes(K.east(d, n))) -> M.Yes(K.ask(K.Give{i, Game.East{}, n, o}, W.tray_if(b, r))):
   match b:
     case True{}:
       east_zero(d, n, z)
     case False{}:
-      Empty.absurd(M.Yes(False{}), M.clash(h))
+      east_zero(d, n, z)
 
 # Block k gives item i to its side o: so does its kind.
 def gives_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +d: Game.Rot, +n: Nat, +o: Game.Rot, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +z: M.Yes(poised(B.block_of(t), d, n)), +h: M.Yes(C.gives(t, ts, k, d, o, W.item_of(i)))) ->
@@ -550,7 +551,7 @@ def gives_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.T
         case B.Armored{}:
           M.joined(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), K.east(Game.East{}, n), to_yes(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), P.same_rot(o, r), rot_tn(G.turn_of(g), r, o), h), east_zero(d, n, z))
         case B.Plastanium{}:
-          tray_gives(C.can(B.Plastanium{}, B.Tile{B.Plastanium{}, x, y, r, s, to, ls}, ts, k, M.Coal{}), i, d, n, G.tn(G.turn_of(g), o), c, z)
+          tray_gives(CL.loads_xy(B.docks_of(B.docks(ts, Nil{})), ts, x, y), G.tn(G.turn_of(g), r), i, d, n, G.tn(G.turn_of(g), o), z)
         case B.Junction{}:
           M.joined(K.rot(G.tn(G.turn_of(g), d), G.tn(G.turn_of(g), o)), K.zero(n), to_yes(K.rot(G.tn(G.turn_of(g), d), G.tn(G.turn_of(g), o)), P.same_rot(o, d), rot_tn(G.turn_of(g), d, o), h), z)
         case B.Bridge{}:

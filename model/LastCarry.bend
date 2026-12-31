@@ -139,11 +139,11 @@ def near(+i: K.Item, +f: +List<K.Sides>, +vs: +List<V.View>, +j: Nat, +d: Game.R
         asks(vs, k, q, K.Take{x, n, e, m}, iq, h))))))})
 
 # Tile j is a plastanium conveyor and hands its stack to k.
-def slide(+i: K.Item, +f: +List<K.Sides>, +vs: +List<V.View>, +j: Nat, +k: Nat, +e: Game.Rot, +x: Game.Rot, +s: {K.side(f, j, x) == K.By{k} : K.Side}, +t: {K.side(f, k, K.back(x)) == K.By{j} : K.Side}, +ip: Is(vs, j, K.Tray{})) ->
+def slide(+i: K.Item, +f: +List<K.Sides>, +vs: +List<V.View>, +j: Nat, +k: Nat, +e: Game.Rot, +x: Game.Rot, +p: K.K, +s: {K.side(f, j, x) == K.By{k} : K.Side}, +t: {K.side(f, k, K.back(x)) == K.By{j} : K.Side}, +ip: Is(vs, j, p), +ht: M.Yes(K.ask(K.Trays{}, p))) ->
     Carry(i, f, vs, K.At{j, Game.East{}, 0n}, K.At{k, e, 0n}):
   +b = {Equal.sym(Game.Rot, K.back(K.back(x)), x, back_back(x)) : {x == K.back(K.back(x)) : Game.Rot}}
   hop(i, f, vs, j, Game.East{}, 0n, k, e, 0n, Inr{Inl{(K.back(x), (t, ((%b : {K.side(f, j, _) == K.By{k} : K.Side}
-    s), ({==}, ({==}, asks(vs, j, K.Tray{}, K.Trays{}, ip, {==}))))))}})
+    s), ({==}, ({==}, asks(vs, j, p, K.Trays{}, ip, ht))))))}})
 
 def jump(+i: K.Item, +f: +List<K.Sides>, +vs: +List<V.View>, +j: Nat, +k: Nat, +d: Game.Rot, +q: K.K, +ip: Is(vs, j, K.Link{k, d}), +iq: Is(vs, k, q), +h: M.Yes(K.ask(K.Spans{}, q))) -> Carry(i, f, vs, K.At{j, Game.East{}, 0n}, K.At{k, Game.East{}, 0n}):
   hop(i, f, vs, j, Game.East{}, 0n, k, Game.East{}, 0n, Inr{Inr{({==}, ({==}, (asks(vs, j, K.Link{k, d}, K.To{k}, ip, S.num_same(k)), asks(vs, k, q, K.Spans{}, iq, h))))}})

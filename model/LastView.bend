@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Chain.bend as C
+import ./ChainLoad.bend as CL
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./LastBoard.bend as K
@@ -23,12 +24,13 @@ def item_of(i: K.Item) -> M.Item:
     case K.Sil{}:
       M.Silicon{}
 
-def tray_if(yes: Bool) -> K.K:
-  match yes:
+# r: where it faces.
+def tray_if(loads: Bool, r: Game.Rot) -> K.K:
+  match loads:
     case True{}:
-      K.Tray{}
+      K.Load{r}
     case False{}:
-      K.Inert{}
+      K.Tray{}
 
 # The place that stands for a block on the strip: its own, or for a bridge outside an inlet the
 # place of that inlet.
@@ -72,7 +74,7 @@ def kind(+t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile
         case B.Armored{}:
           K.Arm{G.tn(G.turn_of(g), r)}
         case B.Plastanium{}:
-          tray_if(C.can(B.Plastanium{}, B.Tile{B.Plastanium{}, x, y, r, i, to, ls}, ts, k, M.Coal{}))
+          tray_if(CL.loads_xy(B.docks_of(B.docks(ts, Nil{})), ts, x, y), G.tn(G.turn_of(g), r))
         case B.Junction{}:
           K.Cross{}
         case B.Bridge{}:

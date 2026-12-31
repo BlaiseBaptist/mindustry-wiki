@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Chain.bend as C
+import ./ChainLoad.bend as CL
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./LastBoard.bend as K
@@ -48,12 +49,12 @@ def span_kind(w: Maybe<&2, B.Way>, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B
     case Some{B.Way{k, d}}:
       {==}
 
-def tray_yes(b: Bool, h: M.Yes(b)) -> {W.tray_if(b) == K.Tray{} : K.K}:
+def tray_yes(b: Bool, -r: Game.Rot) -> M.Yes(K.ask(K.Trays{}, W.tray_if(b, r))):
   match b:
     case True{}:
       {==}
     case False{}:
-      S.false_yes({W.tray_if(False{}) == K.Tray{} : K.K}, h)
+      {==}
 
 # A bridge or a phase conveyor.
 def spans(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +n: Nat, +h: M.Yes(C.is_span(B.block_of(t)))) -> M.Yes(K.ask(K.Spans{}, W.kind(t, k, g, lx, ly, ts, n))):
@@ -221,46 +222,46 @@ def tray_rests(t: B.Tile, +d: Game.Rot, +n: Nat, +a: Game.Rot, +h: M.Yes(B.stack
         case B.Void{}:
           S.false_yes(M.Both({W.dir_if(W.steers(B.Void{}), a) == Game.East{} : Game.Rot}, M.Both({Game.East{} == d : Game.Rot}, {0n == n : Nat})), h)
 
-def tray_kind(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +n: Nat, +i0: M.Item, +h: M.Yes(B.stack_block(B.block_of(t))), +c: M.Yes(C.can(B.block_of(t), t, ts, k, i0))) -> {W.kind(t, k, g, lx, ly, ts, n) == K.Tray{} : K.K}:
+def tray_kind(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +n: Nat, +h: M.Yes(B.stack_block(B.block_of(t)))) -> M.Yes(K.ask(K.Trays{}, W.kind(t, k, g, lx, ly, ts, n))):
   match t:
     case B.Tile{b, +x, +y, +r, +i, +to, +ls}:
       match b:
         case B.Smelter{}:
-          S.false_yes({W.kind(B.Tile{B.Smelter{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Smelter{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Node{}:
-          S.false_yes({W.kind(B.Tile{B.Node{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Node{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Conveyor{}:
-          S.false_yes({W.kind(B.Tile{B.Conveyor{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Conveyor{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Titanium{}:
-          S.false_yes({W.kind(B.Tile{B.Titanium{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Titanium{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Armored{}:
-          S.false_yes({W.kind(B.Tile{B.Armored{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Armored{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Plastanium{}:
-          tray_yes(C.can(B.Plastanium{}, B.Tile{B.Plastanium{}, x, y, r, i, to, ls}, ts, k, M.Coal{}), c)
+          tray_yes(CL.loads_xy(B.docks_of(B.docks(ts, Nil{})), ts, x, y), G.tn(G.turn_of(g), r))
         case B.Junction{}:
-          S.false_yes({W.kind(B.Tile{B.Junction{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Junction{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Bridge{}:
-          S.false_yes({W.kind(B.Tile{B.Bridge{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Bridge{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Phase{}:
-          S.false_yes({W.kind(B.Tile{B.Phase{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Phase{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Sorter{}:
-          S.false_yes({W.kind(B.Tile{B.Sorter{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Sorter{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Inverted{}:
-          S.false_yes({W.kind(B.Tile{B.Inverted{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Inverted{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Router{}:
-          S.false_yes({W.kind(B.Tile{B.Router{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Router{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Distributor{}:
-          S.false_yes({W.kind(B.Tile{B.Distributor{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Distributor{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Overflow{}:
-          S.false_yes({W.kind(B.Tile{B.Overflow{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Overflow{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Underflow{}:
-          S.false_yes({W.kind(B.Tile{B.Underflow{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Underflow{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Unloader{}:
-          S.false_yes({W.kind(B.Tile{B.Unloader{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Unloader{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Driver{}:
-          S.false_yes({W.kind(B.Tile{B.Driver{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Driver{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
         case B.Void{}:
-          S.false_yes({W.kind(B.Tile{B.Void{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n) == K.Tray{} : K.K}, h)
+          S.false_yes(M.Yes(K.ask(K.Trays{}, W.kind(B.Tile{B.Void{}, x, y, r, i, to, ls}, k, g, lx, ly, ts, n))), h)
 
 # What an unloader draws from is a plastanium conveyor, if it is no smelter.
 def drawn_kind(b: B.Block, c: B.Block, +set: Maybe<&2, M.Item>, +item: M.Item, +no: {W.is_oven(b) == False{} : Bool}, +h: M.Yes(C.drawn_by(c, b, set, item))) -> M.Yes(B.stack_block(b)):
@@ -932,8 +933,8 @@ def stack_met(+v: E.Env, +fa: E.Facts(v), +i: K.Item, +k: Nat, +t: B.Tile, +s: N
       (%z0 : E.carry(v, i, K.At{j, E.dir(v, t, d), n}, K.At{b, E.dir(v, u, e), _})
         (%rests_n(E.dir(v, t, d), d, n, rs) : E.carry(v, i, K.At{j, E.dir(v, t, d), _}, K.At{b, E.dir(v, u, e), 0n})
           (%Equal.sym(Game.Rot, E.dir(v, t, d), Game.East{}, rests_d(E.dir(v, t, d), d, n, rs)) : E.carry(v, i, K.At{j, _, 0n}, K.At{b, E.dir(v, u, e), 0n})
-            R.slide(i, E.foot(v), E.view(v), j, b, E.dir(v, u, e), G.tn(G.turn_of(E.frame(v)), o), a, y, (%tray_kind(t, k, E.frame(v), E.left(v), E.low(v), E.site(v), E.own(v), W.item_of(i), sb, c) : R.Is(E.view(v), j, _)
-              R.are_at(G.js_of(p), E.view(v), E.kind(v, t, k), j, E.are_of(v, fa, k, t, s, p, h), mj)))))),
+            R.slide(i, E.foot(v), E.view(v), j, b, E.dir(v, u, e), G.tn(G.turn_of(E.frame(v)), o), E.kind(v, t, k), a, y, R.are_at(G.js_of(p), E.view(v), E.kind(v, t, k), j, E.are_of(v, fa, k, t, s, p, h), mj),
+              tray_kind(t, k, E.frame(v), E.left(v), E.low(v), E.site(v), E.own(v), sb))))),
       E.of_tile(v, fa, i, l, u, z, q, hq, e, m, pu, b, mb)))
 
 def body_zero(+l: Nat, +e: Game.Rot, +m: Nat, +a: M.Yes(C.same_stop(C.body(l), C.Stop{l, e, m}))) -> {0n == m : Nat}:
@@ -983,7 +984,7 @@ def drawn_zero(b: B.Block, q: B.Tile, +l: Nat, +o: Game.Rot, +n: Nat, +e: Game.R
 
 # Through its side o.
 def by_side(+v: E.Env, +fa: E.Facts(v), +i: K.Item, +k: Nat, +t: B.Tile, +s: Nat, +p: G.Seat, +h: E.Seated(v, k, t, s, p), +l: Nat, +u: B.Tile, +z: Nat, +q: G.Seat, +hq: E.Seated(v, l, u, z, q), +d: Game.Rot, +n: Nat, +e: Game.Rot, +m: Nat, +belt: Bool, +mm: Maybe<&2, Game.Rot>, +em: {B.touching(t, u) == mm : Maybe<&2, Game.Rot>}, +po: M.Yes(I.poised(B.block_of(t), d, n)), +c: M.Yes(C.can(B.block_of(t), t, E.site(v), k, W.item_of(i))), +cu: M.Yes(C.can(B.block_of(u), u, E.site(v), l, W.item_of(i))),
-    +x: M.Yes(C.by_side(mm, t, u, E.site(v), W.item_of(i), C.Stop{k, d, n}, l, C.Stop{l, e, m}))) -> E.carry(v, i, E.at(v, t, d, n), E.at(v, u, e, m)):
+    +x: M.Yes(CL.by_side(mm, t, u, E.site(v), W.item_of(i), C.Stop{k, d, n}, l, C.Stop{l, e, m}))) -> E.carry(v, i, E.at(v, t, d, n), E.at(v, u, e, m)):
   match mm:
     case None{}:
       S.false_yes(E.carry(v, i, E.at(v, t, d, n), E.at(v, u, e, m)), x)
@@ -992,7 +993,7 @@ def by_side(+v: E.Env, +fa: E.Facts(v), +i: K.Item, +k: Nat, +t: B.Tile, +s: Nat
       +aa = {C.same_stop(C.arrive(B.block_of(u), l, o, n), C.Stop{l, e, m}) : Bool}
       +ss = {C.shallow(C.Stop{l, e, m}) : Bool}
       +gg = {C.gives(t, E.site(v), k, d, o, it) : Bool}
-      +tt = {C.takes(u, E.site(v), o, B.is_belt(B.block_of(t)), it) : Bool}
+      +tt = {CL.takes(u, E.site(v), o, B.is_belt(B.block_of(t)), it) : Bool}
       +dd = {C.draws(B.block_of(t), u, it) : Bool}
       +xa = {M.left(aa && ss, (gg && tt) || dd, x) : M.Yes(aa && ss)}
       +ya = {M.left(aa, ss, xa) : M.Yes(aa)}
@@ -1118,19 +1119,19 @@ def link_poised(m: Maybe<&2, B.Way>, +b: B.Block, +l: Nat, +e: Game.Rot, +r: Nat
     case Some{B.Way{+k, d}}:
       body_poised(b, k, l, e, r, x)
 
-def side_poised(m: Maybe<&2, Game.Rot>, +t: B.Tile, +u: B.Tile, +ts: +List<B.Tile>, +it: M.Item, +k: Nat, +d: Game.Rot, +n: Nat, +l: Nat, +e: Game.Rot, +r: Nat, +x: M.Yes(C.by_side(m, t, u, ts, it, C.Stop{k, d, n}, l, C.Stop{l, e, r}))) -> M.Yes(I.poised(B.block_of(u), e, r)):
+def side_poised(m: Maybe<&2, Game.Rot>, +t: B.Tile, +u: B.Tile, +ts: +List<B.Tile>, +it: M.Item, +k: Nat, +d: Game.Rot, +n: Nat, +l: Nat, +e: Game.Rot, +r: Nat, +x: M.Yes(CL.by_side(m, t, u, ts, it, C.Stop{k, d, n}, l, C.Stop{l, e, r}))) -> M.Yes(I.poised(B.block_of(u), e, r)):
   match m:
     case None{}:
       S.false_yes(M.Yes(I.poised(B.block_of(u), e, r)), x)
     case Some{+o}:
       +aa = {C.same_stop(C.arrive(B.block_of(u), l, o, n), C.Stop{l, e, r}) : Bool}
       +ss = {C.shallow(C.Stop{l, e, r}) : Bool}
-      +xa = {M.left(aa && ss, (C.gives(t, ts, k, d, o, it) && C.takes(u, ts, o, B.is_belt(B.block_of(t)), it)) || C.draws(B.block_of(t), u, it), x) : M.Yes(aa && ss)}
+      +xa = {M.left(aa && ss, (C.gives(t, ts, k, d, o, it) && CL.takes(u, ts, o, B.is_belt(B.block_of(t)), it)) || C.draws(B.block_of(t), u, it), x) : M.Yes(aa && ss)}
       E.lands(B.block_of(u), l, o, n, l, e, r, M.left(aa, ss, xa), M.right(aa, ss, xa))
 
 # A step ends in the block as the block holds an item.
-def hop_poised(+t: B.Tile, +u: B.Tile, +ts: +List<B.Tile>, +it: M.Item, +k: Nat, +d: Game.Rot, +n: Nat, +l: Nat, +e: Game.Rot, +r: Nat, +x: M.Yes(C.hopped(t, u, ts, it, C.Stop{k, d, n}, l, C.Stop{l, e, r}))) -> M.Yes(I.poised(B.block_of(u), e, r)):
-  +a = {C.by_side(B.touching(t, u), t, u, ts, it, C.Stop{k, d, n}, l, C.Stop{l, e, r}) : Bool}
+def hop_poised(+t: B.Tile, +u: B.Tile, +ts: +List<B.Tile>, +it: M.Item, +k: Nat, +d: Game.Rot, +n: Nat, +l: Nat, +e: Game.Rot, +r: Nat, +x: M.Yes(CL.hopped(t, u, ts, it, C.Stop{k, d, n}, l, C.Stop{l, e, r}))) -> M.Yes(I.poised(B.block_of(u), e, r)):
+  +a = {CL.by_side(B.touching(t, u), t, u, ts, it, C.Stop{k, d, n}, l, C.Stop{l, e, r}) : Bool}
   +b = {C.by_link(B.link_way(ts, t), C.Stop{l, e, r}) : Bool}
   +c = {C.by_stack(t, ts, l, C.Stop{l, e, r}) : Bool}
   C.or_do(a, b || c, M.Yes(I.poised(B.block_of(u), e, r)), x, +y => side_poised(B.touching(t, u), t, u, ts, it, k, d, n, l, e, r, y),
@@ -1147,10 +1148,10 @@ def aim_span(m: Maybe<&2, B.Way>, +t: B.Tile, +u: B.Tile, +ts: +List<B.Tile>, +l
           C.link_target(ts, t, k, d, em)))
 
 def hop_own(+v: E.Env, +fa: E.Facts(v), +i: K.Item, +k: Nat, +t: B.Tile, +s: Nat, +p: G.Seat, +h: E.Seated(v, k, t, s, p), +l: Nat, +u: B.Tile, +z: Nat, +q: G.Seat, +hq: E.Seated(v, l, u, z, q), +d: Game.Rot, +n: Nat, +e: Game.Rot, +m: Nat, +po: M.Yes(I.poised(B.block_of(t), d, n)), +c: M.Yes(C.can(B.block_of(t), t, E.site(v), k, W.item_of(i))), +cu: M.Yes(C.can(B.block_of(u), u, E.site(v), l, W.item_of(i))),
-    +x: M.Yes(C.hopped(t, u, E.site(v), W.item_of(i), C.Stop{k, d, n}, l, C.Stop{l, e, m}))) -> E.carry(v, i, E.at(v, t, d, n), E.at(v, u, e, m)):
+    +x: M.Yes(CL.hopped(t, u, E.site(v), W.item_of(i), C.Stop{k, d, n}, l, C.Stop{l, e, m}))) -> E.carry(v, i, E.at(v, t, d, n), E.at(v, u, e, m)):
   +ts = {E.site(v) : +List<B.Tile>}
   +pu = {hop_poised(t, u, ts, W.item_of(i), k, d, n, l, e, m, x) : M.Yes(I.poised(B.block_of(u), e, m))}
-  +a = {C.by_side(B.touching(t, u), t, u, ts, W.item_of(i), C.Stop{k, d, n}, l, C.Stop{l, e, m}) : Bool}
+  +a = {CL.by_side(B.touching(t, u), t, u, ts, W.item_of(i), C.Stop{k, d, n}, l, C.Stop{l, e, m}) : Bool}
   +b = {C.by_link(B.link_way(ts, t), C.Stop{l, e, m}) : Bool}
   +w = {C.by_stack(t, ts, l, C.Stop{l, e, m}) : Bool}
   C.or_do(a, b || w, E.carry(v, i, E.at(v, t, d, n), E.at(v, u, e, m)), x,

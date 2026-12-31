@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Chain.bend as C
+import ./ChainLoad.bend as CL
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./LastBoard.bend as K
@@ -86,12 +87,12 @@ def at_rest(+j: Nat, +i: Nat, +d: Game.Rot, m: Nat, +a: M.Yes(C.same_stop(C.Stop
     case 1n+k:
       M.right(P.same_rot(Game.East{}, d), False{}, M.right(Nat.is_eq(j, i), P.same_rot(Game.East{}, d) && False{}, a))
 
-def tray_takes(b: Bool, +x: Game.Rot, +n: Nat, +m: Nat, +port: Bool, h: M.Yes(b), +e: M.Yes(K.east(Game.East{}, m))) -> M.Yes(K.takes(W.tray_if(b), x, True{}, port) && K.holds(W.tray_if(b), x, n, Game.East{}, m)):
+def tray_takes(b: Bool, +r: Game.Rot, +x: Game.Rot, +n: Nat, +m: Nat, +port: Bool, h: M.Yes(b), +e: M.Yes(K.east(Game.East{}, m))) -> M.Yes(K.takes(W.tray_if(b, r), x, True{}, port) && K.holds(W.tray_if(b, r), x, n, Game.East{}, m)):
   match b:
     case True{}:
       e
     case False{}:
-      Empty.absurd(M.Yes(K.takes(W.tray_if(False{}), x, True{}, port) && K.holds(W.tray_if(False{}), x, n, Game.East{}, m)), M.clash(h))
+      Empty.absurd(M.Yes(K.takes(W.tray_if(False{}, r), x, True{}, port) && K.holds(W.tray_if(False{}, r), x, n, Game.East{}, m)), M.clash(h))
 
 def link_takes(w: Maybe<&2, B.Way>, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +k: Nat, +o: Game.Rot, +n: Nat, +m: Nat, +h: M.Yes(B.not_ahead(w, o)), +e: M.Yes(K.east(Game.East{}, m))) -> M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, Game.East{}, m}, W.link_kind(w, g, lx, ly, ts, k))):
   match w:
@@ -110,7 +111,7 @@ def link_enters(w: Maybe<&2, B.Way>, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List
 
 # Block k takes item i that moves in o, and holds it at the stop: so does its kind.
 def takes_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +o: Game.Rot, +n: Nat, +belt: Bool, +j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +nv: {C.is_void(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
-    +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, n), C.Stop{v, d, e})), +h: M.Yes(C.takes(t, ts, o, belt, W.item_of(i)))) -> M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers(B.block_of(t)), G.tn(G.turn_of(g), d)), e}, W.kind(t, k, g, lx, ly, ts, m))):
+    +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, n), C.Stop{v, d, e})), +h: M.Yes(CL.takes(t, ts, o, belt, W.item_of(i)))) -> M.Yes(K.ask(K.Take{G.tn(G.turn_of(g), o), n, W.dir_if(W.steers(B.block_of(t)), G.tn(G.turn_of(g), d)), e}, W.kind(t, k, g, lx, ly, ts, m))):
   match t:
     case B.Tile{b, +x, +y, +r, +s, +to, +ls}:
       match b:
@@ -127,7 +128,7 @@ def takes_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.T
             +y1 => C.or_l(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), Bool.not(K.rot(G.tn(G.turn_of(g), r), K.back(G.tn(G.turn_of(g), o)))), I.to_yes(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), P.same_rot(o, r), I.rot_tn(G.turn_of(g), r, o), y1)),
             +y1 => C.or_r(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), Bool.not(K.rot(G.tn(G.turn_of(g), r), K.back(G.tn(G.turn_of(g), o)))), fore_tn(G.turn_of(g), r, o, M.right(belt, Bool.not(P.same_rot(o, B.back(r))), y1)))), at_rest(j, v, d, e, a))
         case B.Plastanium{}:
-          tray_takes(C.can(B.Plastanium{}, B.Tile{B.Plastanium{}, x, y, r, s, to, ls}, ts, k, M.Coal{}), G.tn(G.turn_of(g), o), n, e, False{}, c, at_rest(j, v, d, e, a))
+          tray_takes(CL.loads_xy(B.docks_of(B.docks(ts, Nil{})), ts, x, y), G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o), n, e, False{}, h, at_rest(j, v, d, e, a))
         case B.Junction{}:
           at_cross(G.turn_of(g), j, o, v, d, e, a)
         case B.Bridge{}:
@@ -155,7 +156,7 @@ def takes_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.T
 
 # Block k takes item i that moves in o from an inlet, and holds it at the stop: so does its kind.
 def enters_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.Tile>, +m: Nat, +i: K.Item, +o: Game.Rot, +j: Nat, +v: Nat, +d: Game.Rot, +e: Nat, +no: {W.is_oven(B.block_of(t)) == False{} : Bool}, +nv: {C.is_void(B.block_of(t)) == False{} : Bool}, +c: M.Yes(C.can(B.block_of(t), t, ts, k, W.item_of(i))), +l: M.Yes(Nat.is_le(e, 2n)),
-    +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, 0n), C.Stop{v, d, e})), +h: M.Yes(C.is_span(B.block_of(t)) || C.takes(t, ts, o, True{}, W.item_of(i)))) -> M.Yes(K.ask(K.Enter{G.tn(G.turn_of(g), o), W.dir_if(W.steers(B.block_of(t)), G.tn(G.turn_of(g), d)), e}, W.kind(t, k, g, lx, ly, ts, m))):
+    +a: M.Yes(C.same_stop(C.arrive(B.block_of(t), j, o, 0n), C.Stop{v, d, e})), +h: M.Yes(C.is_span(B.block_of(t)) || CL.takes(t, ts, o, True{}, W.item_of(i)))) -> M.Yes(K.ask(K.Enter{G.tn(G.turn_of(g), o), W.dir_if(W.steers(B.block_of(t)), G.tn(G.turn_of(g), d)), e}, W.kind(t, k, g, lx, ly, ts, m))):
   match t:
     case B.Tile{b, +x, +y, +r, +s, +to, +ls}:
       match b:
@@ -172,7 +173,7 @@ def enters_ok(t: B.Tile, +k: Nat, +g: G.Frame, +lx: Nat, +ly: Nat, +ts: +List<B.
             +y1 => C.or_l(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), Bool.not(K.rot(G.tn(G.turn_of(g), r), K.back(G.tn(G.turn_of(g), o)))), I.to_yes(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), P.same_rot(o, r), I.rot_tn(G.turn_of(g), r, o), y1)),
             +y1 => C.or_r(K.rot(G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o)), Bool.not(K.rot(G.tn(G.turn_of(g), r), K.back(G.tn(G.turn_of(g), o)))), fore_tn(G.turn_of(g), r, o, M.right(True{}, Bool.not(P.same_rot(o, B.back(r))), y1)))), at_rest(j, v, d, e, a))
         case B.Plastanium{}:
-          tray_takes(C.can(B.Plastanium{}, B.Tile{B.Plastanium{}, x, y, r, s, to, ls}, ts, k, M.Coal{}), G.tn(G.turn_of(g), o), 0n, e, True{}, c, at_rest(j, v, d, e, a))
+          tray_takes(CL.loads_xy(B.docks_of(B.docks(ts, Nil{})), ts, x, y), G.tn(G.turn_of(g), r), G.tn(G.turn_of(g), o), 0n, e, True{}, h, at_rest(j, v, d, e, a))
         case B.Junction{}:
           at_cross(G.turn_of(g), j, o, v, d, e, a)
         case B.Bridge{}:
