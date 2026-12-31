@@ -1,0 +1,70 @@
+order 0: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.50 out 1.00  sand in 4.00 out 1.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 2.00 out 0.50  sand in 3.50 out 0.50  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 1.50 out 0.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+order 1: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.50 out 1.00  sand in 4.00 out 1.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 3.50 out 2.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+order 2: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.25 out 0.75  sand in 3.50 out 0.50  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.50 out 0.50  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 2.25 out 0.75  sand in 4.25 out 1.25  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.25 out 0.75  sand in 3.25 out 0.25  silicon in 0.00 out 1.50
+order 3: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 1.67 out 0.17  sand in 3.17 out 0.17  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 2.88 out 1.38  sand in 3.17 out 0.17  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 1.67 out 0.17  sand in 3.83 out 0.83  silicon in 0.00 out 1.50
+order 4: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.25 out 0.75  sand in 3.50 out 0.50  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.50 out 0.50  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 2.25 out 0.75  sand in 4.25 out 1.25  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.25 out 0.75  sand in 3.25 out 0.25  silicon in 0.00 out 1.50
+order 0: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.50 out 1.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 5.50 out 4.00  sand in 3.50 out 0.50  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+order 1: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.50 out 1.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 7.50 out 6.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.50 out 1.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+order 2: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 6.00 out 4.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.50 out 1.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+order 3: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.50 out 1.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 6.00 out 4.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 3.00 out 1.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+order 4: 8.0000 silicon/s
+  smelter 0: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 1: makes 1.00  coal in 1.00 out 0.00  sand in 2.00 out 0.00  silicon in 0.00 out 1.00
+  smelter 2: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 3: makes 1.50  coal in 2.00 out 0.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 4: makes 1.50  coal in 6.00 out 4.50  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
+  smelter 5: makes 1.50  coal in 2.50 out 1.00  sand in 3.00 out 0.00  silicon in 0.00 out 1.50
