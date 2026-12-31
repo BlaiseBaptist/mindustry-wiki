@@ -1,0 +1,6 @@
+ten.json at 14: slow for ever in [0, 0, 0] of [10187, 10107, 10030] runs (placed, reversed, random tiles), at most 0.00 smelters []
+ten.json at 13.8: slow for ever in [0, 0, 0] of [15293, 15214, 15092] runs (placed, reversed, random tiles), at most 0.00 smelters []
+ten.json at 13.55: slow for ever in [0, 0, 0] of [15024, 14961, 14847] runs (placed, reversed, random tiles), at most 0.00 smelters []
+Shuffled(787513) neighbors 988330 Nominal habits [1, 1]: at first 0.43 smelters missing; in 2000000 ticks more, by fifths: [0.467, 0.467, 0.467, 0.467, 0.467]; repeats every Some(240) ticks
+tiles placed: rows/ten.json: Nominal at 14/s: no failure found: 30 beams, 162291061 ticks, 30 random ones of 4057816381784064 orders; lost at most 3128, after tick 6000 108; one after the other [[1499, 0], [1461, 82], [1309, 494]]
+tiles placed: rows/ten.json: Float at 14/s: no failure found: 30 beams, 151738503 ticks, 30 random ones of 4057816381784064 orders; lost at most 3142, after tick 6000 99; one after the other [[1243, 0], [1441, 140], [1598, 0]]

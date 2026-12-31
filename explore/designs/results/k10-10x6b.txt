@@ -22,3 +22,18 @@ k10-10x6b.json at 14.2: slow for ever in [15, 9, 19] of [2691, 2621, 2639] runs 
 k10-10x6b.json at 14.9: slow for ever in [5, 7, 14] of [5251, 5264, 5428] runs (placed, reversed, random tiles), at most 0.57 smelters ["Shuffled(598855) neighbors 486753 Nominal habits [0, 28]: 0.09", "Shuffled(450416) neighbors 558270 Float habits [1, 1]: 0.22", "Placed neighbors 62638 Float habits [0, 8]: 0.04"]
 k10-10x6b.json at 14.5: slow for ever in [14, 4, 7] of [7351, 7323, 7406] runs (placed, reversed, random tiles), at most 0.30 smelters ["Reversed neighbors 832089 Nominal habits [2, 0]: 0.05", "Shuffled(730960) neighbors 343263 Nominal habits [1, 0]: 0.03", "Placed neighbors 615763 Nominal habits [3, 0]: 0.16"]
 k10-10x6b.json at 14: slow for ever in [1, 2, 5] of [6280, 6247, 6399] runs (placed, reversed, random tiles), at most 0.04 smelters ["Shuffled(542834) neighbors 475309 Nominal habits [1, 0]: 0.01", "Placed neighbors 186519 Float habits [0, 0]: 0.00", "Reversed neighbors 725689 Nominal habits [8, 0]: 0.00"]
+Placed neighbors 336010 Nominal habits [1, 0]: at first 0.14 smelters missing; in 2000000 ticks more, by fifths: [-0.007, -0.000, 0.000, 0.000, -0.000]; repeats every None ticks
+Shuffled(188318) neighbors 746106 Nominal habits [0, 0]: at first 0.15 smelters missing; in 2000000 ticks more, by fifths: [-0.002, 0.000, -0.000, -0.000, 0.000]; repeats every None ticks
+Reversed neighbors 689853 Float habits [3, 0]: at first 0.12 smelters missing; in 2000000 ticks more, by fifths: [-0.008, -0.000, 0.000, -0.000, 0.000]; repeats every None ticks
+Placed neighbors 109948 Nominal habits [0, 0]: at first 0.03 smelters missing; in 2000000 ticks more, by fifths: [-0.002, 0.000, -0.000, 0.000, 0.000]; repeats every None ticks
+Reversed neighbors 193460 Nominal habits [1, 0]: at first 0.14 smelters missing; in 2000000 ticks more, by fifths: [-0.007, 0.000, -0.000, 0.000, -0.000]; repeats every None ticks
+Shuffled(55755) neighbors 969553 Float habits [1, 0]: at first 0.18 smelters missing; in 2000000 ticks more, by fifths: [-0.008, -0.000, 0.000, -0.000, -0.000]; repeats every None ticks
+Placed neighbors 472453 Nominal habits [3, 0]: at first 0.09 smelters missing; in 2000000 ticks more, by fifths: [-0.007, -0.000, 0.000, -0.000, 0.000]; repeats every None ticks
+Reversed neighbors 409569 Nominal habits [2, 0]: at first 0.05 smelters missing; in 2000000 ticks more, by fifths: [-0.007, -0.000, -0.000, 0.000, 0.000]; repeats every None ticks
+Reversed neighbors 932123 Nominal habits [3, 0]: at first 0.13 smelters missing; in 2000000 ticks more, by fifths: [-0.008, 0.000, -0.000, -0.000, 0.000]; repeats every None ticks
+Placed neighbors 638410 Nominal habits [1, 0]: at first 0.16 smelters missing; in 2000000 ticks more, by fifths: [-0.006, -0.000, -0.000, 0.000, -0.000]; repeats every None ticks
+Shuffled(134334) neighbors 715078 Nominal habits [1, 3]: at first 0.29 smelters missing; in 2000000 ticks more, by fifths: [0.333, 0.333, 0.333, 0.333, 0.333]; repeats every Some(240) ticks
+Reversed neighbors 395675 Float habits [7, 0]: at first 0.01 smelters missing; in 2000000 ticks more, by fifths: [-0.009, 0.000, -0.000, 0.000, -0.000]; repeats every None ticks
+Shuffled(444815) neighbors 386910 Nominal habits [3, 0]: at first 0.09 smelters missing; in 2000000 ticks more, by fifths: [-0.008, 0.000, -0.000, 0.000, -0.000]; repeats every None ticks
+Placed neighbors 140663 Nominal habits [1, 0]: at first 0.01 smelters missing; in 2000000 ticks more, by fifths: [-0.005, -0.000, 0.000, 0.000, -0.000]; repeats every None ticks
+Reversed neighbors 594127 Nominal habits [2, 0]: at first 0.04 smelters missing; in 2000000 ticks more, by fifths: [-0.009, 0.000, 0.000, -0.000, 0.000]; repeats every None ticks

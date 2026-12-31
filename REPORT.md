@@ -1,4 +1,14 @@
-NOT FINISHED: no print for 8 to 10 smelters is proved to keep up, and the search for better ones is still going.
+NOT FINISHED, paused on request. These lines are newer than the rest of this file (the 10x6 row below is wrong).
+- Proved (ALL PROOFS CHECK seen): ManyCopies; `good`, `core`, `ports` of EightSixNine (6x9), TenNineSeven (9x7), TenTenSix
+  (10x6). ManyCopies' 7x4 laws have the open argument `five`. That the 6x9, 9x7 or 10x6 keeps up is NOT proved.
+- Tested: rows 8 and 9 of Table stand. The 10x6 fails at 15 in its own tile order and at 14.2 in a random one; no failure at 14
+  and below so far. The 9x7 fails at 14.8 in some tile orders, none confirmed at 14.7. So likely: 10x6 (60 tiles) over 13.5 to 14,
+  9x7 (63) to 14.7, two 7x4 (67.2) above. The new 10x6b fails with tiles reversed (14.2) and in a random order (14.5).
+- Was running, stopped unfinished: 10x6 at 14 and 13.55 (sim2 adversary, reversed and random tiles; again); 9x7 at 14.7 and 14.5
+  (again: are the 9 short runs of 100,000 only recovering?). results/k10-9x7-at-14.7.txt: its "jams" are the test's old limit.
+- Next: rerun those (anneal/t5.sh), then the corrected lumps and late for both, 10x6b at 14.9 in its own order; then rewrite this.
+
+Older report: no print for 8 to 10 smelters is proved to keep up, and the search for better ones is still going.
 
 Branch claude/bend2-designs, from ebbe1f3. "Tested" is a search that found no failure; it proves nothing.
 
