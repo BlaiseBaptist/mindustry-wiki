@@ -1,4 +1,4 @@
-NOT FINISHED: the law for any recipe is there and in use, but the generator has one open argument for recipes other than silicon (`rows`, below).
+NOT FINISHED: the law for any recipe is done; its generator lacks one thing, the argument `rows`, left open by decision (below). Under way: blueprint files for the other recipes, and liquids made inside a print.
 
 Session recipe: the model of the game and the official law for any Serpulo recipe, as data. How to prove a new recipe with it: model/GEN.md.
 No existing file was changed. Files to check, in import order: explore/recipe/verify.txt.

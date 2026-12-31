@@ -143,6 +143,6 @@ tick. Designs with a large power node are not covered: `Blocks` can't say them.
 
 ## Still to come
 
-- The rows of `GenEvery.best_of_all` without a session's proof: a procedure that decides for any recipe whether a design works (`AnySupply.any_decided` for silicon).
+- The one thing the general generator lacks: the argument `rows` of `GenEvery.best_of_all`. For silicon a procedure decides whether a design works (`AnySupply.any_decided`), so `RuleLaw.generate` finds its rows itself. Here each row is a print with its proof, from the recipe's session. The procedure is not carried over, by decision.
 - Prints with several inlets for one item, in `GenCopies`. The law allows a second inlet for an item only if more than 30 a second are used (P10), so no print of up to 10 smelters or 15 kilns needs this.
 - Makers that give a liquid to another maker of the print, and separators, which draw what they make at random.
