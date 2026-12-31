@@ -1,0 +1,97 @@
+# explore/sizes/game/RunSix.java, real game v160.9; supply exact = the rate named, plenty = twice that; measured after the start-up
+## c88-late
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	took	verdict
+6-8x4-c88	7.95	exact	listed	7.9508	7.9333	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+6-8x4-c88	7.95	exact	reversed	7.9500	7.9667	0	0	0	0	coal 7.9500 sand 15.9000	PASS
+6-8x4-c88	7.95	exact	rand:1	7.9500	7.9333	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+6-8x4-c88	7.95	exact	rand:2	7.9500	7.9500	0	0	0	2	coal 7.9500 sand 15.9000	PASS
+6-8x4-c88	7.95	exact	rand:3	7.9500	7.9167	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+## eight-late
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	took	verdict
+6-8x4-eight	7.95	exact	listed	7.9500	7.9500	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+6-8x4-eight	7.95	exact	reversed	7.9500	7.9500	0	0	0	0	coal 7.9500 sand 15.9000	PASS
+6-8x4-eight	7.95	exact	rand:1	7.9500	7.9667	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+6-8x4-eight	7.95	exact	rand:2	7.9500	7.9500	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+6-8x4-eight	7.95	exact	rand:3	7.9500	7.9500	0	0	0	1	coal 7.9500 sand 15.9000	PASS
+## c88-8
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	took	verdict
+6-8x4-c88	8.00	exact	listed	8.0000	8.0000	0	0	0	1	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	8.00	exact	reversed	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	8.00	exact	rand:1	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	8.00	exact	rand:2	8.0000	8.0000	0	0	0	1	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	8.00	exact	rand:3	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+## eight-8
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	took	verdict
+6-8x4-eight	8.00	exact	listed	7.9667	7.9667	0	0	0	1	coal 7.9667 sand 15.9333	PASS
+6-8x4-eight	8.00	exact	reversed	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	8.00	exact	rand:1	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	8.00	exact	rand:2	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	8.00	exact	rand:3	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+## measured from minute 2 on (still settling)
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	took	verdict
+6-8x4-c88	7.95	exact	listed	7.9283	7.9667	0	0	0	0	coal 7.9500 sand 15.8567	PASS
+6-8x4-c88	7.95	exact	reversed	7.9283	7.9667	0	0	0	0	coal 7.9500 sand 15.8500	PASS
+6-8x4-c88	7.95	exact	rand:1	7.9267	7.9333	0	0	0	1	coal 7.9500 sand 15.8583	PASS
+6-8x4-c88	7.95	exact	rand:2	7.9283	7.9667	0	0	0	2	coal 7.9500 sand 15.8533	PASS
+6-8x4-c88	7.95	exact	rand:3	7.9267	8.0000	0	0	0	1	coal 7.9500 sand 15.8450	PASS
+6-8x4-c88	7.95	plenty	listed	8.0000	8.0000	0	0	0	1	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	7.95	plenty	reversed	8.0800	8.1000	0	0	0	2	coal 8.0783 sand 16.1517	PASS
+6-8x4-c88	7.95	plenty	rand:1	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	7.95	plenty	rand:2	8.0000	8.0000	0	0	0	1	coal 8.0000 sand 16.0000	PASS
+6-8x4-c88	7.95	plenty	rand:3	8.0000	8.0000	0	0	0	1	coal 8.0000 sand 16.0000	PASS
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	took	verdict
+6-8x4-eight	7.95	exact	listed	7.9367	7.9500	0	0	0	1	coal 7.9500 sand 15.8717	PASS
+6-8x4-eight	7.95	exact	reversed	7.9383	7.9500	0	0	0	0	coal 7.9500 sand 15.8750	PASS
+6-8x4-eight	7.95	exact	rand:1	7.9400	7.9500	0	0	0	1	coal 7.9500 sand 15.8767	PASS
+6-8x4-eight	7.95	exact	rand:2	7.9350	7.9500	0	0	0	1	coal 7.9500 sand 15.8700	PASS
+6-8x4-eight	7.95	exact	rand:3	7.9367	7.9500	0	0	0	1	coal 7.9500 sand 15.8733	PASS
+6-8x4-eight	7.95	plenty	listed	8.0000	8.0000	0	0	0	2	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	7.95	plenty	reversed	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	7.95	plenty	rand:1	8.0000	8.0000	0	0	0	2	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	7.95	plenty	rand:2	8.0000	8.0000	0	0	0	1	coal 8.0000 sand 16.0000	PASS
+6-8x4-eight	7.95	plenty	rand:3	8.0000	8.0000	0	0	0	0	coal 8.0000 sand 16.0000	PASS
+## explore/game-runs/RunPrint.java, unchanged: loses what an inlet can't take at once
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	verdict
+6-8x4-c88	7.95	exact	listed	7.7517	7.7500	0	0	0	3	FAIL(low_rate)
+6-8x4-c88	7.95	exact	reversed	7.8483	7.8833	0	0	0	1	FAIL(low_rate)
+6-8x4-c88	7.95	exact	rand:1	7.8500	7.8667	0	0	0	0	FAIL(low_rate)
+6-8x4-c88	7.95	exact	rand:2	7.7767	7.7500	0	0	0	0	FAIL(low_rate)
+6-8x4-c88	7.95	exact	rand:3	7.7733	7.7833	0	0	0	1	FAIL(low_rate)
+6-8x4-c88	7.95	plenty	listed	8.0000	8.0000	0	0	0	0	PASS
+6-8x4-c88	7.95	plenty	reversed	8.0000	8.0000	0	0	0	0	PASS
+6-8x4-c88	7.95	plenty	rand:1	8.0000	8.0000	0	0	0	0	PASS
+6-8x4-c88	7.95	plenty	rand:2	8.0000	8.0000	0	0	0	1	PASS
+6-8x4-c88	7.95	plenty	rand:3	8.0000	8.0000	0	0	0	0	PASS
+6-8x4-c88	3.98	exact	listed	3.9767	3.9833	0	0	0	3	PASS
+6-8x4-c88	3.98	exact	reversed	3.9800	4.0167	0	0	0	3	PASS
+6-8x4-c88	3.98	exact	rand:1	3.9717	3.9667	0	0	0	2	PASS
+6-8x4-c88	3.98	exact	rand:2	3.9750	3.9833	0	0	0	4	PASS
+6-8x4-c88	3.98	exact	rand:3	3.9733	3.9667	0	0	0	3	PASS
+6-8x4-c88	3.98	plenty	listed	7.8483	7.8667	0	0	0	0	PASS
+6-8x4-c88	3.98	plenty	reversed	7.8483	7.8833	0	0	0	1	PASS
+6-8x4-c88	3.98	plenty	rand:1	7.8383	7.8667	0	0	0	2	PASS
+6-8x4-c88	3.98	plenty	rand:2	7.8083	7.7333	0	0	0	1	PASS
+6-8x4-c88	3.98	plenty	rand:3	7.7567	7.7500	0	0	0	0	PASS
+done
+print	rate	supply	order	measured_rate	last_min_rate	leak_coal	leak_sand	unpowered	idle_smelters	verdict
+6-8x4-eight	7.95	exact	listed	7.7533	7.7500	0	0	0	1	FAIL(low_rate)
+6-8x4-eight	7.95	exact	reversed	7.7517	7.7500	0	0	0	0	FAIL(low_rate)
+6-8x4-eight	7.95	exact	rand:1	7.7567	7.7500	0	0	0	1	FAIL(low_rate)
+6-8x4-eight	7.95	exact	rand:2	7.7567	7.7500	0	0	0	1	FAIL(low_rate)
+6-8x4-eight	7.95	exact	rand:3	7.7500	7.7500	0	0	0	2	FAIL(low_rate)
+6-8x4-eight	7.95	plenty	listed	8.0000	8.0000	0	0	0	0	PASS
+6-8x4-eight	7.95	plenty	reversed	8.0000	8.0000	0	0	0	1	PASS
+6-8x4-eight	7.95	plenty	rand:1	8.0000	8.0000	0	0	0	2	PASS
+6-8x4-eight	7.95	plenty	rand:2	8.0000	8.0000	0	0	0	2	PASS
+6-8x4-eight	7.95	plenty	rand:3	8.0000	8.0000	0	0	0	2	PASS
+6-8x4-eight	3.98	exact	listed	3.9717	4.0167	0	0	0	3	PASS
+6-8x4-eight	3.98	exact	reversed	3.9767	4.0167	0	0	0	3	PASS
+6-8x4-eight	3.98	exact	rand:1	3.9767	4.0000	0	0	0	3	PASS
+6-8x4-eight	3.98	exact	rand:2	3.9700	3.9333	0	0	0	3	PASS
+6-8x4-eight	3.98	exact	rand:3	3.9750	3.9500	0	0	0	3	PASS
+6-8x4-eight	3.98	plenty	listed	7.7567	7.7333	0	0	0	1	PASS
+6-8x4-eight	3.98	plenty	reversed	7.7517	7.7500	0	0	0	0	PASS
+6-8x4-eight	3.98	plenty	rand:1	7.7567	7.7500	0	0	0	1	PASS
+6-8x4-eight	3.98	plenty	rand:2	7.7533	7.7500	0	0	0	2	PASS
+6-8x4-eight	3.98	plenty	rand:3	7.7500	7.7500	0	0	0	2	PASS
+done

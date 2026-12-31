@@ -1,0 +1,13 @@
+[package]
+name = "exact8"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sim2 = { path = "../../sim2" }
+
+[profile.release]
+opt-level = 3
+
+[workspace]
