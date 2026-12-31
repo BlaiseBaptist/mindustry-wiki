@@ -32,8 +32,7 @@ import ./Timing.bend as T
 
 # The 6x4 of 24 tiles and cost 310 with four smelters (FourPrint.four) keeps up at
 # every rate up to 6 silicon a second, however unevenly coal and sand come: the
-# law four_any, with nothing left open. After model/ThreeAny.bend of
-# claude/bend2-three 5a1cb2b.
+# law four_any, with nothing left open. After model/ThreeAny.bend.
 
 # ---- The silicon in the print ----
 

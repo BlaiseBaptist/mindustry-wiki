@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """python3 compare.py: overdriven prints of tests/fixtures/overdrive against the best plain ones known, as Markdown.
 Plain: machines -> tiles, single prints; more machines come from up to 6 equal copies, score tiles x copies x 1.2^(copies-1).
-Sources: silicon the proved and tested prints, the others claude/bend2-graphite and claude/bend2-metaglass (532b78c, 18fe7af), without the two that
+Sources: silicon the proved and tested prints, the others the graphite and metaglass prints, without the two that
 jam (graphite k3-8x2, metaglass k2-3x4), pyratite 86ef4f3 and, for 3, own search; from 6 machines on also today's calculator (b5a7ef9)."""
 import glob, json, math
 UNIT = {'silicon': 1.5, 'graphite': 2 / 3, 'metaglass': 2.0, 'pyratite': 0.75}

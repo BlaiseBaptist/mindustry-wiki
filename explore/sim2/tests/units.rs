@@ -1,4 +1,4 @@
-//! Unit factories and reconstructors: the speeds of model/UNITS.md on claude/bend2-units, whole chains, and hostile supply.
+//! Unit factories and reconstructors: the speeds of model/UNITS.md, whole chains, and hostile supply.
 use sim2::print::Print;
 use sim2::*;
 

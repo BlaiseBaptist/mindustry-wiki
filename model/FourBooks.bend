@@ -16,7 +16,7 @@ import ./Timing.bend as T
 
 # The books of a tick of the 24-tile print: Behind.bend's two lines, its reason,
 # and the work the dials show. Some general lemmas are those of
-# model/ThreeDusk.bend of claude/bend2-three 5a1cb2b.
+# model/ThreeDusk.bend.
 
 def coal_on(+f: Da.Fix, +x: Da.Past) -> Nat:
   Nat.add(Nat.mul(Da.f_m(f), Da.coal_of(Da.p_z(x))), Da.p_gc(x))

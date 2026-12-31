@@ -15,7 +15,7 @@ import ./FourTick.bend as Tk
 import ./Timing.bend as T
 
 # The 24-tile print for as long as any arrivals go on: from one tick (FourTick.day)
-# to all ticks. After model/ThreeRide.bend of claude/bend2-three 5a1cb2b.
+# to all ticks. After model/ThreeRide.bend.
 
 # ---- A run with its arrivals, as one machine ----
 

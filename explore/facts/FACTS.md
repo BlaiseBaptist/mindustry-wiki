@@ -138,7 +138,7 @@ Note on `float` precision in `Blocks.java`: `separator` uses `consumeLiquid(Liqu
 
 ## Comparison with `model/BLOCKS.md` and `calc/data.json`
 
-1. **`calc/data.json` (`/home/blaise/mindustry-wiki/build/site/calc/data.json`)**:
+1. **`calc/data.json` (`build/site/calc/data.json`)**:
    - All Serpulo crafters, generators, and overdrive blocks present in `calc/data.json` match `facts.json` on `size`, `req` (build cost), `power` (including `cultivator` `80.000004` and `separator` slag `4.0000002`), `craftSeconds`, `liquidCapacity`, `inputs`, `outputs`, `overdrive.mult`, `overdrive.range`, `overdrive.power`, and `overdrive.fuel`.
    - `calc/data.json` omits `incinerator` and 14 transport blocks not used by its planner (`plastanium-conveyor`, `armored-conveyor`, `junction`, `router`, `distributor`, `mass-driver`, `conduit`, `plated-conduit`, `liquid-container`, `liquid-tank`, `liquid-junction`, `phase-conduit`, `power-node-large`, `surge-tower`).
    - `calc/data.json` reports `overdrive.effective` as `1 + (mult - 1) * 60/61` (`1.4918032786885247`, `2.2295081967213113`, `2.4754098360655736`), whereas `OverdriveProjector.java:108-112` fires every `reload = 60` ticks and applies boost for `reload + 1 = 61` ticks.
