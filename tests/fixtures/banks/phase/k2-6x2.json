@@ -1,0 +1,15 @@
+{
+  "name": "k2-6x2",
+  "tiles": [
+    {"block":"phase-weaver","x":0,"y":0,"rot":0},
+    {"block":"phase-weaver","x":4,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":0,"rot":0,"item":"thorium"},
+    {"block":"sorter","x":3,"y":0,"rot":0,"item":"thorium"},
+    {"block":"power-node","x":2,"y":1,"rot":0,"links":[[4,0]]},
+    {"block":"conveyor","x":3,"y":1,"rot":1}
+  ],
+  "inlets": [{"item":"thorium","x":2,"y":0,"from":"south","rate":4.000000}, {"item":"sand","x":3,"y":0,"from":"south","rate":10.000000}],
+  "outlets": [{"x":3,"y":1,"side":"north"}],
+  "nodes": [[2,1]],
+  "want": 1
+}
