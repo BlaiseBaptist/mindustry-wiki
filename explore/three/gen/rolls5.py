@@ -136,11 +136,11 @@ def roll_{x}_in(''',1))
 w('''
 # ---- The coal belt ----
 
-def rest_of(+e: Ff.Env, +c: Ff.Core, +done: +List<Nat>, +todo: +List<Nat>, h: Ff.Facts(e, c, done, todo)) -> Ff.Rest(Ff.e_d(e), c, done):
+def rest_of(+e: Ff.Env, +c: Ff.Core, +done: +List<Nat>, +todo: +List<Nat>, h: Ff.Facts(e, c, done, todo)) -> Ff.Rest(Ff.e_d(e), c, done, todo):
   (a, (b, (c1, r))) = h
   r
 
-def kay_of(+d: Cl.Gear, '''+VARS+''', +done: +List<Nat>, h: Ff.Rest(d, '''+C()+''', done)) -> Ff.Kay(d, sk):
+def kay_of(+d: Cl.Gear, '''+VARS+''', +done: +List<Nat>, +todo: +List<Nat>, h: Ff.Rest(d, '''+C()+''', done, todo)) -> Ff.Kay(d, sk):
   (a, r) = h
   a
 
@@ -193,7 +193,7 @@ def with_kay(+s: F.Strip, c: Ff.Core) -> Ff.Core:
       {C(sk='s')}
 
 # The coal belt's new state''',1))
-law('turn_coal','13n',f'coal_in({HEAD}, Cl.coal_goes(Ff.e_d(e), Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, quick_of(e, gear), coal_lane(Ff.e_d(e), F.z_k(z), kay_of(Ff.e_d(e), {Z}, F.z_done(z), rest_of(e, Ff.core(z), F.z_done(z), Con{{13n, rest}}, facts)))))')
+law('turn_coal','13n',f'coal_in({HEAD}, Cl.coal_goes(Ff.e_d(e), Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, quick_of(e, gear), coal_lane(Ff.e_d(e), F.z_k(z), kay_of(Ff.e_d(e), {Z}, F.z_done(z), Con{{13n, rest}}, rest_of(e, Ff.core(z), F.z_done(z), Con{{13n, rest}}, facts)))))')
 w('\n# ---- The empty belts and the ways out ----\n')
 for q,i,f in (('B17',17,'n1'),('B18',18,'n2')):
     I=f'{i}n'; WB=f'Qu.{q}{{}}'
@@ -226,7 +226,7 @@ def with_seen(c: Ff.Core) -> Ff.Core:
 def core_link(+e: Ff.Env, +z: F.Z) -> {{Ff.core({AL}) == {CORL} : Ff.Core}}:
   Equal.cong(Ff.Core, Ff.Core, c => with_seen(c), Ff.core(Lk.filled(Lk.sends(Ff.e_b(e), z), z)), Ff.core(z), Ff.core_filled(Lk.sends(Ff.e_b(e), z), z))
 
-def seen_of(+d: Cl.Gear, {VARS}, +done: +List<Nat>, h: Ff.Rest(d, {C()}, done)) -> {{M.ones(ys) == L.count(done, 14n) : Nat}}:
+def seen_of(+d: Cl.Gear, {VARS}, +done: +List<Nat>, +todo: +List<Nat>, h: Ff.Rest(d, {C()}, done, todo)) -> {{M.ones(ys) == L.count(done, 14n) : Nat}}:
   (a, (b, (c, x))) = h
   c
 
@@ -237,7 +237,7 @@ def not_seen(b: Bool, +n: Nat, +a: {{M.ones(b) == n : Nat}}, +z: {{n == 0n : Nat
     case True{{}}:
       Empty.absurd({{True{{}} == False{{}} : Bool}}, A.false_true(A.le_of_eq(1n, 0n, Equal.trans(Nat, 1n, n, 0n, a, z))))
 '''+out[i0]
-law('turn_link','14n',f'''Co.add(e, n, z0, z, ms, Ff.Link{{}}, rest, {W("14n")}, Lk.link_beats(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, Co.warm_is(e, gear), not_seen({YS}, L.count(F.z_done(z), 14n), seen_of(Ff.e_d(e), {Z}, F.z_done(z), rest_of(e, Ff.core(z), F.z_done(z), Con{{14n, rest}}, facts)), {NEW("14n")})),
+law('turn_link','14n',f'''Co.add(e, n, z0, z, ms, Ff.Link{{}}, rest, {W("14n")}, Lk.link_beats(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, Co.warm_is(e, gear), not_seen({YS}, L.count(F.z_done(z), 14n), seen_of(Ff.e_d(e), {Z}, F.z_done(z), Con{{14n, rest}}, rest_of(e, Ff.core(z), F.z_done(z), Con{{14n, rest}}, facts)), {NEW("14n")})),
     (%Equal.sym(Ff.Core, Ff.core({AL}), {CORL}, core_link(e, z)) : Ff.Facts(e, _, Con{{14n, F.z_done(z)}}, rest)
       Ho.hold_link(e, {Z}, F.z_done(z), rest, facts)),
     (%Equal.sym(Ff.Core, Ff.core({AL}), {CORL}, core_link(e, z)) : Ff.Fuel(n, _, rest)

@@ -149,6 +149,13 @@ def known_off(b: Bool, +i: Nat, +done: +List<Nat>, +e: M.Yes(Od.listed(Ff.names(
     case False{}:
       (e, h)
 
+def late_up(+s: F.Strip, +n: Nat, +m: Nat, +le: T.Le(n, m), h: Ff.Late(s, n)) -> Ff.Late(s, m):
+  match h:
+    case Inl{a}:
+      Inl{A.le_trans(1n, n, m, a, le)}
+    case Inr{b}:
+      Inr{b}
+
 def len_off(b: Bool, +rest: +List<Nat>) -> {M.len(Sh.todo_of(b, rest)) == M.len(rest) : Nat}:
   match b:
     case True{}:
@@ -180,7 +187,7 @@ def law(name,doc,i,hyps,new,done1,todo1,ord_,sil,kay='ka',arms='ar',ys=None,k0={
     ps=f'Ff.places({C(**k0)})'
     tod=f'Con{{{i}n, rest}}' if isinstance(i,int) else f'Con{{{i}, rest}}'
     c0=C(**k0); c1=C(**{**k0,**new})
-    H=[('od',f'Od.Ord({ps}, {tod}, done)'),('on',f'Od.Only({ps}, {tod})'),('hsi',SF(f'Ff.sn({c0}, done, {tod})')),('ka',f'Ff.Kay(Ff.e_d(e), sk)'),('ar',f'Ff.Arms({k0.get("u","u")}, {k0.get("v","v")})'),('yq',f'{{M.ones(ys) == {CNT("done",14)} : Nat}}'),('lq',f'Ff.Late(sk, {CNT("done",13)})'),('kn','Od.Only(Ff.names(), done)')]
+    H=[('od',f'Od.Ord({ps}, {tod}, done)'),('on',f'Od.Only({ps}, {tod})'),('hsi',SF(f'Ff.sn({c0}, done, {tod})')),('ka',f'Ff.Kay(Ff.e_d(e), sk)'),('ar',f'Ff.Arms({k0.get("u","u")}, {k0.get("v","v")})'),('yq',f'{{M.ones(ys) == {CNT("done",14)} : Nat}}'),('lq',f'Ff.Late(sk, L.count({tod}, 13n))'),('kn','Od.Only(Ff.names(), done)')]
     w(f'\ndef {name}_in(+e: Ff.Env, {VARS}, +done: +List<Nat>, +rest: +List<Nat>{hs}, '+', '.join(f'+{a}: {t}' for a,t in H)+f') -> {FA(c1,done1,todo1)}:\n')
     w(f'  +lo = {{{ord_} : Listed(Ff.places({c1}), {todo1}, {done1})}}\n')
     w(f'  (M.fst(Od.Ord(Ff.places({c1}), {todo1}, {done1}), Od.Only(Ff.places({c1}), {todo1}), lo), (M.snd(Od.Ord(Ff.places({c1}), {todo1}, {done1}), Od.Only(Ff.places({c1}), {todo1}), lo), ({sil}, ({kay}, ({arms}, ({ys or "yq"}, ({lq or "lq"}, {kn or "({==}, kn)"})))))))\n')
@@ -226,7 +233,7 @@ def beltlaw(name,doc,i,field,nap,hyps,sil,over,frm,kay='ka',lq=None):
     cnt=lambda k:(OFF(b)(k) if k not in (frm or {}) else (OFF(b)(k)[0],f'A.zero_le(L.count({td}, {k}n))'))
     t=relisted(cnt,over,frm,si=sil)
     law(name,doc,i,hyps,new,dn,td,f'belt({b}, {PS()}, {i}n, rest, done, od, on)',nest(i,t,b,over,td),kay=kay,
-        ys=f'(%Equal.sym(Nat, {CNT(dn,14)}, {CNT("done",14)}, done_off({b}, {i}n, done, 14n, {{==}})) : {{M.ones(ys) == _ : Nat}}\n      yq)',lq=lq or f'(%Equal.sym(Nat, {CNT(dn,13)}, {CNT("done",13)}, done_off({b}, {i}n, done, 13n, {{==}})) : Ff.Late(sk, _)\n      lq)',kn=f'known_off({b}, {i}n, done, {{==}}, kn)')
+        ys=f'(%Equal.sym(Nat, {CNT(dn,14)}, {CNT("done",14)}, done_off({b}, {i}n, done, 14n, {{==}})) : {{M.ones(ys) == _ : Nat}}\n      yq)',lq=lq or f'late_up(sk, {CNT("rest",13)}, L.count({td}, 13n), count_off({b}, rest, 13n), lq)',kn=f'known_off({b}, {i}n, done, {{==}}, kn)')
 w('\n# ---- The belts ----\n')
 beltlaw('hold_n1','The empty belt 17.',17,'n1','n9',[('n9','Nat')],'hsi',{},None)
 beltlaw('hold_n2','The empty belt 18.',18,'n2','n9',[('n9','Nat')],'hsi',{},None)
@@ -284,7 +291,7 @@ def laid_{x}_on({A_.replace(', +woke: Bool','')}, +e1: {{F.s_nap(s) == 0n : Nat}
   woken(Fm.wakes({strip}), {PS()}, {i}n, {j}n, rest, done, od, on, '''+slept_plain(j)+f''', {{==}})
 
 def laid_{x}(''',1))
-    law(f'hold_{x}_pot',f'The smelter {x.upper()}.',i,hyps+[('wo',f'St.OneOf(M.Both({{s == {strip} : F.Strip}}, {{woke == False{{}} : Bool}}), M.Both({{F.s_nap(s) == 0n : Nat}}, {{woke == Fm.wakes({strip}) : Bool}}))')],new,done1,td,ordr,sil)
+    law(f'hold_{x}_pot',f'The smelter {x.upper()}.',i,lq=f'late_up(sk, L.count(rest, 13n), L.count({td}, 13n), count_woke(woke, {j}n, rest, 13n), lq)',hyps=hyps+[('wo',f'St.OneOf(M.Both({{s == {strip} : F.Strip}}, {{woke == False{{}} : Bool}}), M.Both({{F.s_nap(s) == 0n : Nat}}, {{woke == Fm.wakes({strip}) : Bool}}))')],new=new,done1=done1,todo1=td,ord_=ordr,sil=sil)
 def slept_plain(j):
     r='Unit{}'
     for i,_ in reversed(PLACES): r=f'({"{==}" if i==j else "Unit{}"}, {r})'
@@ -327,7 +334,7 @@ def laid_six(+e: Ff.Env, {VARS}, +done: +List<Nat>, +rest: +List<Nat>, +n: Nat, 
   woken(Fm.wakes(sj), {ps}, 2n, 15n, rest, done, od, on, {slept_plain(15)}, {{==}})
 """)
     t=relisted(WK(15),over,None,si=call)
-    law('hold_six_si','The unloader 6 takes silicon.',2,hyps,new,'Con{2n, done}',td,f'laid_six(e, {ARGS}, done, rest, n, u1, s, woke, Fl.more_awake(Ff.e_q(e), Fm.X{{}}, 1n, sj, s, woke, fi), od, on)',t,arms='ar1',k0=k0)
+    law('hold_six_si','The unloader 6 takes silicon.',2,hyps,new,'Con{2n, done}',td,f'laid_six(e, {ARGS}, done, rest, n, u1, s, woke, Fl.more_awake(Ff.e_q(e), Fm.X{{}}, 1n, sj, s, woke, fi), od, on)',t,arms='ar1',k0=k0,lq='late_up(sk, L.count(rest, 13n), L.count('+td+', 13n), count_woke(woke, 15n, rest, 13n), lq)')
     w("""
 # ---- What is left of the updates ----
 
@@ -369,5 +376,5 @@ def fuel_put_{f}(+n: Nat, {VARS}, +i: Nat, +rest: +List<Nat>, +s: F.Strip, +woke
 """)
     import re
     z=''.join(out)
-    z=re.sub(r'(?<![\w.])(Listed|plain|woken|relist|count_woke|len_off|ones_most|fresh|most|most_done|most_todo)\(',r'Ho.\1(',z)
+    z=re.sub(r'(?<![\w.])(Listed|plain|woken|relist|count_woke|len_off|ones_most|fresh|most|most_done|late_up|most_todo)\(',r'Ho.\1(',z)
     open('model/FiveHoldMore.bend','w').write(z)

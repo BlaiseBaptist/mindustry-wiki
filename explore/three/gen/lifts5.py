@@ -8,7 +8,7 @@ w(IMP.replace('import ./FiveCook.bend as Ck\n','import ./FiveBoard.bend as P\nim
 # A visit of the unloader 6 or 8 keeps what FiveFacts.bend says of the tick.
 # Written by explore/three/gen/lifts5.py.
 
-def arms_of(+d: Cl.Gear, '''.replace('+d: Cl.Gear','+e: Ff.Env')+VARS+''', +done: +List<Nat>, h: Ff.Rest(Ff.e_d(e), '''+C()+''', done)) -> Ff.Arms(u, v):
+def arms_of(+d: Cl.Gear, '''.replace('+d: Cl.Gear','+e: Ff.Env')+VARS+''', +done: +List<Nat>, +todo: +List<Nat>, h: Ff.Rest(Ff.e_d(e), '''+C()+''', done, todo)) -> Ff.Arms(u, v):
   (a, (b, c)) = h
   b
 
@@ -273,7 +273,7 @@ def six_with({TURN}, {FACTS("2n")}, {G4}, {PSQ}, {OK8}) -> Ff.Holds(e, n, z0, {W
 def six_arms('''))
 def law(name,i,body,doc=''):
     w(f'\n{doc}law {name}:\n{law_head()}  for +facts: Ff.Facts(e, Ff.core(z), F.z_done(z), Con{{{i}, rest}})\n  for +fuel: Ff.Fuel(1n+n, Ff.core(z), Con{{{i}, rest}})\n  for +runs: Ff.Runs(e, ms, z0, z)\n  Ff.Holds(e, n, z0, {W(i)})\n\ndef {name}({HEAD}):\n  {body}\n')
-law('turn_six','2n',f'six_arms({HEAD}, arms_of(e, {Z}, F.z_done(z), Ro.rest_of(e, Ff.core(z), F.z_done(z), Con{{2n, rest}}, facts)))')
+law('turn_six','2n',f'six_arms({HEAD}, arms_of(e, {Z}, F.z_done(z), Con{{2n, rest}}, Ro.rest_of(e, Ff.core(z), F.z_done(z), Con{{2n, rest}}, facts)))')
 # ------ eight
 NOW8='(F.m_time(F.z_v(z)) + P.unit(Ff.e_t(e)) : U32)'; LAST8='F.m_last(F.z_v(z))'; PS='F.m_ps(F.z_v(z))'
 LOW8=f'+lt: M.No(U32.is_lt({NOW8}, {FULL}))'
@@ -314,5 +314,5 @@ def eight_arms({TURN}, {FACTS("8n")}, h: Ff.Arms(F.z_u(z), F.z_v(z))) -> Ff.Hold
   (a6, ok) = h
   eight_with({HEAD}, a6, ok)
 ''')
-law('turn_eight','8n',f'eight_arms({HEAD}, arms_of(e, {Z}, F.z_done(z), Ro.rest_of(e, Ff.core(z), F.z_done(z), Con{{8n, rest}}, facts)))')
+law('turn_eight','8n',f'eight_arms({HEAD}, arms_of(e, {Z}, F.z_done(z), Con{{8n, rest}}, Ro.rest_of(e, Ff.core(z), F.z_done(z), Con{{8n, rest}}, facts)))')
 open('model/FiveLifts.bend','w').write(''.join(out))
