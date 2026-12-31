@@ -4,7 +4,7 @@ Session recipe, branch claude/bend2-genauto, from t3/finish-bend-proof 9bb36629.
 many prints of any recipe from a certificate.
 
 ## Done: which prints it can cover (explore/genauto/TABLE.md)
-133 prints of twelve sessions, each with its class and what is missing. Computed and tested, not proved:
+133 prints of eleven sessions and of silicon, each with its class and what is missing. Computed and tested, not proved:
 - classify.py follows every item through a print and works out the sums of explore/auto/DESIGN.md for the recipe.
 - check.py tests the invariants on random runs: 38 prints of class 1, 16 runs of 9000 ticks each, all held (check.txt).
 
@@ -15,7 +15,7 @@ many prints of any recipe from a certificate.
   spare isn't covered then.
 
 ## Next, and where to pick it up
-1. Port model/Auto*.bend of claude/bend2-auto (a0d42327, about 21,000 lines, 65 files) from Blocks to GenBlocks. Half of its files name no item or number of
+1. Port model/Auto*.bend of claude/bend2-auto (a0d42327, about 21,000 lines, 70 files) from Blocks to GenBlocks. 24 of its files name no item or number of
    silicon. To change: two supply lines become a list of lines; 40, 20, 10 and 1720 become the maker's numbers; the outlet counts c items a craft.
    Its phase conveyor files have only had the quick check there so far.
 2. Makers without an item, by GenWet. 3. Unloaders: first what the certificate has to hold. 4. Longer lines. 5. Shared blocks.
