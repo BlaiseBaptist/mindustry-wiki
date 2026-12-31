@@ -121,7 +121,7 @@ Measured in the simulator, steady flow in units a second, with a source and a si
 
 | | |
 | --- | --- |
-| all the above blocks in random crowded prints with crafters: about 2,500 prints, 2 million ticks | session sims, compared with the game: every amount, bit by bit, after every tick (table in `explore/sim2/README.md`) |
+| all the above blocks in random crowded prints with crafters: 2,518 prints, 2,501,973 ticks (the five rows with only crafters that use or make liquids, or a multi-press) | session sims, compared with the game: every amount, bit by bit, after every tick (table in `explore/sim2/README.md`) |
 | the lines in the table above up to 40 tiles, at three rates: 153 lines, 1,500 ticks each | compared with the game the same way: no difference |
 | slag on the ground, slag against oil | compared up to the tick where it starts; what burns is random |
 | pumps, oil extractor, cultivators on moss, water extractors on wet ground | read only: they depend on the map |

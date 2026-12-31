@@ -201,6 +201,9 @@ fn search(k: &Kind, n: usize, w: i32, h: i32) -> (Option<Found>, String) {
                 if let Some((_, r)) = k.liquid_out { wants.push((true, false, r)); }
                 if let Some((_, r)) = k.item_in { wants.push((false, true, r)); }
                 if let Some((_, r)) = k.item_out { wants.push((false, false, r)); }
+                if g.least() * wants.len() + 1 > spare + (k.liquid_in.is_some() && k.liquid_out.is_some()) as usize * 2 {
+                    continue;
+                }
                 // The least tiles of each net, then each as large as the others leave room for.
                 let cross = k.liquid_in.is_some() && k.liquid_out.is_some();
                 let mut least = vec![];
@@ -218,14 +221,18 @@ fn search(k: &Kind, n: usize, w: i32, h: i32) -> (Option<Found>, String) {
                     continue;
                 }
                 fits.fetch_add(1, Relaxed);
+                let clock = std::time::Instant::now();
                 let mut lists: Vec<Vec<Net>> = wants.iter().zip(&least).map(|(&(liquid, inward, rate), m)| {
-                    let room = (spare + cross as usize * 2 - 1 - (sum - m)).min(env("MOST", 99) as usize);
+                    let room = (spare + cross as usize * 2 - 1 - (sum - m)).min(m + env("SLACK", 99) as usize);
                     let v = nets(&g, liquid, inward, rate, room, limit, cross);
                     if v.len() >= limit {
                         cut.fetch_add(1, Relaxed);
                     }
                     v
                 }).collect();
+                if env("DEBUG", 0) > 0 {
+                    eprintln!("place {i} {:?}: least {least:?} of {spare}, lists {:?} in {:?}", g.at, lists.iter().map(|l| l.len()).collect::<Vec<_>>(), clock.elapsed());
+                }
                 lists.iter_mut().for_each(|l| l.sort_by_key(|x| x.cost));
                 // By cost, then test the cheapest first.
                 let mut heap: BTreeMap<u32, Vec<(Vec<usize>, Vec<usize>)>> = BTreeMap::new();

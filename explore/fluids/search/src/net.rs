@@ -64,6 +64,9 @@ pub struct Grid {
     who: Vec<u8>,
     /// Around each machine: a cell, and the direction to it.
     pub rim: Vec<Vec<(usize, usize)>>,
+    /// The machines that touch each cell, and the fewest cells that touch all of a set of machines.
+    near: Vec<u8>,
+    cover: Vec<u8>,
 }
 impl Grid {
     pub fn new(w: i32, h: i32, s: i32, at: &[(i32, i32)]) -> Grid {
@@ -71,13 +74,27 @@ impl Grid {
         for (m, &(x, y)) in at.iter().enumerate() {
             for a in 0..s { for b in 0..s { who[((y + b) * w + x + a) as usize] = m as u8; } }
         }
-        let mut g = Grid { w, h, at: at.to_vec(), who, rim: vec![] };
+        let mut g = Grid { w, h, at: at.to_vec(), who, rim: vec![], near: vec![0; (w * h) as usize], cover: vec![0] };
         g.rim = (0..at.len()).map(|m| (0..(w * h) as usize).filter(|&c| g.who[c] == m as u8).flat_map(|c| (0..4).map(move |d| (c, d)))
             .filter_map(|(c, d)| g.next(c, d).filter(|&e| g.who[e] != m as u8).map(|e| (e, d))).collect()).collect();
+        for (m, r) in g.rim.iter().enumerate() {
+            for &(e, _) in r { if g.who[e] == 255 { g.near[e] |= 1 << m; } }
+        }
+        for set in 1..1usize << at.len() {
+            let n = g.near.iter().filter(|&&c| c as usize & set != 0).map(|&c| g.cover[set & !(c as usize)]).min().unwrap_or(99);
+            g.cover.push(n.saturating_add(1));
+        }
         g
     }
     pub fn free_mask(&self) -> u64 {
         self.who.iter().enumerate().filter(|x| *x.1 == 255).map(|x| 1 << x.0).sum()
+    }
+    /// The fewest cells that touch all machines.
+    pub fn least(&self) -> usize {
+        *self.cover.last().unwrap() as usize
+    }
+    fn touched(&self, blocks: &[(usize, K)]) -> usize {
+        blocks.iter().fold(0, |a, b| a | self.near[b.0] as usize)
     }
     fn step(&self, c: usize, d: usize, n: i32) -> Option<usize> {
         let (x, y) = (c as i32 % self.w + D4[d].0 * n, c as i32 / self.w + D4[d].1 * n);
@@ -249,6 +266,11 @@ impl Go<'_> {
         if self.out.len() >= self.limit {
             return;
         }
+        // What no block touches yet needs more of them.
+        let all = self.g.cover.len() - 1;
+        if s.blocks.len() + self.g.cover[all & !self.g.touched(&s.blocks)] as usize > self.most {
+            return;
+        }
         let Some(t) = s.todo.pop() else {
             if s.served.iter().all(|&m| m >= 0) {
                 let mut flow = vec![0.0; s.blocks.len()];
@@ -298,12 +320,38 @@ impl Go<'_> {
         if s.blocks.len() >= self.most {
             return;
         }
+        if !t.pull && !t.span && self.detour(&s, c, t) {
+            return;
+        }
         let kinds = if t.pull { vec![K::Unloader] } else { self.kinds(&s, c, t.dir, t.span.then(|| s.blocks[t.from as usize].1)) };
         for k in kinds {
             let mut s = s.clone();
             self.place(&mut s, c, k, t.dir, t.from);
             self.bring(s);
         }
+    }
+
+    /// Whether a line of belts that leads to `c` is longer than it has to be: it could start here, or a block further
+    /// back on it touches `c`. The shorter net is found as well.
+    fn detour(&self, s: &St, c: usize, t: Task) -> bool {
+        let touches = |a: usize| (0..4).any(|d| self.g.next(a, d) == Some(c));
+        let mut at = t.from;
+        let first = |k: K| matches!(k, K::Belt(..) | K::Pipe(_));
+        if !first(s.blocks[at as usize].1) {
+            return false;
+        }
+        while at >= 0 && first(s.blocks[at as usize].1) {
+            if at != t.from && touches(s.blocks[at as usize].0) {
+                return true;
+            }
+            at = s.from[at as usize];
+        }
+        if at < 0 {
+            return (0..4).any(|d| self.g.next(c, d).is_none());
+        }
+        // An unloader's or a router's own neighbors get it from there; a machine's don't.
+        let (a, k) = s.blocks[at as usize];
+        matches!(k, K::Router | K::Hub | K::Unloader | K::Bridge(None) | K::PipeBridge(None) | K::Phase(None) | K::PhasePipe(None)) && touches(a)
     }
 
     // ---- Taking ----
@@ -314,7 +362,27 @@ impl Go<'_> {
             return;
         }
         let g = self.g;
+        let all = g.cover.len() - 1;
+        if s.blocks.len() + g.cover[all & !g.touched(&s.blocks)] as usize > self.most {
+            return;
+        }
         if let Some((cell, d, span)) = out {
+            // The line that this is the end of, as long as it goes straight on: did it take a detour to get here?
+            let mut at = s.blocks.len() - 1;
+            while at > 0 && matches!(s.blocks[at].1, K::Pipe(_) | K::Belt(..)) && self.leads(&s, at - 1) == at as i16 {
+                at -= 1;
+                let a = s.blocks[at].0;
+                let meets = match cell {
+                    Some(c) => (0..4).any(|e| g.next(a, e) == Some(c)),
+                    None => (0..4).any(|e| g.next(a, e).is_none()),
+                };
+                if meets && matches!(s.blocks[at].1, K::Pipe(_) | K::Belt(..)) {
+                    let (rest, between) = (g.touched(&s.blocks[..=at]), g.touched(&s.blocks[at + 1..]));
+                    if between & !rest == 0 {
+                        return;
+                    }
+                }
+            }
             let Some(c) = cell else {
                 let last = s.blocks.last().unwrap().0;
                 let mut s = s;
@@ -398,7 +466,12 @@ impl Go<'_> {
                 K::Bridge(Some(t)) | K::PipeBridge(Some(t)) | K::Phase(Some(t)) | K::PhasePipe(Some(t)) => vec![(Some(t as usize), self.g.way(c, t as usize), true)],
                 _ => (0..4).filter(|&e| e != (d + 2) % 4).map(|e| (self.g.next(c, e), e, false)).collect(),
             };
+            let edge = !self.liquid && matches!(k, K::Belt(..)) && (0..4).any(|e| e != (d + 2) % 4 && self.g.next(c, e).is_none());
             for x in exits {
+                // An item belt at the edge can as well lead out there.
+                if edge && x.0.is_some() {
+                    continue;
+                }
                 let mut s = s.clone();
                 s.blocks.push((c, k));
                 s.from.push(x.1 as i16);
