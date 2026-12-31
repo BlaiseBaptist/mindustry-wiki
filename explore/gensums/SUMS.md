@@ -7,9 +7,9 @@
 | fluids/coal-k2-6x2, coal-k6-7x5 | outlet 30 of 30, short crafts | yes: searched, tested | covered (S) |
 | metaglass/k2-2x6 | the same | yes: searched, tested, proved by metaglass | covered (S) |
 | multi/press-k1-3x4 | the same, 2 items a craft | yes: searched, tested, proved by multi | covered (S) |
-| fluids/coal-k2-4x3, k3-6x3, k4-6x4, k4-8x3 | outlet 40 of 30 | yes: searched, tested | needs (B); no formula yet |
-| fluids/coal-k5-6x5 | 40 and 30 of 30, one maker at two outlets | yes: tested as a whole | needs (B) and two outlets a maker |
-| metaglass/k3-6x3, k4-6x4 | outlet 40 of 30 | yes: searched, tested | needs (B); no formula yet |
+| fluids/coal-k2-4x3, k3-6x3, k4-6x4, k4-8x3 | outlet 40 of 30 | yes: searched, tested | prove the print with titanium outlets |
+| fluids/coal-k5-6x5 | 40 and 30 of 30, one maker at two outlets | yes: tested as a whole | titanium outlets, and two outlets a maker |
+| metaglass/k3-6x3, k4-6x4 | outlet 40 of 30 | yes: searched, tested | prove the print with titanium outlets |
 | multi/crucible-k1-3x4 | outlet 120 of 90 | up to 4.5/s, not more: searched, tested | 4/s by (S); 4.5/s needs the fixed order |
 | multi/crucible-k2-6x4-one-out | outlet 200 of 90 | 10.67/s: tested only | open |
 | phase/k2-4x3-proved, k2-6x2 | sand -10 | yes: tested | sand +60 (L), 160 runs |
@@ -34,6 +34,9 @@ is large, so U isn't. A full maker is then a third reason to stand still, beside
 Not in the small search: stores of full size (tested), and coal-k5, where one maker has two outlets (tested as a whole).
 
 ## (B) 40 of 30: only when nobody lacks supply
+
+**Left alone. The prints to prove are the ones with titanium outlets**: the same tiles and score, 2 dearer for each such outlet, and covered by today's sums
+(coal k2-4x3, k3-6x3, k4-6x4, k4-8x3, k5-6x5; for metaglass k3-6x3-fast and k4-6x4-fast, which are proved). What follows is only for the record.
 
 One maker comes in from behind, one at the side. After an item from behind the side waits up to 25 ticks, after one at the side the other
 waits 5. If the maker behind keeps pausing for 5 ticks, the side gets in only once in 35 ticks: capacity without BUSY finds that loop. But a maker
