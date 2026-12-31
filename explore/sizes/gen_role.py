@@ -11,6 +11,7 @@ import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Machine.bend as M
 import ./Place.bend as Pl
+import ./PortFacts.bend as PF
 import ./Ports.bend as P
 import ./SizesKind.bend as K
 
@@ -220,5 +221,51 @@ o+='''def link_role(t: B.Tile, +ts: +List<B.Tile>, +k: Nat, +d: Game.Rot, s: Yes
   match t:
     case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
       links_go(b, x, y, rot, set, to, ls, ts, k, d, s, e)
+'''
+o+='''
+# ---- What stands on a free cell ----
+
+def free_role(k: K.Role) -> K.Role:
+  match k:
+    case K.Open{}:
+      K.Any{}
+    case K.Idle{}:
+      K.Any{}
+    case K.Oven{}:
+      K.Any{}
+    case o:
+      o
+
+def span_free(w: Maybe<&2, B.Way>) -> {free_role(span_role(w)) == span_role(w) : K.Role}:
+  match w:
+    case None{}:
+      {==}
+    case Some{B.Way{k, d}}:
+      {==}
+
+'''
+def bad(b,g,h): return f'Empty.absurd({g}, A.false_true({h}))'
+o+=fn('free_go',pre+f', +ts: +List<B.Tile>, s: Yes(Bool.not(PF.smelts(b))), n: Yes(Bool.not(B.is_node(b)))',f'{{free_role(role_of({TB}, ts)) == role_of({TB}, ts) : K.Role}}',
+ lambda b: bad(b,f'{{free_role(role_of({T%b}, ts)) == role_of({T%b}, ts) : K.Role}}','s' if b=='Smelter' else 'n') if b in('Smelter','Node') else f'span_free(B.link_way(ts, {T%b}))' if b in('Bridge','Phase') else '{==}')
+o+='''def free_same(t: B.Tile, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.sm(t))), n: Yes(Bool.not(PF.nd(t)))) -> {free_role(role_of(t, ts)) == role_of(t, ts) : K.Role}:
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      free_go(b, x, y, rot, set, to, ls, ts, s, n)
+
+'''
+o+=fn('sm_go',pre+', +ts: +List<B.Tile>, h: Yes(PF.smelts(b))',f'{{role_of({TB}, ts) == K.Oven{{}} : K.Role}}',lambda b:'{==}' if b=='Smelter' else bad(b,f'{{role_of({T%b}, ts) == K.Oven{{}} : K.Role}}','h'))
+o+='''def sm_role(t: B.Tile, +ts: +List<B.Tile>, h: Yes(PF.sm(t))) -> {role_of(t, ts) == K.Oven{} : K.Role}:
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      sm_go(b, x, y, rot, set, to, ls, ts, h)
+
+'''
+SZ={'Smelter':2,'Distributor':2,'Driver':3}
+o+=fn('sizes','b: B.Block','{B.size(b) == 1n : Nat} | ({B.size(b) == 2n : Nat} | {B.size(b) == 3n : Nat})',lambda b:'Inr{Inr{{==}}}' if b=='Driver' else 'Inr{Inl{{==}}}' if b in SZ else 'Inl{{==}}')
+o+=fn('two_go',pre+', +ts: +List<B.Tile>, s: Yes(Bool.not(PF.smelts(b))), h: Yes(Nat.is_eq(B.size(b), 2n))',f'{{role_of({TB}, ts) == K.Any{{}} : K.Role}}',lambda b:'{==}' if b=='Distributor' else bad(b,f'{{role_of({T%b}, ts) == K.Any{{}} : K.Role}}','s' if b=='Smelter' else 'h'))
+o+='''def two_role(t: B.Tile, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.sm(t))), h: Yes(Nat.is_eq(B.size(B.block_of(t)), 2n))) -> {role_of(t, ts) == K.Any{} : K.Role}:
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      two_go(b, x, y, rot, set, to, ls, ts, s, h)
 '''
 open('/home/user/mindustry-wiki/model/SizesRole.bend','w').write(o)

@@ -6,6 +6,7 @@ import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Machine.bend as M
 import ./Place.bend as Pl
+import ./PortFacts.bend as PF
 import ./Ports.bend as P
 import ./SizesKind.bend as K
 
@@ -722,3 +723,194 @@ def link_role(t: B.Tile, +ts: +List<B.Tile>, +k: Nat, +d: Game.Rot, s: Yes(C.is_
   match t:
     case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
       links_go(b, x, y, rot, set, to, ls, ts, k, d, s, e)
+
+# ---- What stands on a free cell ----
+
+def free_role(k: K.Role) -> K.Role:
+  match k:
+    case K.Open{}:
+      K.Any{}
+    case K.Idle{}:
+      K.Any{}
+    case K.Oven{}:
+      K.Any{}
+    case o:
+      o
+
+def span_free(w: Maybe<&2, B.Way>) -> {free_role(span_role(w)) == span_role(w) : K.Role}:
+  match w:
+    case None{}:
+      {==}
+    case Some{B.Way{k, d}}:
+      {==}
+
+def free_go(b: B.Block, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.smelts(b))), n: Yes(Bool.not(B.is_node(b)))) -> {free_role(role_of(B.Tile{b, x, y, rot, set, to, ls}, ts)) == role_of(B.Tile{b, x, y, rot, set, to, ls}, ts) : K.Role}:
+  match b:
+    case B.Smelter{}:
+      Empty.absurd({free_role(role_of(B.Tile{B.Smelter{}, x, y, rot, set, to, ls}, ts)) == role_of(B.Tile{B.Smelter{}, x, y, rot, set, to, ls}, ts) : K.Role}, A.false_true(s))
+    case B.Node{}:
+      Empty.absurd({free_role(role_of(B.Tile{B.Node{}, x, y, rot, set, to, ls}, ts)) == role_of(B.Tile{B.Node{}, x, y, rot, set, to, ls}, ts) : K.Role}, A.false_true(n))
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      span_free(B.link_way(ts, B.Tile{B.Bridge{}, x, y, rot, set, to, ls}))
+    case B.Phase{}:
+      span_free(B.link_way(ts, B.Tile{B.Phase{}, x, y, rot, set, to, ls}))
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+
+def free_same(t: B.Tile, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.sm(t))), n: Yes(Bool.not(PF.nd(t)))) -> {free_role(role_of(t, ts)) == role_of(t, ts) : K.Role}:
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      free_go(b, x, y, rot, set, to, ls, ts, s, n)
+
+def sm_go(b: B.Block, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, h: Yes(PF.smelts(b))) -> {role_of(B.Tile{b, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}:
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      Empty.absurd({role_of(B.Tile{B.Node{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Conveyor{}:
+      Empty.absurd({role_of(B.Tile{B.Conveyor{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Titanium{}:
+      Empty.absurd({role_of(B.Tile{B.Titanium{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Armored{}:
+      Empty.absurd({role_of(B.Tile{B.Armored{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Plastanium{}:
+      Empty.absurd({role_of(B.Tile{B.Plastanium{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Junction{}:
+      Empty.absurd({role_of(B.Tile{B.Junction{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Bridge{}:
+      Empty.absurd({role_of(B.Tile{B.Bridge{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Phase{}:
+      Empty.absurd({role_of(B.Tile{B.Phase{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Sorter{}:
+      Empty.absurd({role_of(B.Tile{B.Sorter{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Inverted{}:
+      Empty.absurd({role_of(B.Tile{B.Inverted{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Router{}:
+      Empty.absurd({role_of(B.Tile{B.Router{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Distributor{}:
+      Empty.absurd({role_of(B.Tile{B.Distributor{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Overflow{}:
+      Empty.absurd({role_of(B.Tile{B.Overflow{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Underflow{}:
+      Empty.absurd({role_of(B.Tile{B.Underflow{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Unloader{}:
+      Empty.absurd({role_of(B.Tile{B.Unloader{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Driver{}:
+      Empty.absurd({role_of(B.Tile{B.Driver{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+    case B.Void{}:
+      Empty.absurd({role_of(B.Tile{B.Void{}, x, y, rot, set, to, ls}, ts) == K.Oven{} : K.Role}, A.false_true(h))
+
+def sm_role(t: B.Tile, +ts: +List<B.Tile>, h: Yes(PF.sm(t))) -> {role_of(t, ts) == K.Oven{} : K.Role}:
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      sm_go(b, x, y, rot, set, to, ls, ts, h)
+
+def sizes(b: B.Block) -> {B.size(b) == 1n : Nat} | ({B.size(b) == 2n : Nat} | {B.size(b) == 3n : Nat}):
+  match b:
+    case B.Smelter{}:
+      Inr{Inl{{==}}}
+    case B.Node{}:
+      Inl{{==}}
+    case B.Conveyor{}:
+      Inl{{==}}
+    case B.Titanium{}:
+      Inl{{==}}
+    case B.Armored{}:
+      Inl{{==}}
+    case B.Plastanium{}:
+      Inl{{==}}
+    case B.Junction{}:
+      Inl{{==}}
+    case B.Bridge{}:
+      Inl{{==}}
+    case B.Phase{}:
+      Inl{{==}}
+    case B.Sorter{}:
+      Inl{{==}}
+    case B.Inverted{}:
+      Inl{{==}}
+    case B.Router{}:
+      Inl{{==}}
+    case B.Distributor{}:
+      Inr{Inl{{==}}}
+    case B.Overflow{}:
+      Inl{{==}}
+    case B.Underflow{}:
+      Inl{{==}}
+    case B.Unloader{}:
+      Inl{{==}}
+    case B.Driver{}:
+      Inr{Inr{{==}}}
+    case B.Void{}:
+      Inl{{==}}
+
+def two_go(b: B.Block, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.smelts(b))), h: Yes(Nat.is_eq(B.size(b), 2n))) -> {role_of(B.Tile{b, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}:
+  match b:
+    case B.Smelter{}:
+      Empty.absurd({role_of(B.Tile{B.Smelter{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(s))
+    case B.Node{}:
+      Empty.absurd({role_of(B.Tile{B.Node{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Conveyor{}:
+      Empty.absurd({role_of(B.Tile{B.Conveyor{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Titanium{}:
+      Empty.absurd({role_of(B.Tile{B.Titanium{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Armored{}:
+      Empty.absurd({role_of(B.Tile{B.Armored{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Plastanium{}:
+      Empty.absurd({role_of(B.Tile{B.Plastanium{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Junction{}:
+      Empty.absurd({role_of(B.Tile{B.Junction{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Bridge{}:
+      Empty.absurd({role_of(B.Tile{B.Bridge{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Phase{}:
+      Empty.absurd({role_of(B.Tile{B.Phase{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Sorter{}:
+      Empty.absurd({role_of(B.Tile{B.Sorter{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Inverted{}:
+      Empty.absurd({role_of(B.Tile{B.Inverted{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Router{}:
+      Empty.absurd({role_of(B.Tile{B.Router{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      Empty.absurd({role_of(B.Tile{B.Overflow{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Underflow{}:
+      Empty.absurd({role_of(B.Tile{B.Underflow{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Unloader{}:
+      Empty.absurd({role_of(B.Tile{B.Unloader{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Driver{}:
+      Empty.absurd({role_of(B.Tile{B.Driver{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+    case B.Void{}:
+      Empty.absurd({role_of(B.Tile{B.Void{}, x, y, rot, set, to, ls}, ts) == K.Any{} : K.Role}, A.false_true(h))
+
+def two_role(t: B.Tile, +ts: +List<B.Tile>, s: Yes(Bool.not(PF.sm(t))), h: Yes(Nat.is_eq(B.size(B.block_of(t)), 2n))) -> {role_of(t, ts) == K.Any{} : K.Role}:
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      two_go(b, x, y, rot, set, to, ls, ts, s, h)
