@@ -130,6 +130,17 @@ Seconds are for all searches of the box, on 4 cores.
 | 6x2 | 12 | completely | none | none | none | none | none | none | none | none | none | 11.1 |
 | 4x3 | 12 | completely | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 169 | 12.1 |
 
+## pyratite, 3 machines
+
+| box | tiles | searched | hardy 3.00 | to 3.00 | at 3.00 | to 2.75 | at 2.75 | to 2.50 | at 2.50 | to 2.25 | at 2.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7x2 | 14 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 5x3 | 15 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 8x2 | 16 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 4x4 | 16 | completely | none |  |  |  |  |  |  |  |  | 0.1 |
+| 9x2 | 18 | completely | 354 | 354 |  | 354 |  | 354 |  | 354 |  | 756.0 |
+| 6x3 | 18 | completely | 298 | 298 |  | 298 |  | 298 |  | 298 |  | 1673.4 |
+
 ## silicon, 1 machine
 
 | box | tiles | searched | hardy 1.00 | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |

@@ -1,0 +1,28 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+pyratite	3	7x2	14	3	any	1.5000	2	0	0	0	0	0	0	0	-	none	0.0
+pyratite	3	5x3	15	3	any	1.5000	0	0	0	0	0	0	0	0	-	none	0.0
+pyratite	3	8x2	16	3	any	1.5000	6	66	5368	0	0	0	0	0	-	none	0.0
+pyratite	3	4x4	16	3	any	1.5000	2	60	15696	124	258	0	0	0	-	none	0.1
+pyratite	3	9x2	18	3	any	1.5000	20	936	757565	53875	1086	0	0	0	-	some pass the flood	2.5
+pyratite	3	9x2	18	4	any	1.5000	3	0	0	0	0	0	0	0	-	none	0.0
+pyratite	3	9x2	18	3	hardy 3.00	2.2500	20	936	40126971	2730241	119432	5	0	0	354	complete	146.1
+#   cheapest 354: machines [(0, 0), (3, 0), (6, 0)] dists [] in (8, 0)E,(8, 1)N,(8, 1)E out (2, 0)S (8, 0)S | (2, 0)=Sorter(255, false) (5, 0)=Node (8, 0)=Junction (2, 1)=Unloader(255) (5, 1)=Unloader(255) (8, 1)=Sorter(1, false)
+pyratite	3	9x2	18	3	to 3.00	2.2500	1	936	37820702	2294948	113776	5	0	0	354	complete	133.4
+#   cheapest 354: the print of an earlier row for all loads up to its own
+pyratite	3	9x2	18	3	to 2.75	2.0625	1	936	37820702	2294948	113776	5	0	0	354	complete	127.9
+#   cheapest 354: the print of an earlier row for all loads up to its own
+pyratite	3	9x2	18	3	to 2.50	1.8750	1	936	48350250	2975792	126496	5	0	0	354	complete	170.1
+#   cheapest 354: the print of an earlier row for all loads up to its own
+pyratite	3	9x2	18	3	to 2.25	1.6875	1	936	48350250	2975792	126496	5	0	0	354	complete	176.0
+#   cheapest 354: the print of an earlier row for all loads up to its own
+pyratite	3	6x3	18	3	any	1.5000	3	654	2670469	394199	77999	0	0	0	-	some pass the flood	18.0
+pyratite	3	6x3	18	3	hardy 3.00	2.2500	3	654	61687234	5802132	2060370	42	0	0	298	complete	321.8
+#   cheapest 298: machines [(0, 0), (4, 0), (2, 1)] dists [] in (2, 0)S,(5, 2)E,(5, 2)N out (1, 2)N (4, 2)N | (2, 0)=Sorter(3, true) (3, 0)=Unloader(255) (0, 2)=Node (1, 2)=Belt(0, 1) (4, 2)=Belt(0, 1) (5, 2)=Sorter(1, false)
+pyratite	3	6x3	18	3	to 3.00	2.2500	1	654	59502613	5399629	2003240	12	0	0	298	complete	298.6
+#   cheapest 298: the print of an earlier row for all loads up to its own
+pyratite	3	6x3	18	3	to 2.75	2.0625	1	654	59502617	5399629	2003238	12	0	0	298	complete	308.1
+#   cheapest 298: the print of an earlier row for all loads up to its own
+pyratite	3	6x3	18	3	to 2.50	1.8750	1	654	69916095	5963940	2147207	26	0	0	298	complete	377.3
+#   cheapest 298: the print of an earlier row for all loads up to its own
+pyratite	3	6x3	18	3	to 2.25	1.6875	1	654	69916089	5963940	2147207	26	0	0	298	complete	349.6
+#   cheapest 298: the print of an earlier row for all loads up to its own
