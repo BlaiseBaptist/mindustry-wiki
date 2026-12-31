@@ -1,0 +1,144 @@
+#include pour.inc
+import ./AnySupply.bend as Any
+import ./GenLaw.bend as GL
+import ./GenUp.bend as Up
+import ./PlastEver.bend as An
+import ./PlastPlan.bend as Md
+import ./PlastUp.bend as Pu
+import ./Rate.bend as Ra
+import ./ThreeFeed.bend as Fe
+
+# The 4x3 for two plastanium compressors keeps up at every rate up to 2 a second, for all
+# arrivals that keep the guarantee. Written by explore/plast/proof/pre.py from rise.src.
+
+# ---- The belts ----
+
+def fast_with(+s: U32, +o1: U32, +gp: U32, +v: Nat, h: Fe.Belt(o1, gp, s, v, 5n, 12n), +more: T.Le(Nat.add(Nat.mul(7n, v), T.val(gp)), T.val(o1))) -> Fast(s, o1, gp, v):
+  (speed, (wide, few)) = h
+  (speed, (wide, (%A.add_comm(Nat.mul(7n, v), T.val(gp)) : T.Le(_, T.val(o1)); more)))
+
+def fast() -> Fast(43003360, M.one(), M.gap(), T.val(43003328)):
+  fast_with(43003360, M.one(), M.gap(), T.val(43003328), Fe.quick_belt(), Fe.quick_seven())
+
+def slow_with(+s: U32, +o1: U32, +gp: U32, +v: Nat, h: Fe.Belt(o1, gp, s, v, 12n, 28n), +more: T.Le(Nat.add(T.val(gp), Nat.mul(17n, v)), T.val(o1))) -> Slow(s, o1, gp, v):
+  (speed, (wide, few)) = h
+  (speed, (wide, more))
+
+# Seventeen steps and a gap fit on a belt.
+def seventeen(+q: Nat, +a2: Nat, +a4: Nat, +a8: Nat, +a16: Nat, +a17: Nat, +g: Nat, +w: Nat, +o: Nat, +x2: T.Le(Nat.add(q, q), a2), +x4: T.Le(Nat.add(a2, a2), a4), +x8: T.Le(Nat.add(a4, a4), a8), +x16: T.Le(Nat.add(a8, a8), a16), +x17: T.Le(Nat.add(a16, q), a17),
+  +xw: T.Le(Nat.add(a17, g), w), +xo: T.Le(w, o)) -> T.Le(Nat.add(g, Nat.mul(17n, q)), o):
+  +y4 = {@lin{4q <= a4 | q + q <= a2 : x2 | q + q <= a2 : x2 | a2 + a2 <= a4 : x4} : @le{4q <= a4}}
+  +y8 = {@lin{8q <= a8 | 4q <= a4 : y4 | 4q <= a4 : y4 | a4 + a4 <= a8 : x8} : @le{8q <= a8}}
+  +y16 = {@lin{16q <= a16 | 8q <= a8 : y8 | 8q <= a8 : y8 | a8 + a8 <= a16 : x16} : @le{16q <= a16}}
+  @lin{g + 17q <= o | 16q <= a16 : y16 | a16 + q <= a17 : x17 | a17 + g <= w : xw | w <= o : xo}
+
+def seventeen_of(+q: U32, +a2: U32, +a4: U32, +a8: U32, +a16: U32, +a17: U32, +g: U32, +w: U32, +o: U32, +e2: {(q + q : U32) == a2 : U32}, +e4: {(a2 + a2 : U32) == a4 : U32}, +e8: {(a4 + a4 : U32) == a8 : U32}, +e16: {(a8 + a8 : U32) == a16 : U32}, +e17: {(a16 + q : U32) == a17 : U32}, +ew: {(a17 + g : U32) == w : U32},
+  +tq: M.No(T.tall32(q)), +t2: M.No(T.tall32(a2)), +t4: M.No(T.tall32(a4)), +t8: M.No(T.tall32(a8)), +t16: M.No(T.tall32(a16)), +t17: M.No(T.tall32(a17)), +tg: M.No(T.tall32(g)), +hw: T.Below(w, o)) -> T.Le(Nat.add(T.val(g), Nat.mul(17n, T.val(q))), T.val(o)):
+  seventeen(T.val(q), T.val(a2), T.val(a4), T.val(a8), T.val(a16), T.val(a17), T.val(g), T.val(w), T.val(o), Fe.twice_low(q, a2, e2, tq), Fe.twice_low(a2, a4, e4, t2), Fe.twice_low(a4, a8, e8, t4), Fe.twice_low(a8, a16, e16, t8), Fe.once_low(a16, q, a17, e17, t16, tq), Fe.once_low(a17, g, w, ew, t17, tg), T.le_val(w, o, hw))
+
+def slow_room() -> T.Le(Nat.add(T.val(M.gap()), Nat.mul(17n, T.val(18790450))), T.val(M.one())):
+  seventeen_of(18790450, 37580900, 75161800, 150323600, 300647200, 319437650, M.gap(), (319437650 + M.gap() : U32), M.one(), {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})
+
+def slow() -> Slow(18790482, M.one(), M.gap(), T.val(18790450)):
+  slow_with(18790482, M.one(), M.gap(), T.val(18790450), Fe.slow_belt(), slow_room())
+
+# ---- The first state is good ----
+
+#= Dawn = Gh{60n, 0n, 60n, 0n, 0n, 0n, D.D0{}, 0n, 0n, False{}, D.D0{}, 0n, 0n, 0n, 0n, 0n, 0n}
+#= Order0 = [8n, 7n, 6n, 5n, 1n, 0n]
+def all_start() -> U.All([0n, 0n, 60n, 60n, 60n, 0n, 0n, 0n, 0n], [0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n], Nil{}, $Order0):
+  ((({==}, {==}), (({==}, {==}), (({==}, {==}), (({==}, {==}), (({==}, {==}), (({==}, {==}), (({==}, {==}), (({==}, {==}), (({==}, {==}), Unit{}))))))))), (Unit{}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, Unit{}))))))))
+
+def good_start(+t: M.Timing, +o1: U32, +v5: Nat, +v6: Nat, +k: Nat, +c: Nat) -> Good(t, False{}, o1, v5, v6, k, 0n, Nat.mul(c, 0n), 0n, 0n, 0n, 0n, 0, 0, Md.first(), $Dawn, Nil{}, $Order0):
+  %Equal.sym(Nat, Nat.mul(c, 0n), 0n, A.mul_zero(c)) : Good(t, False{}, o1, v5, v6, k, 0n, _, 0n, 0n, 0n, 0n, 0, 0, Md.first(), $Dawn, Nil{}, $Order0)
+  (all_start(), ((Bl.start(k), ((C.wound_start(t), C.wound_start(t)), (A.zero_le(Nat.mul(2n, k)), Ca.pay_start(t, k)))), ((Unit{}, (Unit{}, {==})), ((({==}, {==}), (Unit{}, (Unit{}, {==})))))))
+
+# ---- The sizes ----
+
+# rn / (1 + rp) plastanium a second is asked for, gn / (1 + gd) titanium a second is
+# guaranteed. p is 1 + rp and q is 1 + gd. The units are those of PlastUp.
+#: tx = Nat.mul(ti, Nat.mul(2n, Nat.mul(rn, q)))
+#: sk = Nat.mul(so, Nat.mul(2n, Nat.mul(p, q)))
+#: ua = Nat.mul(Nat.mul(rn, ti), q)
+#: ub = Nat.mul(Nat.mul(p, so), q)
+#: pq = Nat.mul(p, q)
+#: rq = Nat.mul(rn, q)
+#: r1 = Nat.mul(rn, 1n)
+#: p2q = Nat.mul(Nat.mul(2n, p), q)
+def under_two(+rn: Nat, +p: Nat, +top: T.Le(Nat.mul(rn, 1n), Nat.mul(2n, p))) -> T.Le(rn, Nat.mul(2n, p)):
+  @lin{rn <= 2p | r1 <= 2p : top | 1rn <= r1 : A.le_of_eq(Nat.mul(1n, rn), Nat.mul(rn, 1n), A.mul_comm(1n, rn))}
+
+def fits_work(+rn: Nat, +p: Nat, +q: Nat, +top: T.Le(Nat.mul(rn, 1n), Nat.mul(2n, p))) -> T.Le(Nat.mul(2n, Nat.mul(rn, q)), Nat.mul(2n, Nat.mul(2n, Nat.mul(p, q)))):
+  A.mul_le_mul_l(2n, Nat.mul(rn, q), Nat.mul(2n, Nat.mul(p, q)), @lin{rq <= 2pq | rq <= p2q : A.mul_le_mul_r(rn, Nat.mul(2n, p), q, under_two(rn, p, top)) | p2q <= 2pq : A.le_of_eq(Nat.mul(Nat.mul(2n, p), q), Nat.mul(2n, Nat.mul(p, q)), A.mul_assoc(2n, p, q))})
+
+# ---- Out of the units ----
+
+#: s60 = Nat.mul(60n, Nat.mul(Nat.mul(p, so), q))
+#: k24 = Nat.mul(930n, Nat.mul(p, q))
+def sold_plain(+rn: Nat, +ti: Nat, +so: Nat, +p: Nat, +gd: Nat, +h: An.Sells(Nat.mul(2n, Nat.mul(p, 1n+gd)), Nat.mul(2n, Nat.mul(rn, 1n+gd)), 0n, ti, so)) ->
+    T.Le(Nat.mul(rn, ti), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(930n, p))):
+  %Equal.sym(Nat, Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, Nat.mul(p, so)), A.mul_assoc(60n, p, so)) : T.Le(Nat.mul(rn, ti), Nat.add(_, Nat.mul(930n, p)))
+  +q = {1n+gd : Nat}
+  Pu.plain(rn, ti, so, p, gd, 60n, 930n, Pu.two_off(rn, ti, so, p, q, 60n, 930n,
+    @lin{2ua <= 2(60ub) + 2(930pq) | 0 + tx <= 60sk + 930(2pq) : h | 2ua <= tx : Pu.asked_is(rn, ti, q)
+      | 60sk <= 60(2ub) : A.mul_le_mul_l(60n, Nat.mul(so, Nat.mul(2n, Nat.mul(p, q))), Nat.mul(2n, Nat.mul(Nat.mul(p, so), q)), Pu.made_is(so, p, q))}))
+
+# The work of a craft is 60 ticks, so both sides count 60 times.
+#: rt = Nat.mul(rn, ti)
+#: ps = Nat.mul(p, so)
+#: rt60 = Nat.mul(Nat.mul(60n, rn), ti)
+#: ps60 = Nat.mul(Nat.mul(60n, p), so)
+#: r1t = Nat.mul(1n, Nat.mul(rn, ti))
+def work_plain(+rn: Nat, +ti: Nat, +so: Nat, +p: Nat, +gd: Nat, +h: An.Toils(Nat.mul(2n, Nat.mul(p, 1n+gd)), Nat.mul(2n, Nat.mul(rn, 1n+gd)), 0n, ti, so)) ->
+    T.Le(Nat.mul(Nat.mul(60n, rn), ti), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, Nat.mul(450n, p)))):
+  +q = {1n+gd : Nat}
+  +g = {Pu.plain(rn, ti, so, p, gd, 1n, 450n, Pu.two_off(rn, ti, so, p, q, 1n, 450n,
+    @lin{2ua <= 2(1ub) + 2(450pq) | 0 + tx <= sk + 450(2pq) : h | 2ua <= tx : Pu.asked_is(rn, ti, q) | sk <= 2ub : Pu.made_is(so, p, q)})) : @le{rt <= 1ps + 450p}}
+  +g1 = {@lin{rt <= ps + 450p | rt <= 1ps + 450p : g} : @le{rt <= ps + 450p}}
+  +a = {Nat.mul(p, so) : Nat}
+  +c = {Nat.mul(450n, p) : Nat}
+  A.le_trans(Nat.mul(Nat.mul(60n, rn), ti), Nat.mul(60n, Nat.mul(rn, ti)), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, c)), A.le_of_eq(Nat.mul(Nat.mul(60n, rn), ti), Nat.mul(60n, Nat.mul(rn, ti)), A.mul_assoc(60n, rn, ti)),
+    A.le_trans(Nat.mul(60n, Nat.mul(rn, ti)), Nat.mul(60n, Nat.add(a, c)), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, c)), A.mul_le_mul_l(60n, Nat.mul(rn, ti), Nat.add(a, c), g1),
+      A.le_of_eq(Nat.mul(60n, Nat.add(a, c)), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, c)),
+        Equal.trans(Nat, Nat.mul(60n, Nat.add(a, c)), Nat.add(Nat.mul(60n, a), Nat.mul(60n, c)), Nat.add(Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, c)), A.mul_add(60n, a, c),
+          Equal.cong(Nat, Nat, z => Nat.add(z, Nat.mul(60n, c)), Nat.mul(60n, a), Nat.mul(Nat.mul(60n, p), so), Equal.sym(Nat, Nat.mul(Nat.mul(60n, p), so), Nat.mul(60n, a), A.mul_assoc(60n, p, so)))))))
+
+# ---- For all arrivals ----
+
+#= Gs = [Ra.per_tick(Ra.Rate{gn, gd})]
+#= PlantR = G.Plant{parts(t, oa, ob, s5, s6, Some{5n}, True{}), [G.Feed{Some{5n}, Game.North{}, 7n, 0n, Ra.per_tick(Ra.Rate{n, d})}], gg}
+#= Log = GL.seen(w, 0n, $PlantR, Md.dawn())
+#= Pl = +oa: Fo.Three, +ob: Fo.Three, +s5: U32, +s6: U32
+#= pl = oa, ob, s5, s6
+def settled(+gn: Nat, +gd: Nat, +w: +List<Any.Haul>, +t: M.Timing, $Pl, +gg: Nat, +n: Nat, +d: Nat, fair: GL.Fair($Gs, w, $PlantR, Md.dawn())) -> M.Yes(Any.settles($Log, Ra.per_tick(Ra.Rate{gn, gd}), 0n)):
+  Any.enough_settled(Ra.per_tick(Ra.Rate{gn, gd}), $Log, Any.settles($Log, Ra.per_tick(Ra.Rate{gn, gd}), 0n), {==}, fair(0n))
+
+#= Ks = Nat.mul(2n, Nat.mul(1n+rp, 1n+gd))
+#= Xs = Nat.mul(2n, Nat.mul(rn, 1n+gd))
+#= Belts = +o1: U32, +gp: U32, +v5: Nat, +v6: Nat
+#= belts = o1, gp, v5, v6
+#= Rates = +n: Nat, +d: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat
+#= rates = n, d, rn, rp, gn, gd
+#= Known = +fast: Fast(s5, o1, gp, v5), +slow: Slow(s6, o1, gp, v6), +top: T.Le(Nat.mul(rn, 1n), Nat.mul(2n, 1n+rp)), +en: T.Le(Nat.mul(Nat.mul(2n, rn), 1n+gd), Nat.mul(gn, 1n+rp))
+#= known = fast, slow, top, en
+#= Sold = GL.gained(~G.report, w, $PlantR, Md.dawn())
+#= Done = GL.gained(~(y => GL.work(y)), w, $PlantR, Md.dawn())
+def tally(+w: +List<Any.Haul>, +t: M.Timing, $Pl, $Belts, +gg: Nat, $Rates, $Known, +counted: An.Counted(t, gg),
+  fair: GL.Fair($Gs, w, $PlantR, Md.dawn())) -> An.Tally(t, $Ks, $Xs, 0n, Any.ticks(w), Nat.add($Sold, 0n), Nat.add($Done, Nat.add(C.worked(0, 0), Nat.add(C.worked(0, 0), 0n)))):
+  An.runs(w, Md.first(), $Dawn, t, oa, ob, s5, s6, Some{5n}, True{}, $belts, $Ks, Ra.per_tick(Ra.Rate{n, d}), gg,
+    1n+rp, gn, Nat.add(gd, Nat.mul(59n, 1n+gd)), $Xs, fast, slow, counted, (fits_work(rn, 1n+rp, 1n+gd, top), (Pu.fits_metal(rn, gn, 1n+rp, 1n+gd, en), Pu.metal_is(1n+rp, 1n+gd))),
+    0n, 0n, False{}, $Order0, 0n, 0n, 0n, False{}, 0n, 0, 0, {==}, A.zero_le(Nat.add(gd, Nat.mul(59n, 1n+gd))), {==}, good_start(t, o1, v5, v6, $Ks, 1n+rp), settled(gn, gd, w, t, $pl, gg, n, d, fair))
+
+#= PlantK = G.Plant{parts(M.Nominal{}, oa, ob, s5, s6, Some{5n}, True{}), [G.Feed{Some{5n}, Game.North{}, 7n, 0n, Ra.per_tick(Ra.Rate{n, d})}], gg}
+#= PlantW = G.Plant{parts(M.Float{}, oa, ob, s5, s6, Some{5n}, True{}), [G.Feed{Some{5n}, Game.North{}, 7n, 0n, Ra.per_tick(Ra.Rate{n, d})}], 5n}
+# Under Nominal timing the plastanium comes out.
+def keeps_sold($Pl, $Belts, +gg: Nat, $Rates, $Known) -> GL.sure(~G.report, Ra.per_tick(Ra.Rate{rn, rp}), 1n, $Gs, $PlantK, Md.dawn()):
+  (Nat.mul(930n, 1n+rp), +w => fair =>
+    A.covers_of_le(Nat.mul(rn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+rp), Nat.mul(1n, GL.gained(~G.report, w, $PlantK, Md.dawn()))), Nat.mul(930n, 1n+rp)),
+      sold_plain(rn, Any.ticks(w), Nat.add(GL.gained(~G.report, w, $PlantK, Md.dawn()), 0n), 1n+rp, gd, tally(w, M.Nominal{}, $pl, $belts, gg, $rates, $known, Unit{}, fair))))
+
+# Under Float the compressors work for it: 60 ticks for each plastanium.
+def keeps_work($Pl, $Belts, $Rates, $Known) -> GL.sure(~(y => GL.work(y)), Ra.per_tick(GL.times(Ra.Rate{60n, 0n}, Ra.Rate{rn, rp})), 1n, $Gs, $PlantW, Md.dawn()):
+  (Nat.mul(60n, Nat.mul(450n, 1n+rp)), +w => fair =>
+    A.covers_of_le(Nat.mul(Nat.mul(60n, rn), Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+rp), Nat.mul(1n, GL.gained(~(y => GL.work(y)), w, $PlantW, Md.dawn()))), Nat.mul(60n, Nat.mul(450n, 1n+rp))),
+      work_plain(rn, Any.ticks(w), Nat.add(GL.gained(~(y => GL.work(y)), w, $PlantW, Md.dawn()), 0n), 1n+rp, gd, tally(w, M.Float{}, $pl, $belts, 5n, $rates, $known, {==}, fair))))
