@@ -1,0 +1,21 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+pyratite	1	3x2	6	1	any	0.0000	1	0	0	0	0	0	0	0	-	none	0.0
+pyratite	1	4x2	8	1	any	0.0000	2	144	2037	109	190	0	0	0	-	some pass the flood	0.0
+pyratite	1	4x2	8	1	hardy 1.00	0.7500	2	144	91538	6742	7594	0	0	0	89	complete	3.7
+#   cheapest 89: machines [(1, 0)] dists [] in (0, 0)S,(0, 1)N,(3, 1)E out (3, 1)N | (0, 0)=Belt(0, 0) (3, 0)=Node (0, 1)=Belt(0, 0) (3, 1)=Sorter(1, false)
+pyratite	1	4x2	8	1	to 1.00	0.7500	1	144	53654	1098	4604	0	0	0	89	complete	0.4
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	at 1.00	0.7500	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	to 0.75	0.5625	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	at 0.75	0.5625	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	to 0.50	0.3750	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	at 0.50	0.3750	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	to 0.25	0.1875	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
+pyratite	1	4x2	8	1	at 0.25	0.1875	1	144	53654	1098	4604	0	0	0	89	complete	0.3
+#   cheapest 89: the print of an earlier row for all loads up to its own
