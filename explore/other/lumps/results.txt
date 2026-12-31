@@ -1,0 +1,5 @@
+lumps 14 (2 threads, seconds per print), 31 December; FiveBelt = explore/five/candidates/k5-7x4-18.json of claude/bend2-five 8694b44
+FiveBelt.five: 1542 runs, 0 don't recover
+tests/fixtures/banks/tricks/k5-7x4.json: 1104 runs, 0 don't recover
+tests/fixtures/banks/tricks/k4-6x4.json: 1246 runs, 0 don't recover
+explore/law/k2-cost126.json (known to jam): 3930 runs, 1278 don't recover
