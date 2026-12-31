@@ -46,7 +46,7 @@ A run per design and tile order is too much for the kernel: some 125,952 runs of
 
 ## Files and verdicts
 Copied unchanged from claude/bend2-cost ca560b8: Cramped, Cheapest, Choked, Loads, LoadsClosed. From claude/bend2-last 3a4b6ce:
-LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily (not run again here). t3/finish-bend-proof da5e351 is merged in.
+LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily, LastGiven (not run on their own again here). t3/finish-bend-proof da5e351 is merged in.
 ALL PROOFS CHECK (`--verdict`) seen on: model/CheapParts, model/CheapTest, model/Cheap. The five copies were not all run again here.
-tests/model/cheap.bend: ALL PROOFS CHECK too (`spill_fails`, `parted_fails`: two prints refuted for every request over 1.5 and up to 3).
+tests/model/cheap.bend and cheap_trail.bend (one print with its tiles shuffled, refuted by `Escapes`): ALL PROOFS CHECK too (`spill_fails`, `parted_fails`: two prints refuted for every request over 1.5 and up to 3).
 explore/cheap/stops.bend: only `--check-only` passed; the full verdict ran out of fuel.
