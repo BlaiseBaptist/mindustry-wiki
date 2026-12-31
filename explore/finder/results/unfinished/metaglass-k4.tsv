@@ -1,0 +1,14 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+metaglass	4	10x2	20	4	any	6.0000	9	3	155	0	0	0	0	0	-	none	0.0
+metaglass	4	5x4	20	4	any	6.0000	4	0	0	0	0	0	0	0	-	none	0.0
+metaglass	4	7x3	21	4	any	6.0000	0	0	0	0	0	0	0	0	-	none	0.0
+metaglass	4	11x2	22	4	any	6.0000	34	102	814869	96406	1461	0	0	0	-	none	5.9
+metaglass	4	11x2	22	5	any	6.0000	3	0	0	0	0	0	0	0	-	none	0.0
+metaglass	4	12x2	24	4	any	6.0000	92	736	1478068	213630	3978	0	0	0	-	some pass the flood	11.9
+metaglass	4	12x2	24	5	any	6.0000	12	9	465	0	0	0	0	0	-	none	0.0
+metaglass	4	12x2	24	4	hardy 4.00	8.0000	92	736	144222282	20866673	1177030	1256	0	0	613	cut at 0.2761	900.0
+#   cheapest 613: machines [(0, 0), (3, 0), (6, 0), (10, 0)] dists [] in (8, 0)S,(9, 1)N out (2, 0)S (8, 1)N | (2, 0)=Sorter(255, false) (5, 0)=Node (8, 0)=Junction (9, 0)=Empty (2, 1)=Unloader(255) (5, 1)=Unloader(255) (8, 1)=Sorter(2, false) (9, 1)=Sorter(2, true)
+metaglass	4	12x2	24	4	to 4.00	8.0000	1	736	128795114	14605805	1206289	915	0	0	613	cut at 0.2949	900.0
+#   cheapest 613: the print of an earlier row for all loads up to its own
+metaglass	4	12x2	24	4	to 3.75	7.5000	1	736	105348555	12228589	939637	777	0	0	613	cut at 0.2580	900.0
+#   cheapest 613: the print of an earlier row for all loads up to its own
