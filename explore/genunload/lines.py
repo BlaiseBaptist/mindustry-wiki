@@ -38,6 +38,7 @@ def structure(M):
             post += [(t - W * b, ()), (l - 5 * (b + 1 - f), ()), (1 - t, (2 - b, l - 1, f - 1)), (x - t - Z + G * (b - 1), (b - 1,)), (J - x, (-b,))]
         else:
             o, f = V(v('o')), V(v('j')); full = V('_full%d' % i); bits['_full%d' % i] = one
+            one = sum((V(v('P%d_' % z)) for z in range(len(M.fronts(H)))), E()) - 1; pre += [one, -one]; post += [(one, ()), (-one, ())]
             pre += [o - 10 * full, 5 * (1 - f) + 5 * full - l]; post += [(l, (9 - o, f - 1))]
     return bits, pre, post
 
@@ -84,7 +85,7 @@ def turns_before(M, i, H, m, full=()):
     if abs(A @ x - np.array([n for _, n in rows])).max() > 1e-6: return E()
     return sum((round(float(c), 6) * V(M.flips[z]) for z, c in zip(zs, x[1:])), e(round(float(x[0]), 6)))
 
-def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None, shift=0., de=.1, nb=1, nd=0.):
+def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None, shift=0., de=.1, rich=1):
     """The lines and the constants to start from. When an inlet is jammed, what the line for S = all makers behind unloaders allows must lie
     below what the count allows. Each maker less in S gives gap items more. For several items: also sums of one part for each of two or more."""
     L0, k, T, mu = V('L'), M.k, M.T, M.mul; turn = {f: V(f) + V(M.last) for f in M.fs}; L = L0 - mu * sum((turn['f' + m] for m in M.M), E()); x0 = M.start(); R = [Line('top', L, kind='top')]; parts = []
@@ -99,25 +100,36 @@ def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None, shift=0., de=.1, nb
         else:                                             # what the near end holds counts for more: it can be given at once
             near = L - allm - q * V(v('b')) + one * t; R.append(Line('near' + tag, near, c=near0)); f, w = V(v('h')), V(v('j')); e10 = V(v('b')) - 10
             for n, g in (('1', (-f, w - 1)), ('2', (-f, -V(v('t')))), ('3', (w - 1, -V(v('t'))))): R.append(Line('jam ' + n + tag, near, (e10,) + g, c=low))     # still full after its turn: all behind it were full
+        def fed(m, w, ab, name, kind):                    # weights w; the head pays for the turns until m gets something
+            w = {x: w.get(x, 0) for x in M.M}; tot = mu * sum(w.values())
+            if tot * (H['J'] if belt else 1) > q * 1.6 * max(1, sum(v for v in w.values() if v == 1)): return
+            a = -sum((w[x] * y[x] for x in M.M), E()) + (tot * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, m, ab)) if belt else -tot * h); key = (m, ab if belt else (), tuple(sorted(w.items())))
+            if key in had: return
+            had.add(key); R.append(Line(name + tag, L + a, kind=kind)); parts.append((i, name, a, 0, 0, (m,)))
+        had = set()
         for m in D:
-            up = above(M, i, H, m); up = tuple(sorted(set(up) | {y for x in (m,) + up for y in gated(M, i, x)} - {m}))
-            for ep in ((0 if len(up) > 1 else de,) if belt else (.2, .4)):
-                w = {x: 1 if x == m or x in up else ep for x in M.M}; tot = mu * sum(w.values()); c = sum(1 - w[x] for x in M.M) * (full + mu * T) + (base + q + 2 * H['J'] * tot if belt else near0 + 2 * one)
-                a = -sum((w[x] * y[x] for x in M.M), E()) + (tot * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, m, above(M, i, H, m))) if belt else -tot * h)
-                if belt and up: c = sum(1 - w[x] for x in M.M) * (full + mu * T) + base + 9 * q      # as high as the count lets it be while all others are full
-                R.append(Line('D %s%s +%.3g' % (m + ('>' + ''.join(up) if up else ''), tag, ep), L + a, c=c, kind='D')); parts.append((i, 'D ' + m, a, c, ep, (m,)))
-            near = {x for j, b, r in M.U if i in r and m in M.partners(i, b)[0] for vv in M.N['U'][j]['give'][M.I[i]].values() for x in vv if x in only}
-            if near and nb:                               # with all that its unloaders feed: nothing gained by taking from one for the other
-                must = {m} | set(up); more = near - must; pay = q / (H['J'] if belt else 2) / mu * .98; we = min(1, (pay - len(must)) / max(1, len(more)))
-                if we > .15:
-                    w = {x: 1 if x in must else we if x in more else 0 if belt else .4 for x in M.M}; tot = mu * sum(w.values()); out = sum(1 - v for v in w.values())
-                    c = max(out * full + jam + (H['J'] * tot if belt else 2 * tot) + nd * q, out * (full + mu * T) + (base + q + 2 * H['J'] * tot if belt else near0 + 2 * one))
-                    a = -sum((w[x] * y[x] for x in M.M), E()) + (tot * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, m, above(M, i, H, m))) if belt else -tot * h)
-                    R.append(Line('N %s+%s%s %.3g' % (m, ''.join(sorted(must | more - {m})), tag, we), L + a, c=c, kind='N'))
+            ab = above(M, i, H, m); ga = tuple(sorted({y for x in (m,) + ab for y in gated(M, i, x)} - {m} - set(ab))); near = {x for j, b, r in M.U if i in r and m in M.partners(i, b)[0] for vv in M.N['U'][j]['give'][M.I[i]].values() for x in vv if x in only}
+            for S in sorted({(m,), (m,) + ab, (m,) + ab + ga, tuple(dict.fromkeys((m,) + ab + tuple(sorted(near | set(ga))))), tuple(dict.fromkeys((m,) + tuple(sorted(near))))}):
+                for ep in ((0, .1, .2) if belt else (.2, .4)) if rich else ((.1,) if belt else (.2, .4)): fed(m, {x: 1 if x in S else ep for x in M.M}, ab, 'D %s%s %.3g' % (m, '+' + ''.join(S[1:]) if S[1:] else '', ep), 'D')
+        if not belt:                                      # the end goes round: S is a front and what its unloaders feed
+            F = M.fronts(H); to = [{c[2][0] for c in M.cases(i, *f) if c[2]} for f in F]; wait = V(v('t')) - (V(v('j')) + V('p%d' % i))
+            for x0_, ms in enumerate(to):
+                for m in ms:
+                    near = {x for j, b, r in M.U if i in r and m in M.partners(i, b)[0] for vv in M.N['U'][j]['give'][M.I[i]].values() for x in vv if x in only}
+                    for S in {(m,), (m,) + tuple(sorted(near - {m}))}:
+                        rest = [z for z in range(len(F)) if z != x0_ and not to[z] & set(S)]
+                        for r in range(len(rest) + 1):
+                            for X in itertools.combinations(rest, r):
+                                xs = {z for f in X for z in to[f]} - set(S)
+                                if q <= 2 * mu * len(xs): continue
+                                ep = 2 * mu * len(S) / (q - 2 * mu * len(xs))
+                                if ep > 1: continue
+                                w = {z: 1 if z in S else ep if z in xs else 0 for z in M.M}; tot = mu * sum(w.values()); turns = E()
+                                for last in range(len(F)): turns = turns + V(v('P%d_' % last)) * sum(1 for d in range(1, len(F)) for z in [(last + d) % len(F)] if d < ((x0_ - last) % len(F) or len(F)) and z in rest and z not in X)
+                                a = -sum((w[z] * y[z] for z in M.M), E()) + tot * (2 * turns + wait - h); R.append(Line('R %s%s/%s' % (''.join(S), tag, ''.join(sorted(xs))), L + a, kind='R')); parts.append((i, 'R ' + m, a, 0, 0, (m,)))
         tops.append(k * (full + mu * T) - full + (base + q + 2 * H['J'] * mu if belt else near0 + 2 * one))
         serve = {u: {x for vv in M.N['U'][u]['give'][M.I[i]].values() for x in vv} for u, _, r in M.U if i in r}; oth = {u: r[i] for u, _, r in M.U if i in r}
         for S in subsets(only):
-            if any(gated(M, i, m) & set(only) - set(S) for m in S): continue
             if few and few < len(S) < len(only): continue
             for who in itertools.product(*[[u for u in serve if m in serve[u]] for m in S]):
                 for ep in ((0, eps) if eps else (0,)):
@@ -158,7 +170,7 @@ class Solver:
             if any(f) and v != 'L' and v[0] not in 'gx': fs = fs + [f - a, b - f]
         rows = [s.row(f, n, at) for f in fs]
         rng['L'] = (rng['L'][0], 3 * s.lines[0].c, False)
-        return at, n, np.array([rng[v][0] for v in names], float), np.array([rng[v][1] for v in names], float), np.array([rng[v][2] for v in names], int), np.array([r for r, _ in rows]), np.array([b for _, b in rows])
+        return at, n, np.array([rng[v][0] for v in names], float), np.array([rng[v][1] for v in names], float), np.array([rng[v][2] and (not getattr(s.M, 'frac', 0) or rng[v][1] - rng[v][0] <= s.M.frac) for v in names], int), np.array([r for r, _ in rows]), np.array([b for _, b in rows])
     def after(s, st, f):
         r = E({'': f.get('', 0)})
         for k, v in f.items():
@@ -198,7 +210,7 @@ class Solver:
             if status == S.kInfeasible: out.append((j, -np.inf, None, None))
             elif status == S.kOptimal and s.fits(i, c, x, g): out.append((j, o @ x + cc, x, None))
             else: out.append((j, soft, 'only a bound: %s' % status, None))
-        return [(j, v, {k: round(float(x[at[k]]), 7) for k in at} if isinstance(x, np.ndarray) else x, on) for j, v, x, on in out]
+        return [(j, v, {k: float(round(x[at[k]])) if whole[at[k]] else round(float(x[at[k]]), 7) for k in at} if isinstance(x, np.ndarray) else x, on) for j, v, x, on in out]
 
 _S = None
 def _init(M, lines):
@@ -206,14 +218,14 @@ def _init(M, lines):
 def _job(a): i, js, c = a; return [(i,) + r for r in _S.best(i, js, c)]
 def value(f, x): return sum(v * (x[k] if k else 1) for k, v in f.items())
 
-def search(M, lines, rounds=200, verbose=False, pool=None, limit=None, seconds=300):
-    c = np.array([l.c for l in lines], float); c0 = c.copy(); limit = limit or 2 * c[0] + 1; t = time.time(); why = {}; n = len(M.steps); S = None if pool else Solver(M, lines); one = _job if pool else lambda a: [(a[0],) + r for r in S.best(*a)]
+def search(M, lines, rounds=200, verbose=False, pool=None, limit=None, seconds=300, work=None, skip=()):
+    c = np.array([l.c for l in lines], float); c0 = c.copy(); limit = limit or 2 * c[0] + 1; t = time.time(); why = {}; n = len(M.steps); S = work[1] if work else None if pool else Solver(M, lines); one = work[0] if work and pool else _job if pool else lambda a: [(a[0],) + r for r in S.best(*a)]
     def run(jobs):
         by = {}
         for i, j, cc in jobs: by.setdefault(i, []).append(j)
         js = [(i, v[q:q + 60], cc) for i, v in by.items() for q in range(0, len(v), 60)]
         for r in (pool.map(one, js) if pool else map(one, js)): yield from r
-    todo = {(i, j) for i, st in enumerate(M.steps) for j, l in enumerate(lines) if (set(l.form) | {k for w in l.after() for k in w}) & set(st.post)}; every = set(todo); rests = {}; pushed = {}; done = 0
+    todo = {(i, j) for i, st in enumerate(M.steps) for j, l in enumerate(lines) if j not in skip and (set(l.form) | {k for w in l.after() for k in w}) & set(st.post)}; every = set(todo); rests = {}; pushed = {}; done = 0
     for r in range(rounds):
         new = c.copy(); pushed = {}; jobs = [(i, j, c) for i, j in sorted(todo)]; late = False
         for i, j, v, arg, on in run(jobs):
@@ -238,7 +250,7 @@ if __name__ == '__main__':
         if study(d)['class_'][0] != '3': continue
         its = A[1:] or list(net(d)['need'])
         for i in [[x] for x in its] if '-1' in sys.argv else [its]:
-            M = Model(d, i); T = template(M, env('CNT', 2), env('GAP', 0), env('EPS', .2), few=int(env('FEW', 0)) or None, shift=env('SHIFT', 0), de=env('DE', .1), nb=env('NB', 1), nd=env('ND', 0)); print(n, i, '%d steps, %d lines' % (len(M.steps), len(T)), flush=True)
+            M = Model(d, i); T = template(M, env('CNT', 2), env('GAP', 0), env('EPS', .2), few=int(env('FEW', 0)) or None, shift=env('SHIFT', 0), de=env('DE', .1), rich=env('RICH', 1)); print(n, i, '%d steps, %d lines' % (len(M.steps), len(T)), flush=True)
             with ProcessPoolExecutor(int(env('CPUS', 4)), initializer=_init, initargs=(M, T)) as pool: r = search(M, T, verbose=vb, pool=pool, seconds=env('SEC', 50))
             print(n, '+'.join(i), 'KEPT' if r['ok'] else 'NOT KEPT ' + r['note'], 'after %d rounds, %d jobs, %ds' % (r['rounds'], r['jobs'], r['seconds']))
             for j, l in enumerate(T): print('    %-22s %.1f from %.1f' % (l.name, r['c'][j], r['c0'][j]) + (' : %s %s' % r['last'][j] if not r['ok'] and j in r['last'] else ''))

@@ -48,6 +48,8 @@ class Model:
             rest = {i: 0 if u['item'] else s.others(uls[j], s.I[i]) for i in its}
             s.U.append((j, uls[j], rest)); s.vars.update({'k%d' % j: (-11, s.P, True), 'u%d' % j: (0, 1, True), **{'r%d_%d' % (j, i): (0, r, True) for i, r in rest.items()}})
         s.flips = {}; s.memo = {}; s.find_flips(); s.vars.update({z: (0, 1, True) for z in s.flips.values()})
+        for H in s.H:
+            if H['kind'] == 'phase': s.vars.update({H['v']('P%d_' % z): (0, 1, True) for z in range(len(s.fronts(H)))})
         s.steps = s.make_steps()
     def add_head(s, i, item):
         p = s.p; heads = {h for h, it in p.feeds if it == item}; assert len(heads) == 1, 'more than one inlet'
@@ -132,6 +134,7 @@ class Model:
         """conditions of a case of cases(), and what it changes"""
         ms, zs, r = c; n = lambda m: 'n%d%s' % (i, m); pre = [V(n(m)) - s.C if b else s.C - 1 - V(n(m)) for m, b in ms.items()] + [V(z) - 1 if b else -V(z) for z, b in zs.items()]
         return pre, None if r is None else {n(r[0]): V(n(r[0])) + 1, **{z: 1 - V(z) for z in r[1]}}
+    def fronts(s, H): return [(k, d) for k, d in s.front(H) if any(c[2] for c in s.cases(H['i'], k, d))]
     def make_steps(s):
         """A tick begins with 'tick' (what the makers use falls due) and then one 'supply' for each item. x_i: its share that the supply of i
         doesn't know yet, p_i: 1 until then. The turns of the head of i begin with the supply of i, all others with the last supply."""
@@ -193,13 +196,19 @@ class Model:
         S.append(Step('phase%s empty' % tag, [V(j) - 1, -V(t), -V(o)], {j: e(0), t: e(1)}))
         S.append(Step('phase%s shut' % tag, [V(j) - 1, -V(t), V(b) - 10], {j: e(0), t: e(1)}))
         S.append(Step('phase%s sends' % tag, [V(j) - 1, -V(t), V(o) - 1, 9 - V(b)], {j: e(0), t: e(1), o: V(o) - 1, b: V(b) + 1}))
-        S.append(Step('end%s empty' % tag, [V(h) - 1, -V(b)], {h: e(0)})); shut = [[]]
-        for k, dd in s.front(H):
-            cs = [(s.given(i, c), c) for c in s.cases(i, k, dd)]
-            for (g, ch), c in cs:
-                if ch: S.append(Step('end%s gives %s' % (tag, c[2][0]), [V(h) - 1, V(b) - 1] + g, {**ch, h: e(0), b: V(b) - 1}))
-            shut = [y + g for y in shut for (g, ch), c in cs if ch is None]
+        S.append(Step('end%s empty' % tag, [V(h) - 1, -V(b)], {h: e(0)})); F = s.fronts(H); n = len(F); ways = []
+        for k, dd in F:                                   # it goes round: the search begins behind the one that got the last item
+            cs = [(s.given(i, c), c) for c in s.cases(i, k, dd)]; ways.append(([(g, ch, c[2][0]) for (g, ch), c in cs if ch], [g for (g, ch), c in cs if ch is None]))
+        shut = [[]]
+        for _, no in ways: shut = [y + g for y in shut for g in no]
         for g in shut: S.append(Step('end%s stuck' % tag, [V(h) - 1, V(b) - 1] + g, {h: e(0)}))
+        for last in range(n):
+            skipped = [[]]
+            for d in range(1, n + 1):
+                x = (last + d) % n
+                for g, ch, m in ways[x][0]:
+                    for y in skipped: S.append(Step('end%s gives %s' % (tag, m), [V(h) - 1, V(b) - 1, V(v('P%d_' % last)) - 1] + y + (g if d < n else [z for z in g if z not in y]), {**ch, h: e(0), b: V(b) - 1, **{v('P%d_' % z): e(int(z == x)) for z in range(n)}}))
+                skipped = [y + g for y in skipped for g in ways[x][1]]
         return S
     def partners(s, i, b):
         P = []
@@ -255,6 +264,7 @@ class Model:
         x = {**{v: 0 for v in s.vars}, **{'w' + m: s.T for m in s.M}, **{'k%d' % j: s.P for j, _, _ in s.U}, **{'r%d_%d' % (j, i): r for j, _, R in s.U for i, r in R.items()}}
         for H in s.H:
             if H['kind'] == 'belt': x[H['v']('e')] = H['J']
+            else: x[H['v']('P%d_' % (len(s.fronts(H)) - 1))] = 1
         return x
 
 if __name__ == '__main__':
