@@ -200,6 +200,10 @@ def undone(i,term,done0='done',b=None,over={},todo='T'):
         s_=f'(%Equal.sym(Nat, {CNT(f"Sh.done_of({b}, {i}n, done)",AT[x])}, {CNT("done",AT[x])}, done_off({b}, {i}n, done, {AT[x]}n, {{==}})) : {SF(sn(todo,over=over,v=v))}\n      '
         s=(s_,s)
     return s
+def nest_idle(fs,a):
+    r='0n'
+    for q,(_,t) in reversed(list(enumerate(fs))): r=f'Nat.add(Ff.idle({"_" if q==a else t}), {r})'
+    return r
 def nest(i,term,b,over,todo):
     pre='';post=''
     for n,x in reversed(list(enumerate(P))):
@@ -293,4 +297,70 @@ for x,side,strip,j in (('l','False{}','si',16),('h','False{}','si',16),('a','Fal
 hyps=[FIT,('g','Nat'),('l1','Nat'),('p1','U32'),('s','F.Strip'),('woke','Bool'),('c1','Cr.Craft(Ff.e_t(e), l1, p1)'),('w1','T.Le(Nat.add(Nat.mul(40n, g), lr), 1n+l1)'),('g1','T.Le(g, 1n)'),('fi','Fl.Filled(Ff.e_q(e), Fm.R{}, g, sc, s, woke)')]
 more=f', most_done({CNT("rest",9)}, {CNT("done",9)}, most({PS()}, 9n, Con{{3n, rest}}, done, od, {{==}})), most_todo({CNT("rest",6)}, {CNT("done",6)}, most({PS()}, 6n, Con{{3n, rest}}, done, od, {{==}}))'
 ovenlaw('r','sc',6,hyps,None,None,{'mr':'0n','lr':'l1','pr':'p1','sc':'s'},lambda h:f'Sa.oven_r({sa_args("r")}, f, g, l1, p1, s, woke, c1, w1, g1, fi{more}, {h})',None)
+head=''.join(out[:1]).split('# Every kind of visit')[0]
 open('model/FiveHold.bend','w').write(''.join(out))
+if 1:
+    out[:]=[]
+    w(head.replace('import ./FiveKept','import ./FiveKept').replace('import ./FiveLanes','import ./FiveHold.bend as Ho\nimport ./FiveLanes')+"""# The unloader 6 takes silicon from H; and what is left of the updates after
+# each kind of visit. Written by explore/three/gen/hold5.py.
+""")
+    x='x6';strip='sj';j=15;i=2
+    hyps=[FIT,('n','Nat'),('u1','F.Arm'),('ar1','Ff.Arms(u1, v)'),('s','F.Strip'),('woke','Bool'),('fi','Fl.More(Ff.e_q(e), Fm.X{}, 1n, sj, s, woke)')]
+    k0={'mh':'1n+n'}; new={'mh':'n','sj':'s','u':'u1'}
+    ps=PS(**k0); pl=PS(**{**k0,**new})
+    over={**k0,**new}
+    td='M.wake(woke, 15n, rest)'
+    call=f'Sa.six_sells({HS}, '.replace('Sa.','Sm.')+', '.join(a for a in N[:18])+f', {VS}, {TL3()}, f, n, s, woke, fi, hsi)'
+    CALL6=call
+    w(f"""
+def laid_six(+e: Ff.Env, {VARS}, +done: +List<Nat>, +rest: +List<Nat>, +n: Nat, +u1: F.Arm, +s: F.Strip, +woke: Bool, wo: M.Both({{F.s_nap(s) == 0n : Nat}}, {{woke == Fm.wakes(sj) : Bool}}), +od: Od.Ord({ps}, Con{{2n, rest}}, done), +on: Od.Only({ps}, Con{{2n, rest}})) -> Listed({pl}, {td}, Con{{2n, done}}):
+  (+e1, e2) = wo
+  %Equal.sym(Bool, woke, Fm.wakes(sj), e2) : Listed({pl}, M.wake(_, 15n, rest), Con{{2n, done}})
+  %Equal.sym(Nat, F.s_nap(s), 0n, e1) : Listed(["""+', '.join(f'Od.Place{{{a}n, {"0n" if t is None else ("Ff.idle(_)" if a==j else f"Ff.idle({t})")}}}' for a,t in PLACES)+f"""], M.wake(Fm.wakes(sj), 15n, rest), Con{{2n, done}})
+  woken(Fm.wakes(sj), {ps}, 2n, 15n, rest, done, od, on, {slept_plain(15)}, {{==}})
+""")
+    t=relisted(WK(15),over,None,si=call)
+    law('hold_six_si','The unloader 6 takes silicon.',2,hyps,new,'Con{2n, done}',td,f'laid_six(e, {ARGS}, done, rest, n, u1, s, woke, Fl.more_awake(Ff.e_q(e), Fm.X{{}}, 1n, sj, s, woke, fi), od, on)',t,arms='ar1',k0=k0)
+    w("""
+# ---- What is left of the updates ----
+
+def fuel_plain(+n: Nat, +c: Ff.Core, +i: Nat, +rest: +List<Nat>, +h: Ff.Fuel(1n+n, c, Con{i, rest})) -> Ff.Fuel(n, c, rest):
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{2n, T.V{1n}}}, T.V{2n}}, [T.Claim{T.Plus{T.V{0n}, T.Times{2n, T.Plus{T.K{1n}, T.V{1n}}}}, T.Plus{T.K{1n}, T.V{2n}}}], [Ff.napping(c), M.len(rest), n], (h, Unit{}), {==})
+""")
+    fs=[('sc','F.s_nap(sc)'),('sk','F.s_nap(sk)'),('sj','F.s_nap(sj)'),('si','F.s_nap(si)'),('n1','n1'),('n2','n2')]
+    def nestT(vs):
+        r='T.K{0n}'
+        for v in reversed(vs): r=f'T.Plus{{{v}, {r}}}'
+        return r
+    for a,(f,nap) in enumerate(fs):
+        nw='F.s_nap(s)' if f[0]=='s' else 'n9'; nv='s' if f[0]=='s' else 'n9'; ty='F.Strip' if f[0]=='s' else 'Nat'
+        b=f'Nat.is_eq({nw}, 60n)'; td=f'Sh.todo_of({b}, rest)'
+        V=[f'T.V{{{q}n}}' for q in range(6)]
+        V2=V[:]; V2[a]='T.V{6n}'
+        ids=', '.join(f'Ff.idle({t})' for _,t in fs)
+        full=lambda k,t:'Nat.add(Ff.napping(%s), Nat.mul(2n, %s))'%(C(**k),t)
+        w(f"""
+def fuel_{f}(+n: Nat, {VARS}, +i: Nat, +rest: +List<Nat>, +{nv}: {ty}, +h: Ff.Fuel(1n+n, {C()}, Con{{i, rest}})) -> Ff.Fuel(n, {C(**{f:nv})}, {td}):
+  %Equal.sym(Nat, M.len({td}), M.len(rest), len_off({b}, rest)) : T.Le(Nat.add(Ff.napping({C(**{f:nv})}), Nat.mul(2n, _)), n)
+  T.lin(T.Claim{{T.Plus{{{nestT(V2)}, T.Times{{2n, T.V{{7n}}}}}}, T.V{{8n}}}}, [T.Claim{{T.Plus{{{nestT(V)}, T.Times{{2n, T.Plus{{T.K{{1n}}, T.V{{7n}}}}}}}}, T.Plus{{T.K{{1n}}, T.V{{8n}}}}}}, T.Claim{{T.V{{6n}}, T.K{{1n}}}}], [{ids}, Ff.idle({nw}), M.len(rest), n], (h, (ones_most({b}), Unit{{}})), {{==}})
+""")
+        if f in ('sc','sj','si'):
+            j=dict(sc=6,sj=15,si=16)[f]
+            V3=V[:]; V3[a]='T.K{0n}'
+            w(f"""
+def fuel_put_{f}(+n: Nat, {VARS}, +i: Nat, +rest: +List<Nat>, +s: F.Strip, +woke: Bool, +h: Ff.Fuel(1n+n, {C()}, Con{{i, rest}}), wo: St.OneOf(M.Both({{s == {f} : F.Strip}}, {{woke == False{{}} : Bool}}), M.Both({{F.s_nap(s) == 0n : Nat}}, {{woke == Fm.wakes({f}) : Bool}}))) -> Ff.Fuel(n, {C(**{f:'s'})}, M.wake(woke, {j}n, rest)):
+  match wo:
+    case Inl{{(e1, e2)}}:
+      %Equal.sym(F.Strip, s, {f}, e1) : Ff.Fuel(n, {C(**{f:'_'})}, M.wake(woke, {j}n, rest))
+      %Equal.sym(Bool, woke, False{{}}, e2) : Ff.Fuel(n, {C()}, M.wake(_, {j}n, rest))
+      fuel_plain(n, {C()}, i, rest, h)
+    case Inr{{(e1, e2)}}:
+      %Equal.sym(Bool, woke, Fm.wakes({f}), e2) : Ff.Fuel(n, {C(**{f:'s'})}, M.wake(_, {j}n, rest))
+      %Equal.sym(Nat, M.len(M.wake(Fm.wakes({f}), {j}n, rest)), Nat.add(M.ones(Fm.wakes({f})), M.len(rest)), Od.len_wake(Fm.wakes({f}), {j}n, rest)) : T.Le(Nat.add(Ff.napping({C(**{f:'s'})}), Nat.mul(2n, _)), n)
+      %Equal.sym(Nat, F.s_nap(s), 0n, e1) : T.Le(Nat.add({nest_idle(fs,a)}, Nat.mul(2n, Nat.add(M.ones(Fm.wakes({f})), M.len(rest)))), n)
+      T.lin(T.Claim{{T.Plus{{{nestT(V3)}, T.Times{{2n, T.Plus{{{V[a]}, T.V{{7n}}}}}}}}, T.V{{6n}}}}, [T.Claim{{T.Plus{{{nestT(V)}, T.Times{{2n, T.Plus{{T.K{{1n}}, T.V{{7n}}}}}}}}, T.Plus{{T.K{{1n}}, T.V{{6n}}}}}}, T.Claim{{{V[a]}, T.K{{1n}}}}], [{ids}, n, M.len(rest)], (h, (ones_most(Fm.wakes({f})), Unit{{}})), {{==}})
+""")
+    import re
+    z=''.join(out)
+    z=re.sub(r'(?<![\w.])(Listed|plain|woken|relist|count_woke|len_off|ones_most|fresh|most|most_done|most_todo)\(',r'Ho.\1(',z)
+    open('model/FiveHoldMore.bend','w').write(z)
