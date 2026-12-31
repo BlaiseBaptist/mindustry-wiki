@@ -1,0 +1,13 @@
+P k3-6x3 6 3 -1
+T kiln 0 0 0 - - - -
+T kiln 4 0 0 - - - -
+T kiln 2 1 0 - - - -
+T conveyor 0 2 1 - - - -
+T conveyor 4 2 1 - - - -
+T overflow-gate 2 0 0 - - - -
+T sorter 3 0 0 sand - - -
+T power-node 1 2 0 - - - 4:0
+I lead 0 3 0 south 6.0
+I sand 0 2 0 south 6.0
+O metaglass 0 0 2 north 3.0
+O metaglass 0 4 2 north 3.0

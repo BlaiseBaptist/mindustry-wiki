@@ -1,0 +1,23 @@
+{
+  "name": "graphite:3+pp",
+  "width": 5, "height": 5, "cost": 724,
+  "tiles": [
+    {"block":"graphite-press","x":3,"y":2,"rot":0},
+    {"block":"overdrive-projector","x":1,"y":3,"rot":0},
+    {"block":"graphite-press","x":3,"y":0,"rot":0},
+    {"block":"graphite-press","x":0,"y":1,"rot":0},
+    {"block":"junction","x":0,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":1,"y":0,"rot":0},
+    {"block":"sorter","x":2,"y":0,"rot":0,"item":"coal"},
+    {"block":"bridge-conveyor","x":2,"y":1,"rot":0},
+    {"block":"unloader","x":2,"y":2,"rot":0,"item":"coal"},
+    {"block":"phase-conveyor","x":0,"y":3,"rot":0},
+    {"block":"power-node","x":0,"y":4,"rot":0},
+    {"block":"junction","x":4,"y":4,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":0,"from":"south","rate":8.918033}, {"item":"phase-fabric","x":0,"y":3,"from":"west","rate":0.15}],
+  "outlets": [{"item":"graphite","x":2,"y":0,"side":"south"}, {"item":"graphite","x":4,"y":4,"side":"north"}, {"item":"graphite","x":0,"y":0,"side":"south"}],
+  "nodes": [[0,4]],
+  "want": 4.459016393442623,
+  "power": -1
+}

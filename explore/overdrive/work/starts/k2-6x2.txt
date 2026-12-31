@@ -1,0 +1,10 @@
+P k2-6x2 6 2 -1
+T silicon-smelter 0 0 0 - - - -
+T titanium-conveyor 2 0 3 - - - -
+T power-node 3 0 0 - - - 0:0
+T silicon-smelter 4 0 0 - - - -
+T sorter 2 1 0 sand - - -
+T inverted-sorter 3 1 0 sand - - -
+I coal 0 2 1 north 3.0
+I sand 0 3 1 north 6
+O silicon 0 2 0 south 3.0

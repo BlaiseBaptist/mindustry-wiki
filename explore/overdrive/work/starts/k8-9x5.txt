@@ -1,0 +1,28 @@
+P k8-9x5 9 5 -1
+T silicon-smelter 0 0 0 - - - -
+T unloader 2 0 0 sand - - -
+T silicon-smelter 3 0 0 - - - -
+T sorter 5 0 0 sand - - -
+T phase-conveyor 6 0 0 - - - -
+T silicon-smelter 7 0 0 - - - -
+T unloader 2 1 0 - - - -
+T silicon-smelter 5 1 0 - - - -
+T router 0 2 0 - - - -
+T junction 1 2 0 - - - -
+T silicon-smelter 2 2 0 - - - -
+T unloader 4 2 0 - - - -
+T unloader 7 2 0 - - - -
+T sorter 8 2 0 silicon - - -
+T silicon-smelter 0 3 0 - - - -
+T silicon-smelter 4 3 0 - - - -
+T power-node 6 3 0 - - - 0:0;3:0;7:0;2:2;0:3
+T silicon-smelter 7 3 0 - - - -
+T unloader 2 4 0 - - - -
+T phase-conveyor 3 4 0 - - - -
+T titanium-conveyor 6 4 1 - - - -
+I coal 0 3 4 north 12.0
+I sand 0 6 0 south 24
+O silicon 0 6 4 north 3.0
+O silicon 0 5 0 south 3.0
+O silicon 0 0 2 west 3.0
+O silicon 0 8 2 east 3.0

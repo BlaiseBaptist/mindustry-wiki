@@ -1,0 +1,7 @@
+silicon:3+d 50 =silicon:4+d,=silicon:2+d,work/starts/k3-6x3.txt 9x4 8x5 7x6
+silicon:5+p 50 work/starts/k5-7x4.txt,=silicon:4+p,work/starts/k5-7x4.txt 9x4 8x5 10x4 11x4
+silicon:6+p 50 work/starts/k6-7x5.txt,work/starts/k6-8x4-eight.txt,work/starts/k6-7x5.txt 8x5 9x5 8x6 12x4
+silicon:4+pp 50 work/starts/k4-6x4.txt,=silicon:4+p,=silicon:3+pp 8x5 9x4 10x4 9x5
+silicon:2+pp 40 work/starts/k2-4x3.txt,work/starts/k2-2x6-cost127.txt,-,- 9x2 5x4 7x3 11x2 6x4
+silicon:3+p 50 work/starts/k3-9x2.txt,work/starts/k3-6x3.txt,- 7x3 11x2
+silicon:3+pp 50 =silicon:2+pp,=silicon:3+pp,=silicon:3+pp 8x3 5x5 9x3

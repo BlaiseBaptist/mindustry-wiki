@@ -1,0 +1,64 @@
+PRINT mono-3x6-1.697-1 3 6 mono 1.697
+B air-factory 0 1 0 unit:mono
+B silicon-smelter 1 4 0
+B bridge-conveyor 0 0 0
+B bridge-conveyor 0 4 0
+B bridge-conveyor 0 5 0
+B power-node 1 0 0 node:0,4
+I lead 0 0 1 15
+I sand 0 4 0 60
+I coal 0 5 3 30
+G 1 0
+END
+PRINT mono-3x6-1.697-2 3 6 mono 1.697
+B air-factory 0 1 0 unit:mono
+B silicon-smelter 1 4 0
+B bridge-conveyor 0 0 0
+B unloader 2 0 0
+B bridge-conveyor 0 4 0
+B bridge-conveyor 0 5 0
+B power-node 1 0 0 node:0,4
+I lead 0 0 1 15
+I sand 0 4 0 60
+I coal 0 5 3 30
+G 1 0
+END
+PRINT mono-3x6-1.697-3 3 6 mono 1.697
+B air-factory 0 1 0 unit:mono
+B silicon-smelter 1 4 0
+B bridge-conveyor 0 0 0
+B unloader 2 0 0 item:lead
+B bridge-conveyor 0 4 0
+B bridge-conveyor 0 5 0
+B power-node 1 0 0 node:0,4
+I lead 0 0 1 15
+I sand 0 4 0 60
+I coal 0 5 3 30
+G 1 0
+END
+PRINT mono-3x6-1.697-4 3 6 mono 1.697
+B air-factory 0 1 0 unit:mono
+B silicon-smelter 1 4 0
+B bridge-conveyor 0 0 0
+B unloader 2 0 0 item:silicon
+B bridge-conveyor 0 4 0
+B bridge-conveyor 0 5 0
+B power-node 1 0 0 node:0,4
+I lead 0 0 1 15
+I sand 0 4 0 60
+I coal 0 5 3 30
+G 1 0
+END
+PRINT mono-3x6-1.697-5 3 6 mono 1.697
+B air-factory 0 1 0 unit:mono
+B silicon-smelter 1 4 0
+B bridge-conveyor 0 0 0
+B unloader 1 0 0
+B bridge-conveyor 0 4 0
+B bridge-conveyor 0 5 0
+B power-node 2 0 0 node:-1,4
+I lead 0 0 1 15
+I sand 0 4 0 60
+I coal 0 5 3 30
+G 2 0
+END

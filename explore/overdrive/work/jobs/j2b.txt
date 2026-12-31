@@ -1,0 +1,8 @@
+gen:steam-generator:2:coal 25 -,-,- 6x2 4x3 7x2
+gen:steam-generator:3:coal 30 -,=gen:steam-generator:2:coal,- 5x3 8x2 4x4 6x3 5x4
+gen:steam-generator:4:coal 30 -,=gen:steam-generator:3:coal,- 5x4 7x3 6x4 5x5
+gen:differential-generator:2:pyratite 25 -,-,- 7x3 6x4 8x3
+gen:differential-generator:3:pyratite 30 -,=gen:differential-generator:2:pyratite,- 10x3 6x5 7x5 6x6
+gen:combustion-generator:8:coal 40 =gen:combustion-generator:7:coal,-,-,- 4x3 7x2 5x3 4x4
+gen:combustion-generator:7:coal 40 =gen:combustion-generator:6:coal,-,- 4x3
+gen:combustion-generator:10:coal 40 =gen:combustion-generator:8:coal,-,=gen:combustion-generator:7:coal,- 5x3 4x4 6x3 5x4

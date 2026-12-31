@@ -1,0 +1,11 @@
+P k3-8x2 8 2 0
+T graphite-press 0 0 0 - - - -
+T graphite-press 3 0 0 - - - -
+T graphite-press 6 0 0 - - - -
+T conveyor 2 0 1 - - - -
+T inverted-sorter 5 0 0 coal - - -
+T sorter 2 1 0 - - - -
+T unloader 5 1 0 - - - -
+I coal 0 2 0 south 4
+O graphite 0 2 1 north 0.9999999995
+O graphite 0 5 0 south 0.9999999995

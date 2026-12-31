@@ -1,0 +1,10 @@
+P k1-4x2 4 2 -1
+T pyratite-mixer 1 0 0 - - - -
+T conveyor 0 0 0 - - - -
+T inverted-sorter 0 1 0 coal - - -
+T conveyor 3 0 0 - - - -
+T power-node 3 1 0 - - - -
+I sand 0 0 0 west 1.5
+I lead 0 0 1 west 1.5
+I coal 0 0 1 north 0.75
+O pyratite 0 3 0 east 0.75

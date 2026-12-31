@@ -1,0 +1,24 @@
+{
+  "name": "gen:steam-generator:4:coal",
+  "width": 5, "height": 5, "cost": 659,
+  "tiles": [
+    {"block":"steam-generator","x":0,"y":3,"rot":0},
+    {"block":"steam-generator","x":3,"y":3,"rot":0},
+    {"block":"steam-generator","x":0,"y":0,"rot":0},
+    {"block":"steam-generator","x":3,"y":0,"rot":0},
+    {"block":"liquid-router","x":2,"y":0,"rot":0},
+    {"block":"conduit","x":2,"y":1,"rot":1},
+    {"block":"unloader","x":0,"y":2,"rot":0,"item":"coal"},
+    {"block":"power-node","x":1,"y":2,"rot":0,"links":[[3,3],[3,0]]},
+    {"block":"conduit","x":2,"y":2,"rot":1},
+    {"block":"unloader","x":3,"y":2,"rot":0,"item":"coal"},
+    {"block":"titanium-conveyor","x":4,"y":2,"rot":1},
+    {"block":"liquid-router","x":2,"y":3,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":4,"rot":0,"item":"coal"}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":4,"from":"north","rate":2.666667}, {"liquid":"water","x":2,"y":0,"from":"south","rate":24}],
+  "outlets": [],
+  "nodes": [[1,2]],
+  "want": -0,
+  "power": 1320
+}
