@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node gen/gen.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:proofs": "node --test tests/general-proofs.mjs",
+    "test:proofs": "node tests/general-proofs.mjs",
     "test:sim": "cargo test --release --manifest-path explore/sim2/Cargo.toml",
     "test:model": "node --test tests/model-*.mjs tests/block-traces.mjs",
     "test:optimality": "javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java && node --test tests/silicon-optimality.mjs",
