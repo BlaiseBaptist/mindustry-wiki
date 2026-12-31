@@ -1,13 +1,17 @@
 """Expands two shorthands in a Bend source and prints the result:
 
-  python3 explore/graphite/proof/pre.py explore/graphite/proof/sums.src > model/PressSums.bend
+  python3 explore/fluids/proof/pre.py explore/fluids/proof/sums.src > model/FluidSums.bend
 
 @le{d + 90k <= 45(ak + nk) + g}            the statement, as Timing.Le of two sums
 @lin{goal | fact : proof | fact : proof}   Timing.lin, which proves goal from the facts
 
 "$word" stands for the text in the line "#= word = text" of the source.
 
+A line "for +a: X, +b: Y" of a law becomes one line for each.
+
 "#use P: a b C" makes a( and a{ into P.a( and P.a{, and C into P.C everywhere.
+
+After explore/graphite/proof/pre.py of claude/bend2-graphite 00a7d5c.
 
 A number before a name or a bracket multiplies. What a name stands for is in lines
 "#: name = term" of the source (they are left out of the result); others stand for themselves.
@@ -136,6 +140,7 @@ words = dict(re.findall(r'^#= (\w+) = (.*)$', src, re.M))
 src = re.sub(r'^#= .*\n', '', src, flags=re.M)
 for _ in range(8):
     src = re.sub(r'\$(\w+)', lambda m: words[m[1]], src)
+src = re.sub(r'^  for (\+?\w+: .*)$', lambda m: '\n'.join('  for ' + x for x in re.split(r', (?=\+?\w+: )', m[1])), src, flags=re.M)
 uses = re.findall(r'^#use (\w+): (.*)$', src, re.M)
 src = re.sub(r'^#use .*\n', '', src, flags=re.M)
 for mod, ws in uses:
