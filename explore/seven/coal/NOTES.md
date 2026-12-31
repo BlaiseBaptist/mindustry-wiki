@@ -14,3 +14,7 @@ Coal waits outside only while C, A and B are full, at most five.
   Its first version ran out of time and showed 905. That number means nothing.
 - balance.py, the balance facts of claude/bend2-six 2b4ef52 for coal: no bound. D can stay full, stopped for sand, while the others drain faster
   than U can take from D. For six they hold because of how its smelters are fed.
+- levels.cpp, run to its end (results/): `./levels 5 2900`: with one of A, D, F empty the lag is at most 1361; `./levels 4 2900`: 1379. Both under 1400.
+  Rate 7 (full) was stopped unfinished at the pause, 6 and 3 were not run in this version. Computed, and only as good as the program's assumptions:
+  it takes as given lag <= y_a+y_d+y_f+y_c + 1200 and lag <= 4 (same sum) + 197 (`up`), and lag <= S when V takes from C. These need their own check.
+  B, E and G are not covered.

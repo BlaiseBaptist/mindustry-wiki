@@ -1,4 +1,8 @@
-NOT FINISHED: the print two() is found and tested, also in the real game. That it keeps up is not proved: sand is closed on paper (Z3), coal is open.
+NOT FINISHED, PAUSED on 31 December: two() (8x5, 40 tiles) is found and tested, also in the real game. That it keeps up is not proved.
+- Proved: only `Tb.Good(7n, two())` and `K.TwoPorts(two())` (model/SevenTwo.bend). No AnyUp at any rate. Sand is closed in Z3, not in Bend.
+- Was running: explore/seven/coal/levels.cpp, the largest lag at which A, D or F lacks coal (needed: under 1400). Finished for 5 and 4
+  smelter-steps a tick: 1361 and 1379, under assumptions named in coal/NOTES.md. For 7, the full rate, stopped unfinished.
+- Next: run it for 7, 6 and 3 (`./levels 7 2900`), check its assumptions, do the same for B, E, G. Then a form for coal, tested, then in Bend; then sand.
 
 # Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text; no open arguments)
 
