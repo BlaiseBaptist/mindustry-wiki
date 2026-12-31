@@ -4,7 +4,7 @@ All branches together (gather.mjs).
 
 Made by `node explore/ci/graph.mjs`. The main laws are those in main-laws.json.
 
-494 files under model/, 38334 KB. Needed: 189. Not needed: 305, 23033 KB.
+496 files under model/, 38390 KB. Needed: 189. Not needed: 307, 23089 KB.
 
 The proof: the columns name every file that imports the file, directly or through others, and none of them is a main law's.
 A file with an empty second column is imported by no other model file. If a file goes, its tests and everything in its second column go too.
@@ -37,10 +37,12 @@ A file with an empty second column is imported by no other model file. If a file
 | LastFire | 30 |  |  |  |
 | FloorLimit | 29 |  |  |  |
 | GenPour | 28 |  | gen-pour |  |
+| GenWeigh | 28 |  |  |  |
 | GateRide | 25 |  |  |  |
-| LastPorts | 24 |  |  |  |
 | LinkNot | 19 |  |  |  |
+| PyraCredit | 18 |  |  |  |
 | Four | 17 |  |  |  |
+| LastRim | 15 |  |  |  |
 | NodeCell | 15 |  | node_cell |  |
 | FiveHoist | 14 |  |  |  |
 | GenEvery | 14 |  | gen-every |  |
@@ -58,7 +60,6 @@ A file with an empty second column is imported by no other model file. If a file
 | Whole | 8 |  |  |  |
 | PasteNear | 6 |  |  |  |
 | Served | 6 |  |  |  |
-| LastRim | 5 |  |  |  |
 | PasteBest | 5 |  |  |  |
 | RestJoin | 5 |  |  |  |
 | BuiltNamed | 4 |  |  |  |
@@ -104,6 +105,7 @@ A file with an empty second column is imported by no other model file. If a file
 | KilnSize | 102 | KilnBest |  |  |
 | LastTreesA0 | 92 | LastTreesAAll |  |  |
 | KilnAny | 85 | KilnBest |  |  |
+| LastHop | 65 | LastFire |  |  |
 | FiveEightGo | 46 | FiveHoist |  |  |
 | UnitBest | 41 | UnitNova | units |  |
 | SizesSeen7c | 34 | Sizes7 |  |  |
@@ -114,6 +116,7 @@ A file with an empty second column is imported by no other model file. If a file
 | SizesSeen6 | 25 | Sizes6 |  |  |
 | FiveCoal | 24 | FiveGear |  |  |
 | FiveCook | 24 | FiveOven |  |  |
+| LastPorts | 24 | LastRim |  |  |
 | FloorPrint | 22 | FloorLimit |  |  |
 | PasteCrowd | 21 | PasteNear |  |  |
 | AutoSell | 19 | AutoDoze |  |  |
@@ -142,7 +145,6 @@ A file with an empty second column is imported by no other model file. If a file
 | SizesRooms7 | 2 | Sizes7 |  |  |
 | Tap | 2 | RestJoin | tap |  |
 | KilnTick | 173 | KilnAny, KilnBest |  |  |
-| LastHop | 65 | LastFire, LastRim |  |  |
 | LastTick | 50 | LastFamily, LastJoin | last_family1, last_family2 |  |
 | LastStart | 44 | LastFamily, LastJoin | last_family1, last_family2 |  |
 | TapGiven | 40 | RestJoin, Tap | tap |  |
@@ -182,7 +184,6 @@ A file with an empty second column is imported by no other model file. If a file
 | LargeNode | 14 | LargeBest, LargeBest45, LargeFloor | largenode |  |
 | LastStep | 14 | LastFire, LastHop, LastRim |  |  |
 | Reach | 14 | NodeCell, ReachPrint, Served | node_cell |  |
-| PyraSums | 12 | PyraFeed, PyraIn, PyraLoop |  |  |
 | PyraOne | 10 | PyraFeed, PyraLoop, PyraSteps |  |  |
 | AutoRun | 9 | AutoRoll, AutoSell, AutoDoze |  |  |
 | PyraBeat | 8 | PyraLoop, PyraSteps, PyraFeed |  |  |
@@ -203,6 +204,7 @@ A file with an empty second column is imported by no other model file. If a file
 | FiveShip | 17 | FiveCoal, FiveKept, FiveQuiet, FiveGear |  |  |
 | PyraOut | 16 | PyraOne, PyraSteps, PyraFeed, PyraLoop |  |  |
 | LastTake | 14 | LastFire, LastHop, LastRim, LastStep |  |  |
+| PyraSums | 12 | PyraCredit, PyraFeed, PyraIn, PyraLoop |  |  |
 | LargeScan | 10 | LargeRoom, LargeBest, LargeFloor, LargeBest45 | largenode |  |
 | PyraClock | 9 | PyraBeat, PyraLoop, PyraSteps, PyraFeed |  |  |
 | AutoFlow | 7 | AutoRoll, AutoRun, AutoSell, AutoDoze |  |  |

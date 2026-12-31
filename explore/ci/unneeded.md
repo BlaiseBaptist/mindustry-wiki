@@ -4,7 +4,7 @@ This branch.
 
 Made by `node explore/ci/graph.mjs`. The main laws are those in main-laws.json.
 
-180 files under model/, 15966 KB. Needed: 162. Not needed: 18, 2053 KB.
+181 files under model/, 16002 KB. Needed: 162. Not needed: 19, 2089 KB.
 
 The proof: the columns name every file that imports the file, directly or through others, and none of them is a main law's.
 A file with an empty second column is imported by no other model file. If a file goes, its tests and everything in its second column go too.
@@ -18,6 +18,7 @@ A file with an empty second column is imported by no other model file. If a file
 | Layouts | 113 |  | layouts, msch |  |
 | BehindAny | 56 |  | behindany |  |
 | UnitNova | 38 |  | units |  |
+| Lasting | 36 |  | lasting |  |
 | SevenRuns | 36 |  | keepup |  |
 | Floor | 35 |  | pair |  |
 | Four | 17 |  |  |  |
