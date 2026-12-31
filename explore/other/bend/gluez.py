@@ -115,14 +115,14 @@ def still_as(+t: M.Timing, +b: F.Beat, +m: Mem, +s: See, +s2: See, +e: {s == s2 
   %%e : Step(t, b, m, s, _, 0n, 0n)
   still(t, b, m, s, know)
 
-# What coal and the oven have to say of a visit of a smelter with this much sand: when it works (d is 1) it has two sand.
-# When it doesn't, it has less, or the main line of FiveSand allows it.
+# What coal has to say of a visit of a smelter with this much sand, if it doesn't work (d is 0): it has less than two sand,
+# or the main line of FiveSand allows it.
 def Fine(d: Nat, +sand: Nat, -Main: Data) -> Data:
   match d:
     case 0n:
       St.OneOf(T.Le(sand, 1n), Main)
     case 1n+k:
-      T.Le(2n, sand)
+      Unit
 '''%(al('+'+v for v in MEM),al('+'+v for v in SEE),al(MEM),prove_lines(lines({},{},'0','0'),{}))
     write('FiveSandGlue',t)
 FIX=lambda s:s.replace('@tens','G.tens(b, vy, y)').replace('@heap','G.heap(vp)')
@@ -161,10 +161,10 @@ def cook():
         pf={'f%s <= 1 + f_'%x:'g0'}
         t+='def on_%s(%s%s, +f_: Nat, +know: %s, %s, +two: %s, +g0: %s, +g1: %s) -> %s:\n%s  (%s, ((H.steps_%s(%s, f_, held, v0, two, g0, g1), (k6, k8)), %s))\n\n'%(x,hd,ps(vs),K,v0,le('2 <= s'+x),le('f%s <= 1 + f_'%x),le('f_ <= f'+x),g3('s'+x,'f_','1n'),OPEN,mem(),x,hargs(),
             dd({'v'+x:'1 + v'+x,'f'+x:'f_'},{},'1',pf))
-        t+='def steps_%s(%s%s, %s, +know: %s, %s, %s, h: Ck.Steps(%s)) -> %s:\n'%(x,hd,ps(vs),DP,K,v0,fine,didargs.replace('ready, ',''),g3('s_','f_','d'))
-        t+='  (+e0, h1) = h\n  (+e1, h2) = h1\n  (+e2, h3) = h2\n  (+e3, h4) = h3\n'
+        t+='def steps_%s(%s%s, %s, +know: %s, %s, +h: Ck.Steps(%s)) -> %s:\n'%(x,hd,ps(vs),DP,K,v0,didargs.replace('ready, ',''),g3('s_','f_','d'))
+        t+='  (+e0, +h1) = h\n  (+e1, +h2) = h1\n  (+e2, +h3) = h2\n  (+e3, +h4) = h3\n  (+e4, +h5) = h4\n  (+e5, +h6) = h5\n  (+e6, +two) = h6\n'
         t+='  %%Equal.sym(Nat, d, 1n, e0) : %s\n  %%Equal.sym(Nat, s_, s%s, e2) : %s\n'%(g3('s_','f_','_'),x,g3('_','f_','1n'))
-        t+='  on_%s(tm, b, %s, f_, know, v0, (%%e0 : G.Fine(_, s%s, %s)\n    fine), down_a(tm, f%s, f_, e3), down_b(tm, f%s, f_, e3))\n\n'%(x,al(vs),x,mainT,x,x)
+        t+='  on_%s(tm, b, %s, f_, know, v0, two, down_a(tm, f%s, f_, e3), down_b(tm, f%s, f_, e3))\n\n'%(x,al(vs),x,x)
         h6=['s%s <= 2 + s_'%x,'2 + s_ <= s'+x,'f%s <= 0'%x,'f_ <= 39','39 <= f_'];pf={l:'g%d'%i for i,l in enumerate(h6)}
         t+='def over_%s(%s%s, +s_: Nat, +f_: Nat, +know: %s, %s, %s) -> %s:\n%s  (%s, ((H.ends_%s(%s, f_, s_, held, v0, %s), (k6, k8)), %s))\n\n'%(x,hd,ps(vs),K,v0,al('+g%d: %s'%(i,le(l)) for i,l in enumerate(h6)),g3('s_','f_','1n'),OPEN,mem(),x,hargs(),al(pf.values()),
             dd({'v'+x:'1 + v'+x,'f'+x:'f_','s'+x:'s_'},{},'1',pf))
@@ -175,7 +175,7 @@ def cook():
         t+='  %%Equal.sym(Nat, d, 1n, e0) : %s\n'%g3('s_','f_','_')
         eq=lambda a,b,e:'A.le_of_eq(%s, %s, %s), A.le_of_eq(%s, %s, Equal.sym(Nat, %s, %s, %s))'%(a,b,e,b,a,a,b,e)
         t+='  over_%s(tm, b, %s, s_, f_, know, v0, %s, A.le_of_eq(f%s, 0n, e5), %s)\n\n'%(x,al(vs),eq('s'+x,'2n+s_','e2'),x,eq('f_','39n','e6'))
-        t+='# %s.\ndef cook_%s(%s%s, %s, +know: %s, %s, %s, h: Ck.Did(%s)) -> %s:\n  match h:\n    case Inl{h1}:\n      stays_%s(tm, b, %s, %s, know, v0, fine, h1)\n    case Inr{h1}:\n      match h1:\n        case Inl{h2}:\n          steps_%s(tm, b, %s, %s, know, v0, fine, h2)\n        case Inr{h2}:\n          ends_%s(tm, b, %s, %s, know, v0, h2)\n\n'%(
+        t+='# %s.\ndef cook_%s(%s%s, %s, +know: %s, %s, %s, h: Ck.Did(%s)) -> %s:\n  match h:\n    case Inl{h1}:\n      stays_%s(tm, b, %s, %s, know, v0, fine, h1)\n    case Inr{h1}:\n      match h1:\n        case Inl{h2}:\n          steps_%s(tm, b, %s, %s, know, v0, h2)\n        case Inr{h2}:\n          ends_%s(tm, b, %s, %s, know, v0, h2)\n\n'%(
             x.upper(),x,hd,ps(vs),DP,K,v0,fine,didargs,g3('s_','f_','d'),x,al(vs),DA,x,al(vs),DA,x,al(vs),DA)
     dn='''def down_a(t: M.Timing, +left: Nat, +l: Nat, h: Ck.Down(t, left, l)) -> T.Le(left, Nat.add(1n, l)):
   match t:

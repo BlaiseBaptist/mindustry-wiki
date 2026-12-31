@@ -101,7 +101,7 @@ def over_tick(+b: F.Beat, +c: Nat, +r8: Nat, +k8: Nat, +r9: Nat, +k9: Nat, +w: B
 def Went(+f: Du.Fix, +b: F.Beat, +c: Nat, +z: F.Z, +todo: +List<Nat>, +l: Nat, +m: Nat, +x: Bool, +y: Bool, +r8: Nat, +k8: Nat, +s: F.Strip, +woke: Bool, +r9: Nat, +k9: Nat, +ms: +List<Ff.Mark>, +z2: F.Z) -> Data:
   M.Both({B.tick(plant(f, x, y), state(b, c, z, todo, l, m)) == B.After{next_state(b, c, z2, r8, r9), M.Report{F.z_sold(z2), P.plus(k8, 0n), P.plus(k9, 0n)}} : B.After},
     M.Both(Po.Coal13(f, b, c, z, todo, Nat.add(M.ones(x), l), r8, k8, s, woke), M.Both(M.Both({Nat.add(r9, k9) == Nat.add(M.ones(y), m) : Nat}, M.Both(Sd.Kept(k9, F.k_n(F.z_y(z))), St.OneOf(T.Le(1n+r9, 1n), T.Le(10n, Nat.add(k9, F.k_n(F.z_y(z))))))),
-      M.Both(Du.Dawn(f, F.after(b), B.later(c), z2, Tn.back(F.z_done(z2))), Ff.Runs(Du.env(f, b, c), ms, z_in(z, s, k9), z2)))))
+      M.Both(Du.Dawn(f, F.after(b), B.later(c), z2, Tn.back(F.z_done(z2))), M.Both(Ff.Facts(Du.env(f, b, c), Ff.core(z2), F.z_done(z2), Nil{}), Ff.Runs(Du.env(f, b, c), ms, z_in(z, s, k9), z2))))))
 
 def Day(+f: Du.Fix, +b: F.Beat, +c: Nat, +z: F.Z, +todo: +List<Nat>, +l: Nat, +m: Nat, +x: Bool, +y: Bool) -> Data:
   Sigma<&2, &2, Nat, +r8 => Sigma<&2, &2, Nat, +k8 => Sigma<&2, &2, F.Strip, +s => Sigma<&2, &2, Bool, +woke => Sigma<&2, &2, Nat, +r9 => Sigma<&2, &2, Nat, +k9 => Sigma<&2, &2, +List<Ff.Mark>, +ms => Sigma<&2, &2, F.Z, +z2 =>
@@ -155,7 +155,7 @@ def day_end(+f: Du.Fix, +b: F.Beat, +c: Nat, +z: F.Z, +todo: +List<Nat>, +l: Nat
   (r8, (k8, (s, (woke, (r9, (k9, (ms, (z2, (Equal.trans(B.After, B.tick(plant(f, x, y), state(b, c, z, todo, l, m)), shut_down(c, r8, k8, r9, k9, B.run(88n, Po.ps(f), Po.tk(b, c), F.work_at(b, z_in(z, s, k9), M.wake(woke, 13n, todo)))), B.After{next_state(b, c, z2, r8, r9), M.Report{F.z_sold(z2), P.plus(k8, 0n), P.plus(k9, 0n)}},
       fed_tick(f, b, c, z, todo, l, m, x, y, r8, k8, F.work_at(b, Po.coal_z(z, s), M.wake(woke, 13n, todo)), r9, k9, F.work_at(b, z_in(z, s, k9), M.wake(woke, 13n, todo)), e8, e9),
       over_tick(b, c, r8, k8, r9, k9, B.run(88n, Po.ps(f), Po.tk(b, c), F.work_at(b, z_in(z, s, k9), M.wake(woke, 13n, todo))), z2, ew, M.snd(Du.Dawn(f, F.after(b), B.later(c), z2, Tn.back(F.z_done(z2))), {F.k_seen(F.z_y(z2)) == True{} : Bool}, ni))),
-    (c13, ((su, (ke, one_of(T.Le(1n+r9, 1n), T.Le(10n, Nat.add(k9, F.k_n(F.z_y(z)))), sh))), (M.fst(Du.Dawn(f, F.after(b), B.later(c), z2, Tn.back(F.z_done(z2))), {F.k_seen(F.z_y(z2)) == True{} : Bool}, ni), runs))))))))))))
+    (c13, ((su, (ke, one_of(T.Le(1n+r9, 1n), T.Le(10n, Nat.add(k9, F.k_n(F.z_y(z)))), sh))), (M.fst(Du.Dawn(f, F.after(b), B.later(c), z2, Tn.back(F.z_done(z2))), {F.k_seen(F.z_y(z2)) == True{} : Bool}, ni), (fa, runs)))))))))))))
 
 def day_sand(+f: Du.Fix, +b: F.Beat, +c: Nat, +z: F.Z, +todo: +List<Nat>, +l: Nat, +m: Nat, +x: Bool, +y: Bool, +fm: Du.Firm(f), +hc: T.Le(c, 19n), +fa: Ff.Facts(Du.env(f, b, c), Ff.core(Du.clean(z)), Nil{}, todo), +r8: Nat, +k8: Nat, +s: F.Strip, +woke: Bool, +c13: Po.Coal13(f, b, c, z, todo, Nat.add(M.ones(x), l), r8, k8, s, woke),
   g: Sd.Grown(b, Po.coal_z(z, s), M.wake(woke, 13n, todo), Nat.add(Nat.add(M.ones(y), m), 0n), Po.fill14(f, b, c, Nat.add(M.ones(y), m), F.work_at(b, Po.coal_z(z, s), M.wake(woke, 13n, todo))))) -> Day(f, b, c, z, todo, l, m, x, y):

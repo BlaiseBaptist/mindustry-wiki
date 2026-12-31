@@ -84,11 +84,11 @@ def still_as(+t: M.Timing, +b: F.Beat, +m: Mem, +s: See, +s2: See, +e: {s == s2 
   %e : Step(t, b, m, s, _, 0n, 0n)
   still(t, b, m, s, know)
 
-# What coal and the oven have to say of a visit of a smelter with this much sand: when it works (d is 1) it has two sand.
-# When it doesn't, it has less, or the main line of FiveSand allows it.
+# What coal has to say of a visit of a smelter with this much sand, if it doesn't work (d is 0): it has less than two sand,
+# or the main line of FiveSand allows it.
 def Fine(d: Nat, +sand: Nat, -Main: Data) -> Data:
   match d:
     case 0n:
       St.OneOf(T.Le(sand, 1n), Main)
     case 1n+k:
-      T.Le(2n, sand)
+      Unit

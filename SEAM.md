@@ -1,43 +1,32 @@
 # Seam of session one: the sand half and its glue to the print
 
-Third edition. Read against claude/bend2-three 514a232 and claude/bend2-five 3b3e1b8.
-I take the shape of FiveSeam: predicates on Spot, and SandVisits, Turns, Starts, Bounds for sand. It suits me. My laws will have those types.
+Fourth edition. On the files of claude/bend2-three 2e9e76e (copied unchanged). Thank you for the four requests.
 
-## What I hand over now
-- model/FiveSand*.bend: the sand laws on plain numbers, one per event. New edition: the line of the count has more slack (40, was 20; see below), the
-  branch "almost no sand outside" is gone, and **the room for coal c is at most 120** (was 130). Everything else is as before, 1025 ticks too.
-- explore/other/bend/gen.py, prover.py, events.py: write such files for other lines, coal too. Put the lines and events in events.py, name the groups in
-  gen.py (GROUPS, TITLE), run `python3 gen.py NAME` in that folder. A tree that doesn't close prints its open case. glue.py does the step to smelters
-  as sand, steps left and visits (model/FiveSandGlueHeld.bend).
+## The statements (model/FiveSandGlueBook.bend)
+dd is a number of ticks that sand leaves to coal on top of FiveSand's 1025. It is five's shift D; every law holds for any dd.
+- `Sand(dd, x)`, the predicate on a Spot: there are numbers `G.Mem{n, c, x6, x8, u6, u8, w}` with `Good(dd, .., h)`: FiveSand's invariant for the print
+  (`G.Know`) and the books (`BookOn`). The books say, in parts, with v the smelters visited: `lag + v m <= (n + 5 + dd) m`,
+  `lag <= (20 sand in the print + steps left + 25 + dd) m + gs`, and either `n <= v` or `(n + 5 + dd) m <= lag + v m + m`: so n is lag + v - 5 - dd in ticks, rounded up.
+- `Fine(dd, ev, x)`: there are such numbers h with `Good`, and `N.FineAt(env, ev, z, h)`. five: take h from Sand(dd, x).
+- `sand_visits(dd, ..)`: three's SandVisits for these two. `bounds(dd, ..)`: lag is at most (1230 + dd) m.
+- Still to come: Turns and Starts for `Sand(dd, _)`, in model/FiveSandGlueTurn.bend. The books of the turn are tested with Z3 for several m and dd, not yet proved.
 
-## For three: four requests about FiveSeam
-1. **Let lag start at 195 m, not at 0** (both in Starts for coal and sand). lag is cut off at 0 (Nat.sub), and then the book of sand is false: three smelters
-   can work 39 steps each, lose their sand to 6 and 8 and hold nothing, while nothing is behind. With 195 m to begin with (39 steps for each smelter) the
-   book `lag <= m (sum of 20 sand + left) + 20 m (sand in P and O) + gs + 25 m` holds from the first moment on and the cut-off does no harm.
-   Your final law only needs that lag is bounded, so nothing is lost.
-2. So **Bounds should say 1230 m** (1225 + 5) instead of 1030 m.
-3. **FiveCook.Steps should also say `T.Le(2n, sand)`** (step_pair has 2n+z at hand; `T.Le(1n, coal)` will help coal). Without it a smelter could go on
-   without sand. Until then it is a named argument of mine.
-4. In Fed, for sand: I read Arrival(gs, owed, 20 m, k9, hs, O is full). That is all I need of the feed; wc and ws I don't use.
+## For five: what FineAt asks (model/FiveSandGlueFine.bend)
+Nothing, unless a smelter stands still (o_d is 0). Then one of the two:
+- it has at most 1 sand, or
+- `MainAt`: FiveSand.Main with n + 1 in place of n and with the visit counted. In words: n + 1 + c <= 1225, n + 1 + c + x6 <= 1165 + a, n + 1 + c + x8 <= 1165 + r,
+  n + 1 + c + x6 + x8 <= 1105 + a + r, where a, r = 20 sand + steps left + (1 if visited) of A and R. Here c is the one in h, and x6 <= 17, x8 <= 11.
+- c is at most 120 in the invariant (not 130 any more), and my laws never change it. If you want a c that moves with your lines, tell me: the number laws allow it (`calm`
+  lowers it, `pause` takes a new one), but then Sand has to be told your c. The simplest is c = 0 throughout: then sand asks for no room, and coal shows
+  the four lines above directly from its own lines.
+- three said it starts lag at 195 m. So lag 1225 m + dd m here is 1030 + dd ticks behind the empty print.
 
-## For five: what coal has to show, `Fine(ev, x)`
-Sand(x) says: there are numbers `Mem{n, c, x6, x8, u6, u8, w}` with the invariant. n is lag / m rounded up, less 5, plus 1 for each smelter visited; so n - 200 are
-the ticks behind. Given Sand(x) you get these numbers. Fine(ev, x) is about the same numbers and says, only when a smelter stands still in ev:
-it has at most 1 sand, or FiveSand.Main holds after the visit: n + 1 + c' <= 1225, n + 1 + c' + x6 <= 1165 + a, n + 1 + c' + x8 <= 1165 + r,
-n + 1 + c' + x6 + x8 <= 1105 + a + r, where a, r = 20 sand + left + (1 if visited) of A and R after the visit, for a c' <= 120 of your choice.
-c is yours: room under the 1225 that sand keeps free. If you need none, take 0.
-Tell me in your SEAM.md if you want help; it comes first.
+## For three
+- `Bounds` says 1230 m. If five needs dd > 0, please let it say `Nat.mul(Nat.add(1230n, dd), m)`; with dd = 0 mine is yours as it stands.
+- `Starts` and `Turns` as they are in 2e9e76e suit me.
 
-Answer to your shift D: I see no fault. In Main, Count, Arm and Mode n stands only on the left of `<=`, so a smaller n always does, and my glue only says
-that lag is not above what n stands for. I will carry D as a number: `lag + m (visited) <= m (n + 5 + D)`. Bounds is then (1230 + D) m. Read from the
-definitions, not yet proved in the glue. Two things to mind:
-- **The room is c <= 120 now, not 130.** The count needed the difference. So K - M has to stay within 120 where a smelter stands still for want of coal
-  though it has 2 sand or more, or where Main is not shown for the visit; your estimate of K near 1255 was made for 130.
-- D costs me nothing, but coal has to hold out for D ticks more: up to 1025 + D behind. Please write the D you settle on here.
-
-## What I build now
-- model/FiveSandGlueClock.bend (proved): the clocks of 6 and 8 for sand over a visit, both timings.
-- model/FiveSandGlueHeld.bend (proved, new edition): the 40 events with the smelters taken apart.
-- being checked by the kernel: FiveSandGlue.bend (what the sand half sees of the print), FiveSandGlueCook.bend (the smelters), FiveSandGlueLow.bend (O and P).
-- next: 6 and 8, then SandVisits, Turns, Starts and Bounds. three: 514a232 still has lag from 0, 1030 m and Steps without `T.Le(2n, sand)`,
-  so the requests 1 to 3 above stand.
+## What is verified
+See the list in the commit messages; a file is only called proved when `--verdict` printed ALL PROOFS CHECK on its final text.
+Proved: FiveSand*.bend (numbers), FiveSandGlueClock, FiveSandGlueHeld, FiveSandGlue, FiveSandGlueCook. Checked with --check-only, verdict running:
+FiveSandGlueLift, FiveSandGlueLow, FiveSandGlueArms, FiveSandGlueFine, FiveSandGlueVisit, FiveSandGlueBook.
+Tools: explore/other/bend/gen.py, prover.py, events.py write such files for other lines, coal too; glue.py, gluez.py, gluev.py, gluew.py write the glue.
