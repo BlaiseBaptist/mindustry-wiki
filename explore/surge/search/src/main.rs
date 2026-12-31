@@ -413,7 +413,8 @@ fn trim(p: &Print) -> Print {
     let good = |q: &Print| q.crafters() == p.crafters() && score(q, &Options::default(), 4000) > WHOLE && steady(q, 16, 20_000).is_ok();
     let mut best = p.clone();
     let mut again = true;
-    while again {
+    let end = Instant::now() + Duration::from_secs(90);
+    while again && Instant::now() < end {
         again = false;
         for i in 0..best.tiles.len() {
             let t = best.tiles[i].clone();
@@ -442,6 +443,7 @@ fn trim(p: &Print) -> Print {
                 }
             }
             for q in tries {
+                if Instant::now() > end { break; }
                 if q.size() == best.size() && good(&q) {
                     best = q;
                     again = true;
@@ -510,6 +512,7 @@ fn find(w: i32, h: i32, n: usize, seconds: u64, seed: u64, large: bool) {
                             if s > WHOLE {
                                 if let Ok(_) = steady(&print, 40, 40_000) {
                                     // The dropped blocks may have mattered in some building orders only.
+                                    println!("RAW {n} makers {w}x{h} cost {}\n{}", print.cost(), print.json());
                                     let t = trim(&print);
                                     let t = if steady(&t, 200, 20_000).is_ok() { t } else if steady(&print, 200, 20_000).is_ok() { print.clone() } else { break };
                                     let cost = t.cost();
