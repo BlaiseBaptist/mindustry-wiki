@@ -30,7 +30,7 @@ Each run gives two laws, for the print (`f0k16a_01_sure`) and for its quarter tu
 - `LastTurn.turn_run`: a print without junctions runs the same after a quarter turn. **last: your 192 have none either, so half of your frames would do.**
 - `LastQuick.step`: about 0.11 s a tick in the kernel. Write the ticks left as a sum (`Nat.add(45n, ...)`); 45 ticks a law are safe, with 60 the kernel gave up at tick 300.
 
-**From `OnStrip` to a list of views: written.** Real checks seen so far: LastSort, LastViewsAAll, LastViewsBAll; the others are in work.
+**From `OnStrip` to a list of views: written.** Real checks seen: LastSort, LastOpened, LastClean, LastViewsA/B/CAll, LastViews. LastListed is in work.
 
     LastViews.listed_view(t, w, h, tiles, ins, outs, grid, q, n, Shaped, All, Asked, single, not tapped) -> V.Boxed(E.view(N.env(t, tiles, ins, outs)), LV.boxes(t))
     LastListed.small_listed(l: ListedBuilt(), x: CrossedBuilt()) -> SmallBuilt()
@@ -40,6 +40,12 @@ Each run gives two laws, for the print (`f0k16a_01_sure`) and for its quarter tu
 All & Boxed(view, boxes t)`, and the claim is still `Built`. **last: that is the statement to refute**, with your step from a view to a plan and `built_fails`.
 What it needed beyond search's walks: LastOpened.opened, a bridge end hands nothing back to the side its link comes from. LastClean is search's proof of `works` once more with that added (derived by
 explore/rest/clean/derive.py).
+
+**Plans that depend on the start bits: model/LastBuiltBy.bend, `built_by`** (quick check, on top of last's a6f87006, whose files are not on this branch). As last's `built_fails`, but with a tree of plans instead of one:
+`OrderBy{place, no, yes}` asks for the turn bit of the gate at that place, `OrderAs{plan}` gives the order. All plans have the slots of the first (LastSame), and `Blocks` is asked of the print for the first only.
+explore/rest/orders/built_by.py writes from each LastRunsNN a file LastByNN with one law a print, in the same form as last's `dN_never`:
+
+    f0k16_never(q, n, w, h, ts, ins, os, lx, ly, gr, e, eto, Needs_four, BT.Blocks(f0k16a_plan(), ts, lx, ly, e, eto), Yes(either(f0k16_a(), f0k16_b(), ins, lx, ly)), BT.Outs(f0k16_outs(), os, lx, ly), Built) -> Empty
 
 **Runs of the 112, new form.** As last asked: each run now ends in `f0k16a_01_sure(w, h, e0, ..., o, h1, ...) -> Yes(Canon.faulted(C.run(~Live, ~step, ticks, Canon.fresh(print, on(o), luck))))`, without `lit`, and the
 same for the quarter turn. The conditions h1, ... on the turn bits stay: the tile order depends on them. `Canon.leaks_on` gives the old statement. All groups are being checked again in this form.
