@@ -1,3 +1,14 @@
+NOT FINISHED, paused: the frame for six smelters (branch claude/bend2-sixframe). Below this block is the older report on five and three.
+- Proved (ALL PROOFS CHECK seen on the final text), for any print: every visit of a smelter, phase end, phase conveyor outside, unloader and outlet belt (NetOven, NetFlow, NetLink, NetArm, NetLift, NetShip).
+- Proved: the silicon numbers of each group stay in bounds through every such visit (NetSums, NetFlows, NetTie, NetBake, NetMoor), for at most two smelters per outlet belt and belts entered from behind.
+- Proved: what the coal and sand halves see of a state (NetNums). Their statements are in NetSeam, SixSeam and SEAM.md.
+- Not checked: NetRead.bend, each visit as a visit of NetSeam. The part up to the smelter's visit checked; the parts on ends and links are new, and their check was stopped by the pause.
+- Next: check NetRead, add the ore unloaders to it; then visits of empty belts and sinks, the visiting order and the loop (Order.run_is), feeds, the end of a tick, all ticks.
+- Then the plan of the print and SixAny.six_from, which is not stated yet. The coal and sand halves stay open arguments of it.
+- The generators of the Net files are in explore/sixframe/gen; the .bend files are what counts.
+
+---
+
 NOT FINISHED: for five smelters all is proved but the coal half and the sand half of the invariant, which are open arguments of the last law.
 
 # Five smelters: FiveBelt.five(), 7x4, 28 tiles, cost 440 (second task)
