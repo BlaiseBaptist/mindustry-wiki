@@ -1,5 +1,6 @@
 //! Looks for prints of surge smelters in a given box.
 //!   surge find WIDTH HEIGHT SMELTERS [--seconds N] [--seed N] [--large]
+//!   surge follow PRINT BEAMS MILLION_TICKS
 //! Simulated annealing on every core: change a block, a setting, a port or a maker's place, run the print for a while
 //! in sim2, and keep what makes more. What it finds is only a candidate: it is run again with uneven supply, other
 //! orders and both timings before it is printed. Finding nothing proves nothing.
@@ -564,12 +565,49 @@ fn lump_cases(file: &str, count: u64, ticks: u64) {
     }
 }
 
+/// A supply that `sim2 adversary` calls a failure, followed for `long` ticks: smelter-ticks lost after each eighth. A loss that stops
+/// growing is none.
+fn follow(file: &str, tiles: Neighbors, timing: Timing, beams: u64, long: u64) -> Result<(), String> {
+    let p = Print::parse(&std::fs::read_to_string(file).unwrap())?.reordered(tiles);
+    let o = Options { feed: FeedCount::Pattern, exact_clock: true, timing, ..Options::default() };
+    let (site, _) = p.site(&o)?;
+    let all = orders::Orders::new(&site, &o)?;
+    let mut first = World::new(&site, &o)?;
+    first.spare = (0, 1);
+    let start = |n: u64| {
+        let mut w = if n == 0 { first.clone() } else if all.count() < beams as u128 { all.world((n - 1) as u128 % all.count()) } else { all.sample(n) };
+        w.spare = (0, 1);
+        w
+    };
+    let r = adversary::search(start, adversary::Effort { beams, ..Default::default() }, 1);
+    let Some((n, f)) = r.failure else {
+        println!("{file} {timing:?}: no failure, {beams} beams, lost at most {}", r.worst);
+        return Ok(());
+    };
+    let mut w = start(n);
+    f.legs.iter().for_each(|l| l.run(&mut w));
+    let mut out = vec![];
+    for k in 1..=8 {
+        while (w.now as u64) < k * long / 8 {
+            f.round.iter().for_each(|l| l.run(&mut w));
+        }
+        out.push(adversary::lost(&w));
+    }
+    println!("{file} {timing:?}: beam {n}, exact {}, {} per {} ticks; lost after each {} ticks: {out:?}, each smelter {:?}", f.exact, f.lost, f.ticks, long / 8, w.idle());
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let num = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok()).unwrap_or_else(|| { eprintln!("see the top of src/main.rs"); std::process::exit(2) });
     let opt = |k: &str, or: u64| args.iter().position(|a| a == k).map_or(or, |i| num(i + 1));
     match args.first().map(String::as_str) {
         Some("find") => find(num(1) as i32, num(2) as i32, num(3) as usize, opt("--seconds", 60), opt("--seed", 1), args.iter().any(|a| a == "--large")),
+        Some("follow") => for tiles in [Neighbors::Placed, Neighbors::Reversed, Neighbors::Shuffled(7)] {
+            for timing in [Timing::Float, Timing::Nominal] {
+                follow(&args[1], tiles, timing, num(2), num(3) * 1_000_000).unwrap();
+            }
+        },
         Some("lumps") => lump_cases(&args[1], num(2), num(3)),
         _ => { num(99); }
     }
