@@ -171,22 +171,24 @@ def brim(+mk: G.Maker, +k: Nat, +item: Nat, +lip: Lip) -> Nat:
 def spare(+mk: G.Maker, +k: Nat, +item: Nat, +steps: Nat, +y: Nat) -> Bool:
   Nat.is_le(Nat.mul(steps, Nat.mul(k, need(mk, item))), Nat.mul(y, G.ticks_of(mk)))
 
-# The makers are full of the item, and x more ticks go by: with y items on the line and as credit it is still brim.
-def plenty(+mk: G.Maker, +k: Nat, +item: Nat, +lip: Lip, +x: Nat, +y: Nat) -> Bool:
+# The makers are full of the item, and x more ticks go by and then the rest of this one, in which a craft that ends a tick
+# early counts twice: with y items on the line and as
+# credit it is still brim.
+def plenty(+mk: G.Maker, +k: Nat, +short: Nat, +item: Nat, +lip: Lip, +x: Nat, +y: Nat) -> Bool:
   +t = {G.ticks_of(mk) : Nat}
-  Nat.is_le(Nat.add(brim(mk, k, item, lip), Nat.mul(x, Nat.mul(k, need(mk, item)))), Nat.mul(t, Nat.add(Nat.mul(G.cap_of(mk), k), y)))
+  Nat.is_le(Nat.add(brim(mk, k, item, lip), Nat.mul(Nat.add(1n+short, x), Nat.mul(k, need(mk, item)))), Nat.mul(t, Nat.add(Nat.mul(G.cap_of(mk), k), y)))
 
 # SHARPER SUMS for the supply go here (claude/bend2-gensums): only this decides whether a line brings enough.
-def line_ok(+mk: G.Maker, +k: Nat, +item: Nat, +lip: Lip) -> Bool:
+def line_ok(+mk: G.Maker, +k: Nat, +short: Nat, +item: Nat, +lip: Lip) -> Bool:
   match lip:
     case Onto{+quick}:
       +c = {apart(quick) : Nat}
       +j = {whole(quick) : Nat}
       +z = {room(quick, False{}) : Nat}
       spare(mk, k, item, c, 1n) && (spare(mk, k, item, Nat.sub(1n+j, z), 1n) && (spare(mk, k, item, Nat.sub(1n+Nat.add(j, Nat.add(c, c)), z), 4n) &&
-        (plenty(mk, k, item, Onto{quick}, Nat.sub(j, z), 7n) && plenty(mk, k, item, Onto{quick}, Nat.sub(Nat.add(j, c), z), 8n))))
+        (plenty(mk, k, short, item, Onto{quick}, Nat.sub(j, z), 7n) && plenty(mk, k, short, item, Onto{quick}, Nat.sub(Nat.add(j, c), z), 8n))))
     case Thru{+far}:
-      spare(mk, k, item, 4n, 1n) && plenty(mk, k, item, Thru{far}, 3n, 25n)
+      spare(mk, k, item, 4n, 1n) && plenty(mk, k, short, item, Thru{far}, 3n, 25n)
 
 # ---- The sums of an outlet ----
 #

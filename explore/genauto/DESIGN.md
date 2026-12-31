@@ -96,3 +96,8 @@ outlets, the tick, all ticks. None of auto's files was started here.
   Stow, Open, Head, Flow, Run, Roll, Night, Tall, Gauge, Books, Melt, Meal, Cooks. GenAutoDrop, Shut and Goes are session auto's.
 - `explore/genauto/port2.py DIR/AutoX.bend` runs autoport.py and then rewrites worth, owed, the goal, the sums' argument and
   the list `held`. Drop and Board passed as it wrote them.
+- **Bank.** `Inv.Stocks` bounds stock + bank for each line, and `Inv.Inv` has the list `bs` of the banks. `Inv.Bank` says a line of
+  one block, or of a phase conveyor and its end, has 0; a longer line gets its own case there (GenLineBank, GenLineSum.long_ok).
+- `Ok.tight` (new, beside `line_ok`): with one maker short of the item, line and makers have less than `brim` (`Ok.caps`). `Cert.plenty`
+  asks for one tick more than before, as a craft with the game's floats may take T + 1 ticks. All prints of tests/model/gen-auto*.bend
+  still pass (quick check).
