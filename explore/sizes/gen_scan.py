@@ -54,7 +54,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
 '''
 def beside(raw,a,b):
     # returns True, False, or 'L' (depends on the link)
-    into=lambda full,b:{'Open{}':True,'Any{}':True,'Link{x}':'L','Lift{}':full,'End{}':full,'Idle{}':False,'Oven{}':False}[b]
+    into=lambda full,b:{'Open{}':True,'Any{}':True,'Link{x}':True if full else 'L','Lift{}':full,'End{}':full,'Idle{}':False,'Oven{}':False}[b]
     feeds=lambda full,b: raw if b=='Oven{}' else into(full,b)
     if a in('Open{}','Any{}'): return feeds(True,b)
     if a in('Lift{}','End{}'): return feeds(False,b)
@@ -65,7 +65,7 @@ for raw in(True,False):
         for b in R:
             v=beside(raw,a,b)
             r=f'Yes(K.beside({raw}{{}}, K.Open{{}}, d, {role(b,"e")}))'
-            o+=f'    case {raw}{{}} {role(a,"c")} {role(b,"e")}:\n      '+(f'Empty.absurd({r}, A.false_true(h))' if v is False else 'h' if v=='L' else '{==}')+'\n'
+            o+=f'    case {raw}{{}} {role(a,"c")} {role(b,"e")}:\n      '+(f'Empty.absurd({r}, A.false_true(h))' if v is False else '{==}')+'\n'
 o+='''
 def open_into(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw, a, d, b))) -> Yes(K.beside(raw, a, d, K.Open{})):
   match raw a b:

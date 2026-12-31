@@ -31,7 +31,8 @@ type Row is Data:
 
 # ---- What hands to what ----
 
-# Into a block of kind b, moving in direction d, from a block that is no link. full: it can be a stack.
+# Into a block of kind b, moving in direction d, from a block that is no link. full: it can be a stack, which any
+# block takes that a plastanium conveyor faces.
 def into(full: Bool, d: Game.Rot, b: Role) -> Bool:
   match b:
     case Open{}:
@@ -39,7 +40,7 @@ def into(full: Bool, d: Game.Rot, b: Role) -> Bool:
     case Any{}:
       True{}
     case Link{e}:
-      Bool.not(P.same_rot(d, B.back(e)))
+      full || Bool.not(P.same_rot(d, B.back(e)))
     case Lift{}:
       full
     case End{}:

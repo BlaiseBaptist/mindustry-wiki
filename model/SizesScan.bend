@@ -192,7 +192,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case True{} K.Open{} K.End{}:
       {==}
     case True{} K.Open{} K.Link{e}:
-      h
+      {==}
     case True{} K.Open{} K.Any{}:
       {==}
     case True{} K.Idle{} K.Open{}:
@@ -234,7 +234,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case True{} K.Lift{} K.End{}:
       Empty.absurd(Yes(K.beside(True{}, K.Open{}, d, K.End{})), A.false_true(h))
     case True{} K.Lift{} K.Link{e}:
-      h
+      {==}
     case True{} K.Lift{} K.Any{}:
       {==}
     case True{} K.End{} K.Open{}:
@@ -248,7 +248,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case True{} K.End{} K.End{}:
       Empty.absurd(Yes(K.beside(True{}, K.Open{}, d, K.End{})), A.false_true(h))
     case True{} K.End{} K.Link{e}:
-      h
+      {==}
     case True{} K.End{} K.Any{}:
       {==}
     case True{} K.Link{c} K.Open{}:
@@ -276,7 +276,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case True{} K.Any{} K.End{}:
       {==}
     case True{} K.Any{} K.Link{e}:
-      h
+      {==}
     case True{} K.Any{} K.Any{}:
       {==}
     case False{} K.Open{} K.Open{}:
@@ -290,7 +290,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case False{} K.Open{} K.End{}:
       {==}
     case False{} K.Open{} K.Link{e}:
-      h
+      {==}
     case False{} K.Open{} K.Any{}:
       {==}
     case False{} K.Idle{} K.Open{}:
@@ -318,7 +318,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case False{} K.Oven{} K.End{}:
       Empty.absurd(Yes(K.beside(False{}, K.Open{}, d, K.End{})), A.false_true(h))
     case False{} K.Oven{} K.Link{e}:
-      h
+      {==}
     case False{} K.Oven{} K.Any{}:
       {==}
     case False{} K.Lift{} K.Open{}:
@@ -332,7 +332,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case False{} K.Lift{} K.End{}:
       Empty.absurd(Yes(K.beside(False{}, K.Open{}, d, K.End{})), A.false_true(h))
     case False{} K.Lift{} K.Link{e}:
-      h
+      {==}
     case False{} K.Lift{} K.Any{}:
       {==}
     case False{} K.End{} K.Open{}:
@@ -346,7 +346,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case False{} K.End{} K.End{}:
       Empty.absurd(Yes(K.beside(False{}, K.Open{}, d, K.End{})), A.false_true(h))
     case False{} K.End{} K.Link{e}:
-      h
+      {==}
     case False{} K.End{} K.Any{}:
       {==}
     case False{} K.Link{c} K.Open{}:
@@ -374,7 +374,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
     case False{} K.Any{} K.End{}:
       {==}
     case False{} K.Any{} K.Link{e}:
-      h
+      {==}
     case False{} K.Any{} K.Any{}:
       {==}
 
