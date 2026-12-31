@@ -27,7 +27,8 @@ in 15 ticks, and that is all that is owed. What to keep, for an outlet b with k 
     each tick:  (T / c) * (items onto b) + change of F  >=  makers of b that work or are full
 
 U pays for a tick of work exactly (a short craft gives one more). K - k w pays while something waits, if **k 5 g <= T / c** for every entry
-(today: the sum of all 5 g c is at most the shortest craft). When nothing waits U is small, so the other one isn't the least; when a maker is full U
+(today: the sum of all 5 g c is at most the shortest craft).
+At a rate below the makers' own, T / c is the time in which one item is owed: 15 ticks for the crucible at 4/s. When nothing waits U is small, so the other one isn't the least; when a maker is full U
 is large, so U isn't. A full maker is then a third reason to stand still, beside "no power yet" and "little stock".
 
 ## (B) 40 of 30: only when nobody lacks supply
@@ -55,7 +56,7 @@ LOW = q (n - 1 + C (k - 1)) + q (1 + H) (+ 2 q), and what counts is LOW < FULL, 
 
 **What the proof by hand for two weavers has that the general one lacks:** the belt's own wait (`lead` in WeaverPace: 0 to 5 ticks) instead of a full
 line, and that filling up takes 5 ticks an item (5 a + r <= 225 for each weaver, or the debt is small). (L) is the first of the two. The second isn't needed up
-to four weavers; it would give about 45 steps more for each further maker.
+to four weavers; by my estimate it would give 20 to 45 steps more for each further maker.
 
 ## Where it goes in GenAuto
 
