@@ -1,0 +1,43 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+phase	2	3x3	9	2	any	0.5000	0	0	0	0	0	0	0	0	-	none	0.0
+phase	2	5x2	10	2	any	0.5000	2	0	0	0	0	0	0	0	-	none	0.0
+phase	2	6x2	12	2	any	0.5000	4	32	11877	865	151	0	0	0	-	some pass the flood	0.1
+phase	2	6x2	12	2	hardy 2.00	1.0000	4	32	58132	3774	1434	0	0	0	667	complete	4.1
+#   cheapest 667: machines [(0, 0), (4, 0)] dists [] in (2, 0)S,(3, 0)S out (3, 1)N | (2, 0)=Sorter(1, true) (3, 0)=Sorter(1, false) (2, 1)=Node (3, 1)=Belt(0, 1)
+phase	2	6x2	12	2	to 2.00	1.0000	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	at 2.00	1.0000	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	to 1.75	0.8750	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	at 1.75	0.8750	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	to 1.50	0.7500	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	at 1.50	0.7500	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	to 1.25	0.6250	1	32	14649	117	479	0	0	0	667	complete	0.1
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	6x2	12	2	at 1.25	0.6250	1	32	14649	117	479	0	0	0	667	complete	0.0
+#   cheapest 667: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	any	0.5000	2	30	4645	570	276	0	0	0	-	some pass the flood	0.0
+phase	2	4x3	12	2	hardy 2.00	1.0000	2	30	101200	11308	6462	0	0	0	668	complete	5.8
+#   cheapest 668: machines [(0, 0), (2, 1)] dists [] in (2, 0)S,(3, 0)E out (1, 2)N | (2, 0)=Gate(true) (3, 0)=Junction (0, 2)=Node (1, 2)=Belt(0, 1)
+phase	2	4x3	12	2	to 2.00	1.0000	1	30	32606	1221	1769	0	0	0	668	complete	0.2
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 2.00	1.0000	2	30	31873	1218	1715	0	0	0	666	complete	2.1
+#   cheapest 666: machines [(0, 0), (2, 1)] dists [] in (3, 0)E,(2, 0)S out (1, 2)N | (2, 0)=Gate(true) (3, 0)=Belt(0, 2) (0, 2)=Node (1, 2)=Belt(0, 1)
+#   keeps loads 1.60-2.00
+phase	2	4x3	12	2	to 1.75	0.8750	1	30	32606	1221	1769	0	0	0	668	complete	0.2
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 1.75	0.8750	2	30	31873	1218	1715	0	0	0	666	complete	0.9
+#   cheapest 666: machines [(0, 0), (2, 1)] dists [] in (3, 0)E,(2, 0)S out (1, 2)N | (2, 0)=Gate(true) (3, 0)=Belt(0, 2) (0, 2)=Node (1, 2)=Belt(0, 1)
+#   keeps loads 1.60-2.00
+phase	2	4x3	12	2	to 1.50	0.7500	1	30	32606	1221	1769	0	0	0	668	complete	0.2
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 1.50	0.7500	1	30	32607	1221	1769	0	0	0	668	complete	0.7
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	to 1.25	0.6250	1	30	32606	1221	1769	0	0	0	668	complete	0.2
+#   cheapest 668: the print of an earlier row for all loads up to its own
+phase	2	4x3	12	2	at 1.25	0.6250	1	30	32606	1221	1769	0	0	0	668	complete	0.2
+#   cheapest 668: the print of an earlier row for all loads up to its own
