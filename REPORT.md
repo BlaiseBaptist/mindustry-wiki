@@ -1,4 +1,4 @@
-NOT FINISHED: one compressor is complete (proved); two are written out and wait for the last kernel runs; three and more have tested prints, but no proof that they keep up.
+NOT FINISHED: one and two compressors are complete (proved); three to six have tested prints, but no proof that they keep up.
 
 # Plastanium (session bend2-plast, issue #75)
 
@@ -12,9 +12,7 @@ NOT FINISHED: one compressor is complete (proved); two are written out and wait 
 | 5 | 6x5 | 30 | 1788 | tested | none found; at least 26 proved | 48, 2011 |
 | 6 | 6x6 | 36 | 2216 | tested | none found; at least 30 proved | 60, 2479 |
 
-Kernel runs still open: PlastRise, PlastSecond, PlastTop, tests/model/plast.bend. Until then two is only quick-checked.
-
-## Proved (kernel said ALL PROOFS CHECK, seen on the final text, but for those above; files in explore/plast/verify.txt)
+## Proved (kernel said ALL PROOFS CHECK, seen on the final text; files in explore/plast/verify.txt)
 - PlastFirst.one_compressor, PlastSecond.two_compressors: `GenUp.AnyUp` up to 1 and up to 2 plastanium a second. Any
   arrivals that keep the guarantee, every neighbour order, both timings. No open argument.
 - PlastSize.plast_floor: with 1 to 8 compressors at least 8, 12, 16, 20, 26, 30, 31, 35 tiles. Large power nodes,
@@ -49,4 +47,4 @@ Kernel runs still open: PlastRise, PlastSecond, PlastTop, tests/model/plast.bend
 - PlastPlan holds a copy of the "four neighbours" lemmas of PressMade2 (claude/bend2-graphite).
 - explore/sim2: added `write_lumpy`, `--lumpy SEED`, and `orders` now says whether an order without a repeat pauses.
 - The Plast*.bend files are written by explore/plast/proof (`chk.sh NAME` writes and checks). One kernel run takes up
-  to 11 GB, so run them one at a time.
+  to 12 GB, so run them one at a time.
