@@ -319,9 +319,17 @@ fn orders(f: &str, p: &Print, o: &Options, seconds: u64, ticks: u64, limit: u64,
                 }
                 let w = if every { all.world(n as u128) } else { all.sample(n) };
                 let (status, rate) = if o.timing == Timing::Nominal {
-                    match print::cycle(w, ticks) {
+                    match print::cycle(w.clone(), ticks) {
                         Ok(r) => (if r.full() { "full speed for ever" } else { "not full speed" }, r.silicon as f64 * 60.0 / r.ticks as f64),
-                        Err(_) => ("no repeat found", 0.0),
+                        // Then at least: does any crafter pause after the first minute?
+                        Err(_) => {
+                            let mut w = w;
+                            (0..3600).for_each(|_| w.tick());
+                            let (was, made) = (w.crafts(), w.made());
+                            (0..ticks).for_each(|_| w.tick());
+                            let busy = w.crafts().iter().zip(&was).zip(&w.times().0).all(|((a, b), t)| (a - b + 1) * *t as u64 >= ticks);
+                            (if busy { "no repeat found, no pause either" } else { "no repeat found, and pauses" }, (w.made() - made) as f64 * 60.0 / ticks as f64)
+                        }
                     }
                 } else {
                     let r = p.measure_world(&site, &notes, w, o, seconds);
