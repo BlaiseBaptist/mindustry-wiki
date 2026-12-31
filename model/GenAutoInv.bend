@@ -2,6 +2,7 @@ import Base
 import ./AnySupply.bend as S
 import ./Arrive.bend as Arr
 import ./AutoLine.bend as Li
+import ./AutoSums.bend as Su
 import ./Blocks.bend as B
 import ./Drift.bend as Dr
 import ./Game.bend as Game
@@ -46,7 +47,7 @@ def Speeds(e: Sp.Rule) -> Data:
 def Clock(e: Sp.Rule) -> Data:
   match e:
     case Sp.Rule{+t, +mk, +short, +late, o, gap, vq, vs, m, owed, now, cap}:
-      M.Yes(C.clock_ok(mk, short, late))
+      M.Yes(C.clock_for(t, mk, short, late))
 
 # The makers use at most what all of them can.
 def Ask(e: Sp.Rule, +k: Nat) -> Data:
@@ -117,13 +118,12 @@ def kinds_of(xs: +List<C.Spot>) -> +List<C.Spot>:
     case Con{x, r}:
       kind(x) <> kinds_of(r)
 
-# Belts on their way to sleep.
-def naps(cs: +List<G.Cell>) -> Nat:
-  match cs:
-    case Nil{}:
-      0n
-    case Con{+c, r}:
-      Nat.add(M.ones(Nat.is_le(1n, Sp.nap_of(c))), naps(r))
+# Belts that sleep: they aren't listed, but may be woken once more. One that is only on its way to sleep is still listed.
+def nap(c: G.Cell) -> Nat:
+  M.ones(G.cell_asleep(c))
+
+def naps(cells: +List<G.Cell>) -> Nat:
+  Su.tot(~G.Cell, ~(c => nap(c)), cells)
 
 # Enough updates are allowed for all of the tick.
 def Size(+n: Nat, +top: Nat, +cells: +List<G.Cell>, +todo: +List<Nat>, +done: +List<Nat>) -> Data:

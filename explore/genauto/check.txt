@@ -52,4 +52,3 @@ tricks/k2-6x2                      16 runs of 9000 ticks; most waiting 0 of 10
 tricks/k3-6x3-cost185              16 runs of 9000 ticks; most waiting 1 of 10
 tricks/k3-6x3                      16 runs of 9000 ticks; most waiting 1 of 10
 tricks/k4-6x4-cost277              16 runs of 9000 ticks; most waiting 1 of 10
-exit 0
