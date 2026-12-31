@@ -5,6 +5,13 @@ use indexmap::{IndexMap, IndexSet};
 
 use crate::types::Lay;
 
+/// Blocks of the game's `ItemBridge` class. An end without a link is stored as linked to nowhere, which
+/// is also how the game saves one. Without that the next bridge a player builds in line and in range links
+/// it to itself (`ItemBridge.playerPlaced`: only an end whose link is -1).
+const LINKED_BRIDGES: [&str; 4] = ["bridge-conveyor", "phase-conveyor", "bridge-conduit", "phase-conduit"];
+/// Diagonal, so never a valid link, and so long that it leaves the map however the print is turned.
+const NOWHERE: i32 = 1000;
+
 /// `meta`: the schematic's name and description tags.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Meta {
@@ -51,7 +58,13 @@ pub fn encode_raw(lay: &Lay, meta: &Meta, ids: &IndexMap<String, i32>) -> Vec<u8
     for t in &lay.tiles {
         u8(&mut out, names.get_index_of(t.block.as_str()).unwrap() as i32);
         i32(&mut out, cell(t.x, t.y));
+        let bridge = LINKED_BRIDGES.contains(&t.block.as_str());
         match &t.config {
+            c if bridge && c.as_ref().is_none_or(|c| c.point.is_none()) => {
+                u8(&mut out, 7);
+                i32(&mut out, NOWHERE);
+                i32(&mut out, NOWHERE);
+            }
             None => u8(&mut out, 0),
             Some(c) => {
                 if let Some(item) = c.item.as_deref().filter(|s| !s.is_empty()) {
@@ -148,5 +161,28 @@ mod tests {
         let full = encode(&lay, &meta, &ids, |b| b.to_vec());
         assert_eq!(&full[..5], b"msch\x01");
         assert_eq!(&full[5..], &want[..]);
+    }
+
+    #[test]
+    fn an_end_without_a_link_is_linked_to_nowhere() {
+        let ids = IndexMap::new();
+        for block in LINKED_BRIDGES {
+            let lay = Lay {
+                tiles: vec![Tile::new(block, 0, 0, 0, 1)],
+                width: 1,
+                height: 1,
+                ..Default::default()
+            };
+            let got = encode_raw(&lay, &Meta::default(), &ids);
+            assert!(got.ends_with(&[7, 0, 0, 3, 232, 0, 0, 3, 232, 0]), "{block}");
+        }
+        // Duct bridges link by facing.
+        let lay = Lay {
+            tiles: vec![Tile::new("duct-bridge", 0, 0, 1, 1)],
+            width: 1,
+            height: 1,
+            ..Default::default()
+        };
+        assert!(encode_raw(&lay, &Meta::default(), &ids).ends_with(&[0, 0, 0, 0, 0, 1]));
     }
 }
