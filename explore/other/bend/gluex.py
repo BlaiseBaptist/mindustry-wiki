@@ -446,14 +446,32 @@ def start_main(+n: Nat, +c: Nat, +h0: T.Le(n, 195n), +h1: T.Le(c, 120n)) -> %s:
 
 # ---- The clocks ----
 
-# The timers are empty and silicon went last.
-def clock_0(+three: Bool, +unit: U32, +full: U32, +x: Nat, +s: C.Speed(unit, full), +e: T.Le(C.turns(three), 1n+x)) -> C.Clock(three, unit, full, 0, M.Silicon{}, 0n, x, 0n):
-  (A.zero_le(T.val(full)), (A.le_trans(Nat.mul(1n+Tu.away(three, M.Silicon{}, M.Sand{}), T.val(full)), Nat.mul(1n+Tu.top(three), T.val(full)), Nat.mul(1n+x, T.val(unit)),
-      A.mul_le_mul_r(1n+Tu.away(three, M.Silicon{}, M.Sand{}), 1n+Tu.top(three), T.val(full), Tu.away_top(three, M.Silicon{}, M.Sand{})),
-      A.le_trans(Nat.mul(1n+Tu.top(three), T.val(full)), Nat.mul(C.turns(three), T.val(unit)), Nat.mul(1n+x, T.val(unit)), C.round(three, unit, full, s), A.mul_le_mul_r(C.turns(three), 1n+x, T.val(unit), e))),
-    (A.zero_le(x), A.zero_le(T.val(full)))))
+# The timers are empty and silicon went last. On numbers: t0 is 0, w turns of others come first, f fills a timer, a visit adds u.
+def clock_n(+w: Nat, +x: Nat, +t0: Nat, +f: Nat, +u: Nat, +top: Nat, +turns: Nat, +e0: {0n == t0 : Nat}, +hw: T.Le(1n+w, 1n+top), +hr: T.Le(Nat.mul(1n+top, f), Nat.mul(turns, u)), +e: T.Le(turns, 1n+x)) ->
+    M.Both(T.Le(t0, f), M.Both(Tu.Due(t0, w, 1n+x, u, f), M.Both(T.Le(1n, 1n+x), T.Le(t0, f)))):
+  %e0 : M.Both(T.Le(_, f), M.Both(Tu.Due(_, w, 1n+x, u, f), M.Both(T.Le(1n, 1n+x), T.Le(_, f))))
+  (A.zero_le(f), (A.le_trans(Nat.mul(1n+w, f), Nat.mul(1n+top, f), Nat.mul(1n+x, u), A.mul_le_mul_r(1n+w, 1n+top, f, hw), A.le_trans(Nat.mul(1n+top, f), Nat.mul(turns, u), Nat.mul(1n+x, u), hr, A.mul_le_mul_r(turns, 1n+x, u, e))), (A.zero_le(x), A.zero_le(f))))
 
-# ---- The books ----
+def val_0() -> {0n == T.val(0) : Nat}:
+  {==}
+
+# The time stays a letter here: the kernel would double 32 times to find that T.val(0) is 0.
+def clock_t(+three: Bool, +unit: U32, +full: U32, +time: U32, +x: Nat, +s: C.Speed(unit, full), +e0: {0n == T.val(time) : Nat}, +e: T.Le(C.turns(three), 1n+x)) -> C.Clock(three, unit, full, time, M.Silicon{}, 0n, x, 0n):
+  clock_n(Tu.away(three, M.Silicon{}, M.Sand{}), x, T.val(time), T.val(full), T.val(unit), Tu.top(three), C.turns(three), e0, Tu.away_top(three, M.Silicon{}, M.Sand{}), C.round(three, unit, full, s), e)
+
+def clock_arm(+three: Bool, +l: M.Timing, +u: F.Arm, +tu: U32, +x: Nat, +eu: {tu == F.m_time(u) : U32}, +lu: {M.Silicon{} == F.m_last(u) : M.Item}, +zu: {0n == T.val(tu) : Nat}, +e: T.Le(C.turns(three), 1n+x)) ->
+    C.Clock(three, P.unit(l), P.full(l), F.m_time(u), F.m_last(u), 0n, x, 0n):
+  %eu : C.Clock(three, P.unit(l), P.full(l), _, F.m_last(u), 0n, x, 0n)
+  %lu : C.Clock(three, P.unit(l), P.full(l), tu, _, 0n, x, 0n)
+  clock_t(three, P.unit(l), P.full(l), tu, x, C.speed(l), zu, e)
+
+# What is known of the empty print, for any two arms: tu, tv their times. Said for a letter in place of what is seen of the print.
+def know_new(+l: M.Timing, +n: Nat, +c: Nat, +k9: Nat, +w: Nat, +t: Nat, +u: F.Arm, +v: F.Arm, +tu: U32, +tv: U32, +see: G.See,
+    +e: {G.See{0n, 39n, 0n, 0n, 39n, 0n, 0n, 39n, 0n, 0n, 39n, 0n, 0n, 39n, 0n, 0n, Nat.add(k9, 0n), 0n, 0n, t, u, 0n, v, 0n} == see : G.See},
+    +eu: {tu == F.m_time(u) : U32}, +ev: {tv == F.m_time(v) : U32}, +lu: {M.Silicon{} == F.m_last(u) : M.Item}, +lv: {M.Silicon{} == F.m_last(v) : M.Item}, +zu: {0n == T.val(tu) : Nat}, +zv: {0n == T.val(tv) : Nat},
+    +hn: T.Le(n, 195n), +hc: T.Le(c, 120n), +ht: T.Le(t, 1n)) -> G.Know(l, F.Cold{}, G.Mem{n, c, 16n, 10n, 0n, 0n, w}, see):
+  %e : G.Know(l, F.Cold{}, G.Mem{n, c, 16n, 10n, 0n, 0n, w}, _)
+  (start_held(n, c, Nat.add(Nat.add(k9, 0n), w), t, hn, hc, ht), (clock_arm(True{}, l, u, tu, 16n, eu, lu, zu, {==}), clock_arm(False{}, l, v, tv, 10n, ev, lv, zv, {==})))
 
 '''
     LG='Nat.mul(195n, m)';put_=lambda s:put(s,{'p':'m','l':LG,'h':'hs'})
@@ -476,8 +494,7 @@ def clock_0(+three: Bool, +unit: U32, +full: U32, +x: Nat, +s: C.Speed(unit, ful
     HY='+m1: T.Le(1n, m), +ho: T.Le(o, Nat.mul(5n, m)), +h5: T.Le(hs, Nat.mul(5n, Nat.mul(m, 20n))), +hr: T.Le(r, Nat.mul(120n, m))';HYN='m1, ho, h5, hr'
     T_='M.ones(En5.east_next(En5.six(Du.f_l(f)), 0n))'
     us=lambda n,mm,pf:'Ng.'+USE(n,{**{k:put_(v) for k,v in TA.items()},'p':'m','l':LG,'h':'hs','r2':'r',**mm},pf)
-    clk=lambda th,a,x:'clock_0(%s, P.unit(Du.f_t(f)), P.full(Du.f_t(f)), %s, C.speed(Du.f_t(f)), {==})'%(th,x)
-    t+='def start_3(%s, %s, +n2: Nat, +hn: T.Le(n2, 195n), +nc: %s, +ns: %s, +w2: Nat, +wa: %s, +wb: %s, +k: %s) -> %s:\n  (+c2, +k0) = k\n  (+hc, +k1) = k0\n  (+cc, +k2) = k1\n  (G.Mem{n2, c2, 16n, 10n, 0n, 0n, w2}, ((start_held(n2, c2, Nat.add(Nat.add(k9, 0n), w2), %s, hn, hc, ones_low(En5.east_next(En5.six(Du.f_l(f)), 0n))), (%s, %s)),\n    (%s, (%s, (Ng.open_e(dd, m, %s, o, n2, ns), (wa, (wb, (h5, %s))))))))\n\n'%(HT,HY,COVN,STRN,S2('w2q <= h'),S2('1 + h <= w2q + q'),SC,RES,T_,clk('True{}','u','16n'),clk('False{}','v','10n'),
+    t+='def start_3(%s, %s, +n2: Nat, +hn: T.Le(n2, 195n), +nc: %s, +ns: %s, +w2: Nat, +wa: %s, +wb: %s, +k: %s) -> %s:\n  (+c2, +k0) = k\n  (+hc, +k1) = k0\n  (+cc, +k2) = k1\n  (G.Mem{n2, c2, 16n, 10n, 0n, 0n, w2}, (know_new(Du.f_t(f), n2, c2, k9, w2, %s, Nw.arm0(Du.f_l(f), 2n, P.base_six()), Nw.arm0(Du.f_l(f), 8n, P.base_eight()), 0, 0, G.see(Du.f_l(f), Tk.z_in(Nw.new_z(Du.f_l(f)), s, k9)), {==}, {==}, {==}, {==}, {==}, val_0(), val_0(), hn, hc, ones_low(En5.east_next(En5.six(Du.f_l(f)), 0n))),\n    (%s, (%s, (Ng.open_e(dd, m, %s, o, n2, ns), (wa, (wb, (h5, %s))))))))\n\n'%(HT,HY,COVN,STRN,S2('w2q <= h'),S2('1 + h <= w2q + q'),SC,RES,T_,
       us('open_a',{},['nc']),USE('due_195',{'o':'o','p':'m','xp':'Nat.mul(%s, m)'%XX0,'ddp':'Nat.mul(dd, m)','h':'hs'},['ho','A.mul_le_mul_r(195n, %s, m, x_195(k9))'%XX0]),LG,us('open_c',{},['cc']))
     PA='Nat.add(Nat.mul(n2, m), %s)'%A0
     t+='def start_2(%s, %s, +n2: Nat, +hn: T.Le(n2, 195n), +nc: %s, +ns: %s, +k: %s) -> %s:\n  (+w2, +k0) = k\n  (+k1, +k2) = k0\n  (+wa, +wb) = k2\n  start_3(%s, %s, n2, hn, nc, ns, w2, wa, wb, Bk.least_at(120n, m, %s, Nat.add(%s, r), %s))\n\n'%(HT,HY,COVN,STRN,SW,RES,HN,HYN,PA,LO,us('fit_c',{},['nc','hr']))

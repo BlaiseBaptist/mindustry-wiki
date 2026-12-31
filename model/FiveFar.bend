@@ -129,15 +129,19 @@ def ride_held(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +t: M.Timing, a: R
 
 # ---- How far behind ----
 
-def most(+a: R5.Aim) -> Nat:
-  Nat.mul(1230n, R5.part(a))
+def most(+lim: Nat, +a: R5.Aim) -> Nat:
+  Nat.mul(lim, R5.part(a))
+
+# As FiveSeam.Bounds, but with any number of ticks in place of 1230.
+def Bounds(~Sand: Se.Spot -> Data, +lim: Nat) -> Type:
+  @+x:Se.Spot -> @+p:Se.Par(x) -> @+s:Sand(x) -> T.Le(Se.s_lag(x), Nat.mul(lim, Se.s_m(x)))
 
 # The sand half shows that the smelters are never further behind than this.
-def kept_low(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +f: Du.Fix, +m: Nat, +owed: Nat, +x: Dy.Past, +fm: Du.Firm(f), +one: T.Le(1n, m), +few: T.Le(owed, Nat.mul(5n, m)), bd: Se.Bounds(~Sand), ke: Dy.Kept(~Coal, ~Sand, f, m, owed, x)) -> T.Le(Dy.x_lag(x), Nat.mul(1230n, m)):
+def kept_low(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +f: Du.Fix, +m: Nat, +owed: Nat, +x: Dy.Past, +fm: Du.Firm(f), +one: T.Le(1n, m), +few: T.Le(owed, Nat.mul(5n, m)), +lim: Nat, +lo: T.Le(195n, lim), bd: Bounds(~Sand, lim), ke: Dy.Kept(~Coal, ~Sand, f, m, owed, x)) -> T.Le(Dy.x_lag(x), Nat.mul(lim, m)):
   match ke:
     case Inl{+e}:
-      %Equal.sym(Dy.Past, x, Dy.first(f, m), e) : T.Le(Dy.x_lag(_), Nat.mul(1230n, m))
-      A.mul_le_mul_r(195n, 1230n, m, {==})
+      %Equal.sym(Dy.Past, x, Dy.first(f, m), e) : T.Le(Dy.x_lag(_), Nat.mul(lim, m))
+      A.mul_le_mul_r(195n, lim, m, lo)
     case Inr{g}:
       (+b, g1) = g
       (+c, g2) = g1
@@ -149,10 +153,10 @@ def kept_low(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +f: Du.Fix, +m: Nat
       (hc, g8) = g7
       (bo, fa) = g8
       (co, sa) = bo
-      %Equal.sym(Dy.Past, x, Dy.next(b, c, z, lag, gc, gs), e) : T.Le(Dy.x_lag(_), Nat.mul(1230n, m))
+      %Equal.sym(Dy.Past, x, Dy.next(b, c, z, lag, gc, gs), e) : T.Le(Dy.x_lag(_), Nat.mul(lim, m))
       bd(Se.Spot{f, m, owed, b, c, z, lag, gc, gs}, (fm, (one, (few, hc))), sa)
 
-def ride_low(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +t: M.Timing, a: R5.Aim, g: R5.Mind, r: Ri.Ride, bd: Se.Bounds(~Sand), i: R5.Inv(~Coal, ~Sand, t, a, g, r)) -> T.Le(R5.lag_on(g), Nat.mul(1230n, R5.part(a))):
+def ride_low(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +t: M.Timing, a: R5.Aim, g: R5.Mind, r: Ri.Ride, +lim: Nat, +lo: T.Le(195n, lim), bd: Bounds(~Sand, lim), i: R5.Inv(~Coal, ~Sand, t, a, g, r)) -> T.Le(R5.lag_on(g), Nat.mul(lim, R5.part(a))):
   match a g r:
     case R5.Aim{+f, +m, +owed, n, p, b, q} R5.Mind{+x, +todo, l, dc, l2, ds, c, d} Ri.Ride{w, pl, s}:
       (et, i1) = i
@@ -160,36 +164,36 @@ def ride_low(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +t: M.Timing, a: R5
       (es, i3) = i2
       (ho, i4) = i3
       (fm, (one, (few, (dn, (hm, ke))))) = ho
-      kept_low(~Coal, ~Sand, f, m, owed, x, fm, one, few, bd, ke)
+      kept_low(~Coal, ~Sand, f, m, owed, x, fm, one, few, lim, lo, bd, ke)
 
 def far_none(+o: Nat, +m: Nat, +d: Nat, +top: Nat, +h: T.Le(d, top)) -> T.Le(Nat.add(Nat.mul(o, 0n), d), Nat.add(Nat.mul(m, 0n), top)):
   %Equal.sym(Nat, Nat.mul(o, 0n), 0n, A.mul_zero(o)) : T.Le(Nat.add(_, d), Nat.add(Nat.mul(m, 0n), top))
   %Equal.sym(Nat, Nat.mul(m, 0n), 0n, A.mul_zero(m)) : T.Le(d, Nat.add(_, top))
   h
 
-def far_on(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +t: M.Timing, +k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +y: Ri.Ride, +w: Nat, +si: Nat, +rest: Nat, s: R5.Step(~Coal, ~Sand, t, a, g, r, y, w, si),
-  go: @+h:R5.Mind -> @+i:R5.Inv(~Coal, ~Sand, t, a, h, y) -> T.Le(Nat.add(Nat.mul(R5.owes(a), k), R5.lag_on(h)), Nat.add(Nat.mul(R5.part(a), rest), most(a)))) ->
-    T.Le(Nat.add(Nat.mul(R5.owes(a), 1n+k), R5.lag_on(g)), Nat.add(Nat.mul(R5.part(a), Nat.add(w, rest)), most(a))):
+def far_on(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +lim: Nat, +t: M.Timing, +k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +y: Ri.Ride, +w: Nat, +si: Nat, +rest: Nat, s: R5.Step(~Coal, ~Sand, t, a, g, r, y, w, si),
+  go: @+h:R5.Mind -> @+i:R5.Inv(~Coal, ~Sand, t, a, h, y) -> T.Le(Nat.add(Nat.mul(R5.owes(a), k), R5.lag_on(h)), Nat.add(Nat.mul(R5.part(a), rest), most(lim, a)))) ->
+    T.Le(Nat.add(Nat.mul(R5.owes(a), 1n+k), R5.lag_on(g)), Nat.add(Nat.mul(R5.part(a), Nat.add(w, rest)), most(lim, a))):
   (+h, s1) = s
   (i, s2) = s1
   (la, no) = s2
-  H.booked(R5.owes(a), R5.part(a), k, w, rest, most(a), R5.lag_on(g), R5.lag_on(h), la, go(h, i))
+  H.booked(R5.owes(a), R5.part(a), k, w, rest, most(lim, a), R5.lag_on(g), R5.lag_on(h), la, go(h, i))
 
-# k ticks from r: what is asked and what was owed before is done, but for 1230 steps.
+# k ticks from r: what is asked and what was owed before is done, but for lim steps.
 def far(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand), ~t: M.Timing,
-  k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~Coal, ~Sand, t, a, g, r), bd: Se.Bounds(~Sand)) ->
-    T.Le(Nat.add(Nat.mul(R5.owes(a), k), R5.lag_on(g)), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), k, r)), most(a))):
+  k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~Coal, ~Sand, t, a, g, r), +lim: Nat, +lo: T.Le(195n, lim), bd: Bounds(~Sand, lim)) ->
+    T.Le(Nat.add(Nat.mul(R5.owes(a), k), R5.lag_on(g)), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), k, r)), most(lim, a))):
   match k:
     case 0n:
-      far_none(R5.owes(a), R5.part(a), R5.lag_on(g), most(a), ride_low(~Coal, ~Sand, t, a, g, r, bd, i))
+      far_none(R5.owes(a), R5.part(a), R5.lag_on(g), most(lim, a), ride_low(~Coal, ~Sand, t, a, g, r, lim, lo, bd, i))
     case 1n++j:
-      far_on(~Coal, ~Sand, t, j, a, g, r, Ri.next(r), R5.labour(t, Ri.now(r)), B.silicon(Ri.now(r)), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), j, Ri.next(r)), R5.ride(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, t, a, g, r, i),
-        +h => +i2 => far(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~t, j, a, h, Ri.next(r), i2, bd))
+      far_on(~Coal, ~Sand, lim, t, j, a, g, r, Ri.next(r), R5.labour(t, Ri.now(r)), B.silicon(Ri.now(r)), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), j, Ri.next(r)), R5.ride(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, t, a, g, r, i),
+        +h => +i2 => far(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~t, j, a, h, Ri.next(r), i2, lim, lo, bd))
 
 def behind(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand), ~t: M.Timing,
-  +k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~Coal, ~Sand, t, a, g, r), bd: Se.Bounds(~Sand)) ->
-    T.Le(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), k, r)), most(a))):
-  A.le_trans(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.owes(a), k), R5.lag_on(g)), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), k, r)), most(a)), A.le_add_r(Nat.mul(R5.owes(a), k), R5.lag_on(g)), far(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~t, k, a, g, r, i, bd))
+  +k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~Coal, ~Sand, t, a, g, r), +lim: Nat, +lo: T.Le(195n, lim), bd: Bounds(~Sand, lim)) ->
+    T.Le(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), k, r)), most(lim, a))):
+  A.le_trans(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.owes(a), k), R5.lag_on(g)), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(t, Ri.now(z))), k, r)), most(lim, a)), A.le_add_r(Nat.mul(R5.owes(a), k), R5.lag_on(g)), far(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~t, k, a, g, r, i, lim, lo, bd))
 
 # ---- What is sold ----
 
@@ -207,13 +211,13 @@ def sells(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spo
 
 # ---- Used once, with halves that say nothing (see FiveRide) ----
 
-def behind_plain(+k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~R5.plain, ~R5.plain, M.Nominal{}, a, g, r), bd: Se.Bounds(~R5.plain)) ->
-    T.Le(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Nominal{}, Ri.now(z))), k, r)), most(a))):
-  behind(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, ~M.Nominal{}, k, a, g, r, i, bd)
+def behind_plain(+k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~R5.plain, ~R5.plain, M.Nominal{}, a, g, r), +lim: Nat, +lo: T.Le(195n, lim), bd: Bounds(~R5.plain, lim)) ->
+    T.Le(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Nominal{}, Ri.now(z))), k, r)), most(lim, a))):
+  behind(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, ~M.Nominal{}, k, a, g, r, i, lim, lo, bd)
 
-def labour_plain(+k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~R5.plain, ~R5.plain, M.Float{}, a, g, r), bd: Se.Bounds(~R5.plain)) ->
-    T.Le(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Float{}, Ri.now(z))), k, r)), most(a))):
-  behind(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, ~M.Float{}, k, a, g, r, i, bd)
+def labour_plain(+k: Nat, +a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~R5.plain, ~R5.plain, M.Float{}, a, g, r), +lim: Nat, +lo: T.Le(195n, lim), bd: Bounds(~R5.plain, lim)) ->
+    T.Le(Nat.mul(R5.owes(a), k), Nat.add(Nat.mul(R5.part(a), C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Float{}, Ri.now(z))), k, r)), most(lim, a))):
+  behind(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, ~M.Float{}, k, a, g, r, i, lim, lo, bd)
 
 def sells_plain(+a: R5.Aim, +g: R5.Mind, +r: Ri.Ride, +i: R5.Inv(~R5.plain, ~R5.plain, M.Nominal{}, a, g, r)) -> H.Sells(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Nominal{}, Ri.now(z))), ~(z => B.silicon(Ri.now(z))), 857n, r):
   sells(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, a, g, r, i)

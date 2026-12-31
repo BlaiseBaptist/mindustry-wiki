@@ -1,4 +1,5 @@
 import Base
+import ./Arith.bend as A
 import ./FiveDusk.bend as Du
 import ./FiveFacts.bend as Ff
 import ./FiveNew.bend as Nw
@@ -81,3 +82,36 @@ def half_turns(~Coal: Sm.Spot -> Data, ~room: Sm.Spot -> Nat, ~dd: Nat, ~ct: Coa
 # Bounds(~Half), with dd ticks more.
 def half_bounds(~Coal: Sm.Spot -> Data, ~room: Sm.Spot -> Nat, ~dd: Nat, +x: Sm.Spot, +p: Sm.Par(x), +i: Half(~Coal, ~room, ~dd, x)) -> T.Le(Sm.s_lag(x), Nat.mul(Nat.add(1230n, dd), Sm.s_m(x))):
   Sg.bounds(~room, dd, x, p, sand_of(~Coal, ~room, ~dd, x, i))
+
+# ---- Each law used once ----
+# The kernel looks at a law with ~ only where it is used. So here are coal halves that say nothing (plain) or can't hold (never), with no room.
+
+def nothing(x: Sm.Spot) -> Nat:
+  0n
+
+def plain(x: Sm.Spot) -> Data:
+  Unit
+
+def never(x: Sm.Spot) -> Data:
+  T.Le(1n, 0n)
+
+def plain_start(+f: Du.Fix, +m: Nat, +owed: Nat, +h: Sm.Feed, +p: Sm.Par(new_spot(f, m, owed, h)), +fed: Sm.Fed(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, h)) -> M.Both(Unit, T.Le(0n, Nat.mul(120n, m))):
+  (Unit{}, A.zero_le(Nat.mul(120n, m)))
+
+def never_visit(+x: Sm.Spot, +ev: Ff.Ev, +p: Sm.Par(x), +c: T.Le(1n, 0n), +s: Sg.Sand(~nothing, 0n, x), +v: Sm.Visit(ev, x)) -> M.Both(T.Le(1n, 0n), Sg.Promise(~nothing, 0n, ev, x)):
+  Empty.absurd(M.Both(T.Le(1n, 0n), Sg.Promise(~nothing, 0n, ev, x)), M.clash(c))
+
+def never_turn(+x: Sm.Spot, +h: Sm.Feed, +p: Sm.Par(x), +c: T.Le(1n, 0n), +s: Sg.Sand(~nothing, 0n, x), +t: Sm.Turn(x, h)) -> M.Both(T.Le(1n, 0n), Tn.Rise(~nothing, 0n, x, h)):
+  Empty.absurd(M.Both(T.Le(1n, 0n), Tn.Rise(~nothing, 0n, x, h)), M.clash(c))
+
+def used_half_start(+f: Du.Fix, +m: Nat, +owed: Nat, +h: Sm.Feed, +p: Sm.Par(new_spot(f, m, owed, h)), +fed: Sm.Fed(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, h)) -> Half(~plain, ~nothing, ~0n, new_spot(f, m, owed, h)):
+  half_starts(~plain, ~nothing, ~0n, ~plain_start, f, m, owed, h, p, fed)
+
+def used_both_visits(+x: Sm.Spot, +ev: Ff.Ev, +p: Sm.Par(x), +i: Half(~never, ~nothing, ~0n, x), +v: Sm.Visit(ev, x)) -> M.Both(Half(~never, ~nothing, ~0n, Sm.visited(ev, x)), Fine(~never, ~nothing, ~0n, ev, x)):
+  both_visits(~never, ~nothing, ~0n, ~never_visit, x, ev, p, i, i, v)
+
+def used_half_turn(+x: Sm.Spot, +h: Sm.Feed, +p: Sm.Par(x), +i: Half(~never, ~nothing, ~0n, x), +t: Sm.Turn(x, h)) -> Half(~never, ~nothing, ~0n, Sm.turned(x, h)):
+  half_turns(~never, ~nothing, ~0n, ~never_turn, x, h, p, i, t)
+
+def used_half_bounds(+x: Sm.Spot, +p: Sm.Par(x), +i: Half(~plain, ~nothing, ~0n, x)) -> T.Le(Sm.s_lag(x), Nat.mul(1230n, Sm.s_m(x))):
+  half_bounds(~plain, ~nothing, ~0n, x, p, i)

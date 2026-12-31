@@ -42,27 +42,27 @@ import ./Timing.bend as T
 # ---- From work to silicon a second ----
 
 def silicon_from(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand),
-  +r: R.Rate, +a: R5.Aim, +g: R5.Mind, +w: +List<S.Haul>, +m: B.Plant, +s: B.State, +eo: {R5.owes(a) == H.owed_of(r) : Nat}, +ep: {R5.part(a) == H.per_of(r) : Nat}, +i: R5.Inv(~Coal, ~Sand, M.Nominal{}, a, g, Ri.Ride{w, m, s}), bd: Se.Bounds(~Sand)) ->
-    I.covers(Nat.mul(R.num(R.per_tick(r)), S.ticks(w)), Nat.add(Nat.mul(R.den(R.per_tick(r)), Nat.mul(1n, S.gained(~B.silicon, w, m, s))), Nat.add(Nat.mul(3n, Nat.mul(Nat.mul(1n, R.den(r)), 857n)), Fa.most(a)))):
+  +r: R.Rate, +a: R5.Aim, +g: R5.Mind, +w: +List<S.Haul>, +m: B.Plant, +s: B.State, +eo: {R5.owes(a) == H.owed_of(r) : Nat}, +ep: {R5.part(a) == H.per_of(r) : Nat}, +i: R5.Inv(~Coal, ~Sand, M.Nominal{}, a, g, Ri.Ride{w, m, s}), +lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~Sand, lim)) ->
+    I.covers(Nat.mul(R.num(R.per_tick(r)), S.ticks(w)), Nat.add(Nat.mul(R.den(R.per_tick(r)), Nat.mul(1n, S.gained(~B.silicon, w, m, s))), Nat.add(Nat.mul(3n, Nat.mul(Nat.mul(1n, R.den(r)), 857n)), Fa.most(lim, a)))):
   +x = {Ri.Ride{w, m, s} : Ri.Ride}
   +t = S.ticks(w)
   +v = {C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Nominal{}, Ri.now(z))), t, x) : Nat}
-  An.silicon_least(r, t, v, C.made(~Ri.Ride, ~Ri.next, ~(z => B.silicon(Ri.now(z))), t, x), S.gained(~B.silicon, w, m, s), Fa.most(a), 857n,
-    (%eo : T.Le(Nat.mul(_, t), Nat.add(Nat.mul(H.per_of(r), v), Fa.most(a)));
-     %ep : T.Le(Nat.mul(R5.owes(a), t), Nat.add(Nat.mul(_, v), Fa.most(a)));
-     Fa.behind(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~M.Nominal{}, t, a, g, x, i, bd)),
+  An.silicon_least(r, t, v, C.made(~Ri.Ride, ~Ri.next, ~(z => B.silicon(Ri.now(z))), t, x), S.gained(~B.silicon, w, m, s), Fa.most(lim, a), 857n,
+    (%eo : T.Le(Nat.mul(_, t), Nat.add(Nat.mul(H.per_of(r), v), Fa.most(lim, a)));
+     %ep : T.Le(Nat.mul(R5.owes(a), t), Nat.add(Nat.mul(_, v), Fa.most(lim, a)));
+     Fa.behind(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~M.Nominal{}, t, a, g, x, i, lim, lo, bd)),
     Fa.sells(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, a, g, x, i)(t), Ri.made_gained(~B.silicon, w, m, s))
 
 def labour_from(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand),
-  +r: R.Rate, +a: R5.Aim, +g: R5.Mind, +w: +List<S.Haul>, +m: B.Plant, +s: B.State, +eo: {R5.owes(a) == H.owed_of(r) : Nat}, +ep: {R5.part(a) == H.per_of(r) : Nat}, +i: R5.Inv(~Coal, ~Sand, M.Float{}, a, g, Ri.Ride{w, m, s}), bd: Se.Bounds(~Sand)) ->
-    I.covers(Nat.mul(R.num(R.per_tick(T.labour(r))), S.ticks(w)), Nat.add(Nat.mul(R.den(R.per_tick(T.labour(r))), Nat.mul(1n, S.gained(~(z => T.work_on(~B.Live, ~B.step, ~L.dial, z)), w, m, s))), Nat.mul(20n, Fa.most(a)))):
+  +r: R.Rate, +a: R5.Aim, +g: R5.Mind, +w: +List<S.Haul>, +m: B.Plant, +s: B.State, +eo: {R5.owes(a) == H.owed_of(r) : Nat}, +ep: {R5.part(a) == H.per_of(r) : Nat}, +i: R5.Inv(~Coal, ~Sand, M.Float{}, a, g, Ri.Ride{w, m, s}), +lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~Sand, lim)) ->
+    I.covers(Nat.mul(R.num(R.per_tick(T.labour(r))), S.ticks(w)), Nat.add(Nat.mul(R.den(R.per_tick(T.labour(r))), Nat.mul(1n, S.gained(~(z => T.work_on(~B.Live, ~B.step, ~L.dial, z)), w, m, s))), Nat.mul(20n, Fa.most(lim, a)))):
   +x = {Ri.Ride{w, m, s} : Ri.Ride}
   +t = S.ticks(w)
   +v = {C.made(~Ri.Ride, ~Ri.next, ~(z => R5.labour(M.Float{}, Ri.now(z))), t, x) : Nat}
-  An.labour_least(r, t, v, S.gained(~(z => T.work_on(~B.Live, ~B.step, ~L.dial, z)), w, m, s), Fa.most(a),
-    (%eo : T.Le(Nat.mul(_, t), Nat.add(Nat.mul(H.per_of(r), v), Fa.most(a)));
-     %ep : T.Le(Nat.mul(R5.owes(a), t), Nat.add(Nat.mul(_, v), Fa.most(a)));
-     Fa.behind(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~M.Float{}, t, a, g, x, i, bd)),
+  An.labour_least(r, t, v, S.gained(~(z => T.work_on(~B.Live, ~B.step, ~L.dial, z)), w, m, s), Fa.most(lim, a),
+    (%eo : T.Le(Nat.mul(_, t), Nat.add(Nat.mul(H.per_of(r), v), Fa.most(lim, a)));
+     %ep : T.Le(Nat.mul(R5.owes(a), t), Nat.add(Nat.mul(_, v), Fa.most(lim, a)));
+     Fa.behind(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, ~M.Float{}, t, a, g, x, i, lim, lo, bd)),
     Ri.made_gained(~(z => T.work_on(~B.Live, ~B.step, ~L.dial, z)), w, m, s))
 
 # ---- The start ----
@@ -134,14 +134,14 @@ def settled0(+t: M.Timing, +l: B.Luck, +gc: R.Rate, +gd: R.Rate, +c: R.Rate, +s:
 
 # At any r up to 7.5 silicon a second, for any two guarantees that hold what r uses.
 def steady_any(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand),
-  bd: Se.Bounds(~Sand), bd2: Se.Bounds(~Sand), +l: B.Luck, +r: R.Rate, +q: Fl.Gear, +d: Co.Gear, +gc: R.Rate, +gd: R.Rate, +c: R.Rate, +s: R.Rate, +top: R.Le(r, Tb.rate(150n)), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n}), +fm: Firm(q, d)) ->
+  +lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~Sand, lim), bd2: Fa.Bounds(~Sand, lim), +l: B.Luck, +r: R.Rate, +q: Fl.Gear, +d: Co.Gear, +gc: R.Rate, +gd: R.Rate, +c: R.Rate, +s: R.Rate, +top: R.Le(r, Tb.rate(150n)), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n}), +fm: Firm(q, d)) ->
     Up.SteadyAny(live0(M.Nominal{}, l, c, s), live0(M.Float{}, l, c, s), r, [R.per_tick(gc), R.per_tick(gd)]):
-  ((Nat.add(Nat.mul(3n, Nat.mul(Nat.mul(1n, R.den(r)), 857n)), Fa.most(aim(M.Nominal{}, l, r, q, d, gc, gd))), +w => fair =>
+  ((Nat.add(Nat.mul(3n, Nat.mul(Nat.mul(1n, R.den(r)), 857n)), Fa.most(lim, aim(M.Nominal{}, l, r, q, d, gc, gd))), +w => fair =>
       silicon_from(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, r, aim(M.Nominal{}, l, r, q, d, gc, gd), mind(l, r, c, s), w, plant0(M.Nominal{}, l, c, s), state0(l), aim_owes(M.Nominal{}, l, r, q, d, gc, gd), aim_part(M.Nominal{}, l, r, q, d, gc, gd),
-        starts(~Coal, ~Sand, M.Nominal{}, l, r, q, d, gc, gd, c, s, w, top, hc, hd, oc, od, fm, settled0(M.Nominal{}, l, gc, gd, c, s, w, fair)), bd)),
-    (Nat.mul(20n, Fa.most(aim(M.Float{}, l, r, q, d, gc, gd))), +w => fair =>
+        starts(~Coal, ~Sand, M.Nominal{}, l, r, q, d, gc, gd, c, s, w, top, hc, hd, oc, od, fm, settled0(M.Nominal{}, l, gc, gd, c, s, w, fair)), lim, lo, bd)),
+    (Nat.mul(20n, Fa.most(lim, aim(M.Float{}, l, r, q, d, gc, gd))), +w => fair =>
       labour_from(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, r, aim(M.Float{}, l, r, q, d, gc, gd), mind(l, r, c, s), w, plant0(M.Float{}, l, c, s), state0(l), aim_owes(M.Float{}, l, r, q, d, gc, gd), aim_part(M.Float{}, l, r, q, d, gc, gd),
-        starts(~Coal, ~Sand, M.Float{}, l, r, q, d, gc, gd, c, s, w, top, hc, hd, oc, od, fm, settled0(M.Float{}, l, gc, gd, c, s, w, fair)), bd2)))
+        starts(~Coal, ~Sand, M.Float{}, l, r, q, d, gc, gd, c, s, w, top, hc, hd, oc, od, fm, settled0(M.Float{}, l, gc, gd, c, s, w, fair)), lim, lo, bd2)))
 
 # ---- The print of the table ----
 
@@ -157,30 +157,31 @@ def caps() -> M.Both(R.Le(Tb.first_cap(Tb.base_of(G.five())), R.Rate{30n, 0n}), 
 # The belts' measures stay variables down to here: put in, they are numbers too
 # large for the kernel to compare.
 def steady_go(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand),
-  bd: Se.Bounds(~Sand), bd2: Se.Bounds(~Sand), +l: B.Luck, +r: R.Rate, +o: U32, +g: U32, +sp: U32, +sg: U32, +sh: U32, +mid: U32, +v: Nat, +s2: U32, +v2: Nat, +gc: R.Rate, +gd: R.Rate, +c: R.Rate, +s: R.Rate, +top: R.Le(r, Tb.rate(150n)), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n}),
+  +lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~Sand, lim), bd2: Fa.Bounds(~Sand, lim), +l: B.Luck, +r: R.Rate, +o: U32, +g: U32, +sp: U32, +sg: U32, +sh: U32, +mid: U32, +v: Nat, +s2: U32, +v2: Nat, +gc: R.Rate, +gd: R.Rate, +c: R.Rate, +s: R.Rate, +top: R.Le(r, Tb.rate(150n)), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n}),
   +f1: Fl.Fit(Fl.Gear{o, g, sp, sg, sh, mid, v}), +f2: Op.Room(Fl.Gear{o, g, sp, sg, sh, mid, v}), +f3: Co.Fit(Co.Gear{o, g, s2, v2}), +f4: T.Le(Nat.add(Nat.mul(7n, v2), T.val(g)), T.val(o))) ->
     Up.SteadyAny(live0(M.Nominal{}, l, c, s), live0(M.Float{}, l, c, s), r, [R.per_tick(gc), R.per_tick(gd)]):
-  steady_any(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, bd, bd2, l, r, Fl.Gear{o, g, sp, sg, sh, mid, v}, Co.Gear{o, g, s2, v2}, gc, gd, c, s, top, hc, hd, oc, od, (f1, (f2, (f3, f4))))
+  steady_any(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, lim, lo, bd, bd2, l, r, Fl.Gear{o, g, sp, sg, sh, mid, v}, Co.Gear{o, g, s2, v2}, gc, gd, c, s, top, hc, hd, oc, od, (f1, (f2, (f3, f4))))
 
 def five_by(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand),
-  bd: Se.Bounds(~Sand), bd2: Se.Bounds(~Sand), +r: R.Rate, +le: R.Le(r, Tb.rate(150n)), +c: R.Rate, +s: R.Rate, +gc: R.Rate, +gd: R.Rate, g: K.Enough(Tb.base_of(G.five()), r, gc, gd), +l: B.Luck) ->
+  +lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~Sand, lim), bd2: Fa.Bounds(~Sand, lim), +r: R.Rate, +le: R.Le(r, Tb.rate(150n)), +c: R.Rate, +s: R.Rate, +gc: R.Rate, +gd: R.Rate, g: K.Enough(Tb.base_of(G.five()), r, gc, gd), +l: B.Luck) ->
     Up.SteadyAny(live0(M.Nominal{}, l, c, s), live0(M.Float{}, l, c, s), r, [R.per_tick(gc), R.per_tick(gd)]):
   (x, y) = g
   (a, b) = x
   (o, u) = y
-  steady_go(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, bd, bd2, l, r, M.one(), M.gap(), 18790482, M.side_gap(), 375809633, M.middle(), T.val(18790450), 43003360, T.val(43003328), gc, gd, c, s, le, a, b,
+  steady_go(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, lim, lo, bd, bd2, l, r, M.one(), M.gap(), 18790482, M.side_gap(), 375809633, M.middle(), T.val(18790450), 43003360, T.val(43003328), gc, gd, c, s, le, a, b,
     R.trans(gc, Tb.first_cap(Tb.base_of(G.five())), R.Rate{30n, 0n}, o, {==}), R.trans(gd, Tb.second_cap(Tb.base_of(G.five())), R.Rate{30n, 0n}, u, {==}), Ge.slow_fits(), Ge.slow_room(), Ge.quick_fits(), Fe.quick_seven())
 
-# The claim, once the two halves are there. bd and bd2 are the same bound, asked
+# The claim, once the two halves are there. lim: how many ticks the smelters may
+# be behind, the 195 of the start included (1230 for now). bd and bd2 are the same bound, asked
 # for twice as it is used for each timing.
 def five_from(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cs: Se.Starts(~Coal), ~ss: Se.Starts(~Sand), ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~ct: Se.Turns(~Coal), ~st: Se.Turns(~Sand),
-  bd: Se.Bounds(~Sand), bd2: Se.Bounds(~Sand)) -> Up.AnyUp(G.five(), Tb.rate(150n)):
+  +lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~Sand, lim), bd2: Fa.Bounds(~Sand, lim)) -> Up.AnyUp(G.five(), Tb.rate(150n)):
   +r => +some => +le => +c => +s => +h => +gc => +gd => +g => +fit => +l =>
     An.any_as(live0(M.Nominal{}, l, c, s), live0(M.Float{}, l, c, s), K.begin(G.five(), c, s, M.Nominal{}, l), K.begin(G.five(), c, s, M.Float{}, l), r,
       [R.per_tick(gc), R.per_tick(gd)], S.asked(Tb.made(G.five(), gc, gd)), begin_is(M.Nominal{}, l, c, s), begin_is(M.Float{}, l, c, s), asks(gc, gd),
-      five_by(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, bd, bd2, r, le, c, s, gc, gd, g, l))
+      five_by(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, lim, lo, bd, bd2, r, le, c, s, gc, gd, g, l))
 
 # Used once with halves that say nothing: then only the bound is left, and it is
 # false. It shows the kernel all of the above, and claims nothing.
-def five_plain(bd: Se.Bounds(~R5.plain), bd2: Se.Bounds(~R5.plain)) -> Up.AnyUp(G.five(), Tb.rate(150n)):
-  five_from(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, bd, bd2)
+def five_plain(+lim: Nat, +lo: T.Le(195n, lim), bd: Fa.Bounds(~R5.plain, lim), bd2: Fa.Bounds(~R5.plain, lim)) -> Up.AnyUp(G.five(), Tb.rate(150n)):
+  five_from(~R5.plain, ~R5.plain, ~R5.plain2, ~R5.plain_s, ~R5.plain_s, ~R5.plain_cv, ~R5.plain_sv, ~R5.plain_t, ~R5.plain_t, lim, lo, bd, bd2)

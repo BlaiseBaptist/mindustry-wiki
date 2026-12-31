@@ -58,14 +58,32 @@ def ones_low(b: Bool) -> T.Le(M.ones(b), 1n):
 
 # ---- The clocks ----
 
-# The timers are empty and silicon went last.
-def clock_0(+three: Bool, +unit: U32, +full: U32, +x: Nat, +s: C.Speed(unit, full), +e: T.Le(C.turns(three), 1n+x)) -> C.Clock(three, unit, full, 0, M.Silicon{}, 0n, x, 0n):
-  (A.zero_le(T.val(full)), (A.le_trans(Nat.mul(1n+Tu.away(three, M.Silicon{}, M.Sand{}), T.val(full)), Nat.mul(1n+Tu.top(three), T.val(full)), Nat.mul(1n+x, T.val(unit)),
-      A.mul_le_mul_r(1n+Tu.away(three, M.Silicon{}, M.Sand{}), 1n+Tu.top(three), T.val(full), Tu.away_top(three, M.Silicon{}, M.Sand{})),
-      A.le_trans(Nat.mul(1n+Tu.top(three), T.val(full)), Nat.mul(C.turns(three), T.val(unit)), Nat.mul(1n+x, T.val(unit)), C.round(three, unit, full, s), A.mul_le_mul_r(C.turns(three), 1n+x, T.val(unit), e))),
-    (A.zero_le(x), A.zero_le(T.val(full)))))
+# The timers are empty and silicon went last. On numbers: t0 is 0, w turns of others come first, f fills a timer, a visit adds u.
+def clock_n(+w: Nat, +x: Nat, +t0: Nat, +f: Nat, +u: Nat, +top: Nat, +turns: Nat, +e0: {0n == t0 : Nat}, +hw: T.Le(1n+w, 1n+top), +hr: T.Le(Nat.mul(1n+top, f), Nat.mul(turns, u)), +e: T.Le(turns, 1n+x)) ->
+    M.Both(T.Le(t0, f), M.Both(Tu.Due(t0, w, 1n+x, u, f), M.Both(T.Le(1n, 1n+x), T.Le(t0, f)))):
+  %e0 : M.Both(T.Le(_, f), M.Both(Tu.Due(_, w, 1n+x, u, f), M.Both(T.Le(1n, 1n+x), T.Le(_, f))))
+  (A.zero_le(f), (A.le_trans(Nat.mul(1n+w, f), Nat.mul(1n+top, f), Nat.mul(1n+x, u), A.mul_le_mul_r(1n+w, 1n+top, f, hw), A.le_trans(Nat.mul(1n+top, f), Nat.mul(turns, u), Nat.mul(1n+x, u), hr, A.mul_le_mul_r(turns, 1n+x, u, e))), (A.zero_le(x), A.zero_le(f))))
 
-# ---- The books ----
+def val_0() -> {0n == T.val(0) : Nat}:
+  {==}
+
+# The time stays a letter here: the kernel would double 32 times to find that T.val(0) is 0.
+def clock_t(+three: Bool, +unit: U32, +full: U32, +time: U32, +x: Nat, +s: C.Speed(unit, full), +e0: {0n == T.val(time) : Nat}, +e: T.Le(C.turns(three), 1n+x)) -> C.Clock(three, unit, full, time, M.Silicon{}, 0n, x, 0n):
+  clock_n(Tu.away(three, M.Silicon{}, M.Sand{}), x, T.val(time), T.val(full), T.val(unit), Tu.top(three), C.turns(three), e0, Tu.away_top(three, M.Silicon{}, M.Sand{}), C.round(three, unit, full, s), e)
+
+def clock_arm(+three: Bool, +l: M.Timing, +u: F.Arm, +tu: U32, +x: Nat, +eu: {tu == F.m_time(u) : U32}, +lu: {M.Silicon{} == F.m_last(u) : M.Item}, +zu: {0n == T.val(tu) : Nat}, +e: T.Le(C.turns(three), 1n+x)) ->
+    C.Clock(three, P.unit(l), P.full(l), F.m_time(u), F.m_last(u), 0n, x, 0n):
+  %eu : C.Clock(three, P.unit(l), P.full(l), _, F.m_last(u), 0n, x, 0n)
+  %lu : C.Clock(three, P.unit(l), P.full(l), tu, _, 0n, x, 0n)
+  clock_t(three, P.unit(l), P.full(l), tu, x, C.speed(l), zu, e)
+
+# What is known of the empty print, for any two arms: tu, tv their times. Said for a letter in place of what is seen of the print.
+def know_new(+l: M.Timing, +n: Nat, +c: Nat, +k9: Nat, +w: Nat, +t: Nat, +u: F.Arm, +v: F.Arm, +tu: U32, +tv: U32, +see: G.See,
+    +e: {G.See{0n, 39n, 0n, 0n, 39n, 0n, 0n, 39n, 0n, 0n, 39n, 0n, 0n, 39n, 0n, 0n, Nat.add(k9, 0n), 0n, 0n, t, u, 0n, v, 0n} == see : G.See},
+    +eu: {tu == F.m_time(u) : U32}, +ev: {tv == F.m_time(v) : U32}, +lu: {M.Silicon{} == F.m_last(u) : M.Item}, +lv: {M.Silicon{} == F.m_last(v) : M.Item}, +zu: {0n == T.val(tu) : Nat}, +zv: {0n == T.val(tv) : Nat},
+    +hn: T.Le(n, 195n), +hc: T.Le(c, 120n), +ht: T.Le(t, 1n)) -> G.Know(l, F.Cold{}, G.Mem{n, c, 16n, 10n, 0n, 0n, w}, see):
+  %e : G.Know(l, F.Cold{}, G.Mem{n, c, 16n, 10n, 0n, 0n, w}, _)
+  (start_held(n, c, Nat.add(Nat.add(k9, 0n), w), t, hn, hc, ht), (clock_arm(True{}, l, u, tu, 16n, eu, lu, zu, {==}), clock_arm(False{}, l, v, tv, 10n, ev, lv, zv, {==})))
 
 def fit_195(+o: Nat, +p: Nat, +ddp: Nat, +h0: T.Le(o, Nat.mul(5n, p))) -> T.Le(Nat.add(Nat.mul(195n, p), o), Nat.add(Nat.mul(195n, p), Nat.add(Nat.mul(5n, p), ddp))):
   T.lin(T.Claim{T.Plus{T.Times{195n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{195n, T.V{0n}}, T.Plus{T.Times{5n, T.V{0n}}, T.V{2n}}}}, [T.Claim{T.V{1n}, T.Times{5n, T.V{0n}}}], [p, o, ddp], (h0, Unit{}), {==})
@@ -80,7 +98,7 @@ def start_3(+dd: Nat, +f: Du.Fix, +m: Nat, +o: Nat, +s: F.Strip, +k9: Nat, +hs: 
   (+c2, +k0) = k
   (+hc, +k1) = k0
   (+cc, +k2) = k1
-  (G.Mem{n2, c2, 16n, 10n, 0n, 0n, w2}, ((start_held(n2, c2, Nat.add(Nat.add(k9, 0n), w2), M.ones(En5.east_next(En5.six(Du.f_l(f)), 0n)), hn, hc, ones_low(En5.east_next(En5.six(Du.f_l(f)), 0n))), (clock_0(True{}, P.unit(Du.f_t(f)), P.full(Du.f_t(f)), 16n, C.speed(Du.f_t(f)), {==}), clock_0(False{}, P.unit(Du.f_t(f)), P.full(Du.f_t(f)), 10n, C.speed(Du.f_t(f)), {==}))),
+  (G.Mem{n2, c2, 16n, 10n, 0n, 0n, w2}, (know_new(Du.f_t(f), n2, c2, k9, w2, M.ones(En5.east_next(En5.six(Du.f_l(f)), 0n)), Nw.arm0(Du.f_l(f), 2n, P.base_six()), Nw.arm0(Du.f_l(f), 8n, P.base_eight()), 0, 0, G.see(Du.f_l(f), Tk.z_in(Nw.new_z(Du.f_l(f)), s, k9)), {==}, {==}, {==}, {==}, {==}, val_0(), val_0(), hn, hc, ones_low(En5.east_next(En5.six(Du.f_l(f)), 0n))),
     (Ng.open_a(Nat.mul(195n, m), o, Nat.mul(n2, m), m, Nat.mul(dd, m), nc), (due_195(o, m, Nat.mul(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(20n, 0n), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), Nat.mul(20n, Nat.add(k9, 0n))), m), Nat.mul(dd, m), hs, ho, A.mul_le_mul_r(195n, Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.add(Nat.mul(20n, 0n), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), 39n), Nat.mul(20n, 0n)), Nat.mul(20n, Nat.add(k9, 0n))), m, x_195(k9))), (Ng.open_e(dd, m, Nat.mul(195n, m), o, n2, ns), (wa, (wb, (h5, Ng.open_c(Nat.mul(195n, m), o, r, Nat.mul(c2, m), Nat.mul(n2, m), m, Nat.mul(dd, m), cc)))))))))
 
 def start_2(+dd: Nat, +f: Du.Fix, +m: Nat, +o: Nat, +s: F.Strip, +k9: Nat, +hs: Nat, +r: Nat, +m1: T.Le(1n, m), +ho: T.Le(o, Nat.mul(5n, m)), +h5: T.Le(hs, Nat.mul(5n, Nat.mul(m, 20n))), +hr: T.Le(r, Nat.mul(120n, m)), +n2: Nat, +hn: T.Le(n2, 195n), +nc: T.Le(Nat.add(Nat.mul(195n, m), o), Nat.add(Nat.mul(n2, m), Nat.add(Nat.mul(5n, m), Nat.mul(dd, m)))), +ns: St.OneOf(T.Le(n2, 0n), T.Le(Nat.add(1n, Nat.add(Nat.mul(n2, m), Nat.add(Nat.mul(5n, m), Nat.mul(dd, m)))), Nat.add(Nat.add(Nat.mul(195n, m), o), m))), +k: Sigma<&2, &2, Nat, +w2 => M.Both(T.Le(w2, 5n), M.Both(T.Le(Nat.mul(w2, Nat.mul(m, 20n)), hs), T.Le(Nat.add(1n, hs), Nat.add(Nat.mul(w2, Nat.mul(m, 20n)), Nat.mul(m, 20n)))))>) -> Sigma<&2, &2, G.Mem, +h => Sg.Good(dd, f, m, F.Cold{}, Tk.z_in(Nw.new_z(Du.f_l(f)), s, k9), Nat.add(Nat.mul(195n, m), o), hs, r, h)>:
