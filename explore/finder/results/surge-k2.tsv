@@ -1,0 +1,25 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+surge	2	5x4	20	2	any	0.8000	0	0	0	0	0	0	0	0	-	none	0.0
+surge	2	7x3	21	2	any	0.8000	2	0	0	0	0	0	0	0	-	none	0.0
+surge	2	8x3	24	2	any	0.8000	6	1680	791751	76983	19841	0	0	0	-	some pass the flood	4.1
+surge	2	8x3	24	2	hardy 2.00	1.6000	6	1680	86311438	1089995	865432	118	0	0	532	complete	315.6
+#   cheapest 532: machines [(0, 0), (4, 0)] dists [] in (7, 0)E,(7, 0)S,(7, 2)N,(7, 1)E out (3, 0)S | (3, 0)=Belt(0, 3) (7, 0)=Junction (3, 1)=Node (7, 1)=Sorter(1, true) (3, 2)=Unloader(255) (7, 2)=Belt(0, 2)
+surge	2	8x3	24	2	to 2.00	1.6000	1	1680	85486535	973358	849042	118	0	0	532	complete	354.4
+#   cheapest 532: the print of an earlier row for all loads up to its own
+surge	2	8x3	24	2	to 1.75	1.4000	1	1680	85486535	973358	849042	118	0	0	532	complete	301.8
+#   cheapest 532: the print of an earlier row for all loads up to its own
+surge	2	8x3	24	2	to 1.50	1.2000	6	1680	102535772	1025165	896043	80	0	0	530	complete	362.4
+#   cheapest 530: machines [(0, 0), (4, 0)] dists [] in (7, 0)E,(7, 2)N,(7, 1)E,(7, 2)E out (3, 0)S | (3, 0)=Belt(0, 3) (7, 0)=Belt(0, 2) (3, 1)=Node (7, 1)=Belt(0, 2) (3, 2)=Unloader(255) (7, 2)=Sorter(1, true)
+surge	2	8x3	24	2	to 1.25	1.0000	1	1680	116860685	1225557	1037547	102	0	0	530	complete	412.8
+#   cheapest 530: the print of an earlier row for all loads up to its own
+surge	2	6x4	24	2	any	0.8000	2	1680	272050	15072	5097	0	0	0	-	some pass the flood	1.1
+surge	2	6x4	24	2	hardy 2.00	1.6000	2	1680	275498316	9354495	5809655	144	0	0	488	complete	1133.5
+#   cheapest 488: machines [(0, 0), (3, 1)] dists [] in (4, 0)S,(2, 3)N,(5, 0)S,(3, 0)S out (1, 3)N | (3, 0)=Gate(true) (4, 0)=Sorter(2, false) (5, 0)=Belt(2, 2) (0, 3)=Node (1, 3)=Sorter(1, false) (2, 3)=Router
+surge	2	6x4	24	2	to 2.00	1.6000	1	1680	198523158	6509424	4146427	13	0	0	488	cut at 0.7304	1200.0
+#   cheapest 488: the print of an earlier row for all loads up to its own
+surge	2	6x4	24	2	to 1.75	1.4000	1	1680	203675157	6667244	4240888	14	0	0	488	cut at 0.7477	1200.0
+#   cheapest 488: the print of an earlier row for all loads up to its own
+surge	2	6x4	24	2	to 1.50	1.2000	1	1680	161685394	5343885	3255823	1	0	0	488	cut at 0.4622	1200.0
+#   cheapest 488: the print of an earlier row for all loads up to its own
+surge	2	6x4	24	2	to 1.25	1.0000	1	1680	243104680	7948490	4808779	3	0	0	488	cut at 0.5889	1200.0
+#   cheapest 488: the print of an earlier row for all loads up to its own
