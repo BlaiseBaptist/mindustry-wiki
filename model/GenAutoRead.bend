@@ -18,9 +18,6 @@ def r_g(e: Sp.Rule) -> U32:
     case Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       gap
 
-def belt_cell(+c: G.Cell) -> G.Cell:
-  G.Belt{Sp.load_of(c), Sp.low_of(c), Sp.nap_of(c)}
-
 # ---- Reading one entry ----
 
 def step_index(+j: Nat, +k: Nat, +i: Nat, e: {Nat.add(1n+j, k) == i : Nat}) -> {Nat.add(j, 1n+k) == i : Nat}:

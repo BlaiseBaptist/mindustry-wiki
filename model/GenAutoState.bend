@@ -113,6 +113,12 @@ def h_r(e: Hall) -> Sp.Rule:
     case Hall{p, parts, olds, r}:
       r
 
+# The constants of the sums (GenAutoTally).
+def h_q(e: Hall) -> Ta.Of:
+  match e:
+    case Hall{p, parts, olds, +r}:
+      Ta.Of{Sp.r_mk(r), Sp.r_short(r)}
+
 def Kinds(+e: Hall, +xs: +List<C.Spot>) -> Data:
   {In.kinds_of(xs) == p_kinds(h_p(e)) : +List<C.Spot>}
 
