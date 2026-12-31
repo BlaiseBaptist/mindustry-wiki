@@ -1,0 +1,594 @@
+import Base
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./PulvClock.bend as C
+import ./Timing.bend as T
+
+# The sums behind one pulverizer fed through a sorter, without the machine.
+# Written by explore/pulver/proof/pre.py from sums.src, after PressSums of
+# claude/bend2-graphite.
+#
+# k is one working tick, in a unit that makes everything whole. One scrap is a
+# craft, 40 ticks of work.
+#   a: scrap in the pulverizer, n: scrap on its belt, l: scrap waiting at the inlet.
+#   w: the craft doesn't end in the next w ticks (39 if there is no craft).
+#   e: visits of the belt until its lead item gets in, at most. Then every next
+#     one needs 29 at most.
+#   d: how far the work is behind what is asked for.
+#   g: what the supply still owes, at most one scrap.
+#   f0, f1: 1 if the pulverizer, the belt still has its turn in this tick, else 0.
+# d never gets above 80 ticks (Cap): the work lags at most what is in the print
+# and still owed (Line), and before the pulverizer runs dry, the scrap it waits
+# for comes in time (Due).
+
+#: ak = Nat.mul(a, k)
+#: bk = Nat.mul(b, k)
+#: nk = Nat.mul(n, k)
+#: lk = Nat.mul(l, k)
+#: mk = Nat.mul(m, k)
+#: wk = Nat.mul(w, k)
+#: ck = Nat.mul(c, k)
+#: pk = Nat.mul(A.pred(w), k)
+#: ek = Nat.mul(e, k)
+#: uk = Nat.mul(f0, k)
+#: fk = Nat.mul(f1, k)
+#: sk = Nat.mul(s, k)
+#: gk = Nat.mul(got, k)
+#: nl = Nat.mul(Nat.add(n, l), k)
+
+def Rest(a: Nat, +w: Nat) -> Data:
+  match a:
+    case 0n:
+      {w == 39n : Nat}
+    case 1n+b:
+      Unit
+
+def Line(+k: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat) -> Data:
+  @le{d + 39k <= 40(ak + (nk + lk)) + (g + wk)}
+
+def Cap(a: Nat, +f0: Nat, +k: Nat, +d: Nat) -> Data:
+  match a:
+    case 0n:
+      @le{d <= 80k}
+    case 1n+b:
+      @le{d <= 80k + uk}
+
+# m: all the scrap on its way, n + l.
+def Due(a: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +f1: Nat, +d: Nat) -> Data:
+  match a:
+    case 0n:
+      match m:
+        case 0n:
+          Unit
+        case 1n+r:
+          @le{d + ek <= 80k + fk}
+    case 1n:
+      match m:
+        case 0n:
+          Unit
+        case 1n+r:
+          @le{d + ek <= 80k + (wk + fk)}
+    case 2n+b:
+      Unit
+
+def Soon(+e: Nat) -> Data:
+  M.Both(T.Le(1n, e), T.Le(e, 29n))
+
+def Stock(+k: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +f0: Nat, +f1: Nat) -> Data:
+  M.Both(Rest(a, w), M.Both(M.Both(Line(k, g, l, a, w, d, n), Cap(a, f0, k, d)), M.Both(Due(a, Nat.add(n, l), k, e, w, f1, d), Soon(e))))
+
+# ---- Small steps ----
+
+def k_e(+k: Nat, +e: Nat, +h: T.Le(1n, e)) -> @le{1k <= ek}:
+  A.mul_le_mul_r(1n, e, k, h)
+
+def e_29(+k: Nat, +e: Nat, +h: T.Le(e, 29n)) -> @le{ek <= 29k}:
+  A.mul_le_mul_r(e, 29n, k, h)
+
+def w_most(+k: Nat, +w: Nat, +h: {w == 39n : Nat}) -> @le{wk <= 39k}:
+  %Equal.sym(Nat, w, 39n, h) : T.Le(Nat.mul(_, k), Nat.mul(39n, k))
+  A.le_refl(Nat.mul(39n, k))
+
+def w_least(+k: Nat, +w: Nat, +h: {w == 39n : Nat}) -> @le{39k <= wk}:
+  %Equal.sym(Nat, w, 39n, h) : T.Le(Nat.mul(39n, k), Nat.mul(_, k))
+  A.le_refl(Nat.mul(39n, k))
+
+# ---- The belt's turn ----
+
+# The lead item comes a step closer.
+def due_slide(a: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +d: Nat, h: Due(a, m, k, 1n+e, w, 1n, d)) -> Due(a, m, k, e, w, 0n, d):
+  match a m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+r:
+      @lin{d + ek <= 80k + 0 | d + (k + ek) <= 80k + (k + 0) : h}
+    case 1n 0n:
+      Unit{}
+    case 1n 1n+r:
+      @lin{d + ek <= 80k + (wk + 0) | d + (k + ek) <= 80k + (wk + (k + 0)) : h}
+    case 2n+b m:
+      Unit{}
+
+law stock_slide:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f0: Nat
+  for s: Stock(k, g, l, a, w, d, n, 1n+e, f0, 1n)
+  for +some: T.Le(1n, e)
+  Stock(k, g, l, a, w, d, n, e, f0, 0n)
+
+def stock_slide(k, g, l, a, w, d, n, e, f0, s, some):
+  (one, (two, (due, (lo, hi)))) = s
+  (one, (two, (due_slide(a, Nat.add(n, l), k, e, w, d, due), (some, A.le_trans(e, 1n+e, 29n, A.le_succ(e), hi)))))
+
+# The lead item gets in.
+def due_give(a: Nat, m: Nat, +k: Nat, +w: Nat, +f0: Nat, +d: Nat, +rest: Rest(a, w), +cap: Cap(a, f0, k, d)) -> Due(1n+a, m, k, 29n, w, 0n, d):
+  match a m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+r:
+      @lin{d + 29k <= 80k + (wk + 0) | d <= 80k : cap | 39k <= wk : w_least(k, w, rest)}
+    case 1n+b m:
+      Unit{}
+
+def cap_give(a: Nat, +f0: Nat, +k: Nat, +d: Nat, h: Cap(a, f0, k, d)) -> Cap(1n+a, f0, k, d):
+  match a:
+    case 0n:
+      @lin{d <= 80k + uk | d <= 80k : h}
+    case 1n+b:
+      h
+
+law stock_give:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f0: Nat
+  for +f1: Nat
+  for s: Stock(k, g, l, a, w, d, 1n+n, e, f0, f1)
+  Stock(k, g, l, 1n+a, w, d, n, 29n, f0, 0n)
+
+def stock_give(k, g, l, a, w, d, n, e, f0, f1, s):
+  (rest_, ((line, cap_), more)) = s
+  +rest = {rest_ : Rest(a, w)}
+  +cap = {cap_ : Cap(a, f0, k, d)}
+  (Unit{}, ((@lin{d + 39k <= 40((k + ak) + (nk + lk)) + (g + wk) | d + 39k <= 40(ak + ((k + nk) + lk)) + (g + wk) : line},
+    cap_give(a, f0, k, d, cap)), (due_give(a, Nat.add(n, l), k, w, f0, d, rest, cap), ({==}, {==}))))
+
+# The pulverizer is full: nothing is due.
+law stock_hold:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +b: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f0: Nat
+  for +f1: Nat
+  for s: Stock(k, g, l, 2n+b, w, d, n, e, f0, f1)
+  Stock(k, g, l, 2n+b, w, d, n, 1n, f0, 0n)
+
+def stock_hold(k, g, l, b, w, d, n, e, f0, f1, s):
+  (one, (two, more)) = s
+  (one, (two, (Unit{}, ({==}, {==}))))
+
+# The belt is empty and nothing waits at the inlet.
+def due_zero(a: Nat, +k: Nat, +e: Nat, +w: Nat, +f1: Nat, +d: Nat) -> Due(a, 0n, k, e, w, f1, d):
+  match a:
+    case 0n:
+      Unit{}
+    case 1n:
+      Unit{}
+    case 2n+b:
+      Unit{}
+
+def due_dry(+a: Nat, +m: Nat, +k: Nat, +e: Nat, +w: Nat, +f1: Nat, +d: Nat, +z: {m == 0n : Nat}) -> Due(a, m, k, e, w, f1, d):
+  %Equal.sym(Nat, m, 0n, z) : Due(a, _, k, e, w, f1, d)
+  due_zero(a, k, e, w, f1, d)
+
+law stock_dry:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +e: Nat
+  for +f0: Nat
+  for +f1: Nat
+  for +f2: Nat
+  for +z: {l == 0n : Nat}
+  for s: Stock(k, g, l, a, w, d, 0n, e, f0, f1)
+  Stock(k, g, l, a, w, d, 0n, e, f0, f2)
+
+def stock_dry(k, g, l, a, w, d, e, f0, f1, f2, z, s):
+  (one, (two, (due, so))) = s
+  (one, (two, (due_dry(a, l, k, e, w, f2, d, z), so)))
+
+# ---- The pulverizer's turn ----
+
+def cap_low(a: Nat, +f0: Nat, +k: Nat, +d: Nat, +low: @le{d <= 80k}) -> Cap(a, f0, k, d):
+  match a:
+    case 0n:
+      low
+    case 1n+b:
+      @lin{d <= 80k + uk | d <= 80k : low}
+
+# No work in this turn: no scrap, or no power yet in the first tick.
+law stock_wait:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f0: Nat
+  for +f1: Nat
+  for +low: @le{d <= 80k}
+  for s: Stock(k, g, l, a, w, d, n, e, f0, f1)
+  Stock(k, g, l, a, w, d, n, e, 0n, f1)
+
+def stock_wait(k, g, l, a, w, d, n, e, f0, f1, low, s):
+  (one, ((line, cap), more)) = s
+  (one, ((line, cap_low(a, 0n, k, d, low)), more))
+
+# y off d, or all of it.
+def Lessened(+d: Nat, +y: Nat) -> Type:
+  &c:Nat -> @le{d <= c + y} & (@le{c + y <= d} | {c == 0n : Nat})
+
+def lessen_if(+d: Nat, +y: Nat, h: {Nat.is_le(y, d) == True{} : Bool} | {Nat.is_lt(d, y) == True{} : Bool}) -> Lessened(d, y):
+  match h:
+    case Inl{x}:
+      +e = {A.add_sub_of_le(y, d, x) : {Nat.add(y, Nat.sub(d, y)) == d : Nat}}
+      +s = {Nat.sub(d, y) : Nat}
+      +i = {Equal.trans(Nat, Nat.add(s, y), Nat.add(y, s), d, A.add_comm(s, y), e) : {Nat.add(s, y) == d : Nat}}
+      (s, (A.le_of_eq(d, Nat.add(s, y), Equal.sym(Nat, Nat.add(s, y), d, i)), Inl{A.le_of_eq(Nat.add(s, y), d, i)}))
+    case Inr{x}:
+      (0n, (A.lt_le(d, y, x), Inr{{==}}))
+
+def lessen(+d: Nat, +y: Nat) -> Lessened(d, y):
+  lessen_if(d, y, A.le_or_gt(y, d))
+
+# w goes down by one, but not below 0.
+def w_down(w: Nat, +k: Nat) -> @le{wk <= pk + 1k}:
+  match w:
+    case 0n:
+      A.zero_le(Nat.add(Nat.mul(0n, k), Nat.mul(1n, k)))
+    case 1n++c:
+      @lin{k + ck <= ck + 1k}
+
+# A tick of work inside a craft.
+def due_work(b: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +f1: Nat, +d: Nat, +v: Nat, +le: @le{v + 1k <= d}, h: Due(1n+b, m, k, e, w, f1, d)) -> Due(1n+b, m, k, e, A.pred(w), f1, v):
+  match b m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+r:
+      @lin{v + ek <= 80k + (pk + fk) | v + 1k <= d : le | d + ek <= 80k + (wk + fk) : h | wk <= pk + 1k : w_down(w, k)}
+    case 1n+r m:
+      Unit{}
+
+# Nothing behind: nothing is due.
+def due_none(a: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +f1: Nat, +hi: T.Le(e, 29n)) -> Due(a, m, k, e, w, f1, 0n):
+  match a m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+r:
+      @lin{0 + ek <= 80k + fk | ek <= 29k : e_29(k, e, hi)}
+    case 1n 0n:
+      Unit{}
+    case 1n 1n+r:
+      @lin{0 + ek <= 80k + (wk + fk) | ek <= 29k : e_29(k, e, hi)}
+    case 2n+b m:
+      Unit{}
+
+# After a tick of work: at most that tick is off what is behind.
+def Worked(+k: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +f1: Nat) -> Type:
+  &v:Nat -> M.Both(@le{d <= v + 1k}, Stock(k, g, l, a, w, v, n, e, 0n, f1))
+
+law stock_work:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +b: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f1: Nat
+  for s: Stock(k, g, l, 1n+b, w, d, n, e, 1n, f1)
+  Worked(k, g, l, 1n+b, A.pred(w), d, n, e, f1)
+
+def stock_work_at(+k: Nat, +g: Nat, +l: Nat, +b: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +f1: Nat,
+  x: Lessened(d, Nat.mul(1n, k)), s: Stock(k, g, l, 1n+b, w, d, n, e, 1n, f1)) -> Worked(k, g, l, 1n+b, A.pred(w), d, n, e, f1):
+  (+v, (less, or)) = x
+  match or:
+    case Inl{+le}:
+      (rest, ((line, cap), (due, so))) = s
+      (v, (less, (Unit{}, ((@lin{v + 39k <= 40((k + bk) + (nk + lk)) + (g + pk) | v + 1k <= d : le | d + 39k <= 40((k + bk) + (nk + lk)) + (g + wk) : line | wk <= pk + 1k : w_down(w, k)},
+        @lin{v <= 80k + 0 | v + 1k <= d : le | d <= 80k + (k + 0) : cap}), (due_work(b, Nat.add(n, l), k, e, w, f1, d, v, le, due), so)))))
+    case Inr{+z}:
+      (rest, (two, (due, (lo, hi_)))) = s
+      +hi = {hi_ : T.Le(e, 29n)}
+      (0n, ((%z : T.Le(d, Nat.add(_, Nat.mul(1n, k)))
+        less), (Unit{}, ((@lin{0 + 39k <= 40((k + bk) + (nk + lk)) + (g + pk)},
+        @lin{0 <= 80k + 0}), (due_none(1n+b, Nat.add(n, l), k, e, A.pred(w), f1, hi), (lo, hi))))))
+
+def stock_work(k, g, l, b, w, d, n, e, f1, s):
+  stock_work_at(k, g, l, b, w, d, n, e, f1, lessen(d, Nat.mul(1n, k)), s)
+
+# The tick that ends the craft: no more ticks were sure to follow.
+def due_over(b: Nat, m: Nat, +k: Nat, +e: Nat, +f1: Nat, +d: Nat, +v: Nat, +le: @le{v + 1k <= d}, +low: @le{v <= 80k}, +hi: T.Le(e, 29n), h: Due(1n+b, m, k, e, 0n, f1, d)) ->
+    Due(b, m, k, e, 39n, f1, v):
+  match b m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+r:
+      @lin{v + ek <= 80k + fk | v + 1k <= d : le | d + ek <= 80k + (0 + fk) : h}
+    case 1n 0n:
+      Unit{}
+    case 1n 1n+r:
+      @lin{v + ek <= 80k + (39k + fk) | v <= 80k : low | ek <= 29k : e_29(k, e, hi)}
+    case 2n+r m:
+      Unit{}
+
+def rest_new(b: Nat) -> Rest(b, 39n):
+  match b:
+    case 0n:
+      {==}
+    case 1n+r:
+      Unit{}
+
+law stock_over:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +b: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f1: Nat
+  for s: Stock(k, g, l, 1n+b, 0n, d, n, e, 1n, f1)
+  Worked(k, g, l, b, 39n, d, n, e, f1)
+
+def stock_over_at(+k: Nat, +g: Nat, +l: Nat, +b: Nat, +d: Nat, +n: Nat, +e: Nat, +f1: Nat,
+  x: Lessened(d, Nat.mul(1n, k)), s: Stock(k, g, l, 1n+b, 0n, d, n, e, 1n, f1)) -> Worked(k, g, l, b, 39n, d, n, e, f1):
+  (+v, (less, or)) = x
+  match or:
+    case Inl{+le}:
+      (rest, ((line, cap_), (due, (lo, hi_)))) = s
+      +cap = {cap_ : Cap(1n+b, 1n, k, d)}
+      +hi = {hi_ : T.Le(e, 29n)}
+      +low = {@lin{v <= 80k | v + 1k <= d : le | d <= 80k + (k + 0) : cap} : @le{v <= 80k}}
+      (v, (less, (rest_new(b), ((@lin{v + 39k <= 40(bk + (nk + lk)) + (g + 39k) | v + 1k <= d : le | d + 39k <= 40((k + bk) + (nk + lk)) + (g + 0) : line},
+        cap_low(b, 0n, k, v, low)), (due_over(b, Nat.add(n, l), k, e, f1, d, v, le, low, hi, due), (lo, hi))))))
+    case Inr{+z}:
+      (rest, (two, (due, (lo, hi_)))) = s
+      +hi = {hi_ : T.Le(e, 29n)}
+      (0n, ((%z : T.Le(d, Nat.add(_, Nat.mul(1n, k)))
+        less), (rest_new(b), ((@lin{0 + 39k <= 40(bk + (nk + lk)) + (g + 39k)},
+        cap_low(b, 0n, k, 0n, A.zero_le(Nat.mul(80n, k)))), (due_none(b, Nat.add(n, l), k, e, 39n, f1, hi), (lo, hi))))))
+
+def stock_over(k, g, l, b, d, n, e, f1, s):
+  stock_over_at(k, g, l, b, d, n, e, f1, lessen(d, Nat.mul(1n, k)), s)
+
+# ---- The start of a tick ----
+
+# An item goes from the inlet onto the belt.
+law stock_load:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +f0: Nat
+  for +f1: Nat
+  for s: Stock(k, g, 1n+l, a, w, d, n, e, f0, f1)
+  Stock(k, g, l, a, w, d, 1n+n, e, f0, f1)
+
+def stock_load(k, g, l, a, w, d, n, e, f0, f1, s):
+  (one, ((line, cap), (due, so))) = s
+  (one, ((@lin{d + 39k <= 40(ak + ((k + nk) + lk)) + (g + wk) | d + 39k <= 40(ak + (nk + (k + lk))) + (g + wk) : line}, cap),
+    ((%A.add_succ(n, l) : Due(a, _, k, e, w, f1, d)
+      due), so)))
+
+# With no scrap on its way the work isn't far behind.
+def due_new(a: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +d: Nat, +x: Nat, +g: Nat, +hx: @le{x <= 1k}, +hg: @le{g <= 40k}, +hi: T.Le(e, 29n), +rest: Rest(a, w),
+  +line: @le{d + 39k <= 40(ak + mk) + (g + wk)}, h: Due(a, m, k, e, w, 0n, d)) -> Due(a, 1n+m, k, e, w, 1n, Nat.add(d, x)):
+  match a m:
+    case 0n 0n:
+      @lin{(d + x) + ek <= 80k + (k + 0) | d + 39k <= 40(0 + 0) + (g + wk) : line | wk <= 39k : w_most(k, w, rest) | g <= 40k : hg | ek <= 29k : e_29(k, e, hi) | x <= 1k : hx}
+    case 0n 1n+r:
+      @lin{(d + x) + ek <= 80k + (k + 0) | d + ek <= 80k + 0 : h | x <= 1k : hx}
+    case 1n 0n:
+      @lin{(d + x) + ek <= 80k + (wk + (k + 0)) | d + 39k <= 40((k + 0) + 0) + (g + wk) : line | g <= 40k : hg | ek <= 29k : e_29(k, e, hi) | x <= 1k : hx}
+    case 1n 1n+r:
+      @lin{(d + x) + ek <= 80k + (wk + (k + 0)) | d + ek <= 80k + (wk + 0) : h | x <= 1k : hx}
+    case 2n+b m:
+      Unit{}
+
+def due_old(a: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +d: Nat, +x: Nat, +hx: @le{x <= 1k}, h: Due(a, m, k, e, w, 0n, d)) -> Due(a, m, k, e, w, 1n, Nat.add(d, x)):
+  match a m:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n+r:
+      @lin{(d + x) + ek <= 80k + (k + 0) | d + ek <= 80k + 0 : h | x <= 1k : hx}
+    case 1n 0n:
+      Unit{}
+    case 1n 1n+r:
+      @lin{(d + x) + ek <= 80k + (wk + (k + 0)) | d + ek <= 80k + (wk + 0) : h | x <= 1k : hx}
+    case 2n+b m:
+      Unit{}
+
+def cap_day(a: Nat, m: Nat, +k: Nat, +e: Nat, +w: Nat, +d: Nat, +x: Nat, +g: Nat, +hx: @le{x <= 1k}, +hg: @le{g <= 40k}, +lo: T.Le(1n, e), +rest: Rest(a, w),
+  +line: @le{d + 39k <= 40(ak + mk) + (g + wk)}, +cap: Cap(a, 0n, k, d), h: Due(a, m, k, e, w, 0n, d)) -> Cap(a, 1n, k, Nat.add(d, x)):
+  match a m:
+    case 0n 0n:
+      @lin{d + x <= 80k | d + 39k <= 40(0 + 0) + (g + wk) : line | wk <= 39k : w_most(k, w, rest) | g <= 40k : hg | x <= 1k : hx}
+    case 0n 1n+r:
+      @lin{d + x <= 80k | d + ek <= 80k + 0 : h | 1k <= ek : k_e(k, e, lo) | x <= 1k : hx}
+    case 1n+b m:
+      @lin{d + x <= 80k + (k + 0) | d <= 80k + 0 : cap | x <= 1k : hx}
+
+# What the supply owes after an item came (b = 1) or not (b = 0).
+def Owing(b: Nat, +k: Nat, +x: Nat, +g: Nat, +h: Nat) -> Data:
+  @le{g + x <= h + 40bk}
+
+def line_sum(+k: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, h: Line(k, g, l, a, w, d, n)) -> @le{d + 39k <= 40(ak + nl) + (g + wk)}:
+  %Equal.sym(Nat, Nat.mul(Nat.add(n, l), k), Nat.add(Nat.mul(n, k), Nat.mul(l, k)), A.add_mul(n, l, k)) : T.Le(Nat.add(d, Nat.mul(39n, k)), Nat.add(Nat.mul(40n, Nat.add(Nat.mul(a, k), _)), Nat.add(g, Nat.mul(w, k))))
+  h
+
+# A new tick asks for x, at most a tick of work, and b items came.
+law stock_day:
+  for b: Bool
+  for +k: Nat
+  for +g: Nat
+  for +h: Nat
+  for +x: Nat
+  for +l: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +hx: @le{x <= 1k}
+  for +hg: @le{g <= 40k}
+  for +owe: Owing(M.ones(b), k, x, g, h)
+  for +s: Stock(k, g, l, a, w, d, n, e, 0n, 0n)
+  Stock(k, h, Nat.add(M.ones(b), l), a, w, Nat.add(d, x), n, e, 1n, 1n)
+
+#= Taken = (rest_, ((line_, cap_), (due_, (lo_, hi_)))) = s
+def stock_day(b, k, g, h, x, l, a, w, d, n, e, hx, hg, owe, s):
+  match b:
+    case True{}:
+      $Taken
+      +rest = {rest_ : Rest(a, w)}
+      +line = {line_ : Line(k, g, l, a, w, d, n)}
+      +cap = {cap_ : Cap(a, 0n, k, d)}
+      +due = {due_ : Due(a, Nat.add(n, l), k, e, w, 0n, d)}
+      +lo = {lo_ : T.Le(1n, e)}
+      +hi = {hi_ : T.Le(e, 29n)}
+      +ls = {line_sum(k, g, l, a, w, d, n, line) : @le{d + 39k <= 40(ak + nl) + (g + wk)}}
+      +cp = {cap_day(a, Nat.add(n, l), k, e, w, d, x, g, hx, hg, lo, rest, ls, cap, due) : Cap(a, 1n, k, Nat.add(d, x))}
+      (rest, ((@lin{(d + x) + 39k <= 40(ak + (nk + (k + lk))) + (h + wk) | d + 39k <= 40(ak + (nk + lk)) + (g + wk) : line | g + x <= h + 40(k + 0) : owe}, cp),
+        ((%Equal.sym(Nat, Nat.add(n, 1n+l), 1n+Nat.add(n, l), A.add_succ(n, l)) : Due(a, _, k, e, w, 1n, Nat.add(d, x))
+          due_new(a, Nat.add(n, l), k, e, w, d, x, g, hx, hg, hi, rest, ls, due)), (lo, hi))))
+    case False{}:
+      $Taken
+      +rest = {rest_ : Rest(a, w)}
+      +line = {line_ : Line(k, g, l, a, w, d, n)}
+      +cap = {cap_ : Cap(a, 0n, k, d)}
+      +due = {due_ : Due(a, Nat.add(n, l), k, e, w, 0n, d)}
+      +lo = {lo_ : T.Le(1n, e)}
+      +hi = {hi_ : T.Le(e, 29n)}
+      +ls = {line_sum(k, g, l, a, w, d, n, line) : @le{d + 39k <= 40(ak + nl) + (g + wk)}}
+      +cp = {cap_day(a, Nat.add(n, l), k, e, w, d, x, g, hx, hg, lo, rest, ls, cap, due) : Cap(a, 1n, k, Nat.add(d, x))}
+      (rest, ((@lin{(d + x) + 39k <= 40(ak + (nk + lk)) + (h + wk) | d + 39k <= 40(ak + (nk + lk)) + (g + wk) : line | g + x <= h + 40(0) : owe}, cp),
+        (due_old(a, Nat.add(n, l), k, e, w, d, x, hx, due), (lo, hi))))
+
+def cap_most(a: Nat, +k: Nat, +d: Nat, h: Cap(a, 1n, k, d)) -> @le{d <= 80k + k}:
+  match a:
+    case 0n:
+      @lin{d <= 80k + k | d <= 80k : h}
+    case 1n+b:
+      @lin{d <= 80k + k | d <= 80k + (k + 0) : h}
+
+def due_same(a: Nat, m: Nat, r: Nat, +k: Nat, +e: Nat, +w: Nat, +f1: Nat, +d: Nat, h: Due(a, 1n+m, k, e, w, f1, d)) -> Due(a, 1n+r, k, e, w, f1, d):
+  match a:
+    case 0n:
+      h
+    case 1n:
+      h
+    case 2n+b:
+      Unit{}
+
+# The inlet is full, so the supply owes nothing, and at most five items wait.
+law stock_full:
+  for +k: Nat
+  for +g: Nat
+  for +r: Nat
+  for +a: Nat
+  for +w: Nat
+  for +d: Nat
+  for +n: Nat
+  for +e: Nat
+  for +s: Stock(k, g, 5n+r, a, w, d, 1n+n, e, 1n, 1n)
+  Stock(k, 0n, 5n, a, w, d, 1n+n, e, 1n, 1n)
+
+def stock_full(k, g, r, a, w, d, n, e, s):
+  (rest, ((line, cap_), (due, so))) = s
+  +cap = {cap_ : Cap(a, 1n, k, d)}
+  (rest, ((@lin{d + 39k <= 40(ak + ((k + nk) + 5k)) + (0 + wk) | d <= 80k + k : cap_most(a, k, d, cap)}, cap),
+    (due_same(a, Nat.add(n, 5n+r), Nat.add(n, 5n), k, e, w, 1n, d, due), so)))
+
+# ---- What is done ----
+
+# base: what was asked for so far. got: the working ticks so far.
+def Done(+k: Nat, +base: Nat, +got: Nat, +d: Nat) -> Data:
+  @le{base <= gk + d}
+
+def done_work(+k: Nat, +base: Nat, +got: Nat, +d: Nat, +v: Nat, +le: @le{d <= v + 1k}, h: Done(k, base, got, d)) -> Done(k, base, 1n+got, v):
+  @lin{base <= (k + gk) + v | base <= gk + d : h | d <= v + 1k : le}
+
+def done_day(+k: Nat, +base: Nat, +got: Nat, +d: Nat, +x: Nat, h: Done(k, base, got, d)) -> Done(k, Nat.add(base, x), got, Nat.add(d, x)):
+  @lin{base + x <= gk + (d + x) | base <= gk + d : h}
+
+# Under Nominal timing 40 working ticks make a sand. s: the sand made so far.
+def Tally(t: M.Timing, +got: Nat, +left: Nat, +s: Nat) -> Data:
+  match t:
+    case M.Float{}:
+      Unit
+    case M.Nominal{}:
+      @le{got + left <= 40 + 40s}
+
+def tally_work(t: M.Timing, +got: Nat, +c: Nat, +s: Nat, h: Tally(t, got, 1n+c, s)) -> Tally(t, 1n+got, c, s):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      @lin{(1 + got) + c <= 40 + 40s | got + (1 + c) <= 40 + 40s : h}
+
+def tally_over(t: M.Timing, +got: Nat, +left: Nat, +s: Nat, +lf: T.Le(1n, left), h: Tally(t, got, left, s)) -> Tally(t, 1n+got, C.ticks(t), 1n+s):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      @lin{(1 + got) + 40 <= 40 + 40(1 + s) | got + left <= 40 + 40s : h | 1 <= left : lf}
+
+# Nothing done, nothing asked.
+def stock_start(+k: Nat) -> Stock(k, 0n, 0n, 0n, 39n, 0n, 0n, 29n, 0n, 0n):
+  ({==}, ((@lin{0 + 39k <= 40(0 + (0 + 0)) + (0 + 39k)}, A.zero_le(Nat.mul(80n, k))), (Unit{}, ({==}, {==}))))
+
+def done_start(+k: Nat) -> Done(k, 0n, 0n, 0n):
+  {==}
+
+def tally_start(t: M.Timing) -> Tally(t, 0n, C.ticks(t), 0n):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      {==}
+
+# At the end: all that was asked for, but for 80 ticks, is done.
+def done_end(a: Nat, +k: Nat, +base: Nat, +got: Nat, +d: Nat, +cap: Cap(a, 0n, k, d), h: Done(k, base, got, d)) -> @le{base <= gk + 80k}:
+  match a:
+    case 0n:
+      @lin{base <= gk + 80k | base <= gk + d : h | d <= 80k : cap}
+    case 1n+b:
+      @lin{base <= gk + 80k | base <= gk + d : h | d <= 80k + 0 : cap}

@@ -8,3 +8,8 @@
 - `PulvClock.bend` (ALL PROOFS CHECK): what a working tick does to a craft, for both timings. `wound_over`: when a craft ends, the next
   one takes at most 40 ticks (41 under Float) and does not end in its first 39. `wound_on`: a tick inside a craft. `calm_on`: with
   waiting ticks left the craft does not end. It says nothing about belts, so it holds for every print with pulverizers.
+- `PulvSums.bend` (ALL PROOFS CHECK): how far the work lags what is asked for, from the scrap in the pulverizer, on its belt and at
+  the inlet. One law for each thing that happens (`stock_slide`, `stock_give`, `stock_work`, `stock_over`, `stock_day`, ...). No
+  machine in it. `try_sums.py` runs the same sums on 400 random runs (tested, not proved).
+- `PulvTurns.bend` (ALL PROOFS CHECK): each of the five blocks with turns has exactly one a tick, in any order.
+- `PulvOne.bend` (ALL PROOFS CHECK): the states of the 3x1 and what is true of them all the time.
