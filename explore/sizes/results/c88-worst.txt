@@ -1,0 +1,27 @@
+k6-8x4-88.json at 8: 2220 rounds, 28 climbers; for ever: 0 rounds lose, at worst 0.000 a million ticks (9 slow ones repeat exactly, the others lost at most -46.7 in 50 million); furthest behind 2320 smelter-ticks (58.0 silicon), furthest behind an earlier tick 22 (0.6 silicon)
+  worst pace [Leg { ticks: 4, habits: [Late, Flood] }, Leg { ticks: 295, habits: [Late, Late] }, Leg { ticks: 20, habits: [Late, Every(26)] }, Leg { ticks: 57, habits: [Late, Late] }, Leg { ticks: 60, habits: [Flood, Flood] }, Leg { ticks: 169, habits: [Flood, Flood] }]
+  worst fall [Leg { ticks: 18, habits: [Late, Late] }, Leg { ticks: 313, habits: [Late, Every(7)] }, Leg { ticks: 8, habits: [Every(25), Upto(2)] }, Leg { ticks: 4452, habits: [Late, Upto(3)] }, Leg { ticks: 96, habits: [Flood, Every(25)] }, Leg { ticks: 662, habits: [Upto(2), Late] }]
+k6-8x4-88.json at 7.95: 4697 rounds, 42 climbers; for ever: 0 rounds lose, at worst 0.000 a million ticks (3 slow ones repeat exactly, the others lost at most 15.1 in 50 million); furthest behind 2343 smelter-ticks (58.6 silicon), furthest behind an earlier tick 314 (7.9 silicon)
+  worst pace [Leg { ticks: 12, habits: [Late, Upto(4)] }, Leg { ticks: 656, habits: [Late, Upto(4)] }]
+  worst fall [Leg { ticks: 1554, habits: [Late, Upto(4)] }, Leg { ticks: 11, habits: [Late, Late] }]
+k6-8x4-88.json at 7.75: 4897 rounds, 39 climbers; for ever: 0 rounds lose, at worst 0.000 a million ticks (9 slow ones repeat exactly, the others lost at most -3.2 in 50 million); furthest behind 1158 smelter-ticks (29.0 silicon), furthest behind an earlier tick 136 (3.4 silicon)
+  worst pace [Leg { ticks: 10, habits: [Every(20), Late] }]
+  worst fall [Leg { ticks: 7656, habits: [Late, Flood] }, Leg { ticks: 12, habits: [Every(18), Every(37)] }]
+k6-8x4-88.json at 7.55: 6060 rounds, 46 climbers; for ever: 1 rounds lose, at worst 0.892 a million ticks (3 slow ones repeat exactly, the others lost at most 44.6 in 50 million); furthest behind 1081 smelter-ticks (27.0 silicon), furthest behind an earlier tick 166 (4.2 silicon)
+  worst pace [Leg { ticks: 1347, habits: [Late, Every(2)] }, Leg { ticks: 2081, habits: [Late, Upto(2)] }]
+  worst fall [Leg { ticks: 77, habits: [Late, Flood] }, Leg { ticks: 17, habits: [Late, Upto(3)] }, Leg { ticks: 8911, habits: [Late, Late] }]
+  LOSES Nominal Reversed loses 44.6 in 50000808 ticks, repeats false: [Leg { ticks: 1347, habits: [Late, Every(2)] }, Leg { ticks: 2081, habits: [Late, Upto(2)] }]
+
+# The round flagged at 7.55, from 12 other starts (worst/src/bin/forever.rs, 256 million ticks; 5 of 12 done when stopped):
+# most smelter-ticks behind, against the first million ticks, up to 1, 2, 4, ... million ticks
+0 Nominal Reversed: 0.0 -2.4 -0.8 1.4 2.3 2.3 2.3; repeats every 32908800 ticks, losing 0.000
+4 Nominal Reversed: 0.0 0.2 21.6 21.5 21.6 21.6; repeats every 16454400 ticks, losing 0.000
+2 Nominal Placed: 0.0 0.9 3.8 5.8 5.9 5.6 5.9 5.9; repeats every 82272000 ticks, losing 0.000
+3 Float Placed: 0.0 -998.4 -990.0 -996.0 -1002.0 -1036.2 -1040.5 -1101.6 -1240.7; no exact repeat
+1 Float Reversed: 0.0 5.3 20.9 14.7 2.1 -9.1 -35.3 -98.9 -208.2; no exact repeat
+8 Nominal Reversed: 0.0 3.0 -1.9 3.1 3.0; repeats every 12340800 ticks, losing 0.000
+
+# The search at 7.55 again; it ended before it reached the flagged case:
+k6-8x4-88.json at 7.55: 5635 rounds, 43 climbers; for ever: 0 rounds lose, at worst 0.100 a million ticks (3 slow ones repeat exactly, the others lost at most 5.0 in 50 million); furthest behind 1081 smelter-ticks (27.0 silicon), furthest behind an earlier tick 166 (4.2 silicon)
+  worst pace [Leg { ticks: 4, habits: [Upto(3), Late] }, Leg { ticks: 408, habits: [Late, Late] }, Leg { ticks: 7265, habits: [Late, Late] }, Leg { ticks: 81, habits: [Late, Late] }, Leg { ticks: 24288, habits: [Late, Late] }]
+  worst fall [Leg { ticks: 77, habits: [Late, Flood] }, Leg { ticks: 17, habits: [Late, Upto(3)] }, Leg { ticks: 8911, habits: [Late, Late] }]

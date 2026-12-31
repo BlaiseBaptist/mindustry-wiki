@@ -256,7 +256,28 @@ def out_to(l: Game.Link, +b: B.Block, +r: Game.Rot, +to: Maybe<&2, Game.Link>) -
 
 # Block u is the print's own, stands at the inlet p, and the inlet's side is an outer one.
 def Seat(+tiles: +List<B.Tile>, +p: P.Inlet, +j: Nat, +u: B.Tile) -> Data:
-  M.Both(Fw.TileAt(B.shift(tiles), j, u), M.Both(M.Both({Lk.at_x(u) == 4n+C.in_x(p) : Nat}, {Lk.at_y(u) == 4n+C.in_y(p) : Nat}), Yes(B.looks_out(B.bounds(tiles), C.in_x(p), C.in_y(p), C.in_side(p)))))
+  M.Both(Fw.TileAt(B.shift(tiles), j, u), M.Both({Lk.at_x(u) == 4n+C.in_x(p) : Nat}, M.Both({Lk.at_y(u) == 4n+C.in_y(p) : Nat}, Yes(B.looks_out(B.bounds(tiles), C.in_x(p), C.in_y(p), C.in_side(p))))))
+
+def seat_in(+tiles: +List<B.Tile>, +p: P.Inlet, +j: Nat, +u: B.Tile, h: Seat(tiles, p, j, u)) -> Fw.TileAt(B.shift(tiles), j, u):
+  (a, r) = h
+  a
+
+def seat_x(+tiles: +List<B.Tile>, +p: P.Inlet, +j: Nat, +u: B.Tile, h: Seat(tiles, p, j, u)) -> {Lk.at_x(u) == 4n+C.in_x(p) : Nat}:
+  (a, r) = h
+  (b, s) = r
+  b
+
+def seat_y(+tiles: +List<B.Tile>, +p: P.Inlet, +j: Nat, +u: B.Tile, h: Seat(tiles, p, j, u)) -> {Lk.at_y(u) == 4n+C.in_y(p) : Nat}:
+  (a, r) = h
+  (b, s) = r
+  (c, l) = s
+  c
+
+def seat_out(+tiles: +List<B.Tile>, +p: P.Inlet, +j: Nat, +u: B.Tile, h: Seat(tiles, p, j, u)) -> Yes(B.looks_out(B.bounds(tiles), C.in_x(p), C.in_y(p), C.in_side(p))):
+  (a, r) = h
+  (b, s) = r
+  (c, l) = s
+  l
 
 def seat_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +nd: S.Cell, +ok: Hp.Ok(tiles, ins, os, nd), +p: P.Inlet, +j: Nat, +u: B.Tile, +f: Fw.TileAt(PF.ground(tiles, ins, os), j, u), +ex: {4n+C.in_x(p) == Lk.at_x(u) : Nat}, +ey: {4n+C.in_y(p) == Lk.at_y(u) : Nat}, h: C.Port(B.shift(tiles), B.bounds(tiles), C.in_x(p), C.in_y(p), C.in_side(p))) -> Seat(tiles, p, j, u):
   (+i, h1) = h
@@ -266,7 +287,7 @@ def seat_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +
   (g, l) = h4
   +cu = {(%Equal.sym(Nat, 4n+C.in_x(p), Lk.at_x(u), ex) : Yes(B.covers(u, _, 4n+C.in_y(p))) %Equal.sym(Nat, 4n+C.in_y(p), Lk.at_y(u), ey) : Yes(B.covers(u, Lk.at_x(u), _)) covers_own(u)) : Yes(B.covers(u, 4n+C.in_x(p), 4n+C.in_y(p)))}
   +ij = {Fw.one_index(PF.ground(tiles, ins, os), i, j, t, u, 4n+C.in_x(p), 4n+C.in_y(p), Hp.ok_apart(tiles, ins, os, nd, ok), Fw.up_tile(tiles, ins, os, i, t, e), f, c, cu) : {i == j : Nat}}
-  (C.low_at(B.shift(tiles), j, C.rim_of(tiles, ins, os), u, f, (%ij : Yes(Nat.is_lt(_, B.tlen(B.shift(tiles)))) C.at_short(B.shift(tiles), i, t, e))), ((Equal.sym(Nat, 4n+C.in_x(p), Lk.at_x(u), ex), Equal.sym(Nat, 4n+C.in_y(p), Lk.at_y(u), ey)), l))
+  (C.low_at(B.shift(tiles), j, C.rim_of(tiles, ins, os), u, f, (%ij : Yes(Nat.is_lt(_, B.tlen(B.shift(tiles)))) C.at_short(B.shift(tiles), i, t, e))), (Equal.sym(Nat, 4n+C.in_x(p), Lk.at_x(u), ex), (Equal.sym(Nat, 4n+C.in_y(p), Lk.at_y(u), ey), l)))
 
 def inlets_ok_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +al: C.All(tiles, ins, os)) -> Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))):
   C.world_ins(tiles, ins, os, C.world(tiles, ins, os, al))
