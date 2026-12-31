@@ -188,7 +188,7 @@ impl World {
                 m.unit = m.plan.unit;
                 m.at = (0.0, 0.0);
                 (m.put, m.faces) = ((0.0, 0.0), 0.0);
-                m.plan.takes.iter().for_each(|&(i, n)| m.items[i as usize] -= n);
+                m.plan.takes.iter().for_each(|&(i, n)| m.items[i as usize] -= n.min(m.items[i as usize]));
             }
             m.progress = m.progress.max(0.0).min(m.plan.time);
             return;
