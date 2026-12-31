@@ -7,7 +7,7 @@ has coal and sand.
 
 Tests: `check.py` tests the invariant on runs of `sim.py` (38 prints), `compare.py` compares sim.py with GenBlocks tick by tick
 (35 prints, 140 runs of 400 ticks, no difference), `certs.py` works out `ok` for the prints of the banks (32 dry prints
-of class 1 and 1\* as TABLE.md says; the exceptions are listed below), `tests/model/gen-auto.bend` has nine prints
+of class 1 and 1\* as TABLE.md says; the exception is listed below), `tests/model/gen-auto.bend` has nine prints
 that pass and six cases that must not.
 
 ## Where things are
@@ -43,10 +43,13 @@ T: ticks of a craft, C: itemCapacity, a craft takes n of an item and makes c, k 
 
 ## Who puts what where
 
-**Phase conveyors** (auto, bend2-genphase). The state is complete: `Spot.Fit`, `Spot.Ties`, `Tally.val`, `Tally.Outlets` and
-`Inv.Front` have the cases of `Link` and `Tail` (with `side`) and use GenPhaseEnd and GenPhaseLag. The ore of an item comes from the
-maker (`Spot.ore`: its needs have an entry for every item), so `Rule` needs no field for it. A line is
-`Line{item, [j, far], Thru{far}}`. Still refused, for auto to fill: `Ok.known`, `Ok.fit_at` (Link and Tail) and `Ok.line_at`.
+**Phase conveyors** (auto, bend2-genphase; done as definitions). `Spot.Fit`, `Spot.Ties`, `Tally.val`, `Tally.Outlets` and `Inv.Front` have
+the cases of `Link` and `Tail` (with `side`) and use GenPhaseEnd and GenPhaseLag. The ore of an item comes from the maker (`Spot.ore`: its
+needs have an entry for every item), so `Rule` needs no field for it. A line is `Line{item, [j, far], Thru{far}}`. `Ok.known` lets the
+block in. `Ok.fit_at` wants of a Link power, an item the makers use, and that its end names it (`ends_at`); of a Tail that a link reaches
+it from `side` alone, no neighbour on that side, that its link names it (`links_to`), and that its neighbours lead to every maker and
+nowhere else (`feeds_by`). So `Spot.Ties` holds at the start for every pair. `Ok.line_at` wants the feed to enter the Link itself.
+Tests: `tests/model/gen-auto-phase.bend`, written by explore/genphase/turned.py (all four sides, eight cases that must not pass).
 
 **Unloaders** (pyratite, bend2-genunload). `Ok.known` lets the block in and `Ok.fit_at` checks it. The stock behind it
 isn't on a line: add a list of groups to `Cert` (item, the makers that give, the makers that take, the unloaders), which
@@ -69,8 +72,7 @@ maker's whole pot counted at each. Not done.
 
 ## Compared with TABLE.md
 
-`certs.py`, dry prints: all of class 1 are ok except blast/k4-6x4 and tricks/k4-6x4-cost277 (phase conveyor) and
-pulver/k5-4x3 (two outlets). All of class 1\* are refused.
+`certs.py`, dry prints: all of class 1 are ok except pulver/k5-4x3 (two outlets). All of class 1\* are refused.
 
 ## Names against the silicon files
 
@@ -78,3 +80,24 @@ AutoSpot is GenAutoSpot, except the type `Spot` and the belt numbers (GenAutoCer
 `Of{mk, short}`. AutoPlan and AutoSites are GenAutoOk, their tests on doors GenAutoDoor. AutoState (`Blocks`, `Size`, `Hall`) and AutoMorn are
 in GenAutoInv: `Hall` is `Aim`, whose plan holds the run's own parts, so nothing has to be carried over from the bare print.
 Melt is `Make`, Melts is `Makes`; coal and sand are `held`, a list; `rest` is T - steps, one more than in silicon.
+
+## Who ports which proof file (31 December)
+Session auto: List, State, Put, Step, Count, Fire, Goes, End, Sell, and all phase conveyor files. Session recipe: the
+craft clock (GenAutoRound, GenAutoClock), Tally's lemmas, Gear, Land, then Fuel, Drop, Board, Stow, Open, heads, makers,
+outlets, the tick, all ticks. None of auto's files was started here.
+- The lemmas of AutoTally are now in GenAutoTally itself, with the constants of the sums (`+qq: Ta.Of`) as first argument.
+  With a hall `e` at hand pass `S.h_q(e)`, to be defined in GenAutoState as `Ta.Of{Sp.r_mk(h_r(e)), Sp.r_short(h_r(e))}`.
+- `explore/genauto/port.py DIR/AutoX.bend > model/GenAutoX.bend` makes the first draft, that argument included.
+- AutoSpot's belt_cell and melt_cell are Sp.belt_cell(c) and Sp.make_cell(mk, held, c); Pl.door_way is D.way_of.
+- La.Burns and La.brimful speak of a maker's list: G.more_at(held, item), below its cap.
+- AutoSums is copied unchanged from claude/bend2-auto deba92aa.
+- Taken so that nobody writes a file twice. Here, done: Oven (the update of a maker), Outlet, Wake, Fill, Board, Refuse
+  (a door that doesn't take the item; AutoPlan's Refuses, some_shut, every_in, and under_none), Full. Here, next: Caps,
+  Stow, Open, Head, Flow, Run, Roll, Night, Tall, Gauge, Books, Melt, Meal, Cooks. GenAutoDrop, Shut and Goes are session auto's.
+- `explore/genauto/port2.py DIR/AutoX.bend` runs autoport.py and then rewrites worth, owed, the goal, the sums' argument and
+  the list `held`. Drop and Board passed as it wrote them.
+- **Bank.** `Inv.Stocks` bounds stock + bank for each line, and `Inv.Inv` has the list `bs` of the banks. `Inv.Bank` says a line of
+  one block, or of a phase conveyor and its end, has 0; a longer line gets its own case there (GenLineBank, GenLineSum.long_ok).
+- `Ok.tight` (new, beside `line_ok`): with one maker short of the item, line and makers have less than `brim` (`Ok.caps`). `Cert.plenty`
+  asks for one tick more than before, as a craft with the game's floats may take T + 1 ticks. All prints of tests/model/gen-auto*.bend
+  still pass (quick check).

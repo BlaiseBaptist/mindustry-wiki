@@ -1,0 +1,251 @@
+# ---- One line for each item ----
+
+# How many lines of the item start at a block: GenAutoOk.heads_of for one spot.
+def line_at(x: C.Spot, +item: Nat) -> Nat:
+  match x:
+    case C.Head{fresh, it, quick, due, h}:
+      M.ones(Nat.is_eq(it, item))
+    case C.Tail{fresh, it, n, r, h, from, side}:
+      M.ones(Nat.is_eq(it, item))
+    case o:
+      0n
+
+def heads_cons(x: C.Spot, +r: +List<C.Spot>, +item: Nat) -> {Ok.heads_of(In.kinds_of(x <> r), item) == Nat.add(line_at(x, item), Ok.heads_of(In.kinds_of(r), item)) : Nat}:
+  match x:
+    case C.Make{fresh, did, out, g, held, steps, rest}:
+      {==}
+    case C.Head{fresh, it, quick, due, h}:
+      {==}
+    case C.Drain{fresh, quick, side, due, s}:
+      {==}
+    case C.Idle{fresh}:
+      {==}
+    case C.Link{fresh, it, n, odd, had, far}:
+      {==}
+    case C.Tail{fresh, it, n, r2, h, from, side}:
+      {==}
+    case C.Rest{}:
+      {==}
+
+# If it is a line of the item, its credit is at most c.
+def Lim(b: Bool, +c: Nat, +h: Nat) -> Data:
+  match b:
+    case True{}:
+      T.Le(h, c)
+    case False{}:
+      Unit
+
+def Limit(+item: Nat, +c: Nat, x: C.Spot) -> Data:
+  match x:
+    case C.Head{fresh, +it, quick, due, +h}:
+      Lim(Nat.is_eq(it, item), c, h)
+    case C.Tail{fresh, +it, n, r, +h, from, side}:
+      Lim(Nat.is_eq(it, item), c, h)
+    case o:
+      Unit
+
+def Limits(+item: Nat, +c: Nat, xs: +List<C.Spot>) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{+x, r}:
+      M.Both(Limit(item, c, x), Limits(item, c, r))
+
+def lim_other(b: Bool, +c: Nat, +h: Nat, +no: {M.ones(b) == 0n : Nat}) -> Lim(b, c, h):
+  match b:
+    case True{}:
+      Empty.absurd(T.Le(h, c), A.false_true(A.le_of_eq(1n, 0n, no)))
+    case False{}:
+      Unit{}
+
+def lim_own(+item: Nat, +c: Nat, +h: Nat, +le: T.Le(h, c)) -> Lim(Nat.is_eq(item, item), c, h):
+  %Equal.sym(Bool, Nat.is_eq(item, item), True{}, A.is_eq_refl(item)) : Lim(_, c, h)
+  le
+
+def limit_lone(x: C.Spot, +item: Nat, +c: Nat, +no: {line_at(x, item) == 0n : Nat}) -> Limit(item, c, x):
+  match x:
+    case C.Make{fresh, did, out, g, held, steps, rest}:
+      Unit{}
+    case C.Head{fresh, +it, quick, due, +h}:
+      lim_other(Nat.is_eq(it, item), c, h, no)
+    case C.Drain{fresh, quick, side, due, s}:
+      Unit{}
+    case C.Idle{fresh}:
+      Unit{}
+    case C.Link{fresh, it, n, odd, had, far}:
+      Unit{}
+    case C.Tail{fresh, +it, n, r2, +h, from, side}:
+      lim_other(Nat.is_eq(it, item), c, h, no)
+    case C.Rest{}:
+      Unit{}
+
+# a and b count two parts of a list: with at most n + b in all, a is at most n.
+def left_few(+a: Nat, +b: Nat, +n: Nat, +m: Nat, +le: T.Le(Nat.add(a, b), n), +some: T.Le(n, Nat.add(m, b))) -> T.Le(a, m):
+  T.lin(T.Claim{T.V{0n}, T.V{3n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.V{1n}}}], [a, b, n, m], (le, (some, Unit{})), {==})
+
+def zero_is(+a: Nat, +le: T.Le(a, 0n)) -> {a == 0n : Nat}:
+  A.le_antisym(a, 0n, le, A.zero_le(a))
+
+def limits_none(xs: +List<C.Spot>, +item: Nat, +c: Nat, +no: T.Le(Ok.heads_of(In.kinds_of(xs), item), 0n)) -> Limits(item, c, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      +a = {line_at(x, item) : Nat}
+      +b = {Ok.heads_of(In.kinds_of(r), item) : Nat}
+      +le = {(%heads_cons(x, r, item) : T.Le(_, 0n)
+        no) : T.Le(Nat.add(a, b), 0n)}
+      (limit_lone(x, item, c, zero_is(a, left_few(a, b, 0n, 0n, le, A.zero_le(b)))),
+        limits_none(r, item, c, left_few(b, a, 0n, 0n, (%A.add_comm(a, b) : T.Le(_, 0n)
+          le), A.zero_le(a))))
+
+def line_in(xs: +List<C.Spot>, j: Nat, +item: Nat, +y: C.Spot, +ly: {line_at(y, item) == 1n : Nat}, +get: {List.get(&2, C.Spot, xs, j) == Some{y} : Maybe<&2, C.Spot>}) -> T.Le(1n, Ok.heads_of(In.kinds_of(xs), item)):
+  match xs j:
+    case Nil{} i:
+      Empty.absurd(T.Le(1n, Ok.heads_of(In.kinds_of(Nil{}), item)), Su.none_no(~C.Spot, y, get))
+    case Con{+x, +r} 0n:
+      %Equal.sym(Nat, Ok.heads_of(In.kinds_of(x <> r), item), Nat.add(line_at(x, item), Ok.heads_of(In.kinds_of(r), item)), heads_cons(x, r, item)) : T.Le(1n, _)
+      %Equal.sym(C.Spot, x, y, Su.some_is(~C.Spot, x, y, get)) : T.Le(1n, Nat.add(line_at(_, item), Ok.heads_of(In.kinds_of(r), item)))
+      %Equal.sym(Nat, line_at(y, item), 1n, ly) : T.Le(1n, Nat.add(_, Ok.heads_of(In.kinds_of(r), item)))
+      A.zero_le(Ok.heads_of(In.kinds_of(r), item))
+    case Con{+x, +r} 1n++i:
+      %Equal.sym(Nat, Ok.heads_of(In.kinds_of(x <> r), item), Nat.add(line_at(x, item), Ok.heads_of(In.kinds_of(r), item)), heads_cons(x, r, item)) : T.Le(1n, _)
+      T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, [T.Claim{T.K{1n}, T.V{1n}}], [line_at(x, item), Ok.heads_of(In.kinds_of(r), item)], (line_in(r, i, item, y, ly, get), Unit{}), {==})
+
+# The item has one line at most, and it starts at j.
+law limits_solo:
+  for xs: +List<C.Spot>
+  for j: Nat
+  for +item: Nat
+  for +c: Nat
+  for +y: C.Spot
+  for +one: T.Le(Ok.heads_of(In.kinds_of(xs), item), 1n)
+  for +ly: {line_at(y, item) == 1n : Nat}
+  for +get: {List.get(&2, C.Spot, xs, j) == Some{y} : Maybe<&2, C.Spot>}
+  for +own: Limit(item, c, y)
+  Limits(item, c, xs)
+
+def limits_solo(xs, j, item, c, y, one, ly, get, own):
+  match xs j:
+    case Nil{} i:
+      Unit{}
+    case Con{+x, +r} 0n:
+      +xy = {Su.some_is(~C.Spot, x, y, get) : {x == y : C.Spot}}
+      +b = {Ok.heads_of(In.kinds_of(r), item) : Nat}
+      +lx = {(%Equal.sym(C.Spot, x, y, xy) : {line_at(_, item) == 1n : Nat}
+        ly) : {line_at(x, item) == 1n : Nat}}
+      +le = {(%lx : T.Le(Nat.add(_, b), 1n)
+        %heads_cons(x, r, item) : T.Le(_, 1n)
+        one) : T.Le(Nat.add(1n, b), 1n)}
+      ((%Equal.sym(C.Spot, x, y, xy) : Limit(item, c, _)
+        own), limits_none(r, item, c, le))
+    case Con{+x, +r} 1n++i:
+      +a = {line_at(x, item) : Nat}
+      +b = {Ok.heads_of(In.kinds_of(r), item) : Nat}
+      +le = {(%heads_cons(x, r, item) : T.Le(_, 1n)
+        one) : T.Le(Nat.add(a, b), 1n)}
+      (limit_lone(x, item, c, zero_is(a, left_few(a, b, 1n, 0n, le, line_in(r, i, item, y, ly, get)))),
+        limits_solo(r, i, item, c, y, left_few(b, a, 1n, 1n, (%A.add_comm(a, b) : T.Le(_, 1n)
+          le), A.zero_le(a)), ly, get, own))
+
+# ---- All items at once ----
+
+# most: a cap for each item from i on.
+def Each(most: +List<Nat>, +i: Nat, +xs: +List<C.Spot>) -> Data:
+  match most:
+    case Nil{}:
+      Unit
+    case Con{+c, r}:
+      M.Both(Limits(i, c, xs), Each(r, 1n+i, xs))
+
+def each_head(most: +List<Nat>, +i: Nat, +x: C.Spot, +r: +List<C.Spot>, h: Each(most, i, x <> r)) -> Each(most, i, [x]):
+  match most:
+    case Nil{}:
+      Unit{}
+    case Con{+c, +ms}:
+      (a, b) = h
+      (l1, l2) = a
+      ((l1, Unit{}), each_head(ms, 1n+i, x, r, b))
+
+def each_rest(most: +List<Nat>, +i: Nat, +x: C.Spot, +r: +List<C.Spot>, h: Each(most, i, x <> r)) -> Each(most, i, r):
+  match most:
+    case Nil{}:
+      Unit{}
+    case Con{+c, +ms}:
+      (a, b) = h
+      (l1, l2) = a
+      (l2, each_rest(ms, 1n+i, x, r, b))
+
+# The item is a place in the list of caps.
+def inside(x: C.Spot, +n: Nat) -> Bool:
+  match x:
+    case C.Head{fresh, it, quick, due, h}:
+      Nat.is_lt(it, n)
+    case C.Tail{fresh, it, n2, r, h, from, side}:
+      Nat.is_lt(it, n)
+    case o:
+      True{}
+
+def insides(xs: +List<C.Spot>, +n: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{x, r}:
+      inside(x, n) && insides(r, n)
+
+def lim_true(b: Bool, +c: Nat, +h: Nat, +e: {b == True{} : Bool}, l: Lim(b, c, h)) -> T.Le(h, c):
+  match b:
+    case True{}:
+      l
+    case False{}:
+      Empty.absurd(T.Le(h, c), A.false_true(e))
+
+# x: a line of the item it with credit h.
+def under_at(most: +List<Nat>, k: Nat, +i: Nat, +it: Nat, +h: Nat, +x: C.Spot, +e: {it == Nat.add(k, i) : Nat}, +lt: M.Yes(Nat.is_lt(k, M.len(most))), has: @+n:Nat -> @+c:Nat -> @l:Limit(n, c, x) -> Lim(Nat.is_eq(it, n), c, h), a: Each(most, i, [x])) -> T.Le(h, G.nth0(most, k)):
+  match most k:
+    case Nil{} 0n:
+      Empty.absurd(T.Le(h, G.nth0(Nil{}, 0n)), M.clash(lt))
+    case Nil{} 1n++m:
+      Empty.absurd(T.Le(h, G.nth0(Nil{}, 1n+m)), M.clash(lt))
+    case Con{+c, +r} 0n:
+      (b, d) = a
+      (l, u) = b
+      lim_true(Nat.is_eq(it, i), c, h, A.is_eq_of_eq(it, i, e), has(i, c, l))
+    case Con{+c, +r} 1n++m:
+      (b, d) = a
+      under_at(r, m, 1n+i, it, h, x, Equal.trans(Nat, it, 1n+Nat.add(m, i), Nat.add(m, 1n+i), e, Equal.sym(Nat, Nat.add(m, 1n+i), 1n+Nat.add(m, i), A.add_succ(m, i))), lt, has, d)
+
+def start_at(+it: Nat) -> {it == Nat.add(it, 0n) : Nat}:
+  Equal.sym(Nat, Nat.add(it, 0n), it, A.add_zero(it))
+
+def held_each(x: C.Spot, +most: +List<Nat>, +ins: M.Yes(inside(In.kind(x), M.len(most))), a: Each(most, 0n, [x])) -> Held(Sp.Tied{most}, x):
+  match x:
+    case C.Make{fresh, did, out, g, held, steps, rest}:
+      Unit{}
+    case C.Head{+fresh, +it, +quick, +due, +h}:
+      under_at(most, it, 0n, it, h, C.Head{fresh, it, quick, due, h}, start_at(it), ins, +n => +c => l => l, a)
+    case C.Drain{fresh, quick, side, due, s}:
+      Unit{}
+    case C.Idle{fresh}:
+      Unit{}
+    case C.Link{fresh, it, n, odd, had, far}:
+      Unit{}
+    case C.Tail{+fresh, +it, +n2, +r, +h, +from, +side}:
+      under_at(most, it, 0n, it, h, C.Tail{fresh, it, n2, r, h, from, side}, start_at(it), ins, +n => +c => l => l, a)
+    case C.Rest{}:
+      Unit{}
+
+law unders_each:
+  for xs: +List<C.Spot>
+  for +most: +List<Nat>
+  for +ins: M.Yes(insides(In.kinds_of(xs), M.len(most)))
+  for +a: Each(most, 0n, xs)
+  Unders(Sp.Tied{most}, xs)
+
+def unders_each(xs, most, ins, a):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      (held_each(x, most, M.left(inside(In.kind(x), M.len(most)), insides(In.kinds_of(r), M.len(most)), ins), each_head(most, 0n, x, r, a)), unders_each(r, most, M.right(inside(In.kind(x), M.len(most)), insides(In.kinds_of(r), M.len(most)), ins), each_rest(most, 0n, x, r, a)))
+

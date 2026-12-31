@@ -42,11 +42,17 @@ def spots(p, r, names):
     for b, w in drains.items():
         q = belt(SPEED[B[b].b]); side = any('behind' not in e for e in w.values()); z = q['y'] if side else q['z']; kinds[b] = 'C.Drain{False{}, %s, %s, Dr.D0{}, 0n}' % (bool_(B[b].b != 'conveyor'), bool_(side))
         for m, es in w.items(): cost[m] = (b, -(-(max([q['c']] + [1 + (q['j'] if e == 'behind' else q['h']) - z for e in es]) + 1) // 5))
-    for h, x in heads.items(): kinds[h] = 'C.Head{False{}, %dn, %s, Dr.D0{}, 0n}' % (names.index(x), bool_(B[h].b != 'conveyor'))
+    linked = lambda h: B[h].b not in SPEED  # an outside phase conveyor, whose link ends at p.link(h)
+    for h, x in heads.items():
+        if linked(h):
+            e = p.link(h); it = names.index(x); kinds[h] = 'C.Link{False{}, %dn, 0n, False{}, False{}, %dn}' % (it, num[e])
+            kinds[e] = 'C.Tail{False{}, %dn, 0n, 0n, 0n, %dn, Game.%s{}}' % (it, num[h], ROT[back(p.way(h))])
+        else: kinds[h] = 'C.Head{False{}, %dn, %s, Dr.D0{}, 0n}' % (names.index(x), bool_(B[h].b != 'conveyor'))
     for m in p.makers: kinds[m] = 'C.Make{False{}, False{}, %dn, %dn, Nil{}, 0n, 0n}' % (num[cost[m][0]], cost[m][1])
     still = NODES | set(GATES); rows = [kinds.get(k, 'C.Rest{}' if B[k].b in still else 'C.Idle{False{}}') for k in line] + ['C.Idle{False{}}'] * (len(p.feeds) + len(sink))
     first = p.feeds[0][1]; fs = [f for f in p.feeds if f[1] == first] + [f for f in p.feeds if f[1] != first]
-    lines = ['C.Line{%dn, [%dn], C.Onto{%s}}' % (names.index(x), num[h], bool_(B[h].b != 'conveyor')) for h, x in fs]; top = sum(x != 'C.Rest{}' for x in rows) - 1
+    lines = ['C.Line{%dn, [%dn, %dn], C.Thru{%dn}}' % (names.index(x), num[h], num[p.link(h)], num[p.link(h)]) if linked(h) else
+             'C.Line{%dn, [%dn], C.Onto{%s}}' % (names.index(x), num[h], bool_(B[h].b != 'conveyor')) for h, x in fs]; top = sum(x != 'C.Rest{}' for x in rows) - 1
     return 'C.Cert{[%s],\n    [%s], [%s], %dn, %dn, %dn}' % (',\n    '.join(rows), ', '.join(lines), ', '.join('%dn' % num[b] for b in drains), len(p.makers), top, ends_short(T))
 
 def text(name, d):

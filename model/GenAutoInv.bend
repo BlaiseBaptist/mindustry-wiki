@@ -2,6 +2,7 @@ import Base
 import ./AnySupply.bend as S
 import ./Arrive.bend as Arr
 import ./AutoLine.bend as Li
+import ./AutoSums.bend as Su
 import ./Blocks.bend as B
 import ./Drift.bend as Dr
 import ./Game.bend as Game
@@ -46,7 +47,7 @@ def Speeds(e: Sp.Rule) -> Data:
 def Clock(e: Sp.Rule) -> Data:
   match e:
     case Sp.Rule{+t, +mk, +short, +late, o, gap, vq, vs, m, owed, now, cap}:
-      M.Yes(C.clock_ok(mk, short, late))
+      M.Yes(C.clock_for(t, mk, short, late))
 
 # The makers use at most what all of them can.
 def Ask(e: Sp.Rule, +k: Nat) -> Data:
@@ -117,13 +118,12 @@ def kinds_of(xs: +List<C.Spot>) -> +List<C.Spot>:
     case Con{x, r}:
       kind(x) <> kinds_of(r)
 
-# Belts on their way to sleep.
-def naps(cs: +List<G.Cell>) -> Nat:
-  match cs:
-    case Nil{}:
-      0n
-    case Con{+c, r}:
-      Nat.add(M.ones(Nat.is_le(1n, Sp.nap_of(c))), naps(r))
+# Belts that sleep: they aren't listed, but may be woken once more. One that is only on its way to sleep is still listed.
+def nap(c: G.Cell) -> Nat:
+  M.ones(G.cell_asleep(c))
+
+def naps(cells: +List<G.Cell>) -> Nat:
+  Su.tot(~G.Cell, ~(c => nap(c)), cells)
 
 # Enough updates are allowed for all of the tick.
 def Size(+n: Nat, +top: Nat, +cells: +List<G.Cell>, +todo: +List<Nat>, +done: +List<Nat>) -> Data:
@@ -163,14 +163,26 @@ def start(warm: Bool, +s: Nat) -> Nat:
     case False{}:
       0n
 
-# ns: for each line a bound below its stock (Tally.InLine), which the proof lets fall by the work that is missing.
-def Stocks(+e: Sp.Rule, +warm: Bool, +xs: +List<C.Spot>, ls: +List<C.Line>, ns: +List<Nat>) -> Data:
-  match ls ns:
-    case Nil{} Nil{}:
+# What went over a line's credit while its first block was only busy: it pays for items to come. A line of one block, or
+# of a phase conveyor and its end, has none. A LONGER LINE (claude/bend2-genlines, GenLineBank) says here how much it may be.
+def Bank(x: C.Line, +b: Nat) -> Data:
+  match x:
+    case C.Line{item, Con{j, Nil{}}, lip}:
+      {b == 0n : Nat}
+    case C.Line{item, Con{j, Con{f, Nil{}}}, C.Thru{far}}:
+      {b == 0n : Nat}
+    case o:
+      Empty
+
+# ns: for each line a bound below its stock (GenAutoTally.InLine, the credit included) and its bank, which the proof lets
+# fall by the work that is missing. bs: the banks.
+def Stocks(+e: Sp.Rule, +warm: Bool, +xs: +List<C.Spot>, ls: +List<C.Line>, ns: +List<Nat>, bs: +List<Nat>) -> Data:
+  match ls ns bs:
+    case Nil{} Nil{} Nil{}:
       Unit
-    case Con{C.Line{+item, blocks, lip}, r} Con{+n, s}:
-      M.Both(T.Le(n, start(warm, Ta.sum(kind_of(e), xs, Ta.InLine{item, Sp.r_m(e)}))), Stocks(e, warm, xs, r, s))
-    case _ _:
+    case Con{C.Line{+item, +blocks, +lip}, r} Con{+n, s} Con{+b, q}:
+      M.Both(M.Both(T.Le(n, start(warm, Nat.add(Ta.sum(kind_of(e), xs, Ta.InLine{item, Sp.r_m(e)}), b))), Bank(C.Line{item, blocks, lip}, b)), Stocks(e, warm, xs, r, s, q))
+    case _ _ _:
       Empty
 
 # ---- The invariant ----
@@ -188,14 +200,14 @@ def Runner(pl: G.Plant, +parts: +List<G.Part>, +feeds: +List<G.Feed>) -> Data:
     case G.Plant{ps, fs, gauge}:
       M.Both({ps == parts : +List<G.Part>}, {mute(fs) == mute(feeds) : +List<G.Feed>})
 
-# w: the arrivals still to come.
-def Inv(+a: Aim, +rates: +List<R.Rate>, s: G.State, +w: +List<S.Haul>, +pl: G.Plant, +xs: +List<C.Spot>, +gs: +List<Nat>, +ds: +List<Nat>, +ns: +List<Nat>) -> Data:
+# w: the arrivals still to come. bs: the banks of the lines.
+def Inv(+a: Aim, +rates: +List<R.Rate>, s: G.State, +w: +List<S.Haul>, +pl: G.Plant, +xs: +List<C.Spot>, +gs: +List<Nat>, +ds: +List<Nat>, +ns: +List<Nat>, +bs: +List<Nat>) -> Data:
   match a s:
     case Aim{Ok.Plan{+mk, +parts, +near, +kinds, +outs, +k, +short}, +r, +feeds, +lines, +top} G.State{+cells, +order, +levels, +clock, +warm, +fault}:
       +b = {Aim{Ok.Plan{mk, parts, near, kinds, outs, k, short}, r, feeds, lines, top} : Aim}
       M.Both(M.Both(Runner(pl, parts, feeds), M.Both(M.No(fault), T.Le(clock, 19n))),
         M.Both(Fixed(b), M.Both(Morn(b, B.later(clock), cells, order, xs, gs),
-          M.Both(Stocks(r, warm, xs, lines, ns), Sides(r, lines, rates, gs, levels, ds, w, pl, G.State{cells, order, levels, clock, warm, fault}, 0n)))))
+          M.Both(Stocks(r, warm, xs, lines, ns, bs), Sides(r, lines, rates, gs, levels, ds, w, pl, G.State{cells, order, levels, clock, warm, fault}, 0n)))))
 
 # ---- The law ----
 

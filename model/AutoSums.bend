@@ -13,13 +13,6 @@ def tot(~E: Data, ~f: E -> Nat, xs: +List<E>) -> Nat:
     case Con{x, r}:
       Nat.add(f(x), tot(~E, ~f, r))
 
-def size(~E: Data, xs: +List<E>) -> Nat:
-  match xs:
-    case Nil{}:
-      0n
-    case Con{x, r}:
-      1n+size(~E, r)
-
 def or_else(~E: Data, x: Maybe<&2, E>, d: E) -> E:
   match x:
     case None{}:
@@ -73,60 +66,3 @@ def tot_set(E, f, xs, i, x, y, e):
       turned(f(y), tot(~E, ~f, r), f(h))
     case Con{+h, +r} 1n++j:
       deeper(f(h), tot(~E, ~f, List.set(&2, E, r, j, y)), f(x), tot(~E, ~f, r), f(y), tot_set(~E, ~f, r, j, x, y, e))
-
-# An entry is no more than the sum.
-def tot_has(~E: Data, ~f: E -> Nat, xs: +List<E>, i: Nat, +x: E, +e: {List.get(&2, E, xs, i) == Some{x} : Maybe<&2, E>}) -> T.Le(f(x), tot(~E, ~f, xs)):
-  match xs i:
-    case Nil{} +i:
-      Empty.absurd(T.Le(f(x), 0n), none_no(~E, x, e))
-    case Con{+h, +r} 0n:
-      %some_is(~E, h, x, e) : T.Le(f(_), Nat.add(f(h), tot(~E, ~f, r)))
-      A.le_add_r(f(h), tot(~E, ~f, r))
-    case Con{+h, +r} 1n++j:
-      A.le_trans(f(x), tot(~E, ~f, r), Nat.add(f(h), tot(~E, ~f, r)), tot_has(~E, ~f, r, j, x, e), A.le_add_l(f(h), tot(~E, ~f, r)))
-
-# ---- A fact about every entry ----
-
-def Every(~E: Data, ~P: E -> Data, xs: +List<E>) -> Data:
-  match xs:
-    case Nil{}:
-      Unit
-    case Con{x, r}:
-      M.Both(P(x), Every(~E, ~P, r))
-
-def every_at(~E: Data, ~P: E -> Data, xs: +List<E>, i: Nat, +x: E, +a: Every(~E, ~P, xs), +e: {List.get(&2, E, xs, i) == Some{x} : Maybe<&2, E>}) -> P(x):
-  match xs i:
-    case Nil{} +i:
-      Empty.absurd(P(x), none_no(~E, x, e))
-    case Con{+h, +r} 0n:
-      %some_is(~E, h, x, e) : P(_)
-      M.fst(P(h), Every(~E, ~P, r), a)
-    case Con{+h, +r} 1n++j:
-      every_at(~E, ~P, r, j, x, M.snd(P(h), Every(~E, ~P, r), a), e)
-
-def every_set(~E: Data, ~P: E -> Data, xs: +List<E>, i: Nat, +y: E, +a: Every(~E, ~P, xs), +p: P(y)) -> Every(~E, ~P, List.set(&2, E, xs, i, y)):
-  match xs i:
-    case Nil{} i:
-      Unit{}
-    case Con{+h, +r} 0n:
-      (p, M.snd(P(h), Every(~E, ~P, r), a))
-    case Con{+h, +r} 1n++j:
-      (M.fst(P(h), Every(~E, ~P, r), a), every_set(~E, ~P, r, j, y, M.snd(P(h), Every(~E, ~P, r), a), p))
-
-# If f is at most g at every entry, so are the sums.
-law tot_most:
-  for ~E: Data
-  for ~f: E -> Nat
-  for ~g: E -> Nat
-  for xs: +List<E>
-  for +a: Every(~E, ~(x => T.Le(f(x), g(x))), xs)
-  T.Le(tot(~E, ~f, xs), tot(~E, ~g, xs))
-
-def tot_most(E, f, g, xs, a):
-  match xs:
-    case Nil{}:
-      {==}
-    case Con{+h, +r}:
-      A.add_le_add(f(h), g(h), tot(~E, ~f, r), tot(~E, ~g, r),
-        M.fst(T.Le(f(h), g(h)), Every(~E, ~(x => T.Le(f(x), g(x))), r), a),
-        tot_most(~E, ~f, ~g, r, M.snd(T.Le(f(h), g(h)), Every(~E, ~(x => T.Le(f(x), g(x))), r), a)))

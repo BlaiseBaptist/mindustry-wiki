@@ -8,6 +8,7 @@ import ./GenBlocks.bend as G
 import ./GenLaw.bend as L
 import ./GenLuck.bend as Lu
 import ./GenMoves.bend as Mo
+import ./GenPhaseEnd.bend as En
 import ./GenUp.bend as Up
 import ./Law.bend as Lw
 import ./Machine.bend as M
@@ -106,8 +107,8 @@ def nears(ts: +List<G.Tile>, +places: +List<G.Tile>) -> +List<Ways>:
     case Con{+t, r}:
       Ways{G.near(places, 0n, t)} <> nears(r, places)
 
-# The blocks of the class. UNLOADERS (claude/bend2-genunload), ROUTERS and JUNCTIONS (claude/bend2-genlines) and
-# PHASE CONVEYORS (port of claude/bend2-auto) are let in here, each with its case of fit_at.
+# The blocks of the class. UNLOADERS (claude/bend2-genunload), ROUTERS and JUNCTIONS (claude/bend2-genlines)
+# are let in here, each with its case of fit_at.
 def known(b: G.Block, +mk: G.Maker) -> Bool:
   match b:
     case G.Factory{+k}:
@@ -131,6 +132,8 @@ def known(b: G.Block, +mk: G.Maker) -> Bool:
     case G.Underflow{}:
       True{}
     case G.Void{}:
+      True{}
+    case G.Phase{}:
       True{}
     case o:
       False{}
@@ -252,6 +255,61 @@ def some_may(q: Maybe<&2, D.Test>, +ws: +List<B.Way>, +ps: +List<G.Part>, +i: Na
 def feeds_all(+xs: +List<C.Spot>, +es: +List<Mo.Door>) -> Bool:
   D.every(D.Makes{xs, True{}}, es) && D.reaches(xs, 0n, es)
 
+# ---- A phase conveyor and its end ----
+
+# A phase conveyor that is linked to the block far and has power.
+def is_link(p: G.Part, +far: Nat) -> Bool:
+  match p:
+    case G.Span{True{}, True{}, Some{B.Way{to, dir}}, open, near}:
+      Nat.is_eq(to, far)
+    case o:
+      False{}
+
+def same_sides(a: B.Sides, b: B.Sides) -> Bool:
+  match a b:
+    case B.Sides{e, n, w, s} B.Sides{e2, n2, w2, s2}:
+      (Bool.not(Bool.xor(e, e2)) && Bool.not(Bool.xor(n, n2))) && (Bool.not(Bool.xor(w, w2)) && Bool.not(Bool.xor(s, s2)))
+
+# One without a link, that a link reaches from side and from nowhere else. Handing on takes no power.
+def is_exit(p: G.Part, side: Game.Rot) -> Bool:
+  match p:
+    case G.Span{True{}, powered, None{}, open, near}:
+      same_sides(open, En.open_but(side))
+    case o:
+      False{}
+
+# An item that the makers use, so it has a place in their needs (GenAutoSpot.ore).
+def used(+mk: G.Maker, +item: Nat) -> Bool:
+  Nat.is_lt(item, M.len(G.needs_of(mk))) && Nat.is_le(1n, C.need(mk, item))
+
+# The block far is the end of the phase conveyor i, for the same item.
+def ends_at(x: Maybe<&2, C.Spot>, +item: Nat, +i: Nat) -> Bool:
+  match x:
+    case Some{C.Tail{fresh, it, n, r, h, from, side}}:
+      Nat.is_eq(it, item) && Nat.is_eq(from, i)
+    case o:
+      False{}
+
+# The block from is linked to the end i, for the same item.
+def links_to(x: Maybe<&2, C.Spot>, +item: Nat, +i: Nat) -> Bool:
+  match x:
+    case Some{C.Link{fresh, it, n, odd, had, far}}:
+      Nat.is_eq(it, item) && Nat.is_eq(far, i)
+    case o:
+      False{}
+
+# Every maker can be reached over one of these neighbours of the block i.
+def reaches_by(xs: +List<C.Spot>, +k: Nat, +ws: +List<B.Way>, +ps: +List<G.Part>, +i: Nat, +item: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{x, r}:
+      (Bool.not(D.is_make(Some{x})) || D.some_way(ws, D.Mouth{k}, ps, i, item)) && reaches_by(r, 1n+k, ws, ps, i, item)
+
+# feeds_all for a block that offers its items to all its neighbours.
+def feeds_by(+xs: +List<C.Spot>, +ws: +List<B.Way>, +ps: +List<G.Part>, +i: Nat, +item: Nat) -> Bool:
+  D.all_ways(ws, D.Makes{xs, True{}}, ps, i, item) && reaches_by(xs, 0n, ws, ps, i, item)
+
 def fit_at(p: Plan, +i: Nat, +b: G.Part, +w: Ways, x: C.Spot) -> Bool:
   match p x:
     case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Make{fresh, did, +out, +g, held, steps, rest}:
@@ -267,10 +325,12 @@ def fit_at(p: Plan, +i: Nat, +b: G.Part, +w: Ways, x: C.Spot) -> Bool:
       is_track(b) || is_end(b)
     case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Rest{}:
       True{}
-    case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Link{fresh, item, n, odd, had, far}:
-      False{}
-    case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Tail{fresh, item, n, r, h, from, side}:
-      False{}
+    case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Link{fresh, +item, n, odd, had, +far}:
+      is_link(b, far) && (used(mk, item) && ends_at(List.get(&2, C.Spot, xs, far), item, i))
+    case Plan{+mk, +ps, near, +xs, +outs, +k, +short} C.Tail{fresh, +item, n, r, h, +from, +side}:
+      +ws = {ways_in(w) : +List<B.Way>}
+      (is_exit(b, side) && (used(mk, item) && links_to(List.get(&2, C.Spot, xs, from), item, i))) &&
+        (Bool.not(Lu.has_dir(ws, side)) && feeds_by(xs, ws, ps, i, item))
 
 def fit_all(+p: Plan, bs: +List<G.Part>, ns: +List<Ways>, xs: +List<C.Spot>, +i: Nat) -> Bool:
   match bs ns xs:
@@ -304,6 +364,33 @@ def makers_in(xs: +List<C.Spot>) -> Nat:
       0n
     case Con{x, r}:
       Nat.add(M.ones(D.is_make(Some{x})), makers_in(r))
+
+# The most a spot has of an item, on it and as credit: an item counts T (GenAutoCert.brim).
+def cap(x: C.Spot, +mk: G.Maker, +item: Nat) -> Nat:
+  match x:
+    case C.Make{fresh, did, out, g, held, steps, rest}:
+      Nat.mul(G.ticks_of(mk), Nat.add(G.cap_of(mk), C.need(mk, item)))
+    case C.Head{fresh, +i, quick, due, h}:
+      C.when(Nat.is_eq(i, item), Nat.mul(8n, G.ticks_of(mk)))
+    case C.Link{fresh, +i, n, odd, had, far}:
+      C.when(Nat.is_eq(i, item), Nat.mul(10n, G.ticks_of(mk)))
+    case C.Tail{fresh, +i, n, r, h, from, side}:
+      C.when(Nat.is_eq(i, item), Nat.mul(15n, G.ticks_of(mk)))
+    case o:
+      0n
+
+def caps(xs: +List<C.Spot>, +mk: G.Maker, +item: Nat) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{+x, r}:
+      Nat.add(cap(x, mk, item), caps(r, mk, item))
+
+# With one maker short of the item, holding less than a craft needs, the line and the makers have less than brim.
+def tight(+mk: G.Maker, +k: Nat, +xs: +List<C.Spot>, +item: Nat, +lip: C.Lip) -> Bool:
+  +t = {G.ticks_of(mk) : Nat}
+  +n = {C.need(mk, item) : Nat}
+  Nat.is_le(1n+Nat.add(caps(xs, mk, item), Nat.mul(t, Nat.add(Nat.sub(n, 1n), n))), Nat.add(C.brim(mk, k, item, lip), Nat.mul(t, Nat.add(G.cap_of(mk), n))))
 
 # Every spot as at the start: nothing held. n: the items of the recipe, t: ticks of a craft.
 def fresh_spot(+n: Nat, +t: Nat, x: C.Spot) -> C.Spot:
@@ -370,13 +457,31 @@ def head_at(x: Maybe<&2, C.Spot>, +item: Nat, +quick: Bool) -> Bool:
     case o:
       False{}
 
-# The feed gives to the first block of its line and to no other. LONGER LINES (claude/bend2-genlines): here `blocks`
+# A phase conveyor that takes items going to dir from any block.
+def opens_up(p: Maybe<&2, G.Part>, +dir: Game.Rot) -> Bool:
+  match p:
+    case Some{G.Span{phase, powered, to, open, near}}:
+      B.not_ahead(to, dir)
+    case o:
+      False{}
+
+def link_at(x: Maybe<&2, C.Spot>, +item: Nat, +far: Nat) -> Bool:
+  match x:
+    case Some{C.Link{fresh, i, n, odd, had, f}}:
+      Nat.is_eq(i, item) && Nat.is_eq(f, far)
+    case o:
+      False{}
+
+# The feed gives to the first block of its line and to no other. A phase conveyor has to be the feed's own entry. LONGER LINES (claude/bend2-genlines): here `blocks`
 # has to be the head alone, and line_ok has to hold with what waits in the other blocks.
 def line_at(p: Plan, f: G.Feed, x: C.Line) -> Bool:
   match p f x:
-    case Plan{+mk, +ps, near, +xs, outs, +k, short} G.Feed{+entry, +dir, +back, item, rate} C.Line{+it, Con{+j, Nil{}}, C.Onto{+quick}}:
-      Nat.is_eq(item, it) && (head_at(List.get(&2, C.Spot, xs, j), it, quick) && (Nat.is_eq(heads_of(xs, it), 1n) && (C.line_ok(mk, k, it, C.Onto{quick}) &&
+    case Plan{+mk, +ps, near, +xs, outs, +k, +short} G.Feed{+entry, +dir, +back, item, rate} C.Line{+it, Con{+j, Nil{}}, C.Onto{+quick}}:
+      Nat.is_eq(item, it) && (head_at(List.get(&2, C.Spot, xs, j), it, quick) && (Nat.is_eq(heads_of(xs, it), 1n) && ((C.line_ok(mk, k, short, it, C.Onto{quick}) && tight(mk, k, xs, it, C.Onto{quick})) &&
         (D.every(D.Feeds{j}, D.ends(ps, entry, dir, B.supply(back), it)) && D.some(D.Opens{j, False{}}, D.ends(ps, entry, dir, B.supply(back), it))))))
+    case Plan{+mk, +ps, near, +xs, outs, +k, +short} G.Feed{+entry, +dir, back, item, rate} C.Line{+it, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
+      (Nat.is_eq(item, it) && (Nat.is_eq(f, far) && link_at(List.get(&2, C.Spot, xs, j), it, far))) && (Nat.is_eq(heads_of(xs, it), 1n) &&
+        ((C.line_ok(mk, k, short, it, C.Thru{far}) && tight(mk, k, xs, it, C.Thru{far})) && (B.is_place(entry, j) && opens_up(G.part_at(ps, entry), dir))))
     case _ _ _:
       False{}
 
