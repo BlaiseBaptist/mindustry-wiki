@@ -8,6 +8,9 @@
 //! sim2 adversary [options] design.json...  irregular supply that tries to make it fall behind: --count beams, each
 //!                                        with other neighbor orders, then --stages one after the other from
 //!                                        the worst state. With --ticks N a failure is written as a case
+//! sim2 lumps [options] design.json...    supply in lumps with long pauses, each inlet by itself, then several: does the
+//!                                        print get back to full speed? With the tiles as placed, reversed and in --count
+//!                                        random orders. With --ticks N a failure is written as a case
 //! sim2 split [options] design.json...    whether it never can, exactly, one item at a time, for every update order,
 //!                                        neighbor order and both timings, if each supply line serves one item
 //! sim2 cases [options] design.json...    write cases for game/Compare.java
@@ -15,13 +18,15 @@
 //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
 //! sim2 speed [options] design.json...    ticks a second
 //! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact, --via direct|belt,
-//! --supply F, --coal F, --sand F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
+//! --supply F, --coal F, --sand F, --extra ITEM=F (more or less of one item), --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
 //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
 //! --fast (titanium conveyors for the plain ones outside the print, which take its silicon away),
 //! --past-leaks (drift goes on after coal or sand got out, to find what repeats),
 //! --order N,N,... (for run and cases: one way for each choice, as sim2 drift prints them)
 //! --ask R (adversary: only R silicon a second is asked for, and coal and sand come for that; default: all smelters work),
-//! --only coal|sand|silicon (split),
+//! --only ITEM (split),
+//! --of BLOCK,BLOCK (fuzz: these crafters instead of smelters), --stocked (fuzz: with items in them at the start),
+//! --steps N (fuzz: stocked prints only, in which a unit leaves that was upgraded N times or more),
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
 use sim2::print::{self, item_name, Print};
@@ -41,6 +46,8 @@ fn main() {
     let (mut limit, mut tiles, mut mix, mut stages) = (20_000, Neighbors::Placed, false, 8);
     let (mut one, mut fast, mut past) = (None, false, false);
     let (mut ask, mut only) = (None, None);
+    let (mut of, mut stocked) = (vec![Block::Smelter], false);
+    let mut steps = 0;
     let mut files = vec![];
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -51,9 +58,16 @@ fn main() {
             "--seed" => seed = number(&value()),
             "--count" => count = number(&value()),
             "--supply" => o.supply = value().parse().unwrap_or_else(|_| die("bad --supply")),
+            "--extra" => {
+                let v = value();
+                let (item, rate) = v.split_once('=').unwrap_or_else(|| die("--extra needs ITEM=F"));
+                let k = NAMES.iter().position(|n| *n == item).unwrap_or_else(|| die("unknown item"));
+                o.extra[k] = rate.parse().unwrap_or_else(|_| die("bad --extra"));
+            }
             "--coal" => o.extra[COAL as usize] = value().parse().unwrap_or_else(|_| die("bad --coal")),
             "--sand" => o.extra[SAND as usize] = value().parse().unwrap_or_else(|_| die("bad --sand")),
             "--timing" => o.timing = if value() == "nominal" { Timing::Nominal } else { Timing::Float },
+            "--luck" => o.luck = number(&value()),
             "--feed" => o.feed = if value() == "float" { FeedCount::Float } else { FeedCount::Exact },
             "--via" => o.via = if value() == "belt" { Via::Belt } else { Via::Direct },
             "--neighbors" => o.neighbors = order(&value()),
@@ -71,6 +85,9 @@ fn main() {
             "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
             "--ask" => ask = Some(value().parse::<f64>().unwrap_or_else(|_| die("bad --ask"))),
             "--only" => only = Some(value()),
+            "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts() || b.booster().is_some() || b.plant().is_some()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
+            "--steps" => steps = number(&value()) as usize,
+            "--stocked" => stocked = true,
             "--fast" => fast = true,
             "--past-leaks" => past = true,
             "--mix" => mix = true,
@@ -134,6 +151,19 @@ fn main() {
             }
             std::process::exit(bad as i32);
         }
+        "lumps" => {
+            let mut bad = false;
+            for f in &files {
+                match load(f).and_then(|p| lumps(f, &p, &o, count, seed, ticks, ask)) {
+                    Ok(ok) => bad |= !ok,
+                    Err(e) => {
+                        println!("{f}: error: {e}");
+                        bad = true;
+                    }
+                }
+            }
+            std::process::exit(bad as i32);
+        }
         "cases" => {
             for f in &files {
                 let mut p = load(f).unwrap_or_else(|e| die(&e)).reordered(tiles);
@@ -150,17 +180,43 @@ fn main() {
             }
         }
         "fuzz" => {
+            let (mut crafts, mut units) = (0, [0; 5]);
             for n in seed..seed + count {
-                let site = cases::random(n, wide);
+                let site = cases::random_of(n, wide, &of);
                 if mix {
                     o.neighbors = Neighbors::Shuffled(n);
                     o.counters = Counters::Random(n);
                     o.power_first = n % 2 == 0;
+                    o.luck = n % 3;
                     // Around the powers of two where the float clock gets coarser.
                     o.clock = [0, 1 << 24, 1 << 25, 1 << 26, 12_345_678][n as usize % 5] - if n % 3 == 0 { 700 } else { 0 };
                     o.clock = o.clock.max(0);
                 }
-                print!("{}", cases::write(&format!("fuzz-{n}{}", if wide { "-wide" } else { "" }), &site, &o, ticks.unwrap_or(1500)));
+                let mut good = ticks.unwrap_or(1500);
+                if stocked && World::new(&site, &o).is_ok() {
+                    // How much of this is about work that gets done.
+                    let mut w = cases::stocked(&site, World::new(&site, &o).unwrap(), n);
+                    // Up to where blocks burn, if they do.
+                    good = (0..ticks.unwrap_or(1500)).take_while(|_| { w.tick(); !w.burning() && w.spilled()[1] == 0.0 }).count() as u64;
+                    if steps > 0 && w.units().iter().enumerate().all(|(i, &n)| i % 5 < steps || n == 0) {
+                        continue;
+                    }
+                    crafts += w.crafts().iter().sum::<u64>();
+                    w.units().iter().enumerate().for_each(|(i, n)| units[i % 5] += n);
+                }
+                let name = format!("fuzz-{n}{}", if wide { "-wide" } else { "" });
+                let ticks = good;
+                if stocked {
+                    match World::new(&site, &o) {
+                        Ok(w) => print!("{}", cases::write_world(&name, &site, cases::stocked(&site, w, n), &o, ticks)),
+                        Err(e) => eprintln!("{name}: skipped: {e}"),
+                    }
+                } else {
+                    print!("{}", cases::write(&name, &site, &o, ticks));
+                }
+            }
+            if stocked {
+                eprintln!("CRAFTS {crafts}\nUNITS {} by step {units:?}", units.iter().sum::<u64>());
             }
         }
         "show" => print!("{}", cases::show(&std::fs::read_to_string(&files[0]).unwrap(), &files[1], number(&files[2]))),
@@ -235,7 +291,7 @@ fn speed(p: &Print, o: &Options, ticks: u64) -> Result<bool, String> {
     let mut w = p.world(o)?;
     let t = std::time::Instant::now();
     (0..ticks).for_each(|_| w.tick());
-    println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.delivered(SILICON));
+    println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.made());
     Ok(true)
 }
 
@@ -314,7 +370,7 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize, past: bool) 
     if let Some((part, d)) = runs.iter().filter(|(_, d)| (past || d.leak.is_none()) && (d.idle_after(d.ticks / 2) > 0 || d.repeat.as_ref().is_some_and(|r| r.leaked > 0 || r.idle.iter().any(|&i| i > 0)))).max_by_key(|(_, d)| d.repeat.is_some()) {
         let ways: Vec<String> = part.0.iter().map(|w| w[0].to_string()).collect();
         println!("  for example --order {}: (tick, smelter, ticks) {:?}{}", ways.join(","), d.pauses.iter().filter(|p| p.0 > 6000).take(8).collect::<Vec<_>>(),
-            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} on every {} ticks the same: smelters stand still {:?}, {} coal and sand and {} silicon leave", r.start, r.ticks, r.idle, r.leaked, r.silicon)));
+            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} on every {} ticks the same: smelters stand still {:?}, {} coal and sand and {} silicon leave", r.start, r.ticks, r.idle, r.leaked, r.made)));
     }
     Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v.starts_with("LEAK")))
 }
@@ -328,10 +384,13 @@ fn splits(f: &str, p: &Print, o: &Options, only: &Option<String>) -> Result<bool
     let pull = w.pull(&flows)?;
     let mut good = true;
     let wanted = |name: &str| only.as_ref().is_none_or(|o| o == name);
-    for (item, name) in [(COAL, "coal"), (SAND, "sand")].into_iter().filter(|x| wanted(x.1)) {
+    let mut items: Vec<u8> = w.items().iter().rev().copied().filter(|i| site.feeds.iter().any(|f| f.item == *i)).collect();
+    items.retain(|&i| wanted(NAMES[i as usize]));
+    for item in items {
+        let name = NAMES[item as usize];
         let mut s = site.clone();
         s.feeds.retain(|x| x.item == item);
-        let line = split::Line::new(&World::new(&s, &o)?, item, 200_000)?;
+        let line = split::Line::new(&World::new(&s, &o)?, item, 1_000_000)?;
         eprintln!("{f}: {name}: line {} states in {} belt orders", line.states(), line.orders);
         let v = split::decide(&line, pull)?;
         good &= v.rounds.is_some();
@@ -340,9 +399,10 @@ fn splits(f: &str, p: &Print, o: &Options, only: &Option<String>) -> Result<bool
             None => "not shown".into(),
         }, v.line, line.orders, v.states, v.after_full, v.losing);
     }
-    for v in if wanted("silicon") { split::vent(&w, &flows, 30_000_000)? } else { vec![] } {
-        good &= v.most < 10;
-        println!("{f}: silicon of smelters {:?}: at most {} wait: {} states in {} orders", v.smelters, v.most, v.states, v.orders);
+    let made = NAMES[w.products()[0] as usize];
+    for v in if wanted(made) { split::vent(&w, &flows, pull, 30_000_000)? } else { vec![] } {
+        good &= v.most < v.full;
+        println!("{f}: {made} of smelters {:?}: at most {} wait: {} states in {} orders", v.smelters, v.most, v.states, v.orders);
     }
     println!("{f}: {}", match (good, only) {
         (true, None) => "PASS, exact".into(),
@@ -354,17 +414,69 @@ fn splits(f: &str, p: &Print, o: &Options, only: &Option<String>) -> Result<bool
 
 /// A search with other neighbor orders in each beam (the first has the file's), then `stages` one after the other.
 /// With `ticks` a failure is written as a case for the game.
+fn lumps(f: &str, p: &Print, o: &Options, count: u64, seed: u64, ticks: Option<u64>, ask: Option<f64>) -> Result<bool, String> {
+    let o = Options { supply: o.supply * ask.map_or(1.0, |r| r / p.want), feed: FeedCount::Pattern, exact_clock: true, ..o.clone() };
+    let one = |n: u64| -> Result<Option<String>, String> {
+        let order = match n {
+            0 => Neighbors::Placed,
+            1 => Neighbors::Reversed,
+            n => Neighbors::Shuffled(seed + n),
+        };
+        let mut o = o.clone();
+        if n > 0 {
+            (o.neighbors, o.counters) = (order, Counters::Random(seed + n));
+        }
+        let site = p.reordered(order).site(&o)?.0;
+        let mut w = World::new(&site, &o)?;
+        // Only what the print is there for, if its crafters could make more.
+        if let Some(r) = ask {
+            w.spare = w.spare_at(r)?;
+        } else if !p.makes_units() && p.want < p.most() * 0.999 {
+            // Where that can't be asked for: full speed.
+            w.spare = w.spare_at(p.want).unwrap_or(w.spare);
+        }
+        Ok(sim2::lumps::search(&w, seed + n).map(|x| match ticks {
+            Some(t) => cases::write_fed(f, &site, w.clone(), &o, t, &x.arrivals),
+            None => format!("{f}: FAILS, tiles {order:?}: inlets {:?} stopped now and then, all {} at the end: {}", x.stopped, if x.flooded { "flood" } else { "steady" },
+                if x.leak { "something else than the product got out".into() } else if x.dead { format!("JAMMED, {} crafter-ticks lost in the last 20000 ticks", x.lost) } else { format!("{} crafter-ticks lost in the last 20000 ticks", x.lost) }),
+        }))
+    };
+    let next = std::sync::atomic::AtomicU64::new(0);
+    let mut found: Vec<(u64, Result<Option<String>, String>)> = std::thread::scope(|s| {
+        let all: Vec<_> = (0..std::thread::available_parallelism().map_or(1, |n| n.get())).map(|_| s.spawn(|| {
+            let mut out = vec![];
+            loop {
+                let n = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if n >= count + 2 {
+                    return out;
+                }
+                out.push((n, one(n)));
+            }
+        })).collect();
+        all.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    found.sort_by_key(|x| x.0);
+    let mut bad = vec![];
+    for (_, r) in found {
+        bad.extend(r?);
+    }
+    match (bad.first(), ticks) {
+        (None, _) => println!("{f}: lumps and pauses: always back at full speed, {} building orders", count + 2),
+        (Some(b), Some(_)) => print!("{b}"),
+        (Some(b), None) => println!("{b} ({} of {} building orders fail)", bad.len(), count + 2),
+    }
+    Ok(bad.is_empty())
+}
+
 fn adversaries(f: &str, p: &Print, o: &Options, e: adversary::Effort, stages: usize, seed: u64, ticks: Option<u64>, ask: Option<f64>) -> Result<bool, String> {
     let o = Options { supply: o.supply * ask.map_or(1.0, |r| r / p.want), feed: FeedCount::Pattern, exact_clock: true, ..o.clone() };
     let (site, _) = p.site(&o)?;
     let all = orders::Orders::new(&site, &o)?;
     let mut first = World::new(&site, &o)?;
-    // 1.5 silicon a second is one smelter.
-    let spare = ask.map_or((0, 1), |r| {
-        let (num, den) = (p.smelters() as u64 * 1_500_000 - (r * 1e6).round() as u64, 1_500_000);
-        let part = (1..=1000).rev().find(|n| num % n == 0 && den % n == 0).unwrap();
-        (num / part, den / part)
-    });
+    let spare = match ask {
+        None => (0, 1),
+        Some(r) => first.spare_at(r)?,
+    };
     first.spare = spare;
     // All orders if there are beams enough, else random ones.
     let whole = all.count() < e.beams as u128;
