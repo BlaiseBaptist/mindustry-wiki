@@ -16,7 +16,7 @@ import ./LastShape.bend as N
 import ./LastStand.bend as T
 import ./LastStep.bend as E
 import ./LastStride.bend as Y
-import ./LastStripTrail.bend as Q
+import ./LastStrip.bend as Q
 import ./LastTreesA.bend as TA
 import ./LastTreesB.bend as TB
 import ./LastTreesC.bend as TC

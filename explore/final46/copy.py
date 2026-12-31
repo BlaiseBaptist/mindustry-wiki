@@ -1,19 +1,18 @@
-# The files of claude/bend2-columns (597fa135) that LastColumnsBuilt needs and t3/finish-bend-proof (4c045fc3) lacks.
-# Both branches have a LastTrail.bend, two different files. The one of bend2-columns is copied as LastStripTrail.bend,
-# and its eight users import it under that name. Nothing else is changed. Run from the top of the repository.
-import re, subprocess
-FROM, INTO = '597fa135', '4c045fc3'
+# The files of claude/bend2-columns (9c906525) that LastColumnsBuilt needs and the shared branch lacks, unchanged.
+# Run from the top of the repository.
+import os, re, subprocess
+FROM, BASE = '9c906525', 'origin/t3/finish-bend-proof'
 def show(r, f):
     p = subprocess.run(['git', 'show', f'{r}:model/{f}.bend'], capture_output=True, text=True)
     return p.stdout if p.returncode == 0 else None
-seen, todo = set(), [(FROM, 'LastColumnsBuilt')]
+seen, todo = set(), ['LastColumnsBuilt']
 while todo:
-    r, f = todo.pop()
+    f = todo.pop()
     if f in seen: continue
     seen.add(f)
-    old, text = show(INTO, f), show(FROM, f)
-    if old is not None and f != 'LastTrail': continue   # t3's file is used; it has all it needs
-    name = 'LastStripTrail' if f == 'LastTrail' else f
-    open(f'model/{name}.bend', 'w').write(re.sub(r'^import \./LastTrail\.bend', 'import ./LastStripTrail.bend', text, flags=re.M))
-    todo += [(FROM, g) for g in re.findall(r'^import \./(\w+)\.bend', text, re.M)]
-print(len(seen), 'files looked at')
+    ours, theirs = show(BASE, f), show(FROM, f)
+    if ours is None: open(f'model/{f}.bend', 'w').write(theirs)
+    elif ours != theirs: print('differs, the shared one is kept:', f)
+    todo += re.findall(r'^import \./(\w+)\.bend', ours if ours is not None else theirs, re.M)
+for f in seen:
+    assert os.path.exists(f'model/{f}.bend')

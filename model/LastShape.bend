@@ -11,7 +11,7 @@ import ./LastPlace.bend as G
 import ./LastRim.bend as D
 import ./LastStand.bend as T
 import ./LastStep.bend as E
-import ./LastStripTrail.bend as R
+import ./LastStrip.bend as R
 import ./LastTreesA.bend as TA
 import ./LastTreesB.bend as TB
 import ./LastTreesC.bend as TC
@@ -23,7 +23,7 @@ import ./Ports.bend as P
 import ./SharedSize.bend as S
 
 # A listed print of 22 tiles has one of the ten shapes: its box is 11 by 2 or 2 by 11, and its smelters stand as in
-# the frame of the shape. With that, all that LastTrail needs of a print.
+# the frame of the shape. With that, all that LastStrip needs of a print.
 
 type Ten is Data:
   ASwap{}

@@ -13,7 +13,7 @@ import ./LastShape.bend as N
 import ./LastStand.bend as T
 import ./LastStep.bend as E
 import ./LastStride.bend as Z
-import ./LastStripTrail.bend as Q
+import ./LastStrip.bend as Q
 import ./LastView.bend as W
 import ./LastWalk.bend as X
 import ./Machine.bend as M

@@ -1,4 +1,4 @@
-FINISHED: the law for 4.5 to 6 silicon a second is proved with only StripBuilt and CrossedBuilt open.
+NOT FINISHED: proved for 4.5 to 6 with only StripBuilt and CrossedBuilt open; the small prints in both inlet orders and best_to_six are being worked on.
 
 Branch claude/bend2-final46, from t3/finish-bend-proof 4c045fc3. The laws are in model/Final46.bend.
 "Passes the test" below means LastAnyBuild.BuiltRule: the official law, Rule.works, in every order
@@ -39,10 +39,7 @@ SwapFourBuilt, tests/model/final46.bend.
 ## Copied
 
 - The 18 Swap* files that t3 lacked, three tests and explore/rename: unchanged from bend2-rename 6a175954.
-- What LastColumnsBuilt needs: from bend2-columns 597fa135 by explore/final46/copy.py. One thing had to
-  change: t3 and bend2-columns each have a LastTrail.bend, two different files. The one of bend2-columns
-  is here as LastStripTrail.bend, and its eight users import it under that name; nothing else in them is
-  changed. Whoever brings bend2-columns into t3 meets the same clash. No file of t3 is changed.
+- What LastColumnsBuilt needs: unchanged from bend2-columns 9c906525, by explore/final46/copy.py.
 
 ## Checks
 
