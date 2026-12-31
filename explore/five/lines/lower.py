@@ -8,7 +8,7 @@ while time.time()-t0<secs:
     if K<floor: break
     for k in ('K','JC','JA'): d['lines'][k]['1']-=step
     a,b,l=S+'low-in.json',S+'low-out.json',S+'low-%d.log'%K; json.dump(d,open(a,'w'))
-    for turn in range(3):
+    for turn in range(4):
         subprocess.run([sys.executable,'-u','cegis.py',a,b,'420'],stdout=open(l,'a'),env=dict(os.environ,SANDFREE='1',LSMAX=str(int(K-131)),MARGIN='.05',PRE='2400',STEP='.05',REG='.02'))
         ok='NOTHING BREAKS' in open(l).read(); a=b
         if ok: break
