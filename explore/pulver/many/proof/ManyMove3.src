@@ -1,0 +1,106 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Machine.bend as M
+import ./PulvClock.bend as C
+import ./PulvManyBelt.bend as Mb
+import ./PulvManyBooks.bend as Bo
+import ./PulvManyCook.bend as Co
+import ./PulvManyExits.bend as Ex
+import ./PulvManyFour.bend as F
+import ./PulvManyMill.bend as Mi
+import ./PulvManyOrder.bend as On
+import ./PulvManyPair.bend as Pa
+import ./PulvManyRoll.bend as Ro
+import ./PulvManyState.bend as Fs
+import ./PulvManyTurns.bend as Or
+import ./PyraLine.bend as Li
+import ./PyraOrder.bend as O
+import ./PyraTable.bend as Ta
+import ./Timing.bend as T
+import ./PulvManyMills.bend as Ms
+#include state.inc
+#use Fs: a_of w_of y_of made_of nap_of count_of flag sum4 Mok Ride Sand Scrap pair_keeps Sum Good whole Fine
+#use Mi: band_if turns_if todo_if flip2
+
+# A turn of each of the four pulverizers in the 4x2 of PulvManyFour keeps all that
+# PulvManyState says of the state. Written by explore/pulver/many/proof/mills.py and pre.py.
+
+# What is known of a pulverizer that still has its turn.
+def Now(+t: M.Timing, +h: Nat, +o: U32, +a: Nat, +p: U32, +w: Nat, +left: Nat, +y: Nat, +made: Nat) -> Data:
+  M.Both({y == 0n : Nat}, M.Both({p == o : U32}, M.Both(C.Wound(t, left, w, p), M.Both(Co.Tally(t, h, left, made), M.Both(@le{a <= 10}, M.Both(@le{w <= 39}, @le{39 <= 40a + w}))))))
+
+def mok_now(+t: M.Timing, +h: Nat, +o: U32, +a: Nat, +p: U32, +turn: Nat, +w: Nat, +left: Nat, +y: Nat, +made: Nat, m: Mok(t, 1n, h, o, Mill{a, p, turn}, Run{w, left, y, made})) -> Now(t, h, o, a, p, w, left, y, made):
+  (wound, (tal, ((+ye, po), lim))) = m
+  (ye, (po, (wound, ((%ye : Co.Tally(t, Nat.add(_, h), left, made); tal), lim))))
+
+def one3(+u0: Nat, +u1: Nat, +u2: Nat) -> {Nat.add(u0, Nat.add(u1, Nat.add(u2, 1n))) == 1n+Nat.add(u0, Nat.add(u1, Nat.add(u2, 0n))) : Nat}:
+  A.le_antisym(Nat.add(u0, Nat.add(u1, Nat.add(u2, 1n))), 1n+Nat.add(u0, Nat.add(u1, Nat.add(u2, 0n))), @lin{u0 + (u1 + (u2 + 1)) <= 1 + (u0 + (u1 + (u2 + 0)))}, @lin{1 + (u0 + (u1 + (u2 + 0))) <= u0 + (u1 + (u2 + 1))})
+
+# ---- Pulverizer 3 ----
+
+def end3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +gone: Bool, +kt: Pa.Kept, +j: Nat, +a2: Nat, +p2: U32, +w2: Nat, +left2: Nat, +y: Nat, +mk: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +spare: Or.Spare(rest, u0, u1, u2, 0n, f), +ordn: Or.Ord(f, Con{3n, done}, rest, u0, u1, u2, 0n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)),
+  +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, m1, r1), +k2: Mok(t, u2, h2, o2, m2, r2), +ride: Ride(rb, bn, qn), +other: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, bs),
+  +ribi: Ride(ra, bi, e), +lim: Bo.Limits(k, g, l, count_of(bi), e), +dry: Bo.Dry(flag(u8, bi), e, l), +sum: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made), bs, bn, ks, kn), +can: Co.may(gone, Ex.full(bn)), +cnt: {Nat.add(Pa.mine(kt), M.ones(gone)) == Nat.add(Pa.mine(Pa.flip(kn)), mk) : Nat}, +same: {Pa.mine(Pa.flip(kt)) == Pa.mine(Pa.flip(Pa.flip(kn))) : Nat},
+  duo: Pa.Duo(kt, w2, w_of(r2), Co.shut_for(gone, qn, Nat.add(qn, 12n)), 0n, u2, flag(u10, bn), z), mine: Mok(t, 0n, h3, o3, Mill{a2, p2, j}, Run{w2, left2, y, Nat.add(mk, made)}), done_: Bo.Turn(B.warm_of(tk), k, g, l, count_of(bi), e, flag(u8, bi), base, Nat.add(a_of(m0), Nat.add(a_of(m1), a_of(m2))), Nat.add(w_of(r0), Nat.add(w_of(r1), w_of(r2))), Nat.add(u0, Nat.add(u1, u2)), Nat.add(Nat.add(y_of(r0), h0), Nat.add(Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2))), a2, w2, y, h3)) -> Fine($con, f, G.settle(3n, G.Moved{Co.oven(kt, a2, p2, j), Co.after(gone, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, Ex.more(bn), nb, done, M.wake(Ex.naps(bn), 10n, rest), sold))})):
+  (+d2, (books, cold)) = done_
+  %Equal.sym(G.Work, G.settle(3n, G.Moved{Co.oven(kt, a2, p2, j), Co.after(gone, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, Ex.more(bn), nb, done, M.wake(Ex.naps(bn), 10n, rest), sold))}), whole(St{m0, m1, m2, Mill{a2, p2, j}, ks, Pa.flip(kt), fs, fg, fi, bi, bs, band_if(gone, bn), nb, sold}, Con{3n, done}, todo_if(gone, bn, 10n, rest)), Ms.work3(gone, $con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, kt, j, a2, p2, same)) : Fine($con, f, _)
+  (St{m0, m1, m2, Mill{a2, p2, j}, ks, Pa.flip(kt), fs, fg, fi, bi, bs, band_if(gone, bn), nb, sold}, (Gh{r0, r1, r2, Run{w2, left2, y, Nat.add(mk, made)}, d2, e, qs, Co.shut_for(gone, qn, Nat.add(qn, 12n)), u0, u1, u2, 0n, u8, u9, turns_if(gone, u10, bn)}, (todo_if(gone, bn, 10n, rest), (Con{3n, done}, ({==}, (Mi.ord_if10(gone, f, Con{3n, done}, rest, u0, u1, u2, 0n, u8, u9, u10, nap_of(bi), bs, bn, spare, ordn), (k0, (k1, (k2, (mine, (other, (((%Equal.sym(Nat, flag(turns_if(gone, u10, bn), band_if(gone, bn)), flag(u10, bn), Mi.flag_if(gone, bn, u10)) : Pa.Duo(Pa.flip(kt), w_of(r2), w2, Co.shut_for(gone, qn, Nat.add(qn, 12n)), u2, 0n, _, z); Pa.pair_flip(kt, w2, w_of(r2), Co.shut_for(gone, qn, Nat.add(qn, 12n)), 0n, u2, flag(u10, bn), z, duo)), Mi.ride_if(gone, bn, rb, s2, qn, road, can, ride)), ((ribi, (lim, (dry, (cold, Ms.back3(k, g, l, base, h0, h1, h2, h3, m0, r0, u0, m1, r1, u1, m2, r2, u2, bi, u8, d2, e, a2, w2, y, books))))), Ms.sand3(gone, ks, kn, bs, bn, was, sold, r0, r1, r2, made, mk, kt, can, cnt, same, sum))))))))))))))
+
+def mid3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +gone: Bool, +kt: Pa.Kept, +j: Nat, +a2: Nat, +p2: U32, +w2: Nat, +left2: Nat, +y: Nat, +mk: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +spare: Or.Spare(rest, u0, u1, u2, 0n, f), +ordn: Or.Ord(f, Con{3n, done}, rest, u0, u1, u2, 0n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)),
+  +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, m1, r1), +k2: Mok(t, u2, h2, o2, m2, r2), +ride: Ride(rb, bn, qn), +other: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, bs),
+  +ribi: Ride(ra, bi, e), +lim: Bo.Limits(k, g, l, count_of(bi), e), +dry: Bo.Dry(flag(u8, bi), e, l), +sum: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made), bs, bn, ks, kn), +po: {p == o3 : U32}, +a10: @le{a <= 10}, +w39: @le{w <= 39}, +full: @le{39 <= 40a + w}, +cold: Bo.Cold(B.warm_of(tk), k, d), +books: Bo.Books(k, g, l, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), d, count_of(bi), e, sum4(u0, u1, u2, 1n), flag(u8, bi), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), h3)), +can: Co.may(gone, Ex.full(bn)),
+  +cnt: {Nat.add(Pa.mine(kt), M.ones(gone)) == Nat.add(Pa.mine(Pa.flip(kn)), mk) : Nat}, +same: {Pa.mine(Pa.flip(kt)) == Pa.mine(Pa.flip(Pa.flip(kn))) : Nat}, duo: Pa.Duo(kt, w2, w_of(r2), Co.shut_for(gone, qn, Nat.add(qn, 12n)), 0n, u2, flag(u10, bn), z), wound: C.Wound(t, left2, w2, p2),
+  tal: Co.Tally(t, Nat.add(y, h3), left2, Nat.add(mk, made)), pace: Co.Pace(t, y, p, p2), +did: Co.Did(y, mk, B.warm_of(tk), a, w, a2, w2)) -> Fine($con, f, G.settle(3n, G.Moved{Co.oven(kt, a2, p2, j), Co.after(gone, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, Ex.more(bn), nb, done, M.wake(Ex.naps(bn), 10n, rest), sold))})):
+  end3($con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, r0, u0, r1, u1, r2, u2, u8, u9, u10, d, e, qs, qn, f, w, left, made, gone, kt, j, a2, p2, w2, left2, y, mk, road, spare, ordn, k0, k1, k2, ride, other, ribi, lim, dry, sum, can, cnt, same, duo, (wound, (tal, ((%po : Co.Pace(t, y, _, p2); pace), Ms.did_lim(y, mk, B.warm_of(tk), a, w, a2, w2, a10, w39, full, did)))),
+    Bo.mill_turn(y, mk, B.warm_of(tk), k, g, l, a, w, d, count_of(bi), e, flag(u8, bi), base, h3, Nat.add(a_of(m0), Nat.add(a_of(m1), a_of(m2))), Nat.add(w_of(r0), Nat.add(w_of(r1), w_of(r2))), Nat.add(u0, Nat.add(u1, u2)), Nat.add(Nat.add(y_of(r0), h0), Nat.add(Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2))), a2, w2, w39, lim,
+      Ms.three(m0, r0, m1, r1, m2, r2, Ms.mok_lim(m0, r0, t, u0, h0, o0, k0), Ms.mok_lim(m1, r1, t, u1, h1, o1, k1), Ms.mok_lim(m2, r2, t, u2, h2, o2, k2)), cold, did, Ms.sums3(k, g, l, base, h0, h1, h2, h3, m0, r0, u0, m1, r1, u1, m2, r2, u2, bi, u8, d, e, a, w, books)))
+
+def fin3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +spare: Or.Spare(rest, u0, u1, u2, 0n, f), +ordn: Or.Ord(f, Con{3n, done}, rest, u0, u1, u2, 0n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)),
+  +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, m1, r1), +k2: Mok(t, u2, h2, o2, m2, r2), +ride: Ride(rb, bn, qn), +other: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, bs),
+  +ribi: Ride(ra, bi, e), +lim: Bo.Limits(k, g, l, count_of(bi), e), +dry: Bo.Dry(flag(u8, bi), e, l), +sum: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made), bs, bn, ks, kn), +po: {p == o3 : U32}, +a10: @le{a <= 10}, +w39: @le{w <= 39}, +full: @le{39 <= 40a + w}, +cold: Bo.Cold(B.warm_of(tk), k, d), +books: Bo.Books(k, g, l, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), d, count_of(bi), e, sum4(u0, u1, u2, 1n), flag(u8, bi), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), h3)), +r: G.Moved, turned: Co.Turned(t, tk, $Parts, 3n, B.permute(c3, near3()), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, Ex.more(bn), nb, done, M.wake(Ex.naps(bn), 10n, rest), sold), Ex.full(bn), w_of(r2), qn, Nat.add(qn, 12n), u2, flag(u10, bn), z, Pa.flip(kn), a, w, h3, made, p, r)) -> Fine($con, f, G.settle(3n, r)):
+  (+kt, x1) = turned
+  (+j, x2) = x1
+  (+gone, x3) = x2
+  (+a2, x4) = x3
+  (+p2, x5) = x4
+  (+w2, x6) = x5
+  (+left2, x7) = x6
+  (+y, x8) = x7
+  (+mk, x9) = x8
+  (its, (+can, (+cnt, (+same, (duo, (wound, (tal, (pace, did)))))))) = x9
+  %Equal.sym(G.Moved, r, G.Moved{Co.oven(kt, a2, p2, j), Co.after(gone, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, Ex.more(bn), nb, done, M.wake(Ex.naps(bn), 10n, rest), sold))}, its) : Fine($con, f, G.settle(3n, _))
+  mid3($con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, r0, u0, r1, u1, r2, u2, u8, u9, u10, d, e, qs, qn, f, w, left, made, gone, kt, j, a2, p2, w2, left2, y, mk, road, spare, ordn, k0, k1, k2, ride, other, ribi, lim, dry, sum, po, a10, w39, full, cold, books, can, cnt, same, duo, wound, tal, pace, did)
+
+def go3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +ord: Or.Ord(1n+f, done, Con{3n, rest}, u0, u1, u2, 1n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)),
+  +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, m1, r1), +k2: Mok(t, u2, h2, o2, m2, r2), +ride: Ride(rb, bn, qn), +other: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, bs),
+  +ribi: Ride(ra, bi, e), +lim: Bo.Limits(k, g, l, count_of(bi), e), +dry: Bo.Dry(flag(u8, bi), e, l), +sum: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made), bs, bn, ks, kn), +po: {p == o3 : U32}, +a10: @le{a <= 10}, +w39: @le{w <= 39}, +full: @le{39 <= 40a + w}, +cold: Bo.Cold(B.warm_of(tk), k, d), +books: Bo.Books(k, g, l, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), d, count_of(bi), e, sum4(u0, u1, u2, 1n), flag(u8, bi), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), h3)), +beat: Co.Beat(B.fire_of(tk), z), duo: Pa.Duo(kn, w_of(r2), w, qn, u2, 1n, flag(u10, bn), z), +wound: C.Wound(t, left, w, p), +tal: Co.Tally(t, h3, left, made)) -> Fine($con, f, G.settle(3n, G.update(Some{cook_part(t, near3(), c3)}, Co.oven(Pa.flip(kn), a, p, turn), $Parts, tk, 3n, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold)))):
+  fin3($con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, r0, u0, r1, u1, r2, u2, u8, u9, u10, d, e, qs, qn, f, w, left, made, road, Or.ord_spare(3n, f, done, rest, u0, u1, u2, 1n, u8, u9, u10, u0, u1, u2, 0n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn), ord, one3(u0, u1, u2)), Or.ord_go(3n, f, done, rest, u0, u1, u2, 1n, u8, u9, u10, u0, u1, u2, 0n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn), ord, {==}, {==}, {==}, {==}, {==}, {==}, {==}),
+    k0, k1, k2, ride, other, ribi, lim, dry, sum, po, a10, w39, full, cold, books, G.update(Some{cook_part(t, near3(), c3)}, Co.oven(Pa.flip(kn), a, p, turn), $Parts, tk, 3n, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold)),
+    Co.pulverizer_turn(t, tk, $Parts, 3n, B.permute(c3, near3()), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold), work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, Ex.more(bn), nb, done, M.wake(Ex.naps(bn), 10n, rest), sold), Ex.full(bn), w_of(r2), qn, Nat.add(qn, 12n), u2, flag(u10, bn), z, Pa.flip(kn), a, w, h3, made, p, turn, left,
+      On.most2(1n+f, done, Con{3n, rest}, u0, u1, u2, 1n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn), ord), Ms.flag_most(u10, bn, On.most10(1n+f, done, Con{3n, rest}, u0, u1, u2, 1n, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn), ord)), beat,
+      Ex.exits3($prs, m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold, tk), Mi.gate_now(Ex.full(bn), bn, rb, s2, qn, road, {==}, ride), Pa.pair_flip(kn, w_of(r2), w, qn, u2, 1n, flag(u10, bn), z, duo), wound, tal))
+
+def now3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +u3: Nat, +y0: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +beat: Co.Beat(B.fire_of(tk), z), +one: {u3 == 1n : Nat}, +ord: Or.Ord(1n+f, done, Con{3n, rest}, u0, u1, u2, u3, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)),
+  +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, m1, r1), +k2: Mok(t, u2, h2, o2, m2, r2), duo: Pa.Duo(kn, w_of(r2), w, qn, u2, u3, flag(u10, bn), z), +ride: Ride(rb, bn, qn), +other: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, bs),
+  +ribi: Ride(ra, bi, e), +lim: Bo.Limits(k, g, l, count_of(bi), e), +dry: Bo.Dry(flag(u8, bi), e, l), +cold: Bo.Cold(B.warm_of(tk), k, d), +books: Bo.Books(k, g, l, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), d, count_of(bi), e, sum4(u0, u1, u2, u3), flag(u8, bi), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y0, h3))), +sum: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made), bs, bn, ks, kn),
+  mine: Now(t, h3, o3, a, p, w, left, y0, made)) -> Fine($con, f, G.settle(3n, G.update(Some{cook_part(t, near3(), c3)}, Co.oven(Pa.flip(kn), a, p, turn), $Parts, tk, 3n, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold)))):
+  (+ye, (+po, (+wound, (+tal, (+a10, (+w39, full)))))) = mine
+  go3($con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, r0, u0, r1, u1, r2, u2, u8, u9, u10, d, e, qs, qn, f, w, left, made, road, (%one : Or.Ord(1n+f, done, Con{3n, rest}, u0, u1, u2, _, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)); ord), k0, k1, k2, ride, other, ribi, lim, dry, sum, po, a10, w39, full, cold,
+    (%one : Bo.Books(k, g, l, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), d, count_of(bi), e, sum4(u0, u1, u2, _), flag(u8, bi), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), h3)); (%ye : Bo.Books(k, g, l, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), d, count_of(bi), e, sum4(u0, u1, u2, u3), flag(u8, bi), base, sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(_, h3))); books)), beat, (%one : Pa.Duo(kn, w_of(r2), w, qn, u2, _, flag(u10, bn), z); duo), wound, tal)
+
+def back_one3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +u3: Nat, +y0: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +beat: Co.Beat(B.fire_of(tk), z), own: M.Both({Nat.is_eq(0n, 60n) == False{} : Bool}, {u3 == 1n : Nat}), +ord: Or.Ord(1n+f, done, Con{3n, rest}, u0, u1, u2, u3, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn)),
+  +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, m1, r1), +k2: Mok(t, u2, h2, o2, m2, r2), +k3: Mok(t, u3, h3, o3, Mill{a, p, turn}, Run{w, left, y0, made}), this: Sand(rb, z, kn, w_of(r2), w, qn, u2, u3, u10, bn), +other: Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u9, bs),
+  scrap: Scrap(tk, ra, k, g, l, base, sum4(a_of(m0), a_of(m1), a_of(m2), a), sum4(w_of(r0), w_of(r1), w_of(r2), w), sum4(u0, u1, u2, u3), sum4(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2), Nat.add(y0, h3)), d, e, u8, bi), +sum: Sum(was, sold, sum4(made_of(r0), made_of(r1), made_of(r2), made), bs, bn, ks, kn)) -> Fine($con, f, G.settle(3n, G.update(Some{cook_part(t, near3(), c3)}, Co.oven(Pa.flip(kn), a, p, turn), $Parts, tk, 3n, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold)))):
+  (no, +one) = own
+  (duo, +ride) = this
+  (+ribi, (+lim, (+dry, (+cold, books)))) = scrap
+  now3($con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, r0, u0, r1, u1, r2, u2, u8, u9, u10, d, e, qs, qn, f, w, left, made, u3, y0, road, beat, one, ord, k0, k1, k2, duo, ride, other, ribi, lim, dry, cold, books, sum, mok_now(t, h3, o3, a, p, turn, w, left, y0, made, (%one : Mok(t, _, h3, o3, Mill{a, p, turn}, Run{w, left, y0, made}); k3)))
+
+def turn3($Con, +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +kn: Pa.Kept, +fs: B.Sides, +fg: B.Sides, +fi: B.Sides, +bi: Band, +bs: Band, +bn: Band, +nb: Nat, +sold: Nat, +done: +List<Nat>, +rest: +List<Nat>, +a: Nat, +p: U32, +turn: Nat, +r0: Run, +u0: Nat, +r1: Run, +u1: Nat, +r2: Run, +u2: Nat, +u8: Nat, +u9: Nat, +u10: Nat, +d: Nat, +e: Nat, +qs: Nat, +qn: Nat, +f: Nat, +w: Nat, +left: Nat, +made: Nat, +u3: Nat, +y0: Nat, +road: Mb.Road(rb, s2, 35n, 12n), +beat: Co.Beat(B.fire_of(tk), z), good: Good($con, 1n+f, St{m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold}, Gh{r0, r1, r2, Run{w, left, y0, made}, d, e, qs, qn, u0, u1, u2, u3, u8, u9, u10}, Con{3n, rest}, done)) -> Fine($con, f, G.settle(3n, G.update(Some{cook_part(t, near3(), c3)}, Co.oven(Pa.flip(kn), a, p, turn), $Parts, tk, 3n, work(m0, m1, m2, Mill{a, p, turn}, ks, kn, fs, fg, fi, bi, bs, bn, nb, done, rest, sold)))):
+  (+ord, (+k0, (+k1, (+k2, (+k3, (ss, (sn, (sc, su)))))))) = good
+  back_one3($con, m0, m1, m2, ks, kn, fs, fg, fi, bi, bs, bn, nb, sold, done, rest, a, p, turn, r0, u0, r1, u1, r2, u2, u8, u9, u10, d, e, qs, qn, f, w, left, made, u3, y0, road, beat, On.own3(1n+f, done, rest, u0, u1, u2, u3, u8, u9, u10, nap_of(bi), nap_of(bs), nap_of(bn), ord), ord, k0, k1, k2, k3, sn, ss, sc, su)
+
