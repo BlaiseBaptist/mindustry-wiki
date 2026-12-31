@@ -46,3 +46,4 @@ FOUND 5 mixers 7x4 cost 525
   "want": 3.75
 }
 
+5 mixers in 7x4: 683097 runs from 24 starts in 400 s, best score 1.868 of 1.9, cheapest 525
