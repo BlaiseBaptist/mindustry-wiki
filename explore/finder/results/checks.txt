@@ -1,0 +1,84 @@
+# tools/hard.sh: 48 tests of explore/overdrive (t3/finish-bend-proof), lumps, pauses, random orders
+graphite-k1-3x2-hardy1.00 passes 1.000
+graphite-k2-5x2-hardy2.00 passes 1.000
+graphite-k3-4x4-hardy3.00 passes 1.000
+graphite-k3-8x2-hardy3.00 passes 1.000
+graphite-k4-5x4-hardy4.00 passes 1.000
+graphite-k5-6x4-hardy5.00 passes 1.000
+graphite-k6-6x5-hardy6.00 passes 1.000
+metaglass-k1-4x2-hardy1.00 passes 1.000
+metaglass-k2-4x3-hardy2.00 passes 1.000
+metaglass-k2-6x2-hardy2.00 passes 1.000
+metaglass-k3-6x3-hardy3.00 passes 1.000
+metaglass-k3-9x2-hardy3.00 passes 1.000
+phase-k1-4x2-hardy1.00 passes 1.000
+phase-k2-4x3-hardy2.00 passes 1.000
+phase-k2-6x2-hardy2.00 passes 1.000
+phase-k3-6x3-hardy3.00 passes 1.000
+phase-k3-9x2-hardy3.00 passes 1.000
+pyratite-k1-4x2-hardy1.00 passes 1.000
+pyratite-k2-4x3-hardy2.00 passes 1.000
+pyratite-k3-6x3-hardy3.00 passes 1.000
+pyratite-k3-9x2-hardy3.00 passes 1.000
+silicon-k1-4x2-hardy1.00 passes 1.000
+silicon-k2-4x3-hardy2.00 passes 1.000
+silicon-k2-6x2-hardy2.00 passes 1.000
+silicon-k3-6x3-hardy3.00 passes 1.000
+silicon-k3-9x2-hardy3.00 passes 1.000
+surge-k1-5x3-hardy1.00 passes 1.000
+
+# tools/game.sh: Mindustry v160.9 against explore/sim2 of claude/bend2-sims, 6000 ticks; and what comes out over 300 s
+graphite-k1-3x2-hardy1.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.6667/s (want 0.6666666666666666), 3x2, cost 107
+graphite-k1-3x2-hardy1.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.6667/s (want 0.6666666666666666), 3x2, cost 107
+graphite-k2-5x2-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.3333/s (want 1.3333333333333333), 5x2, cost 215
+graphite-k2-5x2-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.3333/s (want 1.3333333333333333), 5x2, cost 215
+graphite-k3-4x4-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.0000/s (want 2), 4x4, cost 381
+graphite-k3-4x4-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.0000/s (want 2), 4x4, cost 381
+graphite-k3-8x2-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.0000/s (want 2), 8x2, cost 379
+graphite-k3-8x2-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.0000/s (want 2), 8x2, cost 379
+graphite-k4-5x4-hardy4.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.6667/s (want 2.6666666666666665), 5x4, cost 431
+graphite-k4-5x4-hardy4.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.6667/s (want 2.6666666666666665), 5x4, cost 431
+graphite-k5-6x4-hardy5.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 3.3333/s (want 3.333333333333333), 6x4, cost 594
+graphite-k5-6x4-hardy5.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 3.3333/s (want 3.333333333333333), 6x4, cost 594
+graphite-k6-6x5-hardy6.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.0000/s (want 4), 6x5, cost 650
+graphite-k6-6x5-hardy6.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.0000/s (want 4), 6x5, cost 650
+metaglass-k1-4x2-hardy1.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.0000/s (want 2), 4x2, cost 131
+metaglass-k1-4x2-hardy1.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.0000/s (want 2), 4x2, cost 131
+metaglass-k2-4x3-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.0000/s (want 4), 4x3, cost 258
+metaglass-k2-4x3-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.0000/s (want 4), 4x3, cost 258
+metaglass-k2-6x2-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.0000/s (want 4), 6x2, cost 257
+metaglass-k2-6x2-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.0000/s (want 4), 6x2, cost 257
+metaglass-k3-6x3-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 6.0000/s (want 6), 6x3, cost 380
+metaglass-k3-6x3-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 6.0000/s (want 6), 6x3, cost 380
+metaglass-k3-9x2-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 6.0000/s (want 6), 9x2, cost 436
+metaglass-k3-9x2-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 6.0000/s (want 6), 9x2, cost 436
+phase-k1-4x2-hardy1.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.5000/s (want 0.5), 4x2, cost 338
+phase-k1-4x2-hardy1.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.5000/s (want 0.5), 4x2, cost 338
+phase-k2-4x3-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.0000/s (want 1), 4x3, cost 668
+phase-k2-4x3-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.0000/s (want 1), 4x3, cost 668
+phase-k2-6x2-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.0000/s (want 1), 6x2, cost 667
+phase-k2-6x2-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.0000/s (want 1), 6x2, cost 667
+phase-k3-6x3-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 6x3, cost 1077
+phase-k3-6x3-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 6x3, cost 1077
+phase-k3-9x2-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 9x2, cost 1082
+phase-k3-9x2-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 9x2, cost 1082
+pyratite-k1-4x2-hardy1.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.7533/s (want 0.75), 4x2, cost 89
+pyratite-k1-4x2-hardy1.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.7533/s (want 0.75), 4x2, cost 89
+pyratite-k2-4x3-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5067/s (want 1.5), 4x3, cost 169
+pyratite-k2-4x3-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 4x3, cost 169
+pyratite-k3-6x3-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.2467/s (want 2.25), 6x3, cost 298
+pyratite-k3-6x3-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.2400/s (want 2.25), 6x3, cost 298
+pyratite-k3-9x2-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.2467/s (want 2.25), 9x2, cost 354
+pyratite-k3-9x2-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 2.2467/s (want 2.25), 9x2, cost 354
+silicon-k1-4x2-hardy1.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 4x2, cost 66
+silicon-k1-4x2-hardy1.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 1.5000/s (want 1.5), 4x2, cost 66
+silicon-k2-4x3-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 3.0000/s (want 3), 4x3, cost 128
+silicon-k2-4x3-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 3.0000/s (want 3), 4x3, cost 128
+silicon-k2-6x2-hardy2.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 3.0000/s (want 3), 6x2, cost 127
+silicon-k2-6x2-hardy2.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 3.0000/s (want 3), 6x2, cost 127
+silicon-k3-6x3-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.5000/s (want 4.5), 6x3, cost 185
+silicon-k3-6x3-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.5000/s (want 4.5), 6x3, cost 185
+silicon-k3-9x2-hardy3.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.5000/s (want 4.5), 9x2, cost 241
+silicon-k3-9x2-hardy3.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 4.5000/s (want 4.5), 9x2, cost 241
+surge-k1-5x3-hardy1.00 placed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.8000/s (want 0.8), 5x3, cost 243
+surge-k1-5x3-hardy1.00 reversed: TOTAL 1 cases match on every tick, 0 differ, 6000 ticks; ok, 0.8000/s (want 0.8), 5x3, cost 243
