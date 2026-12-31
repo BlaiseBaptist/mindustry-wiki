@@ -2,6 +2,8 @@
 TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
 == k4-6x4-fast, the real game against the simulator
 TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
+== k5-7x4, the real game against the simulator
+TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
 == k6-7x5, the real game against the simulator
 TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
 == k6-7x5, supply drifting for 10^9 ticks

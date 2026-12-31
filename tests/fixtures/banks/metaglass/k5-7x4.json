@@ -6,7 +6,7 @@
     {"block": "unloader", "x": 12, "y": 9, "rot": 0},
     {"block": "inverted-sorter", "x": 13, "y": 9, "rot": 0, "item": "metaglass"},
     {"block": "kiln", "x": 14, "y": 9, "rot": 0},
-    {"block": "titanium-conveyor", "x": 9, "y": 10, "rot": 2},
+    {"block": "conveyor", "x": 9, "y": 10, "rot": 2},
     {"block": "kiln", "x": 12, "y": 10, "rot": 0},
     {"block": "kiln", "x": 9, "y": 11, "rot": 0},
     {"block": "unloader", "x": 11, "y": 11, "rot": 0},
