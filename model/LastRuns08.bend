@@ -8,13 +8,14 @@ import ./LastCanon.bend as Canon
 import ./LastOpen.bend as Open
 import ./LastOpenT.bend as OpenT
 import ./LastQuick.bend as Quick
+import ./LastSure.bend as Sure
 import ./LastTurn.bend as Turn
 import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Rate.bend as Rate
 
 # Runs of prints with one coal and one sand inlet at full supply, each up to a leak. Written by explore/rest/orders/runs_gen.py.
-# f0k16a_01_leaks is about line 16 of explore/rest/orders/cases.txt in frame 0 (frames.py), in the first of the tile orders chosen for it, when its
+# f0k16a_01_sure is about line 16 of explore/rest/orders/cases.txt in frame 0 (frames.py), in the first of the tile orders chosen for it, when its
 # gates and sorters start with the bits 0 and 1. The law with f3 is about the same print after a quarter turn and rests on the same run (f1 and
 # f2 likewise). Open are the box, what a tile stores without using it, and the power of the blocks that need none.
 
@@ -112,7 +113,7 @@ def f0k27a_000_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27a_plant(), f0k27a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27a_000_leaks:
+law f0k27a_000_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -129,11 +130,10 @@ law f0k27a_000_leaks:
   for +h1: {Open.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27a_000_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_000_at0()}, {==}, lit, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_000_from0())
+def f0k27a_000_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_000_at0()}, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_000_from0())
 
 def f3k27a_000_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27a_plant(), f0k27a_000_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), False{}, h1) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(_, OpenT.turned(False{}), OpenT.turned(False{}))} : B.Live}
@@ -141,7 +141,7 @@ def f3k27a_000_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27a_000_leaks:
+law f3k27a_000_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -158,11 +158,10 @@ law f3k27a_000_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27a_000_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_000_at0()}, {==}, lit, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_000_from0())
+def f3k27a_000_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_000_at0()}, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_000_from0())
 
 # ---- f0k27a_001: a leak after 246 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with False{}, e5 at 7, 1 starts with False{} ----
 
@@ -223,7 +222,7 @@ def f0k27a_001_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27a_plant(), f0k27a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27a_001_leaks:
+law f0k27a_001_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -240,11 +239,10 @@ law f0k27a_001_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27a_001_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_001_at0()}, {==}, lit, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_001_from0())
+def f0k27a_001_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_001_at0()}, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_001_from0())
 
 def f3k27a_001_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27a_plant(), f0k27a_001_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(_, OpenT.turned(False{}), OpenT.turned(False{}))} : B.Live}
@@ -252,7 +250,7 @@ def f3k27a_001_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27a_001_leaks:
+law f3k27a_001_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -269,11 +267,10 @@ law f3k27a_001_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27a_001_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_001_at0()}, {==}, lit, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_001_from0())
+def f3k27a_001_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_001_at0()}, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_001_from0())
 
 # ==== f0k27b: F0 K27 13 B End-GateUnder-Inert-GateUnder-Link-GateUnder ====
 
@@ -369,7 +366,7 @@ def f0k27b_010_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e8), False{}, h8) : {Blank.e_Live(Canon.fresh(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27b_plant(), f0k27b_start(Blank.e_Cell(B.flips_of(Open.rot(e2))), Blank.e_Cell(B.flips_of(Open.rot(e7))), _)} : B.Live}
   f0k27b_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27b_010_leaks:
+law f0k27b_010_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -386,11 +383,10 @@ law f0k27b_010_leaks:
   for +h2: {Open.half(Open.rot(e2)) == False{} : Bool}
   for +h7: {Open.half(Open.rot(e7)) == True{} : Bool}
   for +h8: {Open.half(Open.rot(e8)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27b_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27b_010_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8, lit):
-  Open.open_leaks(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_010_at0()}, {==}, lit, f0k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_010_from0())
+def f0k27b_010_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8):
+  Sure.open_sure(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_010_at0()}, f0k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_010_from0())
 
 def f3k27b_010_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h2: {OpenT.half(Open.rot(e2)) == False{} : Bool}, +h7: {OpenT.half(Open.rot(e7)) == True{} : Bool}, +h8: {OpenT.half(Open.rot(e8)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27b_plant(), f0k27b_010_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e2), False{}, h2) : {BlankN.e_Live(Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27b_plant()), f3k27b_start(_, OpenT.turned(True{}), OpenT.turned(False{}))} : B.Live}
@@ -398,7 +394,7 @@ def f3k27b_010_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e8), False{}, h8) : {BlankN.e_Live(Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27b_plant()), f3k27b_start(BlankN.e_Cell(B.flips_of(Open.rot(e2))), BlankN.e_Cell(B.flips_of(Open.rot(e7))), _)} : B.Live}
   f3k27b_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27b_010_leaks:
+law f3k27b_010_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -415,11 +411,10 @@ law f3k27b_010_leaks:
   for +h2: {OpenT.half(Open.rot(e2)) == False{} : Bool}
   for +h7: {OpenT.half(Open.rot(e7)) == True{} : Bool}
   for +h8: {OpenT.half(Open.rot(e8)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27b_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27b_010_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8, lit):
-  OpenT.turned_leaks(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_010_at0()}, {==}, lit, f3k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_flat(), f3k27b_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_010_from0())
+def f3k27b_010_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8):
+  Sure.turned_sure(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_010_at0()}, f3k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_flat(), f3k27b_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_010_from0())
 
 # ---- f0k27a_011: a leak after 246 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with False{}, e5 at 7, 1 starts with True{} ----
 
@@ -480,7 +475,7 @@ def f0k27a_011_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), True{}, h5) : {Blank.e_Live(Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27a_plant(), f0k27a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27a_011_leaks:
+law f0k27a_011_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -497,11 +492,10 @@ law f0k27a_011_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27a_011_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_011_at0()}, {==}, lit, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_011_from0())
+def f0k27a_011_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_011_at0()}, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_011_from0())
 
 def f3k27a_011_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27a_plant(), f0k27a_011_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(_, OpenT.turned(False{}), OpenT.turned(True{}))} : B.Live}
@@ -509,7 +503,7 @@ def f3k27a_011_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), True{}, h5) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27a_011_leaks:
+law f3k27a_011_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -526,11 +520,10 @@ law f3k27a_011_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27a_011_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_011_at0()}, {==}, lit, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_011_from0())
+def f3k27a_011_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_011_at0()}, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_011_from0())
 
 # ---- f0k27a_100: a leak after 237 ticks. e1 at 8, 1 starts with False{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with False{} ----
 
@@ -591,7 +584,7 @@ def f0k27a_100_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27a_plant(), f0k27a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27a_100_leaks:
+law f0k27a_100_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -608,11 +601,10 @@ law f0k27a_100_leaks:
   for +h1: {Open.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27a_100_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_100_at0()}, {==}, lit, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_100_from0())
+def f0k27a_100_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_100_at0()}, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_100_from0())
 
 def f3k27a_100_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27a_plant(), f0k27a_100_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), False{}, h1) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(_, OpenT.turned(True{}), OpenT.turned(False{}))} : B.Live}
@@ -620,7 +612,7 @@ def f3k27a_100_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27a_100_leaks:
+law f3k27a_100_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -637,11 +629,10 @@ law f3k27a_100_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27a_100_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_100_at0()}, {==}, lit, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_100_from0())
+def f3k27a_100_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27a_plant(), f0k27a_100_at0()}, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_100_from0())
 
 # ---- f0k27a_101: a leak after 246 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with False{} ----
 
@@ -702,7 +693,7 @@ def f0k27a_101_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27a_plant(), f0k27a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27a_101_leaks:
+law f0k27a_101_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -719,11 +710,10 @@ law f0k27a_101_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27a_101_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_101_at0()}, {==}, lit, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_101_from0())
+def f0k27a_101_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_101_at0()}, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_101_from0())
 
 def f3k27a_101_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27a_plant(), f0k27a_101_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(_, OpenT.turned(True{}), OpenT.turned(False{}))} : B.Live}
@@ -731,7 +721,7 @@ def f3k27a_101_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27a_101_leaks:
+law f3k27a_101_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -748,11 +738,10 @@ law f3k27a_101_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27a_101_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_101_at0()}, {==}, lit, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_101_from0())
+def f3k27a_101_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_101_at0()}, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_101_from0())
 
 # ---- f0k27b_110: a leak after 237 ticks. e2 at 8, 1 starts with False{}, e7 at 7, 1 starts with True{}, e8 at 2, 1 starts with True{} ----
 
@@ -813,7 +802,7 @@ def f0k27b_110_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e8), True{}, h8) : {Blank.e_Live(Canon.fresh(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27b_plant(), f0k27b_start(Blank.e_Cell(B.flips_of(Open.rot(e2))), Blank.e_Cell(B.flips_of(Open.rot(e7))), _)} : B.Live}
   f0k27b_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27b_110_leaks:
+law f0k27b_110_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -830,11 +819,10 @@ law f0k27b_110_leaks:
   for +h2: {Open.half(Open.rot(e2)) == False{} : Bool}
   for +h7: {Open.half(Open.rot(e7)) == True{} : Bool}
   for +h8: {Open.half(Open.rot(e8)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27b_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27b_110_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8, lit):
-  Open.open_leaks(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_110_at0()}, {==}, lit, f0k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_110_from0())
+def f0k27b_110_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8):
+  Sure.open_sure(f0k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_110_at0()}, f0k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_110_from0())
 
 def f3k27b_110_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h2: {OpenT.half(Open.rot(e2)) == False{} : Bool}, +h7: {OpenT.half(Open.rot(e7)) == True{} : Bool}, +h8: {OpenT.half(Open.rot(e8)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27b_plant(), f0k27b_110_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e2), False{}, h2) : {BlankN.e_Live(Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27b_plant()), f3k27b_start(_, OpenT.turned(True{}), OpenT.turned(True{}))} : B.Live}
@@ -842,7 +830,7 @@ def f3k27b_110_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e8), True{}, h8) : {BlankN.e_Live(Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27b_plant()), f3k27b_start(BlankN.e_Cell(B.flips_of(Open.rot(e2))), BlankN.e_Cell(B.flips_of(Open.rot(e7))), _)} : B.Live}
   f3k27b_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27b_110_leaks:
+law f3k27b_110_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -859,11 +847,10 @@ law f3k27b_110_leaks:
   for +h2: {OpenT.half(Open.rot(e2)) == False{} : Bool}
   for +h7: {OpenT.half(Open.rot(e7)) == True{} : Bool}
   for +h8: {OpenT.half(Open.rot(e8)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27b_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.init(B.Job{f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), Canon.fresh(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27b_110_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8, lit):
-  OpenT.turned_leaks(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_110_at0()}, {==}, lit, f3k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_flat(), f3k27b_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_110_from0())
+def f3k27b_110_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8):
+  Sure.turned_sure(f3k27b_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27b_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 12n))))), B.Live{f0k27b_plant(), f0k27b_110_at0()}, f3k27b_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27b_flat(), f3k27b_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h2, h7, h8), f0k27b_110_from0())
 
 # ---- f0k27a_111: a leak after 246 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with True{} ----
 
@@ -924,7 +911,7 @@ def f0k27a_111_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), True{}, h5) : {Blank.e_Live(Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k27a_plant(), f0k27a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k27a_111_leaks:
+law f0k27a_111_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -941,11 +928,10 @@ law f0k27a_111_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k27a_111_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_111_at0()}, {==}, lit, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_111_from0())
+def f0k27a_111_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_111_at0()}, f0k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_111_from0())
 
 def f3k27a_111_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k27a_plant(), f0k27a_111_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(_, OpenT.turned(True{}), OpenT.turned(True{}))} : B.Live}
@@ -953,7 +939,7 @@ def f3k27a_111_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), True{}, h5) : {BlankN.e_Live(Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k27a_plant()), f3k27a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k27a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k27a_111_leaks:
+law f3k27a_111_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -970,11 +956,10 @@ law f3k27a_111_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k27a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.init(B.Job{f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), Canon.fresh(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k27a_111_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_111_at0()}, {==}, lit, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_111_from0())
+def f3k27a_111_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k27a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k27a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, Nat.add(45n, 21n))))), B.Live{f0k27a_plant(), f0k27a_111_at0()}, f3k27a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k27a_flat(), f3k27a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k27a_111_from0())
 
 # ==== f0k28a: F0 K28 14 B End-GateUnder-Inert-GateOver-Link-GateOver ====
 
@@ -1052,7 +1037,7 @@ def f0k28a_000_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_000_leaks:
+law f0k28a_000_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1069,11 +1054,10 @@ law f0k28a_000_leaks:
   for +h1: {Open.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_000_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_000_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_000_from0())
+def f0k28a_000_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_000_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_000_from0())
 
 def f3k28a_000_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_000_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), False{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(False{}), OpenT.turned(False{}))} : B.Live}
@@ -1081,7 +1065,7 @@ def f3k28a_000_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_000_leaks:
+law f3k28a_000_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1098,11 +1082,10 @@ law f3k28a_000_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_000_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_000_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_000_from0())
+def f3k28a_000_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_000_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_000_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_000_from0())
 
 # ---- f0k28a_001: a leak after 159 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with False{}, e5 at 7, 1 starts with False{} ----
 
@@ -1145,7 +1128,7 @@ def f0k28a_001_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_001_leaks:
+law f0k28a_001_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1162,11 +1145,10 @@ law f0k28a_001_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_001_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_001_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_001_from0())
+def f0k28a_001_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_001_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_001_from0())
 
 def f3k28a_001_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_001_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(False{}), OpenT.turned(False{}))} : B.Live}
@@ -1174,7 +1156,7 @@ def f3k28a_001_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_001_leaks:
+law f3k28a_001_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1191,11 +1173,10 @@ law f3k28a_001_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_001_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_001_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_001_from0())
+def f3k28a_001_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_001_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_001_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_001_from0())
 
 # ---- f0k28a_010: a leak after 159 ticks. e1 at 8, 1 starts with False{}, e4 at 2, 1 starts with False{}, e5 at 7, 1 starts with True{} ----
 
@@ -1238,7 +1219,7 @@ def f0k28a_010_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), True{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_010_leaks:
+law f0k28a_010_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1255,11 +1236,10 @@ law f0k28a_010_leaks:
   for +h1: {Open.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_010_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_010_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_010_from0())
+def f0k28a_010_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_010_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_010_from0())
 
 def f3k28a_010_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_010_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), False{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(False{}), OpenT.turned(True{}))} : B.Live}
@@ -1267,7 +1247,7 @@ def f3k28a_010_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), True{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_010_leaks:
+law f3k28a_010_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1284,11 +1264,10 @@ law f3k28a_010_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_010_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_010_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_010_from0())
+def f3k28a_010_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_010_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_010_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_010_from0())
 
 # ---- f0k28a_011: a leak after 159 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with False{}, e5 at 7, 1 starts with True{} ----
 
@@ -1331,7 +1310,7 @@ def f0k28a_011_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), True{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_011_leaks:
+law f0k28a_011_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1348,11 +1327,10 @@ law f0k28a_011_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_011_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_011_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_011_from0())
+def f0k28a_011_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_011_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_011_from0())
 
 def f3k28a_011_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_011_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(False{}), OpenT.turned(True{}))} : B.Live}
@@ -1360,7 +1338,7 @@ def f3k28a_011_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), True{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_011_leaks:
+law f3k28a_011_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1377,11 +1355,10 @@ law f3k28a_011_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == False{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_011_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_011_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_011_from0())
+def f3k28a_011_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_011_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_011_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_011_from0())
 
 # ---- f0k28a_100: a leak after 159 ticks. e1 at 8, 1 starts with False{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with False{} ----
 
@@ -1424,7 +1401,7 @@ def f0k28a_100_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_100_leaks:
+law f0k28a_100_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1441,11 +1418,10 @@ law f0k28a_100_leaks:
   for +h1: {Open.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_100_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_100_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_100_from0())
+def f0k28a_100_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_100_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_100_from0())
 
 def f3k28a_100_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_100_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), False{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(True{}), OpenT.turned(False{}))} : B.Live}
@@ -1453,7 +1429,7 @@ def f3k28a_100_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_100_leaks:
+law f3k28a_100_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1470,11 +1446,10 @@ law f3k28a_100_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_100_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_100_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_100_from0())
+def f3k28a_100_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_100_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_100_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_100_from0())
 
 # ---- f0k28a_101: a leak after 159 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with False{} ----
 
@@ -1517,7 +1492,7 @@ def f0k28a_101_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), False{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_101_leaks:
+law f0k28a_101_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1534,11 +1509,10 @@ law f0k28a_101_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_101_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_101_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_101_from0())
+def f0k28a_101_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_101_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_101_from0())
 
 def f3k28a_101_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_101_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(True{}), OpenT.turned(False{}))} : B.Live}
@@ -1546,7 +1520,7 @@ def f3k28a_101_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), False{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_101_leaks:
+law f3k28a_101_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1563,11 +1537,10 @@ law f3k28a_101_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == False{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_101_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_101_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_101_from0())
+def f3k28a_101_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_101_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_101_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_101_from0())
 
 # ---- f0k28a_110: a leak after 159 ticks. e1 at 8, 1 starts with False{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with True{} ----
 
@@ -1610,7 +1583,7 @@ def f0k28a_110_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), True{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_110_leaks:
+law f0k28a_110_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1627,11 +1600,10 @@ law f0k28a_110_leaks:
   for +h1: {Open.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_110_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_110_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_110_from0())
+def f0k28a_110_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_110_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_110_from0())
 
 def f3k28a_110_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_110_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), False{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(True{}), OpenT.turned(True{}))} : B.Live}
@@ -1639,7 +1611,7 @@ def f3k28a_110_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), True{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_110_leaks:
+law f3k28a_110_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1656,11 +1628,10 @@ law f3k28a_110_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == False{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_110_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_110_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_110_from0())
+def f3k28a_110_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_110_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_110_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_110_from0())
 
 # ---- f0k28a_111: a leak after 159 ticks. e1 at 8, 1 starts with True{}, e4 at 2, 1 starts with True{}, e5 at 7, 1 starts with True{} ----
 
@@ -1703,7 +1674,7 @@ def f0k28a_111_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %Open.turn_is(Open.rot(e5), True{}, h5) : {Blank.e_Live(Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{f0k28a_plant(), f0k28a_start(Blank.e_Cell(B.flips_of(Open.rot(e1))), Blank.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f0k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f0k28a_111_leaks:
+law f0k28a_111_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1720,11 +1691,10 @@ law f0k28a_111_leaks:
   for +h1: {Open.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {Open.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {Open.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f0k28a_111_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  Open.open_leaks(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_111_at0()}, {==}, lit, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_111_from0())
+def f0k28a_111_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.open_sure(f0k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_111_at0()}, f0k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_111_from0())
 
 def f3k28a_111_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open.Rest, +e3: Open.Rest, +e4: Open.Rest, +e5: Open.Rest, +e6: Open.Rest, +e7: Open.Rest, +e8: Open.Rest, +e9: Open.Rest, +o: +List<Bool>, +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}, +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}, +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}) -> {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == Turn.e_Live(B.Live{f0k28a_plant(), f0k28a_111_at0()}) : B.Live}:
   %OpenT.turn_is(Open.rot(e1), True{}, h1) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(_, OpenT.turned(True{}), OpenT.turned(True{}))} : B.Live}
@@ -1732,7 +1702,7 @@ def f3k28a_111_begin(+w: Nat, +h: Nat, +e0: Open.Rest, +e1: Open.Rest, +e2: Open
   %OpenT.turn_is(Open.rot(e5), True{}, h5) : {BlankN.e_Live(Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}})) == B.Live{Turn.e_Plant(f0k28a_plant()), f3k28a_start(BlankN.e_Cell(B.flips_of(Open.rot(e1))), BlankN.e_Cell(B.flips_of(Open.rot(e4))), _)} : B.Live}
   f3k28a_blank(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o)
 
-law f3k28a_111_leaks:
+law f3k28a_111_sure:
   for +w: Nat
   for +h: Nat
   for +e0: Open.Rest
@@ -1749,8 +1719,7 @@ law f3k28a_111_leaks:
   for +h1: {OpenT.half(Open.rot(e1)) == True{} : Bool}
   for +h4: {OpenT.half(Open.rot(e4)) == True{} : Bool}
   for +h5: {OpenT.half(Open.rot(e5)) == True{} : Bool}
-  for +lit: {Canon.lights(B.site(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9))) == f0k28a_on(o) : +List<Bool>}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.init(B.Job{f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), M.Nominal{}, B.Luck{Nil{}, Nil{}}}))))
+  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), Canon.fresh(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}))))
 
-def f3k28a_111_leaks(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5, lit):
-  OpenT.turned_leaks(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_111_at0()}, {==}, lit, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_111_from0())
+def f3k28a_111_sure(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5):
+  Sure.turned_sure(f3k28a_print(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9), f0k28a_on(o), B.Luck{Nil{}, Nil{}}, Nat.add(45n, Nat.add(45n, Nat.add(45n, 24n))), B.Live{f0k28a_plant(), f0k28a_111_at0()}, f3k28a_even(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o), f0k28a_flat(), f3k28a_111_begin(w, h, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, o, h1, h4, h5), f0k28a_111_from0())
