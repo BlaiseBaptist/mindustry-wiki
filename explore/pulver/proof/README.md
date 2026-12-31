@@ -19,3 +19,9 @@
   pulverizer while that has less than ten) and of the belt that takes sand.
 - `PulvLoop.bend`, `PulvFeed.bend`, `PulvTick.bend` (ALL PROOFS CHECK): all turns of a tick in any order (`loop`), the inlet's six rounds
   (`fills`), and the whole tick (`tick_ok`).
+- `PulvAny.bend`, `PulvSold.bend`, `PulvToil.bend` (ALL PROOFS CHECK): all ticks. `PulvSold.runs`: under Nominal timing the sand sold
+  is never more than 160 ticks of work behind. `PulvToil.runs`: under Float the pulverizer's full ticks of work are never more than 80
+  behind. The two are made from one text (`ticks` in both sources).
+- `PulvGate.bend` (ALL PROOFS CHECK): `gate_four`: a sorter or gate with a neighbour on every side, for any order of neighbours. For any print.
+- `PulvMade.bend`, `PulvSize.bend`, `PulvUp.bend` (ALL PROOFS CHECK): the print, what it compiles to for every order, and the rates.
+- `PulvFirst.bend` (ALL PROOFS CHECK): **`one_pulverizer : AnyUp(sand, the 3x1, 3/2 a second)`**, with no open argument.

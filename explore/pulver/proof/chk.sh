@@ -4,12 +4,13 @@
 cd "$(dirname "$0")/../../.." || exit
 export PATH=$PATH:~/tools/bend/bin:~/tools/lean-4.34.0-linux/bin
 P=explore/pulver/proof
-python3 $P/clock.py > /tmp/pulv.out && { cmp -s /tmp/pulv.out model/PulvClock.bend || cp /tmp/pulv.out model/PulvClock.bend; }
+O=$(mktemp)
+python3 $P/clock.py > "$O" && { cmp -s "$O" model/PulvClock.bend || cp "$O" model/PulvClock.bend; }
 python3 $P/turns.py > $P/turns.src
 for p in $P/*.src; do
   [ -f "$p" ] || continue
   b=$(basename "$p" .src)
-  python3 $P/pre.py "$p" > /tmp/pulv.out && { cmp -s /tmp/pulv.out "model/Pulv${b^}.bend" || cp /tmp/pulv.out "model/Pulv${b^}.bend"; }
+  python3 $P/pre.py "$p" > "$O" && { cmp -s "$O" "model/Pulv${b^}.bend" || cp "$O" "model/Pulv${b^}.bend"; }
 done
 [ "$1" = gen ] && exit
 one() {

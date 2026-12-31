@@ -10,3 +10,11 @@ model/PulvOut.bend
 model/PulvLoop.bend
 model/PulvFeed.bend
 model/PulvTick.bend
+model/PulvAny.bend
+model/PulvSold.bend
+model/PulvToil.bend
+model/PulvGate.bend
+model/PulvMade.bend
+model/PulvSize.bend
+model/PulvUp.bend
+model/PulvFirst.bend
