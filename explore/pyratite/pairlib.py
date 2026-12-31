@@ -53,11 +53,12 @@ SL = lambda O='O': f'Or.slept(Lo.nap({O}))'
 COMP = ['vo','vq','vl','vs','vc','vk','vu','vp','vz','vw','vh','ve','vm','vn','vd']
 def inv(f, o=None, pre='', **k): return f'{pre}Inv({CTXA}, {f}, {o or SL(k.get("O", "O"))}, {S_(**k)})'
 RES = lambda w, pre='': f'{pre}Res({CTXA}, f, {w})'
-def split(ind='  ', plus=(), h='inv'):
+def split(ind='  ', plus=(), h='inv', **op):
     s, prev = '', h
     for j, n in enumerate(COMP[:-1]):
         nx = COMP[-1] if j == len(COMP) - 2 else f'r_{j}'
         s += f"{ind}({'+' if n in plus else ''}{n}, {'+' if nx in plus else ''}{nx}) = {prev}\n"; prev = nx
+        if n in op: s += f"{ind}({', '.join(op[n])}) = {n}\n"
     return s
 def pack(**k):
     s = k.get('vd', 'vd')
@@ -89,3 +90,15 @@ import ./PyraTable.bend as Ta
 import ./PyraTurns.bend as Tu
 '''
 def VIS(i, **k): return 'St.' + vis(i, **k)
+
+def body(done='done', ua='ua', ub='ub', o='o', za=None, zb=None, pre='', lo='Lo.'):
+    u = {'ua': ua, 'ub': ub}; P = pre
+    za = za or f'Ex.Calm(m, e, {ua}, k0)'; zb = zb or f'Ex.Calm(m, e, {ub}, k1)'
+    parts = [f"Od.Ord(f, {done}, todo, {us(**u)}, {aw()}, {naps(P)}, {o})", f'M.Both({P}Cap(a0, s0, c0), {P}Cap(a1, s1, c1))', inb('L'), inb('S'), inb('C'),
+      'M.Both(Be.Left(tm, r0, p0), Be.Left(tm, r1, p1))', 'Ex.Out(O, rsO, m, e, uo)', f'Ex.Pend(m, e, k0, k1, r0, r1, {ua}, {ub})', f'M.Both({za}, {zb})',
+      f'T.Le(lag, Nat.add(top, Nat.mul(Nat.add({ua}, {ub}), D)))', 'Lo.Cold(Lo.power(late, t), lag, top)',
+      f'{P}Sell(tm, lagS, Nat.add(r0, r1), D, lag, Nat.add(Lo.held(O), Nat.add(k0, k1)), V)', 'T.Le(sum0, Nat.add(lagS, Nat.mul(sold, V)))',
+      'T.Le(lag0, Nat.add(lag, Nat.mul(Nat.add(w0, w1), D)))', f'M.Both(Lo.Did({ua}, w0, p0, g0, tm), Lo.Did({ub}, w1, p1, g1, tm))']
+    s = '  ' + parts[-1]
+    for p in reversed(parts[:-1]): s = f'  M.Both({p},\n  {s.lstrip()})'
+    return s

@@ -48,20 +48,7 @@ def Sell(tm: M.Timing, +lagS: Nat, +r: Nat, +D: Nat, +lag: Nat, +n: Nat, +V: Nat
 
 # o: steps that the loop's fuel has to spare.
 def Inv({CTX}, +f: Nat, +o: Nat, {SD}) -> Data:
-  M.Both(Od.Ord(f, done, todo, {us()}, {aw()}, {naps()}, o),
-    M.Both(M.Both(Cap(a0, s0, c0), Cap(a1, s1, c1)),
-      M.Both({inb('L')},
-        M.Both({inb('S')},
-          M.Both({inb('C')},
-            M.Both(M.Both(Be.Left(tm, r0, p0), Be.Left(tm, r1, p1)),
-              M.Both(Ex.Out(O, rsO, m, e, uo),
-                M.Both(Ex.Pend(m, e, k0, k1, r0, r1, ua, ub),
-                  M.Both(M.Both(Ex.Calm(m, e, ua, k0), Ex.Calm(m, e, ub, k1)),
-                    M.Both(T.Le(lag, Nat.add(top, Nat.mul(Nat.add(ua, ub), D))),
-                      M.Both(Lo.Cold(Lo.power(late, t), lag, top),
-                        M.Both(Sell(tm, lagS, Nat.add(r0, r1), D, lag, Nat.add(Lo.held(O), Nat.add(k0, k1)), V),
-                          M.Both(T.Le(sum0, Nat.add(lagS, Nat.mul(sold, V))),
-                            M.Both(T.Le(lag0, Nat.add(lag, Nat.mul(Nat.add(w0, w1), D))), M.Both(Lo.Did(ua, w0, p0, g0, tm), Lo.Did(ub, w1, p1, g1, tm))))))))))))))))
+{body()}
 
 type St is Data:
   St{{{', '.join(f'{n}: {t}' for n, t in ST)}}}

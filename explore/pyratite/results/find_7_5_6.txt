@@ -24,3 +24,4 @@ FOUND 6 mixers 7x5 cost 592
   "want": 4.5
 }
 
+6 mixers in 7x5: 396029 runs from 12 starts in 400 s, best score 1.871 of 1.9, cheapest 592

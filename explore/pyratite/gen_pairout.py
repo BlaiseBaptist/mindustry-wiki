@@ -70,7 +70,7 @@ for i, L, codes, dr in ((0, 'a', 'ca', 'South'), (1, 'b', 'cb', 'East')):
     near4 = 'On.four(Some{5n}, Some{0n}, Some{1n}, Some{9n})'
     HAND = f'G.hand(3n, {P}, t, Some{{2n}}, List.get(&2, G.Part, {P}, 2n), List.get(&2, G.Cell, {CE}, 2n), Game.{dr}{{}}, {me}, 3n, {w})'
     PASS = f'Ga.pass({P}, t, 2n, B.Over{{}}, {near4}, {FL}, Game.{dr}{{}}, {me}, 3n, {w}, PK)'
-    SC = f'G.scan({q(f"near({codes}, sides_{L}())")}, tn{i}, {P}, {CE}, {me}, {OF})'
+    SC = f'G.scan({q(f"near({codes}, sides_{L}())")}, tu, {P}, {CE}, {me}, {OF})'
     ev = lambda to, k: 'Ou.Every(%s, %s, %s, %s, %sn, Game.%s{}, 3n, Pa.sides_%s())' % (P, CE, me, OF, to, dr, L)
     K = f'+c: Bool, +e: {{Li.takes(vb, vbw) == c : Bool}}'
     out += f'''# ---- Mixer {L.upper()} ----
@@ -92,23 +92,23 @@ def hand_{L}({ALL}, +e: {{Li.takes(vb, vbw) == True{{}} : Bool}}) -> {{{HAND} ==
 
 '''
     e98 = lambda to: ('({==}, (G2, ({==}, ({==}, Unit{}))))' if i == 0 else '({==}, (G2, ({==}, ({==}, Unit{}))))')
-    out += f'''def gives_{L}.at(+j: Nat, {ALL}, +e: {{Li.takes(vb, vbw) == True{{}} : Bool}}, +h: {{{SC} == Some{{G.Found{{j, 2n, Game.{dr}{{}}, 3n}}}} : Maybe<&2, G.Found>}}) -> {{G.emit({SC}, {P}, t, {me}, {w}) == Some{{G.Sent{{1n+j, 3n, {w2}}}}} : Maybe<&2, G.Sent>}}:
+    out += f'''def gives_{L}.at(+j: Nat, +tu: Nat, {ALL}, +e: {{Li.takes(vb, vbw) == True{{}} : Bool}}, +h: {{{SC} == Some{{G.Found{{j, 2n, Game.{dr}{{}}, 3n}}}} : Maybe<&2, G.Found>}}) -> {{G.emit({SC}, {P}, t, {me}, {w}) == Some{{G.Sent{{1n+j, 3n, {w2}}}}} : Maybe<&2, G.Sent>}}:
   %Equal.sym(Maybe<&2, G.Found>, {SC}, Some{{G.Found{{j, 2n, Game.{dr}{{}}, 3n}}}}, h) : {{G.emit(_, {P}, t, {me}, {w}) == Some{{G.Sent{{1n+j, 3n, {w2}}}}} : Maybe<&2, G.Sent>}}
   Equal.cong(G.Work, Maybe<&2, G.Sent>, v => Some{{G.Sent{{1n+j, 3n, v}}}}, {HAND}, {w2}, hand_{L}({ALLA}, e))
 
-def gives_{L}.go({ALL}, +e: {{Li.takes(vb, vbw) == True{{}} : Bool}}, f: Ou.Finds({SC}, 2n, Game.{dr}{{}}, 3n)) -> Gone({w}, {w2}, True{{}}, G.emit({SC}, {P}, t, {me}, {w})):
+def gives_{L}.go(+tu: Nat, {ALL}, +e: {{Li.takes(vb, vbw) == True{{}} : Bool}}, f: Ou.Finds({SC}, 2n, Game.{dr}{{}}, 3n)) -> Gone({w}, {w2}, True{{}}, G.emit({SC}, {P}, t, {me}, {w})):
   (+j, +h) = f
-  (1n+j, gives_{L}.at(j, {ALLA}, e, h))
+  (1n+j, gives_{L}.at(j, tu, {ALLA}, e, h))
 
 # What the mixer's offer does.
-def gives_{L}(c: Bool, {ALL}, +e: {{Li.takes(vb, vbw) == c : Bool}}) -> Gone({w}, {w2}, c, G.emit({SC}, {P}, t, {me}, {w})):
+def gives_{L}(c: Bool, +tu: Nat, {ALL}, +e: {{Li.takes(vb, vbw) == c : Bool}}) -> Gone({w}, {w2}, c, G.emit({SC}, {P}, t, {me}, {w})):
   match c:
     case True{{}}:
       +g = {{gate_{L}(True{{}}, {ALLA}, e) : {{G.wants({P}, {CE}, {me}, {OF}, B.Way{{2n, Game.{dr}{{}}}}) == Some{{3n}} : Maybe<&2, Nat>}}}}
-      gives_{L}.go({ALLA}, e, Ou.scan_finds({codes}, Pa.sides_{L}(), tn{i}, {P}, {CE}, {me}, {OF}, 2n, Game.{dr}{{}}, 3n, ({{==}}, (({{==}}, g), ({{==}}, ({{==}}, Unit{{}})))), {{==}}))
+      gives_{L}.go(tu, {ALLA}, e, Ou.scan_finds({codes}, Pa.sides_{L}(), tu, {P}, {CE}, {me}, {OF}, 2n, Game.{dr}{{}}, 3n, ({{==}}, (({{==}}, g), ({{==}}, ({{==}}, Unit{{}})))), {{==}}))
     case False{{}}:
       +g = {{gate_{L}(False{{}}, {ALLA}, e) : {{G.wants({P}, {CE}, {me}, {OF}, B.Way{{2n, Game.{dr}{{}}}}) == None{{}} : Maybe<&2, Nat>}}}}
-      %Equal.sym(Maybe<&2, G.Found>, {SC}, None{{}}, scan_none({codes}, Pa.sides_{L}(), tn{i}, {P}, {CE}, {me}, {OF}, Game.{dr}{{}}, 3n, ({{==}}, (g, ({{==}}, ({{==}}, Unit{{}})))), ({{==}}, (g, ({{==}}, ({{==}}, Unit{{}})))))) : {{G.emit(_, {P}, t, {me}, {w}) == None{{}} : Maybe<&2, G.Sent>}}
+      %Equal.sym(Maybe<&2, G.Found>, {SC}, None{{}}, scan_none({codes}, Pa.sides_{L}(), tu, {P}, {CE}, {me}, {OF}, Game.{dr}{{}}, 3n, ({{==}}, (g, ({{==}}, ({{==}}, Unit{{}})))), ({{==}}, (g, ({{==}}, ({{==}}, Unit{{}})))))) : {{G.emit(_, {P}, t, {me}, {w}) == None{{}} : Maybe<&2, G.Sent>}}
       {{==}}
 
 '''

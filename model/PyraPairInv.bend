@@ -69,19 +69,20 @@ def Sell(tm: M.Timing, +lagS: Nat, +r: Nat, +D: Nat, +lag: Nat, +n: Nat, +V: Nat
 # o: steps that the loop's fuel has to spare.
 def Inv(+tm: M.Timing, +late: Bool, +ca: +List<Nat>, +cb: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsO: +List<Ta.Page>, +e: Nat, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +E0: Nat, +E1: Nat, +E2: Nat, +g0: U32, +g1: U32, +sum0: Nat, +lag0: Nat, +f: Nat, +o: Nat, +a0: Nat, +s0: Nat, +c0: Nat, +k0: Nat, +p0: U32, +tn0: Nat, +a1: Nat, +s1: Nat, +c1: Nat, +k1: Nat, +p1: U32, +tn1: Nat, +L: On.Bt, +S: On.Bt, +C: On.Bt, +O: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +r0: Nat, +r1: Nat, +m: Nat, +lag: Nat, +lagS: Nat, +w0: Nat, +w1: Nat, +ua: Nat, +ub: Nat, +ul: Nat, +us: Nat, +uc: Nat, +uo: Nat) -> Data:
   M.Both(Od.Ord(f, done, todo, ua, ub, ul, us, uc, uo, Or.awake(Lo.nap(L)), Or.awake(Lo.nap(S)), Or.awake(Lo.nap(C)), Or.awake(Lo.nap(O)), naps(L, S, C, O, x, y, z), o),
-    M.Both(M.Both(Cap(a0, s0, c0), Cap(a1, s1, c1)),
-      M.Both(Lo.In_b(L, rsI, N, q, C1, E0, Nat.mul(Nat.add(r0, r1), D), lag, Nat.add(a0, a1), ul),
-        M.Both(Lo.In_b(S, rsI, N, q, C1, E1, Nat.mul(Nat.add(r0, r1), D), lag, Nat.add(s0, s1), us),
-          M.Both(Lo.In_b(C, rsI, N, qc, C2, E2, Nat.mul(Nat.add(r0, r1), D), lag, Nat.add(c0, c1), uc),
-            M.Both(M.Both(Be.Left(tm, r0, p0), Be.Left(tm, r1, p1)),
-              M.Both(Ex.Out(O, rsO, m, e, uo),
-                M.Both(Ex.Pend(m, e, k0, k1, r0, r1, ua, ub),
-                  M.Both(M.Both(Ex.Calm(m, e, ua, k0), Ex.Calm(m, e, ub, k1)),
-                    M.Both(T.Le(lag, Nat.add(top, Nat.mul(Nat.add(ua, ub), D))),
-                      M.Both(Lo.Cold(Lo.power(late, t), lag, top),
-                        M.Both(Sell(tm, lagS, Nat.add(r0, r1), D, lag, Nat.add(Lo.held(O), Nat.add(k0, k1)), V),
-                          M.Both(T.Le(sum0, Nat.add(lagS, Nat.mul(sold, V))),
-                            M.Both(T.Le(lag0, Nat.add(lag, Nat.mul(Nat.add(w0, w1), D))), M.Both(Lo.Did(ua, w0, p0, g0, tm), Lo.Did(ub, w1, p1, g1, tm))))))))))))))))
+  M.Both(M.Both(Cap(a0, s0, c0), Cap(a1, s1, c1)),
+  M.Both(Lo.In_b(L, rsI, N, q, C1, E0, Nat.mul(Nat.add(r0, r1), D), lag, Nat.add(a0, a1), ul),
+  M.Both(Lo.In_b(S, rsI, N, q, C1, E1, Nat.mul(Nat.add(r0, r1), D), lag, Nat.add(s0, s1), us),
+  M.Both(Lo.In_b(C, rsI, N, qc, C2, E2, Nat.mul(Nat.add(r0, r1), D), lag, Nat.add(c0, c1), uc),
+  M.Both(M.Both(Be.Left(tm, r0, p0), Be.Left(tm, r1, p1)),
+  M.Both(Ex.Out(O, rsO, m, e, uo),
+  M.Both(Ex.Pend(m, e, k0, k1, r0, r1, ua, ub),
+  M.Both(M.Both(Ex.Calm(m, e, ua, k0), Ex.Calm(m, e, ub, k1)),
+  M.Both(T.Le(lag, Nat.add(top, Nat.mul(Nat.add(ua, ub), D))),
+  M.Both(Lo.Cold(Lo.power(late, t), lag, top),
+  M.Both(Sell(tm, lagS, Nat.add(r0, r1), D, lag, Nat.add(Lo.held(O), Nat.add(k0, k1)), V),
+  M.Both(T.Le(sum0, Nat.add(lagS, Nat.mul(sold, V))),
+  M.Both(T.Le(lag0, Nat.add(lag, Nat.mul(Nat.add(w0, w1), D))),
+  M.Both(Lo.Did(ua, w0, p0, g0, tm), Lo.Did(ub, w1, p1, g1, tm))))))))))))))))
 
 type St is Data:
   St{a0: Nat, s0: Nat, c0: Nat, k0: Nat, p0: U32, tn0: Nat, a1: Nat, s1: Nat, c1: Nat, k1: Nat, p1: U32, tn1: Nat, L: On.Bt, S: On.Bt, C: On.Bt, O: On.Bt, x: Nat, y: Nat, z: Nat, done: +List<Nat>, todo: +List<Nat>, sold: Nat, r0: Nat, r1: Nat, m: Nat, lag: Nat, lagS: Nat, w0: Nat, w1: Nat, ua: Nat, ub: Nat, ul: Nat, us: Nat, uc: Nat, uo: Nat}

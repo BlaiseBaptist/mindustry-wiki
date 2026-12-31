@@ -1,0 +1,1 @@
+6 mixers in 8x4, large node: 1202472 runs from 35 starts in 400 s, best score 0.911 of 1.9, cheapest none
