@@ -30,7 +30,7 @@ The print is `Edges.print(Underflow, Sand, Coal, ..)` of claude/bend2-cost ca560
   More sand afterwards doesn't help. A pause of both kills 48 of 72 at 2 a second from 60 ticks on, none at the other two rates. A pause of coal kills none; at 30/19 it leaves the print about 3 percent below the rate.
   The overflow gate is worse: 12 to 48 of 72 die after 20 ticks without sand, all after 60.
   This doesn't contradict the law: such a pause breaks the guarantee. The 2x6 of cost 127 (`TwoAny.two_any`) came back in all of these runs.
-- Search for bad supply within the guarantee (`sim2 adversary`, `explore/gate/adversary/results.txt`): still running, its results follow.
+- Search for bad supply within the guarantee (`sim2 adversary`, `explore/gate/adversary/results.txt`): 60 beams, both timings, tiles as written, reversed and 3 random orders. No failure at 1.579, 1.62, 1.7, 1.8, 1.9 and 2 (60 searches). All 20 searches at 1.5 and 1.57 fail, which is below the claim.
 - Before the proof, its invariant held on random hostile supply after every visit (`explore/gate/src/main.rs`).
 
 ## Not known
