@@ -34,12 +34,12 @@ Two earlier prints were dropped because they jam for good: k3 when supply pauses
 allows. The patterns are in explore/graphite/sim/cases.
 
 ## Missing, and where to pick it up
-1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. Not begun in Bend; it needs about as many files as two presses did.
-   Computed: with up to 200 of cost besides the presses, every 16-tile print without an unloader jams (8 in 4x4, none in 8x2), so the unloader's turns must be
-   proved. The three presses' lag must be counted together, not one by one as in PressTwin: below full speed press A works ahead.
-   explore/graphite/proof/trial3_step.py has an invariant (seven linear bounds) that one tick kept from each of 780,000 random
-   states that meet it with d at its bound, at every speed, and that held in 40 long runs. So the idea of the proof is there; missing in
-   Bend are the unloader's turn, the second sorter, press C without a belt, the tick, and that the compiled print is this plant. The
+1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. Begun in Bend: PressLift.lifter_turn says, for every order of
+   neighbours, all that the unloader can do in one turn and when (steps: PressRank, PressPick, PressTrio, PressDrop, PressTries, PressHoist).
+   Computed: with up to 200 of cost besides the presses, every 16-tile print without an unloader jams (8 in 4x4, none in 8x2), so the unloader is needed. The three presses' lag must be counted together, not one by one as in PressTwin: below full speed press A works ahead.
+   explore/graphite/proof/trial3_step.py has an invariant (seven linear bounds) that one tick kept from each of over a million random
+   states that meet it with d at its bound, at every speed, and that held in 65 long runs. So the idea of the proof is there; missing in
+   Bend are the first sorter and the belts of this print, the invariant, the tick, and that the compiled print is this plant. The
    Python model wasn't compared with the simulator. claude/bend2-auto's checked certificates would do all
    larger prints at once, but take silicon only and no unloader, junction or router. With AnyUp, best_for and graphite_size give
    the best answer at once, as in PressBest2.

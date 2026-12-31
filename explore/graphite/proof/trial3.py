@@ -1,5 +1,5 @@
 """The 8x2 print for three presses as the tick model runs it, and what a proof of it can use.
-0 1 2: presses A B C; 3: belt out; 4: the belt in front of the first sorter; 7: the unloader.
+0 1 2: presses A B C; 3: belt out; 4: the belt in front of the first sorter; 7: the unloader; 5: the belt behind the second sorter.
 Written from model/BLOCKS.md; not compared with the simulator state by state.
 
 d: work the three owe together, in 1/60 ticks: grows by 3x a tick, falls by 60 for each press that works,
@@ -49,7 +49,7 @@ class Trio:
         self.x = rng.choice([K, K, K, K, 40, 7])
         self.style = style or rng.choice(['late', 'early', 'random', 'bursts', 'mixed'])
         self.period = rng.choice([30, 60, 100, 200, 300, 450, 900])
-        self.order = [0, 1, 2, 3, 4, 7]; rng.shuffle(self.order)
+        self.order = [0, 1, 2, 3, 4, 7, 5]; rng.shuffle(self.order)
         self.near = [[3], [3, 9], [9]]        # B's graphite: belt out or second sorter (never: C refuses)
         self.a, self.made, self.prog = [0]*3, [0]*3, [0]*3
         self.left = [90]*3; self.d = 0
@@ -57,7 +57,7 @@ class Trio:
         self.timer = 0; self.last = 1
         self.ps = [[w, rng.randrange(3)] for w in rng.sample([1, 2, 8], 3)]   # who, unused for
         self.g = self.level = self.clock = self.sold = self.time = 0; self.kind = 0
-        self.belts = {i: [[], ONE] for i in (3, 4)}
+        self.belts = {i: [[], ONE] for i in (3, 4, 5)}
         self.todo, self.done = [], []; self.idle = [0]*3; self.took = [0]*3
     def arrives(self):
         due = self.g + 3 * self.x > 45 * K
@@ -127,7 +127,7 @@ class Trio:
         if self.timer < self.wait7: return
         for q in ((self.last + 1) % 2, self.last):
             store = self.made if q == 0 else self.a
-            def takes(w): return (q == 0 or self.a[1] < 10 or self.a[2] < 10) if w == 8 else (q == 1 and self.a[w] < 10)
+            def takes(w): return ((len(self.belts[5][0]) < 3 and GAP <= self.belts[5][1]) if q == 0 else (self.a[1] < 10 or self.a[2] < 10)) if w == 8 else (q == 1 and self.a[w] < 10)
             def gives(w): return w != 8 and store[w] > 0
             if any(gives(u) and takes(w) for u, _ in self.ps for w, _ in self.ps if u != w): break
         else:
@@ -142,7 +142,7 @@ class Trio:
             self.timer = min(self.timer, self.wait7); return
         to[1] = fr[1] = 0; self.timer -= self.wait7
         if to[0] == 8:
-            if q == 0: self.sold += 1
+            if q == 0: self.belts[5][0] = self.belts[5][0] + [0]; self.belts[5][1] = 0
             else:
                 w = self.side(1, 2, 'flip2'); self.a[w] += 1; self.acted = (fr[0], w)
         else: store[to[0]] += 1; self.acted = (fr[0], to[0])

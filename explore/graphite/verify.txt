@@ -64,6 +64,11 @@ model/FloorGraphite.bend
 model/PressBest2.bend
 model/PressRank.bend
 model/PressPick.bend
+model/PressTrio.bend
+model/PressDrop.bend
+model/PressTries.bend
+model/PressHoist.bend
+model/PressLift.bend
 model/PressFirst.bend
 model/PressSize.bend
 model/PressBest.bend

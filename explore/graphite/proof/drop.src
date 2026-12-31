@@ -1,0 +1,151 @@
+#include trio.inc
+
+# What the unloader's hand-over through the second sorter comes to, and straight into an
+# empty press. Written by explore/graphite/proof/pre.py from drop.src.
+
+# Where a coal from the unloader goes, and the sorter's bit after it.
+type Falls is Data:
+  ToB{z: Bool}
+  ToC{z: Bool}
+  Stays{}
+
+def falls(x: Bool, y: Bool, z: Bool) -> Falls:
+  match x y z:
+    case True{} True{} False{}:
+      ToB{True{}}
+    case True{} True{} True{}:
+      ToC{False{}}
+    case True{} False{} z:
+      ToB{z}
+    case False{} True{} z:
+      ToC{z}
+    case False{} False{} z:
+      Stays{}
+
+def pick_of(x: Bool, y: Bool, z: Bool) -> B.Pick:
+  match x y z:
+    case True{} True{} False{}:
+      B.Go{Game.West{}, Some{Game.South{}}}
+    case True{} True{} True{}:
+      B.Go{Game.East{}, Some{Game.South{}}}
+    case True{} False{} z:
+      B.Go{Game.West{}, None{}}
+    case False{} True{} z:
+      B.Go{Game.East{}, None{}}
+    case False{} False{} z:
+      B.Stay{}
+
+def picked(x: Bool, y: Bool, z: Bool, +h: G.Cell, +k: G.Cell) -> {B.split(Game.West{}, G.taken(G.guard(x, h)), Game.East{}, G.taken(G.guard(y, k)), Game.South{}, z) == pick_of(x, y, z) : B.Pick}:
+  match x y z:
+    case True{} True{} True{}:
+      {==}
+    case True{} True{} False{}:
+      {==}
+    case True{} False{} True{}:
+      {==}
+    case True{} False{} False{}:
+      {==}
+    case False{} True{} True{}:
+      {==}
+    case False{} True{} False{}:
+      {==}
+    case False{} False{} True{}:
+      {==}
+    case False{} False{} False{}:
+      {==}
+
+#= OnFive = B.onward(Some{5n}, B.Sort{}, B.plain(6n))
+#= WB = G.Work{cells3($pressA, 1n+a1, m1, p1, t1, $pressC, $mid, z, $lifts, $ends), done, rest, sold, False{}, False{}}
+#= WC = G.Work{cells3($pressA, $pressB, 1n+a2, m2, p2, t2, $mid, z, $lifts, $ends), done, rest, sold, False{}, False{}}
+#= Lists3 = +tk: B.Tick, $Lists, +sold: Nat
+#= lists3 = tk, rest, done, sold
+
+def landed(f: Falls, $All3, $Lists, +sold: Nat) -> Maybe<&2, G.Work>:
+  match f:
+    case ToB{+z}:
+      Some{$WB}
+    case ToC{+z}:
+      Some{$WC}
+    case Stays{}:
+      None{}
+
+def coal_down(x: Bool, y: Bool, $PlantT, $PressA, $PressB, $PressC, $Mid, b2: Bool, $Lifts, $Ends, $Lists3, +ex: {room(a1) == x : Bool}, +ey: {room(a2) == y : Bool}, +some: {x || y == True{} : Bool}) ->
+    {Some{G.hand(2n, $Pt, tk, B.target(around2(), pick_of(x, y, b2)), G.part_at($Pt, B.target(around2(), pick_of(x, y, b2))), G.cell_at(G.cells_of(G.flip(Some{5n}, pick_of(x, y, b2), B.Sides{False{}, False{}, False{}, b2}, $W3)), B.target(around2(), pick_of(x, y, b2))), B.heading(pick_of(x, y, b2), Game.South{}), $OnFive, 1n, G.flip(Some{5n}, pick_of(x, y, b2), B.Sides{False{}, False{}, False{}, b2}, $W3))} == landed(falls(x, y, b2), $all3, rest, done, sold) : Maybe<&2, G.Work>}:
+  match x y b2:
+    case True{} True{} True{}:
+      %Equal.sym(Bool, room(a2), True{}, ey) : {Some{G.stored(G.guard(_, oven(1n+a2, m2, p2, t2)), False{}, Some{2n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, False{}, $lifts, $ends), done, rest, sold, False{}, False{}})} == landed(ToC{False{}}, $pressA, $pressB, $pressC, $mid, True{}, $lifts, $ends, rest, done, sold) : Maybe<&2, G.Work>}
+      {==}
+    case True{} True{} False{}:
+      %Equal.sym(Bool, room(a1), True{}, ex) : {Some{G.stored(G.guard(_, oven(1n+a1, m1, p1, t1)), False{}, Some{1n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, True{}, $lifts, $ends), done, rest, sold, False{}, False{}})} == landed(ToB{True{}}, $pressA, $pressB, $pressC, $mid, False{}, $lifts, $ends, rest, done, sold) : Maybe<&2, G.Work>}
+      {==}
+    case True{} False{} True{}:
+      %Equal.sym(Bool, room(a1), True{}, ex) : {Some{G.stored(G.guard(_, oven(1n+a1, m1, p1, t1)), False{}, Some{1n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, True{}, $lifts, $ends), done, rest, sold, False{}, False{}})} == landed(ToB{True{}}, $pressA, $pressB, $pressC, $mid, True{}, $lifts, $ends, rest, done, sold) : Maybe<&2, G.Work>}
+      {==}
+    case True{} False{} False{}:
+      %Equal.sym(Bool, room(a1), True{}, ex) : {Some{G.stored(G.guard(_, oven(1n+a1, m1, p1, t1)), False{}, Some{1n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, False{}, $lifts, $ends), done, rest, sold, False{}, False{}})} == landed(ToB{False{}}, $pressA, $pressB, $pressC, $mid, False{}, $lifts, $ends, rest, done, sold) : Maybe<&2, G.Work>}
+      {==}
+    case False{} True{} True{}:
+      %Equal.sym(Bool, room(a2), True{}, ey) : {Some{G.stored(G.guard(_, oven(1n+a2, m2, p2, t2)), False{}, Some{2n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, True{}, $lifts, $ends), done, rest, sold, False{}, False{}})} == landed(ToC{True{}}, $pressA, $pressB, $pressC, $mid, True{}, $lifts, $ends, rest, done, sold) : Maybe<&2, G.Work>}
+      {==}
+    case False{} True{} False{}:
+      %Equal.sym(Bool, room(a2), True{}, ey) : {Some{G.stored(G.guard(_, oven(1n+a2, m2, p2, t2)), False{}, Some{2n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, False{}, $lifts, $ends), done, rest, sold, False{}, False{}})} == landed(ToC{False{}}, $pressA, $pressB, $pressC, $mid, False{}, $lifts, $ends, rest, done, sold) : Maybe<&2, G.Work>}
+      {==}
+    case False{} False{} True{}:
+      Empty.absurd({Some{G.hand(2n, $Pt, tk, B.target(around2(), pick_of(False{}, False{}, True{})), G.part_at($Pt, B.target(around2(), pick_of(False{}, False{}, True{}))), G.cell_at(G.cells_of(G.flip(Some{5n}, pick_of(False{}, False{}, True{}), B.Sides{False{}, False{}, False{}, True{}}, $W3)), B.target(around2(), pick_of(False{}, False{}, True{}))), B.heading(pick_of(False{}, False{}, True{}), Game.South{}), $OnFive, 1n, G.flip(Some{5n}, pick_of(False{}, False{}, True{}), B.Sides{False{}, False{}, False{}, True{}}, $W3))} == None{} : Maybe<&2, G.Work>}, M.clash(some))
+    case False{} False{} False{}:
+      Empty.absurd({Some{G.hand(2n, $Pt, tk, B.target(around2(), pick_of(False{}, False{}, False{})), G.part_at($Pt, B.target(around2(), pick_of(False{}, False{}, False{}))), G.cell_at(G.cells_of(G.flip(Some{5n}, pick_of(False{}, False{}, False{}), B.Sides{False{}, False{}, False{}, False{}}, $W3)), B.target(around2(), pick_of(False{}, False{}, False{}))), B.heading(pick_of(False{}, False{}, False{}), Game.South{}), $OnFive, 1n, G.flip(Some{5n}, pick_of(False{}, False{}, False{}), B.Sides{False{}, False{}, False{}, False{}}, $W3))} == None{} : Maybe<&2, G.Work>}, M.clash(some))
+
+# THE UNLOADER'S COAL THROUGH THE SECOND SORTER.
+def gives_coal(+x: Bool, +y: Bool, $PlantT, $All3, $Lists3, +ex: {room(a1) == x : Bool}, +ey: {room(a2) == y : Bool}, +some: {x || y == True{} : Bool}) ->
+    {G.give($Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 1n, $W3) == landed(falls(x, y, b2), $all3, rest, done, sold) : Maybe<&2, G.Work>}:
+  %Equal.sym(Bool, G.accepts(3n, $Pt, $Cs, Some{5n}, G.part_at($Pt, Some{5n}), G.cell_at($Cs, Some{5n}), Game.South{}, B.plain(6n), 1n), room(a1) || room(a2), Tr.takes_coal($plantT, $all3)) :
+    {G.sent(_, $Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 1n, $W3) == landed(falls(x, y, b2), $all3, rest, done, sold) : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, room(a1) || room(a2), True{}, (%Equal.sym(Bool, room(a1), x, ex) : {_ || room(a2) == True{} : Bool}; %Equal.sym(Bool, room(a2), y, ey) : {x || _ == True{} : Bool}; some)) :
+    {G.sent(_, $Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 1n, $W3) == landed(falls(x, y, b2), $all3, rest, done, sold) : Maybe<&2, G.Work>}
+  %Equal.sym(B.Pick, B.split(Game.West{}, G.taken(G.guard(room(a1), oven(1n+a1, m1, p1, t1))), Game.East{}, G.taken(G.guard(room(a2), oven(1n+a2, m2, p2, t2))), Game.South{}, b2), pick_of(x, y, b2), (%ex : {B.split(Game.West{}, G.taken(G.guard(room(a1), oven(1n+a1, m1, p1, t1))), Game.East{}, G.taken(G.guard(room(a2), oven(1n+a2, m2, p2, t2))), Game.South{}, b2) == pick_of(_, y, b2) : B.Pick}; %ey : {B.split(Game.West{}, G.taken(G.guard(room(a1), oven(1n+a1, m1, p1, t1))), Game.East{}, G.taken(G.guard(room(a2), oven(1n+a2, m2, p2, t2))), Game.South{}, b2) == pick_of(room(a1), _, b2) : B.Pick}; picked(room(a1), room(a2), b2, oven(1n+a1, m1, p1, t1), oven(1n+a2, m2, p2, t2)))) :
+    {Some{G.hand(2n, $Pt, tk, B.target(around2(), _), G.part_at($Pt, B.target(around2(), _)), G.cell_at(G.cells_of(G.flip(Some{5n}, _, B.Sides{False{}, False{}, False{}, b2}, $W3)), B.target(around2(), _)), B.heading(_, Game.South{}), $OnFive, 1n, G.flip(Some{5n}, _, B.Sides{False{}, False{}, False{}, b2}, $W3))} == landed(falls(x, y, b2), $all3, rest, done, sold) : Maybe<&2, G.Work>}
+  coal_down(x, y, $plantT, $all3, $lists3, ex, ey, some)
+
+# ---- Graphite, and coal straight into an empty press ----
+
+# The belt behind the second sorter with one more, at its start.
+#= WD = G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(v, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}
+#= Le8 = U32.is_le(M.gap(), low8)
+def made_down1($PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, +r: P.Ride, +low7: U32, +n7: Nat, +low8: U32, +n8: Nat, +n9: Nat, $Lists3, +x1: U32, +e: {$Le8 == True{} : Bool}) ->
+    {G.give($Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R1{x1}, low8, n8, n9), done, rest, sold, False{}, False{}}) == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R1{x1}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}:
+  %Equal.sym(Bool, $Le8, True{}, e) : {G.sent(B.going(B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{})), $Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R1{x1}, low8, n8, n9), done, rest, sold, False{}, False{}}) == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R1{x1}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, $Le8, True{}, e) : {Some{G.hand(2n, $Pt, tk, B.target(around2(), B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{})), G.part_at($Pt, B.target(around2(), B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{}))), G.cell_at(G.cells_of(G.flip(Some{5n}, B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{}), B.Sides{False{}, False{}, False{}, b2}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R1{x1}, low8, n8, n9), done, rest, sold, False{}, False{}})), B.target(around2(), B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{}))), B.heading(B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{}), Game.South{}), $OnFive, 0n, G.flip(Some{5n}, B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8)), Game.South{}), B.Sides{False{}, False{}, False{}, b2}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R1{x1}, low8, n8, n9), done, rest, sold, False{}, False{}}))} == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R1{x1}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, $Le8, True{}, e) : {Some{G.stored(G.belt_in(_ && True{}, G.One{0n, x1}, 0n, 0, low8), False{}, Some{8n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R1{x1}, low8, n8, n9), done, rest, sold, False{}, False{}})} == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R1{x1}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}
+  {==}
+
+def made_down2($PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, +r: P.Ride, +low7: U32, +n7: Nat, +low8: U32, +n8: Nat, +n9: Nat, $Lists3, +x1: U32, +x2: U32, +e: {$Le8 == True{} : Bool}) ->
+    {G.give($Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R2{x1, x2}, low8, n8, n9), done, rest, sold, False{}, False{}}) == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R2{x1, x2}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}:
+  %Equal.sym(Bool, $Le8, True{}, e) : {G.sent(B.going(B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{})), $Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R2{x1, x2}, low8, n8, n9), done, rest, sold, False{}, False{}}) == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R2{x1, x2}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, $Le8, True{}, e) : {Some{G.hand(2n, $Pt, tk, B.target(around2(), B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{})), G.part_at($Pt, B.target(around2(), B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{}))), G.cell_at(G.cells_of(G.flip(Some{5n}, B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{}), B.Sides{False{}, False{}, False{}, b2}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R2{x1, x2}, low8, n8, n9), done, rest, sold, False{}, False{}})), B.target(around2(), B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{}))), B.heading(B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{}), Game.South{}), $OnFive, 0n, G.flip(Some{5n}, B.or_front(B.Stay{}, G.taken(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8)), Game.South{}), B.Sides{False{}, False{}, False{}, b2}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R2{x1, x2}, low8, n8, n9), done, rest, sold, False{}, False{}}))} == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R2{x1, x2}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}
+  %Equal.sym(Bool, $Le8, True{}, e) : {Some{G.stored(G.belt_in(_ && True{}, G.Two{0n, x1, 0n, x2}, 0n, 0, low8), False{}, Some{8n}, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R2{x1, x2}, low8, n8, n9), done, rest, sold, False{}, False{}})} == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(P.R2{x1, x2}, 0), low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}
+  {==}
+
+#= Laid8 = G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, more(v, 0), low_of(v, low8), 0n, n9), done, M.wake(Nat.is_eq(nap_of(v, n8), 60n), 8n, rest), sold, False{}, False{}}
+# THE UNLOADER'S GRAPHITE THROUGH THE SECOND SORTER.
+def gives_made($PlantT, $PressA, $PressB, $PressC, $Mid, +b2: Bool, $Lifts, +r: P.Ride, +low7: U32, +n7: Nat, v: P.Ride, +low8: U32, +n8: Nat, +n9: Nat, $Lists3, +e: {roomy(v, low8) == True{} : Bool}) ->
+    {G.give($Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 0n, $W3) == Some{$Laid8} : Maybe<&2, G.Work>}:
+  match v:
+    case P.R0{}:
+      {==}
+    case P.R1{+x1}:
+      made_down1($plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, low8, n8, n9, $lists3, x1, e)
+    case P.R2{+x1, +x2}:
+      made_down2($plantT, $pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, low8, n8, n9, $lists3, x1, x2, e)
+    case P.R3{+x1, +x2, +x3}:
+      Empty.absurd({G.give($Pt, tk, Some{5n}, Game.South{}, B.plain(6n), 0n, G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R3{x1, x2, x3}, low8, n8, n9), done, rest, sold, False{}, False{}}) == Some{G.Work{cells3($pressA, $pressB, $pressC, $mid, b2, $lifts, r, low7, n7, P.R3{x1, x2, x3}, low8, 0n, n9), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}, M.clash(e))
+
+# Straight into an empty press.
+def straight_b($PlantT, $PressA, +m1: Nat, +p1: U32, +t1: Nat, $PressC, $Mid, +b2: Bool, $Lifts, $Ends, $Lists3) ->
+    {G.give($Pt, tk, Some{1n}, Game.West{}, B.plain(6n), 1n, G.Work{cells3($pressA, 0n, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) ==
+      Some{G.Work{cells3($pressA, 1n, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}:
+  {==}
+
+def straight_c($PlantT, $PressA, $PressB, +m2: Nat, +p2: U32, +t2: Nat, $Mid, +b2: Bool, $Lifts, $Ends, $Lists3) ->
+    {G.give($Pt, tk, Some{2n}, Game.East{}, B.plain(6n), 1n, G.Work{cells3($pressA, $pressB, 0n, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) ==
+      Some{G.Work{cells3($pressA, $pressB, 1n, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : Maybe<&2, G.Work>}:
+  {==}

@@ -64,6 +64,7 @@ def rnd(rng):
     for i in range(3): t.prog[i]=(90-t.left[i])*t.gain
     t.made=[0,0,rng.randrange(2)]; t.made[1]=rng.randrange(2)
     if t.made[1]: t.belts[3][0]=[ONE-1,HALF+GAP,HALF]; t.belts[3][1]=HALF
+    if rng.random() < .5: t.belts[5] = [[ONE - 1, GAP, 0], 0]
     n=rng.randrange(4); ps=[]; p=ONE
     for _ in range(n):
         p=rng.choice([p,rng.randint(0,p)]) if p==ONE else rng.choice([p-GAP,rng.randint(0,max(0,p-GAP))]) if p>=GAP else None

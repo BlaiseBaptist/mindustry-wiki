@@ -11,6 +11,9 @@ python3 $P/lone.py > $P/lone.src
 python3 $P/dear.py > $P/dear.src
 python3 $P/rank.py > $P/rank.src
 python3 $P/pick.py > $P/pick.src
+python3 $P/tries.py > $P/tries.src
+python3 $P/hoist.py > $P/hoist.src
+python3 $P/lift.py > $P/lift.src
 python3 $P/cheap.py > $P/cheap.src
 python3 $P/feed2.py > $P/feed2.src
 python3 $P/size.py > model/PressSize.bend
