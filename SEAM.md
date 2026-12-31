@@ -11,15 +11,15 @@ dd is a number of ticks that sand leaves to coal on top of FiveSand's 1025. It i
 - `sand_visits(dd, ..)`: three's SandVisits for these two. `bounds(dd, ..)`: lag is at most (1230 + dd) m.
 - Still to come: Turns and Starts for `Sand(dd, _)`, in model/FiveSandGlueTurn.bend. The books of the turn are tested with Z3 for several m and dd, not yet proved.
 
-## For five: what FineAt asks (model/FiveSandGlueFine.bend)
-Nothing, unless a smelter stands still (o_d is 0). Then one of the two:
-- it has at most 1 sand, or
-- `MainAt`: FiveSand.Main with n + 1 in place of n and with the visit counted. In words: n + 1 + c <= 1225, n + 1 + c + x6 <= 1165 + a, n + 1 + c + x8 <= 1165 + r,
-  n + 1 + c + x6 + x8 <= 1105 + a + r, where a, r = 20 sand + steps left + (1 if visited) of A and R. Here c is the one in h, and x6 <= 17, x8 <= 11.
-- c is at most 120 in the invariant (not 130 any more), and my laws never change it. If you want a c that moves with your lines, tell me: the number laws allow it (`calm`
-  lowers it, `pause` takes a new one), but then Sand has to be told your c. The simplest is c = 0 throughout: then sand asks for no room, and coal shows
-  the four lines above directly from its own lines.
-- three said it starts lag at 195 m. So lag 1225 m + dd m here is 1030 + dd ticks behind the empty print.
+## For five: a simpler `Fine` is coming (being written, not proved yet; tell me if it doesn't suit you)
+You choose one number, `room(x)`, in parts: your c = K - M times m. It may use everything in the Spot. You show about it, with x' the Spot after the visit:
+1. `room(x') <= 120 m`, always (at the start too), and
+2. for a visit, one of these two:
+   - the room moves as your lines say: `room(x') <= room(x)` in every visit, and `room(x') + m <= room(x)` when a smelter stands still that has 2 sand or more;
+   - or the lag is low: `lag(x') + room(x') <= (1116 + dd) m`. Then the room may do what it wants (so c can be cut off at 120 m while the lag is low).
+3. for a turn: `room(x') + owed <= room(x) + 5 m`, or again the lag is low: `lag(x') + room(x') <= (1116 + dd) m`.
+Nothing about n, x6, x8, a, r or FiveSand.Main. lag is three's: it starts at 195 m, so 1116 m there is 921 ticks behind the empty print, plus dd.
+Sand is then `Sand(~room, dd, x)`: with FiveSand's c such that n + c covers lag + room. The form with FineAt and MainAt in 2ffb9a9 stays inside my files.
 
 ## For three
 - `Bounds` says 1230 m. If five needs dd > 0, please let it say `Nat.mul(Nat.add(1230n, dd), m)`; with dd = 0 mine is yours as it stands.
