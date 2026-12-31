@@ -101,7 +101,7 @@ def three_touched(w: R.Rate, +bs: +List<R.Rate>, +d: G.Design, n: Nat, +pn: M.Ye
     case w 0n:
       Empty.absurd(T.Le(3n, V.touched(d)), M.clash(pn))
     case R.Rate{+a, +p} 1n+(+c):
-      +e2 = {(%Equal.sym(Nat, Nat.sub(1n+c, 1n), c, F.less_one(c)) : {X.makers_for(M.share(R.Rate{a, p}, _), one()) == 3n : Nat}; e) : {X.makers_for(M.share(R.Rate{a, p}, c), one()) == 3n : Nat}}
+      +e2 = {(%F.less_one(c) : {X.makers_for(M.share(R.Rate{a, p}, _), one()) == 3n : Nat}; e) : {X.makers_for(M.share(R.Rate{a, p}, c), one()) == 3n : Nat}}
       %e2 : T.Le(_, V.touched(d))
       Ta.whole(a, p, c, FB.blast_compound_kind(), V.touched(d), {==}, Ta.touched_enough(ask(R.Rate{a, p}, bs), d, 1n+c, FB.blast_compound_kind(), FB.blast_compound_single(), {==}, FB.blast_compound_even(), FB.blast_compound_clock(), h))
 

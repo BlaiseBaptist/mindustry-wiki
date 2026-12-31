@@ -22,8 +22,7 @@ import ./Rate.bend as Rate
 # A print that keeps a request for blast compound from coal, lead, sand and spore pods
 # has a blast mixer and a pyratite mixer (both): the request asks for work of both
 # kinds, and a print without a machine of a kind does no work of that kind (idle).
-# With BlastChainSize that is a SIZE LIMIT OF 12 TILES for one copy (chain_size), with
-# no open argument.
+# BlastChainBest makes the SIZE LIMIT OF 12 TILES of it.
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
@@ -431,10 +430,6 @@ def ask(+w: Rate.Rate, +bs: +List<Rate.Rate>) -> L.Request:
 def Toils(+w: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +x: G.Live, k: Nat) -> Type:
   L.sure_from(~(z => L.work(z)), Rate.per_tick(L.times(Rate.Rate{80n, 0n}, w)), n, gs, G.aim(k, x))
 
-def first(-A: Type, -B: Type, h: A & B) -> A:
-  (a, b) = h
-  a
-
 def second(-A: Type, -B: Type, h: A & B) -> B:
   (a, b) = h
   b
@@ -463,27 +458,36 @@ def slow_ins(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +le: Y
 def known_all(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +le: Yes(L.legal(d, L.split(ask(w, bs), Nat.sub(n, 1n))))) -> Yes(L.all_known(G.tiles_of(d), rec())):
   FL.known_of(L.split(ask(w, bs), Nat.sub(n, 1n)), d, le)
 
-def has_blast(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +want: U.positive(w), h: L.works(ask(w, bs), d, n)) -> Yes(Z.has_a(G.tiles_of(d), Z.blaster())):
-  (+le, kp) = h
+def has_blast(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +want: U.positive(w), +le: Yes(L.legal(d, L.split(ask(w, bs), Nat.sub(n, 1n)))), h: Toils(w, n, L.asked(d), begun(d), 10n)) -> Yes(Z.has_a(G.tiles_of(d), Z.blaster())):
   yes_or(Z.has_a(G.tiles_of(d), Z.blaster()), no =>
     idle(begun(d), Rate.per_tick(L.times(Rate.Rate{80n, 0n}, w)), n, L.asked(d), 10n, slow_ins(w, bs, d, n, le), some_ask(w, want),
-      start_lacks(rec(), d, M.Float{}, B.Luck{Nil{}, Nil{}}, 10n, tiles_ten(G.tiles_of(d), known_all(w, bs, d, n, le), no)),
-      first(Toils(w, n, L.asked(d), begun(d), 10n), L.Works([G.Toil{9n, Rate.Rate{80n, 0n}}], w, n, L.asked(d), begun(d)), owed(w, bs, d, n, kp))))
+      start_lacks(rec(), d, M.Float{}, B.Luck{Nil{}, Nil{}}, 10n, tiles_ten(G.tiles_of(d), known_all(w, bs, d, n, le), no)), h))
 
-def has_pyra(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +want: U.positive(w), h: L.works(ask(w, bs), d, n)) -> Yes(Z.has_a(G.tiles_of(d), Z.igniter())):
-  (+le, kp) = h
+def has_pyra(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +want: U.positive(w), +le: Yes(L.legal(d, L.split(ask(w, bs), Nat.sub(n, 1n)))), h: Toils(w, n, L.asked(d), begun(d), 9n)) -> Yes(Z.has_a(G.tiles_of(d), Z.igniter())):
   yes_or(Z.has_a(G.tiles_of(d), Z.igniter()), no =>
     idle(begun(d), Rate.per_tick(L.times(Rate.Rate{80n, 0n}, w)), n, L.asked(d), 9n, slow_ins(w, bs, d, n, le), some_ask(w, want),
-      start_lacks(rec(), d, M.Float{}, B.Luck{Nil{}, Nil{}}, 9n, tiles_nine(G.tiles_of(d), known_all(w, bs, d, n, le), no)),
-      first(Toils(w, n, L.asked(d), begun(d), 9n), Unit,
-        second(Toils(w, n, L.asked(d), begun(d), 10n), L.Works([G.Toil{9n, Rate.Rate{80n, 0n}}], w, n, L.asked(d), begun(d)), owed(w, bs, d, n, kp)))))
+      start_lacks(rec(), d, M.Float{}, B.Luck{Nil{}, Nil{}}, 9n, tiles_nine(G.tiles_of(d), known_all(w, bs, d, n, le), no)), h))
+
+def has_two(+w: Rate.Rate, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +want: U.positive(w), +le: Yes(L.legal(d, L.split(ask(w, bs), Nat.sub(n, 1n)))), h: L.Floats(G.toils_of(rec()), w, n, L.asked(d), begun(d))) -> Yes(Z.both_kinds(d)):
+  (ten, rest) = h
+  (nine, u) = rest
+  M.joined(Z.has_a(G.tiles_of(d), Z.blaster()), Z.has_a(G.tiles_of(d), Z.igniter()), has_blast(w, bs, d, n, want, le, ten), has_pyra(w, bs, d, n, want, le, nine))
+
+# A PRINT THAT DOES THE WORK HOLDS BOTH MIXERS. w: any rate that is asked for, not zero; bs: what
+# there is of each item a second; d in n copies keeps the request (GenLaw.works).
+law both:
+  for +w: Rate.Rate
+  for +bs: +List<Rate.Rate>
+  for +d: G.Design
+  for +n: Nat
+  for +want: U.positive(w)
+  for h: L.works(ask(w, bs), d, n)
+  Yes(Z.both_kinds(d))
+
+def both(w, bs, d, n, want, h):
+  (+le, kp) = h
+  has_two(w, bs, d, n, want, le, owed(w, bs, d, n, kp))
 
 # What one mixer of each kind makes: 0.75 a second.
 def one() -> Rate.Rate:
   Rate.Rate{3n, 3n}
-
-def twelve(m: Nat) -> Nat:
-  12n
-
-def twelve_least(m: Nat) -> Yes(Nat.is_le(twelve(1n), twelve(1n+m))):
-  {==}
