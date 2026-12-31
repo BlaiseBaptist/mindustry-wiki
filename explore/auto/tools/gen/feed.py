@@ -20,8 +20,8 @@ SN=[a for a,_ in SETUP]
 SH=", ".join(f"+{a}: {b}" for a,b in SETUP)
 ST_=lambda f,d,w:f"Pu.Stand(e, None{{}}, {YS(f,d)}, {w})"
 CALM=lambda k,d:f"Li.Calm(g, Sp.r_owed(S.h_r(e)), {Q}, Sp.room(quick, False{{}}), {k}, Dr.rear({d}))"
-FED=lambda k,w:both([ST_("fresh","due",w),CALM(k,"due"),f"T.Le({k}, Dr.many(due))",f"{{Se.done_of({w}) == Nil{{}} : +List<Nat>}}",f"Pu.Fuel(Nat.mul(3n, top), top, {w})"])
-FH="+st: "+ST_("fresh","due","w")+", +ca: "+CALM("k","due")+", +ma: T.Le(k, Dr.many(due)), +dn: {Se.done_of(w) == Nil{} : +List<Nat>}, +fu: Pu.Fuel(Nat.mul(3n, top), top, w)"
+FED=lambda k,w:both([ST_("fresh","due",w),CALM(k,"due"),f"{{Dr.many(due) == Nat.add({k}, many_of(x)) : Nat}}",f"{{Se.done_of({w}) == Nil{{}} : +List<Nat>}}",f"Pu.Fuel(Nat.mul(3n, top), top, {w})"])
+FH="+st: "+ST_("fresh","due","w")+", +ca: "+CALM("k","due")+", +ma: {Dr.many(due) == Nat.add(k, many_of(x)) : Nat}, +dn: {Se.done_of(w) == Nil{} : +List<Nat>}, +fu: Pu.Fuel(Nat.mul(3n, top), top, w)"
 def destr(names,src,plus=True):
     # nested pair patterns; last name without + 
     out=[]; cur=src
@@ -32,6 +32,13 @@ def destr(names,src,plus=True):
 GIV="B.supply(back)"
 H=f'''# One item from outside goes on the head of its line, or the head says no
 # because its last item is still near the start.
+
+def many_of(x: Sp.Spot) -> Nat:
+  match x:
+    case Sp.Head{{fresh, item, quick, due, h}}:
+      Dr.many(due)
+    case o:
+      0n
 
 # The print before the feed: its blocks xs, the head x at j, its credit g.
 type Dock is Data:
@@ -74,7 +81,8 @@ def fed_few(d: Dock, +k: Nat, +w: B.Work, h: Fed(d, k, w)) -> T.Le(k, 3n):
       (st, h4) = h3
       (ca, h5) = h4
       (ma, h6) = h5
-      A.le_trans(k, Dr.many(due), 3n, ma, due_few(due))
+      A.le_trans(k, Dr.many(due), 3n, (%Equal.sym(Nat, Dr.many(due), Nat.add(k, many_of(x)), ma) : T.Le(k, _)
+        A.le_add_r(k, many_of(x))), due_few(due))
 
 # ---- Lists ----
 
@@ -145,10 +153,9 @@ def behind_is(w: Maybe<&2, Bool>, +h: M.Yes(Pl.behind(w))) -> {{w == Some{{False
       Empty.absurd({{Some{{True{{}}}} == Some{{False{{}}}} : Maybe<&2, Bool>}}, M.clash(h))
 
 def in_make({PAR}, +k: Nat, +w: B.Work, +set: Way({D}), +due: Dr.Due, +fresh: Bool, +c: B.Cell, +du: Dr.Due, +out: B.Work,
-  +st: Pu.Stand(e, None{{}}, List.set(&2, Sp.Spot, {YS("fresh","due")}, j, Sp.Head{{fresh || B.cell_asleep(c), item, quick, du, 0n}}), out), +ca: {CALM("1n+k","du")}, +ma: T.Le(k, Dr.many(due)), +mn: {{Dr.many(du) == 1n+Dr.many(due) : Nat}}, +dn: {{Se.done_of(out) == Nil{{}} : +List<Nat>}}, +fu: Pu.Fuel(Nat.mul(3n, top), top, out)) -> Fed({D}, 1n+k, out):
+  +st: Pu.Stand(e, None{{}}, List.set(&2, Sp.Spot, {YS("fresh","due")}, j, Sp.Head{{fresh || B.cell_asleep(c), item, quick, du, 0n}}), out), +ca: {CALM("1n+k","du")}, +ma: {{Dr.many(due) == Nat.add(k, many_of(x)) : Nat}}, +mn: {{Dr.many(du) == 1n+Dr.many(due) : Nat}}, +dn: {{Se.done_of(out) == Nil{{}} : +List<Nat>}}, +fu: Pu.Fuel(Nat.mul(3n, top), top, out)) -> Fed({D}, 1n+k, out):
   (set, (du, (fresh || B.cell_asleep(c), ((%set_set(xs, j, Sp.Head{{fresh, item, quick, due, 0n}}, Sp.Head{{fresh || B.cell_asleep(c), item, quick, du, 0n}}) : Pu.Stand(e, None{{}}, _, out)
-    st), (ca, ((%Equal.sym(Nat, Dr.many(du), 1n+Dr.many(due), mn) : T.Le(1n+k, _)
-      ma), (dn, fu)))))))
+    st), (ca, (Equal.trans(Nat, Dr.many(du), 1n+Dr.many(due), 1n+Nat.add(k, many_of(x)), mn, Equal.cong(Nat, Nat, y => 1n+y, Dr.many(due), Nat.add(k, many_of(x)), ma)), (dn, fu)))))))
 
 def in_seen({PAR}, +k: Nat, +w: B.Work, +f: B.From, +way0: Game.Rot, +set: Way({D}), +due: Dr.Due, +fresh: Bool, +c: B.Cell, +c0: B.Cell, {SH}, {FH},
   +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +go: M.Yes(Mo.taker(Some{{p}}, Some{{c}}, way0, f, item)), +wy: {{Pl.door_way(Mo.Door{{Some{{j}}, way0, f, Some{{p}}}}) == Some{{False{{}}}} : Maybe<&2, Bool>}},

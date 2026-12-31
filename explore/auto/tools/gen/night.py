@@ -181,13 +181,8 @@ def debt_new(+pot: Nat, +own: Nat, +adds: Nat, +s: Nat, +s2: Nat, +waits: Nat, +
     case Inl{{+x}} z:
       T.lin(T.Claim{{T.Plus{{T.Plus{{T.V{{0n}}, T.V{{1n}}}}, T.Times{{40n, T.V{{3n}}}}}}, T.K{{1760n}}}}, [T.Claim{{T.Plus{{T.Plus{{T.V{{0n}}, T.V{{2n}}}}, T.Times{{40n, T.Plus{{T.K{{1n}}, T.V{{3n}}}}}}}}, T.K{{1760n}}}}, T.Claim{{T.V{{1n}}, T.K{{40n}}}}], [pot, own, adds, s2], ((%x : T.Le(Nat.add(Nat.add(pot, adds), Nat.mul(40n, _)), 1760n)
         old), (few, Unit{{}})), {{==}})
-    case Inr{{x}} Inl{{z}}:
-      (+e, u) = x
-      Empty.absurd(T.Le(Nat.add(Nat.add(pot, own), Nat.mul(40n, s2)), Nat.add(1760n, 0n)), A.false_true((%e : T.Le(1n, _)
-        z)))
-    case Inr{{x}} Inr{{+z}}:
-      (e, u) = x
-      debt_zero(pot, own, s2, few, low(z), u)
+    case Inr{{x}} z:
+      debt_rest(pot, own, adds, s, s2, waits, few, x, z, low)
 '''
 H=H.replace(", +low: M.Low(pot, own, waits)","").replace("lg: Lagged(s, s2), wa: St.OneOf(T.Le(1n, s), {waits == 0n : Nat}))","lg: Lagged(s, s2), wa: St.OneOf(T.Le(1n, s), {waits == 0n : Nat}), low: @+z:{waits == 0n : Nat} -> T.Le(pot, Nat.mul(own, 39n)))")
 i=H.index("def debt_new("); 
@@ -195,6 +190,15 @@ H=H[:i]+'''def debt_zero(+pot: Nat, +own: Nat, +s2: Nat, +few: T.Le(own, 40n), +
   +m = {A.mul_le_mul_r(own, 40n, 39n, few) : T.Le(Nat.mul(own, 39n), 1560n)}
   +n = {A.mul_le_mul_l(40n, s2, 4n, u) : T.Le(Nat.mul(40n, s2), 160n)}
   T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{3n}}, T.K{1760n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.K{1560n}}, T.Claim{T.V{1n}, T.K{40n}}, T.Claim{T.V{3n}, T.K{160n}}], [pot, own, Nat.mul(own, 39n), Nat.mul(40n, s2)], (low, (m, (few, (n, Unit{})))), {==})
+
+def debt_rest(+pot: Nat, +own: Nat, +adds: Nat, +s: Nat, +s2: Nat, +waits: Nat, +few: T.Le(own, 40n), x: M.Both({s == 0n : Nat}, T.Le(s2, 4n)), wa: St.OneOf(T.Le(1n, s), {waits == 0n : Nat}), low: @+z:{waits == 0n : Nat} -> T.Le(pot, Nat.mul(own, 39n))) -> T.Le(Nat.add(Nat.add(pot, own), Nat.mul(40n, s2)), Nat.add(1760n, 0n)):
+  (+e, u) = x
+  match wa:
+    case Inl{z}:
+      Empty.absurd(T.Le(Nat.add(Nat.add(pot, own), Nat.mul(40n, s2)), Nat.add(1760n, 0n)), A.false_true((%e : T.Le(1n, _)
+        z)))
+    case Inr{+z}:
+      debt_zero(pot, own, s2, few, low(z), u)
 
 '''+H[i:]
 H+='''
@@ -238,8 +242,8 @@ def outlets_wake(bs, parts, xs, cells, olds, r, done, k, good, few, h):
     case Nil{}:
       Unit{}
     case Con{+b, +br}:
-      (h1, h2) = h
       (f1, f2) = few
+      (h1, h2) = h
       (when_none(Nat.is_eq(0n, b), Wa.wake_all(xs, cells), b, outlet_wake(parts, xs, cells, olds, r, done, k, b, good, f1, none_when(Nat.is_eq(0n, b), xs, b, h1))), outlets_wake(br, parts, xs, cells, olds, r, done, k, good, f2, h2))
 '''
 MIX=""

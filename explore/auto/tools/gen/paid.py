@@ -10,7 +10,7 @@ TOP="Nat.mul(Li.wait(Bo.top(quick), Sp.room(quick, False{})), Sp.r_owed(S.h_r(e)
 SHUT="T.Le(1n+Sp.room(quick, False{}), Dr.rear(due))"
 OP="Pl.Opens{j, False{}}"
 LV="Nat.add(Nat.mul(Nat.min(rest, 5n), 1n+pp), Dt.debt(rest, n, pp, came, dd))"
-PAID=both([f"Pu.Stand(e, None{{}}, List.set(&2, Sp.Spot, xs, j, {HD('fresh','due','h')}), w)",f"T.Le(h, Nat.mul(5n, {Q}))",f"Li.Went(g, Sp.r_owed(S.h_r(e)), {Q}, k, h)",f"Arr.Covered(h, {Q}, 1n+pp, lv)","{Se.done_of(w) == Nil{} : +List<Nat>}","Pu.Fuel(Nat.mul(3n, top), top, w)"])
+PAID=both([f"Pu.Stand(e, None{{}}, List.set(&2, Sp.Spot, xs, j, {HD('fresh','due','h')}), w)",f"T.Le(h, Nat.mul(5n, {Q}))",f"Li.Went(g, Sp.r_owed(S.h_r(e)), {Q}, k, h)",f"Arr.Covered(h, {Q}, 1n+pp, lv)","{Dr.many(due) == Nat.add(k, many_of(x)) : Nat}","{Se.done_of(w) == Nil{} : +List<Nat>}","Pu.Fuel(Nat.mul(3n, top), top, w)"])
 SUPN="qp, cov, inn, was, low, far"
 SUPT=lambda:f"+qp: T.Le(1n, {Q}), +cov: Arr.Covered(g, {Q}, 1n+pp, Nat.add(Nat.mul(l, 1n+pp), dd)), +inn: T.Le(Nat.mul(Sp.r_owed(S.h_r(e)), 1n+pp), Nat.mul({Q}, n)), +was: T.Le(dd, pp), +low: T.Le(Dt.debt(rest, n, pp, came, dd), pp), +far: T.Le({TOP}, Nat.mul(4n, {Q}))"
 CN="came, n, pp, l, dd, rest"
@@ -178,33 +178,33 @@ def Paid(d: Dock, +k: Nat, +pp: Nat, +lv: Nat, +w: B.Work) -> Data:
     case {PD}:
       Sigma<&2, &2, Nat, +h => Sigma<&2, &2, Dr.Due, +due => Sigma<&2, &2, Bool, +fresh => {PAID}>>>
 
-def paid_note({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, +pp: Nat, +lv: Nat, +h: Nat, {SH}, {FH.replace("+ma: T.Le(k, Dr.many(due)), ","")}, +far: T.Le({TOP}, Nat.mul(4n, {Q})), +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
+def paid_note({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, +pp: Nat, +lv: Nat, +h: Nat, {SH}, {FH}, +far: T.Le({TOP}, Nat.mul(4n, {Q})), +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
   +fit: Sp.Fit(S.h_r(e), p, {HD("fresh","due","0n")}, c, c0), +q: Sp.Queue(j, {HD("fresh","due","0n")}, c, Pu.before(None{{}}, Se.todo_of(w)), Se.done_of(w)), +cv: Arr.Covered(h, {Q}, 1n+pp, lv), +hm: T.Le(h, Nat.mul(5n, {Q})), +wn: Li.Went(g, Sp.r_owed(S.h_r(e)), {Q}, k, h)) -> Paid({D}, k, pp, lv, w):
   +ru = {{Bo.head_runs(S.h_r(e), p, c, c0, fresh, item, quick, due, 0n, fit) : {RUNS}}}
   (h, (due, (fresh, ((%set_set(xs, j, {HD("fresh","due","0n")}, {HD("fresh","due","h")}) : Pu.Stand(e, None{{}}, _, w)
     stand_note(e, {YS("fresh","due")}, w, j, p, c, c0, fresh, item, quick, due, 0n, h, get_set(xs, j, x, {HD("fresh","due","0n")}, gx), gp, gc, g3, De.track_plain(quick, p, De.part_is(S.h_r(e), item, quick, p, c, due, ru)),
       (Bo.head_belt(S.h_r(e), p, c, c0, fresh, item, quick, due, 0n, fit), (ru,
         Li.line_turn(g, Sp.r_owed(S.h_r(e)), {Q}, Sp.room(quick, False{{}}), k, h, Dr.rear(due), Sp.togo(fresh, Dr.rear(due)), far_now(S.h_r(e), item, quick, p, c, due, {Q}, far, ru), ca,
-          soon(S.h_r(e), item, quick, p, c, due, fresh, awake(j, fresh, item, quick, due, 0n, c, Se.todo_of(w), Se.done_of(w), dn, q), ru), wn))), q, st)), (hm, (wn, (cv, (dn, fu))))))))
+          soon(S.h_r(e), item, quick, p, c, due, fresh, awake(j, fresh, item, quick, due, 0n, c, Se.todo_of(w), Se.done_of(w), dn, q), ru), wn))), q, st)), (hm, (wn, (cv, (ma, (dn, fu)))))))))
 
 def went_most(+g: Nat, +owed: Nat, +q: Nat, +k: Nat, +h: Nat, w: Li.Went(g, owed, q, k, h)) -> T.Le(h, Nat.mul(5n, q)):
   (a, b) = w
   a
 
-def paid_three({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, +pp: Nat, +lv: Nat, +h: Nat, {SH}, {FH.replace("+ma: T.Le(k, Dr.many(due)), ","")}, +far: T.Le({TOP}, Nat.mul(4n, {Q})), +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
+def paid_three({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, +pp: Nat, +lv: Nat, +h: Nat, {SH}, {FH}, +far: T.Le({TOP}, Nat.mul(4n, {Q})), +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
   +fit: Sp.Fit(S.h_r(e), p, {HD("fresh","due","0n")}, c, c0), +q: Sp.Queue(j, {HD("fresh","due","0n")}, c, Pu.before(None{{}}, Se.todo_of(w)), Se.done_of(w)), +cv: Arr.Covered(h, {Q}, 1n+pp, lv), +wn: Li.Went(g, Sp.r_owed(S.h_r(e)), {Q}, k, h)) -> Paid({D}, k, pp, lv, w):
-  paid_note({NM}, w, due, fresh, k, c, c0, pp, lv, h, {", ".join(SN)}, st, ca, dn, fu, far, gc, g3, fit, q, cv, went_most(g, Sp.r_owed(S.h_r(e)), {Q}, k, h, wn), wn)
+  paid_note({NM}, w, due, fresh, k, c, c0, pp, lv, h, {", ".join(SN)}, st, ca, ma, dn, fu, far, gc, g3, fit, q, cv, went_most(g, Sp.r_owed(S.h_r(e)), {Q}, k, h, wn), wn)
 
-def paid_two({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, +pp: Nat, +lv: Nat, +h: Nat, {SH}, {FH.replace("+ma: T.Le(k, Dr.many(due)), ","")}, +far: T.Le({TOP}, Nat.mul(4n, {Q})), +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
+def paid_two({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, +pp: Nat, +lv: Nat, +h: Nat, {SH}, {FH}, +far: T.Le({TOP}, Nat.mul(4n, {Q})), +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
   +fit: Sp.Fit(S.h_r(e), p, {HD("fresh","due","0n")}, c, c0), +q: Sp.Queue(j, {HD("fresh","due","0n")}, c, Pu.before(None{{}}, Se.todo_of(w)), Se.done_of(w)), +cv: Arr.Covered(h, {Q}, 1n+pp, lv), ar: Arr.Arrival(g, Sp.r_owed(S.h_r(e)), {Q}, k, h, {SHUT})) -> Paid({D}, k, pp, lv, w):
-  paid_three({NM}, w, due, fresh, k, c, c0, pp, lv, h, {", ".join(SN)}, st, ca, dn, fu, far, gc, g3, fit, q, cv, Li.line_went(g, Sp.r_owed(S.h_r(e)), {Q}, Sp.room(quick, False{{}}), k, h, Dr.rear(due), ca, ar))
+  paid_three({NM}, w, due, fresh, k, c, c0, pp, lv, h, {", ".join(SN)}, st, ca, ma, dn, fu, far, gc, g3, fit, q, cv, Li.line_went(g, Sp.r_owed(S.h_r(e)), {Q}, Sp.room(quick, False{{}}), k, h, Dr.rear(due), ca, ar))
 
 def paid_line({CX}, +k: Nat, +c: B.Cell, +c0: B.Cell, {CT}, {SH}, {FH}, {SUPT()}, +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}}, +g3: {{List.get(&2, B.Cell, S.h_olds(e), j) == Some{{c0}} : Maybe<&2, B.Cell>}},
   +fit: Sp.Fit(S.h_r(e), p, {HD("fresh","due","0n")}, c, c0), +q: Sp.Queue(j, {HD("fresh","due","0n")}, c, Pu.before(None{{}}, Se.todo_of(w)), Se.done_of(w)),
   cr: Dt.Credited(g, Sp.r_owed(S.h_r(e)), {Q}, k, 1n+pp, {LV}, {SHUT})) -> Paid({D}, k, pp, {LV}, w):
   (+h, cx) = cr
   (ar, cv) = cx
-  paid_two({NM}, w, due, fresh, k, c, c0, pp, {LV}, h, {", ".join(SN)}, st, ca, dn, fu, far, gc, g3, fit, q, cv, ar)
+  paid_two({NM}, w, due, fresh, k, c, c0, pp, {LV}, h, {", ".join(SN)}, st, ca, ma, dn, fu, far, gc, g3, fit, q, cv, ar)
 
 def paid_end({CX}, +k: Nat, +c: B.Cell, {CT}, {SH}, +ru: {RUNS}, +gc: {{List.get(&2, B.Cell, B.cells_of(w), j) == Some{{c}} : Maybe<&2, B.Cell>}},
   end: Either<&2, &2, T.Le(1n+rest, 1n), {{B.give(S.h_parts(e), t, entry, dir, B.supply(back), item, w) == None{{}} : {MB}}}>, va: Mo.Valves(S.h_parts(e), B.cells_of(w))) -> T.Le(1n+rest, 1n) | {SHUT}:
@@ -286,7 +286,7 @@ H=H.replace("@@OTHER@@\n",OTHER+"\n")
 EX2=EX+[f"import ./{f}.bend as {n}" for f,n in [("ThreeDebt","Dt"),("AutoList","Ls"),("AutoFeed","Fd")]]
 import re
 def qual(H):
-    for n in ["Dock{","site(","Way(","Fed(","get_set(","set_set(","awake(","due_few("]:
+    for n in ["Dock{","site(","Way(","Fed(","get_set(","set_set(","awake(","due_few(","many_of("]:
         H=re.sub(r"(?<![\w.])"+re.escape(n),"Fd."+n,H)
     return H
 if __name__=="__main__":
