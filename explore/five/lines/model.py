@@ -15,6 +15,8 @@ X='lharE'.lower()
 STATE=['c'+x for x in X]+['s'+x for x in X]+['p'+x for x in X]+['n','e1','e2','e3','wc','dc','o','q','b','u','ws','ds','T6','i6','T8','i8','v','L']
 FLAG=['f'+x for x in X]+['f6','f8','fk','fP','fO']
 GH={}
+import os
+WEAK=os.environ.get('WEAK','')
 GHOST=['e1','e2','e3']   # and v, L   # not in sim2: bounds that the model keeps itself
 VARS=STATE+FLAG
 def st(tag): return {k:Int(k+tag) for k in VARS}
@@ -37,25 +39,30 @@ def rng(s):
 def same(s,t,but): return And([t[k]==s[k] for k in VARS if k not in but])
 def late(s):   # at most so many updates until the belt takes an item, when it is not full: <= 7 means now
     n=s['n']; return mx(If(n>=1,s['e1']+5*(n-1),0),If(n>=2,s['e2']+5*(n-2),0),If(n>=3,s['e3'],0))
+def late0(s): return If(s['n']==0,0,If(s['n']==1,s['e1'],If(s['n']==2,s['e2'],s['e3'])))
 def events(s,t,lam=5):
     """name -> relation. lam: work asked in a tick (a coal is 40, a sand 20); the two debts grow by it."""
     ev={}
     # ---- a new tick
-    n=s['n']; due=s['dc']+lam>=40; came=t['wc']+t['n']-s['wc']-n   # so many arrived, those a full backlog turned away left out
+    n=s['n']
     def feed(w,d,W):  # what waits and the debt after an arrival or none: (early, or not)
         due=d+lam>=W; return [(If(due,w+1,w),If(due,d+lam-W,d+lam)),(w+1,If(due,d+lam-W,0))]
-    def coal(w1,d1):
-        k=t['n']-n; room=And(n<3,w1>=1)
-        # all that wait enter at once, as long as there is a place, or none (only while the entrance may be shut)
-        most=If(w1<3-n,w1,3-n); w2=w1-k; sh=lambda j,e: If(And(k>0,e>8-5*(n-j)),8-5*(n-j),e)
+    # Coal, as Came in FiveSeam: the count is exact (what is over 5 is lost), or nothing waits and more came in than was due. WEAK (a set of letters)
+    # loosens what is said of the belt: p entry may stop after some, r only the last item's deadline goes on, j a jam starts the deadlines again, g several leave in a visit
+    def coal(exact):
+        w1=If(s['dc']+lam>=40,s['wc']+1,s['wc']); d1=If(s['dc']+lam>=40,s['dc']+lam-40,s['dc']+lam)
+        k=t['n']-n; w2=w1-k; most=If(w1<3-n,w1,3-n)
+        sh=(lambda j,e: e) if 'r' in WEAK else (lambda j,e: If(And(k>0,e>8-5*(n-j)),8-5*(n-j),e))
         E1,E2,E3=[If(n>=j,sh(j,s['e%d'%j]),0) for j in (1,2,3)]
         N1=If(n>=1,E1,If(k>=1,13,0)); N2=If(n>=2,E2,If(n+k>=2,mx(13,N1+5),0)); N3=If(n>=3,E3,If(n+k>=3,mx(13,N2+5),0))
-        GH['tick']=(N1,N2,N3)
-        return And(Or(k==0,k==most),Implies(And(room,late(s)<=7),k==most),t['wc']==If(w2>=5,5,w2),t['dc']==If(w2>=5,0,d1),t['e1']==N1,t['e2']==N2,t['e3']==N3)
+        GH['tick']=(N1,N2,N3); ends=And(t['e1']==N1,t['e2']==N2,t['e3']==N3)
+        if not exact: return And(k>=1,k<=3-n,40*k>=40*s['wc']+s['dc']+lam,t['wc']==0,t['dc']==0,ends)
+        some=And(k>=0,k<=most) if 'p' in WEAK else Or(k==0,k==most)
+        return And(some,Implies(And(n<3,w1>=1,late(s)<=7),k>=1 if 'p' in WEAK else k==most),t['wc']==If(w2>=5,5,w2),t['dc']==If(w2>=5,0,d1),ends)
     def sand(w1,d1):
         k=If(w1<10-s['o'],w1,10-s['o']); w2=w1-k
         return And(t['o']==s['o']+k,t['ws']==If(w2>=5,5,w2),t['ds']==If(w2>=5,0,d1))
-    ev['tick']=And(*[s[f]==1 for f in FLAG],*[t[f]==0 for f in FLAG],Or(*[coal(*x) for x in feed(s['wc'],s['dc'],40)]),Or(*[sand(*x) for x in feed(s['ws'],s['ds'],20)]),
+    ev['tick']=And(*[s[f]==1 for f in FLAG],*[t[f]==0 for f in FLAG],Or(coal(True),coal(False)),Or(*[sand(*x) for x in feed(s['ws'],s['ds'],20)]),
         same(s,t,['n','e1','e2','e3','wc','dc','o','ws','ds','L']+FLAG),t['L']==s['L']+lam)
     # ---- smelters: '+' works, '-' stands still
     for x in X:
@@ -63,11 +70,20 @@ def events(s,t,lam=5):
         ev[x+'+']=And(s[f]==0,t[f]==1,can,Or(And(s[p]==39,t[p]==0,t[c]==s[c]-1,t[z]==s[z]-2),And(t[p]==If(s[p]==39,39,s[p]+1),t[c]==s[c],t[z]==s[z])),same(s,t,[f,c,z,p,'L']),t['L']==s['L']-1)
         ev[x+'-']=And(s[f]==0,t[f]==1,Not(can),same(s,t,[f]))
     # ---- the belt: L first, then H
-    m1=If(s['e1']>=1,s['e1']-1,0); m2=mx(s['e2']-1,m1+5); m3=mx(s['e3']-1,m2+5); room=Or(s['cl']<10,s['ch']<10); took=t['n']==n-1
-    GH['k']=(If(took,If(n>=2,m2,0),If(n>=1,m1,0)),If(took,If(n>=3,m3,0),If(n>=2,m2,0)),If(took,0,If(n>=3,m3,0)))
-    ev['k']=And(s['fk']==0,t['fk']==1,Or(took,t['n']==n),Implies(took,And(n>=1,room)),Implies(And(n>=1,m1==0,room),took),
-        t['cl']==s['cl']+If(And(took,s['cl']<10),1,0),t['ch']==s['ch']+If(And(took,s['cl']==10),1,0),
-        *[t[a]==g for a,g in zip(GHOST,GH['k'])],
+    g=n-t['n']; room=Or(s['cl']<10,s['ch']<10); space=20-s['cl']-s['ch']; toL=If(g<10-s['cl'],g,10-s['cl'])
+    E=[s['e1'],s['e2'],s['e3']]
+    if 'r' in WEAK: r=late0(s)-1; M=lambda i,m: If(r-5*(m-i)>5*(i-1),r-5*(m-i),5*(i-1))   # item i of m left
+    else: m1=If(E[0]>=1,E[0]-1,0); m2=mx(E[1]-1,m1+5); m3=mx(E[2]-1,m2+5); old=[m1,m2,m3]
+    def left(i,m):   # the deadline of item i of the m that are left
+        if 'r' in WEAK: v=M(i,m)
+        else: v=If(g==0,old[i-1],If(g==1,old[i] if i<3 else 0,old[2]))
+        if 'j' in WEAK and i>1: v=If(Not(room2),[0,12,17][i-1],v)
+        return If(t['n']>=i,v,0)
+    room2=t['cl']+t['ch']<20
+    GH['k']=tuple(left(i,t['n']) for i in (1,2,3)); first=E[0] if 'r' not in WEAK else If(n==0,0,late0(s)-5*(n-1))
+    ev['k']=And(s['fk']==0,t['fk']==1,g>=0,g<=(3 if 'g' in WEAK else 1),g<=space,Implies(And(n>=1,first<=1,room),g>=1),
+        t['cl']==s['cl']+toL,t['ch']==s['ch']+g-toL,
+        *[t[a]==v for a,v in zip(GHOST,GH['k'])],
         same(s,t,['fk','n','cl','ch']+GHOST))
     # ---- P gives one sand: to E, or by the gate to H first, then L; in turns if both have room
     toE=s['se']<10; toG=Or(s['sh']<10,s['sl']<10); give=And(s['q']>=1,Or(toE,toG)); E=And(give,toE,Or(s['u']==1,Not(toG))); G=And(give,Not(E))

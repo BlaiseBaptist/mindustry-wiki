@@ -10,6 +10,7 @@ def go(a): return F.attack(*a)
 def go1(a): F.only(a[0]); F.assume(*LACK); return F.attack(*a[1:])
 LSMAX=1e9   # L stands idle for sand only while the lag is at most this
 LACK=(1e9,1e9)   # above so much L no smelter lacks (sand, coal)
+TC=float(__import__('os').environ.get('TC') or -1e9)
 def pairs(X):
     o=[]
     for x in X: o+=[np.r_[x,y] for y in F.succs(x)]
@@ -30,6 +31,11 @@ class Fit:
         X=[x for x in X if x.tobytes() not in z.seen]; z.seen.update(x.tobytes() for x in X)
         if not X: return
         for p,s,t in pool.map(_pf,[X[i::4] for i in range(4) if X[i::4]]): z.P=np.vstack([z.P,p]); z.S=np.vstack([z.S,s]); z.T=np.vstack([z.T,t]); z.lim=np.r_[z.lim,limits(p)]
+    def caps(z,X,CAP):   # smelters that stand still for coal: every line at least K - CAP. As a pair: S is so high that only lim counts
+        X=[x for x in X if x.tobytes()+b'c' not in z.seen]; z.seen.update(x.tobytes()+b'c' for x in X)
+        if not X: return
+        T=matf(X); K=z.A[z.names.index('K'),-1]; S=np.zeros_like(T); S[:,-1]=1e4; fl=[len(F.m.STATE)+i for i in range(5)]; P=np.array([np.r_[x,x,20,0] for x in X])
+        z.P=np.vstack([z.P,P]); z.S=np.vstack([z.S,S]); z.T=np.vstack([z.T,T]); z.lim=np.r_[z.lim,[K-CAP+sum(1-x[i] for i in fl) for x in X]]
     def keep(z): ok=(z.S@z.G.T).min(1)>=0; z.P,z.S,z.T,z.lim=z.P[ok],z.S[ok],z.T[ok],z.lim[ok]
     def gap(z,A=None): # of each pair and line: how far below what is needed
         A=z.A if A is None else A; b=z.S@A.T; g=np.minimum(b.min(1),z.lim)[:,None]+z.P[:,-1:]-z.T@A.T

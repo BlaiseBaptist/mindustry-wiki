@@ -1,3 +1,4 @@
+#include <cstdlib>
 // core.cpp: the events of model.py as a program (checked against the generated relations by test.py), the features of the lines, and
 // 'attack', which climbs from random states to those where an event breaks the lines most.
 #include <vector>
@@ -35,12 +36,13 @@ static void lift(const St&s,vector<Ev>&out,int T,int I,int F,int kind,int lam){
   else{if(S)turn(S,ws_,0);else if(C)turn(C,wc_,1);else{sil();none();}}
 }
 static void feed(int w,int d,int W,int lam,int o_[2][2]){bool due=d+lam>=W;o_[0][0]=due?w+1:w;o_[0][1]=due?d+lam-W:d+lam;o_[1][0]=w+1;o_[1][1]=due?d+lam-W:0;}
+static bool sandwork=getenv("SANDFREE")!=0;   // a smelter without 2 sand counts as working, whether it has coal or not
 void succ0(const St&s,vector<Ev>&out,int lam){
   bool all=true;for(int i=fl;i<V;i++)all&=s[i]==1;
-  if(all){int A[2][2],B[2][2];feed(s[wc],s[dc],40,lam,A);feed(s[ws],s[ds],20,lam,B);
-    for(int i=0;i<2;i++){int w1=A[i][0],N=s[n];bool room=N<3&&w1>=1;int most=min(w1,3-N);
-      for(int go=0;go<2;go++){int k=go?most:0;if(go&&most==0)continue;if(!go&&room&&late(s)<=7)continue;
-        St t=s;for(int f=fl;f<V;f++)t[f]=0;int w2=w1-k;t[wc]=min(5,w2);t[dc]=w2>=5?0:A[i][1];int e[4]={0,s[e1],s[e2],s[e3]};
+  if(all){int B[2][2];feed(s[ws],s[ds],20,lam,B);
+    {int N=s[n],tot=40*s[wc]+s[dc]+lam,w1=tot/40,d1=tot%40,most=min(w1,3-N);bool room=N<3&&w1>=1;   // as Came in FiveSeam: exact, or nothing waits and more came in than was due
+      for(int ex=1;ex>=0;ex--)for(int k=ex?0:1;k<=(ex?most:3-N);k++){if(ex&&k==0&&room&&late(s)<=7)continue;if(!ex&&40*k<tot)continue;
+        St t=s;for(int f=fl;f<V;f++)t[f]=0;int w2=ex?w1-k:0;t[wc]=min(5,w2);t[dc]=ex&&w2<5?d1:0;int e[4]={0,s[e1],s[e2],s[e3]};
         if(k)for(int j=1;j<=N;j++)e[j]=min(e[j],8-5*(N-j));
         for(int j=N+1;j<=N+k;j++)e[j]=j==1?13:max(13,e[j-1]+5);
         t[n]=N+k;t[e1]=e[1];t[e2]=e[2];t[e3]=e[3];
@@ -48,12 +50,11 @@ void succ0(const St&s,vector<Ev>&out,int lam){
     return;}
   for(int x=0;x<5;x++)if(!s[fl+x]){St t=s;t[fl+x]=1;
     if(s[cl+x]>=1&&s[sl+x]>=2){if(s[pl+x]==39){out.push_back({t,1+x,-1});t[pl+x]=0;t[cl+x]--;t[sl+x]-=2;}else t[pl+x]++;out.push_back({t,1+x,-1});}
-    else out.push_back({t,1+x,0});}
+    else out.push_back({t,1+x,sandwork&&s[sl+x]<2?-1:0});}
   if(!s[f6])lift(s,out,T6,i6,f6,6,lam); if(!s[f8])lift(s,out,T8,i8,f8,7,lam);
-  if(!s[fk]){int N=s[n],m1=max(s[e1]-1,0),m2=max(s[e2]-1,m1+5),m3=max(s[e3]-1,m2+5);bool room=s[cl]<10||s[ch]<10;
-    for(int took=0;took<2;took++){if(took&&!(N>=1&&room))continue;if(!took&&N>=1&&m1==0&&room)continue;St t=s;t[fk]=1;
-      if(took){t[n]--;if(s[cl]<10)t[cl]++;else t[ch]++;t[e1]=N>=2?m2:0;t[e2]=N>=3?m3:0;t[e3]=0;}else{t[e1]=N>=1?m1:0;t[e2]=N>=2?m2:0;t[e3]=N>=3?m3:0;}
-      out.push_back({t,8,0});}}
+  if(!s[fk]){int N=s[n],m[4]={0,max(s[e1]-1,0),0,0};m[2]=max(s[e2]-1,m[1]+5);m[3]=max(s[e3]-1,m[2]+5);int space=20-s[cl]-s[ch];
+    for(int g=0;g<=min(N,space);g++){if(g==0&&N>=1&&m[1]==0&&space>0)continue;St t=s;t[fk]=1;t[n]=N-g;int a=min(g,10-s[cl]);t[cl]+=a;t[ch]+=g-a;
+      for(int j=1;j<=3;j++)t[e1+j-1]=j<=N-g?(g==0?m[j]:g==1?m[j+1]:m[3]):0;out.push_back({t,8,0});}}
   if(!s[fP]){St t=s;t[fP]=1;bool E=s[se]<10,G=s[sh]<10||s[sl]<10;if(s[q]>=1&&(E||G)){t[q]--;if(E&&(s[u]==1||!G)){t[se]++;t[u]=0;}else{if(s[sh]<10)t[sh]++;else t[sl]++;t[u]=1;}}out.push_back({t,9,0});}
   if(!s[fO]){St t=s;t[fO]=1;t[b]=1-s[b];if(s[b]&&s[o]>=1&&s[q]<10){t[o]--;t[q]++;}out.push_back({t,10,0});}
 }
@@ -82,6 +83,10 @@ int feats(const St&s,double*f){int m=0;
   {double e=20*(s[sh]+s[se])-s[ph]-s[pe];f[m++]=min(20*s[q],20);f[m++]=min(20*s[o],20);f[m++]=min(e,400.);f[m++]=min(e,200.);f[m++]=min(e,300.);double q_[3];int X_[3]={1,4,3};for(int i=0;i<3;i++)q_[i]=20*s[sl+X_[i]]-s[pl+X_[i]]-1+s[fl+X_[i]];sort(q_,q_+3);f[m++]=min(q_[0],80.);f[m++]=min(q_[1],120.);f[m++]=min(q_[0],30.);double a_=20*s[sa]-s[pa];f[m++]=min(a_,30.);f[m++]=min(a_,60.);}
   {int y[3]={40*s[ch]-s[ph]-1+s[fh],40*s[cr]-s[pr]-1+s[fr],40*s[ce]-s[pe]-1+s[fe]};sort(y,y+3);for(int c:{20,30,60})f[m++]=min(y[0],c);for(int c:{20,60,70,100})f[m++]=min(y[1],c);}
   Pb(s);f[m++]=PI;f[m++]=PK;
+  {int v6=R6(s,1)-11*(1-s[f6]),v8=R8(s,1)-11*(1-s[f8]),y[3]={40*s[ch]-s[ph]-1+s[fh],40*s[cr]-s[pr]-1+s[fr],40*s[ce]-s[pe]-1+s[fe]};sort(y,y+3);
+    f[m++]=min(11*(40*s[ca]-s[pa]-1+s[fa])-v6,0)/11.;f[m++]=min(11*y[0]-v8,0)/11.;f[m++]=min(11*y[1]-v8-121,0)/11.;f[m++]=min(11*y[2]-v8-242,0)/11.;
+    int t3=y[0]+y[1]+y[2],w=40*s[ca]-s[pa]-1+s[fa];for(int c:{40,80,120,160,200,280,400,600})f[m++]=min(t3,c);for(int c:{200,300,400,500,600,800})f[m++]=min(t3+w,c);
+    int xx=t3+40*max(0,s[n]-(10-s[cl]));f[m++]=xx;for(int c:{80,120,160,200,240,300,360,440})f[m++]=min(xx,c);}
   for(int i=fl;i<V;i++)f[m++]=1-s[i];
   f[m++]=1; return m;}
 struct Rng{uint64_t x;uint64_t next(){x+=0x9E3779B97F4A7C15ull;uint64_t z=x;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return z^(z>>31);}int below(int k){return next()%k;}};
@@ -95,11 +100,13 @@ static void rnd(St&s,Rng&r){for(int i=cl;i<=se;i++)s[i]=r.below(3)?r.below(11):(
 static double val(const double*A,int nl,int nf,const double*f,int*arg=0){double m=1e18;for(int j=0;j<nl;j++){double y=0;for(int i=0;i<nf;i++)y+=A[j*nf+i]*f[i];if(y<m){m=y;if(arg)*arg=j;}}return m;}
 // facts: lines without L that every state keeps (value >= 0): a state that breaks one is skipped
 unsigned chk=~0u;double Msand=1e9,Mcoal=1e9; // h a r e can lack sand (any smelter coal) only while L <= Msand (Mcoal)
-static double worst(const double*A,int nl,int nf,const double*G,int ng,const St&s,vector<Ev>&ev,int lam,Ev&best){double f[256],g[128];feats(s,f);if(ng&&val(G,ng,nf,f)<0)return -1e9+val(G,ng,nf,f);double p=val(A,nl,nf,f);ev.clear();succ(s,ev,lam);double w=-1e9;
+static double TC=getenv("TC")?atof(getenv("TC")):-1e9;
+static double stock(const St&s){double t=40*(s[n]+s[wc])+s[dc];for(int x=0;x<5;x++)t+=40*s[cl+x]-s[pl+x];return t;}
+static double worst(const double*A,int nl,int nf,const double*G,int ng,const St&s,vector<Ev>&ev,int lam,Ev&best){double f[320],g[320];double sto=stock(s);if(sto<TC)return -1e9+sto;feats(s,f);if(ng&&val(G,ng,nf,f)<0)return -1e9+val(G,ng,nf,f);double p=val(A,nl,nf,f);ev.clear();succ(s,ev,lam);double w=-1e9;
   for(auto&e:ev){feats(e.t,g);double d=-1e9,p0=p;if(e.kind>=1&&e.kind<=5&&e.gain==0){int x=e.kind-1;double lim=max(s[sl+x]<2?(x?Msand:1e9):-1e9,s[cl+x]<1?Mcoal:-1e9);p0=min(p,lim);}for(int j=0;j<nl;j++)if(chk>>j&1){double y=p0+e.gain-val(A+j*nf,1,nf,g);if(y>d)d=y;}if(ng){double y=-val(G,ng,nf,g);if(y>d)d=y;}if(d>w){w=d;best=e;}}return w;}
 extern "C"{
 void only(unsigned m){chk=m;} void assume(double a,double b){Msand=a;Mcoal=b;}  // attack looks only at breaks of these lines
-int nfeat(){St s;memset(&s,0,sizeof s);double f[256];return feats(s,f);}
+int nfeat(){St s;memset(&s,0,sizeof s);double f[320];return feats(s,f);}
 void feat(const int*x,double*f){St s;memcpy(s.x,x,sizeof s.x);feats(s,f);}
 int succs(const int*x,int lam,int*out,int cap){St s;memcpy(s.x,x,sizeof s.x);vector<Ev>e;succ(s,e,lam);int k=0;for(auto&y:e)if(k<cap){memcpy(out+k*(V+2),y.t.x,sizeof s.x);out[k*(V+2)+V]=y.kind;out[k*(V+2)+V+1]=y.gain;k++;}return k;}
 void random_state(uint64_t seed,int*x){Rng r{seed};St s;rnd(s,r);memcpy(x,s.x,sizeof s.x);}

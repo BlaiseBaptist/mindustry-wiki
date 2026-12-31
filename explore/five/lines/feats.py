@@ -32,6 +32,12 @@ def terms(s):
     f+=[('P<20',mn(20*s['q'],20)),('O<20',mn(20*s['o'],20)),('he',mn(ys['h']+ys['e'],400)),('he<200',mn(ys['h']+ys['e'],200)),('he<300',mn(ys['h']+ys['e'],300))]+[('m1s<80',mn(f_m1(ys,s),80)),('m2s<120',mn(f_m2(ys,s),120)),('m1s<30',mn(f_m1(ys,s),30)),('Sa<30',mn(ys['a'],30)),('Sa<60',mn(ys['a'],60))]
     f+=[('m1c<%d'%c,mn(lo2(s,'c',40)[0],c)) for c in (20,30,60)]+[('m2c<%d'%c,mn(lo2(s,'c',40)[1],c)) for c in (20,60,70,100)]
     f+=[('PbI',belt2(s)[0]),('PbK',belt2(s)[1])]
+    # debts of waiting, in elevenths: A until 6 comes with coal, and the lowest, second, third of h r e until 8 comes once, twice, three times (turns 11 visits apart)
+    v6=61*If(s['i6']==0,1,If(s['i6']==2,2,3))-1-s['T6']-11*(1-s['f6']); v8=61*If(s['i8']==0,1,2)-1-s['T8']-11*(1-s['f8']); lo,mid=lo2(s,'c',40); hi=m.mx(*[yc[x]-1+s['f'+x] for x in 'hre'])
+    f+=[('RdA',mn(11*(yc['a']-1+s['fa'])-v6,0)),('Rd1',mn(11*lo-v8,0)),('Rd2',mn(11*mid-v8-121,0)),('Rd3',mn(11*hi-v8-242,0))]
+    t3=lo+mid+hi; w=yc['a']-1+s['fa']; f+=[('hre<%d'%c,mn(t3,c)) for c in (40,80,120,160,200,280,400,600)]+[('hrea<%d'%c,mn(t3+w,c)) for c in (200,300,400,500,600,800)]
+    # X: coal of h r e and what is on the belt for H (all but the places that L has)
+    x=t3+40*m.mx(0,s['n']-(10-s['cl'])); f+=[('X',x)]+[('X<%d'%c,mn(x,c)) for c in (80,120,160,200,240,300,360,440)]
     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
     return f
 _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}
@@ -53,5 +59,5 @@ def assume(sand,coal=1e9): lib.assume(ctypes.c_double(sand),ctypes.c_double(coal
 def line(**kw): a=np.zeros(NF); [a.__setitem__(IX[k],v) for k,v in kw.items()]; return a
 def of(d): a=np.zeros(NF); [a.__setitem__(IX[k],v) for k,v in d.items()]; return a
 def show(a,eps=1e-6): return ' '.join('%s%g*%s'%('+' if c>0 else '-',abs(round(c,3)),n) for n,c in zip(NAMES,a) if abs(c)>eps)
-KINDS=['tick']+['l','h','a','r','e']+['6','8','k','P','O']
+KINDS=['tick']+['l','h','a','r','e']+['6','8','k','P','O']+['?']*9+['cap']
 def say(x): return ' '.join('%s=%d'%(k,v) for k,v in zip(m.STATE,x))+' to do:'+''.join(k[1] for k,v in zip(m.FLAG,x[len(m.STATE):]) if not v)

@@ -3,16 +3,18 @@ round again. The file may hold "free": line -> features the LP may change. SANDF
 import sys, os, time, json, random, feats as F, model as m, numpy as np, fit, cert
 from z3 import *
 from multiprocessing import Pool
-def many(a):  # like cert.query, but up to N states, spread by random demands
-    f,ev,name,secs,lam,N,seed=a; L,G,lack=cert.load(f); s,t=m.st(''),m.st("'"); S=SolverFor('QF_LIA'); S.set('timeout',int(secs*1000)); r=random.Random(seed)
-    Ts,Tt=dict(F.terms(s)),dict(F.terms(t)); S.add(m.rng(s),m.events(s,t,lam)[ev])
+def broken(a,S):
+    f,ev,name,secs,lam=a[:5]; L,G,lack=cert.load(f); s,t=m.st(''),m.st("'"); Ts,Tt=dict(F.terms(s)),dict(F.terms(t)); S.add(m.rng(s),m.events(s,t,lam)[ev])
     for d in L.values(): e,q=cert.linear(d,Ts); S.add(q*s['L']<=e)
     for d in G.values(): e,q=cert.linear(d,Ts); S.add(e>=0)
-    dl=t['L']-s['L']; x=ev[0]
-    if ev[-1]=='-' and x in 'hare' and cert.SANDFREE: dl=If(s['c'+x]>=1,dl-1,dl)
-    if ev=='l-' and cert.SANDFREE: S.add(Implies(And(s['cl']>=1,s['sl']<2),s['L']<=cert.LSMAX))
-    if ev[-1]=='-' and lack[0] is not None and x in 'hare' and not cert.SANDFREE: S.add(Implies(s['s'+x]<2,s['L']<=lack[0]))
-    e,q=cert.linear(L.get(name) or G[name],Tt); gap=q*(s['L']+dl)-e if name in L else -e
+    if cert.TC is not None: S.add(cert.stock(s)>=cert.TC)
+    dl=t['L']-s['L']
+    if ev[-1]=='-' and cert.SANDFREE: dl=If(s['s'+ev[0]]<2,dl-1,dl)   # idle without 2 sand counts as work
+    e,q=cert.linear(L.get(name) or G[name],Tt); return s,(q*(s['L']+dl)-e if name in L else -e),q
+def many(a):  # like cert.query, but up to N states, spread by random demands
+    f,ev,name,secs,lam,N,seed=a; r=random.Random(seed); S=SolverFor('QF_LIA'); S.set('timeout',int(secs*1000))
+    if ev[:3]=='cap': s,gap,q=cert.capped(a,S)
+    else: s,gap,q=broken(a,S)
     S.push(); S.add(gap>0); R=S.check(); out=[]; worst=0
     if R==unsat: return ev,name,'unsat',0,out
     if R==unknown: return ev,name,'unknown',0,out
@@ -48,11 +50,11 @@ if __name__=='__main__':
         if os.environ.get('PRE'): z.preload(p,int(os.environ['PRE']),eps=-8); z.preload(p,int(os.environ['PRE']),eps=-25,steps=40); print(len(z.P),'pairs at the start',flush=True)
         save(z,d,dst)
         while time.time()-t0<secs:
-            hot=set((e,n) for _,e,n in bad) if rnd else set(); W=[(dst,e,n,8,5,12 if (e,n) in hot else 3,random.randrange(1<<30)) for e in EV for n in z.names+list(d['facts']) for _ in range(4 if (e,n) in hot and len(hot)<5 else 1)]; random.shuffle(W)
+            hot=set((e,n) for _,e,n in bad) if rnd else set(); W=[(dst,e,n,8,5,12 if (e,n) in hot else 3,random.randrange(1<<30)) for e,n in [(e,n) for e in EV for n in z.names+list(d['facts'])]+cert.caps(z.names) for _ in range(4 if (e,n) in hot and len(hot)<5 else 1)]; random.shuffle(W)
             R=p.map(many,W,chunksize=1); bad=sorted({(e,n):(w,e,n) for e,n,r,w,_ in sorted(R,key=lambda q:q[3]) if r=='sat'}.values(),reverse=True); un=[(e,n) for e,n,r,_,_ in R if r=='unknown']
             print('%4.0fs %d: %d broken, most %.1f; unknown %s | %s'%(time.time()-t0,rnd,len(bad),bad[0][0] if bad else 0,un,' '.join('%s/%s:%.1f'%(e,n,w) for w,e,n in bad)),flush=True)
             if not bad: print('NOTHING BREAKS' if not un else 'only unknown left'); break
-            z.add([np.array(x) for r in R for x in r[4]],p); z.step=z.first; k=0
+            z.add([np.array(x) for r in R if r[0][:3]!='cap' for x in r[4]],p); z.caps([np.array(x) for r in R if r[0][:3]=='cap' for x in r[4]],cert.CAP); z.step=z.first; k=0
             while z.step>.02 and k<12:
                 k+=1
                 if not z.lp(z.step): z.step/=3
