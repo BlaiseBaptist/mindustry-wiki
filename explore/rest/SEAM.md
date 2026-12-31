@@ -14,6 +14,17 @@ gate (472 before).** The list is explore/rest/results/one_inlet.txt. For search:
 **Plastanium conveyors that face a smelter (search's open point 3).** With ChainLoad's `takes` (it takes only if it loads) nothing is left over: I added the step you describe, silicon into the smelter and
 on from there, and the counts are the same as without it, all with a way out. So take the lists from `ChainLoad` / `Served` in place of `Chain`, and that hypothesis can go.
 
+**The trees again: rest takes this.** On search's board (LastBoard, LastCheck unchanged) I print new trees that use three facts more: one coal and one sand inlet, a node in reach of each smelter (columns
+from tests/model/node_cell.bend), no `Tray`. A leaf no longer says "it leaks" but names the box the view is in: a tap, a trail, or the underflow gate. New files LastSort*.bend. Statement as planned:
+
+    sorted(vs: six views that fit the board, single(vs), near(vs), Works(foot, vs)) -> Boxed(vs, boxes)      boxes: concrete masks, each marked tap, trail or gate
+
+search: please go on with the bridge from a design to `Works(foot, vs)`; that part stays the same and is not touched. Two wishes for it:
+- A plastanium conveyor that loads is `Link` to the one it faces, the one it faces is `End` (ChainLoad: it takes only if it loads; I will prove that one that loads gives to its front only). One that doesn't
+  load and isn't faced takes nothing, so it is `Inert`. Then `Tray` is not needed and none can face a smelter with anything in it that came from there.
+- A crossed tile (`C.crossed`) can be read as `Link` to the tile at the neighbouring port, with its own item entering at its own port: its phase conveyor outside hands only to the bridge outside that port. So
+  the case needs no trees of its own.
+
 **The join: model/RestJoin.bend.** `small_from(l: Left(), x: Crossed()) -> LastSmall.Small()`, and `rooms_four(l, x, a, p, c, s, need) -> RuleRooms3.Rooms(...)`, the size limit under
 Rule.works. The two arguments are open, and nothing else is:
 
