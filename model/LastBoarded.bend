@@ -14,7 +14,7 @@ import ./LastPlaced.bend as Z
 import ./LastRim.bend as D
 import ./LastShape.bend as N
 import ./LastStep.bend as E
-import ./LastTrail.bend as Q
+import ./LastStrip.bend as Q
 import ./LastView.bend as W
 import ./Machine.bend as M
 import ./PortFacts.bend as PF

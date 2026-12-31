@@ -11,7 +11,7 @@ import ./LastFits.bend as Fi
 import ./LastGood.bend as GO
 import ./LastShape.bend as N
 import ./LastStep.bend as E
-import ./LastTrail.bend as Q
+import ./LastStrip.bend as Q
 import ./LastTreesAAll.bend as TA
 import ./LastTreesBAll.bend as TB
 import ./LastTreesCAll.bend as TC

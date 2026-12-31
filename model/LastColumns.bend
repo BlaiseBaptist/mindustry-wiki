@@ -15,7 +15,7 @@ import ./LastGood.bend as GO
 import ./LastLeaky.bend as LE
 import ./LastShape.bend as N
 import ./LastStep.bend as E
-import ./LastTrail.bend as Q
+import ./LastStrip.bend as Q
 import ./LastWorks.bend as WO
 import ./Law.bend as L
 import ./Machine.bend as M

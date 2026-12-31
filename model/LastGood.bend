@@ -14,7 +14,7 @@ import ./LastPlaced.bend as Z
 import ./LastShape.bend as N
 import ./LastStep.bend as E
 import ./LastTap.bend as TP
-import ./LastTrail.bend as Q
+import ./LastStrip.bend as Q
 import ./LastView.bend as W
 import ./LastWorks.bend as WO
 import ./Law.bend as L

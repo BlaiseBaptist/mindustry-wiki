@@ -25,7 +25,7 @@ The joins:
 - `StripBuilt`: no print as in OnStrip works in every building order. `Strip`: none works in the order of its file.
 - `CrossedBuilt`, `Crossed`: the same for an inlet of more than 11 a second on a linked phase conveyor.
 
-The steps, all without open arguments: LastView (six tiles off a design), LastPlaced and LastHeld (each block has a seat, each tile its block), LastHop, LastFire, LastPorts, LastRim, LastTrail
+The steps, all without open arguments: LastView (six tiles off a design), LastPlaced and LastHeld (each block has a seat, each tile its block), LastHop, LastFire, LastPorts, LastRim, LastStrip
 (a trail of the print is a walk on the strip), LastWorks (every smelter has its three walks), LastBoarded (kinds the trees know), LastTap, LastLone, LastBright, LastInlets, LastGood
 (no tap, no lone unloader, a node in reach, one inlet each), LastLeaky (the trees apply).
 
