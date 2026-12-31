@@ -1,1 +1,0 @@
-built placed: explore/ci/prints/5-7x4.json: Nominal at 7.5/s: no failure found: 100 beams, 137586884 ticks, 100 random ones of 6912 orders; lost at most 996, after tick 6000 19; one after the other [[980, 0], [988, 2, 0], [980, 0]]
