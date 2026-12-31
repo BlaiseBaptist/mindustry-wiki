@@ -1,36 +1,45 @@
-NOT FINISHED: one press is completely proved (score); for 2 to 6 presses the prints are found and tested, not proved.
+NOT FINISHED: one press (score, copies and cost) and two presses (score and copies) are proved the best; for 3 to 6 presses the size limit is proved, but that the prints keep up is only tested.
 
 Session bend2-graphite: the smallest prints for 1 to 6 graphite presses, Serpulo, v160.9.
 
 ## Proved (`--verdict` printed ALL PROOFS CHECK on the present text of every file in explore/graphite/verify.txt)
-- model/PressFirst.bend, law one_press: `GenUp.AnyUp(Rs.graphite(), PressMade.print(), R.Rate{2n, 2n})`. The 3x2 (6 tiles,
-  cost 107) keeps up at every rate up to 2/3 a second for all arrivals that keep the guarantee, every order of the
-  neighbours, both timings. With r = rn / (1 + rp) it is never behind by more than 4 graphite. No open argument.
-- model/PressSize.bend, law six: a design that is `GenLaw.legal` for graphite at any rate above 0 has at least 6 tiles.
-  No open argument. It uses KilnSize's lemmas about any print.
-- model/PressBest.bend, law best_one: for every request up to 2/3 a second with enough coal, `GenBest.Best` holds for the
-  3x2 in one copy: it works, and nothing that works scores lower, or the same with fewer copies. No open argument.
-- tests/model/press.bend: that print is legal, has 6 tiles and costs 107.
-Steps in between: PressRound, PressClock (a craft never takes over 90 ticks), PressSums, PressOrder, PressTurns, PressOne,
-PressOut, PressIn, PressCraft, PressLoop, PressFeed, PressTick (tick_ok: a tick keeps the invariant), PressAny (runs: all
-ticks), PressMade (the compiled print is that plant), PressUp (keeps_up, fractions).
+No open argument in any of these.
+- PressLeast.best_one_cost: for every request above 0 and up to 2/3 graphite a second with enough coal, one copy of the 3x2 (6 tiles,
+  cost 107) meets it for all arrivals that keep the guarantee, every order of neighbours, both timings; and whatever else meets it, in any
+  number of copies, scores higher, or the same with more copies, or the same with as many and a total cost no lower.
+- PressBest2.best_two: for every request above 2/3 and up to 4/3 a second with enough coal, `GenBest.Best` holds for the 5x2 (10 tiles,
+  cost 215) in one copy: it meets the request, and nothing that does scores lower, or the same with fewer copies.
+- PressFirst.one_press : `GenUp.AnyUp(Rs.graphite(), PressMade.print(), R.Rate{2n, 2n})` and
+  PressFirst2.two_presses : `GenUp.AnyUp(Rs.graphite(), PressMade2.print(), R.Rate{4n, 2n})`: the prints keep up at every rate up to
+  2/3 and 4/3 a second. With r = rn / (1 + rp) one press is never behind by more than 4 graphite, two by no more than 12.
+- PressSize.six: a legal print for graphite has 6 tiles or more. PressCheap.dearest: a print that works costs 107 or more.
+- FloorGraphite.graphite_size, graphite_floor (session floor): m presses' work needs 6, 10, 16, 20, 24, 30, 36 tiles for m = 1 to 7. Our
+  prints for 1 to 6 have exactly these sizes. So for 3 to 6 presses only `AnyUp` of the print is missing for `GenBest.best_for`.
+Useful for others: PressAim.busy_handed (any recipe with one kind of machine: the machines that may work are at most those that a block
+other than a belt touches or a belt points at), PressMade2.permute_four and four_by (a block with four neighbours in any order),
+PressClock (a craft of 90 ticks never takes longer).
+Steps for two presses: PressShare (what each press gets of the supply), PressSort (the sorter), PressTwin (state and invariant), PressOven,
+PressAway, PressBring, PressLoop2 (turns of the blocks), PressFeed2, PressTick2 (a tick), PressAny2 (all ticks), PressMade2 (the
+compiled print is that plant for every order), PressUp2 (fractions).
 
-Copied unchanged: GenBlocks, GenLaw, GenRecipes, GenUp, GenCopies, GenBest, GEN.md and tests/model/gen.bend from
-claude/bend2-recipe bdcfb3e; KilnSize from claude/bend2-metaglass 82b6d96.
+Copied unchanged: GenBlocks, GenLaw, GenRecipes, GenUp, GenCopies, GenBest, GEN.md and tests/model/gen.bend from claude/bend2-recipe
+bdcfb3e; KilnSize from claude/bend2-metaglass 82b6d96; 27 files Floor*.bend and tests/model/floorgraphite.bend from
+claude/bend2-floor 7ab25f3 (their verdicts seen here too).
 
 ## Found and tested, not proved: tests/fixtures/banks/graphite/README.md
-3x2, 5x2, 8x2, 5x4, 6x4, 5x6 (6, 10, 16, 20, 24, 30 tiles; costs 107, 215, 379, 431, 594, 650). Smaller than what the
-calculator makes for 2 to 6 presses. All orders of neighbours, lumpy supply with pauses, three building orders, both
-timings, and 468 cases in the real game.
-Two earlier prints were dropped because they jam for good: k3 when supply pauses (found by bend2-overdrive), k5 even
-under supply the law allows. The patterns are in explore/graphite/sim/cases.
+3x2, 5x2, 8x2, 5x4, 6x4, 5x6 (6, 10, 16, 20, 24, 30 tiles; costs 107, 215, 379, 431, 594, 650). Smaller than what the calculator makes for 2
+to 6 presses. All orders of neighbours, lumpy supply with pauses, three building orders, both timings, and 468 cases in the real game.
+The costs are the least for these sizes by two separate searches (explore/graphite/sim and claude/bend2-finder a7fe78f).
+Two earlier prints were dropped because they jam for good: k3 when supply pauses (found by bend2-overdrive), k5 even under supply the law
+allows. The patterns are in explore/graphite/sim/cases.
 
 ## Missing, and where to pick it up
-1. Least cost for one press: only a press with one conveyor (106) is left to exclude. That conveyor would be inlet and
-   outlet at once, so it can't point at the press. FloorStill.step_good (claude/bend2-floor) is the lemma for it.
-2. Two presses (5x2): AnyUp for its print. PressClock, PressSums, PressOrder and PressTurns can be used again.
-3. The size limits for 2 to 5 presses against GenLaw.works: session floor is on it (FloorLimit).
-4. Costs in the boxes the fixtures' README names as not searched.
+1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. New for the 8x2: the unloader between presses 2 and 3, and shares that aren't
+   equal: the sorter gives press 1 half of the coal until it is full. For the rest PressTwin to PressAny2 are the pattern. With AnyUp,
+   best_for and graphite_size give the best answer at once, as in PressBest2.
+2. Least cost for two presses: exclude 211 to 214, two presses with two of conveyor (1), titanium or armored conveyor, junction, router,
+   plastanium conveyor (3). PressAim and PressDear are the pattern.
+Two copies side by side don't help: the law allows one inlet for coal (GenLaw.enough, P10), so 10x2 out of two 5x2 isn't legal.
 
-Scripts: explore/graphite/proof/chk.sh NAME writes the model/Press*.bend files from their sources and checks one.
-explore/graphite/sim: `press-search jams RUNS print.json` for lumpy supply, `sh game/prints.sh print.json` for the game.
+Scripts: explore/graphite/proof/chk.sh NAME writes the model/Press*.bend files from their sources and checks one. The sources use
+the shorthands of pre.py. explore/graphite/sim: `press-search jams RUNS print.json` for lumpy supply, `sh game/prints.sh print.json` for the game.

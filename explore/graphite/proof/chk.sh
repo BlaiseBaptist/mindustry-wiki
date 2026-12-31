@@ -7,8 +7,12 @@ python3 $P/share.py > $P/share.src
 python3 $P/pair.py > $P/pair.src
 python3 $P/oven.py > $P/oven.src
 python3 $P/made2.py > $P/made2.src
+python3 $P/lone.py > $P/lone.src
+python3 $P/dear.py > $P/dear.src
+python3 $P/cheap.py > $P/cheap.src
 python3 $P/feed2.py > $P/feed2.src
 python3 $P/size.py > model/PressSize.bend
+python3 $P/aim.py > model/PressAim.bend
 for p in $P/*.src; do b=$(basename $p .src); [ $b = share_laws ] && continue; python3 $P/pre.py $p > /tmp/pre.out && { cmp -s /tmp/pre.out model/Press${b^}.bend || cp /tmp/pre.out model/Press${b^}.bend; }; done
 [ "$1" = gen ] && exit
 s=$(date +%s); timeout ${T:-900} bend model/$1.bend ${2:---verdict} 2>&1 | cut -c1-${W:-900} | tail -${N:-32}; echo "$(( $(date +%s)-s ))s"
