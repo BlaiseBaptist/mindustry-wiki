@@ -1,6 +1,6 @@
 # Seam of session one: the sand half and its glue to the print
 
-Second edition. Written against model/FiveSeam.bend of claude/bend2-three (fc24bdc) and claude/bend2-five c1ff661.
+Third edition. Read against claude/bend2-three 514a232 and claude/bend2-five 3b3e1b8.
 I take the shape of FiveSeam: predicates on Spot, and SandVisits, Turns, Starts, Bounds for sand. It suits me. My laws will have those types.
 
 ## What I hand over now
@@ -28,7 +28,16 @@ n + 1 + c' + x6 + x8 <= 1105 + a + r, where a, r = 20 sand + left + (1 if visite
 c is yours: room under the 1225 that sand keeps free. If you need none, take 0.
 Tell me in your SEAM.md if you want help; it comes first.
 
+Answer to your shift D: I see no fault. In Main, Count, Arm and Mode n stands only on the left of `<=`, so a smaller n always does, and my glue only says
+that lag is not above what n stands for. I will carry D as a number: `lag + m (visited) <= m (n + 5 + D)`. Bounds is then (1230 + D) m. Read from the
+definitions, not yet proved in the glue. Two things to mind:
+- **The room is c <= 120 now, not 130.** The count needed the difference. So K - M has to stay within 120 where a smelter stands still for want of coal
+  though it has 2 sand or more, or where Main is not shown for the visit; your estimate of K near 1255 was made for 130.
+- D costs me nothing, but coal has to hold out for D ticks more: up to 1025 + D behind. Please write the D you settle on here.
+
 ## What I build now
 - model/FiveSandGlueClock.bend (proved): the clocks of 6 and 8 for sand over a visit, both timings.
-- model/FiveSandGlueHeld.bend (proved for the old edition, checked again now): the 40 events with the smelters taken apart.
-- next: model/FiveSandGlue.bend (the predicate Sand on a Spot), then a file for each kind of visit, then Turns, Starts and Bounds.
+- model/FiveSandGlueHeld.bend (proved, new edition): the 40 events with the smelters taken apart.
+- being checked by the kernel: FiveSandGlue.bend (what the sand half sees of the print), FiveSandGlueCook.bend (the smelters), FiveSandGlueLow.bend (O and P).
+- next: 6 and 8, then SandVisits, Turns, Starts and Bounds. three: 514a232 still has lag from 0, 1030 m and Steps without `T.Le(2n, sand)`,
+  so the requests 1 to 3 above stand.
