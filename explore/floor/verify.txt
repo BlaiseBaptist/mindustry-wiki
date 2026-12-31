@@ -50,3 +50,4 @@ model/FloorSurge.bend
 model/FloorCrucible.bend
 tests/model/floorreached.bend
 tests/model/floorgraphite.bend
+model/FloorStir.bend
