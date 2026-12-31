@@ -1,0 +1,98 @@
+{
+ "name": "crucible-k2-8x3",
+ "tiles": [
+  {
+   "block": "silicon-crucible",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-crucible",
+   "x": 5,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "junction",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 4,
+   "y": 0,
+   "rot": 3
+  },
+  {
+   "block": "armored-conveyor",
+   "x": 3,
+   "y": 1,
+   "rot": 1
+  },
+  {
+   "block": "power-node",
+   "x": 4,
+   "y": 1,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "block": "sorter",
+   "x": 3,
+   "y": 2,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 4,
+   "y": 2,
+   "rot": 0,
+   "item": "sand"
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 3,
+   "y": 0,
+   "from": "south",
+   "rate": 5.333333
+  },
+  {
+   "item": "sand",
+   "x": 4,
+   "y": 2,
+   "from": "north",
+   "rate": 8.0
+  },
+  {
+   "item": "pyratite",
+   "x": 3,
+   "y": 2,
+   "from": "north",
+   "rate": 1.333333
+  }
+ ],
+ "outlets": [
+  {
+   "x": 4,
+   "y": 0,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   4,
+   1
+  ]
+ ],
+ "want": 10.666666666666666
+}

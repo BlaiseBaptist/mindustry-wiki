@@ -1,0 +1,79 @@
+{
+ "name": "crucible-k1-5x3",
+ "tiles": [
+  {
+   "block": "silicon-crucible",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 4,
+   "y": 0,
+   "rot": 0,
+   "links": []
+  },
+  {
+   "block": "conveyor",
+   "x": 4,
+   "y": 1,
+   "rot": 2
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 2,
+   "rot": 1
+  },
+  {
+   "block": "conveyor",
+   "x": 4,
+   "y": 2,
+   "rot": 2
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 0,
+   "from": "west",
+   "rate": 2.666667
+  },
+  {
+   "item": "sand",
+   "x": 4,
+   "y": 2,
+   "from": "north",
+   "rate": 4.0
+  },
+  {
+   "item": "pyratite",
+   "x": 4,
+   "y": 1,
+   "from": "east",
+   "rate": 0.666667
+  }
+ ],
+ "outlets": [
+  {
+   "x": 0,
+   "y": 2,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   4,
+   0
+  ]
+ ],
+ "want": 5.333333333333333
+}
