@@ -476,12 +476,12 @@ def link_at(x: Maybe<&2, C.Spot>, +item: Nat, +far: Nat) -> Bool:
 # has to be the head alone, and line_ok has to hold with what waits in the other blocks.
 def line_at(p: Plan, f: G.Feed, x: C.Line) -> Bool:
   match p f x:
-    case Plan{+mk, +ps, near, +xs, outs, +k, short} G.Feed{+entry, +dir, +back, item, rate} C.Line{+it, Con{+j, Nil{}}, C.Onto{+quick}}:
-      Nat.is_eq(item, it) && (head_at(List.get(&2, C.Spot, xs, j), it, quick) && (Nat.is_eq(heads_of(xs, it), 1n) && ((C.line_ok(mk, k, it, C.Onto{quick}) && tight(mk, k, xs, it, C.Onto{quick})) &&
+    case Plan{+mk, +ps, near, +xs, outs, +k, +short} G.Feed{+entry, +dir, +back, item, rate} C.Line{+it, Con{+j, Nil{}}, C.Onto{+quick}}:
+      Nat.is_eq(item, it) && (head_at(List.get(&2, C.Spot, xs, j), it, quick) && (Nat.is_eq(heads_of(xs, it), 1n) && ((C.line_ok(mk, k, short, it, C.Onto{quick}) && tight(mk, k, xs, it, C.Onto{quick})) &&
         (D.every(D.Feeds{j}, D.ends(ps, entry, dir, B.supply(back), it)) && D.some(D.Opens{j, False{}}, D.ends(ps, entry, dir, B.supply(back), it))))))
-    case Plan{+mk, +ps, near, +xs, outs, +k, short} G.Feed{+entry, +dir, back, item, rate} C.Line{+it, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
+    case Plan{+mk, +ps, near, +xs, outs, +k, +short} G.Feed{+entry, +dir, back, item, rate} C.Line{+it, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
       (Nat.is_eq(item, it) && (Nat.is_eq(f, far) && link_at(List.get(&2, C.Spot, xs, j), it, far))) && (Nat.is_eq(heads_of(xs, it), 1n) &&
-        ((C.line_ok(mk, k, it, C.Thru{far}) && tight(mk, k, xs, it, C.Thru{far})) && (B.is_place(entry, j) && opens_up(G.part_at(ps, entry), dir))))
+        ((C.line_ok(mk, k, short, it, C.Thru{far}) && tight(mk, k, xs, it, C.Thru{far})) && (B.is_place(entry, j) && opens_up(G.part_at(ps, entry), dir))))
     case _ _ _:
       False{}
 
