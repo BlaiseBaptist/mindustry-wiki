@@ -28,5 +28,4 @@ recipe may use it for the belts.
   AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep on top of them.
 
 ## Verdicts
-Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink, GenPhaseDoor.
-Quick check only: GenPhaseLag.
+Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink, GenPhaseDoor, GenPhaseLag.
