@@ -70,9 +70,9 @@ With the game's 32-bit floats a craft isn't always `craftTime` ticks long. Over 
 
 ## Requests that nothing serves
 
-`GenGenerate.bend`: a request for more than its budgets allow (`nothing_unfit`) or for nothing (`nothing_idle`, for recipes with an input) is served by no design. `verdict` puts that together with a session's `best_print`: every request is served by nothing, or it has its best print. It takes the best print of the fitting requests as an argument. `served_or_never` needs less: with one print that keeps up at some rate (`AnyUp`), every request is served by enough copies of it, or by nothing at all. 
+`GenGenerate.bend`: a request for more than its budgets allow (`nothing_unfit`) or for nothing (`nothing_idle`, for recipes with an input) is served by no design. `verdict` puts that together with a print's `best_print`: every request is served by nothing, or it has its best print. It takes the best print of the fitting requests as an argument. `served_or_never` needs less: with one print that keeps up at some rate (`AnyUp`), every request is served by enough copies of it, or by nothing at all. 
 
-`GenEvery.best_of_all` finds the best print from any one that works. Arguments: `Solid` of the recipe (`{==}`), the working print `d` in `n` copies, and `rows`: for each number of copies 1, 2, .. up to `bound(d, n)` (the score of that answer, rounded down) either the smallest print that works in so many copies, or that none does (`Row`). For silicon RuleHome gets those from a search; for other recipes a session has to prove them. So it asks for areas only, one number of copies at a time, and compares the scores itself. `GenBest.best_print` asks for less where one limit in the number of makers is known.
+`GenEvery.best_of_all` finds the best print from any one that works. Arguments: `Solid` of the recipe (`{==}`), the working print `d` in `n` copies, and `rows`: for each number of copies 1, 2, .. up to `bound(d, n)` (the score of that answer, rounded down) either the smallest print that works in so many copies, or that none does (`Row`). For silicon RuleHome gets those from a search; for other recipes they have to be proved. So it asks for areas only, one number of copies at a time, and compares the scores itself. `GenBest.best_print` asks for less where one limit in the number of makers is known.
 
 It can't be had for nothing. "If something works, it can't be that nothing is best" is true, but the usual proof isn't accepted by Bend: it needs one hypothesis twice, and a function may be used once. `GenEveryWet` and `GenEveryPour` have the same for prints with liquids (written by `explore/recipe/every.py`).
 
@@ -142,7 +142,28 @@ What it takes for granted about pipes, and doesn't prove about the game:
 
 The order of work: prove `AnyUp` (or `GenPour.AnyPour`) for the item design, then `copies_work` (or `pour_copies_work`), a floor from `floor` with a `Size` that counts springs, and `best_print`, `best_cost`. `tests/model/gen-springs.bend` has a cultivator with one extractor (5x2, up to 0.22 a second) and with three, and a cryofluid mixer between two. `dry_floor` is weak here, since a cultivator without its water is tiny.
 
-Not covered: a liquid that one maker makes for another, such as slag for a separator. The items of both would have to be counted together.
+## A maker that gives liquid to another maker
+
+`GenGifts.bend` is `GenSprings` with gifts: a spore press whose oil a coal centrifuge or a plastanium compressor drinks, a melter for separators. A request is a `Deal`: order, `full` and `ground` as in a `Call`, and for each maker that gives a `Gift{liquid, name, full, batch, crafts}`: what it gives a second at full speed and in a craft, and how many crafts one item of the goal needs. The recipes with these numbers are in `GenGiftRecipes.bend` (coal and plastanium, from spores or from water).
+
+`works(c, w, n)` asks three things:
+
+- `GenLaw.works` for the items, with all makers in one recipe. There the drinkers always have their liquid.
+- The makers that give finish the crafts that the goal needs (`Gives`), for all that the outside may bring.
+- `plumbed`, a computation: all of `GenSprings`, also for what the makers give, and `fair`: however the work falls on the givers, all of their liquid can be drunk. It is so if each giver reaches each drinker.
+
+To use it: prove `GenUp.AnyUp` for the item print and `AnyGive` for the makers that give, then `copies_work`, a floor from `dry_floor` or `floor`, `best_print`, `best_cost`. `AnyGive` has the shape of `GenPour.AnyPour`.
+
+For a law with another machine for the items (separators, which draw at random): `plumbed` looks only at places, names and the wanted rate, and `pipes_go` proves it for all requests up to `top`. That law then has to ask for the melter's crafts itself, in its own machine.
+
+Taken for granted, besides what `GenSprings` lists:
+
+- What is right on average is right: a drinker without liquid for a while and a giver that waits with a full tank lose no more than the tanks hold. Tested by `explore/recipe/gifts` (below).
+- A craft gives its full batch. The melter's and the press's give less once in 838861 and 419430 crafts, by one tick's worth.
+
+Stricter than the game: two pairs of press and centrifuge that don't touch, together for more than one centrifuge can make, are refused, since the law can't say which press gets the spores. `tests/model/gen-gifts.bend` has the example (`two_apart`). So a best print by this law is the best of those it allows.
+
+A liquid as the goal isn't here: no crafter needs another crafter's liquid to make one. No crafter drinks cryofluid (reactors, a generator and turrets do), so a mixer beside its user is a print without an item goal. `plumbed` would check its pipes.
 
 ## Blueprint files
 
@@ -161,15 +182,35 @@ With a `GenBest.Best(q, d, n)` for your recipe, copy `GenKiln.bend`: `best_file`
 - A file with a maker of another recipe, a pipe or a pump is no print of `GenBlocks`, and counts for nothing. Neither does an unloader set to an item the recipe doesn't have. A sorter set to one is read as unset.
 - So files of prints with pipes are read and written by `GenFile`, but there is no law about them yet: `GenPlace` doesn't say what the game does with overlapping pipes.
 
-What of the paste laws (`PasteBest.bend`, silicon only) carries over to all recipes:
+## Power links after pasting
 
-- `PasteBest.floor_pasted`: yes, `GenPasted.floor_pasted`.
-- For silicon all of it, through `GenSame.to_general`: a pasted print that meets `Rule.works` meets `GenLaw.works`.
-- `PasteGame.stands`, `PasteEnd.any_order`, `PasteCrowd`: the way in which the game links doesn't depend on the recipe, but the program is about `Blocks`. It has to be written again for `GenBlocks`, with the large node's range and slots and the other makers' sizes and use of power.
-- `PasteSame.works_powered`, `PasteQuiet`, `PasteLinks.all_lit`, `more_links`: about the machine of `Blocks`. The same should hold for `GenBlocks`, whose rules for power are the same, but it isn't proved.
-- `PasteOne` to `PasteFour`, `PasteBuilt*`, `PasteNear`: about four silicon prints only.
+When a file is pasted, the game adds power links by itself. `GenCrowd.pasted_print` says that a print that works still works then, for every recipe, with small and large nodes and any number of them, among any other blocks. To use it, copy `GenKilnPasted.bend`: next to `works` it asks for two calculations, both `{==}` for a print with numbers.
 
-So for another recipe it isn't proved that the print still works with the links the game adds. In the game (`tests/gen-paste.mjs`) the metaglass file pasted alone gets just the links it says.
+- `GenRelink.powered(d)`: with the file's links and the grid at its places every maker with power and every linked phase conveyor has power, and all links of the file lead to blocks of the item print.
+- `GenCrowd.paste_ok(d)`: when the nodes are finished one after another, as the game queues them, each finds something of its own list, and the links that come out give power too.
+
+| File | What it says |
+| --- | --- |
+| `GenQuiet`, `GenBare` | A block without a use for power runs the same with and without it; lists of links are read only for power. Written by the scripts in `explore/recipe/paste`. |
+| `GenLit`, `GenWired` | More links, blocks and sources take power from nobody. |
+| `GenRelink` | `any_power`: however the power gets there, the print runs the same. |
+| `GenMore` | `more_links`: a print that works also works with any further links between its blocks, if `adds` holds (all links of the file are there, each node of the grid that had a free slot has one still). |
+| `GenLinks` | The game's linking as a program, `links_made(order, ties, seen, blocks)`. |
+| `GenRows`, `GenPaste` | `as_filed`: right after the print is finished its nodes have exactly the file's links, whatever is around. `links_stay`: what is built later takes none of them away. |
+| `GenCrowd` | `linked`: the print works among any blocks and with any links that hold those of the file. `pasted`, `pasted_print`: so it works when it is pasted. |
+| `GenShare` | When two joined networks make enough power: `both_enough`, `spare_covers`. |
+| `GenKilnPasted` | The best metaglass print, pasted. Nothing open. |
+
+More links do harm in these cases and, by `linked`, only in these. The examples are in `tests/model/gen-paste.bend`, and `explore/recipe/paste/harm.mjs` does 1, 2 and 4 in the game.
+
+1. A link of the file is missing because a node was full. A node has 10 slots, a large one 15. Finished before the block it feeds, with 10 (15) other users of power in range, it has none left for it; with 9 (14) it has. Finished last, as the game queues it, it can't happen. A plan that lacks items goes to the end of the queue, so a player can still get there.
+2. Two nodes that have only each other in the file. The first is finished when the second isn't there, links itself to what is near and can be full when the second comes. `paste_ok` refuses such a file. One link from the first node to a maker mends it.
+3. No free slot for the link that brings the power: a small node with 10 links of its own. `powered` refuses it. Neighbours that are built later can fill the slots too, so link the grid when the print is finished.
+4. The joined network makes too little. Then everybody gets the share `made / used`. By `spare_covers` that happens exactly if the neighbour lacks more than the print's own network has to spare. In the game a kiln on 5 solar panels finishes 99 crafts in 3000 ticks, 49 after a node links it to a kiln without panels, and 99 if the other has its 5. The model knows only full power or none, so this stands beside the law, not in it.
+
+Not covered: a file in which a maker has no power until the game links it (`powered` refuses it; no example where that does harm). Nodes with links to water extractors or pumps: the item print doesn't have these, so `powered` says no (`tests/model/gen-paste-prints.bend`). Nodes finished before other blocks of the print, even without a crowd. Insulators, diodes and conductive blocks. That a print of a law for liquids keeps its pipes: `pasted` is about the `GenLaw.works` in it.
+
+Of the old paste laws `PasteBest.floor_pasted` is `GenPasted.floor_pasted`. `PasteEnd.any_order`, every order with nothing around, isn't carried over; `PasteOne` to `PasteFour` are about silicon prints.
 
 ## Tested, not proved
 
@@ -179,6 +220,8 @@ So for another recipe it isn't proved that the print still works with the links 
 
 `node --test tests/gen-blockfile.mjs` compares `GenFile` with the game's own reader: name, size, place and kinds of setting of all 49 blocks, the 22 item ids, random prints both ways, and 1500 odd files. `node tests/gen-paste.mjs` pastes 85 files into the game and compares what stands with `GenPlace.built`: 17 differ, all in power links or in links that carry nothing.
 
+`node explore/recipe/paste/links.mjs` compares `GenLinks.links_made` with the game on random files with up to 5 nodes, makers of all sizes, phase conveyors and drivers, half of them in the queue's order and half in a random one. 600 files with 5,000 links: none differs (10 need another order of equally near blocks, which the game leaves to its quadtree).
+
 ## Silicon
 
 `GenSame.to_general` and `GenSame.from_general`: a design of `Blocks` meets
@@ -186,6 +229,8 @@ So for another recipe it isn't proved that the print still works with the links 
 `GenSame.request` and `GenSameBlocks.e_Design` rewrite a request and a design.
 `GenSameBlocks.same_init` and `same_step` say the two machines agree tick for
 tick. Designs with a large power node are not covered: `Blocks` can't say them.
+
+`explore/recipe/gifts`: random prints of 1 to 4 presses or melters, 1 to 5 centrifuges or separators and pipes between them in the simulator, with supply in bursts, stopped inlets, and the work spread as unevenly as can be. Of 840 prints that `fair` allows (508 with several givers) none falls behind by more than two crafts; of the 1452 others 771 fall behind without end. `same.py` compares `plumbed` with that tester: 160 prints, no difference. `tests/gen-traces.mjs` has 12 prints with a press beside its drinker, equal to the game in every tick.
 
 ## Before you claim anything
 
