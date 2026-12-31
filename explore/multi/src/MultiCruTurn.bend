@@ -33,9 +33,9 @@ import ./Timing.bend as T
 # top: the most of it when the crucible has had its turn. Kp: the most of it with
 # what waits in the store.
 
-@def C = +tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rs: +List<Ta.Page>, +ro: +List<Ta.Page>, +N: Nat, +D: Nat, +V: Nat, +qs: Nat, +qc: Nat, +qy: Nat, +Cs: Nat, +Cc: Nat, +Cy: Nat, +E: Nat, +top: Nat, +Kp: Nat, +f: Nat
-@def CA = tm, late, codes, t, rs, ro, N, D, V, qs, qc, qy, Cs, Cc, Cy, E, top, Kp, f
-@def H = +okO: M.Yes(Ta.pages_fine(ro, ro, On.slow(), 35n, True{})), +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +up: M.Yes(Ex.rises(ro, ro)), +hN: T.Le(N, D), +hV: T.Le(Nat.mul(15n, N), V), +v1: T.Le(Nat.mul(90n, D), Nat.mul(8n, V)), +v2: T.Le(Nat.mul(8n, V), Nat.mul(90n, D)), +ees: T.Le(E, Nat.mul(5n, qs)), +eec: T.Le(E, Nat.mul(5n, qc)), +eey: T.Le(E, Nat.mul(5n, qy)), +ps: T.Le(Nat.mul(6n, qs), Nat.mul(90n, D)), +pc: T.Le(Nat.mul(4n, qc), Nat.mul(90n, D)), +py: T.Le(Nat.mul(1n, qy), Nat.mul(90n, D)), +ds: T.Le(Nat.add(Nat.mul(5n, qs), Nat.add(Nat.mul(8n, qs), Nat.add(Nat.mul(90n, D), Cs))), top), +dc: T.Le(Nat.add(Nat.mul(3n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(90n, D), Cc))), top), +dy: T.Le(Nat.add(Nat.mul(0n, qy), Nat.add(Nat.mul(8n, qy), Nat.add(Nat.mul(90n, D), Cy))), top), +hk: T.Le(Kp, Nat.add(Nat.mul(23n, V), top)), +hs: T.Le(Nat.add(Nat.mul(30n, V), Nat.add(Nat.mul(39n, N), Nat.mul(90n, D))), Nat.add(Kp, D)), +hr: T.Le(Nat.add(top, Nat.add(Nat.mul(39n, N), Nat.mul(90n, D))), Nat.add(Kp, D)), +hf: {B.fire_of(t) == Nat.is_eq(f, 0n) : Bool}, +f4: T.Le(f, 4n)
+@def C = +tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rs: +List<Ta.Page>, +ro: +List<Ta.Page>, +N: Nat, +D: Nat, +V: Nat, +qs: Nat, +qc: Nat, +qy: Nat, +Cs: Nat, +Cc: Nat, +Cy: Nat, +Es: Nat, +Ec: Nat, +Ey: Nat, +top: Nat, +Kp: Nat, +f: Nat
+@def CA = tm, late, codes, t, rs, ro, N, D, V, qs, qc, qy, Cs, Cc, Cy, Es, Ec, Ey, top, Kp, f
+@def H = +okO: M.Yes(Ta.pages_fine(ro, ro, On.slow(), 35n, True{})), +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +up: M.Yes(Ex.rises(ro, ro)), +hN: T.Le(N, D), +hV: T.Le(Nat.mul(15n, N), V), +v1: T.Le(Nat.mul(90n, D), Nat.mul(8n, V)), +v2: T.Le(Nat.mul(8n, V), Nat.mul(90n, D)), +ees: T.Le(Es, Nat.mul(5n, qs)), +eec: T.Le(Ec, Nat.mul(5n, qc)), +eey: T.Le(Ey, Nat.mul(5n, qy)), +ps: T.Le(Nat.mul(6n, qs), Nat.mul(90n, D)), +pc: T.Le(Nat.mul(4n, qc), Nat.mul(90n, D)), +py: T.Le(Nat.mul(1n, qy), Nat.mul(90n, D)), +ds: T.Le(Nat.add(Nat.mul(5n, qs), Nat.add(Nat.mul(8n, qs), Nat.add(Nat.mul(90n, D), Cs))), top), +dc: T.Le(Nat.add(Nat.mul(3n, qc), Nat.add(Nat.mul(8n, qc), Nat.add(Nat.mul(90n, D), Cc))), top), +dy: T.Le(Nat.add(Nat.mul(0n, qy), Nat.add(Nat.mul(8n, qy), Nat.add(Nat.mul(90n, D), Cy))), top), +hk: T.Le(Kp, Nat.add(Nat.mul(23n, V), top)), +hs: T.Le(Nat.add(Nat.mul(30n, V), Nat.add(Nat.mul(39n, N), Nat.mul(90n, D))), Nat.add(Kp, D)), +hr: T.Le(Nat.add(top, Nat.add(Nat.mul(39n, N), Nat.mul(90n, D))), Nat.add(Kp, D)), +hf: {B.fire_of(t) == Nat.is_eq(f, 0n) : Bool}, +f4: T.Le(f, 4n)
 @def HA = okO, iO, jO, up, hN, hV, v1, v2, ees, eec, eey, ps, pc, py, ds, dc, dy, hk, hs, hr, hf, f4
 @def ST = +s: Nat, +c: Nat, +k: Nat, +y: Nat, +p: U32, +tn: Nat, +S: On.Bt, +C: On.Bt, +Y: On.Bt, +b: Li.Pos, +low: U32, +nap: Nat, +z0: Nat, +z1: Nat, +z3: Nat, +rest: +List<Nat>, +lag: Nat, +g: Nat, +j: Nat
 @def STA = s, c, k, y, p, tn, S, C, Y, b, low, nap, z0, z1, z3, rest, lag, g, j
@@ -43,7 +43,7 @@ import ./Timing.bend as T
 @def WK = Cu.work(@M0, S, C, Y, On.Bt{b, low, nap}, z0, z1, z3, Nil{}, rest, 0n)
 @def PARTS = Sc.parts(tm, late, codes)
 @def W1 = Nat.mul(1n+g, D)
-@def FI = +i4: Be.In_b(S, rs, N, qs, Cs, E, @W1, lag, s, Tu.tally(rest, Tu.Of{4n})), +i5: Be.In_b(C, rs, N, qc, Cc, E, @W1, lag, c, Tu.tally(rest, Tu.Of{5n})), +i6: Be.In_b(Y, rs, N, qy, Cy, E, @W1, lag, y, Tu.tally(rest, Tu.Of{6n}))
+@def FI = +i4: Be.In_b(S, rs, N, qs, Cs, Es, @W1, lag, s, Tu.tally(rest, Tu.Of{4n})), +i5: Be.In_b(C, rs, N, qc, Cc, Ec, @W1, lag, c, Tu.tally(rest, Tu.Of{5n})), +i6: Be.In_b(Y, rs, N, qy, Cy, Ey, @W1, lag, y, Tu.tally(rest, Tu.Of{6n}))
 @def F = @FI, +ko: Ta.K(ro, b, low, St.due(j, f)), +dr: In.Dry(b, low, nap), +j7: T.Le(j, 7n), +w: Ck.Wound(tm, 1n+g, 0n, p), +g90: T.Le(1n+g, 90n), +or: Or.Ord(Nil{}, rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap), +hl: T.Le(lag, Nat.add(top, N)), +psi: T.Le(Nat.add(lag, Nat.add(Nat.add(Nat.mul(k, V), Nat.mul(St.due(j, f), N)), Nat.mul(90n, D))), Nat.add(Kp, @W1))
 @def FA = i4, i5, i6, ko, dr, j7, w, g90, or, hl, psi
 
@@ -55,9 +55,9 @@ def Fine(x: Pr, @C, @ST) -> Data:
   match x:
     case Pr{+s2, +c2, +k2, +y2, +p2, +tn2, +O2, +rest2, +lag2, +g2, +j2}:
       M.Both({Sc.visit(tm, late, codes, t, 0n, @WK) == Cu.work(Cu.Kt{s2, c2, k2, y2, p2, tn2}, S, C, Y, O2, z0, z1, z3, [0n], rest2, 0n) : G.Work},
-        M.Both(Be.In_b(S, rs, N, qs, Cs, E, Nat.mul(1n+g2, D), lag2, s2, Tu.tally(rest2, Tu.Of{4n})),
-          M.Both(Be.In_b(C, rs, N, qc, Cc, E, Nat.mul(1n+g2, D), lag2, c2, Tu.tally(rest2, Tu.Of{5n})),
-            M.Both(Be.In_b(Y, rs, N, qy, Cy, E, Nat.mul(1n+g2, D), lag2, y2, Tu.tally(rest2, Tu.Of{6n})),
+        M.Both(Be.In_b(S, rs, N, qs, Cs, Es, Nat.mul(1n+g2, D), lag2, s2, Tu.tally(rest2, Tu.Of{4n})),
+          M.Both(Be.In_b(C, rs, N, qc, Cc, Ec, Nat.mul(1n+g2, D), lag2, c2, Tu.tally(rest2, Tu.Of{5n})),
+            M.Both(Be.In_b(Y, rs, N, qy, Cy, Ey, Nat.mul(1n+g2, D), lag2, y2, Tu.tally(rest2, Tu.Of{6n})),
               M.Both(M.Both(Lc.Way(O2, ro, A.pred(St.due(j2, f)), Tu.tally(rest2, Tu.Of{7n})), M.Both(T.Le(1n, St.due(j2, f)), T.Le(j2, 7n))),
                 M.Both(M.Both(Ck.Wound(tm, 1n+g2, 0n, p2), T.Le(1n+g2, 90n)),
                   M.Both(Or.Ord(Nil{}, rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), Lo.nap(O2)),
@@ -182,7 +182,7 @@ def of_{{i}}(+rest: +List<Nat>, +n4: Nat, +n5: Nat, +n6: Nat, +n7: Nat, or: Or.O
 @def QF = ro, N, V, f, Lo.nap(S), Lo.nap(C), Lo.nap(Y)
 @def W2 = Nat.mul(1n+g2, D)
 @def BOOK = T.Le(Nat.add(lag, Nat.add(Nat.mul(Nat.add(k, Li.count(b)), V), @W2)), Nat.add(lag2, Nat.add(@W1, Nat.mul(tot2, V))))
-@def G = +n4: Be.In_b(S, rs, N, qs, Cs, E, @W2, lag2, s2, Tu.tally(rest, Tu.Of{4n})), +n5: Be.In_b(C, rs, N, qc, Cc, E, @W2, lag2, c2, Tu.tally(rest, Tu.Of{5n})), +n6: Be.In_b(Y, rs, N, qy, Cy, E, @W2, lag2, y2, Tu.tally(rest, Tu.Of{6n})), +or: Or.Ord(Nil{}, rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap), +w2: Ck.Wound(tm, 1n+g2, 0n, p2), +g90: T.Le(1n+g2, 90n), +hl2: T.Le(lag2, top), +psi2: T.Le(Nat.add(lag2, Nat.add(Z2, Nat.mul(90n, D))), Nat.add(Kp, @W2)), +book: @BOOK
+@def G = +n4: Be.In_b(S, rs, N, qs, Cs, Es, @W2, lag2, s2, Tu.tally(rest, Tu.Of{4n})), +n5: Be.In_b(C, rs, N, qc, Cc, Ec, @W2, lag2, c2, Tu.tally(rest, Tu.Of{5n})), +n6: Be.In_b(Y, rs, N, qy, Cy, Ey, @W2, lag2, y2, Tu.tally(rest, Tu.Of{6n})), +or: Or.Ord(Nil{}, rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap), +w2: Ck.Wound(tm, 1n+g2, 0n, p2), +g90: T.Le(1n+g2, 90n), +hl2: T.Le(lag2, top), +psi2: T.Le(Nat.add(lag2, Nat.add(Z2, Nat.mul(90n, D))), Nat.add(Kp, @W2)), +book: @BOOK
 @def GA = n4, n5, n6, or, w2, g90, hl2, psi2, book
 
 def in_new(x: On.Bt, +i: Nat, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +Cq: Nat, +E: Nat, +W: Nat, +lag: Nat, +a: Nat, +rest: +List<Nat>, +rest2: +List<Nat>, +v: Nat, +e: {Tu.tally(rest, Tu.Of{i}) == v : Nat}, +e2: {Tu.tally(rest2, Tu.Of{i}) == v : Nat}, h: Be.In_b(x, rs, N, q, Cq, E, W, lag, a, Tu.tally(rest, Tu.Of{i}))) -> Be.In_b(x, rs, N, q, Cq, E, W, lag, a, Tu.tally(rest2, Tu.Of{i})):
@@ -203,9 +203,9 @@ def last(+k2: Nat, +tn2: Nat, +b2: Li.Pos, +low2: U32, +nap2: Nat, +rest2: +List
   (+d1, r3) = r2
   (kk, psi3) = r3
   (Pr{s2, c2, k2, y2, p2, tn2, On.Bt{b2, low2, nap2}, rest2, lag2, g2, j2}, (vis,
-    (in_new(S, 4n, rs, N, qs, Cs, E, @W2, lag2, s2, rest, rest2, Po.awake(Lo.nap(S)), of_4(rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap, or), of_4(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2), n4),
-      (in_new(C, 5n, rs, N, qc, Cc, E, @W2, lag2, c2, rest, rest2, Po.awake(Lo.nap(C)), of_5(rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap, or), of_5(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2), n5),
-        (in_new(Y, 6n, rs, N, qy, Cy, E, @W2, lag2, y2, rest, rest2, Po.awake(Lo.nap(Y)), of_6(rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap, or), of_6(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2), n6),
+    (in_new(S, 4n, rs, N, qs, Cs, Es, @W2, lag2, s2, rest, rest2, Po.awake(Lo.nap(S)), of_4(rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap, or), of_4(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2), n4),
+      (in_new(C, 5n, rs, N, qc, Cc, Ec, @W2, lag2, c2, rest, rest2, Po.awake(Lo.nap(C)), of_5(rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap, or), of_5(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2), n5),
+        (in_new(Y, 6n, rs, N, qy, Cy, Ey, @W2, lag2, y2, rest, rest2, Po.awake(Lo.nap(Y)), of_6(rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap, or), of_6(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2), n6),
           ((way_as(On.Bt{b2, low2, nap2}, ro, A.pred(St.due(j2, f)), Po.awake(nap2), Tu.tally(rest2, Tu.Of{7n}), Equal.sym(Nat, Tu.tally(rest2, Tu.Of{7n}), Po.awake(nap2), of_7(rest2, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap2, or2)), goes(Nat.is_eq(nap2, 60n), ro, iO, jO, b2, low2, nap2, St.due(j2, f), d1, {==}, kk, dr2)), (d1, jj)),
             ((w2, g90), (or2, (hl2, (psi3, (%Equal.sym(Nat, Nat.add(k2, Li.count(b2)), tot2, ct) : T.Le(Nat.add(lag, Nat.add(Nat.mul(Nat.add(k, Li.count(b)), V), @W2)), Nat.add(lag2, Nat.add(@W1, Nat.mul(_, V)))); book)))))))))))
 
@@ -282,7 +282,7 @@ def less8(+V: Nat, +z: Nat, +w: Nat, +lim: Nat, +h: T.Le(Nat.add(Nat.add(Nat.mul
 @def P2 = Ck.cut(Ck.stepped(tm, p))
 @def L2 = Nat.sub(lag, D)
 def steps(+i: Nat, @C, @H, +s: Nat, +c: Nat, +k: Nat, +y: Nat, +p: U32, +tn: Nat, +S: On.Bt, +C: On.Bt, +Y: On.Bt, +b: Li.Pos, +low: U32, +nap: Nat, +z0: Nat, +z1: Nat, +z3: Nat, +rest: +List<Nat>, +lag: Nat, +j: Nat,
-  +i4: Be.In_b(S, rs, N, qs, Cs, E, Nat.mul(2n+i, D), lag, s, Tu.tally(rest, Tu.Of{4n})), +i5: Be.In_b(C, rs, N, qc, Cc, E, Nat.mul(2n+i, D), lag, c, Tu.tally(rest, Tu.Of{5n})), +i6: Be.In_b(Y, rs, N, qy, Cy, E, Nat.mul(2n+i, D), lag, y, Tu.tally(rest, Tu.Of{6n})),
+  +i4: Be.In_b(S, rs, N, qs, Cs, Es, Nat.mul(2n+i, D), lag, s, Tu.tally(rest, Tu.Of{4n})), +i5: Be.In_b(C, rs, N, qc, Cc, Ec, Nat.mul(2n+i, D), lag, c, Tu.tally(rest, Tu.Of{5n})), +i6: Be.In_b(Y, rs, N, qy, Cy, Ey, Nat.mul(2n+i, D), lag, y, Tu.tally(rest, Tu.Of{6n})),
   +ko: Ta.K(ro, b, low, St.due(j, f)), +dr: In.Dry(b, low, nap), +j7: T.Le(j, 7n), +w2: Ck.Wound(tm, 1n+i, 0n, @P2), +g90: T.Le(2n+i, 90n), +or: Or.Ord(Nil{}, rest, Lo.nap(S), Lo.nap(C), Lo.nap(Y), nap), +hl: T.Le(lag, Nat.add(top, N)),
   +psi: T.Le(Nat.add(lag, Nat.add(Nat.add(Nat.mul(k, V), Nat.mul(St.due(j, f), N)), Nat.mul(90n, D))), Nat.add(Kp, Nat.mul(2n+i, D))), +e: {@READY == True{} : Bool}, +l: {U32.is_lt(Ck.stepped(tm, p), Ck.full(tm)) == True{} : Bool}, +k22: T.Le(k, 22n)) -> Turn(@CA, s, c, k, y, p, tn, S, C, Y, b, low, nap, z0, z1, z3, rest, lag, 1n+i, j):
   +x = {Nat.mul(@T0, V) : Nat}
@@ -297,9 +297,9 @@ def steps(+i: Nat, @C, @H, +s: Nat, +c: Nat, +k: Nat, +y: Nat, +p: U32, +tn: Nat
   finish(True{}, s, c, y, @P2, i, @L2, @T0, @Z0, @CA, @HA, s, c, k, y, p, tn, S, C, Y, b, low, nap, z0, z1, z3, rest, lag, 1n+i, j, e,
     (@X0, ((%Equal.sym(Bool, U32.is_lt(Ck.stepped(tm, p), Ck.full(tm)), True{}, l) : {G.heat(_, Rs.silicon_crucible(), [s, c, k, y], Ck.stepped(tm, p), Ck.full(tm), tn, @PARTS, t, 0n, Sc.near(codes), @WK) == G.Moved{G.Craft{Rs.silicon_crucible(), [s, c, k, y], @P2, tn}, @WK} : G.Moved}; {==}),
       (ko, (dr, ({==}, (A.le_refl(@Z0), or)))))),
-    Be.works_b(S, rs, N, qs, Cs, E, Nat.mul(1n+i, D), Nat.mul(2n+i, D), lag, s, s, Tu.tally(rest, Tu.Of{4n}), D, i4, @lin{{ a4 + (D + (D + v)) <= D + (a4 + (D + v)) ||| a4 := Nat.mul(s, qs) ||| v := Nat.mul(i, D) }}),
-    Be.works_b(C, rs, N, qc, Cc, E, Nat.mul(1n+i, D), Nat.mul(2n+i, D), lag, c, c, Tu.tally(rest, Tu.Of{5n}), D, i5, @lin{{ a5 + (D + (D + v)) <= D + (a5 + (D + v)) ||| a5 := Nat.mul(c, qc) ||| v := Nat.mul(i, D) }}),
-    Be.works_b(Y, rs, N, qy, Cy, E, Nat.mul(1n+i, D), Nat.mul(2n+i, D), lag, y, y, Tu.tally(rest, Tu.Of{6n}), D, i6, @lin{{ a6 + (D + (D + v)) <= D + (a6 + (D + v)) ||| a6 := Nat.mul(y, qy) ||| v := Nat.mul(i, D) }}),
+    Be.works_b(S, rs, N, qs, Cs, Es, Nat.mul(1n+i, D), Nat.mul(2n+i, D), lag, s, s, Tu.tally(rest, Tu.Of{4n}), D, i4, @lin{{ a4 + (D + (D + v)) <= D + (a4 + (D + v)) ||| a4 := Nat.mul(s, qs) ||| v := Nat.mul(i, D) }}),
+    Be.works_b(C, rs, N, qc, Cc, Ec, Nat.mul(1n+i, D), Nat.mul(2n+i, D), lag, c, c, Tu.tally(rest, Tu.Of{5n}), D, i5, @lin{{ a5 + (D + (D + v)) <= D + (a5 + (D + v)) ||| a5 := Nat.mul(c, qc) ||| v := Nat.mul(i, D) }}),
+    Be.works_b(Y, rs, N, qy, Cy, Ey, Nat.mul(1n+i, D), Nat.mul(2n+i, D), lag, y, y, Tu.tally(rest, Tu.Of{6n}), D, i6, @lin{{ a6 + (D + (D + v)) <= D + (a6 + (D + v)) ||| a6 := Nat.mul(y, qy) ||| v := Nat.mul(i, D) }}),
     or, w2, A.le_trans(1n+i, 2n+i, 90n, A.le_succ(1n+i), g90),
     Su.down(lag, D, top, @lin{{ lag <= D + top ||| lag <= top + N :: hl ||| N <= D :: hN }}),
     Su.down2(lag, D, Nat.add(Z, nd), Nat.add(Kp, Nat.mul(1n+i, D)), @lin{{ lag + (Z + nd) <= D + (Kp + (D + v)) ||| lag + (Z + nd) <= Kp + (D + (D + v)) :: psi ||| Z := @Z0 ||| nd := Nat.mul(90n, D) ||| v := Nat.mul(i, D) }},
@@ -353,9 +353,9 @@ def over(@C, @H, @ST, @F, +e: {@READY == True{} : Bool}, +l: {U32.is_lt(Ck.stepp
         heated(Nat.sub(k, 0n), @CA, @STA, l, Ta.sub_none(k))),
       @M0, Nat.sub(s, 6n), Nat.sub(c, 4n), Nat.sub(y, 1n), @P3, S, C, Y, z0, z1, z3, Nil{}, 0n, @QF, Nat.add(8n, @T0), Nat.add(Nat.mul(8n, V), @Z0),
       St.ends(8n, @X0, @LA, @M0, Nat.sub(s, 6n), Nat.sub(c, 4n), Nat.sub(y, 1n), @P3, S, C, Y, z0, z1, z3, Nil{}, 0n, @QF, okO, jO, up, hV, @T0, @Z0, Nat.add(8n, @T0), Nat.add(Nat.mul(8n, V), @Z0), {==}, A.le_refl(Nat.add(Nat.mul(8n, V), @Z0)), (ko, (dr, ({==}, (A.le_refl(@Z0), or)))))),
-    Be.works_b(S, rs, N, qs, Cs, E, Nat.mul(90n, D), u, lag, Nat.sub(s, 6n), s, Tu.tally(rest, Tu.Of{4n}), u, i4, Be.pays(6n, s, qs, u, Nat.mul(90n, D), s6, ps)),
-    Be.works_b(C, rs, N, qc, Cc, E, Nat.mul(90n, D), u, lag, Nat.sub(c, 4n), c, Tu.tally(rest, Tu.Of{5n}), u, i5, Be.pays(4n, c, qc, u, Nat.mul(90n, D), c4, pc)),
-    Be.works_b(Y, rs, N, qy, Cy, E, Nat.mul(90n, D), u, lag, Nat.sub(y, 1n), y, Tu.tally(rest, Tu.Of{6n}), u, i6, Be.pays(1n, y, qy, u, Nat.mul(90n, D), y1, py)),
+    Be.works_b(S, rs, N, qs, Cs, Es, Nat.mul(90n, D), u, lag, Nat.sub(s, 6n), s, Tu.tally(rest, Tu.Of{4n}), u, i4, Be.pays(6n, s, qs, u, Nat.mul(90n, D), s6, ps)),
+    Be.works_b(C, rs, N, qc, Cc, Ec, Nat.mul(90n, D), u, lag, Nat.sub(c, 4n), c, Tu.tally(rest, Tu.Of{5n}), u, i5, Be.pays(4n, c, qc, u, Nat.mul(90n, D), c4, pc)),
+    Be.works_b(Y, rs, N, qy, Cy, Ey, Nat.mul(90n, D), u, lag, Nat.sub(y, 1n), y, Tu.tally(rest, Tu.Of{6n}), u, i6, Be.pays(1n, y, qy, u, Nat.mul(90n, D), y1, py)),
     or, fresh(tm, @P3, Ck.wound_over(tm, 1n+g, 0n, p, w, l)), {==},
     Su.down(lag, u, top, @lin{{ lag <= (D + v) + top ||| lag <= top + N :: hl ||| N <= D :: hN ||| v := Nat.mul(g, D) }}),
     Su.down2(lag, u, Nat.add(Nat.add(V8, Z), nd), Nat.add(Kp, nd), @lin{{ lag + ((V8 + Z) + nd) <= u + (Kp + nd) ||| lag + (Z + nd) <= Kp + u :: psi ||| V8 <= nd :: v2 ||| Z := @Z0 ||| nd := Nat.mul(90n, D) ||| u := @W1 ||| V8 := Nat.mul(8n, V) }},
@@ -418,11 +418,11 @@ def choose(q1: Bool, q2: Bool, q3: Bool, q4: Bool, q5: Bool, @C, @H, @ST, @F, @E
     case True{} False{} +q3 +q4 +q5:
       idles(@CA, @HA, @STA, @FA, @CJ, True{}, False{}, q3, q4, q5, e1, e2, e3, e4, e5), jam(k, V, St.due(j, f), N, D, g, lag, top, Kp, Lo.not_lt(k, 23n, e2), g90, hk, psi))
     case True{} True{} False{} +q4 +q5:
-      idles(@CA, @HA, @STA, @FA, @CJ, True{}, True{}, False{}, q4, q5, e1, e2, e3, e4, e5), Be.idle_b(S, rs, N, qs, Cs, E, @W1, lag, s, Tu.tally(rest, Tu.Of{4n}), i4, ees, 5n, top, Nat.mul(90n, D), few(5n, s, e3), @WM, ds))
+      idles(@CA, @HA, @STA, @FA, @CJ, True{}, True{}, False{}, q4, q5, e1, e2, e3, e4, e5), Be.idle_b(S, rs, N, qs, Cs, Es, @W1, lag, s, Tu.tally(rest, Tu.Of{4n}), i4, ees, 5n, top, Nat.mul(90n, D), few(5n, s, e3), @WM, ds))
     case True{} True{} True{} False{} +q5:
-      idles(@CA, @HA, @STA, @FA, @CJ, True{}, True{}, True{}, False{}, q5, e1, e2, e3, e4, e5), Be.idle_b(C, rs, N, qc, Cc, E, @W1, lag, c, Tu.tally(rest, Tu.Of{5n}), i5, eec, 3n, top, Nat.mul(90n, D), few(3n, c, e4), @WM, dc))
+      idles(@CA, @HA, @STA, @FA, @CJ, True{}, True{}, True{}, False{}, q5, e1, e2, e3, e4, e5), Be.idle_b(C, rs, N, qc, Cc, Ec, @W1, lag, c, Tu.tally(rest, Tu.Of{5n}), i5, eec, 3n, top, Nat.mul(90n, D), few(3n, c, e4), @WM, dc))
     case True{} True{} True{} True{} False{}:
-      idles(@CA, @HA, @STA, @FA, @CJ, True{}, True{}, True{}, True{}, False{}, e1, e2, e3, e4, e5), Be.idle_b(Y, rs, N, qy, Cy, E, @W1, lag, y, Tu.tally(rest, Tu.Of{6n}), i6, eey, 0n, top, Nat.mul(90n, D), few(0n, y, e5), @WM, dy))
+      idles(@CA, @HA, @STA, @FA, @CJ, True{}, True{}, True{}, True{}, False{}, e1, e2, e3, e4, e5), Be.idle_b(Y, rs, N, qy, Cy, Ey, @W1, lag, y, Tu.tally(rest, Tu.Of{6n}), i6, eey, 0n, top, Nat.mul(90n, D), few(0n, y, e5), @WM, dy))
     case True{} True{} True{} True{} True{}:
       works(U32.is_lt(Ck.stepped(tm, p), Ck.full(tm)), @CA, @HA, @STA, @FA, @CJ, True{}, True{}, True{}, True{}, True{}, e1, e2, e3, e4, e5), Lo.lt_le(k, 23n, e2), e3, e4, e5, {==})
 

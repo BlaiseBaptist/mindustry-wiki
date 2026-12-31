@@ -43,8 +43,8 @@ import ./Timing.bend as T
 # R: the belt outside is open for sure after R more visits than those of this tick.
 # top: the most the crucible may be behind. k: silicon in the crucible.
 
-@def C = +tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rs: +List<Ta.Page>, +ro: +List<Ta.Page>, +N: Nat, +qs: Nat, +qc: Nat, +qy: Nat, +Cs: Nat, +Cc: Nat, +Cy: Nat, +E: Nat, +W: Nat, +lag: Nat, +R: Nat, +top: Nat, +most: Nat, +k: Nat, +p: U32, +tn: Nat, +sum: Nat
-@def CA = tm, late, codes, t, rs, ro, N, qs, qc, qy, Cs, Cc, Cy, E, W, lag, R, top, most, k, p, tn, sum
+@def C = +tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rs: +List<Ta.Page>, +ro: +List<Ta.Page>, +N: Nat, +qs: Nat, +qc: Nat, +qy: Nat, +Cs: Nat, +Cc: Nat, +Cy: Nat, +Es: Nat, +Ec: Nat, +Ey: Nat, +W: Nat, +lag: Nat, +R: Nat, +top: Nat, +most: Nat, +k: Nat, +p: U32, +tn: Nat, +sum: Nat
+@def CA = tm, late, codes, t, rs, ro, N, qs, qc, qy, Cs, Cc, Cy, Es, Ec, Ey, W, lag, R, top, most, k, p, tn, sum
 @def HI = +ee: T.Le(E, Nat.mul(5n, q)), +h5: T.Le(Nat.mul(most, N), Nat.mul(5n, q)), +h4: T.Le(Nat.add(top, Nat.add(N, Nat.mul(most, N))), Nat.add(Nat.mul(35n, q), Cq))
 @def ST = +s: Nat, +c: Nat, +y: Nat, +S: On.Bt, +C: On.Bt, +Y: On.Bt, +O: On.Bt, +z0: Nat, +z1: Nat, +z3: Nat, +ds: +List<Nat>, +rest: +List<Nat>, +sold: Nat
 @def STA = s, c, y, S, C, Y, O, z0, z1, z3, ds, rest, sold
@@ -53,11 +53,11 @@ HD = ['+okI: M.Yes(Ta.pages_fine(rs, rs, On.quick(), most, True{}))', '+iI: M.Ye
   '+okO: M.Yes(Ta.pages_fine(ro, ro, On.slow(), 35n, True{}))', '+iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one()))', '+jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}', '+ht: T.Le(lag, Nat.add(top, N))']
 HN = 'okI, iI, jI, okO, iO, jO, ht'.split(', ')
 for v, q, c, _ in IT.values():
-    HD += [f'+ee{v}: T.Le(E, Nat.mul(5n, {q}))', f'+h5{v}: T.Le(Nat.mul(most, N), Nat.mul(5n, {q}))', f'+h4{v}: T.Le(Nat.add(top, Nat.add(N, Nat.mul(most, N))), Nat.add(Nat.mul(35n, {q}), {c}))']
+    HD += [f'+ee{v}: T.Le(E{v}, Nat.mul(5n, {q}))', f'+h5{v}: T.Le(Nat.mul(most, N), Nat.mul(5n, {q}))', f'+h4{v}: T.Le(Nat.add(top, Nat.add(N, Nat.mul(most, N))), Nat.add(Nat.mul(35n, {q}), {c}))']
     HN += [f'ee{v}', f'h5{v}', f'h4{v}']
 o.append('@def H = ' + ', '.join(HD) + '\n@def HA = ' + ', '.join(HN) + '\n')
 def inb(k, x=None, v=None, u=None, to='rest'):
-    n, q, c, _ = IT[k]; return f'Be.In_b({x or NM[k]}, rs, N, {q}, {c}, E, W, lag, {v or n}, {u or f"Tu.tally({to}, Tu.Of{{{k}n}})"})'
+    n, q, c, _ = IT[k]; return f'Be.In_b({x or NM[k]}, rs, N, {q}, {c}, E{c[1]}, W, lag, {v or n}, {u or f"Tu.tally({to}, Tu.Of{{{k}n}})"})'
 def way(x='O', u=None, to='rest'): return f'Way({x}, ro, R, {u or f"Tu.tally({to}, Tu.Of{{7n}})"})'
 PR = {4: 'i4', 5: 'i5', 6: 'i6', 7: 'w7'}
 def opn(ind='  ', src='inv'): return f'{ind}(i4, r1) = {src}\n{ind}(i5, r2) = r1\n{ind}(i6, r3) = r2\n{ind}(w7, r4) = r3\n{ind}(or, sm) = r4\n'
@@ -101,7 +101,7 @@ def way_swap(+rest: +List<Nat>, x: On.Bt, +ro: +List<Ta.Page>, +R: Nat, i: {way(
 ''')
 def swp(k, x):
     if k == 7: return f'way_swap(rest, O, ro, R, {x})'
-    n, q, c, _ = IT[k]; return f'in_swap({k}n, rest, {NM[k]}, rs, N, {q}, {c}, E, W, lag, {n}, {x})'
+    n, q, c, _ = IT[k]; return f'in_swap({k}n, rest, {NM[k]}, rs, N, {q}, {c}, E{c[1]}, W, lag, {n}, {x})'
 o.append('# ---- The sorters, the node, the sink and the supply\'s belts ----\n')
 for i in (1, 2, 3, 11):
     o.append(f'''def vis_{i}(@C, @ST, inv: Inv({st(to=f"Con{{{i}n, rest}}")}, @CA)) -> Vis({i}n, @CA, @STA):
@@ -169,8 +169,8 @@ for k in NM:
     VB = lambda x: f'Vis({k}n, @CA, s, c, y, {bs(k, x)}, z0, z1, z3, ds, rest, sold)'
     if k < 7:
         n_, q, cc, j = IT[k]
-        napd = f'In.in_nap(rs, N, {q}, {cc}, E, W, lag, {n_}, {U}, low, n, 1n+n, ee{n_}, {PR[k]}, iI, jI, Lo.lt_le(n, 60n, l))'
-        swn = f'in_swap({k}n, rest, {E1}, rs, N, {q}, {cc}, E, W, lag, {n_}, {napd})'
+        napd = f'In.in_nap(rs, N, {q}, {cc}, E{cc[1]}, W, lag, {n_}, {U}, low, n, 1n+n, ee{n_}, {PR[k]}, iI, jI, Lo.lt_le(n, 60n, l))'
+        swn = f'in_swap({k}n, rest, {E1}, rs, N, {q}, {cc}, E{cc[1]}, W, lag, {n_}, {napd})'
     else:
         napd = f'way_none(ro, iO, jO, R, {U}, 1n+n, Lo.lt_le(n, 60n, l))'; swn = f'way_none(ro, iO, jO, R, Tu.tally(M.swap(rest), Tu.Of{{7n}}), 1n+n, Lo.lt_le(n, 60n, l))'
     offs = ', '.join('Lo.off_two(Nat.is_eq(n, 60n), Nat.is_eq(1n+n, 60n), w, g)' if i == k else '{==}' for i in NM)
@@ -186,10 +186,10 @@ for k in NM:
     if k < 7: A2 = ', '.join('a2' if v == n_ else v for v in 'scy'); S2 = 'sold'; ad = '+a2: Nat, '
     else: ad = '+sold2: Nat, '
     inv0 = {i: (f'{PR[i]}: ' + (inb(i) if i < 7 else way())) for i in NM if i != k}
-    new_t = f'In.In_s(v, rs, N, {q}, {cc}, E, W, lag, a2, {U})' if k < 7 else f'Way(Se.bt(v), ro, R, {U})'
-    new_v = f'slid_in(v, rs, N, {q}, {cc}, E, W, lag, a2, {U}, new)' if k < 7 else 'new'
+    new_t = f'In.In_s(v, rs, N, {q}, {cc}, E{cc[1]}, W, lag, a2, {U})' if k < 7 else f'Way(Se.bt(v), ro, R, {U})'
+    new_v = f'slid_in(v, rs, N, {q}, {cc}, E{cc[1]}, W, lag, a2, {U}, new)' if k < 7 else 'new'
     smt = '{Nat.add(sold, Lo.held(O)) == sum : Nat}' if k < 7 else '{Nat.add(sold2, Lo.held(Se.bt(v))) == sum : Nat}'
-    mine_t = f'In.In(rs, N, {q}, {cc}, E, W, lag, {n_}, 1n+{U}, b, low, n)' if k < 7 else f'Way({BX}, ro, R, 1n+{U})'
+    mine_t = f'In.In(rs, N, {q}, {cc}, E{cc[1]}, W, lag, {n_}, 1n+{U}, b, low, n)' if k < 7 else f'Way({BX}, ro, R, 1n+{U})'
     oth = ', '.join(inv0.values()); otha = ', '.join(PR[i] for i in NM if i != k)
     o.append(f'''def put_{k}(+v: Li.Slid, {ad}@C, {od2}, +b: Li.Pos, +low: U32, +n: Nat, +w: {{Nat.is_eq(n, 60n) == False{{}} : Bool}},
   +e: {{Sc.visit(tm, late, codes, t, {k}n, {wk(b=bs(k, BX))}) == {wk(a=A2, b=bs(k, "Se.bt(v)"), ds=f"{k}n <> Lo.tail(ds)", sold=S2)} : G.Work}}, new: {new_t}, {oth}, or: {ordr(k, "n")}, sm: {smt}) -> {VB(BX)}:
@@ -197,18 +197,18 @@ for k in NM:
 ''')
     ARG = f'@CA, {oa2}, b, low, n, w'; SV = f'{SQ}, {oa(k)}, b, low, n, so'
     if k < 7:
-        F = f'rs, On.quick(), most, okI, N, {q}, {cc}, E, W, lag, {n_}, {U}, b, low, n'
+        F = f'rs, On.quick(), most, okI, N, {q}, {cc}, E{cc[1]}, W, lag, {n_}, {U}, b, low, n'
         o.append(f'''def wet_{k}(e1: Bool, e2: Bool, @C, @H, {od2}, +b: Li.Pos, +low: U32, +n: Nat, +so: M.Yes(Li.some(b)), +w: {{Nat.is_eq(n, 60n) == False{{}} : Bool}}, +mine: {mine_t}, {oth}, or: {ordr(k, "n")}, sm: {{Nat.add(sold, Lo.held(O)) == sum : Nat}},
   +g1: {{Li.at_end(b, On.quick()) == e1 : Bool}}, +g2: {{Nat.is_lt({n_}, 30n) == e2 : Bool}}) -> {VB(BX)}:
   match e1 e2:
     case False{{}} e2:
       put_{k}(Li.stay(b, On.quick()), {n_}, {ARG}, Sc.stays_{k}({SV}, g1), In.in_on({F}, ee{n_}, mine, g1), {otha}, or, sm)
     case True{{}} True{{}}:
-      put_{k}(Li.pass(b, On.quick()), 1n+{n_}, {ARG}, Sc.goes_{k}({SV}, g1, two_in(rs, most, okI, N, {q}, {cc}, E, W, lag, {n_}, 1n+{U}, b, low, n, mine), g2), In.in_pass({F}, ee{n_}, mine, so, g1), {otha}, or, sm)
+      put_{k}(Li.pass(b, On.quick()), 1n+{n_}, {ARG}, Sc.goes_{k}({SV}, g1, two_in(rs, most, okI, N, {q}, {cc}, E{cc[1]}, W, lag, {n_}, 1n+{U}, b, low, n, mine), g2), In.in_pass({F}, ee{n_}, mine, so, g1), {otha}, or, sm)
     case True{{}} False{{}}:
       put_{k}(Li.stay(b, On.quick()), {n_}, {ARG}, Sc.waits_{k}({SV}, g2), Be.in_held({F}, mine, Lo.not_lt({n_}, 30n, g2), top, ht, h5{n_}, h4{n_}), {otha}, or, sm)
 ''')
-        dle = f'in_dry(rs, N, {q}, {cc}, E, W, lag, {n_}, 1n+{U}, low, n, mine)'; w2 = f', Nat.is_lt({n_}, 30n)'; ex = ', {==}'; sp = 'On.quick()'
+        dle = f'in_dry(rs, N, {q}, {cc}, E{cc[1]}, W, lag, {n_}, 1n+{U}, low, n, mine)'; w2 = f', Nat.is_lt({n_}, 30n)'; ex = ', {==}'; sp = 'On.quick()'
     else:
         o.append(f'''def wet_7(e1: Bool, @C, @H, {od2}, +b: Li.Pos, +low: U32, +n: Nat, +so: M.Yes(Li.some(b)), +w: {{Nat.is_eq(n, 60n) == False{{}} : Bool}}, +mine: {mine_t}, {oth}, or: {ordr(k, "n")}, +sm: {{Nat.add(sold, Li.count(b)) == sum : Nat}},
   +g1: {{Li.at_end(b, On.slow()) == e1 : Bool}}) -> {VB(BX)}:
