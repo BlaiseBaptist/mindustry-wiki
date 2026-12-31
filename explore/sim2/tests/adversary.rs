@@ -74,7 +74,6 @@ fn exact_check_tells_good_from_bad() {
         assert!(split::decide(&line(&p, item, 0.96), None).unwrap().rounds.is_none());
     }
     let o = options(Timing::Nominal, 1.0);
-    let w = p.world(&o).unwrap();
     assert!(load("explore/law/k2-cost126.json").world(&o).unwrap().apart().is_err());
 }
 
@@ -111,7 +110,7 @@ fn silicon_never_waits_long() {
         let (site, _) = p.site(&o).unwrap();
         let all = Orders::new(&site, &o).unwrap();
         let w = all.sample(0);
-        let most = split::vent(&w, &w.apart().unwrap(), 1_000_000).unwrap().iter().map(|v| v.most).max().unwrap();
+        let most = split::vent(&w, &w.apart().unwrap(), None, 1_000_000).unwrap().iter().map(|v| v.most).max().unwrap();
         assert!(most < 10);
         let smelters: Vec<usize> = (0..site.places.len()).filter(|&b| site.places[b].block == Block::Smelter).collect();
         for seed in 0..12 {
