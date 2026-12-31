@@ -1,4 +1,9 @@
-FINISHED: every recipe with one kind of machine has a proved size limit for any number of machines, nothing open. For three to six powered 2x2 machines it is still below the best prints known.
+NOT FINISHED, paused: size limits for one kind of machine are proved (below); the second task (`Together`, then liquids, then two kinds of machine) is in work.
+- Proved with `--verdict`: the per-tick part of `Together` (FloorFence, FloorBan, FloorLeak), at commit "Floor: what a print with a hungry unloader delivers over any number of ticks". FloorLeak couldn't be used where another machine touches the starving one, so its rules were changed since: FloorStir, FloorShape, FloorPlan, FloorBan, FloorKeep, FloorLess, FloorFence, FloorCalm and the new FloorAim (where a block can't hand anything) have passed only `--check-only` on the new text. FloorHush, FloorQuiet, FloorLeak are unchecked on it (the run was stopped), other files that import the changed ones too.
+- Was running: `--check-only` of FloorHush, FloorQuiet, FloorLeak. Nothing runs now.
+- Next: finish those checks, then `--verdict` for all changed files and those that import them; then from a print's layout to the plans and start states of Fence, Ban and Leak, and the laws for 18, 22 and 28 tiles without `Together`; then plastanium and the other liquid recipes; then two kinds of machine.
+
+First task, finished: every recipe with one kind of machine has a proved size limit for any number of machines, nothing open. For three to six powered 2x2 machines it is still below the best prints known.
 
 # How many tiles a print needs, for any recipe (session bend2-floor)
 
