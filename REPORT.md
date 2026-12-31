@@ -1,4 +1,11 @@
-NOT FINISHED: the last kernel runs are under way (PlastOilTick, PlastOilAny, PlastOilMade, PlastOilUp, PlastOilFirst, tests/model/plastoil.bend).
+NOT FINISHED: paused on request; three kernel runs are missing.
+- Proved (`--verdict` said ALL PROOFS CHECK): all PlastOil files except PlastOilAny and PlastOilFirst. So: no answer scores less than
+  12 tiles (PlastOilBest.oil_floor), and the 4x3 is the best answer if it keeps up (Runs) and its press finishes its crafts (Presses).
+- Only the quick check (`--check-only`) so far: PlastOilAny, PlastOilFirst (it proves Runs and Presses), tests/model/plastoil.bend.
+  Until their kernel runs pass, "Proved" below does not yet count for keeps_up, press_gives and best.
+- Was running, stopped without a result: the kernel on PlastOilFirst; PlastOilAny and the test were waiting behind it.
+- Next step: `bend FILE --verdict` on those three, one at a time, and once more on PlastOilMade (a comment in PlastOilBest, which
+  it imports, changed during its run). Then correct this top, push and send the final report.
 
 # Plastanium with its own oil (session bend2-plast, issue #75)
 
