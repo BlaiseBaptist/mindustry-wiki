@@ -93,6 +93,21 @@ def kin(s):
     s = s[:i] + s[i:j].replace('Ti.lim_other(i2, it, ', 'Ti.lim_other(Nat.is_eq(i2, it), ').replace('\n        no))', '\n        Equal.cong(Bool, Nat, b => M.ones(b), Nat.is_eq(item, it), False{}, no)))') + s[j:]
     return imports(s, 'import ./Game.bend as Game\nimport ./GenBlocks.bend as G\n')
 
+def ported(name):
+    return subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
+
+def paid(s):
+    # stand_note and set_same are in GenAutoTie
+    a = s.index('def set_same('); b = s.index('# ---- The line one update later ----')
+    s = general(s[:a] + s[b:]).replace('D.Feeds{j, item}', 'D.Feeds{j}')
+    s = re.sub(r'(?<![\w.])(set_same|stand_note)\(', r'Ti.\1(', s)
+    # three small laws of AutoOpen
+    o = ported('AutoOpen'); a = o.index('# An empty belt never refuses.'); b = o.index('def empty_runs(')
+    o = o[a:b].replace('M.Load', 'G.Load').replace('M.Empty', 'G.Empty').replace('M.One', 'G.One').replace('M.Two', 'G.Two').replace('M.Three', 'G.Three').replace('Dr.lowest(', 'Sp.lowest(').replace('Dr.Row(', 'Sp.Row(')
+    k = s.index('def bare_low('); s = s[:k] + o + s[k:]
+    s = re.sub(r'\bOp\.(one_of|empty_shut|low_empty)\(', r'\1(', s)
+    return imports(s, 'import ./GenAutoTie.bend as Ti\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())

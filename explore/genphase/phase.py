@@ -25,8 +25,10 @@ def general(s, own=()):
         out.append(b)
     s = ''.join(out)
     # an item that a maker needs: a landing no longer asks for it
+    solid = 'Co.solid(' in s
     s = s.replace('  for +so: M.Yes(Co.solid(item))\n', '').replace('+so: M.Yes(Co.solid(item)), ', '').replace(', +so: M.Yes(Co.solid(item))', '')
-    s = re.sub(r'\bso,(\s)', lambda m: '' if m[1] == ' ' else '\n', s); s = re.sub(r', so\)', ')', s)
+    if solid: s = re.sub(r'\bso,(\s)', lambda m: '' if m[1] == ' ' else '\n', s)
+    if solid: s = re.sub(r', so\)', ')', s)
     # the end knows the side its link comes in from
     s = s.replace('froms', 'side')
     s = re.sub(r'\+from: Nat(?!, \+side)', '+from: Nat, +side: Game.Rot', s).replace('  for +from: Nat, +side: Game.Rot\n', '  for +from: Nat\n  for +side: Game.Rot\n')
