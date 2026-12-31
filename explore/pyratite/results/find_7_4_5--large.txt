@@ -1,0 +1,1 @@
+5 mixers in 7x4, large node: 948857 runs from 33 starts in 400 s, best score 1.020 of 1.9, cheapest none
