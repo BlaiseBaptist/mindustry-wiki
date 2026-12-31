@@ -98,7 +98,7 @@ def one_from_2() -> Yes(Ta.scanned([4n, 6n, 7n, 8n, 10n, 12n], T.Job{0n, True{},
 def one_from_1() -> Yes(Ta.scanned([3n, 4n, 6n, 7n, 8n, 10n, 12n], T.Job{0n, True{}, 2n, False{}}, 1n)):
   Rows.row_add(3n, [4n, 6n, 7n, 8n, 10n, 12n], T.Job{0n, True{}, 2n, False{}}, 1n, one_1(), one_from_2())
 
-def one_table() -> {[one_limit(1n), one_limit(2n), one_limit(3n), one_limit(4n), one_limit(5n), one_limit(6n), one_limit(7n), one_limit(8n), one_limit(9n), one_limit(10n), one_limit(11n), one_limit(12n)] == [3n, 4n, 6n, 7n, 8n, 10n, 12n, 11n, 13n, 14n, 15n, 16n] : +List<Nat>}:
+def one_table() -> {[one_limit(1n), one_limit(2n), one_limit(3n), one_limit(4n), one_limit(5n), one_limit(6n), one_limit(7n), one_limit(8n), one_limit(9n), one_limit(10n), one_limit(11n), one_limit(12n)] == [3n, 4n, 6n, 7n, 8n, 10n, 12n, 12n, 13n, 14n, 15n, 16n] : +List<Nat>}:
   {==}
 
 def one_least(m: Nat) -> Le(one_limit(1n), one_limit(1n+m)):

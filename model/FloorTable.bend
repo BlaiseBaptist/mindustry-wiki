@@ -34,17 +34,20 @@ def Le(+a: Nat, +b: Nat) -> Data:
 
 # ---- The limit ----
 
-# The scan's limit for m machines, nothing past the last row.
+# The scan's limit for m machines; past the last row that row's own, as more
+# machines need no less.
 def row(rows: +List<Nat>, m: Nat) -> Nat:
   match rows m:
     case Nil{} m:
       0n
     case Con{a, r} 0n:
       0n
-    case Con{a, r} 1n+0n:
+    case Con{a, Nil{}} 1n+p:
       a
-    case Con{a, r} 2n+p:
-      row(r, 1n+p)
+    case Con{a, Con{b, r}} 1n+0n:
+      a
+    case Con{a, Con{b, r}} 2n+p:
+      row(b <> r, 1n+p)
 
 def limit(+rows: +List<Nat>, +u: Nat, +power: Bool, +m: Nat) -> Nat:
   Nat.max(row(rows, m), F.ceil(Sl.quarters(m, 1n+u, R.bit(power)), 3n))
@@ -75,10 +78,12 @@ def by_rows(rows: +List<Nat>, +i: Nat, m: Nat, +its: +List<Nat>, +q: L.Request, 
   match rows m:
     case Nil{} m:
       A.zero_le(U.area(d))
-    case Con{+a, +r} 0n:
-      Dr.ground_doors(its, q, d, u, power, i, a, R.and_l(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(r, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), z, h, (%A.add_zero(i) : Le(1n+_, V.touched(d)); t), w, iy)
-    case Con{+a, +r} 1n++p:
-      by_rows(r, 1n+i, p, its, q, w, iy, d, u, power, z, h, R.and_r(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(r, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), (%A.add_succ(i, p) : Le(1n+_, V.touched(d)); t))
+    case Con{+a, Nil{}} +m:
+      Dr.ground_doors(its, q, d, u, power, i, a, R.and_l(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(Nil{}, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), z, h, A.le_trans(1n+i, 1n+Nat.add(i, m), V.touched(d), A.le_add_r(i, m), t), w, iy)
+    case Con{+a, Con{+b, +s}} 0n:
+      Dr.ground_doors(its, q, d, u, power, i, a, R.and_l(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(b <> s, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), z, h, (%A.add_zero(i) : Le(1n+_, V.touched(d)); t), w, iy)
+    case Con{+a, Con{+b, +s}} 1n++p:
+      by_rows(b <> s, 1n+i, p, its, q, w, iy, d, u, power, z, h, R.and_r(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(b <> s, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), (%A.add_succ(i, p) : Le(1n+_, V.touched(d)); t))
 
 # its: different items that the recipe takes from outside.
 # m machines or more of the legal design d touch a carrying block.

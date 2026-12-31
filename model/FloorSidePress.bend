@@ -59,7 +59,7 @@ def press_from_2() -> Yes(Ta.scanned([10n, 16n, 20n, 24n, 30n, 36n], T.Job{1n, F
 def press_from_1() -> Yes(Ta.scanned([6n, 10n, 16n, 20n, 24n, 30n, 36n], T.Job{1n, False{}, 2n, False{}}, 1n)):
   Rows.row_add(6n, [10n, 16n, 20n, 24n, 30n, 36n], T.Job{1n, False{}, 2n, False{}}, 1n, press_1(), press_from_2())
 
-def press_table() -> {[press_limit(1n), press_limit(2n), press_limit(3n), press_limit(4n), press_limit(5n), press_limit(6n), press_limit(7n), press_limit(8n), press_limit(9n), press_limit(10n), press_limit(11n), press_limit(12n)] == [6n, 10n, 16n, 20n, 24n, 30n, 36n, 34n, 39n, 43n, 47n, 51n] : +List<Nat>}:
+def press_table() -> {[press_limit(1n), press_limit(2n), press_limit(3n), press_limit(4n), press_limit(5n), press_limit(6n), press_limit(7n), press_limit(8n), press_limit(9n), press_limit(10n), press_limit(11n), press_limit(12n)] == [6n, 10n, 16n, 20n, 24n, 30n, 36n, 36n, 39n, 43n, 47n, 51n] : +List<Nat>}:
   {==}
 
 def press_least(m: Nat) -> Le(press_limit(1n), press_limit(1n+m)):

@@ -170,7 +170,7 @@ def mixer_from_2() -> Yes(Ta.scanned([12n, 16n, 20n, 26n, 30n, 36n], T.Job{1n, T
 def mixer_from_1() -> Yes(Ta.scanned([8n, 12n, 16n, 20n, 26n, 30n, 36n], T.Job{1n, True{}, 4n, False{}}, 1n)):
   Rows.row_add(8n, [12n, 16n, 20n, 26n, 30n, 36n], T.Job{1n, True{}, 4n, False{}}, 1n, mixer_1(), mixer_from_2())
 
-def mixer_table() -> {[mixer_limit(1n), mixer_limit(2n), mixer_limit(3n), mixer_limit(4n), mixer_limit(5n), mixer_limit(6n), mixer_limit(7n), mixer_limit(8n), mixer_limit(9n), mixer_limit(10n), mixer_limit(11n), mixer_limit(12n)] == [8n, 12n, 16n, 20n, 26n, 30n, 36n, 35n, 40n, 44n, 48n, 52n] : +List<Nat>}:
+def mixer_table() -> {[mixer_limit(1n), mixer_limit(2n), mixer_limit(3n), mixer_limit(4n), mixer_limit(5n), mixer_limit(6n), mixer_limit(7n), mixer_limit(8n), mixer_limit(9n), mixer_limit(10n), mixer_limit(11n), mixer_limit(12n)] == [8n, 12n, 16n, 20n, 26n, 30n, 36n, 36n, 40n, 44n, 48n, 52n] : +List<Nat>}:
   {==}
 
 def mixer_least(m: Nat) -> Le(mixer_limit(1n), mixer_limit(1n+m)):

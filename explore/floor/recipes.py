@@ -19,7 +19,7 @@ G={'one':(0,True,2,[3,4,6,7,8,10,12]),'press':(1,False,2,[6,10,16,20,24,30,36]),
 W={'one':'1x1 with power, one item from outside','press':'2x2 without power, one item from outside','two':'2x2 with power, two items from outside','mixer':'2x2 with power, three items from outside','surge':'3x3 with power, four items from outside','crucible':'3x3 with power, three items from outside'}
 F={'silicon':'Silicon','graphite':'Graphite','metaglass':'Metaglass','pyratite':'Pyratite','blast_compound':'Blast','sand':'Sand','phase_fabric':'Phase','surge_alloy':'Surge','crucible_silicon':'Crucible'}
 here=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','model')
-lim=lambda u,p,rows,m: max(rows[m-1] if m<=len(rows) else 0, -(-(m*(1+4*(u+1)**2)+4*p)//4))
+lim=lambda u,p,rows,m: max(rows[min(m,len(rows))-1], -(-(m*(1+4*(u+1)**2)+4*p)//4))
 b=lambda x:'True{}' if x else 'False{}'
 o=['''import Base
 import ./Arith.bend as A

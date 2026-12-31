@@ -170,7 +170,7 @@ def two_from_2() -> Yes(Ta.scanned([12n, 16n, 20n, 26n, 30n, 36n], T.Job{1n, Tru
 def two_from_1() -> Yes(Ta.scanned([8n, 12n, 16n, 20n, 26n, 30n, 36n], T.Job{1n, True{}, 3n, False{}}, 1n)):
   Rows.row_add(8n, [12n, 16n, 20n, 26n, 30n, 36n], T.Job{1n, True{}, 3n, False{}}, 1n, two_1(), two_from_2())
 
-def two_table() -> {[two_limit(1n), two_limit(2n), two_limit(3n), two_limit(4n), two_limit(5n), two_limit(6n), two_limit(7n), two_limit(8n), two_limit(9n), two_limit(10n), two_limit(11n), two_limit(12n)] == [8n, 12n, 16n, 20n, 26n, 30n, 36n, 35n, 40n, 44n, 48n, 52n] : +List<Nat>}:
+def two_table() -> {[two_limit(1n), two_limit(2n), two_limit(3n), two_limit(4n), two_limit(5n), two_limit(6n), two_limit(7n), two_limit(8n), two_limit(9n), two_limit(10n), two_limit(11n), two_limit(12n)] == [8n, 12n, 16n, 20n, 26n, 30n, 36n, 36n, 40n, 44n, 48n, 52n] : +List<Nat>}:
   {==}
 
 def two_least(m: Nat) -> Le(two_limit(1n), two_limit(1n+m)):
