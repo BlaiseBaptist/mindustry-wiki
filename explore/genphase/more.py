@@ -20,6 +20,24 @@ def feed(s):
     s = s.replace('D.Feeds{j, item}', 'D.Feeds{j}').replace('D.dead_part(part, way0, f, item)', 'D.dead_part(part, way0, f, True{})').replace('D.dead_shut(', 'Sh.dead_used(')
     return imports(s, 'import ./GenAutoShut.bend as Sh\n')
 
+MK = 'Sp.r_mk(S.h_r(e))'
+
+def one_block(s):
+    """The laws about one phase conveyor alone: they are in GenPhaseDoor and take the item with its place among the needs."""
+    out = []
+    for b in re.split(r'(?m)^(?=def |law |# )', s):
+        mk = MK if 'S.Hall' in b or re.search(r'\(e, |, e, ', b) else 'mk' if '+mk: G.Maker' in b else 'Sp.r_mk(r0)' if '+r0: Sp.Rule' in b else 'Sp.r_mk(r)'
+        out.append(re.sub(r'\bPh\.(door_asks|span_lands)\(item, ', rf'Dn.\1(Sp.ore({mk}, item), ', b))
+    return re.sub(r'\bPh\.(span_of|stock_wakes)\(', r'Dn.\1(', ''.join(out))
+
+def thru(s):
+    s = general(s).replace('Pl.opens_up(', 'Ok.opens_up(').replace('Arr.fill_same(', 'Fl.fill_same(')
+    # the end knows its side
+    s = s.replace('0n, j, js}', '0n, j, side}').replace('+n2: Nat, ', '+n2: Nat, +side: Game.Rot, ').replace('  for +n2: Nat\n', '  for +n2: Nat\n  for +side: Game.Rot\n').replace('had, n2, dir', 'had, n2, side, dir')
+    i = s.index('def done_link('); j = s.index('def item_in_with(')
+    s = s[:i] + s[i:j].replace('def done_link(', 'def done_link(+mk: G.Maker, ').replace('Sp.r_mk(r)', 'mk') + s[j:].replace('done_link(p, ', f'done_link({MK}, p, ')
+    return imports(one_block(s), 'import ./GenPhaseDoor.bend as Dn\nimport ./GenAutoOk.bend as Ok\nimport ./GenAutoFill.bend as Fl\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())
