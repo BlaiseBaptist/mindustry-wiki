@@ -1,0 +1,12 @@
+gate-4x3-cost126 at 30/19, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 72 (0 dead) of 72  3000: 72 (0 dead) of 72
+gate-4x3-cost126 at 30/19, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72
+gate-4x3-cost126 at 9/5, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+gate-4x3-cost126 at 9/5, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72
+gate-4x3-cost126 at 2/1, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+gate-4x3-cost126 at 2/1, sand stops, then steady:  20: 0 (0 dead) of 72  60: 48 (48 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72
+k2-2x6-cost127 at 30/19, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+k2-2x6-cost127 at 30/19, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+k2-2x6-cost127 at 9/5, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+k2-2x6-cost127 at 9/5, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+k2-2x6-cost127 at 2/1, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
+k2-2x6-cost127 at 2/1, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72
