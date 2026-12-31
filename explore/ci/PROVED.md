@@ -62,7 +62,7 @@ These blocks may be used: silicon smelter, power node, conveyor, titanium, armor
 
 ### Tests with bad supply
 
-RESULTS_HERE
+The five prints of the table are being tested now with supply in lumps and long pauses, each inlet on its own, and with blocks built in reverse and random order (`prints/search.sh`). No result yet.
 
 ## How it fits together
 
