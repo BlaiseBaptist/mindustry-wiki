@@ -12,7 +12,7 @@
 
 What is proved of these, and not only computed, is in REPORT.md.
 "Computed": explore/finder of claude/bend2-finder searched every smaller box completely, and for 1 to 3 mixers no print of the same size costs less.
-For 4 mixers its search of 8x3 was cut after 10 minutes (cheapest so far 281) and 6x4 wasn't searched, so a cheaper print of 24 tiles isn't ruled out.
+For 4 mixers its searches of 8x3 and 6x4 were cut after 10 minutes a row (cheapest so far 281 and 274), so a cheaper print of 24 tiles isn't ruled out.
 k4-6x4, k5-7x4 and k6-7x5 are the 6x4, 7x4 and 7x5 of claude/bend2-metaglass with mixers for the kilns, spore pods for lead and pyratite for sand
 (in k6-7x5 the other way round; both ways work).
 
