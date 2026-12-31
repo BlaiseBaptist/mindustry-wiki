@@ -1,27 +1,25 @@
 # Potentials: how far the lag may run ahead of the stock while P can't give but Q still takes from L.
-# State: q = 1 if Q is full; r places free in a and d together (0..RM, RM = more); l places free in L (0,1,2+); bl/fL phase of L; fP; p items in P (0,1,2+; second table: free places); bo/fO phase of O.
-# u = min(2, rest of U): U may bring an item to a or d (r-1) only at u = 0; then u = 2. L can only be stuck if Q is full; with r < RM and L full that has to be `full`.
-import itertools,sys,pickle,os
-RM=2;TU={0:[0],1:[0,1],2:[1,2]}
+# State: u = min(2, rest of U): U may bring an item to a or d (r-1) only at u = 0; then u = 2.
+# q = 0 Q isn't full, 1 Q is full and b or e has room, 2 Q, b and e are full; fQ.
+# r places free in a and d together (0..RM, RM = more), l places free in L (0,1,2+); bl/fL phase of L; fP;
+# p items in P (0,1,2+; second table: free places); bo/fO phase of O.
+import itertools,os
+RM=2
+CAP=int(os.environ.get('CAP','30'));CAP3=int(os.environ.get('CAP3','60'))
+TU={0:[0],1:[0,1],2:[1,2]}
 def ph(bo,fO): return (10 if bo else 0) if fO else (20 if bo else 10)
-CAP=int(os.environ.get('CAP','48'));CAP1=int(os.environ.get('CAP1','999'))
-def run(nodes,nxt,capf=lambda s:10**9,src=lambda s:0):
-  z={s:src(s) for s in nodes};E=[(s,t,d) for s in nodes for t,d in nxt(s)]
-  for it in range(400):
-    ch=False
-    for s,t,d in E:
-      if z[t]<min(capf(t),z[s]+d): z[t]=min(capf(t),z[s]+d);ch=True
-    if not ch:return z
-  raise Exception('no end')
-def common(u,q,r,l,bl,fL,fP,free=False):
-  o=[]
-  if q: o.append((u,0,r,l,bl,fL,fP))
-  if not fL:
-    if bl: o+= [(u,k,r,min(2,l+1),0,1,fP) for k in (0,1)] if not q else []
-    if not bl or l==2 or (q and (r==RM or free)): o.append((u,q,r,l,1-bl,1,fP))
-  if r<RM: o.append((u,q,r+1,l,bl,fL,fP))
-  if r and u==0: o.append((2,q,r-1,l,bl,fL,fP))
-  return o
+def run(start,edges,cap):
+  # longest paths from the start values; only states that are reached get a value
+  z=dict(start);todo=list(z);n=0
+  while todo:
+    new=set();n+=1
+    if n>600: raise Exception('no end')
+    for s in todo:
+      for t,d in edges(s):
+        v=min(z[s]+d,cap(t))
+        if t not in z or v>z[t]: z[t]=v;new.add(t)
+    todo=list(new)
+  return z
 def give(r,l):
   o=[]
   if r: o.append((r-1,l))
@@ -29,28 +27,50 @@ def give(r,l):
   if l: o.append((r,l-1))
   if l==2: o.append((r,2))
   return o
-# first table: lag <= T + z1. It starts at 46 when pi passes 40 in a tick; before that lag <= T + pi.
-def nxt1(s):
-  u,q,r,l,bl,fL,fP,p,bo,fO=s;o=[((*t,p,bo,fO),0) for t in common(u,q,r,l,bl,fL,fP)]
-  if fL and fP and fO:
-    for w in TU[u]: o.append(((w,q,r,l,bl,0,0,p,bo,0),7))
-  if not fP:
-    if p==0 or (r==0 and l==0): o.append(((u,q,r,l,bl,fL,1,p,bo,fO),0))
-    else: o+= [((u,q,r2,l2,bl,fL,1,k,bo,fO),-20) for r2,l2 in give(r,l) for k in ({1,2} if p==2 else {p-1})]
-  if not fO:
-    if bo: o.append(((u,q,r,l,bl,fL,fP,min(2,p+1),0,1),0))
-    if not bo or p==2: o.append(((u,q,r,l,bl,fL,fP,p,1-bo,1),0))
-  return o
-# second table: lag <= T + 20 P + ph + X2 + z2, here p = places free in P
-def nxt2(s):
-  u,q,r,l,bl,fL,fP,p,bo,fO=s;o=[((*t,p,bo,fO),0) for t in common(u,q,r,l,bl,fL,fP,True)]
-  if fL and fP and fO:
-    for w in TU[u]: o.append(((w,q,r,l,bl,0,0,p,bo,0),7-10))
-  if not fP: o+= [((u,q,r,l,bl,fL,1,p,bo,fO),0)] if r==0 and l==0 else [((u,q,r2,l2,bl,fL,1,min(2,p+1),bo,fO),0) for r2,l2 in give(r,l)]
-  if not fO:
-    if bo and p: o+= [((u,q,r,l,bl,fL,fP,k,0,1),0) for k in ({1,2} if p==2 else {0})]
-    else: o.append(((u,q,r,l,bl,fL,fP,p,1-bo,1),ph(bo,0)-ph(1-bo,1)))
-  return o
-S1=list(itertools.product((0,1,2),(0,1),range(RM+1),(0,1,2),(0,1),(0,1),(0,1),(0,1,2),(0,1),(0,1)))
-if __name__!='cyc': z1=run(S1,nxt1,src=lambda s:46 if s[7]<2 and not(s[5] or s[6] or s[9]) else -99);z2=run(S1,nxt2,lambda s:(CAP1 if s[5] and s[6] and s[9] else CAP)-ph(s[8],s[9]))
-if __name__=='__main__': print(max(z1.values()),max(z2.values()))
+def edges(kind,tick,gift,free):
+  memo={}
+  def f(s):
+    if s in memo: return memo[s]
+    u,q,fQ,r,l,bl,fL,fP,p,bo,fO=s;o=[];add=lambda d=0,**k: o.append((tuple({**dict(u=u,q=q,fQ=fQ,r=r,l=l,bl=bl,fL=fL,fP=fP,p=p,bo=bo,fO=fO),**k}.values()),d))
+    if q==2: add(q=1)                       # b or e uses its sand or V takes from it
+    if not fQ: add(fQ=1,q=2 if q==2 else 0)
+    if not fL:
+      if bl and q==0:
+        for k in (0,1,2): add(fL=1,bl=0,l=min(2,l+1),q=k)
+      if not bl or l==2 or (q and (r==RM or free)): add(fL=1,bl=1-bl)
+    if r<RM: add(r=r+1)
+    if r and u==0: add(u=2,r=r-1)
+    if fL and fP and fO and fQ:
+      for w in TU[u]: add(tick,u=w,fL=0,fP=0,fO=0,fQ=0)
+    if kind=='P':                            # p counts the items in P
+      if not fP:
+        if p==0 or (r==0 and l==0): add(fP=1)
+        else:
+          for r2,l2 in give(r,l):
+            for k in ({1,2} if p==2 else {p-1}): add(gift,fP=1,r=r2,l=l2,p=k)
+      if not fO:
+        if bo: add(fO=1,bo=0,p=min(2,p+1))
+        if not bo or p==2: add(fO=1,bo=1-bo)
+    else:                                    # p counts the places free in P
+      if not fP:
+        if r==0 and l==0: add(fP=1)
+        else:
+          for r2,l2 in give(r,l): add(gift,fP=1,r=r2,l=l2,p=min(2,p+1))
+      if not fO:
+        if bo and p:
+          for k in ({1,2} if p==2 else {0}): add(fO=1,bo=0,p=k)
+        else: add(ph(bo,0)-ph(1-bo,1),fO=1,bo=1-bo)
+    memo[s]=o;return o
+  return f
+B=(0,1);S1=list(itertools.product((0,1,2),(0,1,2),B,range(RM+1),(0,1,2),B,B,B,(0,1,2),B,B))
+stuck=lambda s:s[1]>0 and s[4]==0 and s[3]<RM   # Q and L full, a and d nearly
+stuck2=lambda s:stuck(s) and s[8]<2             # and P full or one short: these hold by the levels alone
+A=lambda s:s[2] and s[6] and s[7] and s[10]
+INF=10**9
+# lag <= T + z1. It starts at 46 when pi passes 40 in a tick; before that lag <= T + pi.
+z1=run({s:46 if s[8]<2 and not(s[2] or s[6] or s[7] or s[10]) else -99 for s in S1},edges('P',7,-20,False),lambda s:INF)
+# lag <= T + 20 P + ph + X2 + z2
+z2=run({s:0 for s in S1},edges('O',-3,0,True),lambda s:CAP+20*s[8]-ph(s[9],s[10]) if stuck2(s) else INF)
+# near stock (a, b, d, e, L, Q) + 2/5 far stock + 12/5 (rest of U and V) >= CN - z3: a tick costs 10, a gift brings 20
+z3=run({s:0 for s in S1},edges('P',10,-20,True),lambda s:CAP3 if stuck(s) else INF)
+if __name__=='__main__': print(max(z1.values()),max(z2.values()),max(v for k,v in z2.items() if not stuck2(k)),max(z3.values()),min(z3.values()))

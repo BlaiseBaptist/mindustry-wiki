@@ -19,7 +19,7 @@ def grow(z):
     _,c,ps=best;r=(c,tuple((a,go(sorted(p))) for a,p in sorted(ps.items())));memo[key]=r;return r
   return go(sorted(z.items())),memo
 TREE={}
-for z_ in (zeta.z1,zeta.z2): TREE[id(z_)],m_=grow(z_)
+for z_ in (zeta.z1,zeta.z2,zeta.z3): TREE[id(z_)],m_=grow(z_)
 def tree_expr(t,ks,memo=None):
   memo={} if memo is None else memo
   if type(t) is int: return IntVal(t)
@@ -29,7 +29,7 @@ def tree_expr(t,ks,memo=None):
     x=tree_expr(b,ks,memo)
     if not x.eq(e): e=If(ks[c]==a,x,e)
   memo[t]=e;return e
-K=dict(X=36,LC=1280,z0=1640,MU=0,MV=0,F=1620,C=1620,G=1620,CF=1546,CG=1546,FG=1546,LU=1341,LV=1341,AD=961,BE=311,W=5270,SH=3960,SE=110,SB=305,X2=242,da=0,db=0,LO=1400,SC=270,H=80,h=39)
+K=dict(X=36,LC=1280,z0=1640,MU=0,MV=0,F=1620,C=1620,G=1620,CF=1546,CG=1546,FG=1546,LU=1341,LV=1341,AD=961,BE=311,W=5270,SH=3960,SE=110,CN=5000,SB=317,X2=242,da=0,db=0,LO=1400,SC=270,H=80,h=39)
 # 40 * lag - (weights of c, f, g) + (weights of the clocks of U and V) <= 40 * constant
 LINES={'F':((0,40,0),40,0),'C':((40,0,0),40,0),'G':((0,0,40),0,40),'FG':((0,40,40),40,40),'CF':((40,40,10),72,18),'CG':((40,10,40),18,72),'LU':((80,80,40),136,64),'LV':((80,40,80),64,136)}
 cap=159
@@ -42,6 +42,7 @@ def parts(s):
 def wait(w,y,q): # the third smelter of a pair line may still have to wait until its unloader's next turn
   for wi,x,k in((w[1],'f','kU'),(w[2],'g','kV')):
     if 0<wi<30: return (40-wi)*mx(IntVal(0),q[k]-y[x]+20)
+  if 0<w[0]<30: return (40-w[0])*mx(IntVal(0),mn(q['kU'],q['kV'])-y['c']+20)
   return IntVal(0)
 def tau(t,i,step=20): # i in order d=0,a=1,L=2: `step` for each gift that comes before i's turn, counted down
   return If(t==i,2*step,If((t+1)%3==i,step,0))
@@ -49,16 +50,18 @@ def inv(s,K=K):
   q=parts(s);y,S,lag,v,vq,pi=[q[k] for k in('y','S','lag','v','vq','pi')];g=lambda k:s[k];c={x:mn(y[x],cap) for x in N};t=g('t');r={}
   T=S+20*(g('L')+g('Q'))
   low=lambda x,j:mn(IntVal(j),x)
-  q_=If(g('Q')==10,1,0);u_=mn(IntVal(2),q['U']);r_=low(20-g('a')-g('d'),zeta.RM);l_=low(10-g('L'),2);p_=low(10-g('P'),2)
+  q_=If(g('Q')==10,If(And(g('b')==10,g('e')==10),2,1),0);u_=mn(IntVal(2),q['U']);r_=low(20-g('a')-g('d'),zeta.RM);l_=low(10-g('L'),2);p_=low(10-g('P'),2)
   table=lambda z,ks: tree_expr(TREE[id(z)],ks)
-  op={'op':If(pi<40,lag<=T+pi,lag<=T+table(zeta.z1,(u_,q_,r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),2),g('bo'),g('fO'))))}
+  op={'op':If(pi<40,lag<=T+pi,lag<=T+table(zeta.z1,(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),2),g('bo'),g('fO'))))}
   down=mx(IntVal(0),K['LO']-lag)  # the lines of `full` may be lower while the lag is lower
-  r['always']={'sb':Or(g('Q')==0,And(g('Q')==1,Or(And(g('bl')==0,g('fL')==1),And(g('fQ')==0,g('bl')==g('fL')))),y['b']+y['e']+4*q['V']>=K['SB']-If(g('fQ')==1,0,6))}
+  r['always']={'sb':Or(g('Q')==0,And(g('Q')==1,Or(And(g('bl')==0,g('fL')==1),And(g('fQ')==0,g('bl')==g('fL')))),y['b']+y['e']+4*mx(IntVal(0),mn(q['V'],q['kV']-6))>=K['SB']-If(g('fQ')==1,0,6))}
   full={}
   full['pi']=pi>=40
   full['AD']=3*(c['a']+c['d'])+2*v+If(t==0,40,If(t==1,20,0))-0+12*q['U']>=K['AD']-K['da']*down
   vq3=mn(vq,If(g('fQ')==1,20,30));full['BE']=c['b']+c['e']+vq3+4*q['V']>=K['BE']-K['db']*down
-  full['W']=lag<=T+20*g('P')+q['phO']+K['X2']+table(zeta.z2,(u_,q_,r_,l_,g('bl'),g('fL'),g('fP'),p_,g('bo'),g('fO')))
+  full['W']=lag<=T+20*g('P')+q['phO']+K['X2']+table(zeta.z2,(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),p_,g('bo'),g('fO')))
+  tk=(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),2),g('bo'),g('fO'))
+  full['N']=5*(y['a']+y['d']+y['b']+y['e']+20*g('L')+20*g('Q'))+2*(y['c']+y['f']+y['g'])+12*(q['U']+q['V'])>=K['CN']-5*table(zeta.z3,tk)
   r['op']=op; r['full']=full
   main={'z0':lag<=K['z0']}
   for I,(w,al,be) in LINES.items(): main['m'+I]=40*lag-sum(wi*(y[x] if wi>=30 else mn(y[x],y['c']+K['h'],K['H'])) for wi,x in zip(w,'cfg') if wi)+al*q['kU']+be*q['kV']+wait(w,y,q)<=40*K[I]
