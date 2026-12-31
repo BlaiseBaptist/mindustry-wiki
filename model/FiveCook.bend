@@ -34,7 +34,7 @@ def Stays(+ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U32,
   M.Both({d == 0n : Nat}, M.Both({a == coal : Nat}, M.Both({s == sand : Nat}, M.Both({l == left : Nat}, M.Both({sum == made : Nat}, M.Both({q == p : U32}, No(ready, coal, sand)))))))
 
 def Steps(+t: M.Timing, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U32, +a: Nat, +s: Nat, +sum: Nat, +l: Nat, +q: U32, +d: Nat) -> Data:
-  M.Both({d == 1n : Nat}, M.Both({a == coal : Nat}, M.Both({s == sand : Nat}, M.Both(Down(t, left, l), M.Both({sum == made : Nat}, {q == T.pace(t, p) : U32})))))
+  M.Both({d == 1n : Nat}, M.Both({a == coal : Nat}, M.Both({s == sand : Nat}, M.Both(Down(t, left, l), M.Both({sum == made : Nat}, M.Both({q == T.pace(t, p) : U32}, M.Both(T.Le(1n, coal), T.Le(2n, sand))))))))
 
 def Ends(+t: M.Timing, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U32, +a: Nat, +s: Nat, +sum: Nat, +l: Nat, +q: U32, +d: Nat) -> Data:
   M.Both({d == 1n : Nat}, M.Both({coal == 1n+a : Nat}, M.Both({sand == 2n+s : Nat}, M.Both(M.Both({left == 0n : Nat}, {l == 39n : Nat}), M.Both({sum == 1n+made : Nat}, {q == T.pace(t, p) : U32})))))
@@ -112,7 +112,7 @@ def down_of(t: M.Timing, r: Nat, +e: Cr.Exact(t, r)) -> Down(t, r, A.pred(r)):
 def step_pair(+t: M.Timing, +ready: Bool, +c: Nat, +z: Nat, +made: Nat, +left: Nat, +p: U32, +q: U32, x: Cr.On(t, left, p, q)) ->
     M.Both(Did(t, ready, 1n+c, 2n+z, made, left, p, 1n+c, 2n+z, made, A.pred(left), q, 1n), Cr.Craft(t, A.pred(left), q)):
   (c1, (e, f)) = x
-  (Inr{Inl{({==}, ({==}, ({==}, (down_of(t, left, f), ({==}, e)))))}}, c1)
+  (Inr{Inl{({==}, ({==}, ({==}, (down_of(t, left, f), ({==}, (e, (A.zero_le(c), A.zero_le(z))))))))}}, c1)
 
 def end_pair(+t: M.Timing, +ready: Bool, +c: Nat, +z: Nat, +made: Nat, +left: Nat, +p: U32, +q: U32, x: Cr.Ended(t, left, p, q)) ->
     M.Both(Did(t, ready, 1n+c, 2n+z, made, left, p, c, z, 1n+made, 39n, q, 1n), Cr.Craft(t, 39n, q)):

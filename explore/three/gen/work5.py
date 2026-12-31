@@ -128,7 +128,7 @@ def did_which(+t: M.Timing, +ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +l
       (d0, (x1, (x2, (x3, (x4, (qp, x5)))))) = x
       Inl{(d0, qp)}
     case Inr{Inl{x}}:
-      (d1, (x1, (x2, (x3, (x4, qp))))) = x
+      (d1, (x1, (x2, (x3, (x4, (qp, x5)))))) = x
       Inr{(d1, (qp, (fr, on)))}
     case Inr{Inr{x}}:
       (d1, (x1, (x2, (x3, (x4, qp))))) = x

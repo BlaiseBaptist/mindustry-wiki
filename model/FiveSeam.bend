@@ -134,9 +134,11 @@ def Turn(x: Spot, +h: Feed) -> Type:
 
 # I: what a half keeps. Fine: what the coal half promises the sand half about a visit.
 
+# The lag starts at 195 m, 39 steps for each smelter: so what is lost when it is cut
+# off at 0 never has to be counted.
 def Starts(~I: Spot -> Data) -> Type:
-  @+f:Du.Fix -> @+m:Nat -> @+owed:Nat -> @+h:Feed -> @+p:Par(begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, h)) ->
-    @fed:Fed(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, h) -> I(begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, h))
+  @+f:Du.Fix -> @+m:Nat -> @+owed:Nat -> @+h:Feed -> @+p:Par(begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), Nat.mul(195n, m), h)) ->
+    @fed:Fed(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, h) -> I(begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), Nat.mul(195n, m), h))
 
 def CoalVisits(~Coal: Spot -> Data, ~Sand: Spot -> Data, ~Fine: Ff.Ev -> Spot -> Data) -> Type:
   @+x:Spot -> @+ev:Ff.Ev -> @+p:Par(x) -> @+c:Coal(x) -> @+s:Sand(x) -> @+v:Visit(ev, x) -> M.Both(Coal(visited(ev, x)), Fine(ev, x))
@@ -147,6 +149,6 @@ def SandVisits(~Sand: Spot -> Data, ~Fine: Ff.Ev -> Spot -> Data) -> Type:
 def Turns(~I: Spot -> Data) -> Type:
   @+x:Spot -> @+h:Feed -> @+p:Par(x) -> @+i:I(x) -> @t:Turn(x, h) -> I(turned(x, h))
 
-# The smelters are at most 1025 ticks behind, and one more for each that is not visited yet.
+# At most 1225 ticks behind, the 195 of the start included, and one more for each smelter that is not visited yet.
 def Bounds(~Sand: Spot -> Data) -> Type:
-  @+x:Spot -> @+p:Par(x) -> @+s:Sand(x) -> T.Le(s_lag(x), Nat.mul(1030n, s_m(x)))
+  @+x:Spot -> @+p:Par(x) -> @+s:Sand(x) -> T.Le(s_lag(x), Nat.mul(1230n, s_m(x)))
