@@ -12,9 +12,18 @@ import ./RandSide.bend as S
 # Handing an item over does the same in the whole print as for the part alone, and it leaves
 # everything else as it is.
 
-# The work w is that of the part alone: the other places are empty, and each block is still what it was.
+# Blocks of the part.
+def all_on(xs: +List<Nat>, +c: Fr.Frame) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{x, r}:
+      Fr.in_part(c, x) && all_on(r, c)
+
+# The work w is that of the part alone: the other places are empty, each block is still what it was,
+# and only blocks of the part were woken.
 def Good(+c: Fr.Frame, +w: G.Work) -> Data:
-  M.Both(K.Alone(c, G.cells_of(w)), {S.kinds(G.cells_of(w), Fr.side(c), Fr.own(c)) == Fr.mine(c) : +List<S.Role>})
+  M.Both(K.Alone(c, G.cells_of(w)), M.Both({S.kinds(G.cells_of(w), Fr.side(c), Fr.own(c)) == Fr.mine(c) : +List<S.Role>}, F.Yes(all_on(Fr.todo_of(w), c))))
 
 # x is what happens in the whole print, y what happens to the part alone.
 def Sim(+c: Fr.Frame, +x: G.Work, +y: G.Work) -> Data:
@@ -26,7 +35,13 @@ def alone_of(-c: Fr.Frame, -w: G.Work, g: Good(c, w)) -> K.Alone(c, G.cells_of(w
 
 def roles_of(-c: Fr.Frame, -w: G.Work, g: Good(c, w)) -> {S.kinds(G.cells_of(w), Fr.side(c), Fr.own(c)) == Fr.mine(c) : +List<S.Role>}:
   (a, k) = g
-  k
+  (r, o) = k
+  r
+
+def todo_on(-c: Fr.Frame, -w: G.Work, g: Good(c, w)) -> F.Yes(all_on(Fr.todo_of(w), c)):
+  (a, k) = g
+  (r, o) = k
+  o
 
 def itself(+c: Fr.Frame, +w: G.Work, g: Good(c, w)) -> Sim(c, Fr.whole(c, w), w):
   ({==}, g)
@@ -54,6 +69,20 @@ def wake_app(woke: Bool, +i: Nat, +a: +List<Nat>, +b: +List<Nat>) -> {M.wake(wok
     case False{}:
       {==}
 
+def all_snoc(xs: +List<Nat>, +c: Fr.Frame, +i: Nat, +h: F.Yes(all_on(xs, c)), +o: F.Yes(Fr.in_part(c, i))) -> F.Yes(all_on(List.append(&2, Nat, xs, [i]), c)):
+  match xs:
+    case Nil{}:
+      M.joined(Fr.in_part(c, i), True{}, o, {==})
+    case Con{+x, +r}:
+      M.joined(Fr.in_part(c, x), all_on(List.append(&2, Nat, r, [i]), c), M.left(Fr.in_part(c, x), all_on(r, c), h), all_snoc(r, c, i, M.right(Fr.in_part(c, x), all_on(r, c), h), o))
+
+def wake_on(woke: Bool, +xs: +List<Nat>, +c: Fr.Frame, +i: Nat, h: F.Yes(all_on(xs, c)), o: F.Yes(Fr.in_part(c, i))) -> F.Yes(all_on(M.wake(woke, i, xs), c)):
+  match woke:
+    case True{}:
+      all_snoc(xs, c, i, h, o)
+    case False{}:
+      h
+
 def put_good(+c: Fr.Frame, +i: Nat, +d: G.Cell, +woke: Bool, w: G.Work, +on: F.Yes(Fr.in_part(c, i)), +g: Good(c, w), +k: {S.kindm(S.get(G.cells_of(w), i), Fr.side(c), Fr.own(c)) == Some{S.kind(d, Fr.side(c), Fr.own(c))} : Maybe<&2, S.Role>}) ->
     Good(c, G.put(i, d, woke, w)):
   match w:
@@ -61,7 +90,8 @@ def put_good(+c: Fr.Frame, +i: Nat, +d: G.Cell, +woke: Bool, w: G.Work, +on: F.Y
       ((%S.set_on(Fr.side(c), cells, Fr.own(c), Nil{}, i, d, on) : {_ == S.set(cells, i, d) : +List<G.Cell>};
         %Equal.sym(+List<G.Cell>, S.glue(Fr.side(c), cells, Fr.own(c), Nil{}), cells, alone_of(c, G.Work{cells, dn, td, sold, wr, ls}, g)) : {S.set(_, i, d) == S.set(cells, i, d) : +List<G.Cell>}
         {==}),
-        Equal.trans(+List<S.Role>, S.kinds(S.set(cells, i, d), Fr.side(c), Fr.own(c)), S.kinds(cells, Fr.side(c), Fr.own(c)), Fr.mine(c), S.set_kind(cells, i, d, Fr.side(c), Fr.own(c), k), roles_of(c, G.Work{cells, dn, td, sold, wr, ls}, g)))
+        (Equal.trans(+List<S.Role>, S.kinds(S.set(cells, i, d), Fr.side(c), Fr.own(c)), S.kinds(cells, Fr.side(c), Fr.own(c)), Fr.mine(c), S.set_kind(cells, i, d, Fr.side(c), Fr.own(c), k), roles_of(c, G.Work{cells, dn, td, sold, wr, ls}, g)),
+          wake_on(woke, td, c, i, todo_on(c, G.Work{cells, dn, td, sold, wr, ls}, g), on)))
 
 def put_same(+c: Fr.Frame, +i: Nat, +d: G.Cell, +woke: Bool, w: G.Work, on: F.Yes(Fr.in_part(c, i))) -> {G.put(i, d, woke, Fr.whole(c, w)) == Fr.whole(c, G.put(i, d, woke, w)) : G.Work}:
   match w:
