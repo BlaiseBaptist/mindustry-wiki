@@ -73,24 +73,24 @@ def gives_valves(+u: Owner, +k: Nat, +w: B.Work, +h: Gives(u, k, w)) -> Mo.Valve
       (+st, r1) = r
       S.b_valves(e, ys, B.cells_of(w), Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w), Fi.in_todo(e, Some{i}, ys, w, st))
 
-def near_all(ws: +List<B.Way>, +y: B.Way, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +h: M.Yes(Pl.all_ways(ws, q, ps, i)), n: Mo.Near(y, ws)) -> M.Yes(Pl.every(q, Pl.beyond(ps, i, y))):
+def near_all(ws: +List<B.Way>, +y: B.Way, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +h: M.Yes(Pl.all_ways(ws, q, ps, i)), n: Mo.Near(y, ws)) -> M.Yes(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), y))):
   match ws:
     case Nil{}:
-      Empty.absurd(M.Yes(Pl.every(q, Pl.beyond(ps, i, y))), n)
+      Empty.absurd(M.Yes(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), y))), n)
     case Con{+x, +r}:
       match n:
         case Inl{e}:
-          %e : M.Yes(Pl.every(q, Pl.beyond(ps, i, _)))
-          M.left(Pl.every(q, Pl.beyond(ps, i, x)), Pl.all_ways(r, q, ps, i), h)
+          %e : M.Yes(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), _)))
+          M.left(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), x)), Pl.all_ways(r, q, ps, i), h)
         case Inr{j}:
-          near_all(r, y, q, ps, i, M.right(Pl.every(q, Pl.beyond(ps, i, x)), Pl.all_ways(r, q, ps, i), h), j)
+          near_all(r, y, q, ps, i, M.right(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), x)), Pl.all_ways(r, q, ps, i), h), j)
 
-def beyond_real(+ps: +List<B.Part>, +i: Nat, y: B.Way) -> Mo.Real(ps, Mo.beyond(ps, B.plain(i), M.Silicon{}, y)):
+def beyond_real(+ps: +List<B.Part>, +i: Nat, +item: M.Item, y: B.Way) -> Mo.Real(ps, Mo.beyond(ps, B.plain(i), item, y)):
   match y:
     case B.Way{+to, +dir}:
-      Mo.outs_real(3n, B.part_at(ps, Some{to}), ps, Some{to}, dir, B.plain(i), M.Silicon{}, {==})
+      Mo.outs_real(3n, B.part_at(ps, Some{to}), ps, Some{to}, dir, B.plain(i), item, {==})
 
-def same_beyond(+ps: +List<B.Part>, +i: Nat, y: B.Way) -> {Mo.beyond(ps, B.plain(i), M.Silicon{}, y) == Pl.beyond(ps, i, y) : +List<Mo.Door>}:
+def same_beyond(+ps: +List<B.Part>, +i: Nat, +item: M.Item, y: B.Way) -> {Mo.beyond(ps, B.plain(i), item, y) == Pl.beyond(ps, i, item, y) : +List<Mo.Door>}:
   match y:
     case B.Way{+to, +dir}:
       {==}
@@ -134,8 +134,8 @@ def gives_go(+e: S.Hall, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +xs: +List<Sp
   (+y, l1) = l0
   (nr, l2) = l1
   gives_on(e, t, i, near, xs, x0, item, m, o, g, quick, side, z, n, top, had, k, v, ys, (fi, hv), sum,
-    Sw.stows_is(e, Some{i}, ys, i, x0, item, m, Nat.add(k, n), top, o, g, quick, side, Ou.given(g, k), z, gears, w, t, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), v, get, me, gs, st, ou, fu, so, beyond_real(S.h_parts(e), i, y),
-      (%Equal.sym(+List<Mo.Door>, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), Pl.beyond(S.h_parts(e), i, y), same_beyond(S.h_parts(e), i, y)) : M.Yes(Pl.every(Pl.Drops{o, g, quick, side}, _))
+    Sw.stows_is(e, Some{i}, ys, i, x0, item, m, Nat.add(k, n), top, o, g, quick, side, Ou.given(g, k), z, gears, w, t, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), v, get, me, gs, st, ou, fu, so, beyond_real(S.h_parts(e), i, M.Silicon{}, y),
+      (%Equal.sym(+List<Mo.Door>, Mo.beyond(S.h_parts(e), B.plain(i), M.Silicon{}, y), Pl.beyond(S.h_parts(e), i, M.Silicon{}, y), same_beyond(S.h_parts(e), i, M.Silicon{}, y)) : M.Yes(Pl.every(Pl.Drops{o, g, quick, side}, _))
         near_all(near, y, Pl.Drops{o, g, quick, side}, S.h_parts(e), i, ev, nr)), l2))
 
 def sends_with(+x: Ov.Oven, +had: Nat, +w: B.Work, +v: B.Work, +y: B.Way, n: Mo.Near(y, Ov.near_of(x)), r: T.Le(had, Sl.sold_of(v)) & Mo.Landing(Ov.parts_of(x), Ov.tick_of(x), M.Silicon{}, Mo.beyond(Ov.parts_of(x), B.plain(Ov.me_of(x)), M.Silicon{}, y), w, v)) -> T.Le(had, Sl.sold_of(v)) & Ov.Sends(x, w, v):

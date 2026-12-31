@@ -33,13 +33,17 @@ def bare_zero(q: Bool, +xs: +List<Sp.Spot>, +b: Nat, +h: Ta.Outlet(xs, b, Ta.whe
   %Ou.when_none(q) : Ta.Outlet(xs, b, _)
   h
 
-def own_zero(bs: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, h: Ta.Outlets(bs, xs, 0n, 0n)) -> Ta.Outlets(bs, xs, o, 0n):
+def owe_zero(bs: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, h: Ta.Owes(bs, xs, 0n, 0n)) -> Ta.Owes(bs, xs, o, 0n):
   match bs:
     case Nil{}:
       Unit{}
     case Con{+b, +r}:
       (a, c) = h
-      (Ou.no_extra(xs, b, Nat.is_eq(o, b), bare_zero(Nat.is_eq(0n, b), xs, b, a)), own_zero(r, xs, o, c))
+      (Ou.no_extra(xs, b, Nat.is_eq(o, b), bare_zero(Nat.is_eq(0n, b), xs, b, a)), owe_zero(r, xs, o, c))
+
+def own_zero(+bs: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, h: Ta.Outlets(bs, xs, 0n, 0n)) -> Ta.Outlets(bs, xs, o, 0n):
+  (a, c) = h
+  (owe_zero(bs, xs, o, a), c)
 
 def pot_go(q: Bool, +b: Nat, +r: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, +is0: {Nat.is_eq(b, o) == q : Bool}, +i: M.Yes(q || B.has_nat(r, o)), +a: T.Le(Ta.sum(xs, Ta.Pot{b}), 1760n), next: M.Yes(B.has_nat(r, o)) -> T.Le(Ta.sum(xs, Ta.Pot{o}), 1760n)) -> T.Le(Ta.sum(xs, Ta.Pot{o}), 1760n):
   match q:
@@ -56,13 +60,17 @@ def pot_of(+xs: +List<Sp.Spot>, +b: Nat, h: Ta.Outlet(xs, b, 0n)) -> T.Le(Ta.sum
   (l, z) = h
   pot_one(Ta.sum(xs, Ta.Pot{b}), Ta.sum(xs, Ta.Adds{b}), Nat.mul(40n, Ta.open_in(xs, b)), l)
 
-def pot_most(bs: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, h: Ta.Outlets(bs, xs, 0n, 0n), +i: M.Yes(B.has_nat(bs, o))) -> T.Le(Ta.sum(xs, Ta.Pot{o}), 1760n):
+def owe_most(bs: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, h: Ta.Owes(bs, xs, 0n, 0n), +i: M.Yes(B.has_nat(bs, o))) -> T.Le(Ta.sum(xs, Ta.Pot{o}), 1760n):
   match bs:
     case Nil{}:
       Empty.absurd(T.Le(Ta.sum(xs, Ta.Pot{o}), 1760n), M.clash(i))
     case Con{+b, +r}:
       (a, c) = h
-      pot_go(Nat.is_eq(b, o), b, r, xs, o, {==}, i, pot_of(xs, b, bare_zero(Nat.is_eq(0n, b), xs, b, a)), j => pot_most(r, xs, o, c, j))
+      pot_go(Nat.is_eq(b, o), b, r, xs, o, {==}, i, pot_of(xs, b, bare_zero(Nat.is_eq(0n, b), xs, b, a)), j => owe_most(r, xs, o, c, j))
+
+def pot_most(+bs: +List<Nat>, +xs: +List<Sp.Spot>, +o: Nat, h: Ta.Outlets(bs, xs, 0n, 0n), +i: M.Yes(B.has_nat(bs, o))) -> T.Le(Ta.sum(xs, Ta.Pot{o}), 1760n):
+  (a, c) = h
+  owe_most(bs, xs, o, a, i)
 
 # One spot counts for no more than all.
 def val_le(xs: +List<Sp.Spot>, j: Nat, +k: Ta.Sel, +x: Sp.Spot, +e: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}) -> T.Le(Ta.val(k, x), Ta.sum(xs, k)):

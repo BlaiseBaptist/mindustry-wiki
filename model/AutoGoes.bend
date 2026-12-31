@@ -37,6 +37,10 @@ def melted_head(x: Sp.Spot, +r: +List<Sp.Spot>, +h: M.Yes(Pl.is_melt(Some{Pl.kin
       Empty.absurd(Melted(Sp.Drain{fresh, quick, side, due, s} <> r, 0n), M.clash(h))
     case Sp.Idle{+fresh}:
       Empty.absurd(Melted(Sp.Idle{fresh} <> r, 0n), M.clash(h))
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      Empty.absurd(Melted(Sp.Link{fresh, lit, lk, odd, had, far} <> r, 0n), M.clash(h))
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      Empty.absurd(Melted(Sp.Tail{fresh, lit, lk, lr, lh, from} <> r, 0n), M.clash(h))
     case Sp.Rest{}:
       Empty.absurd(Melted(Sp.Rest{} <> r, 0n), M.clash(h))
 

@@ -175,6 +175,10 @@ def kind_live(x: Sp.Spot) -> {Sp.live(Pl.kind(x)) == Sp.live(x) : Bool}:
       {==}
     case Sp.Idle{fresh}:
       {==}
+    case Sp.Link{fresh, lit, lk, odd, had, far}:
+      {==}
+    case Sp.Tail{fresh, lit, lk, lr, lh, from}:
+      {==}
     case Sp.Rest{}:
       {==}
 

@@ -108,17 +108,17 @@ def begin_is(p, places, feeds, nodes, own, t, orders, used, c, s, es, pl, tr):
 
 # ---- For one request ----
 
-def aim_of(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate) -> Rd.Aim:
+def aim_of(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate) -> Rd.Aim:
   match gc gd:
     case R.Rate{+a, +p1} R.Rate{+b, +p2}:
       Rd.Aim{Pl.Plan{bs, ns, ks, outs, Pl.Gate{K.entry_of(K.first_fed(feeds)), K.dir_of(K.first_fed(feeds)), K.back_of(K.first_fed(feeds)), jc, qc}, Pl.Gate{K.entry_of(K.first_fed(K.after_fed(feeds))), K.dir_of(K.first_fed(K.after_fed(feeds))), K.back_of(K.first_fed(K.after_fed(feeds))), js, qs}, k}, B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), t, o, g, vq, vs, H.per_of(r), H.owed_of(r), jc, qc, js, qs, K.entry_of(K.first_fed(feeds)), K.dir_of(K.first_fed(feeds)), K.back_of(K.first_fed(feeds)), K.entry_of(K.first_fed(K.after_fed(feeds))), K.dir_of(K.first_fed(K.after_fed(feeds))), K.back_of(K.first_fed(K.after_fed(feeds))), z, top, a, Nat.add(p1, Nat.mul(59n, 1n+p1)), b, Nat.add(p2, Nat.mul(59n, 1n+p2))}
 
-def aim_owes(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate) -> {Rd.owes(aim_of(places, bs, ns, ks, feeds, nodes, own, outs, jc, qc, js, qs, k, top, t, orders, r, o, g, vq, vs, z, gc, gd)) == H.owed_of(r) : Nat}:
+def aim_owes(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate) -> {Rd.owes(aim_of(places, bs, ns, ks, feeds, nodes, own, outs, jc, qc, js, qs, k, top, t, orders, r, o, g, vq, vs, z, gc, gd)) == H.owed_of(r) : Nat}:
   match gc gd:
     case R.Rate{+a, +p1} R.Rate{+b, +p2}:
       {==}
 
-def aim_part(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate) -> {Rd.part(aim_of(places, bs, ns, ks, feeds, nodes, own, outs, jc, qc, js, qs, k, top, t, orders, r, o, g, vq, vs, z, gc, gd)) == H.per_of(r) : Nat}:
+def aim_part(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate) -> {Rd.part(aim_of(places, bs, ns, ks, feeds, nodes, own, outs, jc, qc, js, qs, k, top, t, orders, r, o, g, vq, vs, z, gc, gd)) == H.per_of(r) : Nat}:
   match gc gd:
     case R.Rate{+a, +p1} R.Rate{+b, +p2}:
       {==}
@@ -129,7 +129,7 @@ def mind_of(+places: +List<B.Tile>, +ks: +List<Sp.Spot>, +orders: +List<B.Row>, 
 def settled(+m: B.Plant, +x: B.State, +w: +List<S9.Haul>, +gc: R.Rate, +gd: R.Rate, fair: S9.Fair([R.per_tick(gc), R.per_tick(gd)], w, m, x)) -> M.Both(M.Yes(S9.settles(S9.seen(w, 0n, m, x), R.per_tick(gc), 0n)), M.Yes(S9.settles(S9.seen(w, 1n, m, x), R.per_tick(gd), 0n))):
   Th.both_settled(S9.settles(S9.seen(w, 0n, m, x), R.per_tick(gc), 0n), S9.settles(S9.seen(w, 1n, m, x), R.per_tick(gd), 0n), R.per_tick(gc), R.per_tick(gd), w, m, x, {==}, {==}, fair)
 
-def begins(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate, +used: +List<B.Row>, +c: R.Rate, +s: R.Rate, +w: +List<S9.Haul>, +ge: Pu.Gears(Sp.Rule{t, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z),
+def begins(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +t: M.Timing, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, gc: R.Rate, gd: R.Rate, +used: +List<B.Row>, +c: R.Rate, +s: R.Rate, +w: +List<S9.Haul>, +ge: Pu.Gears(Sp.Rule{t, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z),
   +eb: {Ds.bares(places, 0n, places, B.power(places, nodes, own)) == bs : +List<B.Part>}, +en: {Ds.nears(places, places) == ns : +List<Pl.Ways>}, +ek: {Pl.kinds_of(ks) == ks : +List<Sp.Spot>},
   +h: M.Yes(Kp.checks(places, bs, ns, ks, B.order(places, 0n), outs, K.entry_of(K.first_fed(feeds)), K.dir_of(K.first_fed(feeds)), K.back_of(K.first_fed(feeds)), K.entry_of(K.first_fed(K.after_fed(feeds))), K.dir_of(K.first_fed(K.after_fed(feeds))), K.back_of(K.first_fed(K.after_fed(feeds))), jc, qc, js, qs, k, top)), +hk: R.Le(r, Tb.rate(Nat.mul(30n, k))), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n}),
   set: M.Both(M.Yes(S9.settles(S9.seen(w, 0n, B.Plant{B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), K.two_fed(feeds, c, s)}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), [0n, 0n], 0n, False{}, False{}}), R.per_tick(gc), 0n)), M.Yes(S9.settles(S9.seen(w, 1n, B.Plant{B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), K.two_fed(feeds, c, s)}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), [0n, 0n], 0n, False{}, False{}}), R.per_tick(gd), 0n)))) ->
@@ -142,7 +142,7 @@ def begins(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks:
         Th.side_new(H.owed_of(r), Nat.mul(H.per_of(r), 40n), a, Nat.add(p1, Nat.mul(59n, 1n+p1)), S9.seen(w, 0n, B.Plant{B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), K.two_fed(feeds, c, s)}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), [0n, 0n], 0n, False{}, False{}}), Th.under_one(a, p1, oc), Th.coal_use(r, R.Rate{a, p1}, hc), x),
         Th.side_new(H.owed_of(r), Nat.mul(H.per_of(r), 20n), b, Nat.add(p2, Nat.mul(59n, 1n+p2)), S9.seen(w, 1n, B.Plant{B.parts(places, 0n, places, t, B.power(places, nodes, own), orders), K.two_fed(feeds, c, s)}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), [0n, 0n], 0n, False{}, False{}}), Th.under_one(b, p2, od), Th.sand_use(r, R.Rate{b, p2}, hd), y))
 
-def steady_one(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, +gc: R.Rate, +gd: R.Rate, +used: +List<B.Row>, +c: R.Rate, +s: R.Rate, +g1: Pu.Gears(Sp.Rule{M.Nominal{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z), +g2: Pu.Gears(Sp.Rule{M.Float{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z),
+def steady_one(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, +ks: +List<Sp.Spot>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +orders: +List<B.Row>, +r: R.Rate, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, +gc: R.Rate, +gd: R.Rate, +used: +List<B.Row>, +c: R.Rate, +s: R.Rate, +g1: Pu.Gears(Sp.Rule{M.Nominal{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z), +g2: Pu.Gears(Sp.Rule{M.Float{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z),
   +eb: {Ds.bares(places, 0n, places, B.power(places, nodes, own)) == bs : +List<B.Part>}, +en: {Ds.nears(places, places) == ns : +List<Pl.Ways>}, +ek: {Pl.kinds_of(ks) == ks : +List<Sp.Spot>},
   +h: M.Yes(Kp.checks(places, bs, ns, ks, B.order(places, 0n), outs, K.entry_of(K.first_fed(feeds)), K.dir_of(K.first_fed(feeds)), K.back_of(K.first_fed(feeds)), K.entry_of(K.first_fed(K.after_fed(feeds))), K.dir_of(K.first_fed(K.after_fed(feeds))), K.back_of(K.first_fed(K.after_fed(feeds))), jc, qc, js, qs, k, top)), +hk: R.Le(r, Tb.rate(Nat.mul(30n, k))), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n})) ->
     Up.SteadyAny(B.Live{B.Plant{B.parts(places, 0n, places, M.Nominal{}, B.power(places, nodes, own), orders), K.two_fed(feeds, c, s)}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), [0n, 0n], 0n, False{}, False{}}}, B.Live{B.Plant{B.parts(places, 0n, places, M.Float{}, B.power(places, nodes, own), orders), K.two_fed(feeds, c, s)}, B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), [0n, 0n], 0n, False{}, False{}}}, r, [R.per_tick(gc), R.per_tick(gd)]):
@@ -155,13 +155,13 @@ def steady_one(+places: +List<B.Tile>, +bs: +List<B.Part>, +ns: +List<Pl.Ways>, 
 
 # The checks of a print whose site is worked out. ks: what each block is for,
 # outs: the outlets' belts, jc and js: the first belts of coal and of sand.
-def good_site(+x: B.Site, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat) -> Bool:
+def good_site(+x: B.Site, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat) -> Bool:
   match x:
     case B.Site{+places, +feeds, +nodes, +own}:
       Bool.not(B.has_tray(places)) && Kp.checks(places, Ds.bares(places, 0n, places, B.power(places, nodes, own)), Ds.nears(places, places), Pl.kinds_of(ks), B.order(places, 0n), outs, K.entry_of(K.first_fed(feeds)), K.dir_of(K.first_fed(feeds)), K.back_of(K.first_fed(feeds)), K.entry_of(K.first_fed(K.after_fed(feeds))), K.dir_of(K.first_fed(K.after_fed(feeds))), K.back_of(K.first_fed(K.after_fed(feeds))), jc, qc, js, qs, k, top)
 
 # The whole check. For a print given in full it is worked out to True.
-def ok(+p: Tb.Print, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat) -> Bool:
+def ok(+p: Tb.Print, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat) -> Bool:
   (Po.ports_ok(Tb.base_of(p)) && (B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) && (R.is_le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n}) && R.is_le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n})))) &&
     good_site(B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})), ks, outs, jc, qc, js, qs, k, top)
 
@@ -174,9 +174,9 @@ law sound_site:
   for +ks: +List<Sp.Spot>
   for +outs: +List<Nat>
   for +jc: Nat
-  for +qc: Bool
+  for +qc: Pl.Lip
   for +js: Nat
-  for +qs: Bool
+  for +qs: Pl.Lip
   for +k: Nat
   for +top: Nat
   for +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == B.Site{places, feeds, nodes, own} : B.Site}
@@ -206,7 +206,7 @@ def asks(+p: Tb.Print, +places: +List<B.Tile>, +feeds: +List<B.Feed>, +nodes: +L
   %Equal.sym(B.Site, B.site(Tb.made(p, gc, gd)), B.Site{places, K.two_fed(feeds, gc, gd), nodes, own}, e) : {[R.per_tick(gc), R.per_tick(gd)] == S9.feed_rates(S9.site_feeds(_)) : +List<R.Rate>}
   {==}
 
-def for_luck(l: B.Luck, +p: Tb.Print, +places: +List<B.Tile>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, +r: R.Rate, +c: R.Rate, +s: R.Rate, +gc: R.Rate, +gd: R.Rate, +g1: Pu.Gears(Sp.Rule{M.Nominal{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z), +g2: Pu.Gears(Sp.Rule{M.Float{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z),
+def for_luck(l: B.Luck, +p: Tb.Print, +places: +List<B.Tile>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +z: Pu.Sizes, +r: R.Rate, +c: R.Rate, +s: R.Rate, +gc: R.Rate, +gd: R.Rate, +g1: Pu.Gears(Sp.Rule{M.Nominal{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z), +g2: Pu.Gears(Sp.Rule{M.Float{}, o, g, vq, vs, H.per_of(r), H.owed_of(r), 0n, Sp.Free{}}, z),
   +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == B.Site{places, feeds, nodes, own} : B.Site}, +hp: M.Yes(Po.ports_ok(Tb.base_of(p))), +hq: M.Yes(B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), +hg: M.Yes(good_site(B.Site{places, feeds, nodes, own}, ks, outs, jc, qc, js, qs, k, top)),
   +hk: R.Le(r, Tb.rate(Nat.mul(30n, k))), +hc: R.Le(r, gc), +hd: R.Le(R.scale(2n, r), gd), +oc: R.Le(gc, R.Rate{30n, 0n}), +od: R.Le(gd, R.Rate{30n, 0n})) -> Up.SteadyAny(K.begin(p, c, s, M.Nominal{}, l), K.begin(p, c, s, M.Float{}, l), r, S9.asked(Tb.made(p, gc, gd))):
   match l:
@@ -221,7 +221,7 @@ def for_luck(l: B.Luck, +p: Tb.Print, +places: +List<B.Tile>, +feeds: +List<B.Fe
         begin_is(p, places, feeds, nodes, own, M.Nominal{}, orders, used, c, s, es, pl, tr), begin_is(p, places, feeds, nodes, own, M.Float{}, orders, used, c, s, es, pl, tr), asks(p, places, feeds, nodes, own, gc, gd, site_at(p, places, feeds, nodes, own, e0, hp, gc, gd)),
         steady_one(places, bs, ns, kz, feeds, nodes, own, outs, jc, qc, js, qs, k, top, orders, r, o, g, vq, vs, z, gc, gd, used, c, s, g1, g2, {==}, {==}, Sa.kinds_twice(ks), M.right(Bool.not(B.has_tray(places)), Kp.checks(places, bs, ns, kz, B.order(places, 0n), outs, K.entry_of(K.first_fed(feeds)), K.dir_of(K.first_fed(feeds)), K.back_of(K.first_fed(feeds)), K.entry_of(K.first_fed(K.after_fed(feeds))), K.dir_of(K.first_fed(K.after_fed(feeds))), K.back_of(K.first_fed(K.after_fed(feeds))), jc, qc, js, qs, k, top), hg), hk, hc, hd, oc, od))
 
-def for_enough(+p: Tb.Print, +places: +List<B.Tile>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == B.Site{places, feeds, nodes, own} : B.Site}, +hp: M.Yes(Po.ports_ok(Tb.base_of(p))), +hq: M.Yes(B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), +c1: R.Le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n}), +c2: R.Le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n}),
+def for_enough(+p: Tb.Print, +places: +List<B.Tile>, +feeds: +List<B.Feed>, +nodes: +List<Nat>, +own: +List<Nat>, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == B.Site{places, feeds, nodes, own} : B.Site}, +hp: M.Yes(Po.ports_ok(Tb.base_of(p))), +hq: M.Yes(B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), +c1: R.Le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n}), +c2: R.Le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n}),
   +hg: M.Yes(good_site(B.Site{places, feeds, nodes, own}, ks, outs, jc, qc, js, qs, k, top)), +r: R.Rate, +le: R.Le(r, Tb.rate(Nat.mul(30n, k))), +c: R.Rate, +s: R.Rate, +gc: R.Rate, +gd: R.Rate, +l: B.Luck, g: K.Enough(Tb.base_of(p), r, gc, gd)) -> Up.SteadyAny(K.begin(p, c, s, M.Nominal{}, l), K.begin(p, c, s, M.Float{}, l), r, S9.asked(Tb.made(p, gc, gd))):
   (x, y) = g
   (a, b) = x
@@ -239,15 +239,15 @@ law sound:
   for +ks: +List<Sp.Spot>
   for +outs: +List<Nat>
   for +jc: Nat
-  for +qc: Bool
+  for +qc: Pl.Lip
   for +js: Nat
-  for +qs: Bool
+  for +qs: Pl.Lip
   for +k: Nat
   for +top: Nat
   for +h: M.Yes(ok(p, ks, outs, jc, qc, js, qs, k, top))
   Up.AnyUp(p, Tb.rate(Nat.mul(30n, k)))
 
-def sound_go(x: B.Site, +p: Tb.Print, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Bool, +js: Nat, +qs: Bool, +k: Nat, +top: Nat, +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == x : B.Site}, +hp: M.Yes(Po.ports_ok(Tb.base_of(p))), +hq: M.Yes(B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), +c1: R.Le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n}), +c2: R.Le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n}),
+def sound_go(x: B.Site, +p: Tb.Print, +ks: +List<Sp.Spot>, +outs: +List<Nat>, +jc: Nat, +qc: Pl.Lip, +js: Nat, +qs: Pl.Lip, +k: Nat, +top: Nat, +e0: {B.site(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n})) == x : B.Site}, +hp: M.Yes(Po.ports_ok(Tb.base_of(p))), +hq: M.Yes(B.placed(Tb.made(p, R.Rate{0n, 0n}, R.Rate{0n, 0n}))), +c1: R.Le(Tb.first_cap(Tb.base_of(p)), R.Rate{30n, 0n}), +c2: R.Le(Tb.second_cap(Tb.base_of(p)), R.Rate{30n, 0n}),
   +hg: M.Yes(good_site(x, ks, outs, jc, qc, js, qs, k, top))) -> Up.AnyUp(p, Tb.rate(Nat.mul(30n, k))):
   match x:
     case B.Site{+places, +feeds, +nodes, +own}:

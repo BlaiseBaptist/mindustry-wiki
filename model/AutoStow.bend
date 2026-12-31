@@ -46,6 +46,10 @@ def drained_head(x: Sp.Spot, +r: +List<Sp.Spot>, quick: Bool, side: Bool, +h: M.
       Empty.absurd(Drained(Sp.Head{a0, a1, a2, a3, a4} <> r, 0n, quick, side), M.clash(h))
     case Sp.Idle{+a0} +quick +side:
       Empty.absurd(Drained(Sp.Idle{a0} <> r, 0n, quick, side), M.clash(h))
+    case Sp.Link{+a0, +lit, +lk, +odd, +had, +far} +quick +side:
+      Empty.absurd(Drained(Sp.Link{a0, lit, lk, odd, had, far} <> r, 0n, quick, side), M.clash(h))
+    case Sp.Tail{+a0, +lit, +lk, +lr, +lh, +from} +quick +side:
+      Empty.absurd(Drained(Sp.Tail{a0, lit, lk, lr, lh, from} <> r, 0n, quick, side), M.clash(h))
     case Sp.Rest{} +quick +side:
       Empty.absurd(Drained(Sp.Rest{} <> r, 0n, quick, side), M.clash(h))
     case Sp.Drain{+fresh, True{}, True{}, +due, +s} True{} True{}:

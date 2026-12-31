@@ -112,6 +112,10 @@ def full_spot(x: Sp.Spot, +k: Nat, +ru: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.
       Unit{}
     case Sp.Idle{fresh}:
       Unit{}
+    case Sp.Link{fresh, lit, lk, odd, had, far}:
+      Unit{}
+    case Sp.Tail{fresh, lit, lk, lr, lh, from}:
+      Unit{}
     case Sp.Rest{}:
       Unit{}
 

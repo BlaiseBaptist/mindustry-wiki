@@ -3,6 +3,7 @@ import ./Arith.bend as A
 import ./AutoLine.bend as Li
 import ./AutoSpot.bend as Sp
 import ./AutoSums.bend as Su
+import ./AutoTies.bend as Tz
 import ./Drift.bend as Dr
 import ./Machine.bend as M
 import ./Stock.bend as St
@@ -56,6 +57,10 @@ def val(k: Sel, x: Sp.Spot) -> Nat:
       Nat.mul(m, held(item, coal, sand, rest))
     case InLine{item, +m} Sp.Head{fresh, +it, quick, due, h}:
       when(M.same_item(it, item), Nat.add(Nat.mul(Nat.mul(m, Sp.worth(it)), Dr.many(due)), h))
+    case InLine{item, +m} Sp.Link{fresh, +it, +n, odd, had, far}:
+      when(M.same_item(it, item), Nat.mul(Nat.mul(m, Sp.worth(it)), n))
+    case InLine{item, +m} Sp.Tail{fresh, +it, +n, r, h, from}:
+      when(M.same_item(it, item), Nat.add(Nat.mul(Nat.mul(m, Sp.worth(it)), n), h))
     case Yet{} Sp.Melt{fresh, did, out, +g, +coal, +sand, +made, +steps, +rest}:
       M.ones(fresh)
     case Did{} Sp.Melt{fresh, did, out, +g, +coal, +sand, +made, +steps, +rest}:
@@ -138,12 +143,16 @@ def Outlet(+xs: +List<Sp.Spot>, +b: Nat, +extra: Nat) -> Data:
     St.OneOf(T.Le(1n, open_in(xs, b)), {sum(xs, Waits{b}) == 0n : Nat}))
 
 # own: the outlet with the extra.
-def Outlets(bs: +List<Nat>, +xs: +List<Sp.Spot>, +own: Nat, +extra: Nat) -> Data:
+def Owes(bs: +List<Nat>, +xs: +List<Sp.Spot>, +own: Nat, +extra: Nat) -> Data:
   match bs:
     case Nil{}:
       Unit
     case Con{+b, r}:
-      M.Both(Outlet(xs, b, when(Nat.is_eq(own, b), extra)), Outlets(r, xs, own, extra))
+      M.Both(Outlet(xs, b, when(Nat.is_eq(own, b), extra)), Owes(r, xs, own, extra))
+
+# The outlets, and that every phase conveyor is in step with its end.
+def Outlets(+bs: +List<Nat>, +xs: +List<Sp.Spot>, +own: Nat, +extra: Nat) -> Data:
+  M.Both(Owes(bs, xs, own, extra), Sp.Ties(xs, xs, 0n))
 
 # What the outlets see of a spot.
 def seen(x: Sp.Spot) -> Sp.Spot:
@@ -152,32 +161,20 @@ def seen(x: Sp.Spot) -> Sp.Spot:
       Sp.Melt{fresh, False{}, out, g, 0n, 0n, made, steps, 0n}
     case Sp.Drain{fresh, quick, side, due, s}:
       Sp.Drain{False{}, False{}, False{}, Dr.D0{}, s}
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      Sp.Link{fresh, item, n, odd, had, far}
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      Sp.Tail{fresh, item, n, r, h, from}
     case o:
       Sp.Rest{}
 
-def get_set(xs: +List<Sp.Spot>, j: Nat, +x: Sp.Spot, +y: Sp.Spot, +e: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}) ->
+def get_set(+xs: +List<Sp.Spot>, +j: Nat, +x: Sp.Spot, +y: Sp.Spot, +e: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}) ->
     {List.get(&2, Sp.Spot, List.set(&2, Sp.Spot, xs, j, y), j) == Some{y} : Maybe<&2, Sp.Spot>}:
-  match xs j:
-    case Nil{} +i:
-      Empty.absurd({List.get(&2, Sp.Spot, Nil{}, i) == Some{y} : Maybe<&2, Sp.Spot>}, Su.none_no(~Sp.Spot, x, e))
-    case Con{+h, +r} 0n:
-      {==}
-    case Con{+h, +r} 1n++i:
-      get_set(r, i, x, y, e)
+  Tz.get_set(xs, j, x, y, e)
 
-def get_other(xs: +List<Sp.Spot>, j: Nat, b: Nat, +y: Sp.Spot, +ne: M.No(Nat.is_eq(j, b))) ->
+def get_other(+xs: +List<Sp.Spot>, +j: Nat, +b: Nat, +y: Sp.Spot, +ne: M.No(Nat.is_eq(j, b))) ->
     {List.get(&2, Sp.Spot, List.set(&2, Sp.Spot, xs, j, y), b) == List.get(&2, Sp.Spot, xs, b) : Maybe<&2, Sp.Spot>}:
-  match xs j b:
-    case Nil{} +j b:
-      {==}
-    case Con{+h, +r} 0n 0n:
-      Empty.absurd({List.get(&2, Sp.Spot, y <> r, 0n) == List.get(&2, Sp.Spot, h <> r, 0n) : Maybe<&2, Sp.Spot>}, A.true_false(ne))
-    case Con{+h, +r} 0n 1n+b:
-      {==}
-    case Con{+h, +r} 1n+j 0n:
-      {==}
-    case Con{+h, +r} 1n++j 1n++b:
-      get_other(r, j, b, y, ne)
+  Tz.get_other(xs, j, b, y, ne)
 
 def seen_s(x: Sp.Spot) -> {s_of(Some{seen(x)}) == s_of(Some{x}) : Nat}:
   match x:
@@ -188,6 +185,10 @@ def seen_s(x: Sp.Spot) -> {s_of(Some{seen(x)}) == s_of(Some{x}) : Nat}:
     case Sp.Head{fresh, item, quick, due, h}:
       {==}
     case Sp.Idle{fresh}:
+      {==}
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      {==}
+    case Sp.Tail{fresh, item, n, r, h, from}:
       {==}
     case Sp.Rest{}:
       {==}
@@ -223,6 +224,10 @@ def seen_val(k: Sel, x: Sp.Spot, +o: M.Yes(for_outlets(k))) -> {val(k, seen(x)) 
       {==}
     case Pot{b} Sp.Idle{fresh}:
       {==}
+    case Pot{b} Sp.Link{fresh, item, n, odd, had, far}:
+      {==}
+    case Pot{b} Sp.Tail{fresh, item, n, r, h, from}:
+      {==}
     case Pot{b} Sp.Rest{}:
       {==}
     case Adds{b} Sp.Melt{fresh, did, out, g, coal, sand, made, steps, rest}:
@@ -232,6 +237,10 @@ def seen_val(k: Sel, x: Sp.Spot, +o: M.Yes(for_outlets(k))) -> {val(k, seen(x)) 
     case Adds{b} Sp.Head{fresh, item, quick, due, h}:
       {==}
     case Adds{b} Sp.Idle{fresh}:
+      {==}
+    case Adds{b} Sp.Link{fresh, item, n, odd, had, far}:
+      {==}
+    case Adds{b} Sp.Tail{fresh, item, n, r, h, from}:
       {==}
     case Adds{b} Sp.Rest{}:
       {==}
@@ -243,6 +252,10 @@ def seen_val(k: Sel, x: Sp.Spot, +o: M.Yes(for_outlets(k))) -> {val(k, seen(x)) 
       {==}
     case Own{b} Sp.Idle{fresh}:
       {==}
+    case Own{b} Sp.Link{fresh, item, n, odd, had, far}:
+      {==}
+    case Own{b} Sp.Tail{fresh, item, n, r, h, from}:
+      {==}
     case Own{b} Sp.Rest{}:
       {==}
     case Waits{b} Sp.Melt{fresh, did, out, g, coal, sand, made, steps, rest}:
@@ -252,6 +265,10 @@ def seen_val(k: Sel, x: Sp.Spot, +o: M.Yes(for_outlets(k))) -> {val(k, seen(x)) 
     case Waits{b} Sp.Head{fresh, item, quick, due, h}:
       {==}
     case Waits{b} Sp.Idle{fresh}:
+      {==}
+    case Waits{b} Sp.Link{fresh, item, n, odd, had, far}:
+      {==}
+    case Waits{b} Sp.Tail{fresh, item, n, r, h, from}:
       {==}
     case Waits{b} Sp.Rest{}:
       {==}
@@ -288,7 +305,7 @@ def outlet_as(+xs: +List<Sp.Spot>, +ys: +List<Sp.Spot>, +b: Nat, +extra: Nat, +a
   h
 
 # A belt moves, or a smelter gets coal or sand.
-law outlets_same:
+law owes_same:
   for bs: +List<Nat>
   for +xs: +List<Sp.Spot>
   for +own: Nat
@@ -298,15 +315,15 @@ law outlets_same:
   for +y: Sp.Spot
   for +e: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}
   for +v: {seen(x) == seen(y) : Sp.Spot}
-  for +h: Outlets(bs, xs, own, extra)
-  Outlets(bs, List.set(&2, Sp.Spot, xs, j, y), own, extra)
+  for +h: Owes(bs, xs, own, extra)
+  Owes(bs, List.set(&2, Sp.Spot, xs, j, y), own, extra)
 
 def s_same(+x: Sp.Spot, +y: Sp.Spot, +v: {seen(x) == seen(y) : Sp.Spot}) -> {s_of(Some{x}) == s_of(Some{y}) : Nat}:
   %seen_s(x) : {_ == s_of(Some{y}) : Nat}
   %seen_s(y) : {s_of(Some{seen(x)}) == _ : Nat}
   Equal.cong(Sp.Spot, Nat, z => s_of(Some{z}), seen(x), seen(y), v)
 
-def outlets_same(bs, xs, own, extra, j, x, y, e, v, h):
+def owes_same(bs, xs, own, extra, j, x, y, e, v, h):
   match bs:
     case Nil{}:
       Unit{}
@@ -315,4 +332,43 @@ def outlets_same(bs, xs, own, extra, j, x, y, e, v, h):
       (outlet_as(xs, List.set(&2, Sp.Spot, xs, j, y), b, when(Nat.is_eq(own, b), extra),
           sum_same(xs, j, Pot{b}, x, y, e, seen_same(Pot{b}, x, y, {==}, v)), sum_same(xs, j, Adds{b}, x, y, e, seen_same(Adds{b}, x, y, {==}, v)), sum_same(xs, j, Waits{b}, x, y, e, seen_same(Waits{b}, x, y, {==}, v)),
           open_same(Nat.is_eq(j, b), xs, j, b, x, y, e, s_same(x, y, v), {==}), a),
-        outlets_same(r, xs, own, extra, j, x, y, e, v, c))
+        owes_same(r, xs, own, extra, j, x, y, e, v, c))
+
+def told_seen(x: Sp.Spot) -> {Tz.told(seen(x)) == Tz.told(x) : Sp.Spot}:
+  match x:
+    case Sp.Melt{fresh, did, out, g, coal, sand, made, steps, rest}:
+      {==}
+    case Sp.Drain{fresh, quick, side, due, s}:
+      {==}
+    case Sp.Head{fresh, item, quick, due, h}:
+      {==}
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      {==}
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      {==}
+    case Sp.Idle{fresh}:
+      {==}
+    case Sp.Rest{}:
+      {==}
+
+def told_same(+x: Sp.Spot, +y: Sp.Spot, +v: {seen(x) == seen(y) : Sp.Spot}) -> {Tz.told(x) == Tz.told(y) : Sp.Spot}:
+  %told_seen(x) : {_ == Tz.told(y) : Sp.Spot}
+  %told_seen(y) : {Tz.told(seen(x)) == _ : Sp.Spot}
+  Equal.cong(Sp.Spot, Sp.Spot, z => Tz.told(z), seen(x), seen(y), v)
+
+law outlets_same:
+  for +bs: +List<Nat>
+  for +xs: +List<Sp.Spot>
+  for +own: Nat
+  for +extra: Nat
+  for +j: Nat
+  for +x: Sp.Spot
+  for +y: Sp.Spot
+  for +e: {List.get(&2, Sp.Spot, xs, j) == Some{x} : Maybe<&2, Sp.Spot>}
+  for +v: {seen(x) == seen(y) : Sp.Spot}
+  for h: Outlets(bs, xs, own, extra)
+  Outlets(bs, List.set(&2, Sp.Spot, xs, j, y), own, extra)
+
+def outlets_same(bs, xs, own, extra, j, x, y, e, v, h):
+  (a, c) = h
+  (owes_same(bs, xs, own, extra, j, x, y, e, v, a), Tz.ties_same(xs, j, x, y, e, told_same(x, y, v), c))

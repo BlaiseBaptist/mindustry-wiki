@@ -69,3 +69,9 @@ awake is updated once a tick; a belt that sleeps is empty.
 
 For each item its head; for each outlet z_b and the g_s. Both can be computed from the plant, so a certificate only
 spares the kernel a search.
+
+In Bend an inlet's first block is a `Pl.Lip`: `Onto{fast}` is a belt, `Thru{far}` the outside phase conveyor whose
+link ends at the block far. The spots of that pair are `Sp.Link{.., far}` and `Sp.Tail{.., from}`; the ghost numbers
+sit at the end: r is a bound on the updates until the link has room (tau above), h the credit, and
+h + r owed <= 5 m q. `Sp.Ties` says that the two know each other and that r is large enough (`Sp.lag`). In the first
+tick there is no power yet: `Sc.Lit`.

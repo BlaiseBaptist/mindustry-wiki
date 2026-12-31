@@ -127,30 +127,30 @@ def open_way(w: Maybe<&2, Bool>, +r: Sp.Rule, +k: Nat, +dir: Game.Rot, +f: B.Fro
 # ---- The door that leads there ----
 
 def Shuts(+q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>) -> Data:
-  Sigma<&2, &2, Mo.Door, +d => M.Both(Mo.Real(parts, [d]), M.Both(M.Yes(Pl.passes(q, d)), M.No(Mo.takes(cells, M.Silicon{}, d))))>
+  Sigma<&2, &2, Mo.Door, +d => M.Both(Mo.Real(parts, [d]), M.Both(M.Yes(Pl.passes(q, d)), M.No(Mo.takes(cells, Pl.about(q), d))))>
 
-def shuts_go(b: Bool, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +x: Mo.Door, -More: Bool, +is0: {Pl.passes(q, x) == b : Bool}, +re: Mo.Real(parts, [x]), +no: M.No(Mo.takes(cells, M.Silicon{}, x)), +h: M.Yes(b || More), next: M.Yes(More) -> Shuts(q, parts, cells)) -> Shuts(q, parts, cells):
+def shuts_go(b: Bool, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +x: Mo.Door, -More: Bool, +is0: {Pl.passes(q, x) == b : Bool}, +re: Mo.Real(parts, [x]), +no: M.No(Mo.takes(cells, Pl.about(q), x)), +h: M.Yes(b || More), next: M.Yes(More) -> Shuts(q, parts, cells)) -> Shuts(q, parts, cells):
   match b:
     case True{}:
       (x, (re, (is0, no)))
     case False{}:
       next(h)
 
-def shuts(es: +List<Mo.Door>, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +re: Mo.Real(parts, es), +h: M.Yes(Pl.some(q, es)), +no: M.No(Mo.any(es, cells, M.Silicon{}))) -> Shuts(q, parts, cells):
+def shuts(es: +List<Mo.Door>, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +re: Mo.Real(parts, es), +h: M.Yes(Pl.some(q, es)), +no: M.No(Mo.any(es, cells, Pl.about(q)))) -> Shuts(q, parts, cells):
   match es:
     case Nil{}:
       Empty.absurd(Shuts(q, parts, cells), M.clash(h))
     case Con{+x, +r}:
-      shuts_go(Pl.passes(q, x), q, parts, cells, x, Pl.some(q, r), {==}, Mo.real_head(parts, x, r, re), Pl.or_no_l(Mo.takes(cells, M.Silicon{}, x), Mo.any(r, cells, M.Silicon{}), no), h,
-        m => shuts(r, q, parts, cells, Mo.real_tail(parts, x, r, re), m, Pl.or_no_r(Mo.takes(cells, M.Silicon{}, x), Mo.any(r, cells, M.Silicon{}), no)))
+      shuts_go(Pl.passes(q, x), q, parts, cells, x, Pl.some(q, r), {==}, Mo.real_head(parts, x, r, re), Pl.or_no_l(Mo.takes(cells, Pl.about(q), x), Mo.any(r, cells, Pl.about(q)), no), h,
+        m => shuts(r, q, parts, cells, Mo.real_tail(parts, x, r, re), m, Pl.or_no_r(Mo.takes(cells, Pl.about(q), x), Mo.any(r, cells, Pl.about(q)), no)))
 
 # Beyond one neighbour.
-def shuts_way(y: B.Way, +i: Nat, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +va: Mo.Valves(parts, cells), +h: M.Yes(Pl.some(q, Pl.beyond(parts, i, y))), +no: M.No(Mo.would(parts, cells, B.plain(i), M.Silicon{}, y))) -> Shuts(q, parts, cells):
+def shuts_way(y: B.Way, +i: Nat, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +va: Mo.Valves(parts, cells), +h: M.Yes(Pl.some(q, Pl.beyond(parts, i, Pl.about(q), y))), +no: M.No(Mo.would(parts, cells, B.plain(i), Pl.about(q), y))) -> Shuts(q, parts, cells):
   match y:
     case B.Way{+to, +dir}:
-      +es = {Mo.outs(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.plain(i), M.Silicon{}) : +List<Mo.Door>}
-      shuts(es, q, parts, cells, Mo.outs_real(3n, B.part_at(parts, Some{to}), parts, Some{to}, dir, B.plain(i), M.Silicon{}, {==}), h,
-        (%Mo.accepts_is(3n, B.part_at(parts, Some{to}), B.cell_at(cells, Some{to}), parts, cells, Some{to}, dir, B.plain(i), M.Silicon{}, va, Mo.sound_at(parts, cells, Some{to}, va), {==}) : M.No(_)
+      +es = {Mo.outs(3n, parts, Some{to}, B.part_at(parts, Some{to}), dir, B.plain(i), Pl.about(q)) : +List<Mo.Door>}
+      shuts(es, q, parts, cells, Mo.outs_real(3n, B.part_at(parts, Some{to}), parts, Some{to}, dir, B.plain(i), Pl.about(q), {==}), h,
+        (%Mo.accepts_is(3n, B.part_at(parts, Some{to}), B.cell_at(cells, Some{to}), parts, cells, Some{to}, dir, B.plain(i), Pl.about(q), va, Mo.sound_at(parts, cells, Some{to}, va), {==}) : M.No(_)
           no))
 
 def shuts_or(b: Bool, -O: Bool, -A: Data, +h: M.Yes(b || O), one: M.Yes(b) -> A, next: M.Yes(O) -> A) -> A:
@@ -160,13 +160,13 @@ def shuts_or(b: Bool, -O: Bool, -A: Data, +h: M.Yes(b || O), one: M.Yes(b) -> A,
     case False{}:
       next(h)
 
-def shuts_ways(ws: +List<B.Way>, +i: Nat, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +va: Mo.Valves(parts, cells), +h: M.Yes(Pl.some_way(ws, q, parts, i)), no: Mo.Nobody(ws, parts, cells, B.plain(i), M.Silicon{})) -> Shuts(q, parts, cells):
+def shuts_ways(ws: +List<B.Way>, +i: Nat, +q: Pl.Test, +parts: +List<B.Part>, +cells: +List<B.Cell>, +va: Mo.Valves(parts, cells), +h: M.Yes(Pl.some_way(ws, q, parts, i)), no: Mo.Nobody(ws, parts, cells, B.plain(i), Pl.about(q))) -> Shuts(q, parts, cells):
   match ws:
     case Nil{}:
       Empty.absurd(Shuts(q, parts, cells), M.clash(h))
     case Con{+y, +r}:
       (+n1, +n2) = no
-      shuts_or(Pl.some(q, Pl.beyond(parts, i, y)), Pl.some_way(r, q, parts, i), Shuts(q, parts, cells), h, a => shuts_way(y, i, q, parts, cells, va, a, n1), b => shuts_ways(r, i, q, parts, cells, va, b, n2))
+      shuts_or(Pl.some(q, Pl.beyond(parts, i, Pl.about(q), y)), Pl.some_way(r, q, parts, i), Shuts(q, parts, cells), h, a => shuts_way(y, i, q, parts, cells, va, a, n1), b => shuts_ways(r, i, q, parts, cells, va, b, n2))
 
 # ---- The outlet o has no room only if it said so ----
 

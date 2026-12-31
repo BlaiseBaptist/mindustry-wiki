@@ -32,7 +32,7 @@ def fresh_in(+i: Nat, +x: Sp.Spot, +c: B.Cell, +todo: +List<Nat>, +done: +List<N
   fresh_go(Sp.fresh_of(x), L.count(todo, i), i, a)
 
 def visit_kind(x: Sp.Spot, +e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w),
-  +get: {List.get(&2, Sp.Spot, xs, i) == Some{x} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}, +go: {List.get(&2, B.Cell, S.h_olds(e), i) == Some{c0} : Maybe<&2, B.Cell>}, +si: Sc.Site(e, i, p, x), +fit: Sp.Fit(S.h_r(e), p, x, c, c0), +fr: {Sp.fresh_of(x) == True{} : Bool}) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))):
+  +get: {List.get(&2, Sp.Spot, xs, i) == Some{x} : Maybe<&2, Sp.Spot>}, +gp: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}, +gc: {List.get(&2, B.Cell, B.cells_of(w), i) == Some{c} : Maybe<&2, B.Cell>}, +go: {List.get(&2, B.Cell, S.h_olds(e), i) == Some{c0} : Maybe<&2, B.Cell>}, +si: Sc.Site(e, i, p, x), +fit: Sp.Fit(S.h_r(e), p, x, c, c0), +q: Sp.Queue(i, x, c, Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w)), +fr: {Sp.fresh_of(x) == True{} : Bool}) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))):
   match x:
     case Sp.Melt{True{}, +did, +o, +g, +coal, +sand, +made, +steps, +rest}:
       Vi.visit_melt(e, t, z, v, top, n, xs, w, i, p, c, c0, did, o, g, coal, sand, made, steps, rest, fi, st, ou, fu, le, get, gp, go, si, fit)
@@ -48,23 +48,35 @@ def visit_kind(x: Sp.Spot, +e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +to
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
     case Sp.Idle{True{}}:
       Vi.visit_idle(e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, gp, go, si, fit)
+    case Sp.Link{True{}, +lit, +lk, +odd, +had, +far}:
+      Vi.visit_link(e, t, z, v, top, n, xs, w, i, p, c, c0, lit, lk, odd, had, far, fi, st, ou, fu, le, get, gp, gc, go, si, fit, q)
+    case Sp.Tail{True{}, +lit, +lk, +lr, +lh, +from}:
+      Vi.visit_tail(e, t, z, v, top, n, xs, w, i, p, c, c0, lit, lk, lr, lh, from, fi, st, ou, fu, le, get, gp, gc, go, si, fit, q)
     case Sp.Idle{False{}}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
+    case Sp.Link{False{}, +lit, +lk, +odd, +had, +far}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
+    case Sp.Tail{False{}, +lit, +lk, +lr, +lh, +from}:
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
     case Sp.Rest{}:
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
 
-def visit_found(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +x: Sp.Spot, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w),
-  +get: {List.get(&2, Sp.Spot, xs, i) == Some{x} : Maybe<&2, Sp.Spot>}, fo: Sp.Found(S.h_r(e), Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w), i, i, x, S.h_parts(e), B.cells_of(w), S.h_olds(e))) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.visit(List.get(&2, B.Cell, B.cells_of(w), i), List.get(&2, B.Part, S.h_parts(e), i), S.h_parts(e), t, i, w)):
-  (+p, r1) = fo
-  (+c, r2) = r1
-  (+c0, r3) = r2
-  (gl, r4) = r3
-  (+g1, g23) = gl
-  (+g2, g3) = g23
-  (+fit, q) = r4
+def visit_at(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +x: Sp.Spot, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w),
+  +get: {List.get(&2, Sp.Spot, xs, i) == Some{x} : Maybe<&2, Sp.Spot>}, +p: B.Part, +c: B.Cell, +c0: B.Cell, +g1: {List.get(&2, B.Part, S.h_parts(e), i) == Some{p} : Maybe<&2, B.Part>}, +g2: {List.get(&2, B.Cell, B.cells_of(w), i) == Some{c} : Maybe<&2, B.Cell>}, +g3: {List.get(&2, B.Cell, S.h_olds(e), i) == Some{c0} : Maybe<&2, B.Cell>}, +fit: Sp.Fit(S.h_r(e), p, x, c, c0), +q: Sp.Queue(i, x, c, Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w))) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.visit(List.get(&2, B.Cell, B.cells_of(w), i), List.get(&2, B.Part, S.h_parts(e), i), S.h_parts(e), t, i, w)):
   %Equal.sym(Maybe<&2, B.Cell>, List.get(&2, B.Cell, B.cells_of(w), i), Some{c}, g2) : Sc.After(e, B.warm_of(t), v, 2n+n, top, B.visit(_, List.get(&2, B.Part, S.h_parts(e), i), S.h_parts(e), t, i, w))
   %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, S.h_parts(e), i), Some{p}, g1) : Sc.After(e, B.warm_of(t), v, 2n+n, top, B.visit(Some{c}, _, S.h_parts(e), t, i, w))
-  visit_kind(x, e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, g1, g3, Sc.firm_site(e, t, z, Some{i}, xs, w, i, p, x, g1, get, st, fi), fit, fresh_in(i, x, c, Se.todo_of(w), Se.done_of(w), q))
+  visit_kind(x, e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, g1, g2, g3, Sc.firm_site(e, t, z, Some{i}, xs, w, i, p, x, g1, get, st, fi), fit, q, fresh_in(i, x, c, Se.todo_of(w), Se.done_of(w), q))
+
+def visit_found(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +x: Sp.Spot, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w),
+  +get: {List.get(&2, Sp.Spot, xs, i) == Some{x} : Maybe<&2, Sp.Spot>}, fo: Sp.Found(S.h_r(e), Pu.before(Some{i}, Se.todo_of(w)), Se.done_of(w), i, i, x, S.h_parts(e), B.cells_of(w), S.h_olds(e))) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.visit(List.get(&2, B.Cell, B.cells_of(w), i), List.get(&2, B.Part, S.h_parts(e), i), S.h_parts(e), t, i, w)):
+  (p, r1) = fo
+  (c, r2) = r1
+  (c0, r3) = r2
+  (gl, r4) = r3
+  (g1, g23) = gl
+  (g2, g3) = g23
+  (fit, q) = r4
+  visit_at(e, t, z, v, top, n, xs, w, i, x, fi, st, ou, fu, le, get, p, c, c0, g1, g2, g3, fit, q)
 
 def visit_lives(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +top: Nat, +n: Nat, +xs: +List<Sp.Spot>, +w: B.Work, +i: Nat, +fi: Sc.Firm(e, t, z), +st: Pu.Stand(e, Some{i}, xs, w), +ou: Ta.Outlets(Pl.p_outs(S.h_p(e)), xs, 0n, 0n), +fu: Pu.Fuel(n, top, w), +le: Sc.Level(e, B.warm_of(t), v, xs, w), h: S.Lives(xs, i)) -> Sc.After(e, B.warm_of(t), v, 2n+n, top, B.visit(List.get(&2, B.Cell, B.cells_of(w), i), List.get(&2, B.Part, S.h_parts(e), i), S.h_parts(e), t, i, w)):
   (+x, h1) = h

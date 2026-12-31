@@ -61,8 +61,8 @@ def and_go(a: Bool, b: Bool, c: Bool, h: M.Yes((a && b) && c)) -> M.Both(M.Yes(a
 def fine_is(+k: Nat, +item: M.Item, +quick: Bool, +h: M.Yes(Pl.line_ok(k, item, quick))) -> Fine(k, Sp.worth(item), quick):
   and_go(Nat.is_le(Nat.mul(Sp.apart(quick), k), Nat.mul(1n, Sp.worth(item))), Nat.is_le(Nat.mul(Nat.sub(1n+Sp.whole(quick), Sp.room(quick, False{})), k), Nat.mul(1n, Sp.worth(item))),
     (Nat.is_le(Nat.mul(Nat.sub(1n+Nat.add(Nat.add(Sp.whole(quick), Sp.apart(quick)), Sp.apart(quick)), Sp.room(quick, False{})), k), Nat.mul(4n, Sp.worth(item))) &&
-      (Nat.is_le(Nat.add(Pl.brim(k, item), Nat.mul(Nat.sub(Sp.whole(quick), Sp.room(quick, False{})), k)), Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), k), Nat.mul(7n, Sp.worth(item)))) &&
-        Nat.is_le(Nat.add(Pl.brim(k, item), Nat.mul(Nat.sub(Nat.add(Sp.whole(quick), Sp.apart(quick)), Sp.room(quick, False{})), k)), Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), k), Nat.mul(8n, Sp.worth(item)))))), h)
+      (Nat.is_le(Nat.add(Pl.brim(k, item, False{}), Nat.mul(Nat.sub(Sp.whole(quick), Sp.room(quick, False{})), k)), Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), k), Nat.mul(7n, Sp.worth(item)))) &&
+        Nat.is_le(Nat.add(Pl.brim(k, item, False{}), Nat.mul(Nat.sub(Nat.add(Sp.whole(quick), Sp.apart(quick)), Sp.room(quick, False{})), k)), Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), k), Nat.mul(8n, Sp.worth(item)))))), h)
 
 def worth_some(+m: Nat, item: M.Item, +so: M.Yes(Co.solid(item)), +h: T.Le(1n, m)) -> T.Le(1n, Nat.mul(m, Sp.worth(item))):
   match item:

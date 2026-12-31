@@ -39,6 +39,10 @@ def out_ok(+bs: +List<Nat>, x: Sp.Spot) -> Bool:
       True{}
     case Sp.Idle{+fresh}:
       True{}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      True{}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      True{}
     case Sp.Rest{}:
       True{}
 
@@ -57,13 +61,17 @@ def Within(bs: +List<Nat>, +xs: +List<Sp.Spot>) -> Data:
     case Con{+b, +r}:
       M.Both(T.Le(Ta.sum(xs, Ta.Pot{b}), 1760n), Within(r, xs))
 
-def within_new(bs: +List<Nat>, +xs: +List<Sp.Spot>, h: Ta.Outlets(bs, xs, 0n, 0n)) -> Within(bs, xs):
+def within_owes(bs: +List<Nat>, +xs: +List<Sp.Spot>, h: Ta.Owes(bs, xs, 0n, 0n)) -> Within(bs, xs):
   match bs:
     case Nil{}:
       Unit{}
     case Con{+b, +r}:
       (a, c) = h
-      (Me.pot_of(xs, b, Me.bare_zero(Nat.is_eq(0n, b), xs, b, a)), within_new(r, xs, c))
+      (Me.pot_of(xs, b, Me.bare_zero(Nat.is_eq(0n, b), xs, b, a)), within_owes(r, xs, c))
+
+def within_new(+bs: +List<Nat>, +xs: +List<Sp.Spot>, h: Ta.Outlets(bs, xs, 0n, 0n)) -> Within(bs, xs):
+  (a, c) = h
+  within_owes(bs, xs, a)
 
 def within_tail(bs: +List<Nat>, +x: Sp.Spot, +xs: +List<Sp.Spot>, h: Within(bs, x <> xs)) -> Within(bs, xs):
   match bs:
@@ -112,6 +120,10 @@ def spot_low(x: Sp.Spot, +bs: +List<Nat>, +xs: +List<Sp.Spot>, +h: Within(bs, x 
     case Sp.Drain{+fresh, +quick, +side, +due, +s}:
       few_low(Dr.many(due), Ca.three(due))
     case Sp.Idle{+fresh}:
+      {==}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      {==}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
       {==}
     case Sp.Rest{}:
       {==}
