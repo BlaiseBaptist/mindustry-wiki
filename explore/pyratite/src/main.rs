@@ -454,7 +454,7 @@ fn find(w: i32, h: i32, n: usize, seconds: u64, seed: u64, large: bool) {
     let runs = AtomicU64::new(0);
     let (starts, stop) = (AtomicU64::new(0), AtomicBool::new(false));
     std::thread::scope(|s| {
-        for c in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) as u64 {
+        for c in 0..std::env::var("THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(std::thread::available_parallelism().map_or(1, |n| n.get())) as u64 {
             let (seen, runs, starts, stop) = (&seen, &runs, &starts, &stop);
             s.spawn(move || {
                 let mut d = Dice(seed * 1000 + c);
@@ -500,7 +500,9 @@ fn find(w: i32, h: i32, n: usize, seconds: u64, seed: u64, large: bool) {
                             drop(b);
                             if s > WHOLE {
                                 if let Ok(_) = steady(&print, 40, 40_000) {
+                                    // The dropped blocks may have mattered in some building orders only.
                                     let t = trim(&print);
+                                    let t = if steady(&t, 200, 20_000).is_ok() { t } else if steady(&print, 200, 20_000).is_ok() { print.clone() } else { break };
                                     let cost = t.cost();
                                     let mut b = seen.lock().unwrap();
                                     if b.0.insert(cost) && (b.2 == 0 || (cost as usize) < b.2) {

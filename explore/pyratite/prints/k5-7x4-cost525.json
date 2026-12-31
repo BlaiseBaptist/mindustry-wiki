@@ -1,0 +1,145 @@
+{
+ "name": "k5-7x4-cost525",
+ "tiles": [
+  {
+   "block": "pyratite-mixer",
+   "x": 5,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 3,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "bridge-conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "underflow-gate",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 2,
+   "y": 3,
+   "rot": 0,
+   "item": "pyratite"
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 5,
+   "y": 3,
+   "rot": 0,
+   "item": "lead"
+  },
+  {
+   "block": "overflow-gate",
+   "x": 6,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 6,
+   "y": 0,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "lead",
+   "x": 2,
+   "y": 0,
+   "from": "south",
+   "rate": 7.5
+  },
+  {
+   "item": "sand",
+   "x": 6,
+   "y": 3,
+   "from": "north",
+   "rate": 7.5
+  },
+  {
+   "item": "coal",
+   "x": 6,
+   "y": 3,
+   "from": "east",
+   "rate": 3.75
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 3,
+   "side": "north"
+  },
+  {
+   "x": 5,
+   "y": 3,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   6,
+   0
+  ]
+ ],
+ "want": 3.75
+}
