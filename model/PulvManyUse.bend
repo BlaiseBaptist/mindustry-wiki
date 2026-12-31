@@ -1,5 +1,4 @@
 import Base
-import ./GenBest.bend as X
 import ./GenBlocks.bend as G
 import ./GenCopies.bend as K
 import ./GenLaw.bend as L
@@ -39,9 +38,3 @@ law copies_of_four:
 
 def copies_of_four(w, bs, n, want, fit, enough):
   K.copies_work(Md.print(), top(), ask(w, bs), core(), still(), Fi.four_pulverizers(), n, want, fit, enough)
-
-def its_size() -> {X.area(Up.base_of(Md.print())) == 8n : Nat}:
-  {==}
-
-def its_cost() -> {X.cost(Up.base_of(Md.print())) == 242n : Nat}:
-  {==}

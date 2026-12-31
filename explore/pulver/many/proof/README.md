@@ -20,7 +20,7 @@ For the 4x2 with four pulverizers (`tests/fixtures/banks/pulver/k4-4x2.json`), i
 - `PulvManyFeed`: the supply before the turns. `PulvManyTick.tick_ok`: from the evening of a tick to the next. `PulvManySync`: the clock and what the supply owes.
 - `PulvManySold.runs, PulvManyToil.runs`: all ticks, the sand under Nominal and the work under Float timing. `PulvManyNums`: from ticks of work to items a second.
 - `PulvManyUp, PulvManyFirst.four_pulverizers`: AnyUp up to 6 sand a second. `PulvManyUse.copies_of_four`: the same in any number of copies, as GenLaw.works.
-- `PulvManyNeed.needs_four`: more than 4.5 and up to 6 a second needs four pulverizers. `PulvManyBest.best_four, file_four`: the best answer and its blueprint file,
+- `PulvManyNeed.needs_four`: more than 4.5 and up to 6 a second needs four pulverizers. `PulvManyFloor`: what no answer can score below. `PulvManyBest.best_four, file_four`: the best answer and its blueprint file,
   with one open argument, `NoSeven` (no print of 7 tiles does it). `near_four, file_works`: what holds without it.
 
 Copied unchanged for the best answer: `Floor*` and `KilnSize` from `claude/bend2-floor` 16ff6b50, `GenFile, GenFiles, GenPlace` from `t3/finish-bend-proof` 4c045fc3,

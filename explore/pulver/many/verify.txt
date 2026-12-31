@@ -38,6 +38,9 @@ model/PulvManyBelt.bend
 model/PulvManyPair.bend
 model/PulvManyCook.bend
 model/PulvManyRoll.bend
+model/PyraBelt.bend
+model/PyraSlow.bend
+model/PulvManyLists.bend
 model/PyraGate.bend
 model/PulvManyFour.bend
 model/PulvManySums.bend
@@ -64,11 +67,6 @@ model/PulvManyTake.bend
 model/PulvManyLoop.bend
 model/PulvManyTick.bend
 model/PulvManyMade.bend
-model/PulvNeed.bend
-model/PulvManyNeed.bend
-model/PyraBelt.bend
-model/PyraSlow.bend
-model/PulvManyLists.bend
 model/PulvManySync.bend
 model/PulvManySold.bend
 model/PulvManyToil.bend
@@ -76,5 +74,8 @@ model/PulvManyNums.bend
 model/PulvManyUp.bend
 model/PulvManyFirst.bend
 model/PulvManyUse.bend
+model/PulvNeed.bend
+model/PulvManyNeed.bend
+model/PulvManyFloor.bend
 model/PulvManyBest.bend
 tests/model/pulvmany.bend
