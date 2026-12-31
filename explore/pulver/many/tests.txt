@@ -48,3 +48,11 @@ k10-5x4, tiles 7: ok: 288, lowest rate 15.0000; ok, but smelters paused: 12, low
 k11-7x3, tiles placed: ok: 300, lowest rate 16.5000
 k11-7x3, tiles reversed: ok: 300, lowest rate 16.5000
 k11-7x3, tiles 7: ok: 300, lowest rate 16.5000
+
+k12-8x3: hostile supply: 24 of 24 ok
+k12-8x3: lumps and pauses: 1 of 1 ok
+k12-8x3: neighbour orders: 6 of 6 ok
+k12-8x3: real game: 1 of 1 ok
+k12-8x3, tiles placed:  ok: 300, first 0, lowest rate 17.9933 
+k12-8x3, tiles reversed:  ok: 300, first 0, lowest rate 17.9967 
+k12-8x3, tiles 7:  ok: 300, first 0, lowest rate 17.9967 

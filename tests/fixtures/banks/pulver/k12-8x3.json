@@ -1,0 +1,33 @@
+{
+  "name": "k12-8x3",
+  "tiles": [
+    {"block":"conveyor","x":0,"y":0,"rot":3},
+    {"block":"pulverizer","x":1,"y":0,"rot":0},
+    {"block":"conveyor","x":2,"y":0,"rot":3},
+    {"block":"pulverizer","x":3,"y":0,"rot":0},
+    {"block":"power-node","x":4,"y":0,"rot":0,"links":[[1,0],[7,0],[0,1],[2,1],[0,2],[2,2],[3,2],[5,2],[7,2]]},
+    {"block":"pulverizer","x":5,"y":0,"rot":0},
+    {"block":"conveyor","x":6,"y":0,"rot":3},
+    {"block":"pulverizer","x":7,"y":0,"rot":0},
+    {"block":"pulverizer","x":0,"y":1,"rot":0},
+    {"block":"unloader","x":1,"y":1,"rot":0,"item":"scrap"},
+    {"block":"pulverizer","x":2,"y":1,"rot":0},
+    {"block":"unloader","x":3,"y":1,"rot":0,"item":"scrap"},
+    {"block":"pulverizer","x":4,"y":1,"rot":0},
+    {"block":"underflow-gate","x":5,"y":1,"rot":0},
+    {"block":"sorter","x":6,"y":1,"rot":0,"item":"scrap"},
+    {"block":"phase-conveyor","x":7,"y":1,"rot":0,"to":null},
+    {"block":"pulverizer","x":0,"y":2,"rot":0},
+    {"block":"sorter","x":1,"y":2,"rot":0},
+    {"block":"pulverizer","x":2,"y":2,"rot":0},
+    {"block":"pulverizer","x":3,"y":2,"rot":0},
+    {"block":"conveyor","x":4,"y":2,"rot":1},
+    {"block":"pulverizer","x":5,"y":2,"rot":0},
+    {"block":"conveyor","x":6,"y":2,"rot":1},
+    {"block":"pulverizer","x":7,"y":2,"rot":0}
+  ],
+  "inlets": [{"item": "scrap", "x": 7, "y": 1, "from": "east", "rate": 18.0}],
+  "outlets": [{"x": 0, "y": 0, "side": "south"}, {"x": 2, "y": 0, "side": "south"}, {"x": 6, "y": 0, "side": "south"}, {"x": 1, "y": 2, "side": "north"}, {"x": 4, "y": 2, "side": "north"}, {"x": 6, "y": 2, "side": "north"}],
+  "nodes": [[4, 0]],
+  "want": 18
+}
