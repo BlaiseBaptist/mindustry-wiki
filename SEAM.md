@@ -121,7 +121,7 @@ gives it from `B.init`. `Soaks(x)`: at some tick coal or sand is first on the be
 
 Ports: LastAnyBuild on claude/bend2-rest (aaad06ca) ranges over their orders as well; my runs are for one listing of tiles and ports each.
 
-## The join (model/LastJoin.bend, `--verdict`: ALL PROOFS CHECK)
+## The join (model/LastCovered.bend, `--verdict`: ALL PROOFS CHECK)
 
     small_joined(c: Covered_small()) -> Small()          the one to use: LastSmall.Small, area at most 23
     Covered_small(): for a legal listed design d of at most 23 tiles that passes Last.refuted, all of whose smelters are needed:

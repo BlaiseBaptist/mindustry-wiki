@@ -8,7 +8,7 @@ import ./LastCanon.bend as K
 import ./LastLamps.bend as J
 import ./LastPlan.bend as W
 import ./LastPlanned.bend as V
-import ./LastPorts.bend as O
+import ./LastMixed.bend as O
 import ./LastPowered.bend as Q
 import ./LastRoles.bend as R
 import ./LastSorted.bend as D

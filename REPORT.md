@@ -8,7 +8,7 @@ Family(d): an inlet and a trail of blocks to an outlet, each handing its first i
 Any design, tile order and inlet rates. Files: LastSplit, LastLead, LastQuiet, LastTrail, LastWay (one tick), LastTick (39 ticks),
 LastStart (the start of any print), LastFamily. Verdict seen for each: ALL PROOFS CHECK. Generators: explore/last/gen/trail/.
 Computed only: 208 of the 328 run-only candidates have such a trail.
-LastJoin.bend: small_joined(c: Covered_small()) -> Small(), the last case for at most 23 tiles, which is all the size limit needs.
+LastCovered.bend: small_joined(c: Covered_small()) -> Small(), the last case for at most 23 tiles, which is all the size limit needs.
 OPEN ARGUMENT Covered_small: a legal listed design of at most 23 tiles, all smelters needed, that passes `refuted`, is in Family or never works.
 last_joined(c: Covered()) -> Last() is the same for boxes of any size.
 ## Computed: a counterexample to Last() (= Flow.Last), so `last_holds` can't be expected to hold
@@ -55,7 +55,7 @@ Confirmed: claude/bend2-cheap's count of 304. In the 192 an inlet's first or sec
 order tried. The law for it (`twin_fails`) isn't written yet: a trail law with the bit and the inlet belt's exact state up to its second item.
 
 ## Missing, and where to pick it up
-1. `Covered_small` in LastJoin.bend, the one open argument of `small_joined`. SEAM.md says how other laws plug in. Its parts:
+1. `Covered_small` in LastCovered.bend, the one open argument of `small_joined`. SEAM.md says how other laws plug in. Its parts:
    a. Every other listed design is starved or leaks: search (`covered`), then rest (from the print to the view on the strip).
    b. For the designs with a trail: give the trail for each view and prove `rushed`.
    c. No law yet: an underflow gate beside a phase end, the outlet at the gate only (rest counts 472 cases, all later than 39 ticks). It lets
@@ -63,6 +63,6 @@ order tried. The law for it (`twin_fails`) isn't written yet: a trail law with t
 2. From Small to the official law: RuleRooms4.rooms_four on claude/bend2-rest.
 
 ## Verdicts seen on the final text (`bend FILE --verdict`: ALL PROOFS CHECK)
-LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily, LastJoin (all under model/, 30 to 105 s each).
+LastSplit, LastLead, LastQuiet, LastTrail, LastWay, LastTick, LastStart, LastFamily, LastCovered (all under model/, 30 to 105 s each).
 LastGiven.bend, and tests/model/last_family1.bend and last_family2.bend: two shuffled designs refuted by family_fails (100 s each).
 model/LastFrame.bend, model/Last.bend (80 s), tests/model/last.bend (95 s), tests/model/last_run.bend (90 s).
