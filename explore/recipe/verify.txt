@@ -37,6 +37,7 @@ model/GenMore.bend
 model/GenRows.bend
 model/GenLinks.bend
 model/GenPaste.bend
+model/GenCrowd.bend
 model/GenKiln.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend
