@@ -29,6 +29,10 @@ model/KilnSize.bend
 model/KilnBest.bend
 model/GenPasted.bend
 model/GenQuiet.bend
+model/GenBare.bend
+model/GenLit.bend
+model/GenWired.bend
+model/GenRelink.bend
 model/GenKiln.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend

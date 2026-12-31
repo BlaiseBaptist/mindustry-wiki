@@ -4,7 +4,11 @@ import re
 
 types, defs = {}, {}
 split_up = lambda path: re.split(r'\n(?=def |law |type |@unsafe )', open(path).read())
-for c, of in [(c, 'B.') for c in split_up('model/Blocks.bend') if c.startswith('type ')] + [(c, '') for c in split_up('model/GenBlocks.bend')]:
+def law_chunks():
+    """GenLaw.bend, as if it stood in GenBlocks.bend: its own names get L. in front."""
+    cs = split_up('model/GenLaw.bend'); own = set(re.findall(r'(?m)^(?:def|type) (\w+)', '\n'.join(cs)))
+    return [re.sub(r'\bG\.', '', re.sub(r'(?<![\w.])(\w+)(?=[({])|(?<=: )(Request)\b', lambda m: 'L.' + m[0] if m[0] in own else m[0], c)) for c in cs if c.startswith('def ')]
+for c, of in [(c, 'B.') for c in split_up('model/Blocks.bend') if c.startswith('type ')] + [(c, '') for c in split_up('model/GenBlocks.bend')] + [(c, '') for c in law_chunks()]:
     c = '\n'.join(l for l in c.split('\n') if not l.lstrip().startswith('#')).rstrip()
     if c.startswith('type '):
         name = re.match(r'type (\w+)', c)[1]
@@ -45,7 +49,7 @@ class Ps:
         if s.peek() == '{' and re.match(r'[A-Za-z_]', t): s.next(); return ('con', t, s.items('}'))
         return ('var', t)
 def q(name, local=()):
-    if name in local or name.split('.')[0] in ('B', 'M', 'P', 'Game', 'Rate', 'Rep', 'I', 'A', 'Service'): return name
+    if name in local or name.split('.')[0] in ('L', 'S', 'B', 'M', 'P', 'Game', 'Rate', 'Rep', 'I', 'A', 'Service'): return name
     return 'G.' + name if name in defs or name in ctor or name in types else name
 def show(e):
     k = e[0]
@@ -132,6 +136,7 @@ class Writer:
     make: functions (and List.get) that hand on such a thing, and what is taken off it. rest: last cases, spelled out."""
     def __init__(s, strip, ends, targets, make, rest):
         s.strip, s.ends, s.lem, s.make, s.rest = strip, ends, set(targets), make, rest
+    def lemma(s, f): return f.replace('L.', 'law_') + '_' + s.ends
     def proof(s, e, ind, left, ret):
         out, cur = [], [e]
         def put(path, new):
@@ -172,7 +177,7 @@ class Writer:
             if x[0] != 'call': return
             f, a = x[1], x[2]
             if f in s.lem:
-                step(path, f'{f}_{s.ends}({", ".join(map(show, a))})', ('call', f, lift(f, a)))
+                step(path, f'{s.lemma(f)}({", ".join(map(show, a))})', ('call', f, lift(f, a)))
                 for i in range(len(a)): inside(path + [(2, i)])
             elif f == 'List.length' and a[1][1] in s.long: step(path, f'length_{s.ends}({show(a[-1])})', ('call', f, a[:-1] + [('call', s.make['List.get'], [a[-1]])]))
         walk([])
@@ -182,8 +187,8 @@ class Writer:
         ps, ret, body = params(n); types_of = dict(ps)
         lines = [(len(l) - len(l.lstrip()), l.strip()) for l in body.split('\n') if l.strip()]
         tr = tree(lines)
-        left = f'G.{n}(' + ', '.join(f'{s.strip[t]}({p})' if t in s.strip else p for p, t in ps) + ')'
-        out = [f'\ndef {n}_{s.ends}({", ".join(f"+{p}: {qt(t)}" for p, t in ps)}) ->\n    {{{left} == G.{n}({", ".join(p for p, _ in ps)}) : {qt(ret)}}}:']
+        left = f'{q(n)}(' + ', '.join(f'{s.strip[t]}({p})' if t in s.strip else p for p, t in ps) + ')'
+        out = [f'\ndef {s.lemma(n)}({", ".join(f"+{p}: {qt(t)}" for p, t in ps)}) ->\n    {{{left} == {q(n)}({", ".join(p for p, _ in ps)}) : {qt(ret)}}}:']
         def go(tr, ind, subst):
             if tr[0] == 'leaf':
                 e = sub(tr[1], subst); l = sub(Ps(left).expr(), subst)
@@ -206,7 +211,7 @@ class Writer:
         go(tr, '  ', {})
         return '\n'.join(out)
     def write(s, order, head, hand, tail):
-        hands = {re.findall(rf'(?m)^def ([\w.]+)_{s.ends}\(', x)[-1]: x.strip() for x in open(hand).read().split('# ==\n')}
+        hands = {re.findall(rf'(?m)^def ([\w.]+)_{s.ends}\(', x)[-1].replace('law_', 'L.'): x.strip() for x in open(hand).read().split('# ==\n')}
         print(open(head).read().rstrip())
         for n in order:
             if n in hands: print('\n' + hands[n].rstrip())
