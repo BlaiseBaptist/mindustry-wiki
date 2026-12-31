@@ -56,9 +56,11 @@ EVE = lambda tk, base, was, z, h, o, now, r: f'Evening($prs, {tk}, ra, rb, k, hh
 
 out = '''import Base
 import ./Arith.bend as A
+import ./AnySupply.bend as Any
 import ./Blocks.bend as B
 import ./Game.bend as Game
 import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
 import ./Machine.bend as M
 import ./PulvClock.bend as C
 import ./PulvManyBelt.bend as Mb
@@ -278,18 +280,18 @@ def full_books(e: Nat, +k: Nat, +g: Nat, +q: Nat, +a: Nat, +w: Nat, +d: Nat, +n:
       (Unit{}, (S.many_full(k, 4n, g, 5n+q, a, w, d, n, c, 4n, s), dn))
 
 #= Cap2 = kept(Nat.is_le(5n, lv2), g)
-def cap_books(+k: Nat, +g: Nat, +lv: Nat, +lv2: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +base: Nat, +got: Nat, +g4: @le{g <= 40k}, wet: Wet(e, lv), h: Books(k, g, lv, a, w, d, n, e, 4n, 1n, base, got),
-  or: ({lv == lv2 : Nat} & M.Both({Nat.is_le(5n, lv2) == False{} : Bool}, T.Le(lv2, 5n))) | (&q:Nat -> {lv == 5n+q : Nat} & {lv2 == 5n : Nat})) -> M.Both(T.Le($Cap2, Nat.mul(40n, k)), M.Both(T.Le(lv2, 5n), M.Both(Wet(e, lv2), Books(k, $Cap2, lv2, a, w, d, n, e, 4n, 1n, base, got)))):
+def cap_books(+k: Nat, +g: Nat, +lv: Nat, +lv2: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +base: Nat, +got: Nat, wet: Wet(e, lv), h: Books(k, g, lv, a, w, d, n, e, 4n, 1n, base, got),
+  or: ({lv == lv2 : Nat} & M.Both({Nat.is_le(5n, lv2) == False{} : Bool}, T.Le(lv2, 5n))) | (&q:Nat -> {lv == 5n+q : Nat} & {lv2 == 5n : Nat})) -> M.Both(T.Le(lv2, 5n), M.Both(Wet(e, lv2), Books(k, $Cap2, lv2, a, w, d, n, e, 4n, 1n, base, got))):
   match or:
     case Inl{both}:
       (+same, (no, l5)) = both
-      %Equal.sym(Bool, Nat.is_le(5n, lv2), False{}, no) : M.Both(T.Le(kept(_, g), Nat.mul(40n, k)), M.Both(T.Le(lv2, 5n), M.Both(Wet(e, lv2), Books(k, kept(_, g), lv2, a, w, d, n, e, 4n, 1n, base, got))))
-      (g4, (l5, ((%same : Wet(e, _); wet), (%same : Books(k, g, _, a, w, d, n, e, 4n, 1n, base, got); h))))
+      %Equal.sym(Bool, Nat.is_le(5n, lv2), False{}, no) : M.Both(T.Le(lv2, 5n), M.Both(Wet(e, lv2), Books(k, kept(_, g), lv2, a, w, d, n, e, 4n, 1n, base, got)))
+      (l5, ((%same : Wet(e, _); wet), (%same : Books(k, g, _, a, w, d, n, e, 4n, 1n, base, got); h)))
     case Inr{more}:
       (+q, both) = more
       (+big, five) = both
-      %Equal.sym(Nat, lv2, 5n, five) : M.Both(T.Le(kept(Nat.is_le(5n, _), g), Nat.mul(40n, k)), M.Both(T.Le(_, 5n), M.Both(Wet(e, _), Books(k, kept(Nat.is_le(5n, _), g), _, a, w, d, n, e, 4n, 1n, base, got))))
-      (A.zero_le(Nat.mul(40n, k)), ({==}, full_books(e, k, g, q, a, w, d, n, base, got, (%big : Wet(e, _); wet), (%big : Books(k, g, _, a, w, d, n, e, 4n, 1n, base, got); h))))
+      %Equal.sym(Nat, lv2, 5n, five) : M.Both(T.Le(_, 5n), M.Both(Wet(e, _), Books(k, kept(Nat.is_le(5n, _), g), _, a, w, d, n, e, 4n, 1n, base, got)))
+      ({==}, full_books(e, k, g, q, a, w, d, n, base, got, (%big : Wet(e, _); wet), (%big : Books(k, g, _, a, w, d, n, e, 4n, 1n, base, got); h)))
 
 def three_most(b: Li.Pos) -> T.Le(Li.count(b), 3n):
   match b:
@@ -325,6 +327,23 @@ def close_is(xx: St, +done: +List<Nat>, +lv: Nat, +now: Nat) -> {G.close(G.Pour{
     case $Xp:
       {==}
 
+# What the supply owes after the tick is at most one scrap, unless the inlet is full.
+def state_in(r: G.After) -> G.State:
+  match r:
+    case G.After{s, sold}:
+      s
+
+def Low(+k: Nat, +hh: Nat, +r: G.After) -> Data:
+  T.Le(kept(Nat.is_le(5n, Any.nth_nat(GL.levels_of(state_in(r)), 0n)), hh), Nat.mul(40n, k))
+
+def low_is(w: G.Work, +k: Nat, +hh: Nat, +lv: Nat, +now: Nat, h: Low(k, hh, G.close(G.Pour{[lv], w}, now, False{}))) -> T.Le(kept(Nat.is_le(5n, lv), hh), Nat.mul(40n, k)):
+  match w:
+    case G.Work{cells, done, todo, sold, wrong, lost}:
+      h
+
+def Dusk($Day, +now: Nat, +r: G.After) -> Type:
+  Low(k, hh, r) -> Evening($day, now, r)
+
 def after_turns($Day, +lv: Nat, +now: Nat, +wo: G.Work, ended: Lo.Ended($G2, wo)) -> Evening($day, now, G.close(G.Pour{[lv], wo}, now, False{})):
   (+xx, more1) = ended
   (+zz, more2) = more1
@@ -349,15 +368,15 @@ SUM1 = f'ra, k, hh, {A}, {W}, d, base, sum4(h0, h1, h2, h3), n9, n10'
 FEED = lambda lv: f'Fd.Feeding({SUM1}, {lv}, x, low, nap, todo, u8, e)'
 SANDS = f'+ss: Sand(rb, z, ks, w0, w1, qs, 1n, 1n, O.awake(n9), Band{{b9, l9, n9}}), +sn: Sand(rb, z, kn, w2, w3, qn, 1n, 1n, O.awake(n10), Band{{b10, l10, n10}})'
 SUMF = f'+su: Sum(was, 0n, {MADE}, {OUT}, ks, kn)'
-FACTS = f'{ENV}, +beat: Co.Beat(B.fire_of(tk), z), {MOKN}, {SANDS}, +cold: Cold(B.warm_of(tk), k, d), {SUMF}, +g4: @le{{hh <= 40k}}'
-facts = f'fast, slow, ca, cb, beat, {J(f"k{i}" for i in I)}, ss, sn, cold, su, g4'
+FACTS = f'{ENV}, +beat: Co.Beat(B.fire_of(tk), z), {MOKN}, {SANDS}, +cold: Cold(B.warm_of(tk), k, d), {SUMF}'
+facts = f'fast, slow, ca, cb, beat, {J(f"k{i}" for i in I)}, ss, sn, cold, su'
 X1 = st(sold='0n').replace('0n}}', '0n}')
 Z1 = gh(ys='0n', us=f'{ONE}, u8, O.awake(n9), O.awake(n10)')
 FULL = f'Fd.full_of({MIS("ks", "kn")}, x, low, nap, todo)'
 RUN = f'G.run(56n, $Parts, tk, {FULL})'
-EVN = lambda r: f'Evening($prs, tk, ra, rb, k, hh, base, was, z, h0, h1, h2, h3, {NEWO}, now, {r})'
+EVN = lambda r: f'Dusk($prs, tk, ra, rb, k, hh, base, was, z, h0, h1, h2, h3, {NEWO}, now, {r})'
 ALLOR = '({lv == lv2 : Nat} & M.Both({Nat.is_le(5n, lv2) == False{} : Bool}, T.Le(lv2, 5n))) | (&q:Nat -> {lv == 5n+q : Nat} & {lv2 == 5n : Nat})'
-CAPB = f'M.Both(T.Le(kept(Nat.is_le(5n, lv2), hh), Nat.mul(40n, k)), M.Both(T.Le(lv2, 5n), M.Both(Wet(e, lv2), Books(k, kept(Nat.is_le(5n, lv2), hh), lv2, {A}, {W}, d, Li.count(x), e, 4n, 1n, base, sum4(h0, h1, h2, h3)))))'
+CAPB = f'M.Both(T.Le(lv2, 5n), M.Both(Wet(e, lv2), Books(k, kept(Nat.is_le(5n, lv2), hh), lv2, {A}, {W}, d, Li.count(x), e, 4n, 1n, base, sum4(h0, h1, h2, h3))))'
 G3 = f'$prs, tk, ra, rb, k, kept(Nat.is_le(5n, lv2), hh), lv2, base, was, z, h0, h1, h2, h3, {NEWO}'
 B8P = par(B8) + ', +todo: +List<Nat>, +u8: Nat, +e: Nat'
 b8p = arg(B8) + ', todo, u8, e'
@@ -370,17 +389,17 @@ def dry_day(f: Nat, +e: Nat, +l: Nat, +one: {{f == 1n : Nat}}, wet: Wet(e, l)) -
       wet
 
 def turns({DAY0}, {par(FLD)}, +now: Nat, {FACTS}, +lv2: Nat, {B8P}, +ord: Or.Ord(56n, Nil{{}}, todo, {ONE}, u8, O.awake(n9), O.awake(n10), nap, n9, n10), +one: {{Nat.add(u8, O.slept(nap)) == 1n : Nat}}, +ride: Ro.Riding(ra, x, low, nap, e), +e15: @le{{e <= 15}}, cb2: {CAPB}) -> {EVN(f"G.close(G.Pour{{[lv2], {RUN}}}, now, False{{}})")}:
-  (+g5, (+l5, (wet, books))) = cb2
-  after_turns($prs, tk, ra, rb, k, hh, base, was, z, h0, h1, h2, h3, {NEWO}, lv2, now, {RUN},
+  (+l5, (wet, books)) = cb2
+  few => after_turns($prs, tk, ra, rb, k, hh, base, was, z, h0, h1, h2, h3, {NEWO}, lv2, now, {RUN},
     Lo.loop(56n, todo, {X1}, {Z1}, {G3}, Nil{{}}, fast, slow, ca, cb, beat,
-      {nest(["ord"] + [f"k{i}" for i in I] + ["ss", "sn", f"(ride, ((g5, (l5, (three_most(x), e15))), (dry_day(Nat.add(u8, O.slept(nap)), e, lv2, one, wet), (cold, (%Equal.sym(Nat, Nat.add(u8, O.slept(nap)), 1n, one) : Books(k, kept(Nat.is_le(5n, lv2), hh), lv2, {A}, {W}, d, Li.count(x), e, 4n, _, base, sum4(h0, h1, h2, h3)); books)))))", "su"])}))
+      {nest(["ord"] + [f"k{i}" for i in I] + ["ss", "sn", f"(ride, ((low_is({RUN}, k, hh, lv2, now, few), (l5, (three_most(x), e15))), (dry_day(Nat.add(u8, O.slept(nap)), e, lv2, one, wet), (cold, (%Equal.sym(Nat, Nat.add(u8, O.slept(nap)), 1n, one) : Books(k, kept(Nat.is_le(5n, lv2), hh), lv2, {A}, {W}, d, Li.count(x), e, 4n, _, base, sum4(h0, h1, h2, h3)); books)))))", "su"])}))
 
 def caps({DAY0}, {par(FLD)}, +now: Nat, {FACTS}, +lv: Nat, {B8P}, fed: {FEED("lv")}, wet: Wet(e, lv), fit: Capped(lv)) -> {EVN(f"G.close(G.Pour{{[Nat.min(lv, 5n)], {RUN}}}, now, False{{}})")}:
   (+ord, (+one, (+ride, (+e15, books)))) = fed
   (+lv2, both) = fit
   (its, or) = both
   %Equal.sym(Nat, Nat.min(lv, 5n), lv2, its) : {EVN(f"G.close(G.Pour{{[_], {RUN}}}, now, False{{}})")}
-  turns({day0}, {arg(FLD)}, now, {facts}, lv2, {b8p}, ord, one, ride, e15, cap_books(k, hh, lv, lv2, {A}, {W}, d, Li.count(x), e, base, sum4(h0, h1, h2, h3), g4, wet, books, or))
+  turns({day0}, {arg(FLD)}, now, {facts}, lv2, {b8p}, ord, one, ride, e15, cap_books(k, hh, lv, lv2, {A}, {W}, d, Li.count(x), e, base, sum4(h0, h1, h2, h3), wet, books, or))
 
 #= Dawn = G.Pour{{Nil{{}}, w0}}
 def after_feed({DAY0}, {par(FLD)}, +now: Nat, {FACTS}, +w00: G.Work, +f: G.Fill, fed: Fd.Fed({MIS("ks", "kn")}, {SUM1}, f)) -> {EVN("G.close(G.ran($Parts, tk, G.absorb(G.capped(1n, f), G.Pour{Nil{}, w00})), now, False{})")}:
@@ -402,10 +421,10 @@ NOW = 'B.tick_of(B.later(clock), warm)'
 OLD = f'+b: Bool, +clock: Nat, +warm: Bool, +gauge: Nat, $Prs, +tk0: B.Tick, +ra: +List<Ta.Page>, +rb: +List<Ta.Page>, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +was: Nat, +z: Nat, +h0: Nat, +h1: Nat, +h2: Nat, +h3: Nat, +o0: U32, +o1: U32, +o2: U32, +o3: U32, +hh: Nat, +xx: Nat'
 old = 'b, clock, warm, gauge, $prs, tk0, ra, rb, k, g, l, base, was, z, h0, h1, h2, h3, o0, o1, o2, o3, hh, xx'
 PLANT = 'G.Plant{$Parts, [G.Feed{Some{8n}, Game.South{}, 11n, 1n, R.Rate{M.ones(b), 0n}}], gauge}'
-HYP = f'{ENV}, +beat: Co.Beat(B.fire_of({NOW}), Pa.ahead(z)), +z4: T.Le(z, 4n), +hx: @le{{xx <= 4k}}, +owe: S.Owing(k, xx, g, hh, M.ones(b)), +hg: @le{{hh <= 40k}}'
-hyp = 'fast, slow, ca, cb, beat, z4, hx, owe, hg'
+HYP = f'{ENV}, +beat: Co.Beat(B.fire_of({NOW}), Pa.ahead(z)), +z4: T.Le(z, 4n), +hx: @le{{xx <= 4k}}, +owe: S.Owing(k, xx, g, hh, M.ones(b))'
+hyp = 'fast, slow, ca, cb, beat, z4, hx, owe'
 ALL = MS + MID + B8 + BO + [('sold', 'Nat')] + RS + GH + US
-NEWE = lambda r: f'Evening($prs, {NOW}, ra, rb, k, hh, Nat.add(base, xx), Nat.add(sold, was), Pa.ahead(z), {NEWH}, {NEWO}, B.later(clock), {r})'
+NEWE = lambda r: f'Dusk($prs, {NOW}, ra, rb, k, hh, Nat.add(base, xx), Nat.add(sold, was), Pa.ahead(z), {NEWH}, {NEWO}, B.later(clock), {r})'
 START = lambda c: f'G.State{{{c}, {RV}, [l], clock, warm, False{{}}}}'
 SFULL = lambda k1, k2: f'Fd.full_of({MIS(k1, k2)}, x, low, nap, {RV})'
 newfld = FLD
@@ -446,7 +465,7 @@ def ticked({OLD}, {par(ALL)}, +f: Nat, +done: +List<Nat>, {HYP}, +cool: Cool(war
     {J(f"day_mok(t, u{i}, h{i}, o{i}, a{i}, p{i}, t{i}, w{i}, v{i}, y{i}, q{i}, k{i})" for i in I)},
     with_flag(rb, n9, w0, w1, {D9}, {Q9}, Pa.ahead(z), b9, l9, day_sand(rb, cb, z, z4, ks, w0, w1, qs, u0, u1, u9, b9, l9, n9, z0, z1, z9, ss)),
     with_flag(rb, n10, w2, w3, {D10}, {Q10}, Pa.ahead(z), b10, l10, day_sand(rb, cb, z, z4, kn, w2, w3, qn, u2, u3, u10, b10, l10, n10, z2, z3, z10, sn)),
-    day_cold(warm, k, d, xx, hx, cool), day_sum(ks, kn, {Q9}, {Q10}, was, sold, {MADE}, {OUT}, su), hg, {SFULL(D9, D10)},
+    day_cold(warm, k, d, xx, hx, cool), day_sum(ks, kn, {Q9}, {Q10}, was, sold, {MADE}, {OUT}, su), {SFULL(D9, D10)},
     G.fill.go(6n, $Parts, {NOW}, Some{{8n}}, Game.South{{}}, 11n, 1n, 1n, G.Fill{{Nat.add(M.ones(b), l), 0n, {SFULL(D9, D10)}}}),
     Fd.feeds($prs, {NOW}, {MIS(D9, D10)}, {SUMSH}, Nat.add(M.ones(b), l), x, low, nap, {RV}, O.awake(nap), {E8}, fast,
       feeding({SUMSH}, Nat.add(M.ones(b), l), x, low, nap, {RV}, {E8}, On.morning(f, done, {arg(US)}, nap, n9, n10, ord),
