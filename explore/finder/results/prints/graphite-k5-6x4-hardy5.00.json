@@ -1,0 +1,18 @@
+{
+  "name": "graphite-k5-6x4-hardy5.00",
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":4,"y":0,"rot":0},
+    {"block":"graphite-press","x":2,"y":1,"rot":0},
+    {"block":"graphite-press","x":0,"y":2,"rot":0},
+    {"block":"graphite-press","x":4,"y":2,"rot":0},
+    {"block":"overflow-gate","x":2,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":3,"y":0,"rot":0,"item":"graphite"},
+    {"block":"inverted-sorter","x":2,"y":3,"rot":0,"item":"graphite"},
+    {"block":"unloader","x":3,"y":3,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":0,"from":"south","rate":6.666667}],
+  "outlets": [{"x":3,"y":0,"side":"south"}, {"x":2,"y":3,"side":"north"}],
+  "nodes": [],
+  "want": 3.333333333333333
+}

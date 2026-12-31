@@ -1,0 +1,24 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+graphite	5	7x3	21	5	any	2.6667	0	0	0	0	0	0	0	0	-	none	0.0
+graphite	5	11x2	22	5	any	2.6667	3	0	0	0	0	0	0	0	-	none	0.0
+graphite	5	12x2	24	5	any	2.6667	15	0	0	0	0	0	0	0	-	none	0.0
+graphite	5	8x3	24	5	any	2.6667	0	0	0	0	0	0	0	0	-	none	0.0
+graphite	5	6x4	24	5	any	2.6667	8	1	475	126	3	0	0	0	-	some pass the flood	0.0
+graphite	5	6x4	24	5	hardy 5.00	3.3333	8	1	581	149	5	1	0	0	594	complete	3.0
+#   cheapest 594: machines [(0, 0), (4, 0), (2, 1), (0, 2), (4, 2)] dists [] in (2, 0)S out (3, 0)S (2, 3)N | (2, 0)=Gate(false) (3, 0)=Sorter(0, true) (2, 3)=Sorter(0, true) (3, 3)=Unloader(255)
+graphite	5	6x4	24	5	to 5.00	3.3333	1	1	461	89	5	1	0	0	594	complete	0.1
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	at 5.00	3.3333	1	1	462	89	5	1	0	0	594	complete	0.7
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	to 4.75	3.1667	1	1	461	89	5	1	0	0	594	complete	0.1
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	at 4.75	3.1667	1	1	461	89	5	1	0	0	594	complete	0.1
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	to 4.50	3.0000	1	1	461	89	6	0	0	0	594	complete	0.1
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	at 4.50	3.0000	1	1	461	89	5	1	0	0	594	complete	0.1
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	to 4.25	2.8333	1	1	461	89	6	0	0	0	594	complete	0.2
+#   cheapest 594: the print of an earlier row for all loads up to its own
+graphite	5	6x4	24	5	at 4.25	2.8333	1	1	461	89	6	0	0	0	594	complete	0.1
+#   cheapest 594: the print of an earlier row for all loads up to its own
