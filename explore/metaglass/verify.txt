@@ -6,5 +6,6 @@ model/KilnAny.bend
 model/GenCopies.bend
 model/GenBest.bend
 model/KilnSize.bend
+model/KilnTwo.bend
 model/KilnBest.bend
 tests/model/kiln.bend
