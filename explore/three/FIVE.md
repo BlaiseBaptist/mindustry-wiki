@@ -64,3 +64,9 @@ Op.Cee(q, s, m, l, k, v, w, tl) is what holds of the belt c (s) at every moment 
 FiveOven, FiveShip, FiveCoal, FiveEnd, FiveLink, FiveHoist (six_goes, eight_goes), FiveQuiet: one law for each kind of block, on the state F.Z.
 For the lines: 6 gives with coal or sand one of FiveSixGo.Way6 with its Why and Mem (Mem is your v), 8 one of FiveEightGo.Way8; a skipped item means
 FiveSixOre.can_is ... False, or FiveEightGo.eight_idle for each pair.
+
+## Long pauses and other building orders (tested, new sim2 of t3/finish-bend-proof)
+pauses.rs (goes into explore/sim2/examples): an inlet alone, or both, bring items in lumps with pauses of up to 6000 ticks, far less than the print
+needs; then steady full supply. Tiles placed in order, reversed and shuffled, any neighbor order, both timings. The print of cost 440 came back to full
+work in all 14,000 runs; the known bad print k2-cost126 doesn't in 1350 of 2000. sim2 adversary with --tiles reversed and 1: no failure (results/).
+For the game: the phase end (4,3) has no link. A file that is pasted must store "linked to nowhere" for it.
