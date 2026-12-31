@@ -62,8 +62,7 @@ class Pair:
         b = self.belts[6]
         if len(b[0]) < 3 and GAP <= b[1]:
             if b[2] == 60: self.todo.append(6)
-            b[0], b[2] = b[0] + [0], 0
-            b[1] = 0
+            b[0], b[2] = b[0] + [0], 0  # b[1] stays until the belt's own turn, as in the game
             return True
         return False
 
@@ -87,7 +86,7 @@ class Pair:
         for _ in range(6):
             if self.level >= 1 and len(b[0]) < 3 and GAP <= b[1]:
                 if b[2] == 60: self.todo.append(5)
-                b[0], b[2], b[1] = b[0] + [0], 0, 0
+                b[0], b[2] = b[0] + [0], 0
                 self.level -= 1
                 self.poured += 1
         self.lost = self.level >= 5

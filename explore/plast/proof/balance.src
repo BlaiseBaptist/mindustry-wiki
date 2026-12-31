@@ -1,0 +1,358 @@
+import Base
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./PlastSums.bend as S
+import ./Timing.bend as T
+
+# The sums behind two plastanium compressors that share one belt in, without the machine.
+# Written by explore/plast/proof/pre.py from balance.src.
+#
+# k is one working tick of one compressor, in a unit that makes everything whole. One
+# titanium is 30 ticks of work, a craft 60. Of one compressor and the other:
+#   a, b: titanium it holds. la, lb: ticks its craft has to go at most (60 without one).
+#   f0, f1: 1 if it still has its turn in this tick, else 0.
+# n: titanium on the belt. l: titanium that waits at the inlet. d: how far the work of
+# both is behind what is asked for. i: steps until the belt has room for the next, once
+# its turn of this tick is over. g: what the supply still owes.
+# What both hold, what is on the belt and what is left of the crafts (Pot) is always as
+# much as the lag and 90 ticks; it doesn't matter who gets the titanium.
+
+#: ak = Nat.mul(a, k)
+#: bk = Nat.mul(b, k)
+#: qk = Nat.mul(b0, k)
+#: ck = Nat.mul(c, k)
+#: nk = Nat.mul(n, k)
+#: wk = Nat.mul(la, k)
+#: vk = Nat.mul(lb, k)
+#: zk = Nat.mul(lc, k)
+#: ik = Nat.mul(i, k)
+#: jk = Nat.mul(j, k)
+#: uk = Nat.mul(f0, k)
+#: xk = Nat.mul(f1, k)
+#: dx = Nat.add(d, x)
+#= Pair = +k: Nat, +g: Nat, +l: Nat, +a: Nat, +b: Nat, +la: Nat, +lb: Nat, +n: Nat, +d: Nat, +i: Nat
+#= PairB = +k: Nat, +g: Nat, +l: Nat, +a: Nat, +b0: Nat, +la: Nat, +lb: Nat, +n: Nat, +d: Nat, +i: Nat
+#= Two = +a: Nat, +b: Nat, +la: Nat, +lb: Nat
+#= Pair2 = +a: Nat, +b: Nat, +la: Nat, +lb: Nat, +n: Nat, +d: Nat, +i: Nat
+
+# One compressor: a craft that can't start has all its ticks to go.
+def Sure(+a: Nat, +la: Nat) -> Data:
+  M.Both(S.Rest(a, la), M.Both(M.Both(T.Le(1n, la), T.Le(la, 60n)), T.Le(a, 10n)))
+
+def Line(+k: Nat, $Two, +n: Nat, +d: Nat, +i: Nat) -> Data:
+  @le{d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk)}
+
+def Low(+k: Nat, $Two, +n: Nat, +i: Nat, +f0: Nat, +f1: Nat) -> Data:
+  @le{(90k + 2ik) + (uk + xk) <= 30((ak + bk) + nk) + (wk + vk)}
+
+def Owed(l: Nat, +k: Nat, +g: Nat, $Two, +n: Nat, +d: Nat) -> Data:
+  match l:
+    case 0n:
+      @le{d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g}
+    case 1n+r:
+      Unit
+
+def Cap(+k: Nat, +d: Nat, +f0: Nat, +f1: Nat) -> Data:
+  @le{d <= 450k + (uk + xk)}
+
+def Bal($Pair, +f0: Nat, +f1: Nat) -> Data:
+  M.Both(M.Both(Sure(a, la), Sure(b, lb)), M.Both(M.Both(Line(k, a, b, la, lb, n, d, i), Low(k, a, b, la, lb, n, i, f0, f1)), M.Both(Owed(l, k, g, a, b, la, lb, n, d), Cap(k, d, f0, f1))))
+
+# ---- The two change places ----
+
+def owed_swap(l: Nat, +k: Nat, +g: Nat, $Two, +n: Nat, +d: Nat, h: Owed(l, k, g, a, b, la, lb, n, d)) -> Owed(l, k, g, b, a, lb, la, n, d):
+  match l:
+    case 0n:
+      @lin{d + 120k <= (30((bk + ak) + nk) + (vk + wk)) + g | d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g : h}
+    case 1n+r:
+      Unit{}
+
+law swap:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +b: Nat
+  for +la: Nat
+  for +lb: Nat
+  for +n: Nat
+  for +d: Nat
+  for +i: Nat
+  for +f0: Nat
+  for +f1: Nat
+  for h: Bal(k, g, l, a, b, la, lb, n, d, i, f0, f1)
+  Bal(k, g, l, b, a, lb, la, n, d, i, f1, f0)
+
+def swap(k, g, l, a, b, la, lb, n, d, i, f0, f1, h):
+  ((sa, sb), ((line, low), (owed, cap))) = h
+  ((sb, sa), ((@lin{d + (90k + 2ik) <= 30((bk + ak) + nk) + (vk + wk) | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line},
+    @lin{(90k + 2ik) + (xk + uk) <= 30((bk + ak) + nk) + (vk + wk) | (90k + 2ik) + (uk + xk) <= 30((ak + bk) + nk) + (wk + vk) : low}),
+      (owed_swap(l, k, g, a, b, la, lb, n, d, owed), @lin{d <= 450k + (xk + uk) | d <= 450k + (uk + xk) : cap})))
+
+# ---- A compressor's turn ----
+
+# It is worth 60 ticks at least.
+def worth(a: Nat, +la: Nat, +k: Nat, h: Sure(a, la)) -> @le{60k <= 30ak + wk}:
+  match a:
+    case 0n:
+      (rest, more) = h
+      @lin{60k <= 30(0) + wk | 60k <= wk : S.left_least(k, la, rest)}
+    case 1n:
+      (rest, more) = h
+      @lin{60k <= 30(k + 0) + wk | 60k <= wk : S.left_least(k, la, rest)}
+    case 2n++c:
+      @lin{60k <= 30(k + (k + ck)) + wk}
+
+def owed_less(l: Nat, +k: Nat, +g: Nat, $Two, +n: Nat, +d: Nat, +c: Nat, +lc: Nat, +v: Nat, +less: @le{30ak + wk <= (30ck + zk) + 1k}, +le: @le{v + 1k <= d}, h: Owed(l, k, g, a, b, la, lb, n, d)) -> Owed(l, k, g, c, b, lc, lb, n, v):
+  match l:
+    case 0n:
+      @lin{v + 120k <= (30((ck + bk) + nk) + (zk + vk)) + g | d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g : h | 30ak + wk <= (30ck + zk) + 1k : less | v + 1k <= d : le}
+    case 1n+r:
+      Unit{}
+
+def owed_none(l: Nat, +k: Nat, +g: Nat, +n: Nat, +b: Nat, +lb: Nat, +c: Nat, +lc: Nat, +sc: @le{60k <= 30ck + zk}, +sb: @le{60k <= 30bk + vk}) -> Owed(l, k, g, c, b, lc, lb, n, 0n):
+  match l:
+    case 0n:
+      @lin{0 + 120k <= (30((ck + bk) + nk) + (zk + vk)) + g | 60k <= 30ck + zk : sc | 60k <= 30bk + vk : sb}
+    case 1n+r:
+      Unit{}
+
+# What is behind after its work: a tick less, or nothing.
+def Worked($Pair, +f1: Nat) -> Type:
+  &v:Nat -> M.Both(@le{d <= v + 1k}, Bal(k, g, l, a, b, la, lb, n, v, i, 0n, f1))
+
+# A tick of work: c and lc is what it has then, worth a tick less at most.
+law works:
+  for +k: Nat
+  for +g: Nat
+  for +l: Nat
+  for +a: Nat
+  for +b: Nat
+  for +la: Nat
+  for +lb: Nat
+  for +n: Nat
+  for +d: Nat
+  for +i: Nat
+  for +f1: Nat
+  for +c: Nat
+  for +lc: Nat
+  for +less: @le{30ak + wk <= (30ck + zk) + 1k}
+  for +sc: Sure(c, lc)
+  for h: Bal(k, g, l, a, b, la, lb, n, d, i, 1n, f1)
+  Worked(k, g, l, c, b, lc, lb, n, d, i, f1)
+
+def works_at($Pair, +f1: Nat, +c: Nat, +lc: Nat, +less: @le{30ak + wk <= (30ck + zk) + 1k}, +sc: Sure(c, lc), x: S.Lessened(d, Nat.mul(1n, k)), h: Bal(k, g, l, a, b, la, lb, n, d, i, 1n, f1)) ->
+    Worked(k, g, l, c, b, lc, lb, n, d, i, f1):
+  (+v, (more, or)) = x
+  match or:
+    case Inl{+le}:
+      ((sa, sb), ((line, low), (owed, cap))) = h
+      (v, (more, ((sc, sb), ((@lin{v + (90k + 2ik) <= 30((ck + bk) + nk) + (zk + vk) | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line | 30ak + wk <= (30ck + zk) + 1k : less | v + 1k <= d : le},
+        @lin{(90k + 2ik) + (0 + xk) <= 30((ck + bk) + nk) + (zk + vk) | (90k + 2ik) + ((k + 0) + xk) <= 30((ak + bk) + nk) + (wk + vk) : low | 30ak + wk <= (30ck + zk) + 1k : less}),
+          (owed_less(l, k, g, a, b, la, lb, n, d, c, lc, v, less, le, owed), @lin{v <= 450k + (0 + xk) | v + 1k <= d : le | d <= 450k + ((k + 0) + xk) : cap})))))
+    case Inr{+z}:
+      ((sa, sb_), ((line, low_), (owed, cap))) = h
+      +sb = {sb_ : Sure(b, lb)}
+      +low = {low_ : Low(k, a, b, la, lb, n, i, 1n, f1)}
+      (0n, ((%z : T.Le(d, Nat.add(_, Nat.mul(1n, k))); more), ((sc, sb), ((@lin{0 + (90k + 2ik) <= 30((ck + bk) + nk) + (zk + vk) | (90k + 2ik) + ((k + 0) + xk) <= 30((ak + bk) + nk) + (wk + vk) : low | 30ak + wk <= (30ck + zk) + 1k : less},
+        @lin{(90k + 2ik) + (0 + xk) <= 30((ck + bk) + nk) + (zk + vk) | (90k + 2ik) + ((k + 0) + xk) <= 30((ak + bk) + nk) + (wk + vk) : low | 30ak + wk <= (30ck + zk) + 1k : less}),
+          (owed_none(l, k, g, n, b, lb, c, lc, worth(c, lc, k, sc), worth(b, lb, k, sb)), @lin{0 <= 450k + (0 + xk)})))))
+
+def works(k, g, l, a, b, la, lb, n, d, i, f1, c, lc, less, sc, h):
+  works_at(k, g, l, a, b, la, lb, n, d, i, f1, c, lc, less, sc, S.lessen(d, Nat.mul(1n, k)), h)
+
+# A turn that changes nothing, while the lag is small enough.
+def waits($Pair, +f1: Nat, +cap2: @le{d <= 450k}, h: Bal(k, g, l, a, b, la, lb, n, d, i, 1n, f1)) -> Bal(k, g, l, a, b, la, lb, n, d, i, 0n, f1):
+  ((sa, sb), ((line, low), (owed, cap))) = h
+  ((sa, sb), ((line, @lin{(90k + 2ik) + (0 + xk) <= 30((ak + bk) + nk) + (wk + vk) | (90k + 2ik) + ((k + 0) + xk) <= 30((ak + bk) + nk) + (wk + vk) : low}),
+    (owed, @lin{d <= 450k + (0 + xk) | d <= 450k : cap2})))
+
+def most_a(+a: Nat, +la: Nat, +k: Nat, h: Sure(a, la)) -> @le{ak <= 10k}:
+  (rest, (ends, ten)) = h
+  A.mul_le_mul_r(a, 10n, k, ten)
+
+def most_l(+a: Nat, +la: Nat, +k: Nat, h: Sure(a, la)) -> @le{wk <= 60k}:
+  (rest, ((lo, hi), ten)) = h
+  A.mul_le_mul_r(la, 60n, k, hi)
+
+# Too little titanium for a craft: then the other and the belt have much, or the lag is small.
+def idles($Pair, +f1: Nat, +few: T.Le(a, 1n), +three: T.Le(n, 3n), +h: Bal(k, g, l, a, b, la, lb, n, d, i, 1n, f1)) -> Bal(k, g, l, a, b, la, lb, n, d, i, 0n, f1):
+  ((sa, sb_), ((line, low), more)) = h
+  +sb = {sb_ : Sure(b, lb)}
+  waits(k, g, l, a, b, la, lb, n, d, i, f1, @lin{d <= 450k | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line | 30ak <= 30(1k) : A.mul_le_mul_l(30n, Nat.mul(a, k), Nat.mul(1n, k), A.mul_le_mul_r(a, 1n, k, few))
+    | 30bk <= 30(10k) : A.mul_le_mul_l(30n, Nat.mul(b, k), Nat.mul(10n, k), most_a(b, lb, k, sb)) | 30nk <= 30(3k) : A.mul_le_mul_l(30n, Nat.mul(n, k), Nat.mul(3n, k), A.mul_le_mul_r(n, 3n, k, three)) | wk <= 60k : most_l(a, la, k, sa) | vk <= 60k : most_l(b, lb, k, sb)}, h)
+
+# No power in the first tick: nothing much was asked for yet.
+def colds($Pair, +f1: Nat, +ice: @le{d <= 2k}, h: Bal(k, g, l, a, b, la, lb, n, d, i, 1n, f1)) -> Bal(k, g, l, a, b, la, lb, n, d, i, 0n, f1):
+  waits(k, g, l, a, b, la, lb, n, d, i, f1, @lin{d <= 450k | d <= 2k : ice}, h)
+
+# ---- The belt's turn ----
+
+def rest_more(a: Nat, +la: Nat, h: S.Rest(a, la)) -> S.Rest(1n+a, la):
+  S.rest_give(a, la, h)
+
+def owed_give(l: Nat, +k: Nat, +g: Nat, $Two, +n: Nat, +d: Nat, h: Owed(l, k, g, a, b, la, lb, 1n+n, d)) -> Owed(l, k, g, 1n+a, b, la, lb, n, d):
+  match l:
+    case 0n:
+      @lin{d + 120k <= (30(((k + ak) + bk) + nk) + (wk + vk)) + g | d + 120k <= (30((ak + bk) + (k + nk)) + (wk + vk)) + g : h}
+    case 1n+r:
+      Unit{}
+
+# It gets a titanium from the belt.
+def gives($Pair, +f0: Nat, +f1: Nat, +room: T.Le(1n+a, 10n), h: Bal(k, g, l, a, b, la, lb, 1n+n, d, i, f0, f1)) -> Bal(k, g, l, 1n+a, b, la, lb, n, d, i, f0, f1):
+  (((rest, (ends, ten)), sb), ((line, low), (owed, cap))) = h
+  (((rest_more(a, la, rest), (ends, room)), sb), ((@lin{d + (90k + 2ik) <= 30(((k + ak) + bk) + nk) + (wk + vk) | d + (90k + 2ik) <= 30((ak + bk) + (k + nk)) + (wk + vk) : line},
+    @lin{(90k + 2ik) + (uk + xk) <= 30(((k + ak) + bk) + nk) + (wk + vk) | (90k + 2ik) + (uk + xk) <= 30((ak + bk) + (k + nk)) + (wk + vk) : low}), (owed_give(l, k, g, a, b, la, lb, n, d, owed), cap)))
+
+# Both are full: the belt stands still, and its last titanium has up to 11 steps to go.
+def four(b: Bool, +i: Nat) -> Nat:
+  match b:
+    case True{}:
+      i
+    case False{}:
+      4n
+
+def level(+i: Nat) -> Nat:
+  four(Nat.is_le(4n, i), i)
+
+def four_least(b: Bool, +i: Nat, +e: {Nat.is_le(4n, i) == b : Bool}) -> T.Le(4n, four(b, i)):
+  match b:
+    case True{}:
+      e
+    case False{}:
+      {==}
+
+def level_least(+i: Nat) -> T.Le(4n, level(i)):
+  four_least(Nat.is_le(4n, i), i, {==})
+
+def four_over(b: Bool, i: Nat, +e: {Nat.is_le(4n, i) == b : Bool}) -> T.Le(i, four(b, i)):
+  match b i:
+    case True{} +i:
+      A.le_refl(i)
+    case False{} 0n:
+      {==}
+    case False{} 1n:
+      {==}
+    case False{} 2n:
+      {==}
+    case False{} 3n:
+      {==}
+    case False{} 4n+x:
+      Empty.absurd(T.Le(4n+x, 4n), A.true_false(Equal.trans(Bool, True{}, Nat.is_le(4n, 4n+x), False{}, Equal.sym(Bool, Nat.is_le(4n, 4n+x), True{}, A.zero_le(x)), e)))
+
+def level_over(+i: Nat) -> T.Le(i, level(i)):
+  four_over(Nat.is_le(4n, i), i, {==})
+
+def stands_if(b: Bool, $PairB, +f0: Nat, +f1: Nat, +ta: T.Le(10n, a), +tb: T.Le(10n, b0), +h0: T.Le(f0, 1n), +h1: T.Le(f1, 1n), h: Bal(k, g, l, a, b0, la, lb, n, d, i, f0, f1)) -> Bal(k, g, l, a, b0, la, lb, n, d, four(b, i), f0, f1):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      ((sa, sb), ((line, low), (owed, cap_))) = h
+      +cap = {cap_ : Cap(k, d, f0, f1)}
+      +u1 = {A.mul_le_mul_r(f0, 1n, k, h0) : @le{uk <= 1k}}
+      +x1 = {A.mul_le_mul_r(f1, 1n, k, h1) : @le{xk <= 1k}}
+      +a1 = {A.mul_le_mul_l(30n, Nat.mul(10n, k), Nat.mul(a, k), A.mul_le_mul_r(10n, a, k, ta)) : @le{30(10k) <= 30ak}}
+      +b1 = {A.mul_le_mul_l(30n, Nat.mul(10n, k), Nat.mul(b0, k), A.mul_le_mul_r(10n, b0, k, tb)) : @le{30(10k) <= 30qk}}
+      ((sa, sb), ((@lin{d + (90k + 2(4k)) <= 30((ak + qk) + nk) + (wk + vk) | d <= 450k + (uk + xk) : cap | uk <= 1k : u1 | xk <= 1k : x1 | 30(10k) <= 30ak : a1 | 30(10k) <= 30qk : b1},
+        @lin{(90k + 2(4k)) + (uk + xk) <= 30((ak + qk) + nk) + (wk + vk) | uk <= 1k : u1 | xk <= 1k : x1 | 30(10k) <= 30ak : a1 | 30(10k) <= 30qk : b1}), (owed, cap)))
+
+def stands($PairB, +f0: Nat, +f1: Nat, +ta: T.Le(10n, a), +tb: T.Le(10n, b0), +h0: T.Le(f0, 1n), +h1: T.Le(f1, 1n), h: Bal(k, g, l, a, b0, la, lb, n, d, i, f0, f1)) -> Bal(k, g, l, a, b0, la, lb, n, d, level(i), f0, f1):
+  stands_if(Nat.is_le(4n, i), k, g, l, a, b0, la, lb, n, d, i, f0, f1, ta, tb, h0, h1, h)
+
+# ---- A new tick ----
+
+# x: what the tick asks of both. h: what the supply owes after it.
+#= Day = +k: Nat, +g: Nat, +h: Nat, +x: Nat, +a: Nat, +b: Nat, +la: Nat, +lb: Nat, +n: Nat, +d: Nat, +i: Nat, +hx: @le{x <= 2k}
+#= OldD = Bal(k, g, l, a, b, la, lb, n, d, i, 0n, 0n)
+
+# Something waits.
+def Waits(l: Nat) -> Data:
+  match l:
+    case 0n:
+      {1n == 0n : Nat}
+    case 1n+r:
+      Unit
+
+def owed_day(c: Bool, l: Nat, +k: Nat, +g: Nat, +h: Nat, +x: Nat, $Two, +n: Nat, +d: Nat, +owe: S.Owing(M.ones(c), k, x, g, h), old: Owed(l, k, g, a, b, la, lb, n, d)) -> Owed(Nat.add(M.ones(c), l), k, h, a, b, la, lb, n, Nat.add(d, x)):
+  match c l:
+    case False{} 0n:
+      @lin{(d + x) + 120k <= (30((ak + bk) + nk) + (wk + vk)) + h | d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g : old | g + x <= h + 30(0) : owe}
+    case False{} 1n+r:
+      Unit{}
+    case True{} l:
+      Unit{}
+
+# Nothing got onto the belt since it had no room.
+def day_full(c: Bool, +l: Nat, $Day, +owe: S.Owing(M.ones(c), k, x, g, h), old: Bal(k, g, l, a, b, la, lb, n, d, 1n+i, 0n, 0n)) -> Bal(k, h, Nat.add(M.ones(c), l), a, b, la, lb, n, Nat.add(d, x), i, 1n, 1n):
+  (sures, ((line, low), (owed, cap))) = old
+  (sures, ((@lin{(d + x) + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) | d + (90k + 2(k + ik)) <= 30((ak + bk) + nk) + (wk + vk) : line | x <= 2k : hx},
+    @lin{(90k + 2ik) + ((k + 0) + (k + 0)) <= 30((ak + bk) + nk) + (wk + vk) | (90k + 2(k + ik)) + (0 + 0) <= 30((ak + bk) + nk) + (wk + vk) : low}),
+      (owed_day(c, l, k, g, h, x, a, b, la, lb, n, d, owe, owed), @lin{d + x <= 450k + ((k + 0) + (k + 0)) | d <= 450k + (0 + 0) : cap | x <= 2k : hx})))
+
+# There was room, but nothing waits.
+def day_none($Day, +hh: @le{h <= 30k}, +owe: S.Owing(0n, k, x, g, h), old: Bal(k, g, 0n, a, b, la, lb, n, d, i, 0n, 0n)) -> Bal(k, h, 0n, a, b, la, lb, n, Nat.add(d, x), 0n, 1n, 1n):
+  ((sa_, sb_), ((line, low), (owed_, cap))) = old
+  +sa = {sa_ : Sure(a, la)}
+  +sb = {sb_ : Sure(b, lb)}
+  +owed = {owed_ : Owed(0n, k, g, a, b, la, lb, n, d)}
+  ((sa, sb), ((@lin{(d + x) + (90k + 2(0)) <= 30((ak + bk) + nk) + (wk + vk) | d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g : owed | g + x <= h + 30(0) : owe | h <= 30k : hh},
+    @lin{(90k + 2(0)) + ((k + 0) + (k + 0)) <= 30((ak + bk) + nk) + (wk + vk) | 60k <= 30ak + wk : worth(a, la, k, sa) | 60k <= 30bk + vk : worth(b, lb, k, sb)}),
+      (@lin{(d + x) + 120k <= (30((ak + bk) + nk) + (wk + vk)) + h | d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g : owed | g + x <= h + 30(0) : owe}, @lin{d + x <= 450k + ((k + 0) + (k + 0)) | d <= 450k + (0 + 0) : cap | x <= 2k : hx})))
+
+# A titanium got onto the belt: r wait after it.
+def owed_in(c: Bool, l: Nat, r: Nat, +k: Nat, +g: Nat, +h: Nat, +x: Nat, $Two, +n: Nat, +d: Nat, +i: Nat, +its: {Nat.add(M.ones(c), l) == 1n+r : Nat}, +owe: S.Owing(M.ones(c), k, x, g, h), +line: Line(k, a, b, la, lb, n, d, i), old: Owed(l, k, g, a, b, la, lb, n, d)) ->
+    Owed(r, k, h, a, b, la, lb, 1n+n, Nat.add(d, x)):
+  match c l r:
+    case True{} 0n 0n:
+      @lin{(d + x) + 120k <= (30((ak + bk) + (k + nk)) + (wk + vk)) + h | d + 120k <= (30((ak + bk) + nk) + (wk + vk)) + g : old | g + x <= h + 30(k + 0) : owe}
+    case True{} 1n+q 0n:
+      Empty.absurd(Owed(0n, k, h, a, b, la, lb, 1n+n, Nat.add(d, x)), A.succ_zero(q, A.succ_inj(1n+q, 0n, its)))
+    case True{} l 1n+q:
+      Unit{}
+    case False{} 0n r:
+      Empty.absurd(Owed(r, k, h, a, b, la, lb, 1n+n, Nat.add(d, x)), A.zero_succ(r, its))
+    case False{} 1n+q 0n:
+      @lin{(d + x) + 120k <= (30((ak + bk) + (k + nk)) + (wk + vk)) + h | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line | g + x <= h + 30(0) : owe}
+    case False{} 1n+q 1n+q2:
+      Unit{}
+
+#: i5 = Nat.mul(Nat.add(5n, i), k)
+def day_in(+c: Bool, +l: Nat, +r: Nat, $Day, +its: {Nat.add(M.ones(c), l) == 1n+r : Nat}, +owe: S.Owing(M.ones(c), k, x, g, h), old: $OldD) -> Bal(k, h, r, a, b, la, lb, 1n+n, Nat.add(d, x), Nat.add(5n, i), 1n, 1n):
+  (sures, ((line_, low), (owed, cap))) = old
+  +line = {line_ : Line(k, a, b, la, lb, n, d, i)}
+  (sures, ((@lin{(d + x) + (90k + 2(k + (k + (k + (k + (k + ik)))))) <= 30((ak + bk) + (k + nk)) + (wk + vk) | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line | x <= 2k : hx},
+    @lin{(90k + 2(k + (k + (k + (k + (k + ik)))))) + ((k + 0) + (k + 0)) <= 30((ak + bk) + (k + nk)) + (wk + vk) | (90k + 2ik) + (0 + 0) <= 30((ak + bk) + nk) + (wk + vk) : low}),
+      (owed_in(c, l, r, k, g, h, x, a, b, la, lb, n, d, i, its, owe, line, owed), @lin{d + x <= 450k + ((k + 0) + (k + 0)) | d <= 450k + (0 + 0) : cap | x <= 2k : hx})))
+
+# One more in the same tick.
+def owed_too(r: Nat, +k: Nat, +g: Nat, $Two, +n: Nat, +d: Nat, +i: Nat, +line: Line(k, a, b, la, lb, n, d, i)) -> Owed(r, k, g, a, b, la, lb, 1n+n, d):
+  match r:
+    case 0n:
+      @lin{d + 120k <= (30((ak + bk) + (k + nk)) + (wk + vk)) + g | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line}
+    case 1n+q:
+      Unit{}
+
+def day_too(+r: Nat, $Pair, +f0: Nat, +f1: Nat, old: Bal(k, g, l, a, b, la, lb, n, d, i, f0, f1)) -> Bal(k, g, r, a, b, la, lb, 1n+n, d, Nat.add(5n, i), f0, f1):
+  (sures, ((line_, low), (owed, cap))) = old
+  +line = {line_ : Line(k, a, b, la, lb, n, d, i)}
+  (sures, ((@lin{d + (90k + 2(k + (k + (k + (k + (k + ik)))))) <= 30((ak + bk) + (k + nk)) + (wk + vk) | d + (90k + 2ik) <= 30((ak + bk) + nk) + (wk + vk) : line},
+    @lin{(90k + 2(k + (k + (k + (k + (k + ik)))))) + (uk + xk) <= 30((ak + bk) + (k + nk)) + (wk + vk) | (90k + 2ik) + (uk + xk) <= 30((ak + bk) + nk) + (wk + vk) : low}),
+      (owed_too(r, k, g, a, b, la, lb, n, d, i, line), cap)))
+
+# At most five wait, and the supply owes nothing then.
+def owed_five(+k: Nat, +g: Nat, +h: Nat, +q: Nat, $Pair2, +f0: Nat, +f1: Nat, old: Bal(k, h, 5n+q, a, b, la, lb, n, d, i, f0, f1)) -> Bal(k, g, 5n, a, b, la, lb, n, d, i, f0, f1):
+  (sures, (lines, (owed, cap))) = old
+  (sures, (lines, (Unit{}, cap)))
+
+
+
+# ---- The start and the end ----
+
+def start(+k: Nat) -> Bal(k, 0n, 0n, 0n, 0n, 60n, 60n, 0n, 0n, 0n, 0n, 0n):
+  ((({==}, (({==}, {==}), {==})), ({==}, (({==}, {==}), {==}))), ((@lin{0 + (90k + 2(0)) <= 30((0 + 0) + 0) + (60k + 60k)}, @lin{(90k + 2(0)) + (0 + 0) <= 30((0 + 0) + 0) + (60k + 60k)}),
+    (@lin{0 + 120k <= (30((0 + 0) + 0) + (60k + 60k)) + 0}, @lin{0 <= 450k + (0 + 0)})))
+
+def end($Pair, h: Bal(k, g, l, a, b, la, lb, n, d, i, 0n, 0n)) -> @le{d <= 450k}:
+  (sures, (lines, (owed, cap))) = h
+  @lin{d <= 450k | d <= 450k + (0 + 0) : cap}
