@@ -59,3 +59,18 @@ about 954 and lag at most S + 20 q + phase - 128. So even a high lag doesn't bre
 - The balance facts go one way only: D may hold any amount more than A and B. So D 7 with A, B at 0 is allowed.
 - Reason for the gap: top, C and AC let the lag climb from 550 to over 1000 while nearly everything is full. In the model lag grows
   only when supply comes, and that supply goes to Q and on to D, E, F. The lines don't use this.
+
+## After form 3: backwards from the broken state. PAUSED, UNFINISHED, all computed
+- check5.py, a second program (plain Z3, each visit against each line): with the lag at most 800 all lines are kept, only the top line grows,
+  and only by a smelter that lacks sand. At 850, with A fixed at 30, O's visit breaks A.
+- back/: undoes visits, in C++ with the rules and lines written again (cross.py: no difference to model.py on 557,000 random visits).
+  From "lag passes 800" no chain found is longer than 8 ticks or goes under lag 791. This is a search, not a proof that none is longer.
+  In the lowest chains A and B wait with one sand each while S counts down. At 810 to 830 it is C that waits for T.
+- So the missing fact is about clocks: lag + the ticks still to be waited <= top (line T, waits() in sets14.py). tchk.py tests it in half a minute.
+- CORRECTION: "at 850 they don't hold" was so only because A was fixed at 30. A may be higher. Kept together (lfp3.py only): lag 900 with A 98, O 100;
+  lag 950 with A 148, O 150 (both aq=5, sets13). Line T is still broken there by 16 visits, by up to 23 ticks.
+- With a bigger reserve for each item in Q (aq=25, lag 1000, A 64, O 70) line T is broken by only 3 visits, by 5, 3 and 1 ticks. But there A
+  doesn't keep itself: it comes out 9 higher. Last try (af=4, bp=2 in sets14.py): O is kept (66 of 68), A comes out at 83 instead of 64.
+  dbg.py works out the state printed for that raise and gets 58, so the program or its printout has a fault that is not found yet.
+  Don't trust the last runs of results/caps-last-runs.txt before that is cleared up.
+- Next: find that fault; get A closed with a big reserve; then the 3 visits of line T; then everything once more with check5.py.

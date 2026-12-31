@@ -1,5 +1,9 @@
-NOT FINISHED: six smelters (branch claude/bend2-six, from claude/bend2-four 9893016). AnyUp is not proved for any print with six
-smelters. Stopped as agreed: three sets of lines for the sand of six() failed, each for a reason I understand.
+NOT FINISHED, PAUSED: six smelters (branch claude/bend2-six, from claude/bend2-four 9893016).
+Proved: only the files under "Proved" below. AnyUp is not proved for any print with six smelters.
+Was running: closing the sand lines of six() by going backwards from the broken state (sand/NOTES.md, last part). Nothing runs now.
+Found (computed): the missing fact is about the unloaders' clocks: lag + the ticks still to be waited <= top. The top may also be higher than
+800 if line A is higher. In the best setting 3 visits still break the new line, by 5, 3 and 1 ticks, and A isn't closed there.
+Next step: find the fault in the last run (dbg.py and lfp3.py disagree on A), close A, then those 3 visits, then check all with check5.py.
 
 # Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text, no open argument)
 - model/SixPrint.bend: `good : Tb.Good(6n, six())` and `ports : KeepUp.TwoPorts(six())`. six() is a 7x5, 35 tiles, cost 742.
@@ -42,7 +46,7 @@ Tiles placed, reversed and in three random orders; full and half rate; exact and
   And facts on smelters emptied in the middle of a craft (sand/facts.py), which should hold behind any unloader. True, but not enough.
 
 # What is missing
-- Sand: ONE statement, "the lag never passes 800". Taken as given, all lines of form 3 hold together; at 850 they don't (computed). The lines
+- Sand: ONE statement, "the lag never passes 800". Taken as given, all lines of form 3 hold together; at 850 they don't with A at 30 (computed twice). The lines
   themselves only give 1090. The attacker finds at most 716. Pick up at sand/NOTES.md, form 3.
 - Coal: nothing new. It has D behind both unloaders. V for one group by queue order is tested, not proved (PLAN.md, pot/).
 - No Bend file for either half yet.

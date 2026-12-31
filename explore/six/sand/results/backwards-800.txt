@@ -1,0 +1,34 @@
+  5s states 26099 ends 213233 ticks undone 11939 lowest lag 791 deepest 6 ticks
+  9s states 31289 ends 213314 ticks undone 30370 lowest lag 791 deepest 8 ticks
+ 16s states 36219 ends 213495 ticks undone 62014 lowest lag 791 deepest 8 ticks
+ 29s states 40378 ends 213818 ticks undone 115852 lowest lag 791 deepest 8 ticks
+LOWEST 791 (4 ticks back), deepest 8, states 43333, undone 200844 of 1297681
+  341910; !abc 63; A 641; E 12149; O 528900; ab 147; balance 42282; ce 2; facts 236; tick 267309; ws 15232;
+a1/0 b1/0 c10/13 d10/39 e10/32 f8/10 o6+0 ds1 bo0 q4 t0 S6,3 T6,2 lag 791 done 
+a1/0 b1/0 c10/14 d9/0 e10/33 f8/11 o6+0 ds7 bo1 q3 t1 S5,2 T5,1 lag 793 done 
+a1/0 b1/0 c10/15 d9/1 e10/34 f9/12 o5+0 ds13 bo0 q3 t0 S4,1 T4,0 lag 795 done 
+a1/0 b1/0 c9/16 d10/2 e10/35 f10/13 o5+0 ds19 bo1 q2 t1 S3,0 T6,4 lag 797 done 
+a1/0 b1/0 c9/17 d10/3 e10/36 f10/14 o5+0 ds5 bo0 q3 t1 S2,0 T5,3 lag 799 done 
+  5s states 25906 ends 213761 ticks undone 10514 lowest lag 794 deepest 6 ticks
+  9s states 31213 ends 213850 ticks undone 26162 lowest lag 793 deepest 7 ticks
+ 16s states 35437 ends 213975 ticks undone 53704 lowest lag 791 deepest 8 ticks
+ 29s states 39576 ends 214205 ticks undone 107864 lowest lag 791 deepest 8 ticks
+LOWEST 791 (5 ticks back), deepest 8, states 42737, undone 193371 of 1034085
+  393855; !abc 14657; A 87; E 7099; O 249290; ab 6804; balance 33019; facts 263; tick 231753; ws 15196;
+a1/0 b1/0 c8/19 d7/4 e8/1 f7/6 o3+0 ds16 bo0 q9 t2 S6,4 T6,4 lag 791 done 
+a1/0 b1/0 c8/20 d7/5 e8/2 f8/7 o4+0 ds2 bo1 q8 t0 S5,3 T5,3 lag 793 done 
+a1/0 b1/0 c8/21 d8/6 e8/3 f8/8 o3+0 ds8 bo0 q8 t1 S4,2 T4,2 lag 795 done 
+a1/0 b1/0 c8/22 d8/7 e9/4 f8/9 o3+0 ds13 bo1 q7 t2 S3,1 T3,1 lag 796 done 
+a1/0 b1/0 c8/23 d8/8 e9/5 f9/10 o2+0 ds19 bo0 q7 t0 S2,0 T2,0 lag 798 done 
+a1/0 b1/0 c8/24 d9/9 e9/6 f9/11 o3+0 ds5 bo1 q6 t1 S1,0 T1,0 lag 800 done 
+  5s states 25897 ends 216308 ticks undone 10559 lowest lag 793 deepest 6 ticks
+  9s states 31784 ends 216404 ticks undone 29505 lowest lag 793 deepest 6 ticks
+ 16s states 36453 ends 216583 ticks undone 59479 lowest lag 792 deepest 6 ticks
+ 29s states 39668 ends 216787 ticks undone 95641 lowest lag 792 deepest 6 ticks
+LOWEST 792 (4 ticks back), deepest 6, states 42352, undone 152992 of 1012070
+  598193; !abc 5470; A 142; E 10798; O 90886; ab 275; balance 31682; ce 22; facts 336; tick 221686; ws 11511;
+a1/0 b1/0 c9/0 d10/21 e9/15 f10/15 o9+0 ds0 bo0 q10 t0 S5,3 T5,4 lag 792 done 
+a1/0 b1/0 c9/1 d10/22 e10/16 f10/16 o9+0 ds6 bo1 q9 t2 S4,2 T4,3 lag 794 done 
+a1/0 b1/0 c9/2 d10/23 e10/17 f10/17 o8+0 ds12 bo0 q10 t2 S3,1 T3,2 lag 796 done 
+a1/0 b1/0 c9/3 d10/24 e10/18 f10/18 o8+0 ds18 bo1 q10 t2 S2,0 T2,1 lag 798 done 
+a1/0 b1/0 c9/4 d10/25 e10/19 f10/19 o9+0 ds4 bo0 q10 t2 S1,0 T1,0 lag 800 done 

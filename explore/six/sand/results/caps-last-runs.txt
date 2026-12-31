@@ -1,0 +1,24 @@
+cap1000 KA=64 KO=68 ce=0 aq=25 bp=2 FIXED top 1001 rounds 22 cuts 14240 56s
+   -:1001 e:901 ab:860 abd:675 cf:818 cef:629 abde:445 abcdef:6 a:968 c:994 ac:948 ce:825 ae:815 ace:704 d:923 f:949 ad:823 !:1001 !abc:837 !abcdef:396 !abcde:541 !abcdf:554 !abcef:542 !abcd:698 !abce:681 !abcf:700 !ab:860 !a:968 !c:994 !ac:948 N:6 A:83 O:66
+ chain of A
+  A      83 <- tick0  from LC   lag 607 a0/0 b0/0 c2/6 d9/39 e9/1 f10/11 o=9 ws=2 ds=1 bo=0 q=0 t=1 kS=6 uS=4 kT=6 uT=4 unv 
+ chain of O
+  O      66 <- Q_d    from LC   lag 633 a2/26 b2/0 c3/39 d7/4 e9/15 f10/39 o=9 ws=0 ds=12 bo=1 q=1 t=2 kS=6 uS=4 kT=5 uT=0 unv abcdefQ
+cap1000 KA=70 KO=74 ce=0 aq=25 bp=4 FIXED top 1001 rounds 22 cuts 15197 58s
+   -:1001 e:901 ab:866 abd:679 cf:818 cef:629 abde:447 abcdef:6 a:968 c:994 ac:948 ce:828 ae:815 ace:704 d:923 f:949 ad:823 !:1001 !abc:837 !abcdef:396 !abcde:541 !abcdf:554 !abcef:542 !abcd:698 !abce:681 !abcf:700 !ab:866 !a:968 !c:994 !ac:948 N:6 A:89 O:72
+ chain of A
+  A      89 <- tick0  from LC   lag 602 a1/18 b2/18 c1/16 d8/0 e10/23 f9/13 o=9 ws=5 ds=0 bo=0 q=0 t=1 kS=6 uS=4 kT=2 uT=1 unv 
+ chain of O
+  O      72 <- Q_e    from LC   lag 661 a4/10 b0/0 c1/16 d10/35 e8/1 f10/39 o=9 ws=0 ds=19 bo=0 q=1 t=2 kS=1 uS=0 kT=1 uT=0 unv acdefSQO
+cap900 KA=40 KO=43 ce=0 aq=15 bp=2 FIXED top 901 rounds 19 cuts 14887 53s
+   -:901 e:801 ab:816 abd:646 cf:758 cef:597 abde:432 abcdef:6 a:890 c:934 ac:888 ce:767 ae:755 ace:664 d:856 f:872 ad:776 !:901 !abc:777 !abcdef:336 !abcde:481 !abcdf:494 !abcef:480 !abcd:638 !abce:620 !abcf:638 !ab:816 !a:890 !c:934 !ac:888 N:6 A:49 O:42
+ chain of A
+  A      49 <- tick0  from LC   lag 691 a2/10 b2/8 c4/0 d7/0 e8/1 f10/25 o=9 ws=4 ds=13 bo=0 q=1 t=0 kS=6 uS=4 kT=4 uT=3 unv 
+ chain of O
+  O      42 <- Q_d    from LC   lag 717 a4/5 b4/5 c1/39 d9/0 e8/0 f10/26 o=2 ws=0 ds=6 bo=1 q=1 t=2 kS=6 uS=4 kT=6 uT=0 unv Q
+cap1000 KA=50 KO=53 ce=0 aq=40 bp=2 FIXED top 1001 rounds 24 cuts 13309 59s
+   -:1001 e:901 ab:849 abd:668 cf:813 cef:626 abde:442 abcdef:6 a:960 c:986 ac:940 ce:817 ae:815 ace:699 d:923 f:947 ad:817 !:1001 !abc:829 !abcdef:388 !abcde:533 !abcdf:546 !abcef:534 !abcd:690 !abce:673 !abcf:692 !ab:849 !a:960 !c:986 !ac:940 N:6 A:84 O:52
+ chain of A
+  A      84 <- tick0  from LC   lag 558 a2/39 b2/39 c1/19 d10/35 e9/0 f8/0 o=2 ws=0 ds=19 bo=0 q=0 t=0 kS=6 uS=4 kT=6 uT=4 unv 
+ chain of O
+  O      52 <- Q_e    from LC   lag 596 a0/0 b1/0 c1/10 d10/36 e8/1 f10/39 o=2 ws=0 ds=16 bo=0 q=1 t=2 kS=1 uS=0 kT=1 uT=0 unv cefSTQO
