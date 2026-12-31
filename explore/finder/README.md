@@ -35,16 +35,17 @@ QUICK (6) and BEAMS (200) for the adversary, SHOW, OUT (folder for prints), BELO
 worth, `at L` for that request alone, `hardy L` as `to L`, and lumps don't stop it for good: until tick 12,000 items
 run ahead of the rate by up to 40 and then nothing comes until the rate has caught up. The law doesn't ask that. `rate`: product a second at that load. `result`: `none` means the box was searched
 completely and has no such print; `complete` that it was searched completely and `cheapest` is the lowest cost; `cut at x` that time ran out.
-`slow`, `leak`: parts ruled out by an exact run. `behind`: ruled out by a long run that didn't repeat. `far`: the only free tile for a node is out of reach of something
-(6 tiles, edge to edge). `open`: parts below the cheapest cost that nothing
+`slow`, `leak`: parts ruled out by an exact run. `behind`: ruled out by a long run that didn't repeat. `far`: no small node, no two small ones and no large one that would fit
+reaches everything that needs power. `open`: parts below the cheapest cost that nothing
 decided; with a number there `cheapest` is only the cheapest known.
 `seconds`: with 4 threads on 4 cores.
 
 **All of this is computed, not proved.** What a row leaves out:
 - A tile or outlet that nothing ever uses in a run counts as not there. (An unused conveyor still falls asleep after 60 ticks, which changes the
   order in which the game updates the others. So a print that only works because of such a tile isn't found.)
-- Containers, vaults, mass drivers, liquids and the large power node (2x2, cost 18) aren't tried. Where a box has room for a small node in reach
-  of everything, a large one only takes more tiles and costs more.
+- Containers, vaults, mass drivers and liquids aren't tried.
+- Power: one small node, two joined small ones, or a large one (2x2, cost 18), whichever is cheapest. A large node carries no items, so
+  `none` holds with large nodes too. Three or more small nodes aren't tried; where they might help the part counts as `open`.
 - One inlet an item. At most `m` machines where they fit; more than K machines are tried too.
 - `cheapest` prints passed every attack. That is a test, not a proof that no supply breaks them.
 - Rows `at` and `to` are for the loads named; other loads may have another winner.

@@ -5,7 +5,7 @@ use crate::{attack::*, geo::*, recipe::*, world::*};
 use std::sync::{atomic::{AtomicU32, Ordering::Relaxed}, Arc, RwLock};
 
 #[derive(Clone, Debug)]
-pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u16, pub worst: (u64, u64), /** its share of the whole search */ pub share: f64 }
+pub struct Part { pub geo: u32, pub ports: Vec<u8>, pub dom: Vec<Set>, pub yes: u64, pub no: u64, pub stage: u16, pub worst: (u64, u64), /** its share of the whole search */ pub share: f64, /** of a finished print: the nodes in use, lower left tile and whether large */ pub nodes: Vec<((i32, i32), bool)> }
 
 /// One run that a print has to pass.
 #[derive(Clone, Debug)]
@@ -132,7 +132,7 @@ pub fn starts(r: &Recipe, g: &Geo, geo: u32, a: &Ask) -> Vec<Part> {
             let k = &g.kinds[c as usize];
             dom[c as usize] &= (k.takes[side as usize][1] | k.ends) & k.t.iter().enumerate().filter(|(_, x)| x.carries() >= use_).fold(0, |a, (i, _)| a | 1 << i);
         }
-        let mut p = Part { geo, ports: v, dom, yes: 0, no: 0, stage: 0, worst: (1, 0), share: 0.0 };
+        let mut p = Part { geo, ports: v, dom, yes: 0, no: 0, stage: 0, worst: (1, 0), share: 0.0, nodes: vec![] };
         if ok && alive(r, g, a.k, &mut p) { out.push(p); }
     }
     out

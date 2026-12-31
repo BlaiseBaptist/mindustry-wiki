@@ -55,8 +55,8 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
                     let g = &geos[x.0.geo as usize];
                     if a.part == 0 { bound.store(0, Relaxed); best.lock().unwrap().0 = Some((0, x.0)); continue; }
                     let done = print::finish(r, g, &x.0);
-                    // the only tile that can be a node is too far from something: no print
-                    if done.is_none() && (0..g.cells.len()).filter(|&c| x.0.dom[c] & g.kinds[c].node != 0).count() < 2 { far += 1; done_ += share; continue; }
+                    // nothing for two small nodes or a large one either; three or more are left open
+                    if done.is_none() && (0..g.cells.len()).filter(|&c| x.0.dom[c] & g.kinds[c].node != 0).count() < 3 { far += 1; done_ += share; continue; }
                     let done = done.filter(|q| run.passes(q));
                     let Some(q) = done else { best.lock().unwrap().1.push(x.0); continue };
                     let c = print::cost(r, g, &q);
@@ -99,7 +99,7 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
 fn text(g: &geo::Geo, p: &Part) -> String {
     let t: Vec<String> = (0..g.cells.len()).map(|c| format!("{:?}={}", g.cells[c], known(g, p, c).map_or(format!("any of {}", p.dom[c].count_ones()), |t| format!("{t:?}")))).collect();
     let o = |b: u64| (0..g.outer.len()).filter(|i| b >> i & 1 == 1).map(|i| format!("{:?}{}", g.outer[i].2, ["E", "N", "W", "S"][g.outer[i].1 as usize])).collect::<Vec<_>>().join(" ");
-    format!("machines {:?} dists {:?} in {} out {} | {}", g.machines, g.dists, p.ports.iter().map(|&x| o(1 << x)).collect::<Vec<_>>().join(","), o(p.yes), t.join(" "))
+    format!("machines {:?} dists {:?} in {} out {} | {}", g.machines, g.dists, p.ports.iter().map(|&x| o(1 << x)).collect::<Vec<_>>().join(","), o(p.yes), t.join(" ")) + &p.nodes.iter().filter(|n| n.1).map(|n| format!(" large node {:?}", n.0)).collect::<String>()
 }
 
 const HEAD: &str = "recipe\tneeds\tbox\ttiles\tmachines\tload\trate\tplacements\tstarts\tparts\tleak\tslow\tbehind\tfar\topen\tcheapest\tresult\tseconds";
