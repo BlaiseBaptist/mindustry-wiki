@@ -142,6 +142,13 @@ def done_off(b: Bool, +i: Nat, +done: +List<Nat>, +k: Nat, +e: {Nat.is_eq(i, k) 
       %Equal.sym(Bool, Nat.is_eq(i, k), False{}, e) : {Nat.add(M.ones(_), L.count(done, k)) == L.count(done, k) : Nat}
       {==}
 
+def known_off(b: Bool, +i: Nat, +done: +List<Nat>, +e: M.Yes(Od.listed(Ff.names(), i)), +h: Od.Only(Ff.names(), done)) -> Od.Only(Ff.names(), Sh.done_of(b, i, done)):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      (e, h)
+
 def len_off(b: Bool, +rest: +List<Nat>) -> {M.len(Sh.todo_of(b, rest)) == M.len(rest) : Nat}:
   match b:
     case True{}:
@@ -167,19 +174,19 @@ def relist(+e: Ff.Env, {", ".join(f"+{a}: {t}" for a,t in SV)}, +tc: Nat, +tj: N
   Sm.list_i({HS}, {", ".join(SN0)}, t1, t2, ti, t3, c3, Sm.list_j({HS}, {", ".join(SN0)}, t1, tj, ti, t2, c2, Sm.list_c({HS}, {", ".join(SN0)}, tc, tj, ti, t1, c1, h)))
 ''')
 FA=lambda c,d,t:f'Ff.Facts(e, {c}, {d}, {t})'
-def law(name,doc,i,hyps,new,done1,todo1,ord_,sil,kay='ka',arms='ar',ys=None,k0={}):
+def law(name,doc,i,hyps,new,done1,todo1,ord_,sil,kay='ka',arms='ar',ys=None,k0={},lq=None,kn=None):
     """ord_: term for Listed; sil: term for Sa.Facts(sn(new)); """
     hs=''.join(f', +{a}: {t}' for a,t in hyps)
     ps=f'Ff.places({C(**k0)})'
     tod=f'Con{{{i}n, rest}}' if isinstance(i,int) else f'Con{{{i}, rest}}'
     c0=C(**k0); c1=C(**{**k0,**new})
-    H=[('od',f'Od.Ord({ps}, {tod}, done)'),('on',f'Od.Only({ps}, {tod})'),('hsi',SF(f'Ff.sn({c0}, done, {tod})')),('ka',f'Ff.Kay(Ff.e_d(e), sk)'),('ar',f'Ff.Arms({k0.get("u","u")}, {k0.get("v","v")})'),('yq',f'{{M.ones(ys) == {CNT("done",14)} : Nat}}')]
+    H=[('od',f'Od.Ord({ps}, {tod}, done)'),('on',f'Od.Only({ps}, {tod})'),('hsi',SF(f'Ff.sn({c0}, done, {tod})')),('ka',f'Ff.Kay(Ff.e_d(e), sk)'),('ar',f'Ff.Arms({k0.get("u","u")}, {k0.get("v","v")})'),('yq',f'{{M.ones(ys) == {CNT("done",14)} : Nat}}'),('lq',f'Ff.Late(sk, {CNT("done",13)})'),('kn','Od.Only(Ff.names(), done)')]
     w(f'\ndef {name}_in(+e: Ff.Env, {VARS}, +done: +List<Nat>, +rest: +List<Nat>{hs}, '+', '.join(f'+{a}: {t}' for a,t in H)+f') -> {FA(c1,done1,todo1)}:\n')
     w(f'  +lo = {{{ord_} : Listed(Ff.places({c1}), {todo1}, {done1})}}\n')
-    w(f'  (M.fst(Od.Ord(Ff.places({c1}), {todo1}, {done1}), Od.Only(Ff.places({c1}), {todo1}), lo), (M.snd(Od.Ord(Ff.places({c1}), {todo1}, {done1}), Od.Only(Ff.places({c1}), {todo1}), lo), ({sil}, ({kay}, ({arms}, {ys or "yq"})))))\n')
+    w(f'  (M.fst(Od.Ord(Ff.places({c1}), {todo1}, {done1}), Od.Only(Ff.places({c1}), {todo1}), lo), (M.snd(Od.Ord(Ff.places({c1}), {todo1}, {done1}), Od.Only(Ff.places({c1}), {todo1}), lo), ({sil}, ({kay}, ({arms}, ({ys or "yq"}, ({lq or "lq"}, {kn or "({==}, kn)"})))))))\n')
     w(f'\n# {doc}\nlaw {name}:\n  for +e: Ff.Env\n'+''.join(f'  for +{a}: {t}\n' for a,t in F_)+'  for +done: +List<Nat>\n  for +rest: +List<Nat>\n'+''.join(f'  for +{a}: {t}\n' for a,t in hyps)+f'  for h: {FA(c0,"done",tod)}\n  {FA(c1,done1,todo1)}\n')
     hn=''.join(', '+a for a,_ in hyps)
-    w(f'\ndef {name}(e, {ARGS}, done, rest{hn}, h):\n  (+od, h1) = h\n  (+on, h2) = h1\n  (+hsi, h3) = h2\n  (+ka, h4) = h3\n  (+ar, yq) = h4\n  {name}_in(e, {ARGS}, done, rest{hn}, od, on, hsi, ka, ar, yq)\n')
+    w(f'\ndef {name}(e, {ARGS}, done, rest{hn}, h):\n  (+od, h1) = h\n  (+on, h2) = h1\n  (+hsi, h3) = h2\n  (+ka, h4) = h3\n  (+ar, h5) = h4\n  (+yq, h6) = h5\n  (+lq, kn) = h6\n  {name}_in(e, {ARGS}, done, rest{hn}, od, on, hsi, ka, ar, yq, lq, kn)\n')
 w('\n# ---- Visits that touch no silicon ----\n')
 PS=lambda **k:f'Ff.places({C(**k)})'
 # plain visits, i concrete, core unchanged except given
@@ -213,17 +220,17 @@ def nest(i,term,b,over,todo):
         pre+=f'(%Equal.sym(Nat, {CNT(f"Sh.done_of({b}, {i}n, done)",AT[x])}, {CNT("done",AT[x])}, done_off({b}, {i}n, done, {AT[x]}n, {{==}})) : {SF(sn(todo,over=over,v=v))}\n      '; post+=')'
     return pre+term+post
 OFF=lambda b:(lambda k:(f'L.count(Sh.todo_of({b}, rest), {k}n)',f'count_off({b}, rest, {k}n)'))
-def beltlaw(name,doc,i,field,nap,hyps,sil,over,frm,kay='ka'):
+def beltlaw(name,doc,i,field,nap,hyps,sil,over,frm,kay='ka',lq=None):
     b=f'Nat.is_eq({nap}, 60n)'; td=f'Sh.todo_of({b}, rest)'; dn=f'Sh.done_of({b}, {i}n, done)'
     new={field:'n9' if field[0]=='n' else 's'}
     cnt=lambda k:(OFF(b)(k) if k not in (frm or {}) else (OFF(b)(k)[0],f'A.zero_le(L.count({td}, {k}n))'))
     t=relisted(cnt,over,frm,si=sil)
     law(name,doc,i,hyps,new,dn,td,f'belt({b}, {PS()}, {i}n, rest, done, od, on)',nest(i,t,b,over,td),kay=kay,
-        ys=f'(%Equal.sym(Nat, {CNT(dn,14)}, {CNT("done",14)}, done_off({b}, {i}n, done, 14n, {{==}})) : {{M.ones(ys) == _ : Nat}}\n      yq)')
+        ys=f'(%Equal.sym(Nat, {CNT(dn,14)}, {CNT("done",14)}, done_off({b}, {i}n, done, 14n, {{==}})) : {{M.ones(ys) == _ : Nat}}\n      yq)',lq=lq or f'(%Equal.sym(Nat, {CNT(dn,13)}, {CNT("done",13)}, done_off({b}, {i}n, done, 13n, {{==}})) : Ff.Late(sk, _)\n      lq)',kn=f'known_off({b}, {i}n, done, {{==}}, kn)')
 w('\n# ---- The belts ----\n')
 beltlaw('hold_n1','The empty belt 17.',17,'n1','n9',[('n9','Nat')],'hsi',{},None)
 beltlaw('hold_n2','The empty belt 18.',18,'n2','n9',[('n9','Nat')],'hsi',{},None)
-beltlaw('hold_coal','The coal belt.',13,'sk','F.s_nap(s)',[('s','F.Strip'),('ka1','Ff.Kay(Ff.e_d(e), s)')],'hsi',{},None,kay='ka1')
+beltlaw('hold_coal','The coal belt.',13,'sk','F.s_nap(s)',[('s','F.Strip'),('ka1','Ff.Kay(Ff.e_d(e), s)'),('lo1','{F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}')],'hsi',{},None,kay='ka1',lq='Inr{lo1}')
 FAx=lambda s0:f'T.Le(Dr.rear(F.s_due(s)), A.pred(Dr.rear(F.s_due({s0}))))'
 T1=lambda i,ps:f'most_todo({CNT("rest",i)}, {CNT("done",i)}, A.le_trans(Nat.add({CNT("rest",i)}, {CNT("done",i)}), 1n+Nat.add({CNT("rest",i)}, {CNT("done",i)}), 1n, A.le_succ(Nat.add({CNT("rest",i)}, {CNT("done",i)})), most({ps}, {i}n, Con{{{i}n, rest}}, done, od, {{==}})))'
 # count of the belt's own number is 1+count(rest): the hypothesis of belt_x is at tl = 1+count(rest) ≤ 1

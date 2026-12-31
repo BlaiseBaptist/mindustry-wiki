@@ -243,6 +243,10 @@ def coal_nap(+g: Nat, +a: Nat, +b: Nat, +n: Nat, +x: Nat, +e: {Nat.add(g, a) == 
       (p, q) = y
       Inr{q}
 
+def coal_low(+d: Cl.Gear, +z: F.Z, +s0: F.Strip, +s: F.Strip, +g: Nat, h: Cl.Moves(d, z, s0, s, g)) -> {F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}:
+  (row, (low, r)) = h
+  low
+
 def coal_left(+d: Cl.Gear, +z: F.Z, +s0: F.Strip, +s: F.Strip, +g: Nat, h: Cl.Moves(d, z, s0, s, g)) -> Ff.Kay(d, s):
   (row, (low, (+tall, (sum, (fits, nap))))) = h
   ((row, A.le_trans(Dr.rear(F.s_due(s)), Dr.roof(Dr.many(F.s_due(s)), 12n, 5n), 1n+Dr.roof(Dr.many(F.s_due(s)), 12n, 5n), tall, A.le_succ(Dr.roof(Dr.many(F.s_due(s)), 12n, 5n)))),
@@ -260,7 +264,7 @@ def core_coal(+z: F.Z, +y: F.Z, +s: F.Strip, +dn: +List<Nat>, +e: {Ff.core(y) ==
 def coal_mo(+e: Ff.Env, +n: Nat, +z0: F.Z, +z: F.Z, +rest: +List<Nat>, +ms: +List<Ff.Mark>, +gear: Ff.Gear(e), +facts: Ff.Facts(e, Ff.core(z), F.z_done(z), Con{13n, rest}), +fuel: Ff.Fuel(1n+n, Ff.core(z), Con{13n, rest}), +runs: Ff.Runs(e, ms, z0, z), +s: F.Strip, +g: Nat, +eq: {Or.next(Ff.plan(e), Ff.e_k(e), F.work_at(Ff.e_b(e), z, Con{13n, rest})) == F.work_at(Ff.e_b(e), Cl.after(z, s, g), Sh.todo_of(Sh.off(s), rest)) : B.Work}, +mo: Cl.Moves(Ff.e_d(e), z, F.z_k(z), s, g)) -> Ff.Holds(e, n, z0, Or.next(Ff.plan(e), Ff.e_k(e), F.work_at(Ff.e_b(e), z, Con{13n, rest}))):
   Co.add(e, n, z0, z, ms, Ff.Coal{s, g}, Sh.todo_of(Sh.off(s), rest), Or.next(Ff.plan(e), Ff.e_k(e), F.work_at(Ff.e_b(e), z, Con{13n, rest})), eq,
     (%Equal.sym(Ff.Core, Ff.core(Cl.after(z, s, g)), Ff.Core{F.p_made(F.z_a(z)), F.p_made(F.z_r(z)), F.p_made(F.z_h(z)), F.p_made(F.z_l(z)), F.p_made(F.z_e(z)), F.p_left(F.z_a(z)), F.p_left(F.z_r(z)), F.p_left(F.z_h(z)), F.p_left(F.z_l(z)), F.p_left(F.z_e(z)), F.p_prog(F.z_a(z)), F.p_prog(F.z_r(z)), F.p_prog(F.z_h(z)), F.p_prog(F.z_l(z)), F.p_prog(F.z_e(z)), F.z_c(z), F.z_j(z), F.z_i(z), s, F.z_n1(z), F.z_n2(z), F.z_u(z), F.z_v(z), F.k_seen(F.z_y(z))}, core_coal(z, Cl.pour(g, z), s, Sh.done_of(Sh.off(s), 13n, F.z_done(z)), Ff.core_pour(g, z))) : Ff.Facts(e, _, Sh.done_of(Sh.off(s), 13n, F.z_done(z)), Sh.todo_of(Sh.off(s), rest))
-      Ho.hold_coal(e, F.p_made(F.z_a(z)), F.p_made(F.z_r(z)), F.p_made(F.z_h(z)), F.p_made(F.z_l(z)), F.p_made(F.z_e(z)), F.p_left(F.z_a(z)), F.p_left(F.z_r(z)), F.p_left(F.z_h(z)), F.p_left(F.z_l(z)), F.p_left(F.z_e(z)), F.p_prog(F.z_a(z)), F.p_prog(F.z_r(z)), F.p_prog(F.z_h(z)), F.p_prog(F.z_l(z)), F.p_prog(F.z_e(z)), F.z_c(z), F.z_j(z), F.z_i(z), F.z_k(z), F.z_n1(z), F.z_n2(z), F.z_u(z), F.z_v(z), F.k_seen(F.z_y(z)), F.z_done(z), rest, s, coal_left(Ff.e_d(e), z, F.z_k(z), s, g, mo), facts)),
+      Ho.hold_coal(e, F.p_made(F.z_a(z)), F.p_made(F.z_r(z)), F.p_made(F.z_h(z)), F.p_made(F.z_l(z)), F.p_made(F.z_e(z)), F.p_left(F.z_a(z)), F.p_left(F.z_r(z)), F.p_left(F.z_h(z)), F.p_left(F.z_l(z)), F.p_left(F.z_e(z)), F.p_prog(F.z_a(z)), F.p_prog(F.z_r(z)), F.p_prog(F.z_h(z)), F.p_prog(F.z_l(z)), F.p_prog(F.z_e(z)), F.z_c(z), F.z_j(z), F.z_i(z), F.z_k(z), F.z_n1(z), F.z_n2(z), F.z_u(z), F.z_v(z), F.k_seen(F.z_y(z)), F.z_done(z), rest, s, coal_left(Ff.e_d(e), z, F.z_k(z), s, g, mo), coal_low(Ff.e_d(e), z, F.z_k(z), s, g, mo), facts)),
     (%Equal.sym(Ff.Core, Ff.core(Cl.after(z, s, g)), Ff.Core{F.p_made(F.z_a(z)), F.p_made(F.z_r(z)), F.p_made(F.z_h(z)), F.p_made(F.z_l(z)), F.p_made(F.z_e(z)), F.p_left(F.z_a(z)), F.p_left(F.z_r(z)), F.p_left(F.z_h(z)), F.p_left(F.z_l(z)), F.p_left(F.z_e(z)), F.p_prog(F.z_a(z)), F.p_prog(F.z_r(z)), F.p_prog(F.z_h(z)), F.p_prog(F.z_l(z)), F.p_prog(F.z_e(z)), F.z_c(z), F.z_j(z), F.z_i(z), s, F.z_n1(z), F.z_n2(z), F.z_u(z), F.z_v(z), F.k_seen(F.z_y(z))}, core_coal(z, Cl.pour(g, z), s, Sh.done_of(Sh.off(s), 13n, F.z_done(z)), Ff.core_pour(g, z))) : Ff.Fuel(n, _, Sh.todo_of(Sh.off(s), rest))
       Hm.fuel_sk(n, F.p_made(F.z_a(z)), F.p_made(F.z_r(z)), F.p_made(F.z_h(z)), F.p_made(F.z_l(z)), F.p_made(F.z_e(z)), F.p_left(F.z_a(z)), F.p_left(F.z_r(z)), F.p_left(F.z_h(z)), F.p_left(F.z_l(z)), F.p_left(F.z_e(z)), F.p_prog(F.z_a(z)), F.p_prog(F.z_r(z)), F.p_prog(F.z_h(z)), F.p_prog(F.z_l(z)), F.p_prog(F.z_e(z)), F.z_c(z), F.z_j(z), F.z_i(z), F.z_k(z), F.z_n1(z), F.z_n2(z), F.z_u(z), F.z_v(z), F.k_seen(F.z_y(z)), 13n, rest, s, fuel)), mo, Co.new_of(e, Ff.core(z), 13n, rest, F.z_done(z), {==}, facts), runs)
 
@@ -387,7 +391,7 @@ def core_link(+e: Ff.Env, +z: F.Z) -> {Ff.core(Ff.after(e, Ff.Link{}, z)) == Ff.
   Equal.cong(Ff.Core, Ff.Core, c => with_seen(c), Ff.core(Lk.filled(Lk.sends(Ff.e_b(e), z), z)), Ff.core(z), Ff.core_filled(Lk.sends(Ff.e_b(e), z), z))
 
 def seen_of(+d: Cl.Gear, +ma: Nat, +mr: Nat, +mh: Nat, +ml: Nat, +me: Nat, +la: Nat, +lr: Nat, +lh: Nat, +ll: Nat, +le: Nat, +pa: U32, +pr: U32, +ph: U32, +pl: U32, +pe: U32, +sc: F.Strip, +sj: F.Strip, +si: F.Strip, +sk: F.Strip, +n1: Nat, +n2: Nat, +u: F.Arm, +v: F.Arm, +ys: Bool, +done: +List<Nat>, h: Ff.Rest(d, Ff.Core{ma, mr, mh, ml, me, la, lr, lh, ll, le, pa, pr, ph, pl, pe, sc, sj, si, sk, n1, n2, u, v, ys}, done)) -> {M.ones(ys) == L.count(done, 14n) : Nat}:
-  (a, (b, c)) = h
+  (a, (b, (c, x))) = h
   c
 
 def not_seen(b: Bool, +n: Nat, +a: {M.ones(b) == n : Nat}, +z: {n == 0n : Nat}) -> {b == False{} : Bool}:

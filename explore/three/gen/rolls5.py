@@ -156,6 +156,10 @@ def coal_nap(+g: Nat, +a: Nat, +b: Nat, +n: Nat, +x: Nat, +e: {Nat.add(g, a) == 
       (p, q) = y
       Inr{q}
 
+def coal_low(+d: Cl.Gear, +z: F.Z, +s0: F.Strip, +s: F.Strip, +g: Nat, h: Cl.Moves(d, z, s0, s, g)) -> {F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}:
+  (row, (low, r)) = h
+  low
+
 def coal_left(+d: Cl.Gear, +z: F.Z, +s0: F.Strip, +s: F.Strip, +g: Nat, h: Cl.Moves(d, z, s0, s, g)) -> Ff.Kay(d, s):
   (row, (low, (+tall, (sum, (fits, nap))))) = h
   ((row, A.le_trans(Dr.rear(F.s_due(s)), Dr.roof(Dr.many(F.s_due(s)), 12n, 5n), 1n+Dr.roof(Dr.many(F.s_due(s)), 12n, 5n), tall, A.le_succ(Dr.roof(Dr.many(F.s_due(s)), 12n, 5n)))),
@@ -173,7 +177,7 @@ def core_coal(+z: F.Z, +y: F.Z, +s: F.Strip, +dn: +List<Nat>, +e: {{Ff.core(y) =
 def coal_mo({TURN}, {FACTS("13n")}, +s: F.Strip, +g: Nat, +eq: {EQ}, +mo: Cl.Moves(Ff.e_d(e), z, F.z_k(z), s, g)) -> Ff.Holds(e, n, z0, {W("13n")}):
   Co.add(e, n, z0, z, ms, Ff.Coal{{s, g}}, {TD}, {W("13n")}, eq,
     (%Equal.sym(Ff.Core, Ff.core(Cl.after(z, s, g)), {COREK}, core_coal(z, Cl.pour(g, z), s, {DN}, Ff.core_pour(g, z))) : Ff.Facts(e, _, {DN}, {TD})
-      Ho.hold_coal(e, {Z}, F.z_done(z), rest, s, coal_left(Ff.e_d(e), z, F.z_k(z), s, g, mo), facts)),
+      Ho.hold_coal(e, {Z}, F.z_done(z), rest, s, coal_left(Ff.e_d(e), z, F.z_k(z), s, g, mo), coal_low(Ff.e_d(e), z, F.z_k(z), s, g, mo), facts)),
     (%Equal.sym(Ff.Core, Ff.core(Cl.after(z, s, g)), {COREK}, core_coal(z, Cl.pour(g, z), s, {DN}, Ff.core_pour(g, z))) : Ff.Fuel(n, _, {TD})
       Hm.fuel_sk(n, {Z}, 13n, rest, s, fuel)), mo, {NEW("13n")}, runs)
 
@@ -223,7 +227,7 @@ def core_link(+e: Ff.Env, +z: F.Z) -> {{Ff.core({AL}) == {CORL} : Ff.Core}}:
   Equal.cong(Ff.Core, Ff.Core, c => with_seen(c), Ff.core(Lk.filled(Lk.sends(Ff.e_b(e), z), z)), Ff.core(z), Ff.core_filled(Lk.sends(Ff.e_b(e), z), z))
 
 def seen_of(+d: Cl.Gear, {VARS}, +done: +List<Nat>, h: Ff.Rest(d, {C()}, done)) -> {{M.ones(ys) == L.count(done, 14n) : Nat}}:
-  (a, (b, c)) = h
+  (a, (b, (c, x))) = h
   c
 
 def not_seen(b: Bool, +n: Nat, +a: {{M.ones(b) == n : Nat}}, +z: {{n == 0n : Nat}}) -> {{b == False{{}} : Bool}}:

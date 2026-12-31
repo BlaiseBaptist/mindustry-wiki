@@ -81,10 +81,18 @@ def Arms(+u: F.Arm, +v: F.Arm) -> Data:
 def Kay(+d: Co.Gear, +s: F.Strip) -> Data:
   M.Both(Co.Lane(d, s), St.OneOf({Dr.many(F.s_due(s)) == 0n : Nat}, {F.s_nap(s) == 0n : Nat}))
 
+# Once it was visited, the belt knows the place of its last item.
+def Late(+s: F.Strip, +n: Nat) -> Data:
+  St.OneOf({n == 0n : Nat}, {F.s_low(s) == Dr.lowest(F.s_load(s)) : U32})
+
+# The blocks that are visited.
+def names() -> +List<Od.Place>:
+  ['''+', '.join(f'Od.Place{{{i}n, 0n}}' for i,_ in PLACES)+''']
+
 def Rest(+d: Co.Gear, +c: Core, +done: +List<Nat>) -> Data:
   match c:
     case '''+ppat+''':
-      M.Both(Kay(d, sk), M.Both(Arms(u, v), {M.ones(ys) == L.count(done, 14n) : Nat}))
+      M.Both(Kay(d, sk), M.Both(Arms(u, v), M.Both({M.ones(ys) == L.count(done, 14n) : Nat}, M.Both(Late(sk, L.count(done, 13n)), Od.Only(names(), done)))))
 
 def Facts(+e: Env, +c: Core, +done: +List<Nat>, +todo: +List<Nat>) -> Data:
   M.Both(Od.Ord(places(c), todo, done), M.Both(Od.Only(places(c), todo), M.Both(Sa.Facts(e_t(e), e_fire(e), e_phi(e), e_q(e), sn(c, done, todo)), Rest(e_d(e), c, done))))
