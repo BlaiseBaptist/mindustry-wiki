@@ -12,6 +12,7 @@ model/PressSort.bend
 model/PressSide.bend
 model/PressTwin.bend
 model/PressOven.bend
+model/PressAway.bend
 model/PressOne.bend
 model/PressOut.bend
 model/PressIn.bend
