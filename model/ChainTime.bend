@@ -124,10 +124,16 @@ def most(tm: M.Timing) -> Nat:
     case M.Float{}:
       41n
 
+def meet_clash(+x: U32, +w: U32, +p: U32, +e: {x == w : U32}, +a: T.Below(x, p), +c: T.Under(p, w)) -> Empty:
+  T.apart(T.val(x), T.val(p), T.lt_val(p, x, (%Equal.sym(U32, x, w, e) : T.Under(p, _); c)), T.le_val(x, p, a))
+
+def forty_is() -> M.Yes(U32.is_eq(Be.after(40n, 1, 0), 40)):
+  {==}
+
 def forty_clash(+p: U32, h: Be.Between(1, 40, 40n, p)) -> Empty:
   (a, r) = h
   (b, c) = r
-  T.apart(T.val(40), T.val(p), T.lt_val(p, 40, c), T.le_val(40, p, a))
+  meet_clash(Be.after(40n, 1, 0), 40, p, M.u32_sound(Be.after(40n, 1, 0), 40, forty_is()), a, c)
 
 def forty_no(+s: Nat, +p: U32, +e: {s == 40n : Nat}, +h: Be.Between(1, 40, s, p)) -> T.Le(1n+s, 40n):
   Empty.absurd(T.Le(1n+s, 40n), forty_clash(p, (%e : Be.Between(1, 40, _, p); h)))
