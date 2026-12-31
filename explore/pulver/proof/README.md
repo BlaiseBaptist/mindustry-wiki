@@ -25,3 +25,13 @@
 - `PulvGate.bend` (ALL PROOFS CHECK): `gate_four`: a sorter or gate with a neighbour on every side, for any order of neighbours. For any print.
 - `PulvMade.bend`, `PulvSize.bend`, `PulvUp.bend` (ALL PROOFS CHECK): the print, what it compiles to for every order, and the rates.
 - `PulvFirst.bend` (ALL PROOFS CHECK): **`one_pulverizer : AnyUp(sand, the 3x1, 3/2 a second)`**, with no open argument.
+- `PulvBest.bend` (ALL PROOFS CHECK): **`best_one`**: for every rate above 0 and up to 3/2 a second, one 3x1 is the best answer. The size
+  limit comes from `FloorSand.sand_size`; the 27 `Floor*.bend` files and `KilnSize.bend` are copied unchanged from `claude/bend2-floor` e92e5fc3.
+
+Laws for two pulverizers and more; none of them knows a print:
+
+- `PulvShare.bend` (ALL PROOFS CHECK): how far each of two pulverizers lags that get their scrap by turns from one belt.
+- `PulvSplit.bend` (ALL PROOFS CHECK): the same, by how much scrap is on its way and for whom its first is.
+- `PulvExit.bend` (ALL PROOFS CHECK): two pulverizers that share one belt out through a sorter never hold more than two sand together
+  (`holds_few`), so neither ever stops because it is full.
+- `try_two.py` runs the whole invariant of the 4x1 on random arrivals (tested, not proved).

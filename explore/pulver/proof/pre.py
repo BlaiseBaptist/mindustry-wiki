@@ -11,9 +11,12 @@
 
 "#include FILE" is replaced by that file, which lies beside the source.
 
+@find{goal | fact : proof | ...}           the same, but it looks for the facts it needs and how often
+
 A number before a name or a bracket multiplies. What a name stands for is in lines
 "#: name = term" of the source (they are left out of the result); others stand for themselves.
 """
+import itertools
 import os
 import re
 import sys
@@ -116,10 +119,38 @@ def lin(body):
     return f'T.lin({g}, [{", ".join(cs)}], [{", ".join(names.get(a, a) for a in atoms)}], {tup}, {{==}})'
 
 
+def flat(e, by=1, out=None):
+    out = {} if out is None else out
+    if e[0] == '+':
+        flat(e[1], by, out)
+        flat(e[2], by, out)
+    elif e[0] == '*':
+        flat(e[2], by * e[1], out)
+    else:
+        x, n = ('', e[1]) if e[0] == 'k' else (e[1], 1)
+        out[x] = out.get(x, 0) + by * n
+    return out
+
+
+def find(body):
+    """The kernel checks the result, this only looks for it."""
+    goal, *facts = split(body)
+
+    def room(s):
+        a, b = map(flat, sides(s))
+        return {x: b.get(x, 0) - a.get(x, 0) for x in {*a, *b}}
+    g, fs = room(goal), [room(f.split(':', 1)[0]) for f in facts]
+    for n in range(8):
+        for pick in itertools.combinations_with_replacement(range(len(facts)), n):
+            if all(v - sum(fs[i].get(x, 0) for i in pick) >= 0 for x, v in g.items()) and all(sum(fs[i].get(x, 0) for i in pick) <= 0 for i in pick for x in fs[i] if x not in g):
+                return lin('|'.join([goal] + [facts[i] for i in pick]))
+    raise SystemExit(f'not found: {body}')
+
+
 def expand(s):
     out = ''
     while True:
-        m = re.search(r'@(le|lin)\{', s)
+        m = re.search(r'@(le|lin|find)\{', s)
         if not m:
             return out + s
         i, depth = m.end(), 1
@@ -127,7 +158,7 @@ def expand(s):
             depth += {'{': 1, '}': -1}.get(s[i], 0)
             i += 1
         body = s[m.end():i - 1]
-        out += s[:m.start()] + (le(body) if m[1] == 'le' else lin(body))
+        out += s[:m.start()] + {'le': le, 'lin': lin, 'find': find}[m[1]](body)
         s = s[i:]
 
 
