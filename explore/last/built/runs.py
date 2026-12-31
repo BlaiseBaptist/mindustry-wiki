@@ -48,7 +48,7 @@ def design(i, f, ls, plan):
         link = var('t', j) if to is None else 'None{}' if to == 'None' else 'Some{Game.Link{%dn, %dn}}' % at(to)
         ts.append(f'B.Tile{{B.{b}{{}}, {x}n, {y}n, {var("r", j)}, {item}, {link}, {var("l", j)}}}')
     dv = list(vs)
-    for j, p in enumerate(order): on.append('True{}' if t[p][0] in ('Smelter', 'Phase') else var('o', j))
+    for j, p in enumerate(order): on.append('True{}' if t[p][0] == 'Smelter' or t[p][0] == 'Phase' and t[p][2] != 'None' else var('o', j))
     for j, p in enumerate(order): qs.append((var('e', j), var('n', j)) if t[p][0] in ('Overflow', 'Underflow', 'Sorter', 'Inverted') else ('False{}', 'False{}'))
     ins = [f'P.Inlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}, M.{I[v]}{{}}, Rate.Rate{{11n, 0n}}}}' for p, d, v in ports if v != 4]
     outs = [f'P.Outlet{{{at(p)[0]}n, {at(p)[1]}n, Game.{R[way(d)]}{{}}}}' for p, d, v in ports if v == 4]
@@ -101,6 +101,8 @@ def laws(d, line, row, live):
     parts, feeds = inside(live[0][0]); ps = split(parts[1:-1]); used = []; gates = [j for j in range(len(order)) if ps[j].startswith('B.Gate{')]
     for j in gates:
         if ps[j].startswith(('B.Gate{B.Over', 'B.Gate{B.Under')) : ps[j] = ps[j].replace('{}, None{}, B.Four', '{}, i%d, B.Four' % j); used.append((f'i{j}', 'Maybe<&2, M.Item>'))
+    for j, (o_, _) in enumerate(zip(d['on'], ps)):
+        if ps[j].startswith('B.Span{') and o_ != 'True{}': ps[j] = ps[j].replace('{}, False{}, None{}', '{}, %s, None{}' % o_, 1); assert o_ in ps[j]; used.append((o_, 'Bool'))
     def state_text(x, but):
         cells, *rest = inside(x); cs = split(cells[1:-1])
         for j in gates:
