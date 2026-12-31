@@ -1,0 +1,17 @@
+fluids/coal-k2-4x3              4.000 a second: 32 runs, behind by at most 2.67 items, higher in the second half 0, most waiting 1
+fluids/coal-k2-6x2              4.000 a second: 32 runs, behind by at most 1.87 items, higher in the second half 0, most waiting 1
+fluids/coal-k3-6x3              6.000 a second: 32 runs, behind by at most 3.40 items, higher in the second half 0, most waiting 1
+fluids/coal-k4-6x4              8.000 a second: 32 runs, behind by at most 4.20 items, higher in the second half 0, most waiting 1
+fluids/coal-k4-8x3              8.000 a second: 32 runs, behind by at most 4.20 items, higher in the second half 0, most waiting 1
+fluids/coal-k5-6x5             10.000 a second: 32 runs, behind by at most 5.67 items, higher in the second half 0, most waiting 1
+fluids/coal-k6-7x5             12.000 a second: 32 runs, behind by at most 5.20 items, higher in the second half 0, most waiting 1
+phase/k2-4x3-proved             1.000 a second: 32 runs, behind by at most 2.00 items, higher in the second half 0, most waiting 1
+phase/k2-6x2                    1.000 a second: 32 runs, behind by at most 1.93 items, higher in the second half 0, most waiting 1
+phase/k4-6x4                    2.000 a second: 32 runs, behind by at most 2.40 items, higher in the second half 0, most waiting 1
+metaglass/k2-2x6                4.000 a second: 32 runs, behind by at most 2.53 items, higher in the second half 0, most waiting 1
+metaglass/k3-6x3                6.000 a second: 32 runs, behind by at most 3.70 items, higher in the second half 0, most waiting 1
+metaglass/k4-6x4                8.000 a second: 32 runs, behind by at most 3.93 items, higher in the second half 0, most waiting 1
+multi/crucible-k1-3x4           4.500 a second: 32 runs, behind by at most 8.82 items, higher in the second half 0, most waiting 24
+multi/crucible-k2-6x4-one-out  10.667 a second: 32 runs, behind by at most 8.71 items, higher in the second half 0, most waiting 8
+multi/press-k1-3x4              4.000 a second: 32 runs, behind by at most 3.80 items, higher in the second half 0, most waiting 0
+exit 0
