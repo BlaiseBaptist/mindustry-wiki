@@ -1,0 +1,20 @@
+{
+  "name": "metaglass:2+pp",
+  "width": 6, "height": 3, "cost": 580,
+  "tiles": [
+    {"block":"kiln","x":0,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":4,"y":1,"rot":0},
+    {"block":"kiln","x":2,"y":1,"rot":0},
+    {"block":"overflow-gate","x":2,"y":0,"rot":0},
+    {"block":"underflow-gate","x":3,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":4,"y":0,"rot":0,"item":"metaglass"},
+    {"block":"phase-conveyor","x":5,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":2,"rot":0,"item":"metaglass"},
+    {"block":"power-node","x":1,"y":2,"rot":0,"links":[[4,1]]}
+  ],
+  "inlets": [{"item":"lead","x":3,"y":0,"from":"south","rate":8.918033}, {"item":"sand","x":2,"y":0,"from":"south","rate":8.918033}, {"item":"phase-fabric","x":5,"y":0,"from":"east","rate":0.15}],
+  "outlets": [{"item":"metaglass","x":0,"y":2,"side":"west"}, {"item":"metaglass","x":4,"y":0,"side":"south"}],
+  "nodes": [[1,2]],
+  "want": 8.918032786885245,
+  "power": -1
+}

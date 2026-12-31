@@ -175,10 +175,12 @@ impl Print {
                 site.places.push(p);
                 site.places.len() - 1
             };
-            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
-                // An outside phase conveyor two tiles away, with power of its own.
+            let bare = tile.to.is_none();
+            if tile.block == Block::Bridge && bare || tile.block == Block::Phase && (bare || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
+                // An outside end two tiles away, with power of its own, as in Blocks.entry_of: an end without a link takes
+                // items from a linked end only, at any rate.
                 end = step(end, i.from, 2);
-                let mut p = Place::new(Block::Phase, end.0, end.1, back);
+                let mut p = Place::new(tile.block, end.0, end.1, back);
                 p.to = Some((i.x, i.y));
                 entry = push(&mut site, p);
                 site.grid.push(entry);

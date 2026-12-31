@@ -1,0 +1,13 @@
+P k3-6x3-cost-185 6 3 -1
+T silicon-smelter 0 0 0 - - - -
+T silicon-smelter 4 0 0 - - - -
+T silicon-smelter 2 1 0 - - - -
+T conveyor 0 2 1 - - - -
+T conveyor 4 2 1 - - - -
+T overflow-gate 2 0 0 - - - -
+T sorter 3 0 0 sand - - -
+T power-node 1 2 0 - - - 4:0
+I coal 0 3 0 south 4.5
+I sand 0 2 0 south 9
+O silicon 0 0 2 north 2.25
+O silicon 0 4 2 north 2.25

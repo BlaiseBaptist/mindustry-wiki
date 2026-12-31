@@ -1,0 +1,62 @@
+nova-t 3x5 0
+nova-t 4x4 0
+dagger-t 3x5 0
+crawler-t 3x5 0
+dagger-t 4x4 0
+crawler-t 4x4 0
+nova-t 3x6 24 complete pass 5
+flare-t 3x5 0
+flare-t 4x4 0
+dagger-t 3x6 72 complete pass 5
+mono-t 3x5 0
+mono-t 4x4 0
+crawler-t 3x6 72 complete pass 6
+risso-t 4x5 0
+risso-t 3x7 0
+flare-t 3x6 72 complete pass 6
+retusa-t 3x5 0
+retusa-t 4x4 0
+mono-t 3x6 72 complete pass 5
+dagger-p 3x4 12 complete pass 6
+crawler-p 3x4 12 complete pass 6
+nova-p 3x4 0
+retusa-t 3x6 72 complete pass 5
+risso-t 4x6 144 complete pass 5
+flare-p 3x4 12 complete pass 7
+nova-p 3x5 6 complete pass 5
+mono-p 3x4 12 complete pass 6
+mace-p 4x5 0
+mace-p 3x7 0
+risso-p 3x4 12 complete pass 6
+atrax-p 4x5 0
+atrax-p 3x7 0
+retusa-p 3x4 12 complete pass 6
+pulsar-p 4x5 0
+pulsar-p 3x7 0
+mace-p 4x6 96 complete pass 5
+horizon-p 4x5 0
+horizon-p 3x7 0
+pulsar-p 4x6 64 complete pass 5
+poly-p 4x5 0
+poly-p 3x7 0
+atrax-p 4x6 96 complete pass 5
+minke-p 4x5 0
+minke-p 3x7 0
+minke-p 4x6 96 complete pass 0
+minke-p 3x8 0
+minke-p 5x5 0
+minke-p 3x9 0
+minke-p 4x7 144 complete pass 0
+minke-p 5x6 132 complete pass 0
+minke-p 3x10 0
+horizon-p 4x6 96 complete pass 6
+oxynoe-p 4x5 0
+oxynoe-p 3x7 0
+poly-p 4x6 96 complete pass 5
+oxynoe-p 4x6 96 complete pass 0
+oxynoe-p 3x8 0
+oxynoe-p 5x5 0
+oxynoe-p 3x9 0
+oxynoe-p 4x7 144 complete pass 0
+oxynoe-p 5x6 132 complete pass 0
+oxynoe-p 3x10 0

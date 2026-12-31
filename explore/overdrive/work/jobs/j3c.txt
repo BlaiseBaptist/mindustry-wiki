@@ -1,0 +1,23 @@
+graphite:1+p 20 -,- 5x2 4x3
+graphite:2+p 25 -,work/starts/graphite-k2-5x2.txt,- 7x2 5x3 4x4
+graphite:3+p 30 work/starts/graphite-k3-8x2.txt,-,work/starts/graphite-k3-8x2.txt 6x3 5x4 7x3 11x2 6x4
+graphite:4+p 35 work/starts/graphite-k4-5x4.txt,work/starts/graphite-k4-5x4.txt 6x4 5x5 9x3 7x4
+graphite:1+pp 20 -,-,- 5x2 4x3 6x2
+graphite:2+pp 30 work/starts/graphite-k2-5x2.txt,-,- 5x3 4x4 6x3 5x4
+graphite:3+pp 35 work/starts/graphite-k3-8x2.txt,-,work/starts/graphite-k3-8x2.txt 5x4 7x3 6x4 5x5
+graphite:2+d 30 work/starts/graphite-k2-5x2.txt,-,- 7x3 6x4 8x3
+graphite:3+d 30 work/starts/graphite-k3-8x2.txt,-,work/starts/graphite-k3-8x2.txt 6x4 5x5 9x3 7x4
+metaglass:1+p 20 -,- 5x2 4x3
+metaglass:2+p 25 -,work/starts/metaglass-k2-2x6.txt,- 7x2 5x3 4x4 6x3
+metaglass:3+p 30 work/starts/metaglass-k3-6x3.txt,-,work/starts/metaglass-k3-6x3.txt 5x4 7x3 11x2 6x4
+metaglass:1+pp 20 -,-,- 4x3 6x2 7x2
+metaglass:2+pp 30 work/starts/metaglass-k2-2x6.txt,-,- 4x4 6x3 5x4 7x3
+metaglass:3+pp 35 work/starts/metaglass-k3-6x3.txt,-,work/starts/metaglass-k3-6x3.txt 6x4 5x5 9x3 7x4
+metaglass:2+d 30 work/starts/metaglass-k2-2x6.txt,-,- 7x3 6x4 8x3
+pyratite:1+p 20 -,- 4x3 6x2 7x2
+pyratite:2+p 30 work/starts/pyratite-k2-4x3.txt,-,- 4x4 6x3 5x4 7x3
+pyratite:3+p 35 =pyratite:3,-,=pyratite:3 6x4 5x5 9x3 7x4
+pyratite:1+pp 25 -,-,- 4x3 7x2 5x3
+pyratite:2+pp 35 work/starts/pyratite-k2-4x3.txt,-,- 4x4 6x3 5x4 7x3
+pyratite:3+pp 35 =pyratite:3,-,=pyratite:3 6x4 5x5 9x3 7x4
+pyratite:2+d 30 work/starts/pyratite-k2-4x3.txt,-,- 7x3 6x4 8x3 5x5

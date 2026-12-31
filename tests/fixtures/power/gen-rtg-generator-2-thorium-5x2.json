@@ -1,0 +1,15 @@
+{
+  "name": "gen:rtg-generator:2:thorium",
+  "width": 5, "height": 2, "cost": 670,
+  "tiles": [
+    {"block":"rtg-generator","x":0,"y":0,"rot":0},
+    {"block":"rtg-generator","x":3,"y":0,"rot":0},
+    {"block":"power-node","x":2,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":2,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"thorium","x":2,"y":1,"from":"north","rate":0.142857}],
+  "outlets": [],
+  "nodes": [[2,0]],
+  "want": -0,
+  "power": 540
+}

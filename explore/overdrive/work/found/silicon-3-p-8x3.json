@@ -1,0 +1,23 @@
+{
+  "name": "silicon:3+p",
+  "width": 8, "height": 3, "cost": 642,
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":1,"rot":0},
+    {"block":"silicon-smelter","x":4,"y":1,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":6,"y":1,"rot":0},
+    {"block":"unloader","x":0,"y":0,"rot":0,"item":"silicon"},
+    {"block":"unloader","x":1,"y":0,"rot":0,"item":"coal"},
+    {"block":"overflow-gate","x":4,"y":0,"rot":0},
+    {"block":"phase-conveyor","x":5,"y":0,"rot":0},
+    {"block":"power-node","x":6,"y":0,"rot":0,"links":[[0,1],[4,1],[2,0]]},
+    {"block":"titanium-conveyor","x":7,"y":0,"rot":3},
+    {"block":"phase-conveyor","x":2,"y":2,"rot":0},
+    {"block":"overflow-gate","x":3,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":2,"from":"north","rate":6.713115}, {"item":"sand","x":2,"y":2,"from":"north","rate":13.42623}],
+  "outlets": [{"item":"silicon","x":0,"y":0,"side":"south"}, {"item":"silicon","x":4,"y":0,"side":"south"}],
+  "nodes": [[6,0]],
+  "want": 6.713114754098362,
+  "power": -1
+}
