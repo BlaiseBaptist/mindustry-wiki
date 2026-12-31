@@ -6,7 +6,7 @@
     {"block": "kiln", "x": 1, "y": 2, "rot": 0},
     {"block": "kiln", "x": 3, "y": 2, "rot": 0},
     {"block": "armored-conveyor", "x": 2, "y": 0, "rot": 1},
-    {"block": "phase-conveyor", "x": 3, "y": 0, "rot": 0},
+    {"block": "phase-conveyor", "x": 3, "y": 0, "rot": 0, "nowhere": true},
     {"block": "underflow-gate", "x": 2, "y": 1, "rot": 0},
     {"block": "underflow-gate", "x": 3, "y": 1, "rot": 0},
     {"block": "conveyor", "x": 0, "y": 2, "rot": 2},

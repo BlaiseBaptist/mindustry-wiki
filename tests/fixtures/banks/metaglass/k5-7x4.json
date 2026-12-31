@@ -11,7 +11,7 @@
     {"block": "kiln", "x": 9, "y": 11, "rot": 0},
     {"block": "unloader", "x": 11, "y": 11, "rot": 0},
     {"block": "kiln", "x": 14, "y": 11, "rot": 0},
-    {"block": "phase-conveyor", "x": 11, "y": 12, "rot": 0},
+    {"block": "phase-conveyor", "x": 11, "y": 12, "rot": 0, "nowhere": true},
     {"block": "inverted-sorter", "x": 12, "y": 12, "rot": 0, "item": "metaglass"},
     {"block": "overflow-gate", "x": 13, "y": 12, "rot": 0},
     {"block": "titanium-conveyor", "x": 13, "y": 13, "rot": 3, "outside": true},

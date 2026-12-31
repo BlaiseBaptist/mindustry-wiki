@@ -44,6 +44,8 @@ public class Compare implements ApplicationListener {
     boolean exactFeed, powerFirst;
     long clock;
     final Map<Integer, String[]> used = new HashMap<>();
+    /** By feed, the ticks in which it brings an item, instead of a rate. */
+    final Map<Integer, int[]> arrivals = new HashMap<>();
 
     public static void main(String[] a) {
         args = a;
@@ -80,6 +82,7 @@ public class Compare implements ApplicationListener {
                     case "U" -> now.used.put(Integer.parseInt(f[1]), f[2].split(","));
                     case "G" -> now.grid.add(Integer.parseInt(f[1]));
                     case "F" -> now.feeds.add(f);
+                    case "P" -> now.arrivals.put(Integer.parseInt(f[1]), f[2].isEmpty() ? new int[0] : Arrays.stream(f[2].split(",")).mapToInt(Integer::parseInt).toArray());
                     case "H" -> {
                         now.hashes = f[1];
                         total += now.ticks;
@@ -158,6 +161,7 @@ public class Compare implements ApplicationListener {
         Item[] item = new Item[n];
         float[] acc = new float[n], want = new float[n];
         long[] exact = new long[n], micro = new long[n];
+        int[] stock = new int[n], due = new int[n];
         final long whole = 60_000_000;
         for (int i = 0; i < n; i++) {
             String[] f = feeds.get(i);
@@ -174,7 +178,12 @@ public class Compare implements ApplicationListener {
             Time.update(); Vars.state.tick += 1;
             if (Time.time != (float)(double)(clock + t) || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
             for (int i = 0; i < n; i++) {
-                if (exactFeed) {
+                if (!arrivals.isEmpty()) {
+                    int[] a = arrivals.get(i);
+                    if (due[i] < a.length && a[due[i]] == t) { stock[i]++; due[i]++; }
+                    while (stock[i] >= 1 && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); stock[i]--; }
+                    stock[i] = Math.min(5, stock[i]);
+                } else if (exactFeed) {
                     exact[i] += micro[i];
                     while (exact[i] >= whole && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole; }
                     exact[i] = Math.min(5 * whole, exact[i]);
@@ -193,7 +202,7 @@ public class Compare implements ApplicationListener {
 
             out.clear(); ends.clear();
             state(out, ends);
-            for (int i = 0; i < n; i++) if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
+            for (int i = 0; i < n; i++) if (!arrivals.isEmpty()) out.add(stock[i]); else if (exactFeed) out.add((int)(exact[i] >>> 32), (int)exact[i]); else out.add(Float.floatToRawIntBits(acc[i]));
             for (int i = 0; i < out.size; i++) { h = (h ^ out.items[i]) * 0x01000193; h ^= h >>> 15; }
             if (t % every == 0 || t == ticks) {
                 if (h != (int)Long.parseLong(hashes.substring(k, k + 8), 16)) {

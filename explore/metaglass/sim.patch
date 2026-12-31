@@ -8,8 +8,8 @@
 +    long uneven = -1;
      long clock;
      final Map<Integer, String[]> used = new HashMap<>();
- 
-@@ -72,7 +74,8 @@
+     /** By feed, the ticks in which it brings an item, instead of a rate. */
+@@ -74,7 +76,8 @@
                  switch (f[0]) {
                      case "CASE" -> {
                          now = new Compare();
@@ -19,7 +19,7 @@
                          now.clock = Long.parseLong(f[5]); now.powerFirst = f[6].equals("first");
                      }
                      case "B" -> now.specs.add(f);
-@@ -166,6 +169,8 @@
+@@ -170,6 +173,8 @@
              double rate = Double.parseDouble(f[4]);
              want[i] = (float)rate * 1f / 60f; micro[i] = Math.round(rate * 1e6);
          }
@@ -28,12 +28,11 @@
          var out = new IntSeq();
          var ends = new IntSeq();
          String before = "";
-@@ -174,7 +179,32 @@
-             Time.update(); Vars.state.tick += 1;
-             if (Time.time != (float)(double)(clock + t) || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
-             for (int i = 0; i < n; i++) {
--                if (exactFeed) {
-+                if (uneven >= 4_000_000_000L) {
+@@ -183,6 +188,31 @@
+                     if (due[i] < a.length && a[due[i]] == t) { stock[i]++; due[i]++; }
+                     while (stock[i] >= 1 && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); stock[i]--; }
+                     stock[i] = Math.min(5, stock[i]);
++                } else if (uneven >= 4_000_000_000L) {
 +                    // As `Source.lump` in world.rs.
 +                    long seed = uneven - 4_000_000_000L, who = seed / 8 % (n + 1);
 +                    owed[i] += micro[i];
@@ -58,11 +57,10 @@
 +                    while (exact[i] >= whole && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole; }
 +                    exact[i] = Math.min(5 * whole, exact[i]);
 +                    if (exact[i] == 5 * whole) owed[i] = 0;
-+                } else if (exactFeed) {
+                 } else if (exactFeed) {
                      exact[i] += micro[i];
                      while (exact[i] >= whole && entry[i].acceptItem(back[i], item[i])) { entry[i].handleItem(back[i], item[i]); exact[i] -= whole; }
-                     exact[i] = Math.min(5 * whole, exact[i]);
-@@ -221,7 +251,13 @@
+@@ -230,7 +260,13 @@
          return s.toString();
      }
  
@@ -77,7 +75,7 @@
      int id(Building b) { return b == null ? -1 : index.getOrDefault(b, -2); }
      static Object get(Class<?> c, String field, Object of) {
          try {
-@@ -238,10 +274,10 @@
+@@ -247,10 +283,10 @@
      static final Map<String, Field> FIELDS = new HashMap<>();
      static int bits(float f) { return Float.floatToRawIntBits(f); }
      static int age(float since, int cap) { return (int)Math.min(cap, Time.time - since); }
@@ -90,7 +88,7 @@
      }
  
      void state(IntSeq out, IntSeq ends) {
-@@ -257,7 +293,7 @@
+@@ -266,7 +302,7 @@
                  if (r.lastItem == null) out.add(-1);
                  else out.add(id(r.lastItem), id(r.lastInput.build), (int)(Math.min(r.time, 1f) * 8));
                  byte[] c = (byte[])get(Router.RouterBuild.class, "cycles", r);
@@ -99,7 +97,7 @@
              } else if (b instanceof Junction.JunctionBuild j) {
                  for (int d = 0; d < 4; d++) {
                      out.add(j.buffer.indexes[d]);
-@@ -281,7 +317,7 @@
+@@ -290,7 +326,7 @@
                  out.add(b.rotation);
              } else if (b instanceof Unloader.UnloaderBuild u) {
                  out.add(u.possibleBlocks.size < 2 ? 0 : bits(u.unloadTimer));
@@ -110,18 +108,18 @@
              } else if (b instanceof StackConveyor.StackConveyorBuild s) {
 --- src/cases.rs
 +++ src/cases.rs
-@@ -30,7 +30,7 @@
+@@ -35,7 +35,7 @@
      assert_eq!(o.timing, Timing::Float, "the game has float timing");
      let every = stride(ticks);
      let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
--        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
-+        match o.feed { FeedCount::Float => "float".into(), FeedCount::Exact => "exact".to_string(), FeedCount::Uneven(s) => format!("{s}") }, o.clock, if o.power_first { "first" } else { "last" });
+-        match o.feed { FeedCount::Float => "float", FeedCount::Exact => "exact", FeedCount::Pattern => "pattern" }, o.clock, if o.power_first { "first" } else { "last" });
++        match o.feed { FeedCount::Float => "float".to_string(), FeedCount::Exact => "exact".into(), FeedCount::Pattern => "pattern".into(), FeedCount::Uneven(s) => format!("{s}") }, o.clock, if o.power_first { "first" } else { "last" });
      for p in &site.places {
          let point = |(x, y): (i32, i32)| format!("{x}:{y}");
          let links = match &p.links {
-@@ -82,6 +82,9 @@
-             if mine && f[4] == "float" {
-                 o.feed = FeedCount::Float;
+@@ -96,6 +96,9 @@
+             if mine && f[4] == "pattern" {
+                 o.feed = FeedCount::Pattern;
              }
 +            if let (true, Ok(seed)) = (mine, f[4].parse()) {
 +                o.feed = FeedCount::Uneven(seed);
@@ -281,7 +279,7 @@
                  let mut st = state.lock().unwrap();
 --- src/lib.rs
 +++ src/lib.rs
-@@ -19,9 +19,10 @@
+@@ -21,9 +21,10 @@
  pub use world::*;
  
  /// Items, in the game's id order. `OTHER` is any item that never occurs in a print.
@@ -295,7 +293,7 @@
  pub const OTHER: u8 = 3;
  pub const NO_ITEM: u8 = 255;
  
-@@ -59,7 +60,7 @@
+@@ -61,7 +62,7 @@
      ];
      pub fn name(self) -> &'static str {
          match self {
@@ -304,7 +302,7 @@
              Conveyor => "conveyor",
              Titanium => "titanium-conveyor",
              Armored => "armored-conveyor",
-@@ -92,7 +93,7 @@
+@@ -94,7 +95,7 @@
      /// Sum of the build items, from Blocks.java.
      pub fn cost(self) -> u32 {
          match self {
@@ -313,7 +311,7 @@
              Conveyor => 1,
              Titanium | Armored | Plastanium | Junction | Router => 3,
              Bridge => 12,
-@@ -143,9 +144,9 @@
+@@ -145,9 +146,9 @@
  
  #[derive(Clone, Copy, PartialEq, Eq, Debug)]
  pub enum Timing {
@@ -325,17 +323,17 @@
      Nominal,
  }
  
-@@ -155,6 +156,9 @@
-     Float,
-     /// The exact rate, to 1e-6 items/s.
-     Exact,
+@@ -160,6 +161,9 @@
+     /// 0 or 1 item a tick, as `World::bring` says, but at least floor(rate t) in every stretch of t ticks
+     /// in which the backlog (at most 5 items) isn't full. See `adversary`.
+     Pattern,
 +    /// At most an item a tick, in any pattern that keeps the rate as model/AnySupply.bend asks (`owed`): rushes,
 +    /// waits up to the last moment and chance, changing at random. The number is the seed.
 +    Uneven(u64),
  }
  
  /// The order of each building's neighbors. The game orders those placed before it by identity
-@@ -193,7 +197,7 @@
+@@ -198,7 +202,7 @@
      /// Multiplies every inlet rate.
      pub supply: f64,
      /// The same for sand and coal alone.
@@ -344,7 +342,7 @@
      pub counters: Counters,
      /// `Time.time` before the first tick. It is a 32-bit float: from 2^24 ticks (78 hours) on it only
      /// counts in twos, from 2^25 in fours, and timers get coarser. `Nominal` has an exact clock.
-@@ -217,7 +221,7 @@
+@@ -222,7 +226,7 @@
              neighbors: Neighbors::Placed,
              via: Via::Direct,
              supply: 1.0,
@@ -353,7 +351,7 @@
              counters: Counters::Zero,
              clock: 0,
              power_first: false,
-@@ -226,6 +230,7 @@
+@@ -231,6 +235,7 @@
      }
  }
  
@@ -363,14 +361,17 @@
      pub fn next(&mut self) -> u64 {
 --- src/main.rs
 +++ src/main.rs
-@@ -5,12 +5,15 @@
+@@ -5,6 +5,9 @@
  //! sim2 drift [options] design.json...   Float timing for --ticks N (default 1e9), skipping what repeats:
  //!                                        do pauses keep coming back? All orders,
  //!                                        in parts that behave the same, at most --limit runs
 +//! sim2 uneven [options] design.json...  --count N random arrival patterns, each with a random neighbor order,
 +//!                                        --ticks N each: how much metaglass is ever missing. --seed 4000000000 on:
 +//!                                        lumps with pauses (Source::lump), more than the law allows
- //! sim2 cases [options] design.json...    write cases for game/Compare.java
+ //! sim2 adversary [options] design.json...  irregular supply that tries to make it fall behind: --count beams, each
+ //!                                        with other neighbor orders, then --stages one after the other from
+ //!                                        the worst state. With --ticks N a failure is written as a case
+@@ -14,8 +17,8 @@
  //! sim2 fuzz [options]                    the same for random prints (--seed, --count)
  //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
  //! sim2 speed [options] design.json...    ticks a second
@@ -381,7 +382,7 @@
  //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
  //! --fast (titanium conveyors for the plain ones outside the print, which take its silicon away),
  //! --past-leaks (drift goes on after coal or sand got out, to find what repeats),
-@@ -43,10 +46,10 @@
+@@ -51,10 +54,10 @@
              "--seed" => seed = number(&value()),
              "--count" => count = number(&value()),
              "--supply" => o.supply = value().parse().unwrap_or_else(|_| die("bad --supply")),
@@ -394,7 +395,7 @@
              "--via" => o.via = if value() == "belt" { Via::Belt } else { Via::Direct },
              "--neighbors" => o.neighbors = order(&value()),
              "--tiles" => tiles = order(&value()),
-@@ -70,7 +73,7 @@
+@@ -81,7 +84,7 @@
          }
      }
      match command.as_str() {
@@ -403,7 +404,7 @@
              let mut bad = false;
              for f in &files {
                  let result = load(f).map(|p| {
-@@ -81,6 +84,7 @@
+@@ -92,6 +95,7 @@
                      p
                  }).and_then(|p| match command.as_str() {
                      "drift" => drifts(f, &p, &o, ticks.unwrap_or(1_000_000_000), limit as usize, past),
@@ -411,7 +412,7 @@
                      "orders" => orders(f, &p, &o, seconds, ticks.unwrap_or(4_000_000), limit, count),
                      "run" => run(f, &p, &o, seconds, json, &one),
                      "speed" => speed(&p, &o, ticks.unwrap_or(5_000_000)),
-@@ -173,7 +177,7 @@
+@@ -211,7 +215,7 @@
              quoted(f), quoted(&p.name), r.status, r.rate, p.want, list(&r.outlets), list(&r.smelters), r.idle, format!("{:?}", r.pauses).replace('(', "[").replace(')', "]"), inlets.join(","),
              r.problems.iter().map(|s| quoted(s)).collect::<Vec<_>>().join(","));
      } else {
@@ -420,7 +421,7 @@
          writeln!(s, "  smelters {}   outlets {}", list(&r.smelters), list(&r.outlets)).unwrap();
          writeln!(s, "  ticks stood still in the second half {:?}, (tick, smelter) after tick 6000 {:?}", r.idle, r.pauses).unwrap();
          for i in &r.inlets {
-@@ -244,39 +248,76 @@
+@@ -282,41 +286,78 @@
      Ok(seen.keys().all(|s| s == "ok" || s == "full speed for ever"))
  }
  
@@ -521,6 +522,8 @@
 -    Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v.starts_with("LEAK")))
 +    Ok(left == 0 && !seen.keys().any(|v| v.starts_with("SHORT") || v.starts_with("LEAK")))
  }
+ 
+ /// Coal, sand and silicon one at a time, for all orders and both timings: whether supply can make it fall behind for good.
 --- src/print.rs
 +++ src/print.rs
 @@ -36,13 +36,13 @@
@@ -560,16 +563,7 @@
          Ok(p)
      }
  
-@@ -175,7 +175,7 @@
-                 site.places.push(p);
-                 site.places.len() - 1
-             };
--            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
-+            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0 || tile.to.is_none()) {
-                 // An outside phase conveyor two tiles away, with power of its own.
-                 end = step(end, i.from, 2);
-                 let mut p = Place::new(Block::Phase, end.0, end.1, back);
-@@ -307,14 +307,14 @@
+@@ -309,14 +309,14 @@
                      }
                  }
                  if w.delivered(SAND) + w.delivered(COAL) > 0 {
@@ -586,7 +580,7 @@
          let rate: f64 = outlets.iter().sum();
          let inlets: Vec<_> = (0..fed.len())
              .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
-@@ -411,6 +411,6 @@
+@@ -413,6 +413,6 @@
  impl Forever {
      /// Every smelter crafts without a pause for ever, all its silicon leaves, and nothing else does.
      pub fn full(&self) -> bool {
@@ -594,12 +588,81 @@
 +        !self.foreign && self.crafts.iter().all(|c| c * 30 == self.ticks) && self.silicon == self.crafts.iter().sum::<u64>()
      }
  }
+--- src/split.rs
++++ src/split.rs
+@@ -5,7 +5,7 @@
+ //! nothing takes coal or sand out of a smelter. Then:
+ //! - Whether a line's items get on depends on nothing but the line and how much of that item each smelter holds.
+ //!   Everything else shows only in when the smelters use an item.
+-//! - A craft takes at least 40 ticks, so between 40 n and 40 n + 40 a smelter uses its coal (or sand) at most once.
++//! - A craft takes at least 30 ticks, so between 30 n and 30 n + 30 a smelter uses its coal (or sand) at most once.
+ //!   Nothing else is asked of the smelters here: they may use it at any tick, before or after the belts move.
+ //! - An unloader may move coal and sand between two smelters, if it is unset and has a silicon sorter to put things into
+ //!   (`World::pull`). Its turns come at most 6 ticks apart and go round the at most 3 items that can move. So in any 18
+@@ -192,10 +192,10 @@
+         Graph { line, pull, counts: 11usize.pow(line.smelters as u32), used: 1 << (line.smelters + pull.is_some() as usize) }
+     }
+     fn size(&self) -> usize {
+-        40 * self.used * self.counts * self.line.states()
++        30 * self.used * self.counts * self.line.states()
+     }
+     fn least(&self) -> usize {
+-        if self.line.item == SAND { 2 } else { 1 }
++        1
+     }
+     /// Whether smelter `s` may stand still for want of the item in a tick that begins like this.
+     fn starved(&self, i: usize, s: usize) -> bool {
+@@ -292,7 +292,7 @@
+         if clock == 39 {
+             now.used = 0;
+         }
+-        f(self.index((clock + 1) % 40, &now, l));
++        f(self.index((clock + 1) % 30, &now, l));
+     }
+ 
+     /// Adds everything that can be reached from its members to `seen`.
+@@ -455,7 +455,7 @@
+ }
+ 
+ /// Whether silicon can ever stop a smelter: like `Line`, for all update orders and neighbor orders. A smelter finishes at
+-/// most one craft between 40 n and 40 n + 40, at any tick, and offers silicon to any neighbor first, then and every 5
++/// most one craft between 30 n and 30 n + 30, at any tick, and offers silicon to any neighbor first, then and every 5
+ /// ticks. `flows` comes from `World::apart`.
+ pub fn vent(w: &World, flows: &[(usize, usize, u8)], limit: usize) -> Result<Vec<Vent>, String> {
+     let smelters = w.smelters();
+@@ -486,7 +486,7 @@
+         start.still();
+         let mut seen: std::collections::HashSet<u128> = std::collections::HashSet::new();
+         let mut key = vec![];
+-        // The tick within 40, who has crafted, whether the unloader did its duty since the last 20 n, and the rest.
++        // The tick within 30, who has crafted, whether the unloader did its duty since the last 20 n, and the rest.
+         let mut stack = vec![(0i64, 0usize, false, start)];
+         let mut most = 0;
+         while let Some((clock, used, duty, at)) = stack.pop() {
+@@ -554,7 +554,7 @@
+         }
+         ways.iter().enumerate().for_each(|(k, &n)| w.bring(k, rng.below(n) == 0));
+         w.tick();
+-        let clock = t as usize % 40;
++        let clock = t as usize % 30;
+         let now = w.crafts();
+         (0..now.len()).filter(|&s| now[s] > crafts[s]).for_each(|s| used |= 1 << s);
+         crafts = now;
+@@ -566,7 +566,7 @@
+         let &l = ids.get(&trace(&w)).ok_or(t)?;
+         // Whether the unloader did its duty can't be seen: all ways that fit what can.
+         let fit: Vec<usize> = [0, 1 << line.smelters].iter().take(1 + pull.is_some() as usize)
+-            .map(|duty| g.index((clock + 1) % 40, &Now { have, used: used | duty }, l)).collect();
++            .map(|duty| g.index((clock + 1) % 30, &Now { have, used: used | duty }, l)).collect();
+         let mut now = vec![];
+         at.iter().for_each(|&from| { g.next(from, |j| if fit.contains(&j) && !now.contains(&j) { now.push(j) }); });
+         if at.is_empty() && t == 0 {
 --- src/world.rs
 +++ src/world.rs
-@@ -242,9 +242,57 @@
-     micro: u64,
-     exact: u64,
-     fed: u64,
+@@ -252,9 +252,57 @@
+     bring: bool,
+     /// Items brought so far, those a full backlog turned away included.
+     brought: u64,
 +    /// For `Uneven`: what is owed, in 1/WHOLE item; the way items come now, for how many ticks more; dice.
 +    owed: u64,
 +    way: u64,
@@ -654,7 +717,7 @@
  
  #[derive(Clone, Debug)]
  pub struct World {
-@@ -545,7 +593,7 @@
+@@ -576,7 +624,7 @@
                          .iter()
                          .map(|&who| Partner { who, used: 0, load: 0.0, gives: false, takes: false })
                          .collect();
@@ -663,10 +726,10 @@
                      w.lifters.len() - 1
                  }
                  Block::Plastanium => {
-@@ -616,6 +664,11 @@
-                 micro: (rate * 1e6).round() as u64,
-                 exact: 0,
-                 fed: 0,
+@@ -656,6 +704,11 @@
+                 debt: 0,
+                 bring: false,
+                 brought: 0,
 +                owed: 0,
 +                way: 0,
 +                left: 0,
@@ -675,7 +738,7 @@
              });
          }
          if let Counters::Random(seed) = options.counters {
-@@ -705,7 +758,7 @@
+@@ -749,7 +802,7 @@
                      && !(from.rotates() && info.near[info.rot] == src)
                      && (!b.armored || from.is_belt() || turn == 0)
              }
@@ -684,7 +747,7 @@
              Block::Router | Block::Distributor => self.hubs[info.slot].item == NO_ITEM,
              Block::Junction => {
                  let dir = (self.side(me, src) + 2) % 4;
-@@ -921,6 +974,28 @@
+@@ -965,6 +1018,28 @@
                      }
                      self.sources[k].acc = self.sources[k].acc.min(5.0);
                  }
@@ -713,7 +776,7 @@
                  FeedCount::Exact => {
                      self.sources[k].exact += self.sources[k].micro;
                      while self.sources[k].exact >= WHOLE && self.give(entry, back, item) {
-@@ -1005,11 +1080,11 @@
+@@ -1074,11 +1149,11 @@
          let runs = self.power_on
              && self.info[me].powered
              && o.items[COAL as usize] >= 1
@@ -728,7 +791,7 @@
              o.adds += 1;
          } else {
              o.idle += 1;
-@@ -1019,10 +1094,10 @@
+@@ -1088,10 +1163,10 @@
          }
          if o.progress >= whole {
              o.items[COAL as usize] -= 1;
@@ -741,7 +804,7 @@
              let (next, gone) = self.dump(me, self.ovens[s].cdump, &one, SILICON, [true; 4]);
              let o = &mut self.ovens[s];
              o.cdump = next;
-@@ -1030,7 +1105,7 @@
+@@ -1099,7 +1174,7 @@
                  o.items[SILICON as usize] += 1;
              }
              o.progress %= whole;
@@ -750,7 +813,7 @@
                  self.slips.push(s);
              }
              (o.root, o.adds) = (o.progress, 0);
-@@ -1567,7 +1642,7 @@
+@@ -1859,7 +1934,7 @@
      pub(crate) fn refit(&mut self, roots: &[f32], timers: &[u32]) {
          for (o, &r) in self.ovens.iter_mut().zip(roots) {
              (o.root, o.progress) = (r, r);
@@ -759,12 +822,12 @@
          }
          self.lifters.iter_mut().zip(timers).for_each(|(l, &t)| l.timer = t);
      }
-@@ -1675,7 +1750,7 @@
+@@ -1967,7 +2042,7 @@
          for s in &self.sources {
              match self.feed {
                  FeedCount::Float => out.push(s.acc.to_bits()),
 -                FeedCount::Exact => out.extend([(s.exact >> 32) as u32, s.exact as u32]),
-+                _ => out.extend([(s.exact >> 32) as u32, s.exact as u32]),
-             }
-         }
-     }
++                FeedCount::Exact | FeedCount::Uneven(_) => out.extend([(s.exact >> 32) as u32, s.exact as u32]),
+                 // The game knows no debt.
+                 FeedCount::Pattern if !key => out.push(s.stock),
+                 FeedCount::Pattern => out.extend([s.stock, s.debt]),

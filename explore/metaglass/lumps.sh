@@ -11,6 +11,10 @@ for f in "$keep"/*.json; do
     r=$($s uneven --seed $L --count 240 --ticks 40000 --timing $t --supply $1 --via $2 "$f" | grep -o ': \(ok\|FAILS\)')
     [ "$r" = ": ok" ] || bad=1; echo "$(basename "$f" .json) $t supply $1 $2$r"
   done; done
+  for o in reversed 1 2 3; do for t in float nominal; do   # the tiles built in another order
+    r=$($s uneven --seed $L --count 64 --ticks 20000 --timing $t --tiles $o "$f" | grep -o ': \(ok\|FAILS\)')
+    [ "$r" = ": ok" ] || bad=1; echo "$(basename "$f" .json) $t tiles $o$r"
+  done; done
   for n in 0 2 3 4 10 12 18 20; do $s cases --ticks 12000 --feed $((L + n)) --neighbors $n "$f"; done >> "$c"
 done
 for n in 1 2 3 4 17 18; do for o in placed reversed; do   # 1: only the lead, 4 items ahead
