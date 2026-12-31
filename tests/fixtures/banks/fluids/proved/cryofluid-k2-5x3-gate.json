@@ -1,0 +1,12 @@
+{"name": "cryofluid-k2-5x3-gate", "tiles": [
+ {"block": "cryofluid-mixer", "x": 0, "y": 0, "rot": 0},
+ {"block": "cryofluid-mixer", "x": 2, "y": 1, "rot": 0},
+ {"block": "overflow-gate", "x": 1, "y": 2, "rot": 0},
+ {"block": "bridge-conduit", "x": 2, "y": 0, "rot": 0},
+ {"block": "bridge-conduit", "x": 4, "y": 0, "rot": 0, "to": [2, 0]},
+ {"block": "bridge-conduit", "x": 0, "y": 2, "rot": 0, "to": [4, 2]},
+ {"block": "bridge-conduit", "x": 4, "y": 2, "rot": 0},
+ {"block": "conduit", "x": 4, "y": 1, "rot": 0},
+ {"block": "power-node", "x": 3, "y": 0, "rot": 0, "links": [[0, 0], [2, 1]]}],
+ "inlets": [{"item": "water", "x": 4, "y": 0, "from": "east", "rate": 26.4}, {"item": "titanium", "x": 1, "y": 2, "from": "north", "rate": 1}],
+ "outlets": [{"x": 4, "y": 1, "side": "east"}], "nodes": [[3, 0]], "want": 24}
