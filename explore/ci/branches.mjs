@@ -1,7 +1,7 @@
 // Which claude/bend2-* branches still check on top of the shared branch as it is
 // now, and which files clash. Writes BRANCHES.md. Merges nothing.
 //
-//   git fetch --prune origin && node explore/ci/branches.mjs [--jobs 2] [--only NAME,NAME] [--table]
+//   git fetch --prune origin && node explore/ci/branches.mjs [--jobs 2] [--timeout 12] [--only NAME,NAME] [--table]
 //
 // Each branch is test-merged (git merge-tree) into a folder of its own,
 // build/on/NAME, and tests/general-proofs.mjs --joint checks what has no pass yet.
@@ -12,11 +12,11 @@
 // What has to change is in branch-notes.json, by hand: { NAME: { at: COMMIT, text } }.
 // With mine: true there, the branch's version is used where a file really clashes.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values: opt } = parseArgs({ options: { jobs: { type: 'string', default: '2' }, only: { type: 'string' }, table: { type: 'boolean' }, 'no-union': { type: 'boolean' } } });
+const { values: opt } = parseArgs({ options: { jobs: { type: 'string', default: '2' }, timeout: { type: 'string', default: '12' }, only: { type: 'string' }, table: { type: 'boolean' }, 'no-union': { type: 'boolean' } } });
 const here = import.meta.dirname, root = join(here, '../..'), out = join(root, 'build/on');
 process.chdir(root);
 mkdirSync(join(out, 'results'), { recursive: true });
@@ -25,7 +25,13 @@ const git = (...a) => execFileSync('git', a, max).trim();
 const bends = tree => new Map(git('ls-tree', '-r', tree).split('\n').filter(l => l.endsWith('.bend')).map(l => [l.split('\t')[1], l.split(/\s/)[2]]));
 const read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const cache = join(root, 'build/proofs'), runner = join(root, 'tests/general-proofs.mjs');
-const check = dir => spawnSync(process.execPath, [runner, '--root', dir, '--cache', cache, '--joint', '--jobs', opt.jobs], { ...max, stdio: ['ignore', 'pipe', 'inherit'] }).stdout;
+// A group that takes over 12 minutes is split, so that one endless file doesn't hold up a round.
+const check = dir => {
+  const log = join(out, 'run.txt'), to = openSync(log, 'w');
+  spawnSync(process.execPath, [runner, '--root', dir, '--cache', cache, '--joint', '--jobs', opt.jobs, '--timeout', opt.timeout], { stdio: ['ignore', to, 'inherit'] });
+  closeSync(to);
+  return readFileSync(log, 'utf8');
+};
 
 const noted = read(join(here, 'branch-notes.json')) || {};
 const bare = new Map(); // a file's content without its notes
