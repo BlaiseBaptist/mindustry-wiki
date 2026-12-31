@@ -1,3 +1,6 @@
+model/GenFile.bend
+model/GenPlace.bend
+model/GenFiles.bend
 model/PyraLine.bend
 model/PyraTable.bend
 model/PyraBelt.bend
@@ -83,4 +86,5 @@ model/WeaverPairStart.bend
 model/WeaverPairClose.bend
 model/WeaverPairAny.bend
 model/WeaverPairBest.bend
+model/WeaverFile.bend
 tests/model/weaver.bend

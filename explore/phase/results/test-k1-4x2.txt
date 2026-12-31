@@ -1,0 +1,16 @@
+k1-4x2.json: ok, 0.5000 silicon/s (want 0.5), 4x2, cost 338
+  smelters 0.5000   outlets 0.5000
+  ticks stood still in the second half [0], (tick, smelter) after tick 6000 []
+  inlet thorium: 2.0000/s of 2
+  inlet sand: 5.0000/s of 5
+k1-4x2.json: lumps and pauses: always back at full speed, 62 building orders
+k1-4x2.json: all 1 of 1 orders, 300 s each
+  ok: 1, first 0, lowest rate 0.5000
+k1-4x2.json: Float: no failure found: 16 beams, 39429887 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]]
+k1-4x2.json: Float: no failure found: 16 beams, 39481793 ticks, all of 1 orders; lost at most 147, after tick 6000 0; one after the other [[147, 0], [147, 0], [147, 0]]
+k1-4x2.json: Float: no failure found: 16 beams, 39453333 ticks, all of 1 orders; lost at most 147, after tick 6000 0; one after the other [[147, 0], [147, 0], [147, 0]]
+k1-4x2.json: Nominal: no failure found: 16 beams, 20839668 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]]
+k1-4x2.json: Nominal: no failure found: 16 beams, 20823385 ticks, all of 1 orders; lost at most 147, after tick 6000 0; one after the other [[147, 0], [147, 0], [147, 0]]
+k1-4x2.json: Nominal: no failure found: 16 beams, 20686648 ticks, all of 1 orders; lost at most 147, after tick 6000 0; one after the other [[147, 0], [147, 0], [147, 0]]
+k1-4x2 in the real game: TOTAL 21 cases match on every tick, 0 differ, 126000 ticks
+k1-4x2: all passed
