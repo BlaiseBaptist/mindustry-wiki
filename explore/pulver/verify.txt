@@ -55,3 +55,13 @@ model/PulvGears.bend
 model/PressTurns.bend
 model/PressSeats.bend
 model/PulvPair.bend
+model/PulvTwin.bend
+model/PulvBring.bend
+model/PulvAway.bend
+model/PulvCrew.bend
+model/PulvLoop2.bend
+model/PulvFeed2.bend
+model/PulvTick2.bend
+model/PulvAny2.bend
+model/PulvSold2.bend
+model/PulvToil2.bend

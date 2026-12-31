@@ -1,0 +1,156 @@
+#include three.inc
+
+# The belt out of PulvPair, the belt before the inlet that never gets anything, and what
+# takes the sand. Written by explore/pulver/proof/pre.py from away.src, after PressAway of
+# claude/bend2-graphite.
+
+#= Hyp = Good(t, tk, o1, v, vf, $rs, k, j, $sup, St{$fields}, Gh{$ghosts},
+#= Off6 = [f0, f1, 0n, 0n, f4, f5, 0n, f7]
+
+def dozed(+n: Nat) -> Nat:
+  M.doze(Nat.is_lt(n, 60n), n)
+
+def sink_turn($Env, $Sup, $Fields, $Ghosts, $Lot, h: $Hyp 7n <> rest, done), few: Few(1n+mm, Gh{$ghosts}, 7n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{G.Still{}}, Some{G.Sink{0n}}, $Parts, tk, 7n, $Now)):
+  (all, more) = h
+  (St{$fields}, (Gh{$count0, $count1, $way, f0, f1, f4, f5, h6, 0n}, (rest, (7n <> done, ({==}, ((T.second({f7 == 1n : Nat}, U.All($Naps, [f0, f1, 0n, 0n, f4, f5, h6, 0n], rest, 7n <> done), U.had(7n, $Naps, $Fs, rest, done, 0n, {==}, all)), more), few))))))
+
+#= Set6 = [0n, 0n, 60n, 60n, nap_of(r, n4), nap_of(u, n5), new, 0n]
+#= St6 = St{$press0, $press1, b, r, low4, n4, u, low5, n5, new, sold}
+#= Gh6 = Gh{$count0, $count1, $way, f0, f1, f4, f5, 0n, f7}
+def idle_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $Fields, $Ghosts, $Lot, h: $Hyp 6n <> rest, done), few: Few(1n+mm, Gh{$ghosts}, 6n <> rest)) ->
+    Fine($env, $sup, mm, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 6n, $Now)):
+  match c:
+    case True{}:
+      (all, more) = h
+      ($St6, ($Gh6, (M.swap(rest), (done, ({==}, ((T.second({h6 == 1n : Nat}, U.All($Set6, $Off6, M.swap(rest), done), U.slept(6n, $Naps, $Fs, rest, done, new, P.ones_yes(new, True{}, ec), all)), more), P.swap_few(rest, Nat.add(f0, f1), mm, few)))))))
+    case False{}:
+      (all, more) = h
+      ($St6, ($Gh6, (rest, (6n <> done, ({==}, ((T.second({h6 == 1n : Nat}, U.All($Set6, $Off6, rest, 6n <> done), U.had(6n, $Naps, $Fs, rest, done, new, P.ones_yes(new, False{}, ec), all)), more), few))))))
+
+def idle_turn($Env, $Sup, $Fields, $Ghosts, $Lot, h: $Hyp 6n <> rest, done), few: Few(1n+mm, Gh{$ghosts}, 6n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{G.Belt{G.Empty{}, M.one(), n6}}, Some{G.Track{s, False{}, Game.South{}, Some{4n}, True{}}}, $Parts, tk, 6n, $Now)):
+  idle_nod(Nat.is_eq(dozed(n6), 60n), dozed(n6), {==}, $env, $sup, $fields, $ghosts, $lot, h, few)
+
+# ---- The belt out ----
+
+#= FieldsU = $Press0, $Press1, +b: Bool, +r: Ride, +low4: U32, +n4: Nat, +low5: U32, +n5: Nat, +n6: Nat, +sold: Nat
+#= fieldsu = $press0, $press1, b, r, low4, n4, low5, n5, n6, sold
+#= GhostsO = $Count0, $Count1, +e: Nat, +z: Nat, +tag: Nat, +f0: Nat, +f1: Nat, +f4: Nat, +h6: Nat, +f7: Nat
+#= ghostso = $count0, $count1, e, z, tag, f0, f1, f4, h6, f7
+#= AllA = U.All([0n, 0n, 60n, 60n, nap_of(r, n4), 0n, n6, 0n], [f0, f1, 0n, 0n, f4, 0n, h6, f7], rest, 5n <> done)
+#= Same = +all: $AllA, ones: $Two, ins: $Ins, $FewM, +j4: T.Le(j, 4n)
+#= same = all, ones, ins, few, j4
+#= RoomOf = m0, m1, j, tag, z, wait0, f0, f0, wait1, f1, f1, 0n)
+#= Lane_ = La.Lane(o1, v, $rs,
+
+# After its turn.
+def away($Env, $Sup, $FieldsU, $GhostsO, $Lot, +u: Ride, +low: U32, +c: Nat, +awake: {nap_of(u, 0n) == 0n : Nat}, $Same, lane: $Lane_ u, c), open: La.Open(c, low_of(u, low)),
+  room: E.Room(c, $RoomOf, +sum: $Score) -> Fine($env, $sup, mm, G.Work{cells($press0, $press1, b, r, low4, n4, u, low, 0n, n6), 5n <> done, rest, sold, False{}, False{}}):
+  (St{$press0, $press1, b, r, low4, n4, u, low, 0n, n6, sold}, (Gh{$count0, $count1, e, c, z, tag, f0, f1, f4, 0n, h6, f7}, (rest, (5n <> done, ({==},
+    (((%Equal.sym(Nat, nap_of(u, 0n), 0n, awake) : U.All([0n, 0n, 60n, 60n, nap_of(r, n4), _, n6, 0n], [f0, f1, 0n, 0n, f4, 0n, h6, f7], rest, 5n <> done)
+      all), (ones, (ins, ((lane, open), (room, sum))))), few))))))
+
+def sold_one(+c0: Nat, +c1: Nat, +n: Nat, +mh: Nat, +sold: Nat, +was: Nat, +h: @le{c0 + c1 <= (1 + n) + (mh + (sold + was))}) -> @le{c0 + c1 <= n + (mh + ((1 + sold) + was))}:
+  @lin{c0 + c1 <= n + (mh + ((1 + sold) + was)) | c0 + c1 <= (1 + n) + (mh + (sold + was)) : h}
+
+#= Hold = G.Work{cells($press0, $press1, b, r, low4, n4, u, low5, n5, n6), done, rest, sold, False{}, False{}}
+#= End = {U32.is_le(M.one(), y) == False{} : Bool}
+#= Look = $FieldsU, $GhostsO, $Lot, +u: Ride, +y: U32
+#= look = $fieldsu, $ghostso, $lot, u
+#= look1 = $press0, $press1, b, r, low4, n4, low5, n5, n6, 1n+sold, $ghostso, $lot, u
+#= Leave = G.exits(c, $Parts, tk, $Lane5, 0n, $Hold)
+#= Gear5 = +gear: La.Gear(s, o1, gp, v, $rs)
+#= ge = s, o1, gp, v, $rs, gear
+#= Mid1 = La.Mid(o1, v, v1,
+#= Mid2 = La.Mid(o1, v, v2,
+#= cc = A.pred(c5)
+
+# One sand, at y: it leaves or not.
+def one_out(c: Bool, $Env, $Sup, $Look, +c5: Nat, +ec: {U32.is_le(M.one(), y) == c : Bool}, $Gear5, $Same, +mid: $Mid1 c5, y), +room: E.Room(c5, $RoomOf, +sum: T.Le(Nat.add(c0, c1), Nat.add(1n, $Held))) ->
+    Fine($env, $sup, mm, G.settle(5n, G.one.go($Leave, 0n, y, $Hold))):
+  match c:
+    case True{}:
+      away($env, $sup, $press0, $press1, b, r, low4, n4, low5, n5, n6, 1n+sold, $ghostso, $lot, R0{}, low5, 0n, {==}, $same, {==}, {==},
+        E.clears(c5, m0, m1, z, j, tag, wait0, f0, f0, wait1, f1, f1, j4, room), sold_one(c0, c1, 0n, Nat.add(m0, m1), sold, was, sum))
+    case False{}:
+      away($env, $sup, $fieldsu, $ghostso, $lot, R1{y}, y, c5, {==}, $same, mid, La.open_tail($ge, c5, y, mid), room, sum)
+
+# Two, the first at y after its step.
+def two_out(c: Bool, $Env, $Sup, $Look, +q: U32, +c5: Nat, +ec: {U32.is_le(M.one(), y) == c : Bool}, $Gear5, $Same, +lead: $Mid2 $cc, y), +tail: $Mid1 c5, q), +room: E.Room($cc, $RoomOf,
+  +sum: T.Le(Nat.add(c0, c1), Nat.add(2n, $Held))) ->
+    Fine($env, $sup, mm, G.settle(5n, G.two.go($Leave, 0n, y, 0n, q, s, M.one(), $Parts, tk, $Lane5, $Hold))):
+  match c:
+    case True{}:
+      one_out(U32.is_le(M.one(), M.lead(q, s, M.one())), $env, $sup, $look1, M.lead(q, s, M.one()), $cc, {==}, gear, $same, La.mid_lead($ge, v1, c5, q, tail), room, sold_one(c0, c1, 1n, Nat.add(m0, m1), sold, was, sum))
+    case False{}:
+      +x2 = {M.follow(q, y, s, M.one()) : U32}
+      +next = {La.tail_follow($ge, c5, q, y, lead, tail) : $Mid1 $cc, x2)}
+      away($env, $sup, $fieldsu, $ghostso, $lot, R2{y, x2}, M.lower(y, x2), $cc, {==}, $same, (lead, next),
+        La.open_behind($cc, y, x2, w => La.mid_past($ge, $cc, y, lead, w), La.open_tail($ge, $cc, x2, next)), room, sum)
+
+def both_past(+s: U32, +o1: U32, +gp: U32, +v: Nat, $Rs, $Gear5, +n: Nat, +w: {n == 0n : Nat}, +y: U32, +x: U32, head: La.Head(o1, v, v4, n, y), mid: $Mid2 n, x)) -> T.Below(M.gap(), M.lower(y, x)):
+  T.pick_le(U32.is_lt(x, y), M.gap(), x, y, La.mid_past($ge, n, x, mid, w), La.no_head(n, o1, v, v4, y, head, w))
+
+# Three.
+def three_out(c: Bool, $Env, $Sup, $Look, +q: U32, +x3: U32, +c5: Nat, +ec: {U32.is_le(M.one(), y) == c : Bool}, $Gear5, $Same, stay: $End -> La.Head(o1, v, v4, $cc, y), +mid: $Mid2 c5, q), +tail: $Mid1 c5, x3), +room: E.Room($cc, $RoomOf,
+  +sum: T.Le(Nat.add(c0, c1), Nat.add(3n, $Held))) ->
+    Fine($env, $sup, mm, G.settle(5n, G.three.go($Leave, 0n, y, 0n, q, 0n, x3, s, M.one(), $Parts, tk, $Lane5, $Hold))):
+  match c:
+    case True{}:
+      two_out(U32.is_le(M.one(), M.lead(q, s, M.one())), $env, $sup, $look1, M.lead(q, s, M.one()), x3, c5, {==}, gear, $same, La.mid_lead($ge, v2, c5, q, mid), tail, room, sold_one(c0, c1, 2n, Nat.add(m0, m1), sold, was, sum))
+    case False{}:
+      +head = {stay(ec) : La.Head(o1, v, v4, $cc, y)}
+      +x2 = {M.follow(q, y, s, M.one()) : U32}
+      +n2 = {La.mid_follow($ge, c5, q, y, head, mid) : $Mid2 $cc, x2)}
+      +xt = {M.follow(x3, x2, s, M.one()) : U32}
+      +n3 = {La.tail_follow($ge, c5, x3, x2, n2, tail) : $Mid1 $cc, xt)}
+      away($env, $sup, $fieldsu, $ghostso, $lot, R3{y, x2, xt}, M.lower(M.lower(y, x2), xt), $cc, {==}, $same, (head, (n2, n3)),
+        La.open_behind($cc, M.lower(y, x2), xt, w => both_past($ge, $cc, w, y, x2, head, n2), La.open_tail($ge, $cc, xt, n3)), room, sum)
+
+# ---- Its turn ----
+
+#= GhostsP = $Count0, $Count1, +e: Nat, +c5: Nat, +z: Nat, +tag: Nat, +f0: Nat, +f1: Nat, +f4: Nat, +h6: Nat, +f7: Nat
+#= ghostsp = $count0, $count1, e, c5, z, tag, f0, f1, f4, h6, f7
+#= ghosts1 = $count0, $count1, e, A.pred(z), tag, f0, f1, f4, h6, f7
+#= OutTurn = G.visit(Some{belt(0n, u, low5, n5)}, Some{G.Track{s, False{}, Game.South{}, Some{7n}, False{}}}, $Parts, tk, 5n, $Hold)
+#= AllN = U.All([0n, 0n, 60n, 60n, nap_of(r, n4), new, n6, 0n], [f0, f1, 0n, 0n, f4, 0n, h6, f7],
+#= WasN = U.All([0n, 0n, 60n, 60n, nap_of(r, n4), n5, n6, 0n], [f0, f1, 0n, 0n, f4, 1n, h6, f7], 5n <> rest, done)
+#= NewN = (St{$press0, $press1, b, r, low4, n4, R0{}, low5, new, n6, sold}, (Gh{$count0, $count1, e, 0n, A.pred(z), tag, f0, f1, f4, 0n, h6, f7},
+#= Restn = (ones, (ins, (({==}, {==}), (room, sum))))
+def rest_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $FieldsU, $GhostsP, $Lot, +all: $WasN,
+  ones: $Two, ins: $Ins, room: E.Room(0n, m0, m1, j, tag, A.pred(z), wait0, f0, f0, wait1, f1, f1, 0n), sum: T.Le(Nat.add(c0, c1), Nat.add(0n, $Held)), $FewM) ->
+    Fine($env, $sup, mm, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 5n, G.Work{cells($press0, $press1, b, r, low4, n4, R0{}, low5, n5, n6), done, rest, sold, False{}, False{}})):
+  match c:
+    case True{}:
+      $NewN (M.swap(rest), (done, ({==},
+        ((T.second({1n == 1n : Nat}, $AllN M.swap(rest), done), U.slept(5n, [0n, 0n, 60n, 60n, nap_of(r, n4), n5, n6, 0n], [f0, f1, 0n, 0n, f4, 1n, h6, f7], rest, done, new, P.ones_yes(new, True{}, ec), all)), $Restn),
+          P.swap_few(rest, Nat.add(f0, f1), mm, few)))))))
+    case False{}:
+      $NewN (rest, (5n <> done, ({==},
+        ((T.second({1n == 1n : Nat}, $AllN rest, 5n <> done), U.had(5n, [0n, 0n, 60n, 60n, nap_of(r, n4), n5, n6, 0n], [f0, f1, 0n, 0n, f4, 1n, h6, f7], rest, done, new, P.ones_yes(new, False{}, ec), all)), $Restn),
+          few))))))
+
+#= Up5 = T.second({1n == 1n : Nat}, $AllA, U.had(5n, [0n, 0n, 60n, 60n, nap_of(r, n4), 0n, n6, 0n], [f0, f1, 0n, 0n, f4, 1n, h6, f7], rest, done, 0n, {==}, all))
+#= same1 = $Up5, ones, ins, few, j4
+#= On = E.on(c5, m0, m1, z, j, tag, wait0, f0, f0, wait1, f1, f1, j4, room)
+def out_at(u: Ride, $Env, $Sup, $FieldsU, $GhostsP, $Lot, $Gear5, +j4: T.Le(j, 4n), +all: U.All([0n, 0n, 60n, 60n, nap_of(r, n4), nap_of(u, n5), n6, 0n], [f0, f1, 0n, 0n, f4, 1n, h6, f7], 5n <> rest, done),
+  +ones: $Two, +ins: $Ins, lane: $Lane_ u, c5), +room: E.Room(c5, m0, m1, j, tag, z, wait0, f0, f0, wait1, f1, f1, 1n), +sum: $Score, $FewM) -> Fine($env, $sup, mm, $OutTurn):
+  match u:
+    case R0{}:
+      rest_nod(Nat.is_eq(dozed(n5), 60n), dozed(n5), {==}, $env, $sup, $fieldsu, $ghostsp, $lot, all, ones, ins, (%lane : E.Room(A.pred(_), m0, m1, j, tag, A.pred(z), wait0, f0, f0, wait1, f1, f1, 0n); $On), sum, few)
+    case R1{+x}:
+      one_out(U32.is_le(M.one(), M.lead(x, s, M.one())), $env, $sup, $fieldsu, $ghosts1, $lot, R1{x}, M.lead(x, s, M.one()), $cc, {==}, gear, $same1, La.mid_lead($ge, v1, c5, x, lane), $On, sum)
+    case R2{+x, +q}:
+      (lead, tail) = lane
+      two_out(U32.is_le(M.one(), M.lead(x, s, M.one())), $env, $sup, $fieldsu, $ghosts1, $lot, R2{x, q}, M.lead(x, s, M.one()), q, c5, {==}, gear, $same1, La.mid_lead($ge, v2, c5, x, lead), tail, $On, sum)
+    case R3{+x, +q, +x3}:
+      (head, (mid, tail)) = lane
+      three_out(U32.is_le(M.one(), M.lead(x, s, M.one())), $env, $sup, $fieldsu, $ghosts1, $lot, R3{x, q, x3}, M.lead(x, s, M.one()), q, x3, c5, {==}, gear, $same1, w => La.head_stays($ge, c5, x, w, head), mid, tail, $On, sum)
+
+def out_turn($Env, $Sup, $Fields, $Ghosts, $Lot, $Gear5, +j4: T.Le(j, 4n), h: $Hyp 5n <> rest, done), +few: Few(1n+mm, Gh{$ghosts}, 5n <> rest)) -> Fine($env, $sup, mm, $OutTurn):
+  (all_, (ones, (ins, ((lane, open), (room, sum))))) = h
+  +all = {all_ : U.All($Naps, $Fs, 5n <> rest, done)}
+  +one = {T.first({f5 == 1n : Nat}, $AllA, U.had(5n, $Naps, $Fs, rest, done, 0n, {==}, all)) : {f5 == 1n : Nat}}
+  out_at(u, $env, $sup, $fieldsu, $ghostsp, $lot, gear, j4, (%one : U.All($Naps, [f0, f1, 0n, 0n, f4, _, h6, f7], 5n <> rest, done); all), ones, ins, lane,
+    (%one : E.Room(c5, m0, m1, j, tag, z, wait0, f0, f0, wait1, f1, f1, _); room), sum, few)

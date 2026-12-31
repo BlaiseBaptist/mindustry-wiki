@@ -1,0 +1,437 @@
+#include three.inc
+import ./PulvBring.bend as Bi
+import ./PulvFeed.bend as Fd
+import ./PulvFeed2.bend as F2
+import ./PulvLoop2.bend as Lo
+import ./PulvTick.bend as Tk
+import ./Rate.bend as R
+import ./PressTurns.bend as PT
+
+# A whole tick of the print of PulvPair. Written by explore/pulver/proof/pre.py from tick2.src,
+# after PressTick2 of claude/bend2-graphite.
+
+#= HalfT = +k: Nat, +g: Nat, +wait0: Nat, +d0: Nat, +f0: Nat, +wait1: Nat, +d1: Nat, +f1: Nat
+#= half = k, g, wait0, d0, f0, wait1, d1, f1
+
+# ---- The clock ----
+
+# Ticks until the pulverizers hand out: every fifth tick.
+def left_of(clock: Nat) -> Nat:
+  match clock:
+    case 0n:
+      0n
+    case 1n:
+      4n
+    case 2n:
+      3n
+    case 3n:
+      2n
+    case 4n:
+      1n
+    case 5n+p:
+      left_of(p)
+
+def ClockOk(+clock: Nat, +w: Bool) -> Data:
+  M.Both(M.Both({B.fire_of(B.tick_of(B.later(clock), w)) == Nat.is_eq(E.later(left_of(clock)), 0n) : Bool}, {E.later(left_of(clock)) == left_of(B.later(clock)) : Nat}),
+    M.Both(T.Le(E.later(left_of(clock)), 4n), T.Le(B.later(clock), 19n)))
+
+def clock_on(clock: Nat, +w: Bool, +h: T.Le(clock, 19n)) -> ClockOk(clock, w):
+  match clock:
+    case 0n:
+      (({==}, {==}), ({==}, {==}))
+    case 1n:
+      (({==}, {==}), ({==}, {==}))
+    case 2n:
+      (({==}, {==}), ({==}, {==}))
+    case 3n:
+      (({==}, {==}), ({==}, {==}))
+    case 4n:
+      (({==}, {==}), ({==}, {==}))
+    case 5n:
+      (({==}, {==}), ({==}, {==}))
+    case 6n:
+      (({==}, {==}), ({==}, {==}))
+    case 7n:
+      (({==}, {==}), ({==}, {==}))
+    case 8n:
+      (({==}, {==}), ({==}, {==}))
+    case 9n:
+      (({==}, {==}), ({==}, {==}))
+    case 10n:
+      (({==}, {==}), ({==}, {==}))
+    case 11n:
+      (({==}, {==}), ({==}, {==}))
+    case 12n:
+      (({==}, {==}), ({==}, {==}))
+    case 13n:
+      (({==}, {==}), ({==}, {==}))
+    case 14n:
+      (({==}, {==}), ({==}, {==}))
+    case 15n:
+      (({==}, {==}), ({==}, {==}))
+    case 16n:
+      (({==}, {==}), ({==}, {==}))
+    case 17n:
+      (({==}, {==}), ({==}, {==}))
+    case 18n:
+      (({==}, {==}), ({==}, {==}))
+    case 19n:
+      (({==}, {==}), ({==}, {==}))
+    case 20n+c:
+      Empty.absurd(ClockOk(20n+c, w), M.clash(h))
+
+# ---- What the supply owes ----
+
+# g before, h after: twice x is owed more, and a scrap that came less.
+def Owes(b: Bool, +k: Nat, +x: Nat, +g: Nat, +h: Nat) -> Data:
+  match b:
+    case True{}:
+      @le{g + 2x <= h + 40k}
+    case False{}:
+      @le{g + 2x <= h}
+
+def halves_day(yes: Bool, +k: Nat, +g: Nat, +h: Nat, +x: Nat, +n: Nat, +l: Nat, +b: Bool, +a0: Nat, +a1: Nat, +wait0: Nat, +d0: Nat, +wait1: Nat, +d1: Nat, +e: Nat, +hx: T.Le(x, Nat.mul(1n, k)), +hg: T.Le(g, Nat.mul(40n, k)),
+  +owe: Owes(yes, k, x, g, h), st: Bi.Halves(k, g, wait0, d0, 0n, wait1, d1, 0n, Nat.add(n, l), b, a0, a1, e, 0n)) -> Bi.Halves(k, h, wait0, Nat.add(d0, x), 1n, wait1, Nat.add(d1, x), 1n, Nat.add(n, Nat.add(M.ones(yes), l)), b, a0, a1, e, 1n):
+  match yes:
+    case True{}:
+      (s0, s1) = st
+      %Equal.sym(Nat, Nat.add(n, 1n+l), 1n+Nat.add(n, l), A.add_succ(n, l)) : Bi.Halves(k, h, wait0, Nat.add(d0, x), 1n, wait1, Nat.add(d1, x), 1n, _, b, a0, a1, e, 1n)
+      (X.comes(k, g, h, x, Nat.add(n, l), Bool.not(b), a0, wait0, d0, e, hx, hg, owe, s0), X.comes(k, g, h, x, Nat.add(n, l), b, a1, wait1, d1, e, hx, hg, owe, s1))
+    case False{}:
+      (s0, s1) = st
+      (X.rests(k, g, h, x, Nat.add(n, l), Bool.not(b), a0, wait0, d0, e, hx, hg, owe, s0), X.rests(k, g, h, x, Nat.add(n, l), b, a1, wait1, d1, e, hx, hg, owe, s1))
+
+#= HalfA = +k: Nat, +wait0: Nat, +d0: Nat, +wait1: Nat, +d1: Nat, +b: Bool, +a0: Nat, +a1: Nat, +e: Nat
+#= halfa = k, wait0, d0, wait1, d1, b, a0, a1, e
+def Hv($HalfA, +g: Nat, +m: Nat) -> Data:
+  Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, m, b, a0, a1, e, 1n)
+
+def full_both($HalfA, +h: Nat, +q: Nat, +n: Nat, st: Hv($halfa, h, 6n+q)) -> Hv($halfa, 0n, 6n+n):
+  (s0, s1) = st
+  (X.brims(k, h, q, n, Bool.not(b), a0, wait0, d0, e, s0), X.brims(k, h, q, n, b, a1, wait1, d1, e, s1))
+
+def full_stock(r: Ride, $HalfA, +h: Nat, +q: Nat, wet: Fd.Wet(r, 5n+q), st: Hv($halfa, h, Nat.add(len(r), 5n+q))) -> M.Both(Hv($halfa, 0n, Nat.add(len(r), 5n)), Fd.Wet(r, 5n)):
+  match r:
+    case R0{}:
+      Empty.absurd(M.Both(Hv($halfa, 0n, 5n), {5n == 0n : Nat}), A.succ_zero(4n+q, wet))
+    case R1{x}:
+      (full_both($halfa, h, q, 0n, st), Unit{})
+    case R2{x, y}:
+      (full_both($halfa, h, 1n+q, 1n, st), Unit{})
+    case R3{x, y, z}:
+      (full_both($halfa, h, 2n+q, 2n, st), Unit{})
+
+#= StW = M.Both(Hv($halfa, Tk.kept(Nat.is_le(5n, lv2), h), Nat.add(len(r), lv2)), Fd.Wet(r, lv2))
+def fit_stock(+r: Ride, $HalfA, +h: Nat, +lv: Nat, +lv2: Nat, wet: Fd.Wet(r, lv), st: Hv($halfa, h, Nat.add(len(r), lv)),
+  or: ({lv == lv2 : Nat} & {Nat.is_le(5n, lv2) == False{} : Bool}) | (&q:Nat -> {lv == 5n+q : Nat} & {lv2 == 5n : Nat})) -> $StW:
+  match or:
+    case Inl{both}:
+      (+same, no) = both
+      %Equal.sym(Bool, Nat.is_le(5n, lv2), False{}, no) : M.Both(Hv($halfa, Tk.kept(_, h), Nat.add(len(r), lv2)), Fd.Wet(r, lv2))
+      ((%same : Hv($halfa, h, Nat.add(len(r), _)); st), (%same : Fd.Wet(r, _); wet))
+    case Inr{more}:
+      (+q, both) = more
+      (+big, five) = both
+      %Equal.sym(Nat, lv2, 5n, five) : M.Both(Hv($halfa, Tk.kept(Nat.is_le(5n, _), h), Nat.add(len(r), _)), Fd.Wet(r, _))
+      full_stock(r, $halfa, h, q, (%big : Fd.Wet(r, _); wet), (%big : Hv($halfa, h, Nat.add(len(r), _)); st))
+
+# ---- Whoever is awake has its turn ----
+
+#= Eight = +n0: Nat, +n1: Nat, +n2: Nat, +n3: Nat, +n4: Nat, +n5: Nat, +n6: Nat, +n7: Nat, +f0: Nat, +f1: Nat, +f2: Nat, +f3: Nat, +f4: Nat, +f5: Nat, +f6: Nat, +f7: Nat
+#= AllS = U.All([n0, n1, n2, n3, n4, n5, n6, n7], [f0, f1, f2, f3, f4, f5, f6, f7], todo, done)
+#= Todos = +todo: +List<Nat>, +done: +List<Nat>, h: $AllS
+def turn0($Eight, $Todos) -> PT.Turn(0n, todo, done, n0, f0):
+  ((h0, more), low) = h
+  h0
+
+def turn1($Eight, $Todos) -> PT.Turn(1n, todo, done, n1, f1):
+  ((h0, (h1, more)), low) = h
+  h1
+
+def turn4($Eight, $Todos) -> PT.Turn(4n, todo, done, n4, f4):
+  ((h0, (h1, (h2, (h3, (h4, more))))), low) = h
+  h4
+
+def turn5($Eight, $Todos) -> PT.Turn(5n, todo, done, n5, f5):
+  ((h0, (h1, (h2, (h3, (h4, (h5, more)))))), low) = h
+  h5
+
+#= HalvS = Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, Nat.add(len(r), l), b, a0, a1, e,
+def dry_flag(f4: Nat, $HalfA, +g: Nat, +l: Nat, +few: T.Le(f4, 1n), +wet: {l == 0n : Nat}, st: Hv($halfa, g, l)) -> M.Both(Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, l, b, a0, a1, e, f4), Dry(R0{}, f4, l)):
+  match f4:
+    case 0n:
+      (Bi.dries(k, g, wait0, d0, 1n, wait1, d1, 1n, l, b, a0, a1, e, wet, st), Unit{})
+    case 1n:
+      (st, wet)
+    case 2n+x:
+      Empty.absurd(M.Both(Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, l, b, a0, a1, e, 2n+x), Dry(R0{}, 2n+x, l)), M.clash(few))
+
+def belt_flag(r: Ride, $HalfA, +g: Nat, +l: Nat, +n4: Nat, +todo: +List<Nat>, +f4: Nat, +few: T.Le(f4, 1n), turn: PT.Turn(4n, todo, Nil{}, nap_of(r, n4), f4),
+  wet: Fd.Wet(r, l), +st: Hv($halfa, g, Nat.add(len(r), l))) -> M.Both($HalvS f4), Dry(r, f4, l)):
+  match r:
+    case R0{}:
+      dry_flag(f4, $halfa, g, l, few, wet, st)
+    case R1{x}:
+      ((%Equal.sym(Nat, f4, 1n, Tk.awake_one(4n, todo, f4, turn)) : Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, Nat.add(1n, l), b, a0, a1, e, _); st), Unit{})
+    case R2{x, y}:
+      ((%Equal.sym(Nat, f4, 1n, Tk.awake_one(4n, todo, f4, turn)) : Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, Nat.add(2n, l), b, a0, a1, e, _); st), Unit{})
+    case R3{x, y, z}:
+      ((%Equal.sym(Nat, f4, 1n, Tk.awake_one(4n, todo, f4, turn)) : Bi.Halves(k, g, wait0, d0, 1n, wait1, d1, 1n, Nat.add(3n, l), b, a0, a1, e, _); st), Unit{})
+
+# The belt out, if it is empty and asleep, does what it would do in its turn.
+#= OutP = +m0: Nat, +m1: Nat, +j: Nat, +tag: Nat, +z: Nat, +wait0: Nat, +wait1: Nat
+#= outp = m0, m1, j, tag, z, wait0, wait1
+def OutTo(+c5: Nat, +m0: Nat, +m1: Nat, +j: Nat, +tag: Nat, +wait0: Nat, +wait1: Nat, +f5: Nat) -> Type:
+  &z2:Nat -> E.Room(c5, m0, m1, j, tag, z2, wait0, 1n, 1n, wait1, 1n, 1n, f5)
+
+def none_flag(f5: Nat, $OutP, +few: T.Le(f5, 1n), +j4: T.Le(j, 4n), room: E.Room(0n, m0, m1, j, tag, z, wait0, 1n, 1n, wait1, 1n, 1n, 1n)) -> OutTo(0n, m0, m1, j, tag, wait0, wait1, f5):
+  match f5:
+    case 0n:
+      (A.pred(z), E.on(0n, m0, m1, z, j, tag, wait0, 1n, 1n, wait1, 1n, 1n, j4, room))
+    case 1n:
+      (z, room)
+    case 2n+x:
+      Empty.absurd(OutTo(0n, m0, m1, j, tag, wait0, wait1, 2n+x), M.clash(few))
+
+#= Awake5 = (z, (%Equal.sym(Nat, f5, 1n, Tk.awake_one(5n, todo, f5, turn)) : E.Room(c5, m0, m1, j, tag, z, wait0, 1n, 1n, wait1, 1n, 1n, _); room))
+def out_flag(u: Ride, $OutP, +c5: Nat, +o1: U32, +v: Nat, $Rs, +n5: Nat, +todo: +List<Nat>, +f5: Nat, +few: T.Le(f5, 1n), +j4: T.Le(j, 4n), turn: PT.Turn(5n, todo, Nil{}, nap_of(u, n5), f5),
+  lane: La.Lane(o1, v, $rs, u, c5), +room: E.Room(c5, m0, m1, j, tag, z, wait0, 1n, 1n, wait1, 1n, 1n, 1n)) -> OutTo(c5, m0, m1, j, tag, wait0, wait1, f5):
+  match u:
+    case R0{}:
+      +none = {lane : {c5 == 0n : Nat}}
+      %Equal.sym(Nat, c5, 0n, none) : OutTo(_, m0, m1, j, tag, wait0, wait1, f5)
+      none_flag(f5, $outp, few, j4, (%none : E.Room(_, m0, m1, j, tag, z, wait0, 1n, 1n, wait1, 1n, 1n, 1n); room))
+    case R1{x}:
+      $Awake5
+    case R2{x, y}:
+      $Awake5
+    case R3{x, y, x3}:
+      $Awake5
+
+# ---- From the evening to the next evening ----
+
+#= Xp = St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +b, +r, +low4, +n4, +u, +low5, +n5, +n6, +sold}
+#= Yp = Gh{+left0, +wait0, +d0, +c0, +y0, +left1, +wait1, +d1, +c1, +y1, +e, +c5, +z, +tag, +f0, +f1, +f4, +f5, +h6, +f7}
+#= X = St{$fields}
+#= Y = Gh{$ghosts}
+
+def state_of(x: St, +done: +List<Nat>, +lv: Nat, +now: Nat) -> G.State:
+  match x:
+    case $Xp:
+      G.State{cells($cell), List.reverse.go(&2, Nat, done, Nil{}), [lv], now, True{}, False{}}
+
+def sold_of(x: St) -> Nat:
+  match x:
+    case $Xp:
+      sold
+
+# h: what is owed, unless the inlet is full.
+#= Hads = +ps0: U32, +had0: Nat, +ps1: U32, +had1: Nat
+#= hads = ps0, had0, ps1, had1
+#= Sup2 = +h: Nat, +base: Nat, +was: Nat, $Hads, +now: Nat
+#= sup2 = h, base, was, $hads, now
+#= GoodE = Good(t, tk, o1, v, vf, $rs, k, j, Tk.kept(Nat.is_le(5n, lv), h), lv, base, was, $hads, x, y, Nil{}, done)
+def Evening($Env, $Sup2, +re: G.After) -> Type:
+  &lv:Nat -> &x:St -> &y:Gh -> &done:+List<Nat> -> {re == G.After{state_of(x, done, lv, now), sold_of(x)} : G.After} & $GoodE
+
+def closed(x: St, y: Gh, +done: +List<Nat>, +lv: Nat, $Env, $Sup2, good: $GoodE) -> Evening($env, $sup2, G.close(G.Pour{[lv], work(x, Nil{}, done)}, now, False{})):
+  match x y:
+    case $Xp $Yp:
+      (lv, ($X, ($Y, (done, ({==}, good)))))
+
+def after_turns($Env, $Sup2, +lv: Nat, +w: G.Work, ended: Lo.Ended($env, Tk.kept(Nat.is_le(5n, lv), h), lv, base, was, $hads, w)) -> Evening($env, $sup2, G.close(G.Pour{[lv], w}, now, False{})):
+  (+x, more1) = ended
+  (+y, more2) = more1
+  (+done, more3) = more2
+  (its, good) = more3
+  %Equal.sym(G.Work, w, work(x, Nil{}, done), its) : Evening($env, $sup2, G.close(G.Pour{[lv], _}, now, False{}))
+  closed(x, y, done, lv, $env, $sup2, good)
+
+#: ln = M.len(xs)
+def few_wait(+xs: +List<Nat>, +g0: Nat, +g1: Nat, +g2: Nat, +g3: Nat, +g4: Nat, +g5: Nat, +g6: Nat, +g7: Nat, +l0: T.Le(g0, 1n), +l1: T.Le(g1, 1n), +l2: T.Le(g2, 1n), +l3: T.Le(g3, 1n), +l4: T.Le(g4, 1n), +l5: T.Le(g5, 1n), +l6: T.Le(g6, 1n), +l7: T.Le(g7, 1n),
+  +h: @le{ln <= g7 + (g6 + (g5 + (g4 + (g3 + (g2 + (g1 + (g0 + 0)))))))}) -> @le{ln + 2 <= 32}:
+  @lin{ln + 2 <= 32 | ln <= g7 + (g6 + (g5 + (g4 + (g3 + (g2 + (g1 + (g0 + 0))))))) : h | g0 <= 1 : l0 | g1 <= 1 : l1 | g2 <= 1 : l2 | g3 <= 1 : l3 | g4 <= 1 : l4 | g5 <= 1 : l5 | g6 <= 1 : l6 | g7 <= 1 : l7}
+
+# At most once each, and nobody else: eight at most.
+def most(+i: Nat, +xs: +List<Nat>, +n: Nat, +f: Nat, h: PT.Turn(i, xs, Nil{}, n, f)) -> T.Le(L.count(xs, i), 1n):
+  (a, b) = h
+  PT.most(i, xs, Nil{}, n, a)
+
+def few_all($Eight, +todo: +List<Nat>, h: U.All([n0, n1, n2, n3, n4, n5, n6, n7], [f0, f1, f2, f3, f4, f5, f6, f7], todo, Nil{})) -> T.Le(Nat.add(M.len(todo), 2n), 32n):
+  ((h0, (h1, (h2, (h3, (h4, (h5, (h6, (h7, nil)))))))), (low, none)) = h
+  few_wait(todo, L.count(todo, 0n), L.count(todo, 1n), L.count(todo, 2n), L.count(todo, 3n), L.count(todo, 4n), L.count(todo, 5n), L.count(todo, 6n), L.count(todo, 7n),
+    most(0n, todo, n0, f0, h0), most(1n, todo, n1, f1, h1), most(2n, todo, n2, f2, h2), most(3n, todo, n3, f3, h3), most(4n, todo, n4, f4, h4), most(5n, todo, n5, f5, h5), most(6n, todo, n6, f6, h6), most(7n, todo, n7, f7, h7),
+    U.len_total(todo, 8n, low))
+
+#= Gears = +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}, +gear: La.Gear(s, o1, gp, v, $rs), +fast: Fast(sf, o1, gp, vf), +j4: T.Le(j, 4n)
+#= gears = fj, gear, fast, j4
+#= Cn0 = +left0: Nat, +wait0: Nat, +d0: Nat, +c0: Nat
+#= Cn1 = +left1: Nat, +wait1: Nat, +d1: Nat, +c1: Nat
+#= cn0 = left0, wait0, d0, c0
+#= cn1 = left1, wait1, d1, c1
+#= Fix = $Press0, $Press1, +b: Bool, +u: Ride, +low5: U32, +n5: Nat, +n6: Nat, $Cn0, $Cn1, +e: Nat, +c5: Nat, +z: Nat, +tag: Nat, +f0: Nat, +f1: Nat, +f5: Nat, +h6: Nat, +f7: Nat
+#= fix = $press0, $press1, b, u, low5, n5, n6, $cn0, $cn1, e, c5, z, tag, f0, f1, f5, h6, f7
+#= New0 = Own(t, tk, k, base, ps0, had0, p0, $cn0, 0n,
+#= New1 = Own(t, tk, k, base, ps1, had1, p1, $cn1, 0n,
+#= Kept = M.Both($New0 1n), $New1 1n))
+#= Sums = T.Le(Nat.add(c0, c1), Nat.add(len(u), Nat.add(Nat.add(m0, m1), was)))
+#= Rest_ = kept: $Kept, outs: $Outs, room: E.Room(c5, m0, m1, j, tag, z, wait0, 1n, 1n, wait1, 1n, 1n, 1n), +sum: $Sums
+#= rest_ = kept, outs, room, sum
+#= AllT = +all: U.All($Naps, $Fs, todo, Nil{})
+#= Pfull = G.Work{cells($cell), Nil{}, todo, 0n, False{}, False{}}
+#= Ran = G.close(G.Pour{[lv2], G.run(32n, $Parts, tk, $Pfull)}, now, False{})
+#= Rows = +r: Ride, +low4: U32, +n4: Nat, +todo: +List<Nat>, +f4: Nat
+#= rows = r, low4, n4, todo, f4
+#= Egt = 0n, 0n, 60n, 60n, nap_of(r, n4), nap_of(u, n5), n6, 0n, f0, f1, 0n, 0n, f4, f5, h6, f7
+
+def few_f(+i: Nat, +todo: +List<Nat>, +n: Nat, +f: Nat, h: PT.Turn(i, todo, Nil{}, n, f)) -> T.Le(f, 1n):
+  (a, b) = h
+  %b : T.Le(_, 1n)
+  PT.most(i, todo, Nil{}, n, a)
+
+# All flags are known: the turns.
+#= Hs = Bi.Halves(k, g2, wait0, d0, 1n, wait1, d1, 1n, $ScrapV, b, a0, a1, e, f4)
+#= ScrapV = Nat.add(len(r), lv2)
+def after_flags($Env, $Sup2, $Fix, +lv2: Nat, $Rows, $Gears, $AllT, +is0: {f0 == 1n : Nat}, +is1: {f1 == 1n : Nat}, +g2: Nat, +eg: {g2 == Tk.kept(Nat.is_le(5n, lv2), h) : Nat}, halves: $Hs, +dry: Dry(r, f4, lv2),
+  +rid: Inward(o1, vf, r, e), kept: $Kept, +outs: $Outs, out: OutTo(c5, m0, m1, j, tag, wait0, wait1, f5), +sum: $Sums) -> Evening($env, $sup2, $Ran):
+  (s0, s1) = halves
+  (kept0, kept1) = kept
+  (+z2, room) = out
+  after_turns($env, $sup2, lv2, G.run(32n, $Parts, tk, $Pfull),
+    (%eg : Lo.Ended($env, _, lv2, base, was, $hads, G.run(32n, $Parts, tk, $Pfull))
+    Lo.loop(32n, todo, St{$cell, 0n}, Gh{$cn0, 0n, $cn1, 0n, e, c5, z2, tag, f0, f1, f4, f5, h6, f7}, $env, g2, lv2, base, was, $hads, Nil{}, $gears,
+      (all, (((%Equal.sym(Nat, f0, 1n, is0) : M.Both(X.Side(k, g2, $ScrapV, Bool.not(b), a0, wait0, d0, e, _, f4), $New0 _)); (s0, kept0)), (%Equal.sym(Nat, f1, 1n, is1) : M.Both(X.Side(k, g2, $ScrapV, b, a1, wait1, d1, e, _, f4), $New1 _)); (s1, kept1))),
+        ((rid, dry), (outs, ((%Equal.sym(Nat, f0, 1n, is0) : E.Room(c5, m0, m1, j, tag, z2, wait0, _, _, wait1, f1, f1, f5)
+          (%Equal.sym(Nat, f1, 1n, is1) : E.Room(c5, m0, m1, j, tag, z2, wait0, 1n, 1n, wait1, _, _, f5); room)), sum))))),
+      (%Equal.sym(Nat, f0, 1n, is0) : T.Le(Nat.add(M.len(todo), Nat.add(_, f1)), 32n)
+        (%Equal.sym(Nat, f1, 1n, is1) : T.Le(Nat.add(M.len(todo), Nat.add(1n, _)), 32n); few_all($Egt, todo, all))))))
+
+#= Half1 = k, wait0, d0, wait1, d1, b, a0, a1, e
+def after_fit($Env, $Sup2, $Fix, +lv2: Nat, $Rows, $Gears, $AllT, +rid: Inward(o1, vf, r, e), +stw: M.Both(Hv($Half1, Tk.kept(Nat.is_le(5n, lv2), h), $ScrapV), Fd.Wet(r, lv2)), kept: $Kept, +outs: $Outs,
+  +room: E.Room(c5, m0, m1, j, tag, z, wait0, 1n, 1n, wait1, 1n, 1n, 1n), +sum: $Sums) -> Evening($env, $sup2, $Ran):
+  +g2 = {Tk.kept(Nat.is_le(5n, lv2), h) : Nat}
+  +sd = {belt_flag(r, $Half1, g2, lv2, n4, todo, f4, few_f(4n, todo, nap_of(r, n4), f4, turn4($Egt, todo, Nil{}, all)), turn4($Egt, todo, Nil{}, all),
+    T.second(Hv($Half1, g2, $ScrapV), Fd.Wet(r, lv2), stw), T.first(Hv($Half1, g2, $ScrapV), Fd.Wet(r, lv2), stw)) : M.Both($Hs, Dry(r, f4, lv2))}
+  after_flags($env, $sup2, $fix, lv2, $rows, $gears, all, Tk.awake_one(0n, todo, f0, turn0($Egt, todo, Nil{}, all)), Tk.awake_one(1n, todo, f1, turn1($Egt, todo, Nil{}, all)), g2, {==},
+    T.first($Hs, Dry(r, f4, lv2), sd), T.second($Hs, Dry(r, f4, lv2), sd), rid, kept, outs,
+    out_flag(u, m0, m1, j, tag, z, wait0, wait1, c5, o1, v, $rs, n5, todo, f5, few_f(5n, todo, nap_of(u, n5), f5, turn5($Egt, todo, Nil{}, all)), j4, turn5($Egt, todo, Nil{}, all),
+      T.first(La.Lane(o1, v, $rs, u, c5), La.Open(c5, low_of(u, low5)), outs), room), sum)
+
+def after_cap($Env, $Sup2, $Fix, +lv: Nat, $Rows, $Gears, $AllT, +rid: Inward(o1, vf, r, e), st: Hv($Half1, h, Nat.add(len(r), lv)), wet: Fd.Wet(r, lv), $Rest_, fit: Tk.Capped(lv)) ->
+    Evening($env, $sup2, G.close(G.Pour{[Nat.min(lv, 5n)], G.run(32n, $Parts, tk, $Pfull)}, now, False{})):
+  (+lv2, both) = fit
+  (its, or) = both
+  %Equal.sym(Nat, Nat.min(lv, 5n), lv2, its) : Evening($env, $sup2, G.close(G.Pour{[_], G.run(32n, $Parts, tk, $Pfull)}, now, False{}))
+  after_fit($env, $sup2, $fix, lv2, $rows, $gears, all, rid, fit_stock(r, $Half1, h, lv, lv2, wet, st, or), $rest_)
+
+#= W0 = G.Work{cells($press0, $press1, b, rr, ww, nn, u, low5, n5, n6), Nil{}, todo0, 0n, False{}, False{}}
+#= Dawn = G.close(G.ran($Parts, tk, G.absorb(G.capped(1n, _), G.Pour{Nil{}, $W0})), now, False{})
+#= DawnF = G.close(G.ran($Parts, tk, G.absorb(G.capped(1n, f), G.Pour{Nil{}, $W0})), now, False{})
+def after_feed($Env, $Sup2, $Fix, +rr: Ride, +ww: U32, +nn: Nat, +todo0: +List<Nat>, +f: G.Fill, $Gears, $Rest_,
+  poured: F2.Poured($plant, o1, gp, vf, k, $press0, $press1, b, u, low5, n5, n6, wait0, d0, wait1, d1, e, f0, f1, f5, h6, f7, h, f)) -> Evening($env, $sup2, $DawnF):
+  (+lv, q1) = poured
+  (+ct, q2) = q1
+  (+r, q3) = q2
+  (+low4, q4) = q3
+  (+n4, q5) = q4
+  (+todo, q6) = q5
+  (+f4, q7) = q6
+  (its, both) = q7
+  (all, (st, (rid, wet))) = both
+  %Equal.sym(G.Fill, f, G.Fill{lv, ct, $Pfull}, its) : Evening($env, $sup2, $Dawn)
+  after_cap($env, $sup2, $fix, lv, $rows, $gears, all, rid, st, wet, $rest_, Tk.cap_at(lv))
+
+# ---- The tick ----
+
+#= Now2 = B.tick_of(B.later(clock), warm)
+#= Tick = G.tick(G.Plant{$Parts, [G.Feed{Some{4n}, Game.South{}, 6n, 1n, R.Rate{M.ones(yes), 0n}}], gauge}, G.State{cells($cell), List.reverse.go(&2, Nat, done, Nil{}), [l], clock, warm, False{}})
+#= EnvN = +t: M.Timing, +ob: Order2, +s: U32, +sf: U32, +o1: U32, +gp: U32, +v: Nat, +vf: Nat, $Rs, +k: Nat
+#= envn = t, ob, s, sf, o1, gp, v, vf, $rs, k
+#= env2 = t, ob, $Now2, s, sf, o1, gp, v, vf, $rs, k, E.later(left_of(clock))
+#= Rv = List.reverse.go(&2, Nat, done, Nil{})
+
+#= Zeros = M.Both({0n == f0 : Nat}, M.Both({0n == f1 : Nat}, M.Both({0n == f4 : Nat}, {0n == f5 : Nat})))
+def zeros_of($Fields, $Ghosts, o: U.Over($Naps, $Fs)) -> $Zeros:
+  (z0, (z1, (z2, (z3, (z4, (z5, more)))))) = o
+  (z0, (z1, (z4, z5)))
+
+def zeros($Fields, $Ghosts, +done: +List<Nat>, all: U.All($Naps, $Fs, Nil{}, done)) -> $Zeros:
+  zeros_of($fields, $ghosts, U.over($Naps, $Fs, done, all))
+
+# The sorter's and the node's own numbers are never listed.
+def none_two(c: Nat, +e: {Nat.add(c, 1n) == 1n : Nat}) -> {0n == c : Nat}:
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      Empty.absurd({0n == 1n : Nat}, A.true_false(Equal.cong(Nat, Bool, w => Bool.not(Nat.is_le(w, 1n)), 2n, 1n, e)))
+    case 2n+x:
+      Empty.absurd({0n == 2n+x : Nat}, A.true_false(Equal.cong(Nat, Bool, w => Bool.not(Nat.is_le(w, 1n)), 2n+Nat.add(x, 1n), 1n, e)))
+
+#= Row8 = +n4: Nat, +n5: Nat, +n6: Nat, +todo: +List<Nat>, +c0: Nat, +c1: Nat, +c2: Nat, +c3: Nat, +c4: Nat, +c5: Nat, +c6: Nat, +c7: Nat
+#= Now8 = U.All([0n, 0n, 60n, 60n, n4, n5, n6, 0n], [c0, c1,
+#= Was8 = $Now8 c2, c3, c4, c5, c6, c7], todo, Nil{})
+def sorter_off_by($Row8, zs: M.Both({0n == c2 : Nat}, {0n == c3 : Nat}), h: $Was8) -> $Now8 0n, 0n, c4, c5, c6, c7], todo, Nil{}):
+  (e, f) = zs
+  %Equal.sym(Nat, 0n, c2, e) : $Now8 _, 0n, c4, c5, c6, c7], todo, Nil{})
+  %Equal.sym(Nat, 0n, c3, f) : $Now8 c2, _, c4, c5, c6, c7], todo, Nil{})
+  h
+
+def turns23($Row8, h: $Was8) -> M.Both({0n == c2 : Nat}, {0n == c3 : Nat}):
+  ((h0, (h1, ((a, b), ((a3, b3), more)))), low) = h
+  ((%b : {0n == _ : Nat}; none_two(L.count(todo, 2n), a)), (%b3 : {0n == _ : Nat}; none_two(L.count(todo, 3n), a3)))
+
+def sorter_off($Row8, +h: $Was8) -> $Now8 0n, 0n, c4, c5, c6, c7], todo, Nil{}):
+  sorter_off_by(n4, n5, n6, todo, c0, c1, c2, c3, c4, c5, c6, c7, turns23(n4, n5, n6, todo, c0, c1, c2, c3, c4, c5, c6, c7, h), h)
+
+def idle_halves($HalfT, +m: Nat, +b: Bool, +a0: Nat, +a1: Nat, +e: Nat, +f4: Nat, +z0: {0n == f0 : Nat}, +z1: {0n == f1 : Nat}, +z4: {0n == f4 : Nat}, st: Bi.Halves($half, m, b, a0, a1, e, f4)) ->
+    Bi.Halves(k, g, wait0, d0, 0n, wait1, d1, 0n, m, b, a0, a1, e, 0n):
+  %Equal.sym(Nat, 0n, f0, z0) : Bi.Halves(k, g, wait0, d0, _, wait1, d1, 0n, m, b, a0, a1, e, 0n)
+  %Equal.sym(Nat, 0n, f1, z1) : Bi.Halves(k, g, wait0, d0, f0, wait1, d1, _, m, b, a0, a1, e, 0n)
+  %Equal.sym(Nat, 0n, f4, z4) : Bi.Halves(k, g, wait0, d0, f0, wait1, d1, f1, m, b, a0, a1, e, _)
+  st
+
+#= RoomI = +n: Nat, +m0: Nat, +m1: Nat, +j: Nat, +tag: Nat, +z: Nat, +wait0: Nat, +wait1: Nat, +f0: Nat, +f1: Nat, +f5: Nat
+def idle_room($RoomI, +z0: {0n == f0 : Nat}, +z1: {0n == f1 : Nat}, +z5: {0n == f5 : Nat}, h: E.Room(n, m0, m1, j, tag, z, wait0, f0, f0, wait1, f1, f1, f5)) -> E.Room(n, m0, m1, j, tag, z, wait0, 0n, 0n, wait1, 0n, 0n, 0n):
+  %Equal.sym(Nat, 0n, f0, z0) : E.Room(n, m0, m1, j, tag, z, wait0, _, _, wait1, 0n, 0n, 0n)
+  %Equal.sym(Nat, 0n, f1, z1) : E.Room(n, m0, m1, j, tag, z, wait0, f0, f0, wait1, _, _, 0n)
+  %Equal.sym(Nat, 0n, f5, z5) : E.Room(n, m0, m1, j, tag, z, wait0, f0, f0, wait1, f1, f1, _)
+  h
+
+# A new day for what one pulverizer has done.
+def own_day(+t: M.Timing, +tk: B.Tick, +clock: Nat, +warm: Bool, +k: Nat, +base: Nat, +x: Nat, +ps: U32, +had: Nat, +p: U32, +left: Nat, +wait: Nat, +d: Nat, +c: Nat, +y: Nat, +f: Nat, +hx: T.Le(x, Nat.mul(1n, k)), +brisk: Tk.Brisk(warm, k, d),
+  h: Own(t, tk, k, base, ps, had, p, left, wait, d, c, y, f)) -> Own(t, $Now2, k, Nat.add(base, x), p, Nat.add(y, had), p, left, wait, Nat.add(d, x), c, 0n, 1n):
+  ((dn, tal), (wound, more)) = h
+  ((S.done_day(k, base, Nat.add(y, had), d, x, dn), tal), (wound, (({==}, {==}), Tk.brisk_day(warm, k, d, x, hx, brisk))))
+
+#= Z = T.first({0n == f0 : Nat}, M.Both({0n == f1 : Nat}, M.Both({0n == f4 : Nat}, {0n == f5 : Nat})), zs)
+#= Zr = T.second({0n == f0 : Nat}, M.Both({0n == f1 : Nat}, M.Both({0n == f4 : Nat}, {0n == f5 : Nat})), zs)
+#= Z1 = T.first({0n == f1 : Nat}, M.Both({0n == f4 : Nat}, {0n == f5 : Nat}), $Zr)
+#= Zr1 = T.second({0n == f1 : Nat}, M.Both({0n == f4 : Nat}, {0n == f5 : Nat}), $Zr)
+#= Z4 = T.first({0n == f4 : Nat}, {0n == f5 : Nat}, $Zr1)
+#= Z5 = T.second({0n == f4 : Nat}, {0n == f5 : Nat}, $Zr1)
+#= Cs = L.count($Rv, 0n), L.count($Rv, 1n), L.count($Rv, 2n), L.count($Rv, 3n), L.count($Rv, 4n), L.count($Rv, 5n), L.count($Rv, 6n), L.count($Rv, 7n)
+#= Cf = L.count($Rv, 0n), L.count($Rv, 1n), L.count($Rv, 5n), L.count($Rv, 6n), L.count($Rv, 7n)
+#= Ck1 = M.Both({B.fire_of($Now2) == Nat.is_eq(E.later(left_of(clock)), 0n) : Bool}, {E.later(left_of(clock)) == left_of(B.later(clock)) : Nat})
+#= Ck2 = M.Both(T.Le(E.later(left_of(clock)), 4n), T.Le(B.later(clock), 19n))
+#= Next = h, Nat.add(base, x), Nat.add(sold, was), p0, Nat.add(y0, had0), p1, Nat.add(y1, had1), B.later(clock)
+
+# g: what is owed before the tick, h: after it, unless the inlet is full then. x: what the tick asks of each pulverizer.
+def tick_ok(+yes: Bool, +clock: Nat, +warm: Bool, +tk: B.Tick, +gauge: Nat, $EnvN, +g: Nat, +h: Nat, +x: Nat, +l: Nat, +base: Nat, +was: Nat, $Hads, $Fields, $Ghosts, +done: +List<Nat>, +gear: La.Gear(s, o1, gp, v, $rs), +fast: Fast(sf, o1, gp, vf),
+  +hc: T.Le(clock, 19n), +hx: T.Le(x, Nat.mul(1n, k)), +hg: T.Le(g, Nat.mul(40n, k)), +owe: Owes(yes, k, x, g, h), +brisk0: Tk.Brisk(warm, k, d0), +brisk1: Tk.Brisk(warm, k, d1),
+  good: Good(t, tk, o1, v, vf, $rs, k, left_of(clock), g, l, base, was, $hads, $X, $Y, Nil{}, done)) ->
+    Evening($env2, $Next, $Tick):
+  (all_, (((s0, own0), (s1, own1)), ((rid, dry), (outs, (room, sum))))) = good
+  +all = {all_ : U.All($Naps, $Fs, Nil{}, done)}
+  +zs = {zeros($fields, $ghosts, done, all) : $Zeros}
+  +ck = {clock_on(clock, warm, hc) : ClockOk(clock, warm)}
+  after_feed($env2, $Next, $press0, $press1, b, u, low5, n5, n6, left0, wait0, Nat.add(d0, x), c0, left1, wait1, Nat.add(d1, x), c1, e, c5, z, tag, $Cf, r, low4, n4, $Rv,
+    G.fill.go(6n, $Parts, $Now2, Some{4n}, Game.South{}, 6n, 1n, 1n, G.Fill{Nat.add(M.ones(yes), l), 0n, G.Work{cells($cell), Nil{}, $Rv, 0n, False{}, False{}}}),
+    T.first({B.fire_of($Now2) == Nat.is_eq(E.later(left_of(clock)), 0n) : Bool}, {E.later(left_of(clock)) == left_of(B.later(clock)) : Nat}, T.first($Ck1, $Ck2, ck)), gear, fast,
+    T.first(T.Le(E.later(left_of(clock)), 4n), T.Le(B.later(clock), 19n), T.second($Ck1, $Ck2, ck)),
+    (own_day(t, tk, clock, warm, k, base, x, ps0, had0, p0, left0, wait0, d0, c0, y0, f0, hx, brisk0, own0), own_day(t, tk, clock, warm, k, base, x, ps1, had1, p1, left1, wait1, d1, c1, y1, f1, hx, brisk1, own1)), outs,
+    E.dawns(c5, m0, m1, left_of(clock), tag, z, wait0, wait1, idle_room(c5, m0, m1, left_of(clock), tag, z, wait0, wait1, f0, f1, f5, $Z, $Z1, $Z5, room)), sum,
+    F2.fills(t, ob, $Now2, s, sf, o1, gp, vf, k, $press0, $press1, b, u, low5, n5, n6, wait0, Nat.add(d0, x), wait1, Nat.add(d1, x), e,
+      $Cf, h, r, low4, n4, $Rv, Nat.add(M.ones(yes), l), L.count($Rv, 4n), fast,
+      sorter_off(nap_of(r, n4), nap_of(u, n5), n6, $Rv, $Cs, U.again($Naps, $Fs, done, all)),
+      halves_day(yes, k, g, h, x, len(r), l, b, a0, a1, wait0, d0, wait1, d1, e, hx, hg, owe, idle_halves(k, g, wait0, d0, f0, wait1, d1, f1, Nat.add(len(r), l), b, a0, a1, e, f4, $Z, $Z1, $Z4, (s0, s1))), rid))

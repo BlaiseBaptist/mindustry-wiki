@@ -43,4 +43,10 @@ Laws for two pulverizers and more; none of them knows a print:
   blocks that still have their turn, and when each comes.
 - `PulvPair.bend` (ALL PROOFS CHECK): the blocks of the 4x1 (two pulverizers, a sorter between them, a node): `lays0`, `lays1` say
   what happens when a pulverizer hands out sand, `gives` who gets a scrap from the sorter.
+- `PulvTwin.bend` (ALL PROOFS CHECK): the state of the 4x1 during a tick and what always holds of it (`Good`).
+- `PulvBring.bend`, `PulvAway.bend`, `PulvCrew.bend` (ALL PROOFS CHECK): the turn of the belt in, of the belt out (and of the
+  blocks that do nothing), and of the two pulverizers keep `Good`; `PulvLoop2.bend` (ALL PROOFS CHECK): so do all turns of a tick.
+- `PulvFeed2.bend` (ALL PROOFS CHECK): the feed at the start of a tick; `PulvTick2.bend` (ALL PROOFS CHECK): a whole tick (`tick_ok`).
+- `PulvAny2.bend`, `PulvSold2.bend`, `PulvToil2.bend` (ALL PROOFS CHECK): all ticks for any arrivals that keep the guarantee
+  (`runs`): the sand sold is at most 440 ticks of work behind what is asked of both, and the work itself at most 160 ticks.
 - `try_two.py` runs the whole invariant of the 4x1 on random arrivals (tested, not proved).
