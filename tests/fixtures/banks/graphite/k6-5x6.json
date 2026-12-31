@@ -1,0 +1,96 @@
+{
+ "name": "k6-5x6",
+ "tiles": [
+  {
+   "block": "graphite-press",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 3,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 0,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 3,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "armored-conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "router",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "junction",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "overflow-gate",
+   "x": 2,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 2,
+   "y": 4,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 5,
+   "rot": 1
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 2,
+   "y": 0,
+   "from": "south",
+   "rate": 8
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 5,
+   "side": "north"
+  }
+ ],
+ "nodes": [],
+ "want": 3.999999999
+}
