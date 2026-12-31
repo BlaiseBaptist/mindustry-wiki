@@ -15,4 +15,4 @@ By computer search (claude/bend2-finder with a line for this recipe) no smaller 
 Tested with `explore/pulver/test.sh`: every neighbour order, hostile supply at 25, 50, 75 and 100 %, lumps with long pauses, tiles built in the order
 of the file, reversed and at random, both timings; and in the real game 24 runs of 6000 ticks each, the same as the simulator after every tick.
 
-The first is proved to be best (`model/PulvBest.bend`; the second in `model/PulvBest2.bend`, not checked yet) in tiles times copies; that their cost is the least is only computed.
+The first two are proved to be best (`model/PulvBest.bend`, `model/PulvBest2.bend`) in tiles times copies; that their cost is the least is only computed.

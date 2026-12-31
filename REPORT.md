@@ -1,4 +1,4 @@
-NOT FINISHED: the full check of `model/PulvBest2.bend` (the 4x1 is the best answer for two pulverizers) is still running; everything else below is done.
+FINISHED: for sand from scrap the best prints for one and for two pulverizers are found, tested and proved to be the best; prints for 3 and 4 are tested, not proved.
 
 Prints and proofs for 5 machines and more, the comparison with the calculator and the proofs for 3 and 4 belong to session bend2-pulver2.
 
@@ -21,7 +21,7 @@ One pulverizer, any rate up to 3/2 a second:
 
 Two pulverizers, any rate above 3/2 and up to 3 a second:
 - `PulvFirst2.two_pulverizers : Up.AnyUp(Rs.sand(), PulvMade2.print(), R.Rate{3n, 0n})`
-- NOT CHECKED YET, verdict pending: `PulvBest2.best_two : for w, bs, want, fit, le: R.Le(w, 3), more: N.More(w) -> X.Best(ask(w, bs), C.design_of(print, ask(w, bs), 1n), 1n)`
+- `PulvBest2.best_two : for w, bs, want, fit, le: R.Le(w, 3), more: N.More(w) -> X.Best(ask(w, bs), C.design_of(print, ask(w, bs), 1n), 1n)`
 
 AnyUp: for every arrival pattern that keeps the guaranteed rate, every order of the neighbours and both timings, the print is never more than a
 fixed amount behind. Under Nominal timing that counts sand sold; under Float it counts the pulverizers' full ticks of work (40 for each sand).
