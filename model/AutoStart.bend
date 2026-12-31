@@ -8,15 +8,18 @@ import ./AutoLine.bend as Li
 import ./AutoMorn.bend as Mr
 import ./AutoPlan.bend as Pl
 import ./AutoSites.bend as Si
+import ./AutoScene.bend as Sc
 import ./AutoSpot.bend as Sp
 import ./AutoState.bend as S
 import ./AutoSums.bend as Su
 import ./AutoTally.bend as Ta
+import ./AutoTie.bend as Ti
 import ./Blocks.bend as B
 import ./Craft.bend as Cr
 import ./Drift.bend as Dr
 import ./Game.bend as Game
 import ./Law.bend as L
+import ./Luck.bend as Lu
 import ./Machine.bend as M
 import ./Moves.bend as Mo
 import ./Timing.bend as T
@@ -46,6 +49,45 @@ def smelts(b: B.Block) -> Bool:
       False{}
     case B.Phase{}:
       False{}
+    case B.Sorter{}:
+      False{}
+    case B.Inverted{}:
+      False{}
+    case B.Router{}:
+      False{}
+    case B.Distributor{}:
+      False{}
+    case B.Overflow{}:
+      False{}
+    case B.Underflow{}:
+      False{}
+    case B.Unloader{}:
+      False{}
+    case B.Driver{}:
+      False{}
+    case B.Void{}:
+      False{}
+
+def phased(b: B.Block) -> Bool:
+  match b:
+    case B.Smelter{}:
+      False{}
+    case B.Node{}:
+      False{}
+    case B.Conveyor{}:
+      False{}
+    case B.Titanium{}:
+      False{}
+    case B.Armored{}:
+      False{}
+    case B.Plastanium{}:
+      False{}
+    case B.Junction{}:
+      False{}
+    case B.Bridge{}:
+      False{}
+    case B.Phase{}:
+      True{}
     case B.Sorter{}:
       False{}
     case B.Inverted{}:
@@ -361,10 +403,10 @@ def stir(x: Sp.Spot) -> Sp.Spot:
       Sp.Drain{True{}, quick, side, Dr.D0{}, 4n}
     case Sp.Idle{fresh}:
       Sp.Idle{True{}}
-    case Sp.Link{fresh, lit, lk, odd, had, far}:
-      Sp.Idle{True{}}
-    case Sp.Tail{fresh, lit, lk, lr, lh, from}:
-      Sp.Idle{True{}}
+    case Sp.Link{fresh, item, lk, odd, had, far}:
+      Sp.Link{True{}, item, 0n, False{}, False{}, far}
+    case Sp.Tail{fresh, item, lk, lr, lh, from}:
+      Sp.Tail{True{}, item, 0n, 0n, 0n, from}
     case Sp.Rest{}:
       Sp.Rest{}
 
@@ -451,9 +493,9 @@ def born_at(+bl: B.Block, +b: B.Part, x: Sp.Spot, +order: +List<Nat>, +i: Nat) -
     case Sp.Idle{+fresh}:
       ((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))) && Nat.is_eq(L.count(order, i), 1n)
     case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
-      ((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))) && Nat.is_eq(L.count(order, i), 1n)
+      phased(bl) && Nat.is_eq(L.count(order, i), 1n)
     case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
-      ((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))) && Nat.is_eq(L.count(order, i), 1n)
+      phased(bl) && Nat.is_eq(L.count(order, i), 1n)
     case Sp.Rest{}:
       quiet(bl) && Nat.is_eq(L.count(order, i), 0n)
 
@@ -698,6 +740,137 @@ def rest_new(+q: B.Part, +c: B.Cell, +i: Nat, +order: +List<Nat>, +ts: M.Timing,
   (+a, b) = h
   ((a, (a, b)), (e, ({==}, {==})))
 
+def phase_new(b: B.Block, +rot: Game.Rot, +ws: +List<B.Way>, +us: +List<Nat>, +h: M.Yes(phased(b))) -> {B.fresh(b, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}:
+  match b:
+    case B.Smelter{}:
+      Empty.absurd({B.fresh(B.Smelter{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Node{}:
+      Empty.absurd({B.fresh(B.Node{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Conveyor{}:
+      Empty.absurd({B.fresh(B.Conveyor{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Titanium{}:
+      Empty.absurd({B.fresh(B.Titanium{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Armored{}:
+      Empty.absurd({B.fresh(B.Armored{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Plastanium{}:
+      Empty.absurd({B.fresh(B.Plastanium{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Junction{}:
+      Empty.absurd({B.fresh(B.Junction{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Bridge{}:
+      Empty.absurd({B.fresh(B.Bridge{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      Empty.absurd({B.fresh(B.Sorter{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Inverted{}:
+      Empty.absurd({B.fresh(B.Inverted{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Router{}:
+      Empty.absurd({B.fresh(B.Router{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Distributor{}:
+      Empty.absurd({B.fresh(B.Distributor{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Overflow{}:
+      Empty.absurd({B.fresh(B.Overflow{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Underflow{}:
+      Empty.absurd({B.fresh(B.Underflow{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Unloader{}:
+      Empty.absurd({B.fresh(B.Unloader{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Driver{}:
+      Empty.absurd({B.fresh(B.Driver{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+    case B.Void{}:
+      Empty.absurd({B.fresh(B.Void{}, rot, ws, us) == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, M.clash(h))
+
+# A phase conveyor's own part, with its link or as the end of one.
+def span_new(b: B.Part, +far: Nat, +t: M.Timing, +zs: +List<B.Way>, +h: M.Yes(Pl.is_link_to(b, far))) -> {Ds.dress(b, t, zs) == Sp.span_part(far, Ds.dress(b, t, zs)) : B.Part}:
+  match b:
+    case B.Track{+y0, +y1, +y2, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Track{y0, y1, y2, y3, y4}, t, zs) == Sp.span_part(far, Ds.dress(B.Track{y0, y1, y2, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Oven{+y0, +y1, +y2, +y3}:
+      Empty.absurd({Ds.dress(B.Oven{y0, y1, y2, y3}, t, zs) == Sp.span_part(far, Ds.dress(B.Oven{y0, y1, y2, y3}, t, zs)) : B.Part}, M.clash(h))
+    case B.Hub{+y0}:
+      Empty.absurd({Ds.dress(B.Hub{y0}, t, zs) == Sp.span_part(far, Ds.dress(B.Hub{y0}, t, zs)) : B.Part}, M.clash(h))
+    case B.Cross{+y0}:
+      Empty.absurd({Ds.dress(B.Cross{y0}, t, zs) == Sp.span_part(far, Ds.dress(B.Cross{y0}, t, zs)) : B.Part}, M.clash(h))
+    case B.Gate{+y0, +y1, +y2}:
+      Empty.absurd({Ds.dress(B.Gate{y0, y1, y2}, t, zs) == Sp.span_part(far, Ds.dress(B.Gate{y0, y1, y2}, t, zs)) : B.Part}, M.clash(h))
+    case B.Lifter{+y0, +y1, +y2}:
+      Empty.absurd({Ds.dress(B.Lifter{y0, y1, y2}, t, zs) == Sp.span_part(far, Ds.dress(B.Lifter{y0, y1, y2}, t, zs)) : B.Part}, M.clash(h))
+    case B.Stack{+y0, +y1, +y2}:
+      Empty.absurd({Ds.dress(B.Stack{y0, y1, y2}, t, zs) == Sp.span_part(far, Ds.dress(B.Stack{y0, y1, y2}, t, zs)) : B.Part}, M.clash(h))
+    case B.Sink{}:
+      Empty.absurd({Ds.dress(B.Sink{}, t, zs) == Sp.span_part(far, Ds.dress(B.Sink{}, t, zs)) : B.Part}, M.clash(h))
+    case B.Fixed{}:
+      Empty.absurd({Ds.dress(B.Fixed{}, t, zs) == Sp.span_part(far, Ds.dress(B.Fixed{}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{False{}, +y1, +y2, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Span{False{}, y1, y2, y3, y4}, t, zs) == Sp.span_part(far, Ds.dress(B.Span{False{}, y1, y2, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, False{}, +y2, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, False{}, y2, y3, y4}, t, zs) == Sp.span_part(far, Ds.dress(B.Span{True{}, False{}, y2, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, True{}, None{}, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, True{}, None{}, y3, y4}, t, zs) == Sp.span_part(far, Ds.dress(B.Span{True{}, True{}, None{}, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, True{}, Some{B.Way{+to, +dir}}, +y3, +y4}:
+      %A.eq_of_is_eq(to, far, h) : {B.Span{True{}, True{}, Some{B.Way{to, dir}}, y3, zs} == B.Span{True{}, True{}, Some{B.Way{_, dir}}, y3, zs} : B.Part}
+      {==}
+
+def exit_new(b: B.Part, +t: M.Timing, +zs: +List<B.Way>, +h: M.Yes(Pl.is_exit(b))) -> {Ds.dress(b, t, zs) == Sp.exit_part(Ds.dress(b, t, zs)) : B.Part}:
+  match b:
+    case B.Track{+y0, +y1, +y2, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Track{y0, y1, y2, y3, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Track{y0, y1, y2, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Oven{+y0, +y1, +y2, +y3}:
+      Empty.absurd({Ds.dress(B.Oven{y0, y1, y2, y3}, t, zs) == Sp.exit_part(Ds.dress(B.Oven{y0, y1, y2, y3}, t, zs)) : B.Part}, M.clash(h))
+    case B.Hub{+y0}:
+      Empty.absurd({Ds.dress(B.Hub{y0}, t, zs) == Sp.exit_part(Ds.dress(B.Hub{y0}, t, zs)) : B.Part}, M.clash(h))
+    case B.Cross{+y0}:
+      Empty.absurd({Ds.dress(B.Cross{y0}, t, zs) == Sp.exit_part(Ds.dress(B.Cross{y0}, t, zs)) : B.Part}, M.clash(h))
+    case B.Gate{+y0, +y1, +y2}:
+      Empty.absurd({Ds.dress(B.Gate{y0, y1, y2}, t, zs) == Sp.exit_part(Ds.dress(B.Gate{y0, y1, y2}, t, zs)) : B.Part}, M.clash(h))
+    case B.Lifter{+y0, +y1, +y2}:
+      Empty.absurd({Ds.dress(B.Lifter{y0, y1, y2}, t, zs) == Sp.exit_part(Ds.dress(B.Lifter{y0, y1, y2}, t, zs)) : B.Part}, M.clash(h))
+    case B.Stack{+y0, +y1, +y2}:
+      Empty.absurd({Ds.dress(B.Stack{y0, y1, y2}, t, zs) == Sp.exit_part(Ds.dress(B.Stack{y0, y1, y2}, t, zs)) : B.Part}, M.clash(h))
+    case B.Sink{}:
+      Empty.absurd({Ds.dress(B.Sink{}, t, zs) == Sp.exit_part(Ds.dress(B.Sink{}, t, zs)) : B.Part}, M.clash(h))
+    case B.Fixed{}:
+      Empty.absurd({Ds.dress(B.Fixed{}, t, zs) == Sp.exit_part(Ds.dress(B.Fixed{}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{False{}, +y1, +y2, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Span{False{}, y1, y2, y3, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Span{False{}, y1, y2, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, +y1, Some{+y2}, +y3, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, y1, Some{y2}, y3, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Span{True{}, y1, Some{y2}, y3, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, +y1, None{}, B.Sides{False{}, +a2, +a3, +a4}, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, y1, None{}, B.Sides{False{}, a2, a3, a4}, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Span{True{}, y1, None{}, B.Sides{False{}, a2, a3, a4}, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, +y1, None{}, B.Sides{True{}, False{}, +a3, +a4}, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, y1, None{}, B.Sides{True{}, False{}, a3, a4}, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Span{True{}, y1, None{}, B.Sides{True{}, False{}, a3, a4}, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, +y1, None{}, B.Sides{True{}, True{}, False{}, +a4}, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, y1, None{}, B.Sides{True{}, True{}, False{}, a4}, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Span{True{}, y1, None{}, B.Sides{True{}, True{}, False{}, a4}, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, +y1, None{}, B.Sides{True{}, True{}, True{}, True{}}, +y4}:
+      Empty.absurd({Ds.dress(B.Span{True{}, y1, None{}, B.Sides{True{}, True{}, True{}, True{}}, y4}, t, zs) == Sp.exit_part(Ds.dress(B.Span{True{}, y1, None{}, B.Sides{True{}, True{}, True{}, True{}}, y4}, t, zs)) : B.Part}, M.clash(h))
+    case B.Span{True{}, +y1, None{}, B.Sides{True{}, True{}, True{}, False{}}, +y4}:
+      {==}
+
+def span_q(+q: B.Part, +b: B.Part, +far: Nat, +t: M.Timing, +zs: +List<B.Way>, +hq: {q == Ds.dress(b, t, zs) : B.Part}, +h: M.Yes(Pl.is_link_to(b, far))) -> {q == Sp.span_part(far, q) : B.Part}:
+  %Equal.sym(B.Part, q, Ds.dress(b, t, zs), hq) : {_ == Sp.span_part(far, _) : B.Part}
+  span_new(b, far, t, zs, h)
+
+def exit_q(+q: B.Part, +b: B.Part, +t: M.Timing, +zs: +List<B.Way>, +hq: {q == Ds.dress(b, t, zs) : B.Part}, +h: M.Yes(Pl.is_exit(b))) -> {q == Sp.exit_part(q) : B.Part}:
+  %Equal.sym(B.Part, q, Ds.dress(b, t, zs), hq) : {_ == Sp.exit_part(_) : B.Part}
+  exit_new(b, t, zs, h)
+
+def stock_new(item: M.Item) -> {B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} == Sp.stock_cell(item, 0n, 0n, False{}, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}}) : B.Cell}:
+  match item:
+    case M.Coal{}:
+      {==}
+    case M.Sand{}:
+      {==}
+    case M.Silicon{}:
+      {==}
+
+# A phase conveyor before its first turn, with a link and without one.
+def link_new(+q: B.Part, +c: B.Cell, +i: Nat, +order: +List<Nat>, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +item: M.Item, +far: Nat, +hs: {q == Sp.span_part(far, q) : B.Part}, +ec: {c == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, +e: {L.count(order, i) == 1n : Nat}) -> M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Link{True{}, item, 0n, False{}, False{}, far}, c, c), Sp.Queue(i, Sp.Link{True{}, item, 0n, False{}, False{}, far}, c, order, Nil{})):
+  %Equal.sym(B.Cell, c, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}}, ec) : M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Link{True{}, item, 0n, False{}, False{}, far}, _, _), Sp.Queue(i, Sp.Link{True{}, item, 0n, False{}, False{}, far}, _, order, Nil{}))
+  (({==}, ((hs, stock_new(item)), (A.zero_le(10n), {==}))), (e, ({==}, {==})))
+
+def tail_new(+q: B.Part, +c: B.Cell, +i: Nat, +order: +List<Nat>, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +item: M.Item, +from: Nat, +hs: {q == Sp.exit_part(q) : B.Part}, +ec: {c == B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}} : B.Cell}, +e: {L.count(order, i) == 1n : Nat}) -> M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Tail{True{}, item, 0n, 0n, 0n, from}, c, c), Sp.Queue(i, Sp.Tail{True{}, item, 0n, 0n, 0n, from}, c, order, Nil{})):
+  %Equal.sym(B.Cell, c, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}}, ec) : M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Tail{True{}, item, 0n, 0n, 0n, from}, _, _), Sp.Queue(i, Sp.Tail{True{}, item, 0n, 0n, 0n, from}, _, order, Nil{}))
+  ((({==}, Unit{}), ((hs, stock_new(item)), (A.zero_le(10n), A.zero_le(Nat.mul(5n, Nat.mul(m, Sp.worth(item))))))), (e, ({==}, {==})))
+
 # The block i, awake at the start, fits its spot and is due once.
 def one_new(x: Sp.Spot, +p: Pl.Plan, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +i: Nat, +bl: B.Block, +rot: Game.Rot, +ws: +List<B.Way>, +us: +List<Nat>, +q: B.Part, +b: B.Part, +w: Pl.Ways, +zs: +List<B.Way>, +order: +List<Nat>, +hq: {q == Ds.dress(b, ts, zs) : B.Part}, +hf: M.Yes(Si.fit_at(p, i, b, w, x)), +hb: M.Yes(born_at(bl, b, x, order, i))) -> M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, stir(x), B.fresh(bl, rot, ws, us), B.fresh(bl, rot, ws, us)), Sp.Queue(i, stir(x), B.fresh(bl, rot, ws, us), order, Nil{})):
   match x:
@@ -706,7 +879,7 @@ def one_new(x: Sp.Spot, +p: Pl.Plan, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, 
       ((oven_q(q, b, ts, zs, hq, M.left(Pl.is_run(b), Pl.is_drain(List.get(&2, Sp.Spot, Pl.p_kinds(p), out)) && (B.has_nat(Pl.p_outs(p), out) && (Nat.is_le(1n, gg) && (Pl.all_ways(Ds.ways_in(w), Pl.Drops{out, gg, Pl.quick_at(List.get(&2, Sp.Spot, Pl.p_kinds(p), out)), Pl.side_at(List.get(&2, Sp.Spot, Pl.p_kinds(p), out))}, Pl.p_bare(p), i) && (Pl.some_way(Ds.ways_in(w), Pl.Opens{out, Pl.side_at(List.get(&2, Sp.Spot, Pl.p_kinds(p), out))}, Pl.p_bare(p), i))))), hf)), ({==}, (({==}, {==}), (craft_new(ts), ({==}, (({==}, {==}), {==})))))), (due_once(order, i, 1n, M.right(smelts(bl), Nat.is_eq(L.count(order, i), 1n), hb)), ({==}, {==})))
     case Sp.Head{+fresh, +item, +quick, +due, +hh}:
       %Equal.sym(B.Cell, B.fresh(bl, rot, ws, us), B.Belt{M.Empty{}, M.one(), 0n}, belt_new(bl, rot, ws, us, M.left(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb))) : M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Head{True{}, item, quick, Dr.D0{}, 0n}, _, _), Sp.Queue(i, Sp.Head{True{}, item, quick, Dr.D0{}, 0n}, _, order, Nil{}))
-      ((({==}, Unit{}), (Dz.empty_runs(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, item, quick, q, M.Empty{}, M.one(), 0n, belt_q(q, b, ts, zs, quick, hq, M.left(Pl.is_belt(b, quick), Co.solid(item) && (Pl.line_ok(Pl.p_k(p), item, quick) && (Pl.every(Pl.Melts{Pl.p_kinds(p), item}, D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), item)) && (Pl.reaches(Pl.p_kinds(p), 0n, D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), item))))), hf)), {==}, Unit{}), calm_new(owed, Nat.mul(m, Sp.worth(item)), Sp.room(quick, False{})))), (due_once(order, i, 1n, M.right(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb)), ({==}, {==})))
+      ((({==}, Unit{}), (Dz.empty_runs(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, item, quick, q, M.Empty{}, M.one(), 0n, belt_q(q, b, ts, zs, quick, hq, M.left(Pl.is_belt(b, quick), Co.solid(item) && ((Bool.not(Pl.by_link(p, item)) && Pl.line_ok(Pl.p_k(p), item, quick)) && (Pl.every(Pl.Melts{Pl.p_kinds(p), item}, D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), item)) && (Pl.reaches(Pl.p_kinds(p), 0n, D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), item))))), hf)), {==}, Unit{}), calm_new(owed, Nat.mul(m, Sp.worth(item)), Sp.room(quick, False{})))), (due_once(order, i, 1n, M.right(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb)), ({==}, {==})))
     case Sp.Drain{+fresh, +quick, +side, +due, +s}:
       %Equal.sym(B.Cell, B.fresh(bl, rot, ws, us), B.Belt{M.Empty{}, M.one(), 0n}, belt_new(bl, rot, ws, us, M.left(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb))) : M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Drain{True{}, quick, side, Dr.D0{}, 4n}, _, _), Sp.Queue(i, Sp.Drain{True{}, quick, side, Dr.D0{}, 4n}, _, order, Nil{}))
       (({==}, (Dz.empty_runs(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, M.Silicon{}, quick, q, M.Empty{}, M.one(), 0n, belt_q(q, b, ts, zs, quick, hq, M.left(Pl.is_belt(b, quick), Pl.is_con(D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), M.Silicon{})) && (Pl.every(Pl.Sells{}, D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), M.Silicon{}))), hf)), {==}, Unit{}), (A.le_add_l(Nat.add(Sp.room(quick, side), 4n), 1n), {==}))), (due_once(order, i, 1n, M.right(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb)), ({==}, {==})))
@@ -715,13 +888,9 @@ def one_new(x: Sp.Spot, +p: Pl.Plan, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, 
         lazy_new(bl, b, rot, ws, us, ts, zs, split_or((belted(bl) && Sp.is_track(b)), (dull(bl) && Sp.is_end(b)), M.left(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)))) : Sp.Lazy(q, B.fresh(bl, rot, ws, us))}
       idle_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lz, due_once(order, i, 1n, M.right(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)), lazy_calm(q, B.fresh(bl, rot, ws, us), fresh_nap(bl, rot, ws, us), lz))
     case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
-      +lz = {(%Equal.sym(B.Part, q, Ds.dress(b, ts, zs), hq) : Sp.Lazy(_, B.fresh(bl, rot, ws, us))
-        lazy_new(bl, b, rot, ws, us, ts, zs, split_or((belted(bl) && Sp.is_track(b)), (dull(bl) && Sp.is_end(b)), M.left(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)))) : Sp.Lazy(q, B.fresh(bl, rot, ws, us))}
-      idle_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lz, due_once(order, i, 1n, M.right(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)), lazy_calm(q, B.fresh(bl, rot, ws, us), fresh_nap(bl, rot, ws, us), lz))
+      link_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lit, far, span_q(q, b, far, ts, zs, hq, M.left(Pl.is_link_to(b, far), Co.solid(lit), hf)), phase_new(bl, rot, ws, us, M.left(phased(bl), Nat.is_eq(L.count(order, i), 1n), hb)), due_once(order, i, 1n, M.right(phased(bl), Nat.is_eq(L.count(order, i), 1n), hb)))
     case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
-      +lz = {(%Equal.sym(B.Part, q, Ds.dress(b, ts, zs), hq) : Sp.Lazy(_, B.fresh(bl, rot, ws, us))
-        lazy_new(bl, b, rot, ws, us, ts, zs, split_or((belted(bl) && Sp.is_track(b)), (dull(bl) && Sp.is_end(b)), M.left(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)))) : Sp.Lazy(q, B.fresh(bl, rot, ws, us))}
-      idle_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lz, due_once(order, i, 1n, M.right(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)), lazy_calm(q, B.fresh(bl, rot, ws, us), fresh_nap(bl, rot, ws, us), lz))
+      tail_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lit, from, exit_q(q, b, ts, zs, hq, M.left(Pl.is_exit(b), Co.solid(lit) && (Pl.link_ok(Pl.p_k(p), lit) && (Pl.by_link(p, lit) && (Bool.not(Lu.has_dir(Ds.ways_in(w), Game.South{})) && (Pl.all_ways(Ds.ways_in(w), Pl.Melts{Pl.p_kinds(p), lit}, Pl.p_bare(p), i) && Pl.reaches_by(Pl.p_kinds(p), 0n, Ds.ways_in(w), Pl.p_bare(p), i, lit))))), hf)), phase_new(bl, rot, ws, us, M.left(phased(bl), Nat.is_eq(L.count(order, i), 1n), hb)), due_once(order, i, 1n, M.right(phased(bl), Nat.is_eq(L.count(order, i), 1n), hb)))
     case Sp.Rest{}:
       rest_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, due_once(order, i, 0n, M.right(quiet(bl), Nat.is_eq(L.count(order, i), 0n), hb)), quiet_new(bl, rot, ws, us, M.left(quiet(bl), Nat.is_eq(L.count(order, i), 0n), hb)))
 
@@ -865,7 +1034,7 @@ def one_sound(b: B.Block, +rot: Game.Rot, +ws: +List<B.Way>, +us: +List<Nat>, +r
     case B.Bridge{}:
       Empty.absurd(Mo.Sound(Some{B.part_of(B.Bridge{}, r2, it, tl, t, places, i, on, w2)}, Some{B.fresh(B.Bridge{}, rot, ws, us)}), M.clash(kn))
     case B.Phase{}:
-      Empty.absurd(Mo.Sound(Some{B.part_of(B.Phase{}, r2, it, tl, t, places, i, on, w2)}, Some{B.fresh(B.Phase{}, rot, ws, us)}), M.clash(kn))
+      Unit{}
     case B.Sorter{}:
       flips_sound(rot, B.Sort{}, it, B.four(w2))
     case B.Inverted{}:
@@ -989,7 +1158,7 @@ def outs_new(bs: +List<Nat>, +xs: +List<Sp.Spot>) -> Bool:
     case Con{+b, +r}:
       (Nat.is_le(Nat.add(Nat.add(Ta.sum(xs, Ta.Pot{b}), Ta.sum(xs, Ta.Adds{b})), Nat.mul(40n, Ta.open_in(xs, b))), 1760n) && Nat.is_eq(Ta.sum(xs, Ta.Waits{b}), 0n)) && outs_new(r, xs)
 
-def outlets_new(bs: +List<Nat>, +xs: +List<Sp.Spot>, +h: M.Yes(outs_new(bs, xs))) -> Ta.Outlets(bs, xs, 0n, 0n):
+def outlets_new(bs: +List<Nat>, +xs: +List<Sp.Spot>, +h: M.Yes(outs_new(bs, xs))) -> Ta.Owes(bs, xs, 0n, 0n):
   match bs:
     case Nil{}:
       Unit{}
@@ -1000,14 +1169,200 @@ def outlets_new(bs: +List<Nat>, +xs: +List<Sp.Spot>, +h: M.Yes(outs_new(bs, xs))
       ((A.le_trans(Nat.add(Nat.add(Ta.sum(xs, Ta.Pot{b}), Ta.sum(xs, Ta.Adds{b})), Nat.mul(40n, Ta.open_in(xs, b))), 1760n, Nat.add(1760n, Ta.when(Nat.is_eq(0n, b), 0n)), M.left(u, v, k), A.le_add_r(1760n, Ta.when(Nat.is_eq(0n, b), 0n))),
           Inr{A.eq_of_is_eq(Ta.sum(xs, Ta.Waits{b}), 0n, M.right(u, v, k))}), outlets_new(r, xs, M.right(u && v, outs_new(r, xs), h)))
 
-def front_new(+ks: +List<Sp.Spot>, +j: Nat, +item: M.Item, +quick: Bool, +owed: Nat, +q: Nat, +h: {List.get(&2, Sp.Spot, ks, j) == Some{Sp.Head{False{}, item, quick, Dr.D0{}, 0n}} : Maybe<&2, Sp.Spot>}) -> Mr.Front(starts(ks), j, item, quick, owed, q, 0n):
-  (True{}, (Dr.D0{}, (starts_get(ks, j, Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, h), calm_new(owed, q, Sp.room(quick, False{})))))
+# ---- Both ends of a link ----
+
+def same_as(a: M.Item, b: M.Item, +h: M.Yes(M.same_item(a, b))) -> {a == b : M.Item}:
+  match a b:
+    case M.Coal{} M.Coal{}:
+      {==}
+    case M.Coal{} M.Sand{}:
+      Empty.absurd({M.Coal{} == M.Sand{} : M.Item}, M.clash(h))
+    case M.Coal{} M.Silicon{}:
+      Empty.absurd({M.Coal{} == M.Silicon{} : M.Item}, M.clash(h))
+    case M.Sand{} M.Coal{}:
+      Empty.absurd({M.Sand{} == M.Coal{} : M.Item}, M.clash(h))
+    case M.Sand{} M.Sand{}:
+      {==}
+    case M.Sand{} M.Silicon{}:
+      Empty.absurd({M.Sand{} == M.Silicon{} : M.Item}, M.clash(h))
+    case M.Silicon{} M.Coal{}:
+      Empty.absurd({M.Silicon{} == M.Coal{} : M.Item}, M.clash(h))
+    case M.Silicon{} M.Sand{}:
+      Empty.absurd({M.Silicon{} == M.Sand{} : M.Item}, M.clash(h))
+    case M.Silicon{} M.Silicon{}:
+      {==}
+
+# The end a link gives to, and the block an end takes from.
+def draws(y: Maybe<&2, Sp.Spot>, +j: Nat, +f1: Bool, +item: M.Item, +n1: Nat, +odd1: Bool, +had1: Bool) -> Bool:
+  match y:
+    case Some{Sp.Tail{+fresh, +it, +k, +r, +h, +from}}:
+      M.same_item(it, item) && (Nat.is_eq(from, j) && Nat.is_le(Sp.lag_of(Nat.is_lt(n1, 10n), Sp.lag(f1, had1, odd1, Sp.is_full(k), fresh)), r))
+    case o:
+      False{}
+
+def pulled(y: Maybe<&2, Sp.Spot>, +j: Nat, +item: M.Item) -> Bool:
+  match y:
+    case Some{Sp.Link{+fresh, +it, +n, +odd, +had, +far}}:
+      M.same_item(it, item) && Nat.is_eq(far, j)
+    case o:
+      False{}
+
+def draws_is(y: Maybe<&2, Sp.Spot>, +j: Nat, +f1: Bool, +item: M.Item, +n1: Nat, +odd1: Bool, +had1: Bool, +ok: M.Yes(draws(y, j, f1, item, n1, odd1, had1))) -> Sp.Drawn(j, f1, item, n1, odd1, had1, y):
+  match y:
+    case None{}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, None{}), M.clash(ok))
+    case Some{Sp.Melt{+fresh, +did, +out, +gg, +coal, +sand, +made, +steps, +rest}}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, Some{Sp.Melt{fresh, did, out, gg, coal, sand, made, steps, rest}}), M.clash(ok))
+    case Some{Sp.Head{+fresh, +item, +quick, +due, +hh}}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, Some{Sp.Head{fresh, item, quick, due, hh}}), M.clash(ok))
+    case Some{Sp.Drain{+fresh, +quick, +side, +due, +s}}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, Some{Sp.Drain{fresh, quick, side, due, s}}), M.clash(ok))
+    case Some{Sp.Idle{+fresh}}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, Some{Sp.Idle{fresh}}), M.clash(ok))
+    case Some{Sp.Link{+fresh, +it, +n, +odd, +had, +far}}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, Some{Sp.Link{fresh, it, n, odd, had, far}}), M.clash(ok))
+    case Some{Sp.Tail{+fresh, +it, +k, +r, +h, +from}}:
+      (same_as(it, item, M.left(M.same_item(it, item), Nat.is_eq(from, j) && Nat.is_le(Sp.lag_of(Nat.is_lt(n1, 10n), Sp.lag(f1, had1, odd1, Sp.is_full(k), fresh)), r), ok)), (A.eq_of_is_eq(from, j, M.left(Nat.is_eq(from, j), Nat.is_le(Sp.lag_of(Nat.is_lt(n1, 10n), Sp.lag(f1, had1, odd1, Sp.is_full(k), fresh)), r), M.right(M.same_item(it, item), Nat.is_eq(from, j) && Nat.is_le(Sp.lag_of(Nat.is_lt(n1, 10n), Sp.lag(f1, had1, odd1, Sp.is_full(k), fresh)), r), ok))), M.right(Nat.is_eq(from, j), Nat.is_le(Sp.lag_of(Nat.is_lt(n1, 10n), Sp.lag(f1, had1, odd1, Sp.is_full(k), fresh)), r), M.right(M.same_item(it, item), Nat.is_eq(from, j) && Nat.is_le(Sp.lag_of(Nat.is_lt(n1, 10n), Sp.lag(f1, had1, odd1, Sp.is_full(k), fresh)), r), ok))))
+    case Some{Sp.Rest{}}:
+      Empty.absurd(Sp.Drawn(j, f1, item, n1, odd1, had1, Some{Sp.Rest{}}), M.clash(ok))
+
+def pulled_is(y: Maybe<&2, Sp.Spot>, +j: Nat, +item: M.Item, +ok: M.Yes(pulled(y, j, item))) -> Sp.Pulls(j, item, y):
+  match y:
+    case None{}:
+      Empty.absurd(Sp.Pulls(j, item, None{}), M.clash(ok))
+    case Some{Sp.Melt{+fresh, +did, +out, +gg, +coal, +sand, +made, +steps, +rest}}:
+      Empty.absurd(Sp.Pulls(j, item, Some{Sp.Melt{fresh, did, out, gg, coal, sand, made, steps, rest}}), M.clash(ok))
+    case Some{Sp.Head{+fresh, +item, +quick, +due, +hh}}:
+      Empty.absurd(Sp.Pulls(j, item, Some{Sp.Head{fresh, item, quick, due, hh}}), M.clash(ok))
+    case Some{Sp.Drain{+fresh, +quick, +side, +due, +s}}:
+      Empty.absurd(Sp.Pulls(j, item, Some{Sp.Drain{fresh, quick, side, due, s}}), M.clash(ok))
+    case Some{Sp.Idle{+fresh}}:
+      Empty.absurd(Sp.Pulls(j, item, Some{Sp.Idle{fresh}}), M.clash(ok))
+    case Some{Sp.Link{+fresh, +it, +n, +odd, +had, +far}}:
+      (same_as(it, item, M.left(M.same_item(it, item), Nat.is_eq(far, j), ok)), A.eq_of_is_eq(far, j, M.right(M.same_item(it, item), Nat.is_eq(far, j), ok)))
+    case Some{Sp.Tail{+fresh, +it, +k, +r, +h, +from}}:
+      Empty.absurd(Sp.Pulls(j, item, Some{Sp.Tail{fresh, it, k, r, h, from}}), M.clash(ok))
+    case Some{Sp.Rest{}}:
+      Empty.absurd(Sp.Pulls(j, item, Some{Sp.Rest{}}), M.clash(ok))
+
+def tied(x: Sp.Spot, +zs: +List<Sp.Spot>, +j: Nat) -> Bool:
+  match x:
+    case Sp.Link{+fresh, +item, +n, +odd, +had, +far}:
+      draws(List.get(&2, Sp.Spot, zs, far), j, fresh, item, n, odd, had)
+    case Sp.Tail{+fresh, +item, +n, +r, +h, +from}:
+      pulled(List.get(&2, Sp.Spot, zs, from), j, item)
+    case o:
+      True{}
+
+def tied_is(x: Sp.Spot, +zs: +List<Sp.Spot>, +j: Nat, +ok: M.Yes(tied(x, zs, j))) -> Sp.Tie(zs, j, x):
+  match x:
+    case Sp.Melt{+fresh, +did, +out, +gg, +coal, +sand, +made, +steps, +rest}:
+      Unit{}
+    case Sp.Head{+fresh, +item, +quick, +due, +hh}:
+      Unit{}
+    case Sp.Drain{+fresh, +quick, +side, +due, +s}:
+      Unit{}
+    case Sp.Idle{+fresh}:
+      Unit{}
+    case Sp.Link{+fresh, +it, +n, +odd, +had, +far}:
+      draws_is(List.get(&2, Sp.Spot, zs, far), j, fresh, it, n, odd, had, ok)
+    case Sp.Tail{+fresh, +it, +k, +r, +h, +from}:
+      pulled_is(List.get(&2, Sp.Spot, zs, from), j, it, ok)
+    case Sp.Rest{}:
+      Unit{}
+
+def all_tied(xs: +List<Sp.Spot>, +zs: +List<Sp.Spot>, +j: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+x, +r}:
+      tied(x, zs, j) && all_tied(r, zs, 1n+j)
+
+def ties_new(xs: +List<Sp.Spot>, +zs: +List<Sp.Spot>, +j: Nat, +ok: M.Yes(all_tied(xs, zs, j))) -> Sp.Ties(xs, zs, j):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      (tied_is(x, zs, j, M.left(tied(x, zs, j), all_tied(r, zs, 1n+j), ok)), ties_new(r, zs, 1n+j, M.right(tied(x, zs, j), all_tied(r, zs, 1n+j), ok)))
+
+# The outlets, and the links.
+def outs_all(+bs: +List<Nat>, +xs: +List<Sp.Spot>) -> Bool:
+  outs_new(bs, xs) && all_tied(xs, xs, 0n)
+
+def outlets_all(+bs: +List<Nat>, +xs: +List<Sp.Spot>, +h: M.Yes(outs_all(bs, xs))) -> Ta.Outlets(bs, xs, 0n, 0n):
+  (outlets_new(bs, xs, M.left(outs_new(bs, xs), all_tied(xs, xs, 0n), h)), ties_new(xs, xs, 0n, M.right(outs_new(bs, xs), all_tied(xs, xs, 0n), h)))
+
+def front_new(+ks: +List<Sp.Spot>, +j: Nat, +item: M.Item, lip: Pl.Lip, +owed: Nat, +q: Nat, h: Ti.Stem(ks, j, item, lip)) -> Mr.Front(starts(ks), j, item, lip, owed, q, 0n):
+  match lip:
+    case Pl.Onto{+quick}:
+      (True{}, (Dr.D0{}, (starts_get(ks, j, Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, h), calm_new(owed, q, Sp.room(quick, False{})))))
+    case Pl.Thru{+far}:
+      (a, b) = h
+      (0n, (False{}, (False{}, (0n, (0n, (starts_get(ks, j, Sp.Link{False{}, item, 0n, False{}, False{}, far}, a), (starts_get(ks, far, Sp.Tail{False{}, item, 0n, 0n, 0n, j}, b), ({==}, A.zero_le(Nat.mul(5n, q))))))))))
+
+def flips_bare(rot: Game.Rot) -> {Sp.had_of(B.flips_of(rot)) == False{} : Bool}:
+  match rot:
+    case Game.East{}:
+      {==}
+    case Game.North{}:
+      {==}
+    case Game.West{}:
+      {==}
+    case Game.South{}:
+      {==}
+
+# Nothing has passed an end yet.
+def one_bare(b: B.Block, +rot: Game.Rot, +ws: +List<B.Way>, +us: +List<Nat>) -> {Sp.had_of(B.fresh(b, rot, ws, us)) == False{} : Bool}:
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      {==}
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      flips_bare(rot)
+    case B.Inverted{}:
+      flips_bare(rot)
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      flips_bare(rot)
+    case B.Underflow{}:
+      flips_bare(rot)
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+
+def bare_new(tl: +List<B.Tile>, +i: Nat, +places: +List<B.Tile>, +orders: +List<B.Row>, +used: +List<B.Row>) -> Sc.Bare(B.cells(tl, i, places, orders, used)):
+  match tl:
+    case Nil{}:
+      Unit{}
+    case Con{+a, +r}:
+      (one_bare(B.block_of(a), B.rot_of(a), B.permute(B.row_at(orders, i), B.near(places, 0n, a)), B.row_at(used, i)), bare_new(r, 1n+i, places, orders, used))
 
 # ---- The first morning ----
 
 # top: a bound on the blocks that are due.
 def ready(+p: Pl.Plan, +order: +List<Nat>, +top: Nat) -> Bool:
-  dues(order, Pl.p_kinds(p)) && (outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) &&
+  dues(order, Pl.p_kinds(p)) && (outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) &&
     (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))))
 
 def size_new(+n: Nat, +top: Nat, +cells: +List<B.Cell>, +order: +List<Nat>, +z: {S.naps(cells) == 0n : Nat}, +h: T.Le(M.len(order), top)) -> S.Size(Nat.mul(3n, top), top, cells, order, Nil{}):
@@ -1025,9 +1380,9 @@ law morn_new:
   for +m: Nat
   for +owed: Nat
   for +jc: Nat
-  for +qc: Bool
+  for +qc: Pl.Lip
   for +js: Nat
-  for +qs: Bool
+  for +qs: Pl.Lip
   for +top: Nat
   for +places: +List<B.Tile>
   for +on: +List<Bool>
@@ -1039,13 +1394,13 @@ law morn_new:
   for +hf: M.Yes(Si.fits(p, Ds.bares(places, 0n, places, on), Ds.nears(places, places), Pl.p_kinds(p), 0n))
   for +hb: M.Yes(born(places, Ds.bares(places, 0n, places, on), Pl.p_kinds(p), order, 0n))
   for +hr: M.Yes(ready(p, order, top))
-  for +kc: {List.get(&2, Sp.Spot, Pl.p_kinds(p), jc) == Some{Sp.Head{False{}, M.Coal{}, qc, Dr.D0{}, 0n}} : Maybe<&2, Sp.Spot>}
-  for +ks: {List.get(&2, Sp.Spot, Pl.p_kinds(p), js) == Some{Sp.Head{False{}, M.Sand{}, qs, Dr.D0{}, 0n}} : Maybe<&2, Sp.Spot>}
+  for +kc: Ti.Stem(Pl.p_kinds(p), jc, M.Coal{}, qc)
+  for +ks: Ti.Stem(Pl.p_kinds(p), js, M.Sand{}, qs)
   Mr.Morn(p, B.parts(places, 0n, places, ts, on, orders), ts, o, g, vq, vs, m, owed, jc, qc, js, qs, top, 1n, B.cells(places, 0n, places, orders, used), order, starts(Pl.p_kinds(p)), 0n, 0n)
 
 def morn_new(p, ts, o, g, vq, vs, m, owed, jc, qc, js, qs, top, places, on, orders, used, order, ek, hp, hf, hb, hr, kc, ks):
   (((good_new(places, B.parts(places, 0n, places, ts, on, orders), Ds.bares(places, 0n, places, on), Ds.nears(places, places), Pl.p_kinds(p), p, ts, o, g, vq, vs, m, owed, 0n, places, orders, used, order, Ds.parts_dressed(places, 0n, places, ts, on, orders, hp), hf, hb),
-      (Equal.trans(+List<Sp.Spot>, Pl.kinds_of(starts(Pl.p_kinds(p))), Pl.kinds_of(Pl.p_kinds(p)), Pl.p_kinds(p), starts_kinds(Pl.p_kinds(p)), ek), (valves_new(places, 0n, places, ts, on, orders, used, hp), (all_new(order, Pl.p_kinds(p), M.left(dues(order, Pl.p_kinds(p)), outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr)), Unit{})))), ({==}, {==})),
-    (outlets_new(Pl.p_outs(p), starts(Pl.p_kinds(p)), M.left(outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr))), (size_new(0n, top, B.cells(places, 0n, places, orders, used), order, naps_new(places, 0n, places, orders, used), M.left(Nat.is_le(M.len(order), top), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)), M.right(outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr)))),
-      ((A.eq_of_is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p), M.left(Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n), M.right(Nat.is_le(M.len(order), top), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)), M.right(outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr))))), A.eq_of_is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n, M.right(Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n), M.right(Nat.is_le(M.len(order), top), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)), M.right(outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_new(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr)))))),
+      (Equal.trans(+List<Sp.Spot>, Pl.kinds_of(starts(Pl.p_kinds(p))), Pl.kinds_of(Pl.p_kinds(p)), Pl.p_kinds(p), starts_kinds(Pl.p_kinds(p)), ek), (valves_new(places, 0n, places, ts, on, orders, used, hp), (all_new(order, Pl.p_kinds(p), M.left(dues(order, Pl.p_kinds(p)), outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr)), Unit{})))), ({==}, {==})),
+    (outlets_all(Pl.p_outs(p), starts(Pl.p_kinds(p)), M.left(outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr))), (size_new(0n, top, B.cells(places, 0n, places, orders, used), order, naps_new(places, 0n, places, orders, used), M.left(Nat.is_le(M.len(order), top), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)), M.right(outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr)))),
+      ((A.eq_of_is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p), M.left(Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n), M.right(Nat.is_le(M.len(order), top), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)), M.right(outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr))))), A.eq_of_is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n, M.right(Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n), M.right(Nat.is_le(M.len(order), top), Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)), M.right(outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))), Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n))), M.right(dues(order, Pl.p_kinds(p)), outs_all(Pl.p_outs(p), starts(Pl.p_kinds(p))) && (Nat.is_le(M.len(order), top) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Yet{}), Pl.p_k(p)) && (Nat.is_eq(Ta.sum(starts(Pl.p_kinds(p)), Ta.Did{}), 0n)))), hr)))))),
         (front_new(Pl.p_kinds(p), jc, M.Coal{}, qc, owed, Nat.mul(m, 40n), kc), front_new(Pl.p_kinds(p), js, M.Sand{}, qs, owed, Nat.mul(m, 20n), ks))))))
