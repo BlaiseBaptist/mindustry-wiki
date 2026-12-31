@@ -56,3 +56,32 @@ k12-8x3: real game: 1 of 1 ok
 k12-8x3, tiles placed:  ok: 300, first 0, lowest rate 17.9933 
 k12-8x3, tiles reversed:  ok: 300, first 0, lowest rate 17.9967 
 k12-8x3, tiles 7:  ok: 300, first 0, lowest rate 17.9967 
+
+# 13 to 15 machines. As above, neighbour orders with Float timing need more than 120 s; long.sh decides.
+k14-9x3: hostile supply: 24 of 24 ok
+k14-9x3: lumps and pauses: 1 of 1 ok
+k14-9x3: neighbour orders: 6 of 6 ok
+k14-9x3: real game: 1 of 1 ok
+k13-9x3 | neighbour orders, float, tiles 7 |   short: 300, first 0, lowest rate 19.2833
+k13-9x3 | neighbour orders, float, tiles placed |   short: 300, first 0, lowest rate 19.2833
+k13-9x3 | neighbour orders, float, tiles reversed |   short: 300, first 0, lowest rate 19.2333
+k15-10x3 | neighbour orders, float, tiles 7 |   short: 2, first 88, lowest rate 22.4500
+k15-10x3 | neighbour orders, float, tiles reversed |   short: 6, first 35, lowest rate 22.4500
+k13-9x3: hostile supply: 21 of 24 ok
+k13-9x3: lumps and pauses: 1 of 1 ok
+k13-9x3: neighbour orders: 3 of 6 ok
+k13-9x3: real game: 1 of 1 ok
+k15-10x3: hostile supply: 24 of 24 ok
+k15-10x3: lumps and pauses: 1 of 1 ok
+k15-10x3: neighbour orders: 4 of 6 ok
+k15-10x3: real game: 1 of 1 ok
+# long.sh, 600 s
+k13-9x3, tiles placed:  ok: 300, first 0, lowest rate 19.5000 
+k13-9x3, tiles reversed:  ok: 300, first 0, lowest rate 19.5000 
+k13-9x3, tiles 7:  ok: 300, first 0, lowest rate 19.5000 
+k14-9x3, tiles placed:  ok: 300, first 0, lowest rate 21.0000 
+k14-9x3, tiles reversed:  ok: 300, first 0, lowest rate 21.0000 
+k14-9x3, tiles 7:  ok: 300, first 0, lowest rate 21.0000 
+k15-10x3, tiles placed:  ok: 300, first 0, lowest rate 22.5000 
+k15-10x3, tiles reversed:  ok: 300, first 0, lowest rate 22.5000 
+k15-10x3, tiles 7:  ok: 300, first 0, lowest rate 22.5000 
