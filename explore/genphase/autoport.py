@@ -54,7 +54,8 @@ def autoport(text, ren=()):
     text = re.sub(r'import \./AutoPlan\.bend as Pl\n', '' if 'Pl.' not in text.replace('as Pl', '') else r'\g<0>', text)
     new = ''.join(f'import ./{f}.bend as {a}\n' for f, a in (('GenAutoCert', 'C'), ('GenAutoDoor', 'D'), ('GenAutoSpot', 'Sp'), ('GenAutoInv', 'In'), ('GenAutoOk', 'Ok'), ('GenBlocks', 'G'),
                                                              ('GenAutoRead', 'Rd'), ('GenPhaseLag', 'Lg')) if re.search(rf'(?<![\w.]){a}\.', text) and f'./{f}.bend' not in text)
-    return re.sub(r'(import \./Arith\.bend as A\n)', r'\1' + new, text, count=1)
+    text = re.sub(r'(import \./Arith\.bend as A\n)', r'\1' + new, text, count=1)
+    return re.sub(r'import \./\w+\.bend as (\w+)\n', lambda m: m[0] if re.search(rf'(?<![\w.]){m[1]}\.', text.replace(m[0], '')) else '', text)
 
 
 if __name__ == '__main__':
