@@ -9,9 +9,11 @@
 
 "#use P: a b C" makes a( and a{ into P.a( and P.a{, and C into P.C everywhere.
 
-"#include FILE" is replaced by that file, which lies beside the source.
+@find{goal | fact : proof | ...}           the same as @lin, but it looks for the facts it needs and how often
 
-@find{goal | fact : proof | ...}           the same, but it looks for the facts it needs and how often
+"#for A=x; B=y | A=z; B=w" up to "#end" repeats the text between, with <A> and <B> filled in.
+
+"#include FILE" is replaced by that file, which lies beside the source.
 
 A number before a name or a bracket multiplies. What a name stands for is in lines
 "#: name = term" of the source (they are left out of the result); others stand for themselves.
@@ -165,6 +167,22 @@ def expand(s):
 src = open(sys.argv[1]).read()
 while re.search(r'^#include ', src, re.M):
     src = re.sub(r'^#include (\S+)\n', lambda m: open(os.path.join(os.path.dirname(sys.argv[1]), m[1])).read(), src, flags=re.M)
+
+
+def each(m):
+    out = ''
+    for v in m[1].split(' | '):
+        t = m[2]
+        for kv in reversed(v.split('; ')):
+            k, x = kv.split('=', 1)
+            t = t.replace(f'<{k.strip()}>', x.strip())
+        out += t
+    return out
+
+
+loops = len(re.findall(r'^#for ', src, re.M))
+src, done = re.subn(r'^#for ([^\n]*)\n(.*?)^#end\n', each, src, flags=re.M | re.S)
+assert done == loops and not re.search(r'^#(for |end)', src, re.M), 'a #for without its #end'
 for n, t in re.findall(r'^#: (\w+) = (.*)$', src, re.M):
     names[n] = t
 src = re.sub(r'^#: .*\n', '', src, flags=re.M)
@@ -176,5 +194,7 @@ uses = re.findall(r'^#use (\w+): (.*)$', src, re.M)
 src = re.sub(r'^#use .*\n', '', src, flags=re.M)
 for mod, ws in uses:
     for w in ws.split():
-        src = re.sub(rf'(?<![\w.]){w}' + (r'\b' if w[0].isupper() else r'(?=[({])'), f'{mod}.{w}', src)
+        pat = rf'(?<![\w.]){w}' + (r'\b' if w[0].isupper() else r'(?=[({])')
+        src = re.sub(pat, f'{mod}.{w}', src)
+        names = {n: re.sub(pat, f'{mod}.{w}', t) for n, t in names.items()}
 sys.stdout.write(expand(src))

@@ -104,7 +104,7 @@ def lift(x: Lift) -> G.Cell:
 def still(+nap: Nat) -> G.Cell:
   G.Belt{G.Empty{}, M.one(), nap}
 
-# ks: the sand kept by the first two. The third never keeps any.
+# ks: the sand kept by the first two, which share belt 8. The third never keeps any.
 #= Cel = +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +fs: B.Sides, +lf: Lift, +bc: Band, +bi: Band, +bs: Band, +nb: Nat
 #= cel = m0, m1, m2, ks, fs, lf, bc, bi, bs, nb
 def cells($Cel) -> +List<G.Cell>:

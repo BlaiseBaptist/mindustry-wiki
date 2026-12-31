@@ -1,0 +1,134 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Machine.bend as M
+import ./PulvManyCook.bend as Co
+import ./PulvTri.bend as F
+import ./PulvManyPair.bend as Pa
+import ./PyraGate.bend as Ga
+import ./PyraLine.bend as Li
+import ./PyraOut.bend as Ou
+#include tri0.inc
+
+# Where the sand of the three pulverizers of PulvTri goes, whatever neighbour is asked first:
+# the first two give it through the sorter to belt 8, the third to its own conveyor.
+# Written by explore/pulver/proof/pre.py from triOut.src, after PulvManyOut of claude/bend2-pulver2.
+
+# Nothing is found if whatever is found is block 98 and is block 99
+# (nowhere, neither and scan_none are from PyraPairOut of claude/bend2-pyratite).
+def nowhere(x: Maybe<&2, G.Found>, +dir: Game.Rot, +item: Nat, +a: Ou.Fine(x, 98n, dir, item), +b: Ou.Fine(x, 99n, dir, item)) -> {x == None{} : Maybe<&2, G.Found>}:
+  match x:
+    case None{}:
+      {==}
+    case Some{G.Found{+k, +t, +d, +i}}:
+      (+h, r) = a
+      (+g, s) = b
+      Empty.absurd({Some{G.Found{k, t, d, i}} == None{} : Maybe<&2, G.Found>}, M.clash((%Equal.trans(Nat, 98n, t, 99n, Equal.sym(Nat, t, 98n, h), g) : {Nat.is_eq(98n, _) == True{} : Bool}; {==})))
+
+def neither(+x: Maybe<&2, G.Found>, +ws: +List<B.Way>, +turn: Nat, +ps: +List<G.Part>, +cs: +List<G.Cell>, +f: B.From, +o: G.Offer, +h: {x == None{} : Maybe<&2, G.Found>}, +g: {G.seek(ws, 0n, turn, False{}, ps, cs, f, o) == None{} : Maybe<&2, G.Found>}) ->
+    {G.or_early(x, ws, turn, ps, cs, f, o) == None{} : Maybe<&2, G.Found>}:
+  %Equal.sym(Maybe<&2, G.Found>, x, None{}, h) : {G.or_early(_, ws, turn, ps, cs, f, o) == None{} : Maybe<&2, G.Found>}
+  g
+
+def scan_none(+codes: +List<Nat>, +ws: +List<B.Way>, +turn: Nat, +ps: +List<G.Part>, +cs: +List<G.Cell>, +f: B.From, +o: G.Offer, +dir: Game.Rot, +item: Nat,
+  +a: Ou.Every(ps, cs, f, o, 98n, dir, item, ws), +b: Ou.Every(ps, cs, f, o, 99n, dir, item, ws)) -> {G.scan(B.permute(codes, ws), turn, ps, cs, f, o) == None{} : Maybe<&2, G.Found>}:
+  +va = {Ou.every_order(ps, cs, f, o, 98n, dir, item, codes, ws, a) : Ou.Every(ps, cs, f, o, 98n, dir, item, B.permute(codes, ws))}
+  +vb = {Ou.every_order(ps, cs, f, o, 99n, dir, item, codes, ws, b) : Ou.Every(ps, cs, f, o, 99n, dir, item, B.permute(codes, ws))}
+  neither(G.seek(B.permute(codes, ws), 0n, turn, True{}, ps, cs, f, o), B.permute(codes, ws), turn, ps, cs, f, o,
+    nowhere(G.seek(B.permute(codes, ws), 0n, turn, True{}, ps, cs, f, o), dir, item, Ou.seek_fine(B.permute(codes, ws), 0n, turn, True{}, ps, cs, f, o, 98n, dir, item, va), Ou.seek_fine(B.permute(codes, ws), 0n, turn, True{}, ps, cs, f, o, 99n, dir, item, vb)),
+    nowhere(G.seek(B.permute(codes, ws), 0n, turn, False{}, ps, cs, f, o), dir, item, Ou.seek_fine(B.permute(codes, ws), 0n, turn, False{}, ps, cs, f, o, 98n, dir, item, va), Ou.seek_fine(B.permute(codes, ws), 0n, turn, False{}, ps, cs, f, o, 99n, dir, item, vb)))
+
+def lets(c: Bool) -> Maybe<&2, Nat>:
+  match c:
+    case True{}:
+      Some{0n}
+    case False{}:
+      None{}
+
+def found_hand(+f: Maybe<&2, G.Found>, +j: Nat, +to: Nat, +dir: Game.Rot, +ps: +List<G.Part>, +t: B.Tick, +from: B.From, +w: G.Work, +v: G.Work, +h: {f == Some{G.Found{j, to, dir, 0n}} : Maybe<&2, G.Found>},
+  +g: {G.hand(3n, ps, t, Some{to}, List.get(&2, G.Part, ps, to), List.get(&2, G.Cell, G.cells_of(w), to), dir, from, 0n, w) == v : G.Work}) -> {G.emit(f, ps, t, from, w) == Some{G.Sent{1n+j, 0n, v}} : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, f, Some{G.Found{j, to, dir, 0n}}, h) : {G.emit(_, ps, t, from, w) == Some{G.Sent{1n+j, 0n, v}} : Maybe<&2, G.Sent>}
+  Equal.cong(G.Work, Maybe<&2, G.Sent>, y => Some{G.Sent{1n+j, 0n, y}}, G.hand(3n, ps, t, Some{to}, List.get(&2, G.Part, ps, to), List.get(&2, G.Cell, G.cells_of(w), to), dir, from, 0n, w), v, g)
+
+def none_hand(+f: Maybe<&2, G.Found>, +ps: +List<G.Part>, +t: B.Tick, +from: B.From, +w: G.Work, +h: {f == None{} : Maybe<&2, G.Found>}) -> {G.emit(f, ps, t, from, w) == None{} : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, f, None{}, h) : {G.emit(_, ps, t, from, w) == None{} : Maybe<&2, G.Sent>}
+  {==}
+
+#include trilow.inc
+#= OutS = work($Ms, Band{Li.push(b8), l8, 0n}, nb, done, M.wake(Nat.is_eq(z8, 60n), 8n, todo), sold)
+#= InS = G.belt_in(U32.is_le(M.gap(), l8) && True{}, Li.load(0n, b8), 0n, 0, l8)
+#= Only = G.only(0n, None{})
+
+def went_s(+b: Li.Pos, +low: U32, +i: Nat, +c: Bool, +e: {Li.takes(b, low) == c : Bool}) -> {G.belt_in(U32.is_le(M.gap(), low) && True{}, Li.load(i, b), i, 0, low) == Li.taken_or(c, G.Belt{Li.load(i, Li.push(b)), low, 0n}) : Maybe<&2, G.Cell>}:
+  %e : {G.belt_in(U32.is_le(M.gap(), low) && True{}, Li.load(i, b), i, 0, low) == Li.taken_or(_, G.Belt{Li.load(i, Li.push(b)), low, 0n}) : Maybe<&2, G.Cell>}
+  Li.enter(b, i, low)
+
+#for m=0; DIR=Game.East{}; PLAN=B.plan(B.Sort{}, False{}, Game.East{}, False{}, G.taken(_), False{}, $Fs); C=c0 | m=1; DIR=Game.West{}; PLAN=B.plan(B.Sort{}, False{}, Game.West{}, False{}, False{}, G.taken(_), $Fs); C=c1
+def asks<m>(c: Bool, $Prs, $Low, +e: {Li.takes(b8, l8) == c : Bool}) -> {G.wants($Parts, $Cs, B.plain(<m>n), $Only, way(3n, <DIR>)) == lets(c) : Maybe<&2, Nat>}:
+  match c:
+    case True{}:
+      %Equal.sym(Maybe<&2, G.Cell>, $InS, Li.taken_or(True{}, G.Belt{Li.load(0n, Li.push(b8)), l8, 0n}), went_s(b8, l8, 0n, True{}, e)) : {G.first_taken(B.going(<PLAN>), 0n, u => None{}) == lets(True{}) : Maybe<&2, Nat>}
+      {==}
+    case False{}:
+      %Equal.sym(Maybe<&2, G.Cell>, $InS, Li.taken_or(False{}, G.Belt{Li.load(0n, Li.push(b8)), l8, 0n}), went_s(b8, l8, 0n, False{}, e)) : {G.first_taken(B.going(<PLAN>), 0n, u => None{}) == lets(False{}) : Maybe<&2, Nat>}
+      {==}
+
+def hand<m>($Prs, $Low, $Lst, +e: {Li.takes(b8, l8) == True{} : Bool}) -> {G.hand(3n, $Parts, tk, Some{3n}, List.get(&2, G.Part, $Parts, 3n), List.get(&2, G.Cell, $Cs, 3n), <DIR>, B.plain(<m>n), 0n, $Wk) == $OutS : G.Work}:
+  %Equal.sym(Maybe<&2, G.Cell>, $InS, Some{G.Belt{Li.load(0n, Li.push(b8)), l8, 0n}}, went_s(b8, l8, 0n, True{}, e)) : {Ga.pass($Parts, tk, 3n, B.Sort{}, $Near3, $Fs, <DIR>, B.plain(<m>n), 0n, $Wk, <PLAN>) == $OutS : G.Work}
+  %Equal.sym(Maybe<&2, G.Cell>, $InS, Some{G.Belt{Li.load(0n, Li.push(b8)), l8, 0n}}, went_s(b8, l8, 0n, True{}, e)) : {G.stored(_, Nat.is_eq(z8, 60n), Some{8n}, $Wk) == $OutS : G.Work}
+  {==}
+
+#= Scan<m> = G.scan(B.permute(<C>, near<m>()), turn, $Parts, $Cs, B.plain(<m>n), $Only)
+def exit<m>.yes($Prs, $Low, $Lst, +turn: Nat, +e: {Li.takes(b8, l8) == True{} : Bool}, found: Ou.Finds($Scan<m>, 3n, <DIR>, 0n)) -> Co.Sends(True{}, $OutS, G.unload($Parts, tk, <m>n, B.permute(<C>, near<m>()), turn, $Only, $Wk)):
+  (+j, +h) = found
+  (1n+j, found_hand($Scan<m>, j, 3n, <DIR>, $Parts, tk, B.plain(<m>n), $Wk, $OutS, h, hand<m>($prs, $low, $lst, e)))
+
+def exit<m>.at(c: Bool, $Prs, $Low, $Lst, +turn: Nat, +e: {Li.takes(b8, l8) == c : Bool}) -> Co.Sends(c, $OutS, G.unload($Parts, tk, <m>n, B.permute(<C>, near<m>()), turn, $Only, $Wk)):
+  match c:
+    case True{}:
+      exit<m>.yes($prs, $low, $lst, turn, e, Ou.scan_finds(<C>, near<m>(), turn, $Parts, $Cs, B.plain(<m>n), $Only, 3n, <DIR>, 0n, (({==}, asks<m>(True{}, $prs, $low, e)), ({==}, Unit{})), {==}))
+    case False{}:
+      none_hand($Scan<m>, $Parts, tk, B.plain(<m>n), $Wk, scan_none(<C>, near<m>(), turn, $Parts, $Cs, B.plain(<m>n), $Only, <DIR>, 0n,
+        (asks<m>(False{}, $prs, $low, e), ({==}, Unit{})), (asks<m>(False{}, $prs, $low, e), ({==}, Unit{}))))
+
+#end
+# ---- For whole states ----
+
+def full(x: Band) -> Bool:
+  match x:
+    case Band{b, low, nap}:
+      Li.takes(b, low)
+
+# A sand more on the belt.
+def more(x: Band) -> Band:
+  match x:
+    case Band{b, low, nap}:
+      Band{Li.push(b), low, 0n}
+
+def naps(x: Band) -> Bool:
+  match x:
+    case Band{b, low, nap}:
+      Nat.is_eq(nap, 60n)
+
+#for m=0; C=c0 | m=1; C=c1
+def exits<m>($Prs, $Cel, $Lst, +tk: B.Tick) -> Co.Exits(t, tk, $Parts, <m>n, B.permute(<C>, near<m>()), work($cel, $lst), work(m0, m1, m2, ks, fs, lf, bc, bi, more(bs), nb, done, M.wake(naps(bs), 8n, todo), sold), full(bs)):
+  match m0 m1 m2 fs bi bs:
+    case Mill{+a0, +p0, +t0} Mill{+a1, +p1, +t1} Mill{+a2, +p2, +t2} B.Sides{+e3, +n3, +w3, +s3} Band{+b7, +l7, +z7} Band{+b8, +l8, +z8}:
+      +turn => exit<m>.at(Li.takes(b8, l8), $prs, $low, $lst, turn, {==})
+
+#end
+# The third gives its sand to conveyor 5 from the side if that is empty.
+#= Cel5 = +m0: Mill, +m1: Mill, +m2: Mill, +ks: Pa.Kept, +fs: B.Sides, +lf: Lift, +nc: Nat, +bi: Band, +bs: Band, +nb: Nat
+#= At5 = m0, m1, m2, ks, fs, lf, Band{Li.P0{}, M.one(), nc}, bi, bs, nb
+#= Wk5 = work($At5, $lst)
+#= Out5 = work(m0, m1, m2, ks, fs, lf, Band{Li.P1{M.middle()}, M.one(), 0n}, bi, bs, nb, done, M.wake(Nat.is_eq(nc, 60n), 5n, todo), sold)
+#= Scan5 = G.scan(B.permute(c2, near2()), turn, $Parts, cells($At5), B.plain(2n), $Only)
+def exit2.yes($Prs, $Cel5, $Lst, +tk: B.Tick, +turn: Nat, found: Ou.Finds($Scan5, 5n, Game.East{}, 0n)) -> Co.Sends(True{}, $Out5, G.unload($Parts, tk, 2n, B.permute(c2, near2()), turn, $Only, $Wk5)):
+  (+j, +h) = found
+  (1n+j, found_hand($Scan5, j, 5n, Game.East{}, $Parts, tk, B.plain(2n), $Wk5, $Out5, h, {==}))
+
+def exits2($Prs, $Cel5, $Lst, +tk: B.Tick) -> Co.Exits(t, tk, $Parts, 2n, B.permute(c2, near2()), $Wk5, $Out5, True{}):
+  +turn => exit2.yes($prs, m0, m1, m2, ks, fs, lf, nc, bi, bs, nb, $lst, tk, turn, Ou.scan_finds(c2, near2(), turn, $Parts, cells($At5), B.plain(2n), $Only, 5n, Game.East{}, 0n, ({==}, (({==}, {==}), Unit{})), {==}))
