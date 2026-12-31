@@ -293,7 +293,7 @@ def Geared(+t: M.Timing, +e: Gear) -> Data:
         o2=[k for k in range(4) if k!=i]
         low=lambda ft,new,b_,x: f"@lin{{{lf('A','AX')} + N <= AX + 33 ;; {' ;; '.join(f'A{k+1}: {ft}{k+1}' for k in o2)} ;; AX: {new} ;; N: size({b_}) ;; N <= 3 := size_most({b_}) ;; {' ;; '.join(f'A{k+1} <= 10 := {x}f{k+1}' for k in o2)}}}@"
         dn=lambda ft,new,b_,p: f"@lin{{{lf('A','AX')} + N <= {lf('A','A'+j)} + N ;; {v1('A',ft)} ;; AX: {new} ;; N: size({b_}) ;; R1: r1 ;; AX + R1 <= A{j} := {p}1}}@"
-        VN=s3(*[('1n+' if k==i else '')+V[k] for k in range(4)])
+        VN=s4(*[('1n+' if k==i else '')+V[k] for k in range(4)])
         vv=' ;; '.join(f'V{k+1}: {V[k]}' for k in range(4))
         lk=(f"lack_bake({WM}, {VV}, {WW}, {NC}, {NS}, {VN}, {rest3('w','wx')}, Nat.add({sum3('a','ax')}, size(b6)), Nat.add({sum3('s','sx')}, size(b7)), ax, sx, wx, @lin{{{l3('V',f'(1 + V{j})')} <= 1 + (V1 + (V2 + (V3 + V4))) ;; {vv}}}@, "
             f"@lin{{WX + (W1 + (W2 + (W3 + W4))) <= {l3('W','WX')} ;; {v1('W','w')} ;; WX: wx ;; W{j} <= 0 := wz}}@, {low('a','ax','b6','c')}, {low('s','sx','b7','s')}, {dn('a','ax','b6','ra')}, {dn('s','sx','b7','rs')}, why, k_lk)")
