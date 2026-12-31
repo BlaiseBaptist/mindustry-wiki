@@ -4,6 +4,7 @@ import ./Machine.bend as M
 import ./RandBlocks.bend as X
 import ./RandLaw.bend as L
 import ./RandOne.bend as O
+import ./RandPair.bend as Pair
 import ./RandQuiet.bend as Q
 
 # What explore/random/table/table.mjs runs to write the tables; nothing here is a proof.
@@ -20,8 +21,11 @@ def once(+ss: +List<L.Sort>, x: X.Live) -> Q.Out:
 def quiet(+ss: +List<L.Sort>, x: X.Live) -> Q.Out:
   Q.play(34n, ss, Q.Out{x, L.zero(), True{}})
 
-def tour(+ss: +List<L.Sort>, +roll: Nat, o: Q.Out) -> Q.Out:
-  Q.last(ss, [roll], o)
+def tour(+ss: +List<L.Sort>, +rolls: +List<Nat>, o: Q.Out) -> Q.Out:
+  Q.last(ss, rolls, o)
+
+def pair(+t: M.Timing, o: F.Two) -> X.Live:
+  Pair.start(t, o)
 
 def main() -> X.Live:
   first(M.Float{}, F.T12{}, True{}, 0n)
