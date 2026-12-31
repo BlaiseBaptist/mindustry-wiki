@@ -86,9 +86,10 @@ def loose_go(+q: R.Request, +d: B.Design, +a: Nat, +n: Nat, own: Low.Loose(q, d,
 
 # You want at most 4.5 silicon a second: build one 4x2 (up to 1.5), one 2x6 (up to 3) or one
 # 6x3 (up to 4.5). If that print works in whatever order you place its blocks, no other that
-# does scores better. own is that "if". It isn't proved for these three: their belts may be
-# asleep when an item comes in, and then it can matter which inlet comes first in the file
-# (SwapFour.bend, tests/model/rename_ports.bend). No case is known where one of them fails.
+# does scores better. own is that "if". It isn't proved, because of the order of the two
+# inlets: in the 4x2 both inlet belts can be asleep, and then the machine runs differently with
+# the other inlet first (tests/model/rename_ports.bend). For the 2x6 and the 6x3 it hasn't been
+# looked at. No case is known where one of the three fails.
 law best_low:
   for +w: R.Rate
   for +c: R.Rate
