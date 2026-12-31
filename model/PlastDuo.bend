@@ -43,15 +43,16 @@ def Slow(+s: U32, +o1: U32, +gp: U32, +v: Nat) -> Data:
   M.Both(D.Speed(o1, gp, s, v, 12n), M.Both(T.Le(T.val(o1), Nat.mul(29n, v)), T.Le(Nat.add(T.val(gp), Nat.mul(17n, v)), T.val(o1))))
 
 # How far the rearmost item is, as the belt keeps it: an item that comes doesn't change it.
-def BackAt(top: Bool, +o1: U32, +v: Nat, +low: U32, +y: Nat) -> Data:
+def BackAt(top: Bool, +low: U32, +x: U32) -> Data:
   match top:
     case True{}:
       {low == M.one() : U32}
     case False{}:
-      R.Laid(o1, v, low, y)
+      {low == x : U32}
 
+# x: a place of its own, so that no number of the belt's start is ever counted out.
 def Back(+o1: U32, +v: Nat, +low: U32, +y: Nat) -> Data:
-  Sigma<&2, &2, Bool, top => BackAt(top, o1, v, low, y)>
+  Sigma<&2, &2, Bool, top => Sigma<&2, &2, U32, x => M.Both(BackAt(top, low, x), R.Laid(o1, v, x, y))>>
 
 def Flat(+o1: U32, +v: Nat, r: P.Ride, +low: U32, +y: Nat) -> Data:
   match r:
@@ -118,18 +119,18 @@ def gap_kept(+gp: U32, +g: U32, +low: U32, +e: {g == gp : U32}, +h: T.Le(T.val(g
   T.val_le(gp, low, h)
 
 # No more than n steps from the end there is room behind it.
-def open_by(top: Bool, +o1: U32, +gp: U32, +v: Nat, +n: Nat, +low: U32, +y: Nat, +same: {M.gap() == gp : U32}, +far: T.Le(Nat.add(T.val(gp), Nat.mul(n, v)), T.val(o1)), +yn: T.Le(y, n), b: BackAt(top, o1, v, low, y)) -> {U32.is_le(M.gap(), low) == True{} : Bool}:
+def open_by(top: Bool, +o1: U32, +gp: U32, +v: Nat, +n: Nat, +low: U32, +x: U32, +y: Nat, +same: {M.gap() == gp : U32}, +far: T.Le(Nat.add(T.val(gp), Nat.mul(n, v)), T.val(o1)), +yn: T.Le(y, n), b: BackAt(top, low, x), +h: R.Laid(o1, v, x, y)) -> {U32.is_le(M.gap(), low) == True{} : Bool}:
   match top:
     case True{}:
       %Equal.sym(U32, low, M.one(), b) : {U32.is_le(M.gap(), _) == True{} : Bool}
       {==}
     case False{}:
-      +h = {b : R.Laid(o1, v, low, y)}
-      gap_kept(gp, M.gap(), low, same, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val(gp), T.val(low), Nat.mul(n, v), T.val(o1), Nat.mul(y, v)], (far, (h, (A.mul_le_mul_r(y, n, v, yn), Unit{}))), {==}))
+      %Equal.sym(U32, low, x, b) : {U32.is_le(M.gap(), _) == True{} : Bool}
+      gap_kept(gp, M.gap(), x, same, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val(gp), T.val(x), Nat.mul(n, v), T.val(o1), Nat.mul(y, v)], (far, (h, (A.mul_le_mul_r(y, n, v, yn), Unit{}))), {==}))
 
 def open_at(+o1: U32, +gp: U32, +v: Nat, +n: Nat, +low: U32, +y: Nat, +same: {M.gap() == gp : U32}, +far: T.Le(Nat.add(T.val(gp), Nat.mul(n, v)), T.val(o1)), +yn: T.Le(y, n), back: Back(o1, v, low, y)) -> {U32.is_le(M.gap(), low) == True{} : Bool}:
-  (top, b) = back
-  open_by(top, o1, gp, v, n, low, y, same, far, yn, b)
+  (top, (+x, (b, h))) = back
+  open_by(top, o1, gp, v, n, low, x, y, same, far, yn, b, h)
 
 def three_apart(+e: Nat, +f: Nat, +y: Nat, +c: Nat, +n: Nat, +one: T.Le(1n, e), +ef: T.Le(Nat.add(e, c), f), +fy: T.Le(Nat.add(f, c), y), +yn: T.Le(y, n), +big: T.Le(n, Nat.mul(2n, c))) -> T.Le(1n, 0n):
   T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.K{1n}, T.V{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.Plus{T.V{2n}, T.V{1n}}, T.V{3n}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.Times{2n, T.V{1n}}}], [e, c, f, y, n], (one, (ef, (fy, (yn, (big, Unit{}))))), {==})
@@ -175,50 +176,101 @@ def zero_in() -> P.In(0):
 def fresh(+o1: U32, +v: Nat, +far: Nat, +w: Nat, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +le: T.Le(far, w)) -> R.Spot(o1, v, 0, w):
   (zero_in(), A.le_trans(T.val(o1), Nat.mul(w, v), Nat.add(T.val(0), Nat.mul(w, v)), A.le_trans(T.val(o1), Nat.mul(far, v), Nat.mul(w, v), wide, A.mul_le_mul_r(far, w, v, le)), A.le_add_l(T.val(0), Nat.mul(w, v))))
 
-def flat_by(top: Bool, +o1: U32, +v: Nat, +low: U32, +y: Nat, +c: Nat, +far: Nat, b: BackAt(top, o1, v, low, y)) -> Back(o1, v, low, new_due(c, far, y)):
-  match top:
-    case True{}:
-      (True{}, b)
-    case False{}:
-      +h = {b : R.Laid(o1, v, low, y)}
-      (False{}, D.longer(o1, low, v, y, new_due(c, far, y), h, A.le_trans(y, Nat.add(y, c), new_due(c, far, y), A.le_add_r(y, c), R.larger_x(Nat.add(y, c), far))))
-
 def flat_more(+o1: U32, +v: Nat, +low: U32, +y: Nat, +c: Nat, +far: Nat, h: Back(o1, v, low, y)) -> Back(o1, v, low, new_due(c, far, y)):
-  (top, b) = h
-  flat_by(top, o1, v, low, y, c, far, b)
+  (top, (+x, (b, near))) = h
+  (top, (x, (b, D.longer(o1, x, v, y, new_due(c, far, y), near, A.le_trans(y, Nat.add(y, c), new_due(c, far, y), A.le_add_r(y, c), R.larger_x(Nat.add(y, c), far))))))
 
-def lands(r: P.Ride, q: D.Due, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +in: {Q.lets_in(r, U32.is_le(M.gap(), low)) == True{} : Bool}, row: R.Row(o1, v, c, r, q), flat: Flat(o1, v, r, low, D.rear(q))) -> M.Both(R.Row(o1, v, c, R.more(r, 0), add_due(q, new_due(c, far, D.rear(q)))), M.Both(Flat(o1, v, R.more(r, 0), R.low_of(r, low), new_due(c, far, D.rear(q))), {D.rear(add_due(q, new_due(c, far, D.rear(q)))) == new_due(c, far, D.rear(q)) : Nat})):
-  match r q:
-    case P.R0{} D.D0{}:
-      ((fresh(o1, v, far, new_due(c, far, 0n), wide, R.larger_y(Nat.add(0n, c), far)), A.le_trans(1n, far, new_due(c, far, 0n), one, R.larger_y(Nat.add(0n, c), far))), ((True{}, {==}), {==}))
-    case P.R1{+p} D.D1{+e}:
-      ((row, (fresh(o1, v, far, new_due(c, far, e), wide, R.larger_y(Nat.add(e, c), far)), R.larger_x(Nat.add(e, c), far))), (flat_more(o1, v, low, e, c, far, flat), {==}))
-    case P.R2{+p, +p2} D.D2{+f, +e}:
+def itself(+x: U32) -> {x == x : U32}:
+  {==}
+
+# The very start of the belt.
+def back_top(+o1: U32, +v: Nat, +y: Nat) -> Back(o1, v, M.one(), y):
+  (True{}, (o1, (itself(M.one()), A.le_add_r(T.val(o1), Nat.mul(y, v)))))
+
+def itself_n(+x: Nat) -> {x == x : Nat}:
+  {==}
+
+def row_one(+o1: U32, +v: Nat, +c: Nat, +far: Nat, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far)) -> R.Row(o1, v, c, P.R1{0}, D.D1{new_due(c, far, 0n)}):
+  (fresh(o1, v, far, new_due(c, far, 0n), wide, R.larger_y(Nat.add(0n, c), far)), A.le_trans(1n, far, new_due(c, far, 0n), one, R.larger_y(Nat.add(0n, c), far)))
+
+def first_row(+o1: U32, +v: Nat, +c: Nat, +y: Nat, +row: R.Row(o1, v, c, P.R1{0}, D.D1{y})) -> M.Both(R.Row(o1, v, c, P.R1{0}, D.D1{y}), M.Both(Back(o1, v, M.one(), y), {y == y : Nat})):
+  (row, (back_top(o1, v, y), itself_n(y)))
+
+# What is so after one more came: r2 lies on it, with the deadlines q2, the last at y.
+def Laid2(+o1: U32, +v: Nat, +c: Nat, +r2: P.Ride, +q2: D.Due, +low2: U32, +y: Nat) -> Data:
+  M.Both(R.Row(o1, v, c, r2, q2), M.Both(Flat(o1, v, r2, low2, y), {D.rear(q2) == y : Nat}))
+
+def first_lay(+o1: U32, +v: Nat, +c: Nat, +low: U32, +y: Nat, h: M.Both(R.Row(o1, v, c, P.R1{0}, D.D1{y}), M.Both(Back(o1, v, M.one(), y), {y == y : Nat}))) -> Laid2(o1, v, c, R.more(P.R0{}, 0), add_due(D.D0{}, y), R.low_of(P.R0{}, low), y):
+  h
+
+def Landed(+r: P.Ride, +q: D.Due, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32) -> Data:
+  Laid2(o1, v, c, R.more(r, 0), add_due(q, new_due(c, far, D.rear(q))), R.low_of(r, low), new_due(c, far, D.rear(q)))
+
+# As many deadlines as items.
+def due_none(q: D.Due, +o1: U32, +v: Nat, +c: Nat, row: R.Row(o1, v, c, P.R0{}, q)) -> {q == D.D0{} : D.Due}:
+  match q:
+    case D.D0{}:
+      {==}
+    case D.D1{+e}:
+      Empty.absurd({D.D1{e} == D.D0{} : D.Due}, M.clash(row))
+    case D.D2{+f, +e}:
+      Empty.absurd({D.D2{f, e} == D.D0{} : D.Due}, M.clash(row))
+    case D.D3{+f, +h, +e}:
+      Empty.absurd({D.D3{f, h, e} == D.D0{} : D.Due}, M.clash(row))
+
+def due_one(q: D.Due, +o1: U32, +v: Nat, +c: Nat, +p: U32, row: R.Row(o1, v, c, P.R1{p}, q)) -> &e:Nat -> {q == D.D1{e} : D.Due}:
+  match q:
+    case D.D0{}:
+      Empty.absurd(&e:Nat -> {D.D0{} == D.D1{e} : D.Due}, M.clash(row))
+    case D.D1{+e}:
+      (e, {==})
+    case D.D2{+f, +e}:
+      Empty.absurd(&x:Nat -> {D.D2{f, e} == D.D1{x} : D.Due}, M.clash(row))
+    case D.D3{+f, +h, +e}:
+      Empty.absurd(&x:Nat -> {D.D3{f, h, e} == D.D1{x} : D.Due}, M.clash(row))
+
+def due_two(q: D.Due, +o1: U32, +v: Nat, +c: Nat, +p: U32, +p2: U32, row: R.Row(o1, v, c, P.R2{p, p2}, q)) -> &f:Nat -> &e:Nat -> {q == D.D2{f, e} : D.Due}:
+  match q:
+    case D.D0{}:
+      Empty.absurd(&f:Nat -> &e:Nat -> {D.D0{} == D.D2{f, e} : D.Due}, M.clash(row))
+    case D.D1{+e}:
+      Empty.absurd(&f:Nat -> &x:Nat -> {D.D1{e} == D.D2{f, x} : D.Due}, M.clash(row))
+    case D.D2{+f, +e}:
+      (f, (e, {==}))
+    case D.D3{+f, +h, +e}:
+      Empty.absurd(&y:Nat -> &x:Nat -> {D.D3{f, h, e} == D.D2{y, x} : D.Due}, M.clash(row))
+
+def lands0(+q: D.Due, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +its: {q == D.D0{} : D.Due}) -> Landed(P.R0{}, q, o1, v, c, far, low):
+  %Equal.sym(D.Due, q, D.D0{}, its) : Landed(P.R0{}, _, o1, v, c, far, low)
+  first_lay(o1, v, c, low, new_due(c, far, D.rear(D.D0{})), first_row(o1, v, c, new_due(c, far, D.rear(D.D0{})), row_one(o1, v, c, far, wide, one)))
+
+def lands1_at(+e: Nat, +p: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), row: R.Row(o1, v, c, P.R1{p}, D.D1{e}), flat: Flat(o1, v, P.R1{p}, low, e)) -> Landed(P.R1{p}, D.D1{e}, o1, v, c, far, low):
+  ((row, (fresh(o1, v, far, new_due(c, far, e), wide, R.larger_y(Nat.add(e, c), far)), R.larger_x(Nat.add(e, c), far))), (flat_more(o1, v, low, e, c, far, flat), {==}))
+
+def lands1(+q: D.Due, +p: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +row: R.Row(o1, v, c, P.R1{p}, q), +flat: Flat(o1, v, P.R1{p}, low, D.rear(q)), its: &e:Nat -> {q == D.D1{e} : D.Due}) -> Landed(P.R1{p}, q, o1, v, c, far, low):
+  (+e, same_) = its
+  +same = {same_ : {q == D.D1{e} : D.Due}}
+  %Equal.sym(D.Due, q, D.D1{e}, same) : Landed(P.R1{p}, _, o1, v, c, far, low)
+  lands1_at(e, p, o1, v, c, far, low, wide, one, (%same : R.Row(o1, v, c, P.R1{p}, _); row), (%same : Flat(o1, v, P.R1{p}, low, D.rear(_)); flat))
+
+def lands2_at(+f: Nat, +e: Nat, +p: U32, +p2: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), row: R.Row(o1, v, c, P.R2{p, p2}, D.D2{f, e}), flat: Flat(o1, v, P.R2{p, p2}, low, e)) -> Landed(P.R2{p, p2}, D.D2{f, e}, o1, v, c, far, low):
       (a, b) = row
       ((a, (b, (fresh(o1, v, far, new_due(c, far, e), wide, R.larger_y(Nat.add(e, c), far)), R.larger_x(Nat.add(e, c), far)))), (flat_more(o1, v, low, e, c, far, flat), {==}))
-    case P.R0{} D.D1{+e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R0{}, 0), add_due(D.D1{e}, new_due(c, far, D.rear(D.D1{e})))), M.Both(Flat(o1, v, R.more(P.R0{}, 0), R.low_of(P.R0{}, low), new_due(c, far, D.rear(D.D1{e}))), {D.rear(add_due(D.D1{e}, new_due(c, far, D.rear(D.D1{e})))) == new_due(c, far, D.rear(D.D1{e})) : Nat})), M.clash(row))
-    case P.R0{} D.D2{+f, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R0{}, 0), add_due(D.D2{f, e}, new_due(c, far, D.rear(D.D2{f, e})))), M.Both(Flat(o1, v, R.more(P.R0{}, 0), R.low_of(P.R0{}, low), new_due(c, far, D.rear(D.D2{f, e}))), {D.rear(add_due(D.D2{f, e}, new_due(c, far, D.rear(D.D2{f, e})))) == new_due(c, far, D.rear(D.D2{f, e})) : Nat})), M.clash(row))
-    case P.R0{} D.D3{+f, +h, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R0{}, 0), add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))), M.Both(Flat(o1, v, R.more(P.R0{}, 0), R.low_of(P.R0{}, low), new_due(c, far, D.rear(D.D3{f, h, e}))), {D.rear(add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))) == new_due(c, far, D.rear(D.D3{f, h, e})) : Nat})), M.clash(row))
-    case P.R1{+p} D.D0{}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R1{p}, 0), add_due(D.D0{}, new_due(c, far, D.rear(D.D0{})))), M.Both(Flat(o1, v, R.more(P.R1{p}, 0), R.low_of(P.R1{p}, low), new_due(c, far, D.rear(D.D0{}))), {D.rear(add_due(D.D0{}, new_due(c, far, D.rear(D.D0{})))) == new_due(c, far, D.rear(D.D0{})) : Nat})), M.clash(row))
-    case P.R1{+p} D.D2{+f, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R1{p}, 0), add_due(D.D2{f, e}, new_due(c, far, D.rear(D.D2{f, e})))), M.Both(Flat(o1, v, R.more(P.R1{p}, 0), R.low_of(P.R1{p}, low), new_due(c, far, D.rear(D.D2{f, e}))), {D.rear(add_due(D.D2{f, e}, new_due(c, far, D.rear(D.D2{f, e})))) == new_due(c, far, D.rear(D.D2{f, e})) : Nat})), M.clash(row))
-    case P.R1{+p} D.D3{+f, +h, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R1{p}, 0), add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))), M.Both(Flat(o1, v, R.more(P.R1{p}, 0), R.low_of(P.R1{p}, low), new_due(c, far, D.rear(D.D3{f, h, e}))), {D.rear(add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))) == new_due(c, far, D.rear(D.D3{f, h, e})) : Nat})), M.clash(row))
-    case P.R2{+p, +p2} D.D0{}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R2{p, p2}, 0), add_due(D.D0{}, new_due(c, far, D.rear(D.D0{})))), M.Both(Flat(o1, v, R.more(P.R2{p, p2}, 0), R.low_of(P.R2{p, p2}, low), new_due(c, far, D.rear(D.D0{}))), {D.rear(add_due(D.D0{}, new_due(c, far, D.rear(D.D0{})))) == new_due(c, far, D.rear(D.D0{})) : Nat})), M.clash(row))
-    case P.R2{+p, +p2} D.D1{+e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R2{p, p2}, 0), add_due(D.D1{e}, new_due(c, far, D.rear(D.D1{e})))), M.Both(Flat(o1, v, R.more(P.R2{p, p2}, 0), R.low_of(P.R2{p, p2}, low), new_due(c, far, D.rear(D.D1{e}))), {D.rear(add_due(D.D1{e}, new_due(c, far, D.rear(D.D1{e})))) == new_due(c, far, D.rear(D.D1{e})) : Nat})), M.clash(row))
-    case P.R2{+p, +p2} D.D3{+f, +h, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R2{p, p2}, 0), add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))), M.Both(Flat(o1, v, R.more(P.R2{p, p2}, 0), R.low_of(P.R2{p, p2}, low), new_due(c, far, D.rear(D.D3{f, h, e}))), {D.rear(add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))) == new_due(c, far, D.rear(D.D3{f, h, e})) : Nat})), M.clash(row))
-    case P.R3{+p, +p2, +p3} D.D0{}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R3{p, p2, p3}, 0), add_due(D.D0{}, new_due(c, far, D.rear(D.D0{})))), M.Both(Flat(o1, v, R.more(P.R3{p, p2, p3}, 0), R.low_of(P.R3{p, p2, p3}, low), new_due(c, far, D.rear(D.D0{}))), {D.rear(add_due(D.D0{}, new_due(c, far, D.rear(D.D0{})))) == new_due(c, far, D.rear(D.D0{})) : Nat})), A.false_true(in))
-    case P.R3{+p, +p2, +p3} D.D1{+e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R3{p, p2, p3}, 0), add_due(D.D1{e}, new_due(c, far, D.rear(D.D1{e})))), M.Both(Flat(o1, v, R.more(P.R3{p, p2, p3}, 0), R.low_of(P.R3{p, p2, p3}, low), new_due(c, far, D.rear(D.D1{e}))), {D.rear(add_due(D.D1{e}, new_due(c, far, D.rear(D.D1{e})))) == new_due(c, far, D.rear(D.D1{e})) : Nat})), A.false_true(in))
-    case P.R3{+p, +p2, +p3} D.D2{+f, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R3{p, p2, p3}, 0), add_due(D.D2{f, e}, new_due(c, far, D.rear(D.D2{f, e})))), M.Both(Flat(o1, v, R.more(P.R3{p, p2, p3}, 0), R.low_of(P.R3{p, p2, p3}, low), new_due(c, far, D.rear(D.D2{f, e}))), {D.rear(add_due(D.D2{f, e}, new_due(c, far, D.rear(D.D2{f, e})))) == new_due(c, far, D.rear(D.D2{f, e})) : Nat})), A.false_true(in))
-    case P.R3{+p, +p2, +p3} D.D3{+f, +h, +e}:
-      Empty.absurd(M.Both(R.Row(o1, v, c, R.more(P.R3{p, p2, p3}, 0), add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))), M.Both(Flat(o1, v, R.more(P.R3{p, p2, p3}, 0), R.low_of(P.R3{p, p2, p3}, low), new_due(c, far, D.rear(D.D3{f, h, e}))), {D.rear(add_due(D.D3{f, h, e}, new_due(c, far, D.rear(D.D3{f, h, e})))) == new_due(c, far, D.rear(D.D3{f, h, e})) : Nat})), A.false_true(in))
+
+def lands2(+q: D.Due, +p: U32, +p2: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +row: R.Row(o1, v, c, P.R2{p, p2}, q), +flat: Flat(o1, v, P.R2{p, p2}, low, D.rear(q)), its: &f:Nat -> &e:Nat -> {q == D.D2{f, e} : D.Due}) -> Landed(P.R2{p, p2}, q, o1, v, c, far, low):
+  (+f, more) = its
+  (+e, same_) = more
+  +same = {same_ : {q == D.D2{f, e} : D.Due}}
+  %Equal.sym(D.Due, q, D.D2{f, e}, same) : Landed(P.R2{p, p2}, _, o1, v, c, far, low)
+  lands2_at(f, e, p, p2, o1, v, c, far, low, wide, one, (%same : R.Row(o1, v, c, P.R2{p, p2}, _); row), (%same : Flat(o1, v, P.R2{p, p2}, low, D.rear(_)); flat))
+
+def lands(r: P.Ride, +q: D.Due, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +in: {Q.lets_in(r, U32.is_le(M.gap(), low)) == True{} : Bool}, +row: R.Row(o1, v, c, r, q), +flat: Flat(o1, v, r, low, D.rear(q))) -> Landed(r, q, o1, v, c, far, low):
+  match r:
+    case P.R0{}:
+      lands0(q, o1, v, c, far, low, wide, one, due_none(q, o1, v, c, row))
+    case P.R1{+p}:
+      lands1(q, p, o1, v, c, far, low, wide, one, row, flat, due_one(q, o1, v, c, p, row))
+    case P.R2{+p, +p2}:
+      lands2(q, p, p2, o1, v, c, far, low, wide, one, row, flat, due_two(q, o1, v, c, p, p2, row))
+    case P.R3{+p, +p2, +p3}:
+      Empty.absurd(Landed(P.R3{p, p2, p3}, q, o1, v, c, far, low), A.false_true(in))
