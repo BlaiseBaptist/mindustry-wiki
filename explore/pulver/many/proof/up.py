@@ -181,5 +181,5 @@ def {nm}(+l: B.Luck, $Asks, $Known) -> {goal}Up.begin(Rs.sand(), Md.print(), [R.
   {nm}_from($asks, top, en, Up.begin(Rs.sand(), Md.print(), [R.Rate{{n, d}}], {T_}, l), Md.begins_ready({T_}, l, n, d))
 
 '''
-Fi = Fi.replace('CLEARA', '({==}, {==})').replace('CLEARB', '({==}, {==})') + head
+Fi = Fi.replace('CLEARA', 'Ls.fast_clear()').replace('CLEARB', 'Ls.slow_clear()') + head
 open(HERE + 'ManyFirst.src', 'w').write(Fi)

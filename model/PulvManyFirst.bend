@@ -25,7 +25,7 @@ def sold_from(+n: Nat, +d: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat, +top: T.
   (+c2, h3) = h2
   (+c3, e) = h3
   %e : GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], _)
-  Pu.goal_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), ({==}, {==}), ({==}, {==}), n, d, rn, rp, gn, gd, top, en)
+  Pu.goal_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), Ls.fast_clear(), Ls.slow_clear(), n, d, rn, rp, gn, gd, top, en)
 
 def sold(+l: B.Luck, +n: Nat, +d: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat, +top: T.Le(Nat.mul(rn, 2n), Nat.mul(12n, 1n+rp)), +en: T.Le(Nat.mul(Nat.mul(1n, rn), 1n+gd), Nat.mul(gn, 1n+rp))) -> GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Nominal{}, l)):
   sold_from(n, d, rn, rp, gn, gd, top, en, Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Nominal{}, l), Md.begins_ready(M.Nominal{}, l, n, d))
@@ -36,7 +36,7 @@ def toiled_from(+n: Nat, +d: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat, +top: 
   (+c2, h3) = h2
   (+c3, e) = h3
   %e : GL.Floats(G.toils_of(Rs.sand()), R.Rate{rn, rp}, 1n, [R.per_tick(R.Rate{gn, gd})], _)
-  (Pu.toil_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), ({==}, {==}), ({==}, {==}), n, d, rn, rp, gn, gd, top, en), Unit{})
+  (Pu.toil_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), Ls.fast_clear(), Ls.slow_clear(), n, d, rn, rp, gn, gd, top, en), Unit{})
 
 def toiled(+l: B.Luck, +n: Nat, +d: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat, +top: T.Le(Nat.mul(rn, 2n), Nat.mul(12n, 1n+rp)), +en: T.Le(Nat.mul(Nat.mul(1n, rn), 1n+gd), Nat.mul(gn, 1n+rp))) -> GL.Floats(G.toils_of(Rs.sand()), R.Rate{rn, rp}, 1n, [R.per_tick(R.Rate{gn, gd})], Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Float{}, l)):
   toiled_from(n, d, rn, rp, gn, gd, top, en, Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Float{}, l), Md.begins_ready(M.Float{}, l, n, d))

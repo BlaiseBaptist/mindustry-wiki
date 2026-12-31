@@ -29,7 +29,7 @@ def sold_from($Asks, $Known, +x: G.Live, h: Md.Ready(M.Nominal{}, n, d, x)) -> G
   (+c2, h3) = h2
   (+c3, e) = h3
   %e : GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, $Gs, _)
-  Pu.goal_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), ({==}, {==}), ({==}, {==}), $asks, top, en)
+  Pu.goal_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), Ls.fast_clear(), Ls.slow_clear(), $asks, top, en)
 
 def sold(+l: B.Luck, $Asks, $Known) -> GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, $Gs, Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Nominal{}, l)):
   sold_from($asks, top, en, Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Nominal{}, l), Md.begins_ready(M.Nominal{}, l, n, d))
@@ -40,7 +40,7 @@ def toiled_from($Asks, $Known, +x: G.Live, h: Md.Ready(M.Float{}, n, d, x)) -> G
   (+c2, h3) = h2
   (+c3, e) = h3
   %e : GL.Floats(G.toils_of(Rs.sand()), R.Rate{rn, rp}, 1n, $Gs, _)
-  (Pu.toil_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), ({==}, {==}), ({==}, {==}), $asks, top, en), Unit{})
+  (Pu.toil_kept(43003360, 18790482, c0, c1, c2, c3, Be.ins(), Sl.slow(), Ls.fast_road(), Ls.slow_road(), Ls.fast_clear(), Ls.slow_clear(), $asks, top, en), Unit{})
 
 def toiled(+l: B.Luck, $Asks, $Known) -> GL.Floats(G.toils_of(Rs.sand()), R.Rate{rn, rp}, 1n, $Gs, Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Float{}, l)):
   toiled_from($asks, top, en, Up.begin(Rs.sand(), Md.print(), [R.Rate{n, d}], M.Float{}, l), Md.begins_ready(M.Float{}, l, n, d))
