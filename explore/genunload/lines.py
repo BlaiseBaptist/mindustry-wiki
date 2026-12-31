@@ -183,7 +183,7 @@ if __name__ == '__main__':
         if study(d)['class_'][0] != '3': continue
         for i in A[1:] or list(net(d)['need']):
             M = Model(d, i); T = template(M, (.2,)); base = []
-            with ProcessPoolExecutor(int(os.environ.get('CPUS', 4)), initializer=_init, initargs=(M, T, base)) as pool: r = search(M, T, base, verbose=vb, pool=pool, start=guess(M, T, float(os.environ.get('CNT', 2)), float(os.environ.get('GAP', .5))), seconds=float(os.environ.get('SEC', 50)))
+            with ProcessPoolExecutor(int(os.environ.get('CPUS', 4)), initializer=_init, initargs=(M, T, base)) as pool: r = search(M, T, base, verbose=vb, pool=pool, start=guess(M, T, float(os.environ.get('CNT', 2)), float(os.environ.get('GAP', -2))), seconds=float(os.environ.get('SEC', 50)))
             print(n, i, 'KEPT' if r['ok'] else 'not kept', 'after %d rounds, %ds' % (r['rounds'], r['seconds']))
             for l, c in zip(T, r['c']): print('    %-14s %.1f' % (l.name, c))
             if not r['ok']: [print('   ', T[j].name, w) for j, w in r['last'].items()]
