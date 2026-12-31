@@ -1,10 +1,16 @@
-NOT FINISHED: best_low without an open argument and best_to_six are written and pass the quick check (--check-only); the real verdicts are still running. In best_to_six only StripBuilt and CrossedBuilt are open.
+NOT FINISHED, paused on request for three days. Nothing is running.
+Proved (real verdict ALL PROOFS CHECK on the final text): Final46 with best_low (0 to 4.5, nothing open), best_6x4 and
+best_to_six (0 to 6, open only StripBuilt and CrossedBuilt). 793 s, 10.1 GB with BUN_JSC_forceRAMSize=6000000000 (13 GB before).
+Own verdicts seen too: SandPrints, SandPorts, AutoOrder, CoalSure, SandFed, SandDay, SandAny, SandRide, SandKeep, SandSure, SandRule, SwapSure, SwapTurn, SwapPair, SwapRule, sand_first, SwapOrders.
+Stopped before their own verdict (quick check only): SandBuilt, LastColumnsBuilt, Final46Size, SwapFourBuilt, Final46Small, Final46Low, final46.
+tests/model/final46 has had no check at all since it was changed.
+Next: run those verdicts, small ones two at a time, big ones alone; finish this report; then the one final call.
 
 Branch claude/bend2-final46. The laws are in model/Final46.bend.
 "Passes the test" below means LastAnyBuild.BuiltRule: the official law, Rule.works, in every order
 of the print's tiles, its inlets and its outlets. It is the one test for all of 0 to 6.
 
-## Laws (quick check only until the verdicts below are in)
+## Laws (which verdicts are in: see the top)
 
 - best_to_six(strip, crossed, w, c, s, ...): for every w with 0 < w <= 6, coal c >= w and sand s >= 2w,
   the print RuleAnswers.design_for(w) (4x2, 2x6, 6x3, 6x4 of 8, 12, 18, 24 tiles; one copy) passes the
@@ -33,7 +39,7 @@ best_loose and Final46Low.Loose are gone: the weaker test isn't needed now.
 
 ## Memory
 
-Being measured. Bend is a Bun program: with BUN_JSC_forceRAMSize=3000000000 set, BuiltBig peaked at 4.4 GB
+Final46: 10.1 GB with the setting below at 6 GB and smaller imports; not measured apart. Bend is a Bun program: with BUN_JSC_forceRAMSize=3000000000 set, BuiltBig peaked at 4.4 GB
 instead of 5.3 GB, with the same verdict.
 
 ## Missing
@@ -47,6 +53,5 @@ StripBuilt and CrossedBuilt. Once proved, put them into best_6x4 and best_to_six
 
 ## Checks
 
-Real verdicts seen on the final text so far, ALL PROOFS CHECK: SandPrints, SandPorts. Running: Final46 and
-all other new files. Quick checks passed: all new files and tests/model/sand_first; tests/model/final46 not yet.
+See the top of this file.
 Nothing in this report rests on a computer search or a simulator run.
