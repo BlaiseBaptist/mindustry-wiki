@@ -13,3 +13,9 @@
   machine in it. `try_sums.py` runs the same sums on 400 random runs (tested, not proved).
 - `PulvTurns.bend` (ALL PROOFS CHECK): each of the five blocks with turns has exactly one a tick, in any order.
 - `PulvOne.bend` (ALL PROOFS CHECK): the states of the 3x1 and what is true of them all the time.
+- `PulvCraft.bend` (ALL PROOFS CHECK): the pulverizer's own turn in the 3x1. `oven_turn`: idle, without power in the first tick, at
+  work, or at the end of a craft, the state after it is a good one again. `goes_out`: sand goes through the unset sorter onto the belt below.
+- `PulvIn.bend`, `PulvOut.bend` (ALL PROOFS CHECK): the turns of the belt that brings scrap (`give_scrap`: the sorter hands it to the
+  pulverizer while that has less than ten) and of the belt that takes sand.
+- `PulvLoop.bend`, `PulvFeed.bend`, `PulvTick.bend` (ALL PROOFS CHECK): all turns of a tick in any order (`loop`), the inlet's six rounds
+  (`fills`), and the whole tick (`tick_ok`).

@@ -4,3 +4,9 @@ model/PulvClock.bend
 model/PulvSums.bend
 model/PulvTurns.bend
 model/PulvOne.bend
+model/PulvCraft.bend
+model/PulvIn.bend
+model/PulvOut.bend
+model/PulvLoop.bend
+model/PulvFeed.bend
+model/PulvTick.bend

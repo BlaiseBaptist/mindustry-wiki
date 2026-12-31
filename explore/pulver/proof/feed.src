@@ -1,0 +1,225 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./Order.bend as Or
+import ./PulvClock.bend as C
+import ./PressOrder.bend as O
+import ./PulvSums.bend as S
+import ./PulvOne.bend as P
+import ./PulvTurns.bend as U
+import ./Timing.bend as T
+
+# The feed of the print of PulvOne, before the turns of a tick.
+# Written by explore/pulver/proof/pre.py from feed.src, after PulvFeed of claude/bend2-graphite.
+
+#include defs.inc
+
+# ---- One scrap onto the belt ----
+
+def load_of(r: Ride) -> G.Load:
+  match r:
+    case R0{}:
+      G.Empty{}
+    case R1{p}:
+      G.One{1n, p}
+    case R2{p, q}:
+      G.Two{1n, p, 1n, q}
+    case R3{p, q, z}:
+      G.Three{1n, p, 1n, q, 1n, z}
+
+def more(r: Ride) -> Ride:
+  match r:
+    case R0{}:
+      R1{0}
+    case R1{p}:
+      R2{p, 0}
+    case R2{p, q}:
+      R3{p, q, 0}
+    case R3{p, q, z}:
+      R3{p, q, z}
+
+def low_at(r: Ride, +low: U32) -> U32:
+  match r:
+    case R0{}:
+      M.one()
+    case R1{p}:
+      low
+    case R2{p, q}:
+      low
+    case R3{p, q, z}:
+      low
+
+# If the belt is empty then no scrap waits.
+def Wet(r: Ride, +l: Nat) -> Data:
+  match r:
+    case R0{}:
+      {l == 0n : Nat}
+    case R1{p}:
+      Unit
+    case R2{p, q}:
+      Unit
+    case R3{p, q, z}:
+      Unit
+
+def wet_none(r: Ride) -> Wet(r, 0n):
+  match r:
+    case R0{}:
+      {==}
+    case R1{p}:
+      Unit{}
+    case R2{p, q}:
+      Unit{}
+    case R3{p, q, z}:
+      Unit{}
+
+#= Fixed = +a: Nat, +p: U32, +turn: Nat, +u: Out, +low2: U32, +n2: Nat, +n3: Nat
+#= fixed = a, p, turn, u, low2, n2, n3
+#= Vary = +r: Ride, +low1: U32, +n1: Nat, +todo: +List<Nat>
+#= P0 = G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}
+#= Woken = M.wake(Nat.is_eq(nap1(r, n1), 60n), 3n, todo)
+#= P1 = G.Work{cells(a, p, turn, more(r), low_at(r, low1), 0n, u, low2, n2, n3), Nil{}, $Woken, 0n, False{}, False{}}
+#= Give = G.give($Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, $P0)
+#= Put = G.stored(G.belt_in(_ && True{}, load_of(r), 1n, 0, low1), Nat.is_eq(nap1(r, n1), 60n), Some{3n}, $P0)
+#= Sent = G.sent(G.taken(G.belt_in(_ && True{}, load_of(r), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, $P0)
+
+# What the feed gets done: a scrap more on the belt, or nothing, and then the belt isn't empty.
+def Fed($Env, $Fixed, $Vary) -> Type:
+  ({$Give == Some{$P1} : Maybe<&2, G.Work>} & ({len(more(r)) == 1n+len(r) : Nat} & (@+x:Nat -> Wet(more(r), x)))) | ({$Give == None{} : Maybe<&2, G.Work>} & (@+x:Nat -> Wet(r, x)))
+
+def feed_r1(c: Bool, $Env, $Fixed, +x: U32, +low1: U32, +n1: Nat, +todo: +List<Nat>, +ec: {U32.is_le(M.gap(), low1) == c : Bool}) -> Fed($env, $fixed, R1{x}, low1, n1, todo):
+  match c:
+    case False{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low1), False{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R1{x}), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, G.Work{cells(a, p, turn, R1{x}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), hw => Unit{})}
+    case True{}:
+      Inl{((%Equal.sym(Bool, U32.is_le(M.gap(), low1), True{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R1{x}), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, G.Work{cells(a, p, turn, R1{x}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}) == Some{G.Work{cells(a, p, turn, more(R1{x}), low_at(R1{x}, low1), 0n, u, low2, n2, n3), Nil{}, M.wake(Nat.is_eq(nap1(R1{x}, n1), 60n), 3n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        (%Equal.sym(Bool, U32.is_le(M.gap(), low1), True{}, ec) : {Some{G.stored(G.belt_in(_ && True{}, load_of(R1{x}), 1n, 0, low1), Nat.is_eq(nap1(R1{x}, n1), 60n), Some{3n}, G.Work{cells(a, p, turn, R1{x}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}})} == Some{G.Work{cells(a, p, turn, more(R1{x}), low_at(R1{x}, low1), 0n, u, low2, n2, n3), Nil{}, M.wake(Nat.is_eq(nap1(R1{x}, n1), 60n), 3n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        {==})), ({==}, hw => Unit{}))}
+
+def feed_r2(c: Bool, $Env, $Fixed, +x: U32, +y: U32, +low1: U32, +n1: Nat, +todo: +List<Nat>, +ec: {U32.is_le(M.gap(), low1) == c : Bool}) -> Fed($env, $fixed, R2{x, y}, low1, n1, todo):
+  match c:
+    case False{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low1), False{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R2{x, y}), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, G.Work{cells(a, p, turn, R2{x, y}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), hw => Unit{})}
+    case True{}:
+      Inl{((%Equal.sym(Bool, U32.is_le(M.gap(), low1), True{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R2{x, y}), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, G.Work{cells(a, p, turn, R2{x, y}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}) == Some{G.Work{cells(a, p, turn, more(R2{x, y}), low_at(R2{x, y}, low1), 0n, u, low2, n2, n3), Nil{}, M.wake(Nat.is_eq(nap1(R2{x, y}, n1), 60n), 3n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        (%Equal.sym(Bool, U32.is_le(M.gap(), low1), True{}, ec) : {Some{G.stored(G.belt_in(_ && True{}, load_of(R2{x, y}), 1n, 0, low1), Nat.is_eq(nap1(R2{x, y}, n1), 60n), Some{3n}, G.Work{cells(a, p, turn, R2{x, y}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}})} == Some{G.Work{cells(a, p, turn, more(R2{x, y}), low_at(R2{x, y}, low1), 0n, u, low2, n2, n3), Nil{}, M.wake(Nat.is_eq(nap1(R2{x, y}, n1), 60n), 3n, todo), 0n, False{}, False{}}} : Maybe<&2, G.Work>}
+        {==})), ({==}, hw => Unit{}))}
+
+def feed_r3(c: Bool, $Env, $Fixed, +x: U32, +y: U32, +z: U32, +low1: U32, +n1: Nat, +todo: +List<Nat>, +ec: {U32.is_le(M.gap(), low1) == c : Bool}) -> Fed($env, $fixed, R3{x, y, z}, low1, n1, todo):
+  match c:
+    case False{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low1), False{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R3{x, y, z}), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, G.Work{cells(a, p, turn, R3{x, y, z}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), hw => Unit{})}
+    case True{}:
+      Inr{((%Equal.sym(Bool, U32.is_le(M.gap(), low1), True{}, ec) : {G.sent(G.taken(G.belt_in(_ && True{}, load_of(R3{x, y, z}), 1n, 0, low1)), $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, G.Work{cells(a, p, turn, R3{x, y, z}, low1, n1, u, low2, n2, n3), Nil{}, todo, 0n, False{}, False{}}) == None{} : Maybe<&2, G.Work>}
+        {==}), hw => Unit{})}
+
+def feeds(r: Ride, $Env, $Fixed, +low1: U32, +n1: Nat, +todo: +List<Nat>) -> Fed($env, $fixed, r, low1, n1, todo):
+  match r:
+    case R0{}:
+      Inl{({==}, ({==}, hw => Unit{}))}
+    case R1{+x}:
+      feed_r1(U32.is_le(M.gap(), low1), $env, $fixed, x, low1, n1, todo, {==})
+    case R2{+x, +y}:
+      feed_r2(U32.is_le(M.gap(), low1), $env, $fixed, x, y, low1, n1, todo, {==})
+    case R3{+x, +y, +z}:
+      feed_r3(U32.is_le(M.gap(), low1), $env, $fixed, x, y, z, low1, n1, todo, {==})
+
+# ---- As often as it goes ----
+
+#= Same = +w: Nat, +d: Nat, +e: Nat, +f0: Nat, +f2: Nat, +g: Nat
+#= same = w, d, e, f0, f2, g
+#= Filled = &lv:Nat -> &ct:Nat -> &r:Ride -> &low1:U32 -> &n1:Nat -> &todo:+List<Nat> -> &f1:Nat -> {f == G.Fill{lv, ct, $P0} : G.Fill} & M.Both(U.Five(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), M.Both(S.Stock(k, g, lv, a, w, d, len(r), e, 1n, 1n), M.Both(Riding(o1, v, r, e), Wet(r, lv))))
+def Poured($Env, $Fixed, $Same, +f: G.Fill) -> Type:
+  $Filled
+
+#= Fill = G.fill.go(n, $Parts, tk, Some{3n}, Game.South{}, 5n, 1n, 1n,
+#= Next = @+lv:Nat -> @+ct:Nat -> @+r:Ride -> @+low1:U32 -> @+n1:Nat -> @+todo:+List<Nat> -> @+f1:Nat -> @+five:U.Five(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2) -> @+st:S.Stock(k, g, lv, a, w, d, len(r), e, 1n, 1n) -> @+rid:Riding(o1, v, r, e) -> @+wet:Wet(r, lv) -> Poured($env, $fixed, $same, $Fill G.Fill{lv, ct, $P0}))
+
+def riding_more(r: Ride, +s: U32, +o1: U32, +gp: U32, +v: Nat, +e: Nat, +gear: Gear(s, o1, gp, v), rid: Riding(o1, v, r, e)) -> Riding(o1, v, more(r), e):
+  match r:
+    case R0{}:
+      (D.k10(), (%Equal.sym(Nat, e, 29n, rid) : D.Near(o1, 0, Nat.mul(_, v))
+        anywhere(s, o1, gp, v, 0, gear)))
+    case R1{+p}:
+      (rid, D.k10())
+    case R2{+p, +q}:
+      (x, y) = rid
+      (x, (y, D.k10()))
+    case R3{+p, +q, +z}:
+      rid
+
+def awake_more(r: Ride) -> {nap1(more(r), 0n) == 0n : Nat}:
+  match r:
+    case R0{}:
+      {==}
+    case R1{p}:
+      {==}
+    case R2{p, q}:
+      {==}
+    case R3{p, q, z}:
+      {==}
+
+def sub_zero(b: Nat) -> {Nat.sub(b, 0n) == b : Nat}:
+  match b:
+    case 0n:
+      {==}
+    case 1n+c:
+      {==}
+
+def round_got($Env, $Fixed, $Same, $Vary, +n: Nat, +lv: Nat, +ct: Nat, +f1: Nat, +gear: Gear(s, o1, gp, v), +five: U.Five(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), +st: S.Stock(k, g, 1n+lv, a, w, d, len(r), e, 1n, 1n),
+  +rid: Riding(o1, v, r, e), got: Fed($env, $fixed, r, low1, n1, todo), then: $Next) -> Poured($env, $fixed, $same, $Fill G.fed($Give, 1n+lv, 1n, ct, $P0))):
+  match got:
+    case Inl{g0}:
+      (its, both) = g0
+      (longer, wet) = both
+      %Equal.sym(Maybe<&2, G.Work>, $Give, Some{$P1}, its) : Poured($env, $fixed, $same, $Fill G.fed(_, 1n+lv, 1n, ct, $P0)))
+      %Equal.sym(Nat, Nat.sub(lv, 0n), lv, sub_zero(lv)) : Poured($env, $fixed, $same, $Fill G.Fill{_, 1n+ct, $P1}))
+      then(lv, 1n+ct, more(r), low_at(r, low1), 0n, $Woken, L.count($Woken, 3n),
+        (%Equal.sym(Nat, nap1(more(r), 0n), 0n, awake_more(r)) : U.Five($Woken, Nil{}, _, nap2(u, n2), n3, f0, L.count($Woken, 3n), f2)
+          U.five_woke1(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, five)),
+        (%Equal.sym(Nat, len(more(r)), 1n+len(r), longer) : S.Stock(k, g, lv, a, w, d, _, e, 1n, 1n)
+          S.stock_load(k, g, lv, a, w, d, len(r), e, 1n, 1n, st)),
+        riding_more(r, s, o1, gp, v, e, gear, rid), wet(lv))
+    case Inr{g1}:
+      (its, wet) = g1
+      %Equal.sym(Maybe<&2, G.Work>, $Give, None{}, its) : Poured($env, $fixed, $same, $Fill G.fed(_, 1n+lv, 1n, ct, $P0)))
+      then(1n+lv, ct, r, low1, n1, todo, f1, five, st, rid, wet(1n+lv))
+
+def one_in(lv: Nat) -> {Nat.is_le(1n, 1n+lv) == True{} : Bool}:
+  match lv:
+    case 0n:
+      {==}
+    case 1n+x:
+      {==}
+
+def round(lv: Nat, $Env, $Fixed, $Same, $Vary, +n: Nat, +ct: Nat, +f1: Nat, +gear: Gear(s, o1, gp, v), +five: U.Five(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), +st: S.Stock(k, g, lv, a, w, d, len(r), e, 1n, 1n),
+  +rid: Riding(o1, v, r, e), then: $Next) -> Poured($env, $fixed, $same, G.fill.go(1n+n, $Parts, tk, Some{3n}, Game.South{}, 5n, 1n, 1n, G.Fill{lv, ct, $P0})):
+  match lv:
+    case 0n:
+      then(0n, ct, r, low1, n1, todo, f1, five, st, rid, wet_none(r))
+    case 1n++x:
+      %Equal.sym(Bool, Nat.is_le(1n, 1n+x), True{}, one_in(x)) : Poured($env, $fixed, $same, $Fill G.fed(G.ripe_give(_, $Parts, tk, Some{3n}, Game.South{}, B.supply(5n), 1n, $P0), 1n+x, 1n, ct, $P0)))
+      round_got($env, $fixed, $same, r, low1, n1, todo, n, x, ct, f1, gear, five, st, rid, feeds(r, $env, $fixed, low1, n1, todo), then)
+
+def rounds(n: Nat, $Env, $Fixed, $Same, $Vary, +lv: Nat, +ct: Nat, +f1: Nat, +gear: Gear(s, o1, gp, v), +five: U.Five(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), +st: S.Stock(k, g, lv, a, w, d, len(r), e, 1n, 1n),
+  +rid: Riding(o1, v, r, e), +wet: Wet(r, lv)) -> Poured($env, $fixed, $same, $Fill G.Fill{lv, ct, $P0})):
+  match n:
+    case 0n:
+      (lv, (ct, (r, (low1, (n1, (todo, (f1, ({==}, (five, (st, (rid, wet)))))))))))
+    case 1n++m:
+      round(lv, $env, $fixed, $same, r, low1, n1, todo, m, ct, f1, gear, five, st, rid,
+        +l2 => +c2 => +r2 => +lw2 => +m2 => +t2 => +k2 => +h1 => +h2 => +h3 => +h4 => rounds(m, $env, $fixed, $same, r2, lw2, m2, t2, l2, c2, k2, gear, h1, h2, h3, h4))
+
+# All six rounds.
+def fills($Env, $Fixed, $Same, $Vary, +lv: Nat, +f1: Nat, +gear: Gear(s, o1, gp, v), +five: U.Five(todo, Nil{}, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), +st: S.Stock(k, g, lv, a, w, d, len(r), e, 1n, 1n),
+  +rid: Riding(o1, v, r, e)) -> Poured($env, $fixed, $same, G.fill.go(6n, $Parts, tk, Some{3n}, Game.South{}, 5n, 1n, 1n, G.Fill{lv, 0n, $P0})):
+  round(lv, $env, $fixed, $same, r, low1, n1, todo, 5n, 0n, f1, gear, five, st, rid,
+    +l2 => +c2 => +r2 => +lw2 => +m2 => +t2 => +k2 => +h1 => +h2 => +h3 => +h4 => rounds(5n, $env, $fixed, $same, r2, lw2, m2, t2, l2, c2, k2, gear, h1, h2, h3, h4))

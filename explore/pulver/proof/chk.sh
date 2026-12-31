@@ -13,7 +13,7 @@ for p in $P/*.src; do
 done
 [ "$1" = gen ] && exit
 one() {
-  s=$(date +%s); r=$(timeout "${T:-900}" bend "model/$1.bend" "${C:---verdict}" 2>&1 | cut -c1-"${W:-1500}" | tail -"${N:-40}"); echo "$r"; echo "$1 $(($(date +%s) - s))s"
+  s=$(date +%s); r=$(timeout "${T:-900}" bend "model/$1.bend" "${C:---verdict}" 2>&1 | grep -vP '^- (?!expected|observed|message)[a-z0-9_]* *: ' | cut -c1-"${W:-1500}" | tail -"${N:-40}"); echo "$r"; echo "$1 $(($(date +%s) - s))s"
 }
 export -f one
 printf '%s\n' "$@" | xargs -P "${J:-3}" -I{} bash -c 'one {}'
