@@ -31,6 +31,14 @@ def ask(a):   # one event (or 'start') and one line: states that break it
         if S.check()==sat: take()
         S.pop()
     return ev,lam,name,'sat',lo/q,out
+def walk(a):   # random events on from a state, toward idling: the states met
+    x,seed,steps=a; r=random.Random(seed); o=[]; x=np.array(x,np.int32)
+    for _ in range(steps):
+        Y=F.succs(x,5 if r.random()<.9 else 0)
+        if not len(Y): break
+        x=Y[r.randrange(len(Y))][:F.V].copy(); x[LG]=0; o.append(x)
+    return o
+LG=m.VARS.index('L')
 class LP:
     def __init__(z,lines,free,x,item,sigma): z.names=list(lines); z.A=np.array([F.of(lines[k]) for k in z.names]); z.may=np.array([[f in free.get(k,()) for f in F.NAMES] for k in z.names]); z.x,z.item,z.sigma=x,item,sigma; z.S=np.zeros((0,F.NF)); z.T=np.zeros((0,F.NF)); z.g=np.zeros(0); z.abs=np.zeros(0,bool); z.seen=set()
     def lines(z): return {k:{n:round(float(v),4) for n,v in zip(F.NAMES,a) if abs(v)>1e-4} for k,a in zip(z.names,z.A)}
@@ -50,8 +58,8 @@ class LP:
         if S: z.S=np.vstack([z.S,S]);z.T=np.vstack([z.T,T]);z.g=np.r_[z.g,g];z.abs=np.r_[z.abs,np.array(ab,bool)]
     def gap(z): b=z.S@z.A.T; base=np.where(z.abs,0,b.min(1)); live=z.abs|(base>=0); return np.where(live[:,None],base[:,None]+z.g[:,None]-z.T@z.A.T,-1e6),b.argmin(1)
     def score(z): g=z.gap()[0].max(1); g=g[g>.005]; return g.sum()+20*g.max() if len(g) else 0
-    def lp(z,step,near=60,cap=9000,reg=.02):
-        g,arg=z.gap(); I,J=np.nonzero(g>-near)
+    def lp(z,step,near=60,cap=9000,reg=None):
+        reg=reg or REG; g,arg=z.gap(); I,J=np.nonzero(g>-near)
         if len(I)>cap: k=np.argsort(-g[I,J])[:cap//2]; k=np.unique(np.r_[k,np.random.choice(len(I),cap//2,replace=False)]); I,J=I[k],J[k]
         var=np.argwhere(z.may); vi=-np.ones(z.may.shape,int); vi[z.may]=np.arange(len(var)); nv=len(var); n=len(I); R=[];C=[];D=[]
         for M,l,sg,use in ((z.T[I],J,-1.,np.ones(n,bool)),(z.S[I],arg[I],1.,~z.abs[I])):
@@ -68,6 +76,7 @@ class LP:
             z.A=A.copy(); z.A[z.may]+=h*r.x[:nv]
             if z.score()<old-1e-6: return True
         z.A=A; return False
+REG=float(os.environ.get('REG','2')); WALK=int(os.environ.get('WALK','2000'))
 SC=np.array([1. if a[0]=='R' or a in ('T6','T8') else 8. if a[0]=='~' or a in 'uvb' else .3 for a in F.NAMES])
 def run(z,secs,pool,out,meta,log=True,N=3,first=1.):
     t0=time.time(); r=0; EV=[k for k in m.events(m.st(''),m.st("'")) if k not in ('l-','k')]+['start']
@@ -76,7 +85,7 @@ def run(z,secs,pool,out,meta,log=True,N=3,first=1.):
         R=pool.map(ask,W,chunksize=1); bad=sorted([(w,e,n) for e,_,n,s,w,_ in R if s=='sat'],reverse=True); un=[(e,n) for e,_,n,s,_,_ in R if s=='unknown']
         if log: print('%4.0fs %d: %d broken; unknown %s | %s'%(time.time()-t0,r,len(bad),un,' '.join('%s/%s:%.1f'%(e,n,w) for w,e,n in bad[:14])),flush=True)
         if not bad: return not un
-        z.add([x for q in R for x in q[5]]); st=first; k=0
+        X=[x for q in R for x in q[5]]; z.add(X); X=[y for q in pool.map(walk,[(x,random.randrange(1<<30),40) for x in random.sample(X,min(len(X),WALK//40))]) for y in q]; z.add(X); st=first; k=0
         while st>.03 and k<15:
             k+=1
             if not z.lp(st): st/=3
@@ -94,7 +103,7 @@ def begin(x,D):
     return L
 if __name__=='__main__':
     x,item,sigma,D,out,secs=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]),sys.argv[5],float(sys.argv[6]); sigma=int(sigma)
-    L=json.load(open(sys.argv[7]))['lines'] if len(sys.argv)>7 else begin(x,D); free={k:[f for f in SF if f in F.IX] for k in L if k!='D'}
+    L=json.load(open(sys.argv[7]))['lines'] if len(sys.argv)>7 else begin(x,D); SF=[f for f in os.environ['SF'].split()] if os.environ.get('SF') else SF; free={k:[f for f in SF if f in F.IX] for k in L if k!='D'}
     with Pool(int(os.environ.get('CPU','4'))) as p:
         z=LP(L,free,x,item,sigma); ok=run(z,secs,p,out,dict(x=x,item=item,sigma=sigma)); print('FOUND' if ok else 'not found')
         for k,a in zip(z.names,z.A): print('%-3s'%k,F.show(a,.004))

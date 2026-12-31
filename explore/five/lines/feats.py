@@ -2,6 +2,11 @@
 import ctypes, os, numpy as np, model as m
 from z3 import If, And, IntVal
 X=m.X
+def belt2(s):  # the two parts of belt: from the items on it, and from all of it with what comes after
+    n=s['n']; x=1-s['fk']; one=lambda e: m.mx(1,e); w=m.mx(m.late(s)-6-x,If(n==3,one(s['e1'])+1-x,1),1); k=40*n-5*(w+12); t=40*n+s['dc']-105
+    a=[If(n>=i,40*(i-1)-5*(one(s['e%d'%i])-x),1000) for i in (1,2,3)]; r=a[0]
+    for y in a[1:]: r=If(y<r,y,r)
+    return r,If(And(s['wc']==0,t<k),t,k)
 def belt(s):  # as Pb in core.cpp
     n=s['n']; x=1-s['fk']; one=lambda e: m.mx(1,e); w=m.mx(m.late(s)-6-x,If(n==3,one(s['e1'])+1-x,1),1); k=40*n-5*(w+12); t=40*n+s['dc']-105
     a=[If(And(s['wc']==0,t<k),t,k)]+[If(n>=i,40*(i-1)-5*(one(s['e%d'%i])-x),1000) for i in (1,2,3)]; r=a[0]
@@ -26,6 +31,7 @@ def terms(s):
     f+=[('fullac',If(s['ca']==10,1,0)),('fullas',If(s['sa']==10,1,0)),('T6',s['T6']),('T8',s['T8']),('gap',If(s['n']>=1,mn(s['e1'],5),5))]+[('p'+x,s['p'+x]) for x in X]+[('P<60',mn(20*s['q'],60)),('out<280',mn(20*s['o']+20*s['ws']+s['ds'],280))]+[('C%s<%d'%(x,c),mn(yc[x],c)) for c in (240,280,320) for x in X]
     f+=[('P<20',mn(20*s['q'],20)),('O<20',mn(20*s['o'],20)),('he',mn(ys['h']+ys['e'],400)),('he<200',mn(ys['h']+ys['e'],200)),('he<300',mn(ys['h']+ys['e'],300))]+[('m1s<80',mn(f_m1(ys,s),80)),('m2s<120',mn(f_m2(ys,s),120)),('m1s<30',mn(f_m1(ys,s),30)),('Sa<30',mn(ys['a'],30)),('Sa<60',mn(ys['a'],60))]
     f+=[('m1c<%d'%c,mn(lo2(s,'c',40)[0],c)) for c in (20,30,60)]+[('m2c<%d'%c,mn(lo2(s,'c',40)[1],c)) for c in (20,60,70,100)]
+    f+=[('PbI',belt2(s)[0]),('PbK',belt2(s)[1])]
     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
     return f
 _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}
