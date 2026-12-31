@@ -1,0 +1,12 @@
+direct x1: k7-8x5-two.json: 3538944 orders in 40 runs, 1945600 left open, supply 1 coal 1 sand 1 Direct, clock exact
+direct x1:   no pause in the second half: 1593344 in 40 runs; at most 50 ticks lost after tick 6000, 0 in the second half, last pause at 30758880; 100000080 ticks or more
+direct x1.2:   no pause in the second half: 266240 in 6 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+direct x1.2:   proved: repeats exactly without pauses: 1331200 in 34 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 30758280 ticks or more
+direct x1.5:   no pause in the second half: 245760 in 6 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 100000080 ticks or more
+direct x1.5:   proved: repeats exactly without pauses: 1284096 in 34 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 30758280 ticks or more
+belt x1: k7-8x5-two.json: 3538944 orders in 40 runs, 1941504 left open, supply 1 coal 1 sand 1 Belt, clock exact
+belt x1:   no pause in the second half: 1597440 in 40 runs; at most 57 ticks lost after tick 6000, 0 in the second half, last pause at 30758520; 100000080 ticks or more
+belt x1.2:   no pause in the second half: 278528 in 6 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 100000080 ticks or more
+belt x1.2:   proved: repeats exactly without pauses: 1302528 in 34 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more
+belt x1.5:   no pause in the second half: 311296 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 100000080 ticks or more
+belt x1.5:   proved: repeats exactly without pauses: 1253376 in 32 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758280 ticks or more
