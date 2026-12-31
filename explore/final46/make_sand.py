@@ -178,3 +178,19 @@ day = ['Night', 'split_is', 'day_is']
 r = swapped_call(r, 'Dy.split_is')
 r = re.sub(r'Dy\.(' + '|'.join(day) + r')\(', r'Sd.\1(', r)
 write('SandRide', imports(r, ['import ./AutoRide.bend as Rd', 'import ./SandDay.bend as Sd']), '# AutoRide with sand first: what is kept between two ticks, and that each tick keeps it.')
+
+a = read('AutoAny')
+keep = ['Keep', 'ride_done', 'ride_turn', 'ride_stage', 'turn_by', 'stage_by', 'ride_behind', 'ride_sells', 'silicon_from', 'labour_from', 'Starts', 'steady_by']
+gone = [n for n in re.findall(r'(?m)^(?:def|type) (\w+)', a) if n not in keep]
+a = drop(a, gone)
+a = re.sub(r'(?<![\w.])(' + '|'.join(gone) + r')\b(?!\s*:)', r'An.\1', a)
+a = re.sub(r'\bRd\.(Inv|Step|ride)\(', r'Sr.\1(', a)
+write('SandAny', imports(a, ['import ./AutoAny.bend as An', 'import ./SandRide.bend as Sr']), '# AutoAny with sand first: from one tick to all ticks.')
+
+# ---- The start ----
+k = read('AutoKeep')
+gone = [n for n in re.findall(r'(?m)^(?:def|type) (\w+)', k) if n != 'keep_new']
+k = drop(k, gone)
+k = re.sub(r'(?<![\w.])(' + '|'.join(gone) + r')(?=\()', r'Kp.\1', k)
+k = index(lists(k)).replace('An.Keep(', 'Ay.Keep(')
+write('SandKeep', imports(k, ['import ./AutoKeep.bend as Kp', 'import ./SandAny.bend as Ay']), '# AutoKeep with sand first: a print that passes the checks starts well.')
