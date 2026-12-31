@@ -1,9 +1,35 @@
 # First form of the invariant for the sand of two(); see INVARIANT.md. All constants in K.
 from model import *
 import zeta
-ZT={}
-for k,v in zeta.z.items(): ZT[k[1:]]=max(v,ZT.get(k[1:],0))
-K=dict(X=34,LC=1280,z0=1640,MU=0,MV=0,F=1620,C=1620,G=1620,CF=1546,CG=1546,FG=1546,LU=1341,LV=1341,AD=961,BE=321,W=5200,H=80,h=39)
+# the tables as decision trees with shared branches
+def grow(z):
+  memo={}
+  def go(items):
+    vals={v for k,v in items}
+    if len(vals)==1: return vals.pop()
+    key=frozenset(items)
+    if key in memo: return memo[key]
+    best=None
+    for c in range(len(items[0][0])):
+      parts_={}
+      for k,v in items: parts_.setdefault(k[c],[]).append((k[:c]+(0,)+k[c+1:],v))
+      if len(parts_)<2: continue
+      cost=sum(len({v for k,v in p})*len({k for k,v in p})**.5 for p in {frozenset(p) for p in parts_.values()})
+      if best is None or cost<best[0]: best=(cost,c,parts_)
+    _,c,ps=best;r=(c,tuple((a,go(sorted(p))) for a,p in sorted(ps.items())));memo[key]=r;return r
+  return go(sorted(z.items())),memo
+TREE={}
+for z_ in (zeta.z1,zeta.z2): TREE[id(z_)],m_=grow(z_)
+def tree_expr(t,ks,memo=None):
+  memo={} if memo is None else memo
+  if type(t) is int: return IntVal(t)
+  if t in memo: return memo[t]
+  c,br=t;e=tree_expr(br[-1][1],ks,memo)
+  for a,b in br[:-1]:
+    x=tree_expr(b,ks,memo)
+    if not x.eq(e): e=If(ks[c]==a,x,e)
+  memo[t]=e;return e
+K=dict(X=36,LC=1280,z0=1640,MU=0,MV=0,F=1620,C=1620,G=1620,CF=1546,CG=1546,FG=1546,LU=1341,LV=1341,AD=961,BE=311,W=5270,SH=3960,SE=110,SB=305,X2=242,da=0,db=0,LO=1400,SC=270,H=80,h=39)
 # 40 * lag - (weights of c, f, g) + (weights of the clocks of U and V) <= 40 * constant
 LINES={'F':((0,40,0),40,0),'C':((40,0,0),40,0),'G':((0,0,40),0,40),'FG':((0,40,40),40,40),'CF':((40,40,10),72,18),'CG':((40,10,40),18,72),'LU':((80,80,40),136,64),'LV':((80,40,80),64,136)}
 cap=159
@@ -22,20 +48,21 @@ def tau(t,i,step=20): # i in order d=0,a=1,L=2: `step` for each gift that comes 
 def inv(s,K=K):
   q=parts(s);y,S,lag,v,vq,pi=[q[k] for k in('y','S','lag','v','vq','pi')];g=lambda k:s[k];c={x:mn(y[x],cap) for x in N};t=g('t');r={}
   T=S+20*(g('L')+g('Q'))
-  pl=If(g('L')==10,0,If(g('L')==9,1,2)); ze=IntVal(0)
-  for (l,b,f,h),v_ in ZT.items():
-    if v_: ze=If(And(pl==l,g('bl')==b,g('fL')==f,g('fP')==h),v_,ze)
-  op=If(pi<40,lag<=T+pi,lag<=T+v+K['X']+ze)
+  low=lambda x,j:mn(IntVal(j),x)
+  q_=If(g('Q')==10,1,0);u_=mn(IntVal(2),q['U']);r_=low(20-g('a')-g('d'),zeta.RM);l_=low(10-g('L'),2);p_=low(10-g('P'),2)
+  table=lambda z,ks: tree_expr(TREE[id(z)],ks)
+  op={'op':If(pi<40,lag<=T+pi,lag<=T+table(zeta.z1,(u_,q_,r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),2),g('bo'),g('fO'))))}
+  down=mx(IntVal(0),K['LO']-lag)  # the lines of `full` may be lower while the lag is lower
+  r['always']={'sb':Or(g('Q')==0,And(g('Q')==1,Or(And(g('bl')==0,g('fL')==1),And(g('fQ')==0,g('bl')==g('fL')))),y['b']+y['e']+4*q['V']>=K['SB']-If(g('fQ')==1,0,6))}
   full={}
   full['pi']=pi>=40
-  full['AD']=3*(c['a']+c['d'])+2*v+If(t==0,40,If(t==1,20,0))-0+12*q['U']>=K['AD']
-  full['BE']=c['b']+c['e']+vq+4*q['V']>=K['BE']
-  far=y['c']+y['f']+y['g']
-  full['W']=5*(y['a']+y['d']+y['b']+y['e']+20*g('L')+20*g('Q')+v)+2*far+12*(q['U']+q['V'])>=K['W']
+  full['AD']=3*(c['a']+c['d'])+2*v+If(t==0,40,If(t==1,20,0))-0+12*q['U']>=K['AD']-K['da']*down
+  vq3=mn(vq,If(g('fQ')==1,20,30));full['BE']=c['b']+c['e']+vq3+4*q['V']>=K['BE']-K['db']*down
+  full['W']=lag<=T+20*g('P')+q['phO']+K['X2']+table(zeta.z2,(u_,q_,r_,l_,g('bl'),g('fL'),g('fP'),p_,g('bo'),g('fO')))
   r['op']=op; r['full']=full
   main={'z0':lag<=K['z0']}
   for I,(w,al,be) in LINES.items(): main['m'+I]=40*lag-sum(wi*(y[x] if wi>=30 else mn(y[x],y['c']+K['h'],K['H'])) for wi,x in zip(w,'cfg') if wi)+al*q['kU']+be*q['kV']+wait(w,y,q)<=40*K[I]
   r['main']=main
-  r['count']=And(lag<=T+pi)
+  r['count']=And(lag<=T+pi,*r['always'].values())
   return r
-def conj(r): return And(Or(r['op'],And(list(r['full'].values()))),*r['main'].values(),r['count'])
+def conj(r): return And(Or(And(list(r['op'].values())),And(list(r['full'].values()))),*r['main'].values(),r['count'])

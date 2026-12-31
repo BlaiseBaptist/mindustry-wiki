@@ -17,7 +17,7 @@ def state(t=''): return {v:Int(v+t) for v in V}
 R=dict(o=(0,10),ws=(0,5),ds=(0,19),bo=(0,1),P=(0,10),t=(0,2),L=(0,10),bl=(0,1),Q=(0,10),kU=(1,11),mU=(0,4),kV=(1,11),mV=(0,4))
 for x in N: R[x]=(0,10);R['p'+x]=(0,39)
 for f in F: R[f]=(0,1)
-def rng(s): return [c for v,(a,b) in R.items() for c in (s[v]>=a,s[v]<=b)]+[Implies(s[x]<2,s['p'+x]==0) for x in N]+[Implies(s['ws']==5,s['ds']==0),Implies(s['ws']>=1,s['o']==10) if 0 else True]
+def rng(s): return [c for v,(a,b) in R.items() for c in (s[v]>=a,s[v]<=b)]+[Implies(s[x]<2,s['p'+x]==0) for x in N]+[Implies(s['ws']==5,s['ds']==0),Implies(s['ws']>=1,Or(s['o']==10,And(s['o']==9,s['fO']==1)))]
 def up(s,**k): r=dict(s);r.update(k);return r
 RATE=7
 def events(s,LC,order=('d','a','L')):
