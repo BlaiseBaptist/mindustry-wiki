@@ -171,10 +171,11 @@ def brim(+mk: G.Maker, +k: Nat, +item: Nat, +lip: Lip) -> Nat:
 def spare(+mk: G.Maker, +k: Nat, +item: Nat, +steps: Nat, +y: Nat) -> Bool:
   Nat.is_le(Nat.mul(steps, Nat.mul(k, need(mk, item))), Nat.mul(y, G.ticks_of(mk)))
 
-# The makers are full of the item, and x more ticks go by: with y items on the line and as credit it is still brim.
+# The makers are full of the item, and x more ticks go by and then the rest of this one: with y items on the line and as
+# credit it is still brim.
 def plenty(+mk: G.Maker, +k: Nat, +item: Nat, +lip: Lip, +x: Nat, +y: Nat) -> Bool:
   +t = {G.ticks_of(mk) : Nat}
-  Nat.is_le(Nat.add(brim(mk, k, item, lip), Nat.mul(x, Nat.mul(k, need(mk, item)))), Nat.mul(t, Nat.add(Nat.mul(G.cap_of(mk), k), y)))
+  Nat.is_le(Nat.add(brim(mk, k, item, lip), Nat.mul(1n+x, Nat.mul(k, need(mk, item)))), Nat.mul(t, Nat.add(Nat.mul(G.cap_of(mk), k), y)))
 
 # SHARPER SUMS for the supply go here (claude/bend2-gensums): only this decides whether a line brings enough.
 def line_ok(+mk: G.Maker, +k: Nat, +item: Nat, +lip: Lip) -> Bool:
