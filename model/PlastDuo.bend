@@ -190,8 +190,18 @@ def back_top(+o1: U32, +v: Nat, +y: Nat) -> Back(o1, v, M.one(), y):
 def itself_n(+x: Nat) -> {x == x : Nat}:
   {==}
 
-def row_one(+o1: U32, +v: Nat, +c: Nat, +far: Nat, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far)) -> R.Row(o1, v, c, P.R1{0}, D.D1{new_due(c, far, 0n)}):
-  (fresh(o1, v, far, new_due(c, far, 0n), wide, R.larger_y(Nat.add(0n, c), far)), A.le_trans(1n, far, new_due(c, far, 0n), one, R.larger_y(Nat.add(0n, c), far)))
+def row_one(+o1: U32, +v: Nat, +c: Nat, +far: Nat, +w: Nat, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +fw: T.Le(far, w), +w1: T.Le(1n, w)) -> R.Row(o1, v, c, P.R1{0}, D.D1{w}):
+  (fresh(o1, v, far, w, wide, fw), w1)
+
+# The new one's deadline: 'far' at least, and so one step at least.
+def far_least(+c: Nat, +far: Nat, +y: Nat) -> T.Le(far, new_due(c, far, y)):
+  R.larger_y(Nat.add(y, c), far)
+
+def due_least(+c: Nat, +far: Nat, +y: Nat, +one: T.Le(1n, far)) -> T.Le(1n, new_due(c, far, y)):
+  A.le_trans(1n, far, new_due(c, far, y), one, far_least(c, far, y))
+
+def due_after(+c: Nat, +far: Nat, +y: Nat) -> T.Le(Nat.add(y, c), new_due(c, far, y)):
+  R.larger_x(Nat.add(y, c), far)
 
 def first_row(+o1: U32, +v: Nat, +c: Nat, +y: Nat, +row: R.Row(o1, v, c, P.R1{0}, D.D1{y})) -> M.Both(R.Row(o1, v, c, P.R1{0}, D.D1{y}), M.Both(Back(o1, v, M.one(), y), {y == y : Nat})):
   (row, (back_top(o1, v, y), itself_n(y)))
@@ -242,10 +252,16 @@ def due_two(q: D.Due, +o1: U32, +v: Nat, +c: Nat, +p: U32, +p2: U32, row: R.Row(
 
 def lands0(+q: D.Due, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +its: {q == D.D0{} : D.Due}) -> Landed(P.R0{}, q, o1, v, c, far, low):
   %Equal.sym(D.Due, q, D.D0{}, its) : Landed(P.R0{}, _, o1, v, c, far, low)
-  first_lay(o1, v, c, low, new_due(c, far, D.rear(D.D0{})), first_row(o1, v, c, new_due(c, far, D.rear(D.D0{})), row_one(o1, v, c, far, wide, one)))
+  first_lay(o1, v, c, low, new_due(c, far, D.rear(D.D0{})), first_row(o1, v, c, new_due(c, far, D.rear(D.D0{})), row_one(o1, v, c, far, new_due(c, far, D.rear(D.D0{})), wide, far_least(c, far, D.rear(D.D0{})), due_least(c, far, D.rear(D.D0{}), one))))
 
-def lands1_at(+e: Nat, +p: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), row: R.Row(o1, v, c, P.R1{p}, D.D1{e}), flat: Flat(o1, v, P.R1{p}, low, e)) -> Landed(P.R1{p}, D.D1{e}, o1, v, c, far, low):
-  ((row, (fresh(o1, v, far, new_due(c, far, e), wide, R.larger_y(Nat.add(e, c), far)), R.larger_x(Nat.add(e, c), far))), (flat_more(o1, v, low, e, c, far, flat), {==}))
+def one_row(+o1: U32, +v: Nat, +c: Nat, +far: Nat, +p: U32, +e: Nat, +w: Nat, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +fw: T.Le(far, w), +ew: T.Le(Nat.add(e, c), w), row: R.Row(o1, v, c, P.R1{p}, D.D1{e})) -> R.Row(o1, v, c, P.R2{p, 0}, D.D2{e, w}):
+  (row, (fresh(o1, v, far, w, wide, fw), ew))
+
+def one_lay(+o1: U32, +v: Nat, +c: Nat, +low: U32, +p: U32, +e: Nat, +w: Nat, row: R.Row(o1, v, c, P.R2{p, 0}, D.D2{e, w}), flat: Back(o1, v, low, w)) -> Laid2(o1, v, c, R.more(P.R1{p}, 0), add_due(D.D1{e}, w), R.low_of(P.R1{p}, low), w):
+  (row, (flat, itself_n(w)))
+
+def lands1_at(+e: Nat, +p: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), row: R.Row(o1, v, c, P.R1{p}, D.D1{e}), flat: Flat(o1, v, P.R1{p}, low, D.rear(D.D1{e}))) -> Landed(P.R1{p}, D.D1{e}, o1, v, c, far, low):
+  one_lay(o1, v, c, low, p, e, new_due(c, far, D.rear(D.D1{e})), one_row(o1, v, c, far, p, e, new_due(c, far, D.rear(D.D1{e})), wide, far_least(c, far, D.rear(D.D1{e})), due_after(c, far, D.rear(D.D1{e})), row), flat_more(o1, v, low, D.rear(D.D1{e}), c, far, flat))
 
 def lands1(+q: D.Due, +p: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +row: R.Row(o1, v, c, P.R1{p}, q), +flat: Flat(o1, v, P.R1{p}, low, D.rear(q)), its: &e:Nat -> {q == D.D1{e} : D.Due}) -> Landed(P.R1{p}, q, o1, v, c, far, low):
   (+e, same_) = its
@@ -253,9 +269,15 @@ def lands1(+q: D.Due, +p: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32,
   %Equal.sym(D.Due, q, D.D1{e}, same) : Landed(P.R1{p}, _, o1, v, c, far, low)
   lands1_at(e, p, o1, v, c, far, low, wide, one, (%same : R.Row(o1, v, c, P.R1{p}, _); row), (%same : Flat(o1, v, P.R1{p}, low, D.rear(_)); flat))
 
-def lands2_at(+f: Nat, +e: Nat, +p: U32, +p2: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), row: R.Row(o1, v, c, P.R2{p, p2}, D.D2{f, e}), flat: Flat(o1, v, P.R2{p, p2}, low, e)) -> Landed(P.R2{p, p2}, D.D2{f, e}, o1, v, c, far, low):
-      (a, b) = row
-      ((a, (b, (fresh(o1, v, far, new_due(c, far, e), wide, R.larger_y(Nat.add(e, c), far)), R.larger_x(Nat.add(e, c), far)))), (flat_more(o1, v, low, e, c, far, flat), {==}))
+def two_row(+o1: U32, +v: Nat, +c: Nat, +far: Nat, +p: U32, +p2: U32, +f: Nat, +e: Nat, +w: Nat, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +fw: T.Le(far, w), +ew: T.Le(Nat.add(e, c), w), row: R.Row(o1, v, c, P.R2{p, p2}, D.D2{f, e})) -> R.Row(o1, v, c, P.R3{p, p2, 0}, D.D3{f, e, w}):
+  (a, b) = row
+  (a, (b, (fresh(o1, v, far, w, wide, fw), ew)))
+
+def two_lay(+o1: U32, +v: Nat, +c: Nat, +low: U32, +p: U32, +p2: U32, +f: Nat, +e: Nat, +w: Nat, row: R.Row(o1, v, c, P.R3{p, p2, 0}, D.D3{f, e, w}), flat: Back(o1, v, low, w)) -> Laid2(o1, v, c, R.more(P.R2{p, p2}, 0), add_due(D.D2{f, e}, w), R.low_of(P.R2{p, p2}, low), w):
+  (row, (flat, itself_n(w)))
+
+def lands2_at(+f: Nat, +e: Nat, +p: U32, +p2: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), row: R.Row(o1, v, c, P.R2{p, p2}, D.D2{f, e}), flat: Flat(o1, v, P.R2{p, p2}, low, D.rear(D.D2{f, e}))) -> Landed(P.R2{p, p2}, D.D2{f, e}, o1, v, c, far, low):
+  two_lay(o1, v, c, low, p, p2, f, e, new_due(c, far, D.rear(D.D2{f, e})), two_row(o1, v, c, far, p, p2, f, e, new_due(c, far, D.rear(D.D2{f, e})), wide, far_least(c, far, D.rear(D.D2{f, e})), due_after(c, far, D.rear(D.D2{f, e})), row), flat_more(o1, v, low, D.rear(D.D2{f, e}), c, far, flat))
 
 def lands2(+q: D.Due, +p: U32, +p2: U32, +o1: U32, +v: Nat, +c: Nat, +far: Nat, +low: U32, +wide: T.Le(T.val(o1), Nat.mul(far, v)), +one: T.Le(1n, far), +row: R.Row(o1, v, c, P.R2{p, p2}, q), +flat: Flat(o1, v, P.R2{p, p2}, low, D.rear(q)), its: &f:Nat -> &e:Nat -> {q == D.D2{f, e} : D.Due}) -> Landed(P.R2{p, p2}, q, o1, v, c, far, low):
   (+f, more) = its
