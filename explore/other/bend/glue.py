@@ -116,4 +116,4 @@ def main():
         sum([['v%s <= 1'%x,'1 <= v'+x] for x in W],[])[1::2]+sum([['%s <= 1 + %s_'%(x,x),'1 + %s_ <= %s'%(x,x)] for x in('x6','x8','u6','u8')],[])
         +['n_ <= n','k <= k_','z <= 2','p_ <= 2','4 <= z_','z_ <= 4',[['1 + p <= p_','p_ <= 1 + p'],['k_ <= 0','p_ <= 0']],[['15 <= k_'],['n_ <= %s + 20*q + 20*k_ + 40'%S5]]])
     f=os.path.join(ROOT,'FiveSandGlueHeld.bend');t=HEAD+s+'\n'.join(out);open(f,'w').write(t);print(len(t),len(out))
-main()
+if __name__=='__main__':main()
