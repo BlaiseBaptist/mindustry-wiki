@@ -1,3 +1,12 @@
+PAUSED, NOT FINISHED (class 2 by program only; decision A: no new cases of Spot until the law for one-block lines is proved).
+Proved: as listed below, only arithmetic and single blocks; no line, no print. Metaglass is finished on its own branch (6ae0b502; its final webhook call isn't sent).
+Class 2, simulator only (share.py, hunt.py, climb.py, cycle.py; not compared with the game): no jam for good found in any of the four prints.
+- graphite k4, plast k3: at most one good (once two in k3) waited in a maker. surge k2: goods can settle at 7 to 8 of 20, still at full rate.
+- **graphite k6-5x6: after four pauses of coal, press (3,0) stood still for 1566 ticks under plentiful coal**, its 10 goods locked out: router (2,1) was
+  taken by press (0,0) or the belt each time it was empty. It came free only when press (0,0) had backed up too (stalls-k6.json, stall_k6.py).
+Was running: cycle.py on k6, stopped before any result: is there a rhythm that repeats exactly with a press standing still, so for good?
+Next: that search again (`cycle.py --from stalls-k6.json graphite/k6-5x6`), the stall in sim2 and the game, then points 2 and 3 for k4 first.
+
 NOT FINISHED: step 1 (what must be known about a longer line, tested by program) is done; in Bend its arithmetic and the updates of routers, junctions and bridge links are proved, but no line as a whole yet.
 
 # Longer lines for the general law, Serpulo
