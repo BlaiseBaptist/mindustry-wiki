@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes model/LastRuns<g>.bend: closed runs of the designs at full supply up to a leak, one for each start of the gates and sorters that can
-matter, and with LastOpen.open_leaks and LastOpenT.turned_leaks two laws a run, for the print and for its quarter turn. Open in them: the box,
+matter, and with LastSure.open_sure and LastSure.turned_sure two laws a run, for the print and for its quarter turn. Open in them: the box,
 the grid's number, each tile's stored rotation (of a gate or sorter only `half` is given), item, link and links where its block doesn't use
 them, and which blocks have power besides the smelters and phase conveyors.
 The states between the stages are printed by compiled Bend, each stage is checked.
@@ -164,14 +164,13 @@ def {r}_at0() -> B.State:
             o += f'  %{O}.turn_is(Open.rot(e{j}), {bit[j]}, h{j}) : {{{fr} == B.Live{{{live}, {q}_start({", ".join(hole)})}} : B.Live}}\n'
         o += f'''  {q}_blank({a}, o)
 
-law {rq}_leaks:
+law {rq}_sure:
   for +w: Nat
   for +h: Nat
-''' + ''.join(f'  for +e{j}: Open.Rest\n' for j in range(len(s.order))) + '  for +o: +List<Bool>\n' + ''.join(f'  for +{x}: {t}\n' for x, t in hy) + f'''  for +lit: {{Canon.lights(B.site({d})) == {k}_on(o) : +List<Bool>}}
-  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, {left(0)}, B.init(B.Job{{{d}, M.Nominal{{}}, {LUCK}}}))))
+''' + ''.join(f'  for +e{j}: Open.Rest\n' for j in range(len(s.order))) + '  for +o: +List<Bool>\n' + ''.join(f'  for +{x}: {t}\n' for x, t in hy) + f'''  M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, {left(0)}, Canon.fresh({d}, {k}_on(o), {LUCK}))))
 
-def {rq}_leaks({a}, o, {", ".join(x for x, _ in hy)}, lit):
-  {O}.{"turned" if O == "OpenT" else "open"}_leaks({d}, {k}_on(o), {LUCK}, {left(0)}, {at(0)}, {{==}}, lit, {q}_even({a}, o), {f"{k}_flat(), " if O == "OpenT" else ""}{rq}_begin({a}, o, {", ".join(x for x, _ in hy)}), {r}_from0())
+def {rq}_sure({a}, o, {", ".join(x for x, _ in hy)}):
+  Sure.{"turned" if O == "OpenT" else "open"}_sure({d}, {k}_on(o), {LUCK}, {left(0)}, {at(0)}, {q}_even({a}, o), {f"{k}_flat(), " if O == "OpenT" else ""}{rq}_begin({a}, o, {", ".join(x for x, _ in hy)}), {r}_from0())
 '''
     return o
 
@@ -190,7 +189,7 @@ if __name__ == '__main__':
             if s.order not in orders: orders.append(s.order)
             v = 'abcdefgh'[orders.index(s.order)]; ss.append(s); keys.append((f'{f.lower()}{kk.lower()}{v}', f'{turn.lower()}{kk.lower()}{v}'))
     text = HEAD + """# Runs of prints with one coal and one sand inlet at full supply, each up to a leak. Written by explore/rest/orders/runs_gen.py.
-# f0k16a_01_leaks is about line 16 of explore/rest/orders/cases.txt in frame 0 (frames.py), in the first of the tile orders chosen for it, when its
+# f0k16a_01_sure is about line 16 of explore/rest/orders/cases.txt in frame 0 (frames.py), in the first of the tile orders chosen for it, when its
 # gates and sorters start with the bits 0 and 1. The law with f3 is about the same print after a quarter turn and rests on the same run (f1 and
 # f2 likewise). Open are the box, what a tile stores without using it, and the power of the blocks that need none.
 """

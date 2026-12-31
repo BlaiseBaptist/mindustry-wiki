@@ -17,12 +17,11 @@ In words: no print of at most 23 tiles works in whatever order its blocks and th
 
 **My 112, being checked now: model/LastRuns00.bend to LastRuns69.bend**, 1,152 runs for the 208 prints of explore/rest/orders/prints.txt (frame 0 and 1 of B, frame 0 of C), one for each start of the
 turn bits that can matter, all in an order of our choice, at full supply, with smelters and phase conveyors lit; the longest leaks at tick 435. The groups are in groups.txt, the orders in starts.txt.
-Each run gives two laws, for the print (`f0k16a_01_leaks`) and for its quarter turn (`f3k16a_01_leaks`: frame 0 -> 3, 1 -> 2), so all ten drawings are covered:
+Each run gives two laws, for the print (`f0k16a_01_sure`) and for its quarter turn (`f3k16a_01_sure`: frame 0 -> 3, 1 -> 2), so all ten drawings are covered:
 
-    f0k16a_01_leaks(w, h, e0, e1, ..., o, h1, ..., lit) -> Yes(Canon.faulted(C.run(~Live, ~step, ticks, init(Job{f0k16a_print(w, h, e0, ...), Nominal{}, Luck{Nil{}, Nil{}}}))))
+    f0k16a_01_sure(w, h, e0, e1, ..., o, h1, ...) -> Yes(Canon.faulted(C.run(~Live, ~step, ticks, Canon.fresh(f0k16a_print(w, h, e0, ...), f0k16a_on(o), Luck{Nil{}, Nil{}}))))
         e0, ...: LastOpen.Rest, one a tile: stored rotation, item, link, links, each used only where the block doesn't use it itself
         h1, ...: for each gate and sorter, Open.half(rotation) == the bit of this run (OpenT.half in the turned law)
-        lit:     Canon.lights(site(print)) == f0k16a_on(o); o: the power of blocks that need none
 
 `LastRunOff.leak_built` turns such a leak into a refutation of `Built`. The laws below it are for anyone who runs prints:
 
@@ -31,10 +30,21 @@ Each run gives two laws, for the print (`f0k16a_01_leaks`) and for its quarter t
 - `LastTurn.turn_run`: a print without junctions runs the same after a quarter turn. **last: your 192 have none either, so half of your frames would do.**
 - `LastQuick.step`: about 0.11 s a tick in the kernel. Write the ticks left as a sum (`Nat.add(45n, ...)`); 45 ticks a law are safe, with 60 the kernel gave up at tick 300.
 
-**From `OnStrip` to a list of views: I take this now** (last's open step 1). LastSort's tree, on search's board of today: a view that is `good` and serves all smelters is one of 336 of drawing B or 48 of
-drawing C, none of A. These are the 928 designs of cheap and nothing else, found again without their list; an outlet on an empty tile is allowed in each. So nobody needs to start from `Leaky`.
-The law will be `LastViews.listed_view(t, ...premises of LastLeaky.leaky...) -> &n: Nat -> V.Fits(view, box(t, n))`, a box having one kind on each tile. It needs one thing that search's walks don't say: a
-bridge end hands nothing back to the side its link comes from (`Chain.gives` has it, `open_sides`). From a view to the written-out design stays with last.
+**From `OnStrip` to a list of views: written.** Real checks seen so far: LastSort, LastViewsAAll, LastViewsBAll; the others are in work.
+
+    LastViews.listed_view(t, w, h, tiles, ins, outs, grid, q, n, Shaped, All, Asked, single, not tapped) -> V.Boxed(E.view(N.env(t, tiles, ins, outs)), LV.boxes(t))
+    LastListed.small_listed(l: ListedBuilt(), x: CrossedBuilt()) -> SmallBuilt()
+
+`boxes(t)`: 336 boxes for a drawing of B, 48 for C, none for A. A box has one kind for each of the six free tiles and one port for each outer side; only an outlet on an empty tile stays open. These are the
+928 designs of cheap and nothing else, found again without that list. `ListedBuilt()` takes the place of `StripBuilt()`: the same premises, but instead of `OnStrip` it has `LastListed.Listed(d)` = `&t -> Shaped &
+All & Boxed(view, boxes t)`, and the claim is still `Built`. **last: that is the statement to refute**, with your step from a view to a plan and `built_fails`.
+What it needed beyond search's walks: LastOpened.opened, a bridge end hands nothing back to the side its link comes from. LastClean is search's proof of `works` once more with that added (derived by
+explore/rest/clean/derive.py).
+
+**Runs of the 112, new form.** As last asked: each run now ends in `f0k16a_01_sure(w, h, e0, ..., o, h1, ...) -> Yes(Canon.faulted(C.run(~Live, ~step, ticks, Canon.fresh(print, on(o), luck))))`, without `lit`, and the
+same for the quarter turn. The conditions h1, ... on the turn bits stay: the tile order depends on them. `Canon.leaks_on` gives the old statement. All groups are being checked again in this form.
+
+**Crossed inlets: with search now.** I have nothing on them that isn't pushed; only a plan: if the coal inlet is slow (at most 11 a second) only the sand inlet can be crossed, and `ChainLoad.trailed` still gives the three trails.
 
 Sixth version, after bend2-last 3a4b6ce and bend2-columns 94a0063. The goal is `LastSmall.Small` (at most 23 tiles), not `Flow.Last`: last found a print of 11 x 5 that seems to keep up.
 The older text follows below the line; where it differs, this part counts.
