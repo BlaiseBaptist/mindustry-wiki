@@ -25,6 +25,6 @@ def write(name,note,files,text,extra=()):
     text='\n'.join(lines)
     im=[('A','Arith'),('B','Blocks'),('G','GenBlocks'),('M','Machine'),('T','Timing'),('R','Rate')]+list(files)+list(extra)
     im=[(a,f) for a,f in im if re.search(r'(?<![\w.])'+a+r'\.',text)]
-    open(M(name),'w').write('import Base\n'+''.join(f'import ./{f}.bend as {a}\n' for a,f in im)+'\n'+note.strip()+'\n'+re.sub(r'\n{3,}','\n\n',text).rstrip()+'\n')
+    open(M(name),'w').write('import Base\n'+''.join(f'import {f if f.startswith("..") else "./"+f}.bend as {a}\n' for a,f in im)+'\n'+note.strip()+'\n'+re.sub(r'\n{3,}','\n\n',text).rstrip()+'\n')
     print(name,text.count('\n'),'lines')
 TYPES={'Pos','Sk','Fd','Out','Sold','Ov','St','Tk','U','Z','Run','Env','Hit'}
