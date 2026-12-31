@@ -1,0 +1,107 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PulvClock.bend as C
+import ./PulvManyCook.bend as Co
+import ./PulvManyPair.bend as Pa
+import ./PulvManyRoll.bend as Ro
+import ./PulvTri.bend as F
+import ./PulvTriBooks.bend as Bk
+import ./PulvTriLift.bend as Lf
+import ./PulvTriMill.bend as Mi
+import ./PulvTriOrder.bend as On
+import ./PulvTriState.bend as Fs
+import ./PulvTriTake.bend as Tk
+import ./PulvTriTime.bend as Ti
+import ./PulvTriTurns.bend as Or
+import ./PyraLine.bend as Li
+import ./PyraOrder.bend as O
+import ./PyraTable.bend as Ta
+import ./Timing.bend as T
+#include tristate.inc
+
+# A turn of the unloader between the second and the third pulverizer of PulvTri.
+# Written by explore/pulver/proof/pre.py from triDraw.src.
+
+#= Own = +m0: Mill, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +ks: Pa.Kept, +fs: B.Sides, +timer: U32, +west: Bool, +lu: Nat, +lv: Nat, +bc: Band, +bi: Band, +bs: Band, +nb: Nat, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat
+#= own = m0, a1, p1, t1, a2, p2, t2, ks, fs, timer, west, lu, lv, bc, bi, bs, nb, done, rest, sold
+#= Lf0 = Lift{timer, west, lu, lv}
+#= W12 = work(m0, Mill{b1, p1, t1}, Mill{b2, p2, t2}, ks, fs, $Lf0, bc, bi, bs, nb, done, rest, sold)
+#= W0 = work(m0, Mill{a1, p1, t1}, Mill{a2, p2, t2}, ks, fs, $Lf0, bc, bi, bs, nb, done, rest, sold)
+#= Xn = St{m0, Mill{b1, p1, t1}, Mill{b2, p2, t2}, ks, fs, l2, bc, bi, bs, nb, sold}
+#= Drawn = G.Moved{lift(l2), $W12}
+def work4(l2: Lift, $Own, +b1: Nat, +b2: Nat) -> {G.settle(4n, $Drawn) == whole($Xn, Con{4n, done}, rest) : G.Work}:
+  match l2:
+    case Lift{tm, w2, x, y}:
+      {==}
+
+#= Gs = +r0: Run, +r1: Run, +r2: Run, +d: Nat, +e: Nat, +v: Nat, +qs: Nat, +qc: Nat, +u0: Nat, +u1: Nat, +u2: Nat, +u5: Nat, +u7: Nat, +u8: Nat
+#= gs = r0, r1, r2, d, e, v, qs, qc, u0, u1, u2, u5, u7, u8
+#= Sand_ = Sand(rb, z, ks, w_of(r0), w_of(r1), qs, u0, u1, u8, bs)
+#= Dock_ = Dock5(bc, s2, qc, w_of(r2), u2, u5)
+#= Work3 = sum3(Nat.add(y_of(r0), h0), Nat.add(y_of(r1), h1), Nat.add(y_of(r2), h2))
+#= Ws3 = w_of(r0), w_of(r1), w_of(r2)
+#= Su = Sum(was, sold, sum3(made_of(r0), made_of(r1), made_of(r2)), bs, bc, ks)
+#= Naps = nap_of(bc), nap_of(bi), nap_of(bs)
+#= Lead = Lead7(bi, ra, sp, e)
+#= Dry_ = Dry(flag(u7, bi), count_of(bi), l)
+#= Cold_ = Bk.Cold(B.warm_of(tk), k, d)
+#= Keep = +ss: $Sand_, +dk: $Dock_, +lead: $Lead, +dry: $Dry_, +cold: $Cold_, +su: $Su
+#= keep = ss, dk, lead, dry, cold, su
+#= Bk0 = Bk.Books(k, g, l, base, a_of(m0), a1, a2, $Ws3, d, count_of(bi), e, v, flag(u7, bi), 1n, sum3(u0, u1, u2), $Work3)
+def end4($Con, +f: Nat, $Own, $Gs, +b1: Nat, +b2: Nat, +l2: Lift, +v2: Nat, +ordn: Or.Ord(f, Con{4n, done}, rest, u0, u1, u2, 0n, u5, u7, u8, $Naps), +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, Mill{b1, p1, t1}, r1), +k2: Mok(t, u2, h2, o2, Mill{b2, p2, t2}, r2), $Keep,
+  +timed: Ti.Near(t, v2, Ti.timer_of(l2)), +books: Bk.Books(k, g, l, base, a_of(m0), b1, b2, $Ws3, d, count_of(bi), e, v2, flag(u7, bi), 0n, sum3(u0, u1, u2), $Work3)) -> Fine($con, f, G.settle(4n, $Drawn)):
+  %Equal.sym(G.Work, G.settle(4n, $Drawn), whole($Xn, Con{4n, done}, rest), work4(l2, $own, b1, b2)) : Fine($con, f, _)
+  ($Xn, (Gh{r0, r1, r2, d, e, v2, qs, qc, u0, u1, u2, 0n, u5, u7, u8}, (rest, (Con{4n, done}, ({==}, (ordn, (k0, (k1, (k2, (ss, (dk, ((lead, (timed, (dry, (cold, books)))), su))))))))))))
+
+#= Now = (timer + unit(t) : U32)
+#= LiftA = m0, p1, t1, p2, t2, ks, fs, timer, lu, lv, bc, bi, bs, nb, tk
+#= Acts = G.update(Some{G.Lifter{Some{1n}, 2n, grain(), unit(t), due(t)}}, lift($Lf0), $Parts, tk, 4n, $W0)
+#= Hyp = +ordn: Or.Ord(f, Con{4n, done}, rest, u0, u1, u2, 0n, u5, u7, u8, $Naps), +three: T.Le(sum3(u0, u1, u2), 3n), +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, Mill{a1, p1, t1}, r1), +k2: Mok(t, u2, h2, o2, Mill{a2, p2, t2}, r2), $Keep, +books: $Bk0
+#= hyp = ordn, three, k0, k1, k2, $keep, books
+#= Sm = {Nat.add(b1, b2) == Nat.add(a1, a2) : Nat}
+#= Tens = M.Both(T.Le(b1, 10n), T.Le(b2, 10n))
+def six_near(+t: M.Timing, +timer: U32, h: Ti.Timed(t, 6n, timer)) -> Ti.Near(t, 6n, timer):
+  ({==}, h)
+
+def fin4($Con, +f: Nat, $Own, $Gs, $Hyp, +r: G.Moved, x: Lf.Draws(west, a1, a2, t, $LiftA, done, rest, sold, r)) -> Fine($con, f, G.settle(4n, r)):
+  (+b1, x1) = x
+  (+b2, x2) = x1
+  (+l2, x3) = x2
+  (its, (+sm, (+tens, (+ev, tm)))) = x3
+  %Equal.sym(G.Moved, r, $Drawn, its) : Fine($con, f, G.settle(4n, _))
+  end4($con, f, $own, $gs, b1, b2, l2, 6n, ordn, k0, Tk.mok_got(r1, b1, t, u1, h1, o1, a1, p1, t1, T.first(T.Le(b1, 10n), T.Le(b2, 10n), tens), k1), Tk.mok_got(r2, b2, t, u2, h2, o2, a2, p2, t2, T.second(T.Le(b1, 10n), T.Le(b2, 10n), tens), k2), $keep, six_near(t, Ti.timer_of(l2), tm),
+    Bk.moves(k, g, l, base, a_of(m0), a1, a2, $Ws3, d, count_of(bi), e, v, flag(u7, bi), 1n, sum3(u0, u1, u2), $Work3, b1, b2, three, sm, ev, books))
+
+def rest4($Con, +f: Nat, $Own, $Gs, $Hyp, x: Ti.Soon(t, v, timer)) -> Fine($con, f, G.settle(4n, G.Moved{lift(Lift{$Now, west, lu, lv}), $W0})):
+  (+j, x1) = x
+  (+its, (+some, tm)) = x1
+  end4($con, f, $own, $gs, a1, a2, Lift{$Now, west, lu, lv}, j, ordn, k0, k1, k2, $keep, tm,
+    Bk.comes_near(k, g, l, base, a_of(m0), a1, a2, $Ws3, d, count_of(bi), e, j, flag(u7, bi), sum3(u0, u1, u2), $Work3, some, (%its : Bk.Books(k, g, l, base, a_of(m0), a1, a2, $Ws3, d, count_of(bi), e, _, flag(u7, bi), 1n, sum3(u0, u1, u2), $Work3); books)))
+
+def near_top(+t: M.Timing, +v: Nat, +timer: U32, h: Ti.Near(t, v, timer)) -> T.Below(timer, due(t)):
+  (le, (a, b)) = h
+  b
+
+def either(c: Bool, $Con, +f: Nat, $Own, $Gs, $Hyp, +timed: Ti.Near(t, v, timer), +now: {U32.is_lt($Now, due(t)) == c : Bool}) -> Fine($con, f, G.settle(4n, $Acts)):
+  match c:
+    case True{}:
+      %Equal.sym(G.Moved, $Acts, G.Moved{lift(Lift{$Now, west, lu, lv}), $W0}, Lf.waits(west, a1, a2, $prs, $LiftA, done, rest, sold, now)) : Fine($con, f, G.settle(4n, _))
+      rest4($con, f, $own, $gs, $hyp, Ti.soon(v, t, timer, timed, now))
+    case False{}:
+      fin4($con, f, $own, $gs, $hyp, $Acts, Lf.draw_any(west, a1, a2, $prs, $LiftA, done, rest, sold, near_top(t, v, timer, timed), now, Tk.mok_ten(r1, t, u1, h1, o1, a1, p1, t1, k1), Tk.mok_ten(r2, t, u2, h2, o2, a2, p2, t2, k2)))
+
+#= OA = 1n+f, done, Con{4n, rest}, u0, u1, u2, 1n, u5, u7, u8, $Naps, ord
+def go4($Con, +f: Nat, $Own, $Gs, +u: Nat, own: M.Both({Nat.is_eq(0n, 60n) == False{} : Bool}, {u == 1n : Nat}), +ord_: Or.Ord(1n+f, done, Con{4n, rest}, u0, u1, u2, u, u5, u7, u8, $Naps), +k0: Mok(t, u0, h0, o0, m0, r0), +k1: Mok(t, u1, h1, o1, Mill{a1, p1, t1}, r1), +k2: Mok(t, u2, h2, o2, Mill{a2, p2, t2}, r2), +ss: $Sand_, +dk: $Dock_,
+  sc: Scrap(ra, sp, t, B.warm_of(tk), k, g, l, base, a_of(m0), a1, a2, $Ws3, sum3(u0, u1, u2), $Work3, d, e, v, u, u7, bi, $Lf0), +su: $Su) -> Fine($con, f, G.settle(4n, $Acts)):
+  (no, +one) = own
+  (+lead, (+timed, (+dry, (+cold, books)))) = sc
+  +ord = {(%one : Or.Ord(1n+f, done, Con{4n, rest}, u0, u1, u2, _, u5, u7, u8, $Naps); ord_) : Or.Ord(1n+f, done, Con{4n, rest}, u0, u1, u2, 1n, u5, u7, u8, $Naps)}
+  either(U32.is_lt($Now, due(t)), $con, f, $own, $gs, Or.ord_go(4n, f, done, rest, u0, u1, u2, 1n, u5, u7, u8, u0, u1, u2, 0n, u5, u7, u8, $Naps, ord, {==}, {==}, {==}, {==}, {==}, {==}, {==}), Mi.three(u0, u1, u2, On.most0($OA), On.most1($OA), On.most2($OA)), k0, k1, k2, $keep,
+    (%one : Bk.Books(k, g, l, base, a_of(m0), a1, a2, $Ws3, d, count_of(bi), e, v, flag(u7, bi), _, sum3(u0, u1, u2), $Work3); books), timed, {==})
+
+def turn4($Con, +f: Nat, $Own, $Gs, +u: Nat, good: Good($con, 1n+f, St{m0, Mill{a1, p1, t1}, Mill{a2, p2, t2}, ks, fs, $Lf0, bc, bi, bs, nb, sold}, Gh{r0, r1, r2, d, e, v, qs, qc, u0, u1, u2, u, u5, u7, u8}, Con{4n, rest}, done)) -> Fine($con, f, G.settle(4n, $Acts)):
+  (+ord, (k0, (k1, (k2, (ss, (dk, (sc, su))))))) = good
+  go4($con, f, $own, $gs, u, On.own4(1n+f, done, rest, u0, u1, u2, u, u5, u7, u8, $Naps, ord), ord, k0, k1, k2, ss, dk, sc, su)

@@ -118,7 +118,7 @@ def Dry(f: Nat, n: Nat, +l: Nat) -> Data:
       Unit
 
 def Scrap(+ra: +List<Ta.Page>, +sp: U32, +t: M.Timing, +warm: Bool, +k: Nat, +g: Nat, +l: Nat, +base: Nat, +a0: Nat, +a1: Nat, +a2: Nat, +w0: Nat, +w1: Nat, +w2: Nat, +u: Nat, +got: Nat, +d: Nat, +e: Nat, +v: Nat, +u4: Nat, +u7: Nat, +bi: F.Band, +lf: F.Lift) -> Data:
-  M.Both(Lead7(bi, ra, sp, e), M.Both(Ti.Timed(t, v, Ti.timer_of(lf)), M.Both(Dry(flag(u7, bi), count_of(bi), l), M.Both(Bk.Cold(warm, k, d),
+  M.Both(Lead7(bi, ra, sp, e), M.Both(Ti.Near(t, v, Ti.timer_of(lf)), M.Both(Dry(flag(u7, bi), count_of(bi), l), M.Both(Bk.Cold(warm, k, d),
     Bk.Books(k, g, l, base, a0, a1, a2, w0, w1, w2, d, count_of(bi), e, v, flag(u7, bi), u4, u, got)))))
 
 def pair_keeps(+s: Pa.Kept) -> Nat:

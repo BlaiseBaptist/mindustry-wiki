@@ -123,7 +123,7 @@ def Dry(f: Nat, n: Nat, +l: Nat) -> Data:
 #= sat = a0, a1, a2, w0, w1, w2
 #= Sal = +ra: +List<Ta.Page>, +sp: U32, +t: M.Timing, +warm: Bool, +k: Nat, +g: Nat, +l: Nat, +base: Nat
 def Scrap($Sal, $Sat, +u: Nat, +got: Nat, +d: Nat, +e: Nat, +v: Nat, +u4: Nat, +u7: Nat, +bi: Band, +lf: Lift) -> Data:
-  M.Both(Lead7(bi, ra, sp, e), M.Both(Ti.Timed(t, v, Ti.timer_of(lf)), M.Both(Dry(flag(u7, bi), count_of(bi), l), M.Both(Bk.Cold(warm, k, d),
+  M.Both(Lead7(bi, ra, sp, e), M.Both(Ti.Near(t, v, Ti.timer_of(lf)), M.Both(Dry(flag(u7, bi), count_of(bi), l), M.Both(Bk.Cold(warm, k, d),
     Bk.Books(k, g, l, base, $sat, d, count_of(bi), e, v, flag(u7, bi), u4, u, got)))))
 
 def pair_keeps(+s: Pa.Kept) -> Nat:

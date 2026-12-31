@@ -52,11 +52,15 @@ def again(gone: Bool, +v: Nat) -> Nat:
     case False{}:
       v
 
-def timed_again(gone: Bool, +t: M.Timing, +v: Nat, +timer: U32, +h: Ti.Timed(t, v, timer)) -> Ti.Timed(t, again(gone, v), timer):
+def six_left(+t: M.Timing, +v: Nat, +timer: U32, h: Ti.Timed(t, v, timer)) -> Ti.Near(t, 6n, timer):
+  (a, b) = h
+  ({==}, (Ti.six(t, timer), b))
+
+def timed_again(gone: Bool, +t: M.Timing, +v: Nat, +timer: U32, +h: Ti.Near(t, v, timer)) -> Ti.Near(t, again(gone, v), timer):
   match gone:
     case True{}:
-      (a, b) = h
-      (Ti.six(t, timer), b)
+      (le, more) = h
+      six_left(t, v, timer, more)
     case False{}:
       h
 
@@ -276,7 +280,7 @@ def ord7(c: Bool, +f: Nat, +done: +List<Nat>, +rest: +List<Nat>, +u0: Nat, +u1: 
 #= Upd = G.update(Some{G.Track{sp, False{}, Game.South{}, Some{3n}, False{}}}, Ro.belt(1n, x, low, nap), $Parts, tk, 7n, $Wo)
 #= Lane = B.Lane{7n, Some{3n}, Game.South{}}
 def end7(+c: Bool, $Con, +f: Nat, $LowB, $LstR, $Gs, +first: Bool, +fs2: B.Sides, $Rolls, +now: {Nat.is_eq(nap2, 60n) == c : Bool}, +ordn: Or.Ord(f, Sa.put(c, 7n, done), Sa.left(c, rest), u0, u1, u2, u4, u5, 0n, u8, nap_of(bc), nap2, nap_of($B8)),
-  +k0: Mok(t, u0, h0, o0, $N0, r0), +k1: Mok(t, u1, h1, o1, $N1, r1), +k2: Mok(t, u2, h2, o2, $M2, r2), +ss: $Sand8, +dk: $Dock_, +lead: Fr.Known(ra, sp, b2, low2, nap2, e2), +timed: Ti.Timed(t, again(gone, v), Ti.timer_of(lf)), +dry: Dry(M.ones(c), Li.count(b2), l), +cold: Bk.Cold(B.warm_of(tk), k, d), +books: $Bn M.ones(c), u4, sum3(u0, u1, u2), $Work3), +su: $Su) -> Fine($con, f, G.settle(7n, G.Moved{$Bel, $Aft})):
+  +k0: Mok(t, u0, h0, o0, $N0, r0), +k1: Mok(t, u1, h1, o1, $N1, r1), +k2: Mok(t, u2, h2, o2, $M2, r2), +ss: $Sand8, +dk: $Dock_, +lead: Fr.Known(ra, sp, b2, low2, nap2, e2), +timed: Ti.Near(t, again(gone, v), Ti.timer_of(lf)), +dry: Dry(M.ones(c), Li.count(b2), l), +cold: Bk.Cold(B.warm_of(tk), k, d), +books: $Bn M.ones(c), u4, sum3(u0, u1, u2), $Work3), +su: $Su) -> Fine($con, f, G.settle(7n, G.Moved{$Bel, $Aft})):
   %Equal.sym(Bool, Nat.is_eq(nap2, 60n), c, now) : Fine($con, f, G.requeue(_, $Bel, 7n, $Aft))
   %Equal.sym(G.Work, G.requeue(c, $Bel, 7n, $Aft), whole($Xn, Sa.put(c, 7n, done), Sa.left(c, rest)), work7(gone, c, $lowb, $lstr, first, fs2, b2, low2, nap2)) : Fine($con, f, _)
   ($Xn, (Gh{r0, r1, r2, d, e2, again(gone, v), qs, qc, u0, u1, u2, u4, u5, 0n, u8}, (Sa.left(c, rest), (Sa.put(c, 7n, done), ({==}, (ordn, (k0, (k1, (k2, (ss, (dk, ((lead, (timed, ((%Equal.sym(Bool, Nat.is_eq(nap2, 60n), c, now) : Dry(M.ones(_), Li.count(b2), l); dry), (cold,
@@ -289,7 +293,7 @@ def end7(+c: Bool, $Con, +f: Nat, $LowB, $LstR, $Gs, +first: Bool, +fs2: B.Sides
 #= FA = Fit(gone, first, a0)
 #= FB = Fit(gone, Bool.not(first), a1)
 def fin7($Con, +f: Nat, $LowB, $LstR, $Gs, +first: Bool, +fs2: B.Sides, +go: Bool, +sh: Sc.Shared(go, first, a0, a1), +r: G.Moved, +was7: {Nat.is_eq(nap, 60n) == False{} : Bool}, +ord: Or.Ord(1n+f, done, Con{7n, rest}, u0, u1, u2, u4, u5, 1n, u8, $Naps8),
-  +k0: Mok(t, u0, h0, o0, $M0, r0), +k1: Mok(t, u1, h1, o1, $M1, r1), +k2: Mok(t, u2, h2, o2, $M2, r2), +ss: $Sand8, +dk: $Dock_, +timed: Ti.Timed(t, v, Ti.timer_of(lf)), +dry: Dry(1n, Li.count(x), l), +cold: Bk.Cold(B.warm_of(tk), k, d), +books: Bk.Books(k, g, l, base, a0, a1, a2, $Ws3, d, Li.count(x), e, v, 1n, u4, sum3(u0, u1, u2), $Work3), +su: $Su,
+  +k0: Mok(t, u0, h0, o0, $M0, r0), +k1: Mok(t, u1, h1, o1, $M1, r1), +k2: Mok(t, u2, h2, o2, $M2, r2), +ss: $Sand8, +dk: $Dock_, +timed: Ti.Near(t, v, Ti.timer_of(lf)), +dry: Dry(1n, Li.count(x), l), +cold: Bk.Cold(B.warm_of(tk), k, d), +books: Bk.Books(k, g, l, base, a0, a1, a2, $Ws3, d, Li.count(x), e, v, 1n, u4, sum3(u0, u1, u2), $Work3), +su: $Su,
   rolled: Fr.Rolled($Parts, tk, $Lane, $Wo, $Vo, go, ra, sp, 1n, x, e, r)) -> Fine($con, f, G.settle(7n, r)):
   (+b2, x1) = rolled
   (+low2, x2) = x1

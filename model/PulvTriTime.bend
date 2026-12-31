@@ -120,3 +120,39 @@ def timer_of(x: F.Lift) -> U32:
   match x:
     case F.Lift{timer, west, u, v}:
       timer
+
+# In v turns at most, and that is 6 at most.
+def Near(+t: M.Timing, +v: Nat, +timer: U32) -> Data:
+  M.Both(T.Le(v, 6n), Timed(t, v, timer))
+
+def up_one(t: M.Timing) -> T.Below(mark(t, 0n), (mark(t, 0n) + F.unit(t) : U32)):
+  match t:
+    case M.Float{}:
+      {==}
+    case M.Nominal{}:
+      {==}
+
+def past(+t: M.Timing, +timer: U32, h: Timed(t, 0n, timer)) -> T.Below(mark(t, 0n), (timer + F.unit(t) : U32)):
+  (a, +b) = h
+  T.below_trans(mark(t, 0n), (mark(t, 0n) + F.unit(t) : U32), (timer + F.unit(t) : U32), up_one(t), T.shift_le(mark(t, 0n), timer, F.unit(t), T.small(timer, F.due(t), b, due_short(t)), unit_short(t), a))
+
+def not_now(+t: M.Timing, +timer: U32, h: Timed(t, 0n, timer), +now: {U32.is_lt((timer + F.unit(t) : U32), F.due(t)) == True{} : Bool}) -> Empty:
+  M.clash(Equal.trans(Bool, False{}, U32.is_lt((timer + F.unit(t) : U32), F.due(t)), True{},
+    Equal.sym(Bool, U32.is_lt((timer + F.unit(t) : U32), F.due(t)), False{}, C.not_under((timer + F.unit(t) : U32), F.due(t), (%Equal.sym(U32, F.due(t), mark(t, 0n), first_mark(t)) : T.Below(_, (timer + F.unit(t) : U32)); past(t, timer, h)), U32.is_lt((timer + F.unit(t) : U32), F.due(t)), {==})), now))
+
+# A turn in which it isn't due.
+def Soon(+t: M.Timing, +v: Nat, +timer: U32) -> Type:
+  &j:Nat -> {v == 1n+j : Nat} & M.Both(T.Le(1n, j), Near(t, j, (timer + F.unit(t) : U32)))
+
+def one_less(+j: Nat, +t: M.Timing, +timer: U32, +le: T.Le(1n+j, 6n), x: M.Both(T.Le(1n, j), Timed(t, j, (timer + F.unit(t) : U32)))) -> Soon(t, 1n+j, timer):
+  (some, h) = x
+  (j, ({==}, (some, (A.le_trans(j, 1n+j, 6n, A.le_succ(j), le), h))))
+
+def soon(v: Nat, +t: M.Timing, +timer: U32, h: Near(t, v, timer), +now: {U32.is_lt((timer + F.unit(t) : U32), F.due(t)) == True{} : Bool}) -> Soon(t, v, timer):
+  match v:
+    case 0n:
+      (le, x) = h
+      Empty.absurd(Soon(t, 0n, timer), not_now(t, timer, x, now))
+    case 1n++j:
+      (+le, x) = h
+      one_less(j, t, timer, le, not_yet(j, t, timer, le, x, now))

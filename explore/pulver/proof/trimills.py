@@ -205,7 +205,7 @@ ORDN = f'Or.Ord(f, Con{{{m}n, done}}, rest, {J(un)}, {tail}, nap_of(bc), nap_of(
 FIX = '+road: Mb.Road(rb, s2, 35n, 12n), +slow: {18790482 == s2 : U32}, +beat: Co.Beat(B.fire_of(tk), z), +g40: @le{g <= 40k}'
 fix = 'road, slow, beat, g40'
 KEEP = f'+spare: Or.Spare(rest, {J(un)}, f), +ordn: {ORDN}, {J(f"+k{i}: {MOK(i)}" for i in oth)}, ' + (f'+sand: {SAND}' if last else f'+ride: Ride(rb, bs, qs), +dock: {DOCK}') + \
-    f', +lead: Lead7(bi, ra, sp, e), +timed: Ti.Timed(t, v, Ti.timer_of(lf)), +dry: Dry(flag(u7, bi), count_of(bi), l), +sum: Sum(was, sold, sum3({J(mds)}), bs, bc, ks)'
+    f', +lead: Lead7(bi, ra, sp, e), +timed: Ti.Near(t, v, Ti.timer_of(lf)), +dry: Dry(flag(u7, bi), count_of(bi), l), +sum: Sum(was, sold, sum3({J(mds)}), bs, bc, ks)'
 keep = f'spare, ordn, {J(f"k{i}" for i in oth)}, ' + ('sand' if last else 'ride, dock') + ', lead, timed, dry, sum'
 MINE = f'Mok(t, 0n, h{m}, o{m}, {new}, {Rn})'
 if last:
