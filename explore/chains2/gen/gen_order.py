@@ -1,6 +1,6 @@
 # Writes model/ChainGlassOrder.bend: the counts of the update order. After explore/blast/chain/gen_order.py of claude/bend2-blast a4dbc9a1.
 from names import *
-B = tuple(IDX[X] for X in BELTS); K = (0, 1) + B; END = NBL; TOP = 2 + len(BELTS) + len(BARE); OU = IDX['O']      # belts; blocks counted; number of blocks; most entries of the order
+B = tuple(IDX[X] for X in BELTS); K = (0, 1) + B; END = NBL; TOP = 2 + len(BELTS) + len(BARE) + len(ENDS); OU = IDX['O']      # belts; blocks counted; number of blocks; most entries of the order
 U = [f'u{i}' for i in K]; W = [f'w{i}' for i in K]; V = [f'v{i}' for i in B]; Z = [f'z{i}' for i in B]
 D = lambda l: ', '.join(f'+{n}: Nat' for n in l); J = ', '.join
 of = lambda i: f'Tu.Of{{{i}n}}'; past = f'Tu.Past{{{END}n}}'

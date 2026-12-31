@@ -36,7 +36,7 @@ BLOCK = {'L': (5, 3, 2, 'North', 'q'), 'D': (6, 0, 3, 'West', 'a'), 'O': (7, 1, 
 FEEDS = {'L': 0, 'D': 1}
 SPEED = {'L': 'On.quick()', 'D': 'On.quick()', 'O': 'On.slow()'}
 BACK = {'x0': 8, 'x1': 9}
-STILL = [2, 3, 4, 10]
+STILL = [2, 3, 4, 10]; ENDS = [10]       # ENDS: those of them that the order starts with
 IDX = {X: BLOCK[X][0] for X in BELTS}
 _t = table(18790482, (1,), True); HALF = next(s[0][0] for s, n in _t.items() if n == 1); MOST_OUT = max(_t.values())   # the outlet belt: its item leaves at the next visit
 def dec(l): return ', '.join(f'+{n}: {t}' for n, t in l)
@@ -53,7 +53,7 @@ def work(**k):
 MODS = {'A': 'Arith', 'B': 'Blocks', 'Game': 'Game', 'G': 'GenBlocks', 'L': 'GenLaw', 'Rs': 'GenRecipes', 'Lu': 'Luck', 'M': 'Machine', 'P': 'Ports', 'S': 'AnySupply', 'R': 'Rate', 'T': 'Timing', 'Lw': 'Law',
         'Be': 'ChainBeat', 'Lo': 'ChainBits', 'Ws': 'ChainStore', 'Ti': 'ChainTime', 'Ot': 'ChainOut', 'Wp': F_ + 'Pot', 'Pl': F_ + 'Plant', 'Cs': F_ + 'Steps', 'Co': F_ + 'Order', 'Bp': F_ + 'Loop', 'Bm': F_ + 'Mix', 'Bf': F_ + 'Feed', 'Wh': F_ + 'Whole', 'Ne': F_ + 'Next', 'Ru': F_ + 'Runs', 'St': F_ + 'Start',
         'Cr': 'PyraCredit', 'Fe': 'PyraFeed', 'Fi': 'PyraFill', 'In': 'PyraIn', 'Li': 'PyraLine', 'On': 'PyraOne', 'Or': 'PyraOrder', 'Ou': 'PyraOut', 'Ps': 'ChainBits', 'Su': 'PyraSums', 'Ta': 'PyraTable', 'Tk': 'PyraTick', 'Tu': 'PyraTurns', 'Ga': 'PyraGate',
-        'Bl': 'PyraBelt', 'La': 'PyraLast', 'C': 'GenCopies', 'Up': 'GenUp', 'X': 'GenBest', 'Pn': 'ChainBits', 'Pr': 'ChainBits', 'Pw': 'ChainBits'}
+        'Bl': 'PyraBelt', 'La': 'PyraLast', 'C': 'GenCopies', 'Up': 'GenUp', 'X': 'GenBest', 'Nu': 'ChainNumbers', 'I': '../Inventory', 'Pn': 'ChainBits', 'Pr': 'ChainBits', 'Pw': 'ChainBits'}
 def write(name, note, text, own=None):
     """Fills the arithmetic in, adds the imports that are used and writes model/NAME.bend; own: the alias of the file itself, dropped."""
     text = fill(text)

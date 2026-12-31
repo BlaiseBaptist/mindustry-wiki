@@ -105,7 +105,7 @@ def Res({CTX}, +f: Nat, +w: G.Work) -> Data:
   Sigma<&2, &2, St, x => M.Both({{w == work_st(x) : G.Work}}, Inv_st({CTXA}, f, x))>
 
 '''
-HN = [f'h{i}' for _, i in US] + ['hp', 'hr', 'hf']; TOPN = 2 + len(BELTS) + len(BARE)
+HN = [f'h{i}' for _, i in US] + ['hp', 'hr', 'hf']; TOPN = 2 + len(BELTS) + len(BARE) + len(ENDS)
 UV = ', '.join(f'+{n}: Nat' for n in UN_ + VS); UVA = ', '.join(UN_ + VS)
 def nest(l): return l[0] if len(l) == 1 else f'({l[0]}, {nest(l[1:])})'
 s += f'''def ord_less(+f: Nat, +done: +List<Nat>, +todo: +List<Nat>, {UV}, +s: Nat, +o: Nat, +s2: Nat, +o2: Nat, h: Co.Ord(f, done, todo, {UVA}, s, o), +g1: T.Le(s2, s), +g2: T.Le(o2, o)) ->

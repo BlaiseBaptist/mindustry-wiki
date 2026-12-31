@@ -2,7 +2,7 @@
 # After explore/blast/chain/gen_feed.py of claude/bend2-blast a4dbc9a1.
 from names import *
 INLETS = [('L', BACK['x0']), ('D', BACK['x1'])]   # belt, belt behind it
-IX = [0, 1] + [IDX[X] for X in BELTS]; UN_ = [f'u{i}' for i in IX]; VS = [f'v{IDX[X]}' for X in BELTS]; TOPN = 2 + len(BELTS) + len(BARE)
+IX = [0, 1] + [IDX[X] for X in BELTS]; UN_ = [f'u{i}' for i in IX]; VS = [f'v{IDX[X]}' for X in BELTS]; TOPN = 2 + len(BELTS) + len(BARE) + len(ENDS)
 s = ''
 def feedt(X, back, rate): i, it, fr, rot, _ = BLOCK[X]; return f'G.Feed{{Some{{{i}n}}, Game.{rot}{{}}, {back}n, {it}n, {rate}}}'
 if __name__ == '__main__':
