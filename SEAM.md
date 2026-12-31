@@ -70,6 +70,22 @@ trail's places. `Needs_four` follows from `Last.needs_four` for a listed design 
 
 Not covered: the underflow gate with the outlet at the gate only (472 cases by rest's count), and any leak later than 39 ticks.
 
+## Runs with something left open (for cross as well)
+
+**The kernel can't do an open run with `B.step`.** It shares a computed value only in a law without arguments (bendtt.lean: `Ctx.wnf` passes `c.isEmpty`; a binder
+inside an equation turns it off too). With one open turn bit or one open item, used or not, a run of 19 ticks fails, in stages of a single tick as well. `--check-only` doesn't
+show it. Arguments that are matched at once are fine: each case is checked without a context.
+
+**model/LastFast.bend** (ALL PROOFS CHECK) solves it: `fast(n, parts, feeds, state)` is n ticks, written out after each block's update, with
+`fast_is : C.run(~B.Live, ~B.step, n, Live{Plant{parts, feeds}, s}) == Live{Plant{parts, feeds}, fast(n, parts, feeds, s)}` for every print and state. Turn bits and items of gates
+may be variables. 0.6 to 0.7 s a tick; 69 ticks in one law pass (52 s), no stages needed. Beyond some 80 ticks write a stage out. It is quick for belts, smelters, routers, gates, sorters
+and phase conveyors; other blocks are right too, but slow.
+
+**model/LastSoak.bend** (ALL PROOFS CHECK): `poised(d, on, bits, luck)` is LastCanon's start with each turn bit of a gate as an argument of its own (`Bits{lo(r), hi(r)}`), `poised_is`
+gives it from `B.init`. `Soaks(x)`: at some tick coal or sand is first on the belt behind an outlet; `soaks_fast` gives it from a run with `fast`. This ends a run one belt earlier than a fault does.
+
+Ports: LastAnyBuild on claude/bend2-rest (aaad06ca) ranges over their orders as well; my runs are for one listing of tiles and ports each.
+
 ## The join (model/LastJoin.bend, `--verdict`: ALL PROOFS CHECK)
 
     small_joined(c: Covered_small()) -> Small()          the one to use: LastSmall.Small, area at most 23
