@@ -49,8 +49,16 @@ def decode(c: B.Code) -> B.K:
       B.Sort{c, s, x}
     case B.Code{9n, k, c, s, x}:
       B.Unl{c, s, x}
-    case B.Code{10n+r, k, c, s, x}:
-      B.Link{k, rot_of(r)}
+    case B.Code{10n, k, c, s, x}:
+      B.Link{k, Game.East{}}
+    case B.Code{11n, k, c, s, x}:
+      B.Link{k, Game.North{}}
+    case B.Code{12n, k, c, s, x}:
+      B.Link{k, Game.West{}}
+    case B.Code{13n, k, c, s, x}:
+      B.Link{k, Game.South{}}
+    case B.Code{14n+r, k, c, s, x}:
+      B.Load{rot_of(k)}
 
 def decoded(k: B.K) -> {decode(B.code(k)) == k : B.K}:
   match k:
@@ -63,6 +71,14 @@ def decoded(k: B.K) -> {decode(B.code(k)) == k : B.K}:
     case B.Gate{}:
       {==}
     case B.Tray{}:
+      {==}
+    case B.Load{Game.East{}}:
+      {==}
+    case B.Load{Game.North{}}:
+      {==}
+    case B.Load{Game.West{}}:
+      {==}
+    case B.Load{Game.South{}}:
       {==}
     case B.End{}:
       {==}
@@ -493,6 +509,8 @@ def low(k: B.K, +d: Game.Rot, +n: Nat, h: M.Yes(B.stands(k, d, n))) -> M.Yes(Nat
       east_low(d, n, h)
     case B.Tray{}:
       east_low(d, n, h)
+    case B.Load{r}:
+      east_low(d, n, h)
     case B.End{}:
       east_low(d, n, h)
     case B.Belt{r}:
@@ -530,6 +548,8 @@ def three(k: B.K, +b: Game.Rot, +n: Nat, +e: Game.Rot, +m: Nat, +h: M.Yes(B.hold
     case B.Hub{}:
       Inr{Inr{h}}
     case B.Tray{}:
+      Inr{Inr{h}}
+    case B.Load{r}:
       Inr{Inr{h}}
     case B.End{}:
       Inr{Inr{h}}
@@ -860,8 +880,8 @@ def beyond_skip(s: B.Side, +ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +
   match s:
     case B.Rim{}:
       h
-    case B.Fire{q}:
-      h
+    case B.Fire{+q}:
+      put_skip(B.east(d, n) && B.any(B.Packs{}, B.kinds(ms, j)), B.Oven{q}, rest, t, h)
     case B.By{+a}:
       into_if_skip(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.strew(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest), t, strew_skip(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest, t, h))
 
@@ -870,6 +890,9 @@ def beyond_near(+ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot
 
 def beyond_tray(+ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, +rest: +List<B.Stop>, +a: Nat, +e: Game.Rot, x: M.Yes(B.east(d, n)), y: M.Yes(B.any(B.Trays{}, B.kinds(ms, j)))) -> M.Yes(B.mem(B.beyond(B.By{a}, ms, j, d, n, b, rest), B.At{a, e, 0n})):
   into_if_skip(B.any(B.Give{B.Sil{}, d, n, b}, B.kinds(ms, j)), B.kinds(ms, a), a, b, n, B.strew(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest), B.At{a, e, 0n}, strew_here(B.east(d, n) && B.any(B.Trays{}, B.kinds(ms, j)), a, rest, e, M.joined(B.east(d, n), B.any(B.Trays{}, B.kinds(ms, j)), x, y)))
+
+def beyond_oven(+ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.Rot, +rest: +List<B.Stop>, +q: Nat, x: M.Yes(B.east(d, n)), y: M.Yes(B.any(B.Packs{}, B.kinds(ms, j)))) -> M.Yes(B.mem(B.beyond(B.Fire{q}, ms, j, d, n, b, rest), B.Oven{q})):
+  put_here(B.east(d, n) && B.any(B.Packs{}, B.kinds(ms, j)), B.Oven{q}, rest, M.joined(B.east(d, n), B.any(B.Packs{}, B.kinds(ms, j)), x, y))
 
 def after_side(+f: +List<B.Sides>, +ms: +List<B.Mask>, +j: Nat, +d: Game.Rot, +n: Nat, x: Game.Rot, +t: B.Stop, h: @+r:+List<B.Stop> -> M.Yes(B.mem(B.beyond(B.side(f, j, x), ms, j, d, n, x, r), t))) -> M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), t)):
   match x:
@@ -913,6 +936,10 @@ def Drawn(+f: +List<B.Sides>, +vs: +List<View>, +i: B.Item, +q: Nat, +j: Nat, +d
 def Taken(+f: +List<B.Sides>, +vs: +List<View>, +q: Nat, +j: Nat, +d: Game.Rot, +n: Nat) -> Type:
   &x:Game.Rot -> ({B.side(f, j, x) == B.Fire{q} : B.Side} & M.Yes(tile(vs, j, B.Take{B.back(x), 0n, d, n})))
 
+# A plastanium conveyor that does not load gives its stack to smelter q.
+def Push(+f: +List<B.Sides>, +vs: +List<View>, +j: Nat, +d: Game.Rot, +n: Nat, +q: Nat) -> Type:
+  &x:Game.Rot -> ({B.side(f, j, x) == B.Fire{q} : B.Side} & (M.Yes(B.east(d, n)) & M.Yes(tile(vs, j, B.Packs{}))))
+
 # Coal or sand comes to `to` from `from`.
 def Came(+f: +List<B.Sides>, +vs: +List<View>, +i: B.Item, to: B.Stop, from: B.Stop) -> Type:
   match to from:
@@ -932,7 +959,9 @@ def Goes(+f: +List<B.Sides>, +vs: +List<View>, from: B.Stop, to: B.Stop) -> Type
       Hop(f, vs, B.Sil{}, j, d, n, k, e, m)
     case B.Oven{+q} B.At{+k, +e, +m}:
       Drawn(f, vs, B.Sil{}, q, k, e, m) | Taken(f, vs, q, k, e, m)
-    case a B.Oven{q}:
+    case B.At{+j, +d, +n} B.Oven{+q}:
+      Push(f, vs, j, d, n, q)
+    case B.Oven{p} B.Oven{q}:
       Empty
 
 def Next(i: B.Item, +f: +List<B.Sides>, +vs: +List<View>, +a: B.Stop, +b: B.Stop) -> Type:
@@ -1051,7 +1080,9 @@ def goes(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs
     case B.Oven{+q} B.At{+k, +e, +m}:
       goes_out(f, ms, vs, fit, q, k, e, m, h)
     case B.At{+j, +d, +n} B.Oven{+q}:
-      Empty.absurd(M.Yes(B.mem(B.after(f, ms, B.At{j, d, n}), B.Oven{q})), h)
+      (+x, (+e, (+u, t))) = h
+      after_side(f, ms, j, d, n, x, B.Oven{q}, rest => (%Equal.sym(B.Side, B.side(f, j, x), B.Fire{q}, e) : M.Yes(B.mem(B.beyond(_, ms, j, d, n, x, rest), B.Oven{q}))
+        beyond_oven(ms, j, d, n, x, rest, q, u, any_at(vs, ms, j, B.Packs{}, fit, t))))
     case B.Oven{+p} B.Oven{+q}:
       Empty.absurd(M.Yes(B.mem(B.after(f, ms, B.Oven{p}), B.Oven{q})), h)
 
@@ -1380,7 +1411,7 @@ def out_side_at(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: 
   and_map((B.is_rim(B.side(f, j, x)) && B.all_port(B.Outs{}, B.ports(ms, j, x))), (B.all(B.Give{i, d, n, x}, B.kinds(ms, j)) && B.clear(ms, j, x)), (B.is_rim(B.side(f, j, x)) && B.all_port(B.Outs{}, B.ports(single(vs), j, x))), (B.all(B.Give{i, d, n, x}, B.kinds(single(vs), j)) && B.clear(single(vs), j, x)), h, e => and_map(B.is_rim(B.side(f, j, x)), B.all_port(B.Outs{}, B.ports(ms, j, x)), B.is_rim(B.side(f, j, x)), B.all_port(B.Outs{}, B.ports(single(vs), j, x)), e, e => e, e => all_port_at(vs, ms, j, x, B.Outs{}, fit, e)), e => and_map(B.all(B.Give{i, d, n, x}, B.kinds(ms, j)), B.clear(ms, j, x), B.all(B.Give{i, d, n, x}, B.kinds(single(vs), j)), B.clear(single(vs), j, x), e, e => all_at(vs, ms, j, B.Give{i, d, n, x}, fit, e), e => clear_at(vs, ms, j, x, fit, e)))
 
 def in_side_at(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +i: B.Item, +j: Nat, +d: Game.Rot, +n: Nat, +x: Game.Rot, h: M.Yes(B.in_side(f, ms, i, j, d, n, x))) -> M.Yes(B.in_side(f, single(vs), i, j, d, n, x)):
-  or_map((B.is_rim(B.side(f, j, x)) && (B.all_port(B.Of{i}, B.ports(ms, j, x)) && B.all(B.Enter{B.back(x), d, n}, B.kinds(ms, j)))), (B.some_fire(B.side(f, j, x)) && (B.east(d, n) && B.all(B.Lets{i}, B.kinds(ms, j)))), (B.is_rim(B.side(f, j, x)) && (B.all_port(B.Of{i}, B.ports(single(vs), j, x)) && B.all(B.Enter{B.back(x), d, n}, B.kinds(single(vs), j)))), (B.some_fire(B.side(f, j, x)) && (B.east(d, n) && B.all(B.Lets{i}, B.kinds(single(vs), j)))), h, e => and_map(B.is_rim(B.side(f, j, x)), (B.all_port(B.Of{i}, B.ports(ms, j, x)) && B.all(B.Enter{B.back(x), d, n}, B.kinds(ms, j))), B.is_rim(B.side(f, j, x)), (B.all_port(B.Of{i}, B.ports(single(vs), j, x)) && B.all(B.Enter{B.back(x), d, n}, B.kinds(single(vs), j))), e, e => e, e => and_map(B.all_port(B.Of{i}, B.ports(ms, j, x)), B.all(B.Enter{B.back(x), d, n}, B.kinds(ms, j)), B.all_port(B.Of{i}, B.ports(single(vs), j, x)), B.all(B.Enter{B.back(x), d, n}, B.kinds(single(vs), j)), e, e => all_port_at(vs, ms, j, x, B.Of{i}, fit, e), e => all_at(vs, ms, j, B.Enter{B.back(x), d, n}, fit, e))), e => and_map(B.some_fire(B.side(f, j, x)), (B.east(d, n) && B.all(B.Lets{i}, B.kinds(ms, j))), B.some_fire(B.side(f, j, x)), (B.east(d, n) && B.all(B.Lets{i}, B.kinds(single(vs), j))), e, e => e, e => and_map(B.east(d, n), B.all(B.Lets{i}, B.kinds(ms, j)), B.east(d, n), B.all(B.Lets{i}, B.kinds(single(vs), j)), e, e => e, e => all_at(vs, ms, j, B.Lets{i}, fit, e))))
+  and_map(B.is_rim(B.side(f, j, x)), (B.all_port(B.Of{i}, B.ports(ms, j, x)) && B.all(B.Enter{B.back(x), d, n}, B.kinds(ms, j))), B.is_rim(B.side(f, j, x)), (B.all_port(B.Of{i}, B.ports(single(vs), j, x)) && B.all(B.Enter{B.back(x), d, n}, B.kinds(single(vs), j))), h, e => e, e => and_map(B.all_port(B.Of{i}, B.ports(ms, j, x)), B.all(B.Enter{B.back(x), d, n}, B.kinds(ms, j)), B.all_port(B.Of{i}, B.ports(single(vs), j, x)), B.all(B.Enter{B.back(x), d, n}, B.kinds(single(vs), j)), e, e => all_port_at(vs, ms, j, x, B.Of{i}, fit, e), e => all_at(vs, ms, j, B.Enter{B.back(x), d, n}, fit, e)))
 
 def hop_at(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +i: B.Item, a: B.Stop, b: B.Stop, h: M.Yes(B.hop(f, ms, i, a, b))) -> M.Yes(B.hop(f, single(vs), i, a, b)):
   match a b:
@@ -1413,13 +1444,21 @@ def along_at(xs: +List<B.Stop>, +a: B.Stop, +f: +List<B.Sides>, +ms: +List<B.Mas
       M.joined(B.hop(f, single(vs), i, a, b), B.along(r, b, f, single(vs), i), hop_at(f, ms, vs, fit, i, a, b, M.left(B.hop(f, ms, i, a, b), B.along(r, b, f, ms, i), h)),
         along_at(r, b, f, ms, vs, fit, i, M.right(B.hop(f, ms, i, a, b), B.along(r, b, f, ms, i), h)))
 
+def mild_at(xs: +List<B.Stop>, +f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), h: M.Yes(B.mild(xs, ms))) -> M.Yes(B.mild(xs, single(vs))):
+  match xs:
+    case Nil{}:
+      h
+    case Con{B.At{+j, d, n}, +r}:
+      and_map(B.all(B.Milds{}, B.kinds(ms, j)), B.mild(r, ms), B.all(B.Milds{}, B.kinds(single(vs), j)), B.mild(r, single(vs)), h, e => all_at(vs, ms, j, B.Milds{}, fit, e), e => mild_at(r, f, ms, vs, fit, e))
+    case Con{B.Oven{q}, r}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+
 def leak_at(xs: +List<B.Stop>, +f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +i: B.Item, h: M.Yes(B.leak(xs, f, ms, i))) -> M.Yes(B.leak(xs, f, single(vs), i)):
   match xs:
     case Nil{}:
       h
     case Con{+a, +r}:
-      and_map(B.raw(i), B.comes_in(f, ms, i, a) && B.along(r, a, f, ms, i), B.raw(i), B.comes_in(f, single(vs), i, a) && B.along(r, a, f, single(vs), i), h, e => e,
-        e => and_map(B.comes_in(f, ms, i, a), B.along(r, a, f, ms, i), B.comes_in(f, single(vs), i, a), B.along(r, a, f, single(vs), i), e, e => comes_in_at(f, ms, vs, fit, i, a, e), e => along_at(r, a, f, ms, vs, fit, i, e)))
+      and_map(B.raw(i), ((B.comes_in(f, ms, i, a) && B.along(r, a, f, ms, i)) && B.mild(a <> r, ms)), B.raw(i), ((B.comes_in(f, single(vs), i, a) && B.along(r, a, f, single(vs), i)) && B.mild(a <> r, single(vs))), h, e => e, e => and_map((B.comes_in(f, ms, i, a) && B.along(r, a, f, ms, i)), B.mild(a <> r, ms), (B.comes_in(f, single(vs), i, a) && B.along(r, a, f, single(vs), i)), B.mild(a <> r, single(vs)), e, e => and_map(B.comes_in(f, ms, i, a), B.along(r, a, f, ms, i), B.comes_in(f, single(vs), i, a), B.along(r, a, f, single(vs), i), e, e => comes_in_at(f, ms, vs, fit, i, a, e), e => along_at(r, a, f, ms, vs, fit, i, e)), e => mild_at(a <> r, f, ms, vs, fit, e)))
 
 # ---- Cuts and boxes ----
 
@@ -1613,24 +1652,646 @@ def meld_fits(vs: +List<View>, a: +List<B.Mask>, b: +List<B.Mask>, +p: Fits(vs, 
 
 # ---- What a checked tree says ----
 
-# Some tile does nothing.
-def idle(vs: +List<View>) -> Bool:
+# ---- The other leaves hold for the view too ----
+
+def any_down(vs: +List<View>, ms: +List<B.Mask>, j: Nat, +q: B.Q, +fit: Fits(vs, ms), a: M.Yes(B.any(q, B.kinds(single(vs), j)))) -> M.Yes(B.any(q, B.kinds(ms, j))):
+  match vs ms j:
+    case Nil{} ms j:
+      Empty.absurd(M.Yes(B.any(q, B.kinds(ms, j))), M.clash(a))
+    case Con{View{k, e, n, w, s}, r} Nil{} j:
+      Empty.absurd(M.Yes(B.any(q, B.kinds(Nil{}, j))), fit)
+    case Con{View{+k, e, n, w, s}, r} Con{B.Mask{+ks, x, y, z, u}, t} 0n:
+      (h, rest) = fit
+      one_any(ks, k, q, h, a)
+    case Con{View{k, e, n, w, s}, r} Con{B.Mask{ks, x, y, z, u}, t} 1n+i:
+      (h, (h1, (h2, (h3, (h4, more))))) = fit
+      any_down(r, t, i, q, more, a)
+
+def met_down(s: B.Side, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +r: Game.Rot, h: M.Yes(B.met(s, single(vs), r))) -> M.Yes(B.met(s, ms, r)):
+  match s:
+    case B.Rim{}:
+      h
+    case B.Fire{q}:
+      h
+    case B.By{+k}:
+      any_down(vs, ms, k, B.Meets{B.back(r)}, fit, h)
+
+def led_down(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +j: Nat, +r: Game.Rot, h: M.Yes(B.led_by(f, single(vs), j, r))) -> M.Yes(B.led_by(f, ms, j, r)):
+  and_map(B.any(B.Faces{r}, B.kinds(single(vs), j)), B.met(B.side(f, j, r), single(vs), r), B.any(B.Faces{r}, B.kinds(ms, j)), B.met(B.side(f, j, r), ms, r), h, e => any_down(vs, ms, j, B.Faces{r}, fit, e), e => met_down(B.side(f, j, r), ms, vs, fit, r, e))
+
+def lone_at(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +j: Nat, h: M.Yes(B.lone(f, ms, j))) -> M.Yes(B.lone(f, single(vs), j)):
+  and_map(Nat.is_lt(j, 6n), (B.all(B.Loads{}, B.kinds(ms, j)) && Bool.not((B.led_by(f, ms, j, Game.East{}) || (B.led_by(f, ms, j, Game.North{}) || (B.led_by(f, ms, j, Game.West{}) || B.led_by(f, ms, j, Game.South{})))))), Nat.is_lt(j, 6n), (B.all(B.Loads{}, B.kinds(single(vs), j)) && Bool.not((B.led_by(f, single(vs), j, Game.East{}) || (B.led_by(f, single(vs), j, Game.North{}) || (B.led_by(f, single(vs), j, Game.West{}) || B.led_by(f, single(vs), j, Game.South{})))))), h, e => e, e => and_map(B.all(B.Loads{}, B.kinds(ms, j)), Bool.not((B.led_by(f, ms, j, Game.East{}) || (B.led_by(f, ms, j, Game.North{}) || (B.led_by(f, ms, j, Game.West{}) || B.led_by(f, ms, j, Game.South{}))))), B.all(B.Loads{}, B.kinds(single(vs), j)), Bool.not((B.led_by(f, single(vs), j, Game.East{}) || (B.led_by(f, single(vs), j, Game.North{}) || (B.led_by(f, single(vs), j, Game.West{}) || B.led_by(f, single(vs), j, Game.South{}))))), e, e => all_at(vs, ms, j, B.Loads{}, fit, e), e => not_more((B.led_by(f, single(vs), j, Game.East{}) || (B.led_by(f, single(vs), j, Game.North{}) || (B.led_by(f, single(vs), j, Game.West{}) || B.led_by(f, single(vs), j, Game.South{})))), (B.led_by(f, ms, j, Game.East{}) || (B.led_by(f, ms, j, Game.North{}) || (B.led_by(f, ms, j, Game.West{}) || B.led_by(f, ms, j, Game.South{})))), e => or_map(B.led_by(f, single(vs), j, Game.East{}), (B.led_by(f, single(vs), j, Game.North{}) || (B.led_by(f, single(vs), j, Game.West{}) || B.led_by(f, single(vs), j, Game.South{}))), B.led_by(f, ms, j, Game.East{}), (B.led_by(f, ms, j, Game.North{}) || (B.led_by(f, ms, j, Game.West{}) || B.led_by(f, ms, j, Game.South{}))), e, e => led_down(f, ms, vs, fit, j, Game.East{}, e), e => or_map(B.led_by(f, single(vs), j, Game.North{}), (B.led_by(f, single(vs), j, Game.West{}) || B.led_by(f, single(vs), j, Game.South{})), B.led_by(f, ms, j, Game.North{}), (B.led_by(f, ms, j, Game.West{}) || B.led_by(f, ms, j, Game.South{})), e, e => led_down(f, ms, vs, fit, j, Game.North{}, e), e => or_map(B.led_by(f, single(vs), j, Game.West{}), B.led_by(f, single(vs), j, Game.South{}), B.led_by(f, ms, j, Game.West{}), B.led_by(f, ms, j, Game.South{}), e, e => led_down(f, ms, vs, fit, j, Game.West{}, e), e => led_down(f, ms, vs, fit, j, Game.South{}, e)))), e)))
+
+def bit_down(a: Bool, b: Bool, f: M.Yes(a) -> M.Yes(b)) -> M.Yes(Nat.is_le(B.bit(a), B.bit(b))):
+  match a b:
+    case False{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      f({==})
+
+def drains_down(f: +List<B.Sides>, ms: +List<B.Mask>, vs: +List<View>, +fit: Fits(vs, ms), +q: Nat) -> M.Yes(Nat.is_le(B.drains(f, single(vs), q), B.drains(f, ms, q))):
+  match f ms vs:
+    case Nil{} ms vs:
+      {==}
+    case Con{+s, +r} +ms Nil{}:
+      A.zero_le(B.drains(s <> r, ms, q))
+    case Con{s, r} Nil{} Con{v, u}:
+      lost(v, u, M.Yes(Nat.is_le(B.drains(s <> r, single(v <> u), q), 0n)), fit)
+    case Con{+s, +r} Con{B.Mask{+ks, a, b, c, d}, +t} Con{View{+k, e, n, w, o}, +u}:
+      (+h, (h1, (h2, (h3, (h4, more))))) = fit
+      A.add_le_add(B.bit(B.by_fire(s, q) && B.any(B.Unls{}, [k])), B.bit(B.by_fire(s, q) && B.any(B.Unls{}, ks)), B.drains(r, single(u), q), B.drains(r, t, q),
+        bit_down(B.by_fire(s, q) && B.any(B.Unls{}, [k]), B.by_fire(s, q) && B.any(B.Unls{}, ks), z => and_map(B.by_fire(s, q), B.any(B.Unls{}, [k]), B.by_fire(s, q), B.any(B.Unls{}, ks), z, y => y, y => one_any(ks, k, B.Unls{}, h, y))), drains_down(r, t, u, more, q))
+
+def tap_calm_at(s: B.Side, +f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), h: M.Yes(B.tap_calm(s, f, ms))) -> M.Yes(B.tap_calm(s, f, single(vs))):
+  match s:
+    case B.Rim{}:
+      h
+    case B.By{+k}:
+      not_more(B.any(B.Trays{}, B.kinds(single(vs), k)), B.any(B.Trays{}, B.kinds(ms, k)), e => any_down(vs, ms, k, B.Trays{}, fit, e), h)
+    case B.Fire{+q}:
+      A.le_trans(B.drains(f, single(vs), q), B.drains(f, ms, q), 3n, drains_down(f, ms, vs, fit, q), h)
+
+def tap_out_at(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +j: Nat, +x: Game.Rot, h: M.Yes(B.tap_out(f, ms, j, x))) -> M.Yes(B.tap_out(f, single(vs), j, x)):
+  and_map(B.is_rim(B.side(f, j, x)), B.all_port(B.Outs{}, B.ports(ms, j, x)), B.is_rim(B.side(f, j, x)), B.all_port(B.Outs{}, B.ports(single(vs), j, x)), h, e => e, e => all_port_at(vs, ms, j, x, B.Outs{}, fit, e))
+
+def tapped_at(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +j: Nat, h: M.Yes(B.tapped(f, ms, j))) -> M.Yes(B.tapped(f, single(vs), j)):
+  and_map(B.all(B.Frees{}, B.kinds(ms, j)), (((B.tap_out(f, ms, j, Game.East{}) || (B.tap_out(f, ms, j, Game.North{}) || (B.tap_out(f, ms, j, Game.West{}) || B.tap_out(f, ms, j, Game.South{})))) && (B.some_fire(B.side(f, j, Game.East{})) || (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{})))))) && ((B.calm(f, ms, j, Game.East{}) && B.calm(f, ms, j, Game.North{})) && (B.calm(f, ms, j, Game.West{}) && B.calm(f, ms, j, Game.South{})))), B.all(B.Frees{}, B.kinds(single(vs), j)), (((B.tap_out(f, single(vs), j, Game.East{}) || (B.tap_out(f, single(vs), j, Game.North{}) || (B.tap_out(f, single(vs), j, Game.West{}) || B.tap_out(f, single(vs), j, Game.South{})))) && (B.some_fire(B.side(f, j, Game.East{})) || (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{})))))) && ((B.calm(f, single(vs), j, Game.East{}) && B.calm(f, single(vs), j, Game.North{})) && (B.calm(f, single(vs), j, Game.West{}) && B.calm(f, single(vs), j, Game.South{})))), h, e => all_at(vs, ms, j, B.Frees{}, fit, e), e => and_map(((B.tap_out(f, ms, j, Game.East{}) || (B.tap_out(f, ms, j, Game.North{}) || (B.tap_out(f, ms, j, Game.West{}) || B.tap_out(f, ms, j, Game.South{})))) && (B.some_fire(B.side(f, j, Game.East{})) || (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{})))))), ((B.calm(f, ms, j, Game.East{}) && B.calm(f, ms, j, Game.North{})) && (B.calm(f, ms, j, Game.West{}) && B.calm(f, ms, j, Game.South{}))), ((B.tap_out(f, single(vs), j, Game.East{}) || (B.tap_out(f, single(vs), j, Game.North{}) || (B.tap_out(f, single(vs), j, Game.West{}) || B.tap_out(f, single(vs), j, Game.South{})))) && (B.some_fire(B.side(f, j, Game.East{})) || (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{})))))), ((B.calm(f, single(vs), j, Game.East{}) && B.calm(f, single(vs), j, Game.North{})) && (B.calm(f, single(vs), j, Game.West{}) && B.calm(f, single(vs), j, Game.South{}))), e, e => and_map((B.tap_out(f, ms, j, Game.East{}) || (B.tap_out(f, ms, j, Game.North{}) || (B.tap_out(f, ms, j, Game.West{}) || B.tap_out(f, ms, j, Game.South{})))), (B.some_fire(B.side(f, j, Game.East{})) || (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{}))))), (B.tap_out(f, single(vs), j, Game.East{}) || (B.tap_out(f, single(vs), j, Game.North{}) || (B.tap_out(f, single(vs), j, Game.West{}) || B.tap_out(f, single(vs), j, Game.South{})))), (B.some_fire(B.side(f, j, Game.East{})) || (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{}))))), e, e => or_map(B.tap_out(f, ms, j, Game.East{}), (B.tap_out(f, ms, j, Game.North{}) || (B.tap_out(f, ms, j, Game.West{}) || B.tap_out(f, ms, j, Game.South{}))), B.tap_out(f, single(vs), j, Game.East{}), (B.tap_out(f, single(vs), j, Game.North{}) || (B.tap_out(f, single(vs), j, Game.West{}) || B.tap_out(f, single(vs), j, Game.South{}))), e, e => tap_out_at(f, ms, vs, fit, j, Game.East{}, e), e => or_map(B.tap_out(f, ms, j, Game.North{}), (B.tap_out(f, ms, j, Game.West{}) || B.tap_out(f, ms, j, Game.South{})), B.tap_out(f, single(vs), j, Game.North{}), (B.tap_out(f, single(vs), j, Game.West{}) || B.tap_out(f, single(vs), j, Game.South{})), e, e => tap_out_at(f, ms, vs, fit, j, Game.North{}, e), e => or_map(B.tap_out(f, ms, j, Game.West{}), B.tap_out(f, ms, j, Game.South{}), B.tap_out(f, single(vs), j, Game.West{}), B.tap_out(f, single(vs), j, Game.South{}), e, e => tap_out_at(f, ms, vs, fit, j, Game.West{}, e), e => tap_out_at(f, ms, vs, fit, j, Game.South{}, e)))), e => or_map(B.some_fire(B.side(f, j, Game.East{})), (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{})))), B.some_fire(B.side(f, j, Game.East{})), (B.some_fire(B.side(f, j, Game.North{})) || (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{})))), e, e => e, e => or_map(B.some_fire(B.side(f, j, Game.North{})), (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{}))), B.some_fire(B.side(f, j, Game.North{})), (B.some_fire(B.side(f, j, Game.West{})) || B.some_fire(B.side(f, j, Game.South{}))), e, e => e, e => or_map(B.some_fire(B.side(f, j, Game.West{})), B.some_fire(B.side(f, j, Game.South{})), B.some_fire(B.side(f, j, Game.West{})), B.some_fire(B.side(f, j, Game.South{})), e, e => e, e => e)))), e => and_map((B.calm(f, ms, j, Game.East{}) && B.calm(f, ms, j, Game.North{})), (B.calm(f, ms, j, Game.West{}) && B.calm(f, ms, j, Game.South{})), (B.calm(f, single(vs), j, Game.East{}) && B.calm(f, single(vs), j, Game.North{})), (B.calm(f, single(vs), j, Game.West{}) && B.calm(f, single(vs), j, Game.South{})), e, e => and_map(B.calm(f, ms, j, Game.East{}), B.calm(f, ms, j, Game.North{}), B.calm(f, single(vs), j, Game.East{}), B.calm(f, single(vs), j, Game.North{}), e, e => tap_calm_at(B.side(f, j, Game.East{}), f, ms, vs, fit, e), e => tap_calm_at(B.side(f, j, Game.North{}), f, ms, vs, fit, e)), e => and_map(B.calm(f, ms, j, Game.West{}), B.calm(f, ms, j, Game.South{}), B.calm(f, single(vs), j, Game.West{}), B.calm(f, single(vs), j, Game.South{}), e, e => tap_calm_at(B.side(f, j, Game.West{}), f, ms, vs, fit, e), e => tap_calm_at(B.side(f, j, Game.South{}), f, ms, vs, fit, e)))))
+
+def dark_at(js: +List<Nat>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), h: M.Yes(B.dark(js, ms))) -> M.Yes(B.dark(js, single(vs))):
+  match js:
+    case Nil{}:
+      h
+    case Con{+j, +r}:
+      and_map(Bool.not(B.any(B.Dead{}, B.kinds(ms, j))), B.dark(r, ms), Bool.not(B.any(B.Dead{}, B.kinds(single(vs), j))), B.dark(r, single(vs)), h, e => not_more(B.any(B.Dead{}, B.kinds(single(vs), j)), B.any(B.Dead{}, B.kinds(ms, j)), y => any_down(vs, ms, j, B.Dead{}, fit, y), e), e => dark_at(r, ms, vs, fit, e))
+
+# ---- One inlet for coal and one for sand ----
+
+def ins(v: View, +i: B.Item, t: Nat) -> Nat:
+  match v:
+    case View{k, e, n, w, s}:
+      Nat.add(B.bit(B.ask_port(B.Of{i}, e)), Nat.add(B.bit(B.ask_port(B.Of{i}, n)), Nat.add(B.bit(B.ask_port(B.Of{i}, w)), Nat.add(B.bit(B.ask_port(B.Of{i}, s)), t))))
+
+# How many sides of the tiles have an inlet for i.
+def inlets(vs: +List<View>, +i: B.Item) -> Nat:
+  match vs:
+    case Nil{}:
+      0n
+    case Con{v, r}:
+      ins(v, i, inlets(r, i))
+
+def pick4(x: Game.Rot, e: Bool, n: Bool, w: Bool, s: Bool) -> Bool:
+  match x:
+    case Game.East{}:
+      e
+    case Game.North{}:
+      n
+    case Game.West{}:
+      w
+    case Game.South{}:
+      s
+
+def Four(e: Bool, n: Bool, w: Bool, s: Bool, a: Bool, b: Bool, c: Bool, d: Bool) -> Data:
+  M.Both({e == a : Bool}, M.Both({n == b : Bool}, M.Both({w == c : Bool}, {s == d : Bool})))
+
+def none4(e: Bool, n: Bool, w: Bool, s: Bool, -t: Nat, h: M.Yes(Nat.is_le(Nat.add(B.bit(e), Nat.add(B.bit(n), Nat.add(B.bit(w), Nat.add(B.bit(s), t)))), 0n))) -> M.Both(Four(e, n, w, s, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))):
+  match e n w s:
+    case False{} False{} False{} False{}:
+      (({==}, ({==}, ({==}, {==}))), h)
+    case False{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case False{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case False{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case False{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case False{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case False{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case False{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, False{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case True{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, True{}, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+
+def one4(x: Game.Rot, e: Bool, n: Bool, w: Bool, s: Bool, -t: Nat, y: M.Yes(pick4(x, e, n, w, s)), h: M.Yes(Nat.is_le(Nat.add(B.bit(e), Nat.add(B.bit(n), Nat.add(B.bit(w), Nat.add(B.bit(s), t)))), 1n))) ->
+    M.Both(Four(e, n, w, s, B.rot(x, Game.East{}), B.rot(x, Game.North{}), B.rot(x, Game.West{}), B.rot(x, Game.South{})), M.Yes(Nat.is_le(t, 0n))):
+  match x e n w s:
+    case Game.East{} False{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} False{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.East{} True{} False{} False{} False{}:
+      (({==}, ({==}, ({==}, {==}))), h)
+    case Game.East{} True{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.East{} True{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.East{} True{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.East{} True{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.East{} True{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.East{} True{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, False{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.East{} True{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, True{}, True{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} False{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} False{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} False{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} False{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} False{} True{} False{} False{}:
+      (({==}, ({==}, ({==}, {==}))), h)
+    case Game.North{} False{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} False{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} False{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} True{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} True{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} True{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} True{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.North{} True{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} True{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} True{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, False{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.North{} True{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, True{}, False{}, True{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} False{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} False{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} False{} False{} True{} False{}:
+      (({==}, ({==}, ({==}, {==}))), h)
+    case Game.West{} False{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} False{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} False{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} False{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} False{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} True{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} True{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} True{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} True{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} True{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} True{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.West{} True{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, False{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.West{} True{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, True{}, False{}, False{}, True{}, False{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} False{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, False{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} False{} False{} False{} True{}:
+      (({==}, ({==}, ({==}, {==}))), h)
+    case Game.South{} False{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} False{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, False{}, True{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} False{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} False{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, False{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} False{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} False{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(False{}, True{}, True{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} True{} False{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} True{} False{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, False{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} True{} False{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} True{} False{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, False{}, True{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} True{} True{} False{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} True{} True{} False{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, False{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+    case Game.South{} True{} True{} True{} False{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, False{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(y))
+    case Game.South{} True{} True{} True{} True{}:
+      Empty.absurd(M.Both(Four(True{}, True{}, True{}, True{}, False{}, False{}, False{}, True{}), M.Yes(Nat.is_le(t, 0n))), M.clash(h))
+
+def slit_by(b: Bool, +ps: +List<B.Port>, +p: B.Port, +i: B.Item, e: {B.ask_port(B.Of{i}, p) == b : Bool}, h: M.Yes(B.has_port(ps, p))) -> M.Yes(B.has_port(B.slit(ps, B.Of{i}, b), p)):
+  %e : M.Yes(B.has_port(B.slit(ps, B.Of{i}, _), p))
+  slitted(ps, p, B.Of{i}, h)
+
+def Fourth(v: View, +i: B.Item, a: Bool, b: Bool, c: Bool, d: Bool) -> Data:
+  match v:
+    case View{k, e, n, w, s}:
+      Four(B.ask_port(B.Of{i}, e), B.ask_port(B.Of{i}, n), B.ask_port(B.Of{i}, w), B.ask_port(B.Of{i}, s), a, b, c, d)
+
+def picks(v: View, x: Game.Rot, +i: B.Item) -> Bool:
+  match v:
+    case View{k, e, n, w, s}:
+      pick4(x, B.ask_port(B.Of{i}, e), B.ask_port(B.Of{i}, n), B.ask_port(B.Of{i}, w), B.ask_port(B.Of{i}, s))
+
+def slits(v: View, m: B.Mask, +i: B.Item, a: Bool, b: Bool, c: Bool, d: Bool, -r: +List<View>, -t: +List<B.Mask>, -u: +List<B.Mask>, fit: Fits(v <> r, m <> t), h: Fourth(v, i, a, b, c, d), more: Fits(r, u)) -> Fits(v <> r, B.slit4(m, i, a, b, c, d) <> u):
+  match v m:
+    case View{k, +e, +n, +w, +s} B.Mask{ks, +p, +q, +x, +y}:
+      (g, (g1, (g2, (g3, (g4, old))))) = fit
+      (h1, (h2, (h3, h4))) = h
+      (g, (slit_by(a, p, e, i, h1, g1), (slit_by(b, q, n, i, h2, g2), (slit_by(c, x, w, i, h3, g3), (slit_by(d, y, s, i, h4, g4), more)))))
+
+def clean_4(v: View, +i: B.Item, -t: Nat, h: M.Yes(Nat.is_le(ins(v, i, t), 0n))) -> M.Both(Fourth(v, i, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(t, 0n))):
+  match v:
+    case View{k, e, n, w, s}:
+      none4(B.ask_port(B.Of{i}, e), B.ask_port(B.Of{i}, n), B.ask_port(B.Of{i}, w), B.ask_port(B.Of{i}, s), t, h)
+
+def fst(-A: Data, -B: Data, h: M.Both(A, B)) -> A:
+  match h:
+    case (a, b):
+      a
+
+def snd(-A: Data, -B: Data, h: M.Both(A, B)) -> B:
+  match h:
+    case (a, b):
+      b
+
+def cleans_fit(vs: +List<View>, ms: +List<B.Mask>, +i: B.Item, +fit: Fits(vs, ms), +h: M.Yes(Nat.is_le(inlets(vs, i), 0n))) -> Fits(vs, B.cleans(ms, i)):
+  match vs ms:
+    case Nil{} Nil{}:
+      Unit{}
+    case Nil{} Con{m, t}:
+      lost_mask(m, t, Fits(Nil{}, B.cleans(m <> t, i)), fit)
+    case Con{+v, +r} Nil{}:
+      lost(v, r, Fits(v <> r, Nil{}), fit)
+    case Con{+v, +r} Con{+m, +t}:
+      slits(v, m, i, False{}, False{}, False{}, False{}, r, t, B.cleans(t, i), fit, fst(Fourth(v, i, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(inlets(r, i), 0n)), clean_4(v, i, inlets(r, i), h)), cleans_fit(r, t, i, fits_tail(v, r, m, t, fit), snd(Fourth(v, i, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(inlets(r, i), 0n)), clean_4(v, i, inlets(r, i), h))))
+
+def picked(v: View, x: Game.Rot, +i: B.Item, h: M.Yes(B.ask_port(B.Of{i}, port_in(v, x)))) -> M.Yes(picks(v, x, i)):
+  match v x:
+    case View{k, e, n, w, s} Game.East{}:
+      h
+    case View{k, e, n, w, s} Game.North{}:
+      h
+    case View{k, e, n, w, s} Game.West{}:
+      h
+    case View{k, e, n, w, s} Game.South{}:
+      h
+
+def only_4(v: View, +x: Game.Rot, +i: B.Item, -t: Nat, y: M.Yes(picks(v, x, i)), h: M.Yes(Nat.is_le(ins(v, i, t), 1n))) -> M.Both(Fourth(v, i, B.rot(x, Game.East{}), B.rot(x, Game.North{}), B.rot(x, Game.West{}), B.rot(x, Game.South{})), M.Yes(Nat.is_le(t, 0n))):
+  match v:
+    case View{k, e, n, w, s}:
+      one4(x, B.ask_port(B.Of{i}, e), B.ask_port(B.Of{i}, n), B.ask_port(B.Of{i}, w), B.ask_port(B.Of{i}, s), t, y, h)
+
+# The rest has one, so this tile has none.
+def head_none(a: Nat, +t: Nat, one: M.Yes(Nat.is_le(1n, t)), h: M.Yes(Nat.is_le(Nat.add(a, t), 1n))) -> M.Yes(Nat.is_le(a, 0n)):
+  match a:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      Empty.absurd(M.Yes(Nat.is_le(1n+k, 0n)), A.false_true(A.le_trans(2n, 1n+Nat.add(k, t), 1n, A.le_trans(1n, t, Nat.add(k, t), one, A.le_add_l(k, t)), h)))
+
+def bits_add(e: Bool, n: Bool, w: Bool, s: Bool, -t: Nat) -> {Nat.add(B.bit(e), Nat.add(B.bit(n), Nat.add(B.bit(w), Nat.add(B.bit(s), t)))) == Nat.add(Nat.add(B.bit(e), Nat.add(B.bit(n), Nat.add(B.bit(w), Nat.add(B.bit(s), 0n)))), t) : Nat}:
+  match e n w s:
+    case False{} False{} False{} False{}:
+      {==}
+    case False{} False{} False{} True{}:
+      {==}
+    case False{} False{} True{} False{}:
+      {==}
+    case False{} False{} True{} True{}:
+      {==}
+    case False{} True{} False{} False{}:
+      {==}
+    case False{} True{} False{} True{}:
+      {==}
+    case False{} True{} True{} False{}:
+      {==}
+    case False{} True{} True{} True{}:
+      {==}
+    case True{} False{} False{} False{}:
+      {==}
+    case True{} False{} False{} True{}:
+      {==}
+    case True{} False{} True{} False{}:
+      {==}
+    case True{} False{} True{} True{}:
+      {==}
+    case True{} True{} False{} False{}:
+      {==}
+    case True{} True{} False{} True{}:
+      {==}
+    case True{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{}:
+      {==}
+
+def bits_one(x: Game.Rot, e: Bool, n: Bool, w: Bool, s: Bool, +t: Nat, y: M.Yes(pick4(x, e, n, w, s))) -> M.Yes(Nat.is_le(1n, Nat.add(B.bit(e), Nat.add(B.bit(n), Nat.add(B.bit(w), Nat.add(B.bit(s), t)))))):
+  match x e n w s:
+    case Game.East{} False{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, t)), M.clash(y))
+    case Game.East{} False{} False{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.East{} False{} False{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.East{} False{} False{} True{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.East{} False{} True{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.East{} False{} True{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.East{} False{} True{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.East{} False{} True{} True{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 3n+t)), M.clash(y))
+    case Game.East{} True{} False{} False{} False{}:
+      A.zero_le(t)
+    case Game.East{} True{} False{} False{} True{}:
+      A.zero_le(1n+t)
+    case Game.East{} True{} False{} True{} False{}:
+      A.zero_le(1n+t)
+    case Game.East{} True{} False{} True{} True{}:
+      A.zero_le(2n+t)
+    case Game.East{} True{} True{} False{} False{}:
+      A.zero_le(1n+t)
+    case Game.East{} True{} True{} False{} True{}:
+      A.zero_le(2n+t)
+    case Game.East{} True{} True{} True{} False{}:
+      A.zero_le(2n+t)
+    case Game.East{} True{} True{} True{} True{}:
+      A.zero_le(3n+t)
+    case Game.North{} False{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, t)), M.clash(y))
+    case Game.North{} False{} False{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.North{} False{} False{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.North{} False{} False{} True{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.North{} False{} True{} False{} False{}:
+      A.zero_le(t)
+    case Game.North{} False{} True{} False{} True{}:
+      A.zero_le(1n+t)
+    case Game.North{} False{} True{} True{} False{}:
+      A.zero_le(1n+t)
+    case Game.North{} False{} True{} True{} True{}:
+      A.zero_le(2n+t)
+    case Game.North{} True{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.North{} True{} False{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.North{} True{} False{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.North{} True{} False{} True{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 3n+t)), M.clash(y))
+    case Game.North{} True{} True{} False{} False{}:
+      A.zero_le(1n+t)
+    case Game.North{} True{} True{} False{} True{}:
+      A.zero_le(2n+t)
+    case Game.North{} True{} True{} True{} False{}:
+      A.zero_le(2n+t)
+    case Game.North{} True{} True{} True{} True{}:
+      A.zero_le(3n+t)
+    case Game.West{} False{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, t)), M.clash(y))
+    case Game.West{} False{} False{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.West{} False{} False{} True{} False{}:
+      A.zero_le(t)
+    case Game.West{} False{} False{} True{} True{}:
+      A.zero_le(1n+t)
+    case Game.West{} False{} True{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.West{} False{} True{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.West{} False{} True{} True{} False{}:
+      A.zero_le(1n+t)
+    case Game.West{} False{} True{} True{} True{}:
+      A.zero_le(2n+t)
+    case Game.West{} True{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.West{} True{} False{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.West{} True{} False{} True{} False{}:
+      A.zero_le(1n+t)
+    case Game.West{} True{} False{} True{} True{}:
+      A.zero_le(2n+t)
+    case Game.West{} True{} True{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.West{} True{} True{} False{} True{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 3n+t)), M.clash(y))
+    case Game.West{} True{} True{} True{} False{}:
+      A.zero_le(2n+t)
+    case Game.West{} True{} True{} True{} True{}:
+      A.zero_le(3n+t)
+    case Game.South{} False{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, t)), M.clash(y))
+    case Game.South{} False{} False{} False{} True{}:
+      A.zero_le(t)
+    case Game.South{} False{} False{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.South{} False{} False{} True{} True{}:
+      A.zero_le(1n+t)
+    case Game.South{} False{} True{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.South{} False{} True{} False{} True{}:
+      A.zero_le(1n+t)
+    case Game.South{} False{} True{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.South{} False{} True{} True{} True{}:
+      A.zero_le(2n+t)
+    case Game.South{} True{} False{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 1n+t)), M.clash(y))
+    case Game.South{} True{} False{} False{} True{}:
+      A.zero_le(1n+t)
+    case Game.South{} True{} False{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.South{} True{} False{} True{} True{}:
+      A.zero_le(2n+t)
+    case Game.South{} True{} True{} False{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 2n+t)), M.clash(y))
+    case Game.South{} True{} True{} False{} True{}:
+      A.zero_le(2n+t)
+    case Game.South{} True{} True{} True{} False{}:
+      Empty.absurd(M.Yes(Nat.is_le(1n, 3n+t)), M.clash(y))
+    case Game.South{} True{} True{} True{} True{}:
+      A.zero_le(3n+t)
+
+def ins_add(v: View, +i: B.Item, +t: Nat) -> {ins(v, i, t) == Nat.add(ins(v, i, 0n), t) : Nat}:
+  match v:
+    case View{k, +e, +n, +w, +s}:
+      bits_add(B.ask_port(B.Of{i}, e), B.ask_port(B.Of{i}, n), B.ask_port(B.Of{i}, w), B.ask_port(B.Of{i}, s), t)
+
+def bit_in(v: View, +x: Game.Rot, +i: B.Item, +t: Nat, h: M.Yes(B.ask_port(B.Of{i}, port_in(v, x)))) -> M.Yes(Nat.is_le(1n, ins(v, i, t))):
+  match v:
+    case View{k, +e, +n, +w, +s}:
+      bits_one(x, B.ask_port(B.Of{i}, e), B.ask_port(B.Of{i}, n), B.ask_port(B.Of{i}, w), B.ask_port(B.Of{i}, s), t, picked(View{k, e, n, w, s}, x, i, h))
+
+def some_in(vs: +List<View>, j: Nat, +x: Game.Rot, +i: B.Item, h: M.Yes(rim(vs, j, x, B.Of{i}))) -> M.Yes(Nat.is_le(1n, inlets(vs, i))):
+  match vs j:
+    case Nil{} j:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case Con{+v, +r} 0n:
+      bit_in(v, x, i, inlets(r, i), h)
+    case Con{+v, +r} 1n+k:
+      %Equal.sym(Nat, ins(v, i, inlets(r, i)), Nat.add(ins(v, i, 0n), inlets(r, i)), ins_add(v, i, inlets(r, i))) : M.Yes(Nat.is_le(1n, _))
+      A.le_trans(1n, inlets(r, i), Nat.add(ins(v, i, 0n), inlets(r, i)), some_in(r, k, x, i, h), A.le_add_l(ins(v, i, 0n), inlets(r, i)))
+
+def rest_one(+v: View, +i: B.Item, +t: Nat, h: M.Yes(Nat.is_le(ins(v, i, t), 1n))) -> M.Yes(Nat.is_le(Nat.add(ins(v, i, 0n), t), 1n)):
+  %ins_add(v, i, t) : M.Yes(Nat.is_le(_, 1n))
+  h
+
+def sole_fits(vs: +List<View>, ms: +List<B.Mask>, j: Nat, +x: Game.Rot, +i: B.Item, +fit: Fits(vs, ms), +y: M.Yes(rim(vs, j, x, B.Of{i})), +h: M.Yes(Nat.is_le(inlets(vs, i), 1n))) -> Fits(vs, B.sole(ms, j, x, i)):
+  match vs ms j:
+    case Nil{} Nil{} j:
+      Unit{}
+    case Nil{} Con{m, t} j:
+      lost_mask(m, t, Fits(Nil{}, B.sole(m <> t, j, x, i)), fit)
+    case Con{+v, +r} Nil{} j:
+      lost(v, r, Fits(v <> r, B.sole(Nil{}, j, x, i)), fit)
+    case Con{+v, +r} Con{+m, +t} 0n:
+      slits(v, m, i, B.rot(x, Game.East{}), B.rot(x, Game.North{}), B.rot(x, Game.West{}), B.rot(x, Game.South{}), r, t, B.cleans(t, i), fit, fst(Fourth(v, i, B.rot(x, Game.East{}), B.rot(x, Game.North{}), B.rot(x, Game.West{}), B.rot(x, Game.South{})), M.Yes(Nat.is_le(inlets(r, i), 0n)), only_4(v, x, i, inlets(r, i), picked(v, x, i, y), h)), cleans_fit(r, t, i, fits_tail(v, r, m, t, fit), snd(Fourth(v, i, B.rot(x, Game.East{}), B.rot(x, Game.North{}), B.rot(x, Game.West{}), B.rot(x, Game.South{})), M.Yes(Nat.is_le(inlets(r, i), 0n)), only_4(v, x, i, inlets(r, i), picked(v, x, i, y), h))))
+    case Con{+v, +r} Con{+m, +t} 1n++k:
+      +u = rest_one(v, i, inlets(r, i), h)
+      slits(v, m, i, False{}, False{}, False{}, False{}, r, t, B.sole(t, k, x, i), fit, fst(Fourth(v, i, False{}, False{}, False{}, False{}), M.Yes(Nat.is_le(0n, 0n)), clean_4(v, i, 0n, head_none(ins(v, i, 0n), inlets(r, i), some_in(r, k, x, i, y), u))), sole_fits(r, t, k, x, i, fits_tail(v, r, m, t, fit), y, A.le_trans(inlets(r, i), Nat.add(ins(v, i, 0n), inlets(r, i)), 1n, A.le_add_l(ins(v, i, 0n), inlets(r, i)), u)))
+
+# ---- What is known of a view ----
+
+# None of the first n tiles taps or loads towards nothing.
+def tame(+f: +List<B.Sides>, +ms: +List<B.Mask>, n: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++k:
+      (Bool.not(B.tapped(f, ms, k)) && Bool.not(B.lone(f, ms, k))) && tame(f, ms, k)
+
+def bright(+ls: +List<+List<Nat>>, +ms: +List<B.Mask>, n: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++k:
+      Bool.not(B.dark(B.lamps(ls, k), ms)) && bright(ls, ms, k)
+
+def some(vs: +List<View>) -> Bool:
   match vs:
     case Nil{}:
       False{}
-    case Con{View{k, e, n, w, s}, r}:
-      B.is_inert(k) || idle(r)
+    case Con{v, r}:
+      True{}
 
-def not_crowded(vs: +List<View>, ms: +List<B.Mask>, fit: Fits(vs, ms), +c: M.Yes(B.crowded(ms)), h: M.Yes(idle(vs))) -> Empty:
-  match vs ms:
-    case Nil{} ms:
-      M.clash(h)
-    case Con{+v, r} Nil{}:
-      lost(v, r, Empty, fit)
-    case Con{View{+k, e, n, w, s}, +r} Con{B.Mask{+ks, x, y, z, u}, +t}:
-      (+g, (h1, (h2, (h3, (h4, more))))) = fit
-      or_do(B.is_inert(k), idle(r), Empty, h, i => not_both(B.any(B.Dead{}, ks), any_has(ks, k, B.Dead{}, g, i), M.left(Bool.not(B.any(B.Dead{}, ks)), B.crowded(t), c)),
-        i => not_crowded(r, t, more, M.right(Bool.not(B.any(B.Dead{}, ks)), B.crowded(t), c), i))
+# ls: for each smelter, the tiles from which a node lights it.
+def good(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +vs: +List<View>) -> Bool:
+  some(vs) && ((tame(f, single(vs), 6n) && bright(ls, single(vs), 4n)) && (Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n)))
+
+def below(j: Nat, k: Nat, h: M.Yes(Nat.is_lt(j, 1n+k))) -> M.Yes(Nat.is_eq(j, k)) | M.Yes(Nat.is_lt(j, k)):
+  match j k:
+    case 0n 0n:
+      Inl{{==}}
+    case 0n 1n+k:
+      Inr{{==}}
+    case 1n+j 0n:
+      Empty.absurd(M.Yes(False{}) | M.Yes(False{}), none_below(j, h))
+    case 1n+j 1n+k:
+      below(j, k, h)
+
+def or_near(+j: Nat, +k: Nat, -P: @z:Nat -> Type, h: M.Yes(Nat.is_eq(j, k)) | M.Yes(Nat.is_lt(j, k)), a: P(k), f: M.Yes(Nat.is_lt(j, k)) -> P(j)) -> P(j):
+  match h:
+    case Inl{e}:
+      %Equal.sym(Nat, j, k, nat_true(j, k, e)) : P(_)
+      a
+    case Inr{l}:
+      f(l)
+
+def tame_at(n: Nat, +j: Nat, +f: +List<B.Sides>, +ms: +List<B.Mask>, h: M.Yes(Nat.is_lt(j, n)), +a: M.Yes(tame(f, ms, n))) -> M.Yes(Bool.not(B.tapped(f, ms, j)) && Bool.not(B.lone(f, ms, j))):
+  match n:
+    case 0n:
+      Empty.absurd(M.Yes(Bool.not(B.tapped(f, ms, j)) && Bool.not(B.lone(f, ms, j))), none_below(j, h))
+    case 1n++k:
+      or_near(j, k, z => M.Yes((Bool.not(B.tapped(f, ms, z)) && Bool.not(B.lone(f, ms, z)))), below(j, k, h), M.left((Bool.not(B.tapped(f, ms, k)) && Bool.not(B.lone(f, ms, k))), tame(f, ms, k), a), l => tame_at(k, j, f, ms, l, M.right((Bool.not(B.tapped(f, ms, k)) && Bool.not(B.lone(f, ms, k))), tame(f, ms, k), a)))
+
+def bright_at(n: Nat, +q: Nat, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, h: M.Yes(Nat.is_lt(q, n)), +a: M.Yes(bright(ls, ms, n))) -> M.Yes(Bool.not(B.dark(B.lamps(ls, q), ms))):
+  match n:
+    case 0n:
+      Empty.absurd(M.Yes(Bool.not(B.dark(B.lamps(ls, q), ms))), none_below(q, h))
+    case 1n++k:
+      or_near(q, k, z => M.Yes(Bool.not(B.dark(B.lamps(ls, z), ms))), below(q, k, h), M.left(Bool.not(B.dark(B.lamps(ls, k), ms)), bright(ls, ms, k), a), l => bright_at(k, q, ls, ms, l, M.right(Bool.not(B.dark(B.lamps(ls, k), ms)), bright(ls, ms, k), a)))
+
+def good_some(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +vs: +List<View>, h: M.Yes(good(f, ls, vs))) -> M.Yes(some(vs)):
+  M.left(some(vs), (tame(f, single(vs), 6n) && bright(ls, single(vs), 4n)) && (Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n)), h)
+
+def good_two(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +vs: +List<View>, h: M.Yes(good(f, ls, vs))) -> M.Yes(tame(f, single(vs), 6n) && bright(ls, single(vs), 4n)):
+  M.left(tame(f, single(vs), 6n) && bright(ls, single(vs), 4n), Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n), M.right(some(vs), (tame(f, single(vs), 6n) && bright(ls, single(vs), 4n)) && (Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n)), h))
+
+def good_ends(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +vs: +List<View>, h: M.Yes(good(f, ls, vs))) -> M.Yes(Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n)):
+  M.right(tame(f, single(vs), 6n) && bright(ls, single(vs), 4n), Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n), M.right(some(vs), (tame(f, single(vs), 6n) && bright(ls, single(vs), 4n)) && (Nat.is_le(inlets(vs, B.Coal{}), 1n) && Nat.is_le(inlets(vs, B.Sand{}), 1n)), h))
+
+def good_one(i: B.Item, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +vs: +List<View>, w: M.Yes(B.raw(i)), h: M.Yes(good(f, ls, vs))) -> M.Yes(Nat.is_le(inlets(vs, i), 1n)):
+  match i:
+    case B.Coal{}:
+      M.left(Nat.is_le(inlets(vs, B.Coal{}), 1n), Nat.is_le(inlets(vs, B.Sand{}), 1n), good_ends(f, ls, vs, h))
+    case B.Sand{}:
+      M.right(Nat.is_le(inlets(vs, B.Coal{}), 1n), Nat.is_le(inlets(vs, B.Sand{}), 1n), good_ends(f, ls, vs, h))
+    case B.Sil{}:
+      Empty.absurd(M.Yes(Nat.is_le(inlets(vs, B.Sil{}), 1n)), M.clash(w))
+
+def no_tap(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +j: Nat, +h: M.Yes(Nat.is_lt(j, 6n) && B.tapped(f, ms, j)), +g: M.Yes(good(f, ls, vs))) -> Empty:
+  not_both(B.tapped(f, single(vs), j), tapped_at(f, ms, vs, fit, j, M.right(Nat.is_lt(j, 6n), B.tapped(f, ms, j), h)), M.left(Bool.not(B.tapped(f, single(vs), j)), Bool.not(B.lone(f, single(vs), j)),
+    tame_at(6n, j, f, single(vs), M.left(Nat.is_lt(j, 6n), B.tapped(f, ms, j), h), M.left(tame(f, single(vs), 6n), bright(ls, single(vs), 4n), good_two(f, ls, vs, g)))))
+
+def lone_low(+f: +List<B.Sides>, +ms: +List<B.Mask>, +j: Nat, h: M.Yes(B.lone(f, ms, j))) -> M.Yes(Nat.is_lt(j, 6n)):
+  M.left(Nat.is_lt(j, 6n), B.all(B.Loads{}, B.kinds(ms, j)) && Bool.not(B.led_by(f, ms, j, Game.East{}) || (B.led_by(f, ms, j, Game.North{}) || (B.led_by(f, ms, j, Game.West{}) || B.led_by(f, ms, j, Game.South{})))), h)
+
+def no_lone(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +j: Nat, +h: M.Yes(B.lone(f, ms, j)), +g: M.Yes(good(f, ls, vs))) -> Empty:
+  not_both(B.lone(f, single(vs), j), lone_at(f, ms, vs, fit, j, h), M.right(Bool.not(B.tapped(f, single(vs), j)), Bool.not(B.lone(f, single(vs), j)),
+    tame_at(6n, j, f, single(vs), lone_low(f, ms, j, h), M.left(tame(f, single(vs), 6n), bright(ls, single(vs), 4n), good_two(f, ls, vs, g)))))
+
+def no_dark(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fits(vs, ms), +q: Nat, +h: M.Yes(Nat.is_lt(q, 4n) && B.dark(B.lamps(ls, q), ms)), +g: M.Yes(good(f, ls, vs))) -> Empty:
+  not_both(B.dark(B.lamps(ls, q), single(vs)), dark_at(B.lamps(ls, q), ms, vs, fit, M.right(Nat.is_lt(q, 4n), B.dark(B.lamps(ls, q), ms), h)),
+    bright_at(4n, q, ls, single(vs), M.left(Nat.is_lt(q, 4n), B.dark(B.lamps(ls, q), ms), h), M.right(tame(f, single(vs), 6n), bright(ls, single(vs), 4n), good_two(f, ls, vs, g))))
 
 # Smelter q is served with item i, or gets rid of it if it is silicon.
 def Served(+f: +List<B.Sides>, +vs: +List<View>, +i: B.Item, +q: Nat) -> Type:
@@ -1639,7 +2300,8 @@ def Served(+f: +List<B.Sides>, +vs: +List<View>, +i: B.Item, +q: Nat) -> Type:
 def Works(+f: +List<B.Sides>, +vs: +List<View>) -> Type:
   @+i:B.Item -> @+q:Nat -> M.Yes(Nat.is_lt(q, 4n)) -> Served(f, vs, i, q)
 
-# Coal or sand goes from an inlet, or from an unloader at a smelter, to an outlet: over the stops xs, each step sure.
+# Coal or sand goes from an inlet to an outlet: over the stops xs, each step sure, and only over belts, routers, gates,
+# sorters with no item set (or none of the three), linked bridges and bridges without a link.
 def Leaky(+f: +List<B.Sides>, +vs: +List<View>) -> Type:
   &i:B.Item -> (&xs:+List<B.Stop> -> M.Yes(B.leak(xs, f, single(vs), i)))
 
@@ -1664,125 +2326,123 @@ def unserved(+f: +List<B.Sides>, +ms: +List<B.Mask>, +vs: +List<View>, +fit: Fit
   (xs, w) = h
   no_walk(xs, B.Oven{q}, i, q, f, ms, vs, fit, e, final_keeps(80n, B.Front{[B.Oven{q}], [B.Oven{q}]}, i, f, ms, B.Oven{q}, or_l(B.same(B.Oven{q}, B.Oven{q}), False{}, stop_same(B.Oven{q}))), w)
 
-def check_sound(t: B.Tree, +f: +List<B.Sides>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +vs: +List<View>, +fit: Fits(vs, ms), +e: M.Yes(B.check(t, f, ms, bs)), works: Works(f, vs), +node: M.Yes(idle(vs))) -> Leaky(f, vs) | Boxed(vs, bs):
+def sole_or(b: Bool, +vs: +List<View>, +ms: +List<B.Mask>, +j: Nat, +x: Game.Rot, +i: B.Item, +fit: Fits(vs, ms), +e: {rim(vs, j, x, B.Of{i}) == b : Bool}, +one: M.Yes(Nat.is_le(inlets(vs, i), 1n)), g: Fits(vs, B.gap(ms, j, x, B.Of{i}, b))) -> Fits(vs, B.sole(ms, j, x, i)) | Fits(vs, B.gap(ms, j, x, B.Of{i}, False{})):
+  match b:
+    case True{}:
+      Inl{sole_fits(vs, ms, j, x, i, fit, e, one)}
+    case False{}:
+      Inr{g}
+
+def check_sound(t: B.Tree, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +vs: +List<View>, +fit: Fits(vs, ms), +e: M.Yes(B.check(t, f, ls, ms, bs)), works: Works(f, vs), +node: M.Yes(good(f, ls, vs))) -> Leaky(f, vs) | Boxed(vs, bs):
   match t:
     case B.Leak{+i, +xs}:
       Inl{(i, (xs, leak_at(xs, f, ms, vs, fit, i, e)))}
     case B.Starve{+i, +q}:
       Empty.absurd(Leaky(f, vs) | Boxed(vs, bs), unserved(f, ms, vs, fit, i, q, M.right(Nat.is_lt(q, 4n), B.shut_from(i, q, f, ms), e), works(i, q, M.left(Nat.is_lt(q, 4n), B.shut_from(i, q, f, ms), e))))
-    case B.Full{}:
-      Empty.absurd(Leaky(f, vs) | Boxed(vs, bs), not_crowded(vs, ms, fit, e, node))
+    case B.Tap{+j}:
+      Empty.absurd(Leaky(f, vs) | Boxed(vs, bs), no_tap(f, ls, ms, vs, fit, j, e, node))
+    case B.Lone{+j}:
+      Empty.absurd(Leaky(f, vs) | Boxed(vs, bs), no_lone(f, ls, ms, vs, fit, j, e, node))
+    case B.Dark{+q}:
+      Empty.absurd(Leaky(f, vs) | Boxed(vs, bs), no_dark(f, ls, ms, vs, fit, q, e, node))
     case B.Rest{+n}:
       Inr{(n, within_fits(vs, ms, B.box(bs, n), e, fit))}
     case B.Cut{+j, +q, +a, +b}:
       split_with(Fits(vs, B.cut(ms, j, q, True{})), Fits(vs, B.cut(ms, j, q, False{})), Leaky(f, vs) | Boxed(vs, bs), Works(f, vs), two_ways(z => Fits(vs, B.cut(ms, j, q, z)), tile(vs, j, q), cut_fits(vs, ms, j, q, fit)), works,
-        g => r => check_sound(a, f, B.cut(ms, j, q, True{}), bs, vs, g, M.left(B.check(a, f, B.cut(ms, j, q, True{}), bs), B.check(b, f, B.cut(ms, j, q, False{}), bs), e), r, node),
-        g => r => check_sound(b, f, B.cut(ms, j, q, False{}), bs, vs, g, M.right(B.check(a, f, B.cut(ms, j, q, True{}), bs), B.check(b, f, B.cut(ms, j, q, False{}), bs), e), r, node))
+        g => r => check_sound(a, f, ls, B.cut(ms, j, q, True{}), bs, vs, g, M.left(B.check(a, f, ls, B.cut(ms, j, q, True{}), bs), B.check(b, f, ls, B.cut(ms, j, q, False{}), bs), e), r, node),
+        g => r => check_sound(b, f, ls, B.cut(ms, j, q, False{}), bs, vs, g, M.right(B.check(a, f, ls, B.cut(ms, j, q, True{}), bs), B.check(b, f, ls, B.cut(ms, j, q, False{}), bs), e), r, node))
     case B.Gap{+j, +x, +q, +a, +b}:
       split_with(Fits(vs, B.gap(ms, j, x, q, True{})), Fits(vs, B.gap(ms, j, x, q, False{})), Leaky(f, vs) | Boxed(vs, bs), Works(f, vs), two_ways(z => Fits(vs, B.gap(ms, j, x, q, z)), rim(vs, j, x, q), gap_fits(vs, ms, j, x, q, fit)), works,
-        g => r => check_sound(a, f, B.gap(ms, j, x, q, True{}), bs, vs, g, M.left(B.check(a, f, B.gap(ms, j, x, q, True{}), bs), B.check(b, f, B.gap(ms, j, x, q, False{}), bs), e), r, node),
-        g => r => check_sound(b, f, B.gap(ms, j, x, q, False{}), bs, vs, g, M.right(B.check(a, f, B.gap(ms, j, x, q, True{}), bs), B.check(b, f, B.gap(ms, j, x, q, False{}), bs), e), r, node))
+        g => r => check_sound(a, f, ls, B.gap(ms, j, x, q, True{}), bs, vs, g, M.left(B.check(a, f, ls, B.gap(ms, j, x, q, True{}), bs), B.check(b, f, ls, B.gap(ms, j, x, q, False{}), bs), e), r, node),
+        g => r => check_sound(b, f, ls, B.gap(ms, j, x, q, False{}), bs, vs, g, M.right(B.check(a, f, ls, B.gap(ms, j, x, q, True{}), bs), B.check(b, f, ls, B.gap(ms, j, x, q, False{}), bs), e), r, node))
+    case B.Sole{+j, +x, +i, +a, +b}:
+      split_with(Fits(vs, B.sole(ms, j, x, i)), Fits(vs, B.gap(ms, j, x, B.Of{i}, False{})), Leaky(f, vs) | Boxed(vs, bs), Works(f, vs), sole_or(rim(vs, j, x, B.Of{i}), vs, ms, j, x, i, fit, {==}, good_one(i, f, ls, vs, M.left(B.raw(i), B.check(a, f, ls, B.sole(ms, j, x, i), bs) && B.check(b, f, ls, B.gap(ms, j, x, B.Of{i}, False{}), bs), e), node), gap_fits(vs, ms, j, x, B.Of{i}, fit)), works,
+        g => r => check_sound(a, f, ls, B.sole(ms, j, x, i), bs, vs, g, M.left(B.check(a, f, ls, B.sole(ms, j, x, i), bs), B.check(b, f, ls, B.gap(ms, j, x, B.Of{i}, False{}), bs), M.right(B.raw(i), B.check(a, f, ls, B.sole(ms, j, x, i), bs) && B.check(b, f, ls, B.gap(ms, j, x, B.Of{i}, False{}), bs), e)), r, node),
+        g => r => check_sound(b, f, ls, B.gap(ms, j, x, B.Of{i}, False{}), bs, vs, g, M.right(B.check(a, f, ls, B.sole(ms, j, x, i), bs), B.check(b, f, ls, B.gap(ms, j, x, B.Of{i}, False{}), bs), M.right(B.raw(i), B.check(a, f, ls, B.sole(ms, j, x, i), bs) && B.check(b, f, ls, B.gap(ms, j, x, B.Of{i}, False{}), bs), e)), r, node))
 
 # ---- Three rounds of trees ----
 
-def no_box(vs: +List<View>, -A: Type, node: M.Yes(idle(vs)), fit: Fits(vs, Nil{})) -> A:
+def no_box(vs: +List<View>, -A: Type, node: M.Yes(some(vs)), fit: Fits(vs, Nil{})) -> A:
   match vs:
     case Nil{}:
       Empty.absurd(A, M.clash(node))
     case Con{v, r}:
       lost(v, r, A, fit)
 
-def leaks(+f: +List<B.Sides>, +vs: +List<View>, +node: M.Yes(idle(vs)), h: Leaky(f, vs) | Boxed(vs, Nil{})) -> Leaky(f, vs):
+def leaks(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +vs: +List<View>, +node: M.Yes(good(f, ls, vs)), h: Leaky(f, vs) | Boxed(vs, Nil{})) -> Leaky(f, vs):
   match h:
     case Inl{a}:
       a
     case Inr{(+n, fit)}:
-      no_box(vs, Leaky(f, vs), node, fit)
+      no_box(vs, Leaky(f, vs), good_some(f, ls, vs, node), fit)
 
-def row_sound(ts: +List<B.Tree>, +f: +List<B.Sides>, +a: +List<B.Mask>, bs: +List<+List<B.Mask>>, n: Nat, +vs: +List<View>, +fa: Fits(vs, a), +fb: Fits(vs, B.box(bs, n)), +e: M.Yes(B.row(ts, f, a, bs)), works: Works(f, vs), +node: M.Yes(idle(vs))) -> Leaky(f, vs):
+def row_sound(ts: +List<B.Tree>, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +a: +List<B.Mask>, bs: +List<+List<B.Mask>>, n: Nat, +vs: +List<View>, +fa: Fits(vs, a), +fb: Fits(vs, B.box(bs, n)), +e: M.Yes(B.row(ts, f, ls, a, bs)), works: Works(f, vs), +node: M.Yes(good(f, ls, vs))) -> Leaky(f, vs):
   match ts bs n:
     case ts Nil{} n:
-      no_box(vs, Leaky(f, vs), node, fb)
+      no_box(vs, Leaky(f, vs), good_some(f, ls, vs, node), fb)
     case Nil{} Con{b, q} n:
       Empty.absurd(Leaky(f, vs), M.clash(e))
     case Con{+t, +r} Con{+b, +q} 0n:
-      leaks(f, vs, node, check_sound(t, f, B.meld(a, b), Nil{}, vs, meld_fits(vs, a, b, fa, fb), M.left(B.check(t, f, B.meld(a, b), Nil{}), B.row(r, f, a, q), e), works, node))
+      leaks(f, ls, vs, node, check_sound(t, f, ls, B.meld(a, b), Nil{}, vs, meld_fits(vs, a, b, fa, fb), M.left(B.check(t, f, ls, B.meld(a, b), Nil{}), B.row(r, f, ls, a, q), e), works, node))
     case Con{+t, +r} Con{+b, +q} 1n+m:
-      row_sound(r, f, a, q, m, vs, fa, fb, M.right(B.check(t, f, B.meld(a, b), Nil{}), B.row(r, f, a, q), e), works, node)
+      row_sound(r, f, ls, a, q, m, vs, fa, fb, M.right(B.check(t, f, ls, B.meld(a, b), Nil{}), B.row(r, f, ls, a, q), e), works, node)
 
-def rows_sound(tss: +List<+List<B.Tree>>, +f: +List<B.Sides>, as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, m: Nat, +n: Nat, +vs: +List<View>, +fa: Fits(vs, B.box(as, m)), +fb: Fits(vs, B.box(bs, n)), +e: M.Yes(B.rows(tss, f, as, bs)), works: Works(f, vs), +node: M.Yes(idle(vs))) -> Leaky(f, vs):
+def rows_sound(tss: +List<+List<B.Tree>>, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, m: Nat, +n: Nat, +vs: +List<View>, +fa: Fits(vs, B.box(as, m)), +fb: Fits(vs, B.box(bs, n)), +e: M.Yes(B.rows(tss, f, ls, as, bs)), works: Works(f, vs), +node: M.Yes(good(f, ls, vs))) -> Leaky(f, vs):
   match tss as m:
     case tss Nil{} m:
-      no_box(vs, Leaky(f, vs), node, fa)
+      no_box(vs, Leaky(f, vs), good_some(f, ls, vs, node), fa)
     case Nil{} Con{a, q} m:
       Empty.absurd(Leaky(f, vs), M.clash(e))
     case Con{+ts, +r} Con{+a, +q} 0n:
-      row_sound(ts, f, a, bs, n, vs, fa, fb, M.left(B.row(ts, f, a, bs), B.rows(r, f, q, bs), e), works, node)
+      row_sound(ts, f, ls, a, bs, n, vs, fa, fb, M.left(B.row(ts, f, ls, a, bs), B.rows(r, f, ls, q, bs), e), works, node)
     case Con{+ts, +r} Con{+a, +q} 1n+k:
-      rows_sound(r, f, q, bs, k, n, vs, fa, fb, M.right(B.row(ts, f, a, bs), B.rows(r, f, q, bs), e), works, node)
+      rows_sound(r, f, ls, q, bs, k, n, vs, fa, fb, M.right(B.row(ts, f, ls, a, bs), B.rows(r, f, ls, q, bs), e), works, node)
 
-# A drawing with its trees: `one` splits the masks `full` into the boxes `as`, `two` into the boxes `bs`, and
-# tss has a tree for each pair of them.
-type Plan is Data:
-  Plan{f: +List<B.Sides>, full: +List<B.Mask>, one: B.Tree, as: +List<+List<B.Mask>>, two: B.Tree, bs: +List<+List<B.Mask>>, tss: +List<+List<B.Tree>>}
-
-def draw(p: Plan) -> +List<B.Sides>:
-  match p:
-    case Plan{f, full, one, as, two, bs, tss}:
-      f
-
-def all_of(p: Plan) -> +List<B.Mask>:
-  match p:
-    case Plan{f, full, one, as, two, bs, tss}:
-      full
-
-def Shut(p: Plan) -> Data:
-  match p:
-    case Plan{+f, +full, one, +as, two, +bs, tss}:
-      M.Both(M.Yes(B.check(one, f, full, as)), M.Both(M.Yes(B.check(two, f, full, bs)), M.Yes(B.rows(tss, f, as, bs))))
-
-def last_round(+f: +List<B.Sides>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +vs: +List<View>, +e: M.Yes(B.rows(tss, f, as, bs)), +node: M.Yes(idle(vs)), works: Works(f, vs), x: Boxed(vs, as), y: Leaky(f, vs) | Boxed(vs, bs)) -> Leaky(f, vs):
+def last_round(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +vs: +List<View>, +e: M.Yes(B.rows(tss, f, ls, as, bs)), +node: M.Yes(good(f, ls, vs)), works: Works(f, vs), x: Boxed(vs, as), y: Leaky(f, vs) | Boxed(vs, bs)) -> Leaky(f, vs):
   match x y:
     case x Inl{a}:
       a
     case (+m, fa) Inr{(+n, fb)}:
-      rows_sound(tss, f, as, bs, m, n, vs, fa, fb, e, works, node)
+      rows_sound(tss, f, ls, as, bs, m, n, vs, fa, fb, e, works, node)
 
-def next_round(+f: +List<B.Sides>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +vs: +List<View>, +e: M.Yes(B.rows(tss, f, as, bs)), +node: M.Yes(idle(vs)), works: Works(f, vs), x: Leaky(f, vs) | Boxed(vs, as), y: Leaky(f, vs) | Boxed(vs, bs)) -> Leaky(f, vs):
+def next_round(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +vs: +List<View>, +e: M.Yes(B.rows(tss, f, ls, as, bs)), +node: M.Yes(good(f, ls, vs)), works: Works(f, vs), x: Leaky(f, vs) | Boxed(vs, as), y: Leaky(f, vs) | Boxed(vs, bs)) -> Leaky(f, vs):
   match x:
     case Inl{a}:
       a
     case Inr{b}:
-      last_round(f, as, bs, tss, vs, e, node, works, b, y)
+      last_round(f, ls, as, bs, tss, vs, e, node, works, b, y)
 
-# A view that serves all four smelters and has a node lets coal or sand out. (Its walks are used in three rounds.)
-def plan_sound(p: Plan, +vs: +List<View>, +shut: Shut(p), +fit: Fits(vs, all_of(p)), +node: M.Yes(idle(vs)), w1: Works(draw(p), vs), w2: Works(draw(p), vs), w3: Works(draw(p), vs)) -> Leaky(draw(p), vs):
-  match p:
-    case Plan{+f, +full, +one, +as, +two, +bs, +tss}:
-      (+a, (+b, c)) = shut
-      next_round(f, as, bs, tss, vs, c, node, w3, check_sound(one, f, full, as, vs, fit, a, w1, node), check_sound(two, f, full, bs, vs, fit, b, w2, node))
-
-def three_sound(+f: +List<B.Sides>, +full: +List<B.Mask>, +one: B.Tree, +as: +List<+List<B.Mask>>, +two: B.Tree, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +a: M.Yes(B.check(one, f, full, as)), +b: M.Yes(B.check(two, f, full, bs)), +c: M.Yes(B.rows(tss, f, as, bs)),
-    +vs: +List<View>, +fit: Fits(vs, full), +node: M.Yes(idle(vs)), w1: Works(f, vs), w2: Works(f, vs), w3: Works(f, vs)) -> Leaky(f, vs):
-  next_round(f, as, bs, tss, vs, c, node, w3, check_sound(one, f, full, as, vs, fit, a, w1, node), check_sound(two, f, full, bs, vs, fit, b, w2, node))
+# A view that serves all four smelters, with a node in reach of each, no tap, no loading conveyor that faces nothing and one
+# inlet each for coal and sand, lets coal or sand out. (Its walks are used in three rounds.)
+def three_sound(+f: +List<B.Sides>, +ls: +List<+List<Nat>>, +full: +List<B.Mask>, +one: B.Tree, +as: +List<+List<B.Mask>>, +two: B.Tree, +bs: +List<+List<B.Mask>>, +tss: +List<+List<B.Tree>>, +a: M.Yes(B.check(one, f, ls, full, as)), +b: M.Yes(B.check(two, f, ls, full, bs)), +c: M.Yes(B.rows(tss, f, ls, as, bs)),
+    +vs: +List<View>, +fit: Fits(vs, full), +node: M.Yes(good(f, ls, vs)), w1: Works(f, vs), w2: Works(f, vs), w3: Works(f, vs)) -> Leaky(f, vs):
+  next_round(f, ls, as, bs, tss, vs, c, node, w3, check_sound(one, f, ls, full, as, vs, fit, a, w1, node), check_sound(two, f, ls, full, bs, vs, fit, b, w2, node))
 
 # ---- A large tree in parts (for the printed files) ----
 
-def cut_ok(+j: Nat, +q: B.Q, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.cut(ms, j, q, True{}) : +List<B.Mask>}, ey: {y == B.cut(ms, j, q, False{}) : +List<B.Mask>},
-    ha: M.Yes(B.check(a, f, x, bs)), hb: M.Yes(B.check(b, f, y, bs))) -> M.Yes(B.check(B.Cut{j, q, a, b}, f, ms, bs)):
-  M.joined(B.check(a, f, B.cut(ms, j, q, True{}), bs), B.check(b, f, B.cut(ms, j, q, False{}), bs), (%ex : M.Yes(B.check(a, f, _, bs))
-    ha), (%ey : M.Yes(B.check(b, f, _, bs))
+def cut_ok(+j: Nat, +q: B.Q, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.cut(ms, j, q, True{}) : +List<B.Mask>}, ey: {y == B.cut(ms, j, q, False{}) : +List<B.Mask>},
+    ha: M.Yes(B.check(a, f, ls, x, bs)), hb: M.Yes(B.check(b, f, ls, y, bs))) -> M.Yes(B.check(B.Cut{j, q, a, b}, f, ls, ms, bs)):
+  M.joined(B.check(a, f, ls, B.cut(ms, j, q, True{}), bs), B.check(b, f, ls, B.cut(ms, j, q, False{}), bs), (%ex : M.Yes(B.check(a, f, ls, _, bs))
+    ha), (%ey : M.Yes(B.check(b, f, ls, _, bs))
     hb))
 
-def gap_ok(+j: Nat, +r: Game.Rot, +q: B.R, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.gap(ms, j, r, q, True{}) : +List<B.Mask>}, ey: {y == B.gap(ms, j, r, q, False{}) : +List<B.Mask>},
-    ha: M.Yes(B.check(a, f, x, bs)), hb: M.Yes(B.check(b, f, y, bs))) -> M.Yes(B.check(B.Gap{j, r, q, a, b}, f, ms, bs)):
-  M.joined(B.check(a, f, B.gap(ms, j, r, q, True{}), bs), B.check(b, f, B.gap(ms, j, r, q, False{}), bs), (%ex : M.Yes(B.check(a, f, _, bs))
-    ha), (%ey : M.Yes(B.check(b, f, _, bs))
+def gap_ok(+j: Nat, +r: Game.Rot, +q: B.R, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, ex: {x == B.gap(ms, j, r, q, True{}) : +List<B.Mask>}, ey: {y == B.gap(ms, j, r, q, False{}) : +List<B.Mask>},
+    ha: M.Yes(B.check(a, f, ls, x, bs)), hb: M.Yes(B.check(b, f, ls, y, bs))) -> M.Yes(B.check(B.Gap{j, r, q, a, b}, f, ls, ms, bs)):
+  M.joined(B.check(a, f, ls, B.gap(ms, j, r, q, True{}), bs), B.check(b, f, ls, B.gap(ms, j, r, q, False{}), bs), (%ex : M.Yes(B.check(a, f, ls, _, bs))
+    ha), (%ey : M.Yes(B.check(b, f, ls, _, bs))
     hb))
 
-def row_ok(+t: B.Tree, +ts: +List<B.Tree>, +f: +List<B.Sides>, +a: +List<B.Mask>, +b: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, e: {x == B.meld(a, b) : +List<B.Mask>}, h: M.Yes(B.check(t, f, x, Nil{})), r: M.Yes(B.row(ts, f, a, bs))) -> M.Yes(B.row(t <> ts, f, a, b <> bs)):
-  M.joined(B.check(t, f, B.meld(a, b), Nil{}), B.row(ts, f, a, bs), (%e : M.Yes(B.check(t, f, _, Nil{}))
+def sole_ok(+j: Nat, +r: Game.Rot, +i: B.Item, +a: B.Tree, +b: B.Tree, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +ms: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, +y: +List<B.Mask>, w: M.Yes(B.raw(i)), ex: {x == B.sole(ms, j, r, i) : +List<B.Mask>}, ey: {y == B.gap(ms, j, r, B.Of{i}, False{}) : +List<B.Mask>},
+    ha: M.Yes(B.check(a, f, ls, x, bs)), hb: M.Yes(B.check(b, f, ls, y, bs))) -> M.Yes(B.check(B.Sole{j, r, i, a, b}, f, ls, ms, bs)):
+  +c1 = {B.check(a, f, ls, B.sole(ms, j, r, i), bs) : Bool}
+  +c2 = {B.check(b, f, ls, B.gap(ms, j, r, B.Of{i}, False{}), bs) : Bool}
+  M.joined(B.raw(i), c1 && c2, w, M.joined(c1, c2, (%ex : M.Yes(B.check(a, f, ls, _, bs))
+    ha), (%ey : M.Yes(B.check(b, f, ls, _, bs))
+    hb)))
+
+def row_ok(+t: B.Tree, +ts: +List<B.Tree>, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +a: +List<B.Mask>, +b: +List<B.Mask>, +bs: +List<+List<B.Mask>>, +x: +List<B.Mask>, e: {x == B.meld(a, b) : +List<B.Mask>}, h: M.Yes(B.check(t, f, ls, x, Nil{})), r: M.Yes(B.row(ts, f, ls, a, bs))) -> M.Yes(B.row(t <> ts, f, ls, a, b <> bs)):
+  M.joined(B.check(t, f, ls, B.meld(a, b), Nil{}), B.row(ts, f, ls, a, bs), (%e : M.Yes(B.check(t, f, ls, _, Nil{}))
     h), r)
 
-def rows_ok(+ts: +List<B.Tree>, +tss: +List<+List<B.Tree>>, +f: +List<B.Sides>, +a: +List<B.Mask>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, h: M.Yes(B.row(ts, f, a, bs)), r: M.Yes(B.rows(tss, f, as, bs))) -> M.Yes(B.rows(ts <> tss, f, a <> as, bs)):
-  M.joined(B.row(ts, f, a, bs), B.rows(tss, f, as, bs), h, r)
+def rows_ok(+ts: +List<B.Tree>, +tss: +List<+List<B.Tree>>, +f: +List<B.Sides>, +ls: +List<+List<Nat>>, +a: +List<B.Mask>, +as: +List<+List<B.Mask>>, +bs: +List<+List<B.Mask>>, h: M.Yes(B.row(ts, f, ls, a, bs)), r: M.Yes(B.rows(tss, f, ls, as, bs))) -> M.Yes(B.rows(ts <> tss, f, ls, a <> as, bs)):
+  M.joined(B.row(ts, f, ls, a, bs), B.rows(tss, f, ls, as, bs), h, r)

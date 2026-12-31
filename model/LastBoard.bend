@@ -4,15 +4,16 @@ import ./Game.bend as Game
 # Six free tiles between four smelters, and what each can be: a finite question about the strips of 11 x 2.
 #
 # A board has a list of kinds for each tile and a list of ports for each of its open sides: what they may
-# still be. A tile's kind is what its block does with items (Chain.gives, takes, arrive). If every list has
-# one entry the board is one design. A tree of cuts (explore/columns/src/bin/board.rs prints it) splits the
-# full board until each leaf is shut: coal or sand gets out for sure, or some smelter can't be served, or
-# no tile is left for a node. `check` runs the tree; what it proves is in LastCheck.bend.
+# still be. A tile's kind is what its block does with items (ChainLoad.takes, Chain.gives, arrive). If every
+# list has one entry the board is one design. A tree of cuts (explore/columns/src/bin/ends.rs prints it)
+# splits the full board until each leaf is shut: coal or sand has a trail from an inlet to an outlet, or
+# some smelter can't be served or lit, or an unloader taps, or a plastanium conveyor loads towards nothing.
+# `check` runs the tree; what it proves is in LastCheck.bend.
 
 # ---- Kinds ----
 
-# Inert: a node, nothing, or a block that never passes anything on. Tray: a plastanium conveyor that faces
-# one or is faced by one. End: a bridge or phase conveyor without a link. Link: with one, to tile k, dir d
+# Inert: a node, nothing, or a block that never passes anything on. Load: a plastanium conveyor that loads,
+# with its direction. Tray: any other one; it takes only stacks. End: a bridge or phase conveyor without a link. Link: with one, to tile k, dir d
 # (to its own tile if it links to the bridge outside that feeds it: what it takes goes nowhere).
 # Sort: which items go straight on (coal, sand, silicon); the others turn. Unl: which items it draws.
 type K is Data:
@@ -21,6 +22,7 @@ type K is Data:
   Cross{}
   Gate{}
   Tray{}
+  Load{r: Game.Rot}
   End{}
   Belt{r: Game.Rot}
   Arm{r: Game.Rot}
@@ -194,6 +196,8 @@ def takes(k: K, +b: Game.Rot, belt: Bool, port: Bool) -> Bool:
       False{}
     case Unl{c, s, x}:
       False{}
+    case Tray{}:
+      False{}
     case End{}:
       port
     case Link{t, r}:
@@ -247,6 +251,11 @@ type Q is Data:
   Spans{}
   Belts{}
   Trays{}
+  Packs{}
+  Loads{}
+  Faces{r: Game.Rot}
+  Meets{r: Game.Rot}
+  Milds{}
   Tracks{}
 
 def is_gate(k: K) -> Bool:
@@ -304,9 +313,65 @@ def is_belt(k: K) -> Bool:
     case o:
       False{}
 
+# Any plastanium conveyor.
 def is_tray(k: K) -> Bool:
   match k:
     case Tray{}:
+      True{}
+    case Load{r}:
+      True{}
+    case o:
+      False{}
+
+def is_pack(k: K) -> Bool:
+  match k:
+    case Tray{}:
+      True{}
+    case o:
+      False{}
+
+def is_load(k: K) -> Bool:
+  match k:
+    case Load{r}:
+      True{}
+    case o:
+      False{}
+
+def faces(k: K, r: Game.Rot) -> Bool:
+  match k:
+    case Load{q}:
+      rot(q, r)
+    case o:
+      False{}
+
+# A plastanium conveyor that does not load towards r.
+def meets(k: K, r: Game.Rot) -> Bool:
+  match k:
+    case Tray{}:
+      True{}
+    case Load{q}:
+      Bool.not(rot(q, r))
+    case o:
+      False{}
+
+# What a trail may lead over.
+def is_mild(k: K) -> Bool:
+  match k:
+    case Belt{r}:
+      True{}
+    case Arm{r}:
+      True{}
+    case Hub{}:
+      True{}
+    case Gate{}:
+      True{}
+    case End{}:
+      True{}
+    case Link{t, r}:
+      True{}
+    case Sort{True{}, True{}, True{}}:
+      True{}
+    case Sort{False{}, False{}, False{}}:
       True{}
     case o:
       False{}
@@ -314,6 +379,8 @@ def is_tray(k: K) -> Bool:
 def is_track(k: K) -> Bool:
   match k:
     case Tray{}:
+      True{}
+    case Load{r}:
       True{}
     case Belt{r}:
       True{}
@@ -462,6 +529,16 @@ def ask(q: Q, +k: K) -> Bool:
       is_belt(k)
     case Trays{}:
       is_tray(k)
+    case Packs{}:
+      is_pack(k)
+    case Loads{}:
+      is_load(k)
+    case Faces{r}:
+      faces(k, r)
+    case Meets{r}:
+      meets(k, r)
+    case Milds{}:
+      is_mild(k)
     case Tracks{}:
       is_track(k)
 
@@ -668,7 +745,9 @@ def beyond(s: Side, +ms: +List<Mask>, +j: Nat, +d: Game.Rot, +n: Nat, +b: Game.R
   match s:
     case By{+a}:
       into_if(any(Give{Sil{}, d, n, b}, kinds(ms, j)), kinds(ms, a), a, b, n, strew(east(d, n) && any(Trays{}, kinds(ms, j)), a, rest))
-    case o:
+    case Fire{+q}:
+      put(east(d, n) && any(Packs{}, kinds(ms, j)), Oven{q}, rest)
+    case Rim{}:
       rest
 
 def linked(ms: +List<Mask>, +a: Nat, +ks: +List<K>, rest: +List<Stop>) -> +List<Stop>:
@@ -856,8 +935,7 @@ def out_side(+f: +List<Sides>, +ms: +List<Mask>, +i: Item, +j: Nat, +d: Game.Rot
   (is_rim(side(f, j, x)) && all_port(Outs{}, ports(ms, j, x))) && (all(Give{i, d, n, x}, kinds(ms, j)) && clear(ms, j, x))
 
 def in_side(+f: +List<Sides>, +ms: +List<Mask>, +i: Item, +j: Nat, +d: Game.Rot, +n: Nat, +x: Game.Rot) -> Bool:
-  (is_rim(side(f, j, x)) && (all_port(Of{i}, ports(ms, j, x)) && all(Enter{back(x), d, n}, kinds(ms, j)))) ||
-    (some_fire(side(f, j, x)) && (east(d, n) && all(Lets{i}, kinds(ms, j))))
+  is_rim(side(f, j, x)) && (all_port(Of{i}, ports(ms, j, x)) && all(Enter{back(x), d, n}, kinds(ms, j)))
 
 def goes_out(+f: +List<Sides>, +ms: +List<Mask>, +i: Item, a: Stop) -> Bool:
   match a:
@@ -866,7 +944,7 @@ def goes_out(+f: +List<Sides>, +ms: +List<Mask>, +i: Item, a: Stop) -> Bool:
     case Oven{q}:
       False{}
 
-# An inlet hands the item to a, or an unloader at a draws it from a smelter.
+# An inlet hands the item to a.
 def comes_in(+f: +List<Sides>, +ms: +List<Mask>, +i: Item, a: Stop) -> Bool:
   match a:
     case At{+j, +d, +n}:
@@ -888,23 +966,115 @@ def raw(i: Item) -> Bool:
     case o:
       True{}
 
-# Item i goes from an inlet, or from a smelter's unloader, over the stops xs to an outlet.
+def mild(xs: +List<Stop>, +ms: +List<Mask>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{At{j, d, n}, r}:
+      all(Milds{}, kinds(ms, j)) && mild(r, ms)
+    case Con{Oven{q}, r}:
+      False{}
+
+# Item i goes from an inlet over the stops xs, all of them mild, to an outlet.
 def leak(xs: +List<Stop>, +f: +List<Sides>, +ms: +List<Mask>, +i: Item) -> Bool:
   match xs:
     case Nil{}:
       False{}
-    case Con{+a, r}:
-      raw(i) && (comes_in(f, ms, i, a) && along(r, a, f, ms, i))
+    case Con{+a, +r}:
+      raw(i) && ((comes_in(f, ms, i, a) && along(r, a, f, ms, i)) && mild(a <> r, ms))
+
+# ---- A loading conveyor that faces nothing ----
+
+# What tile j faces with side r is, at best, a plastanium conveyor that does not load back at it.
+def met(s: Side, +ms: +List<Mask>, +r: Game.Rot) -> Bool:
+  match s:
+    case By{k}:
+      any(Meets{back(r)}, kinds(ms, k))
+    case o:
+      False{}
+
+def led_by(+f: +List<Sides>, +ms: +List<Mask>, +j: Nat, +r: Game.Rot) -> Bool:
+  any(Faces{r}, kinds(ms, j)) && met(side(f, j, r), ms, r)
+
+def lone(+f: +List<Sides>, +ms: +List<Mask>, +j: Nat) -> Bool:
+  Nat.is_lt(j, 6n) && (all(Loads{}, kinds(ms, j)) && Bool.not(led_by(f, ms, j, Game.East{}) || (led_by(f, ms, j, Game.North{}) || (led_by(f, ms, j, Game.West{}) || led_by(f, ms, j, Game.South{})))))
+
+# ---- A tap ----
+
+def bit(b: Bool) -> Nat:
+  match b:
+    case True{}:
+      1n
+    case False{}:
+      0n
+
+def by_fire(s: Sides, +q: Nat) -> Bool:
+  match s:
+    case Sides{e, n, w, s}:
+      is_fire(e, q) || (is_fire(n, q) || (is_fire(w, q) || is_fire(s, q)))
+
+# How many unloaders stand at smelter q, at most.
+def drains(f: +List<Sides>, ms: +List<Mask>, +q: Nat) -> Nat:
+  match f ms:
+    case Con{s, r} Con{Mask{ks, a, b, c, d}, t}:
+      Nat.add(bit(by_fire(s, q) && any(Unls{}, ks)), drains(r, t, q))
+    case _ _:
+      0n
+
+def tap_out(+f: +List<Sides>, +ms: +List<Mask>, +j: Nat, +x: Game.Rot) -> Bool:
+  is_rim(side(f, j, x)) && all_port(Outs{}, ports(ms, j, x))
+
+# Beside tile j on this side: no plastanium conveyor, or a smelter with three unloaders at most.
+def tap_calm(s: Side, +f: +List<Sides>, +ms: +List<Mask>) -> Bool:
+  match s:
+    case Rim{}:
+      True{}
+    case By{k}:
+      Bool.not(any(Trays{}, kinds(ms, k)))
+    case Fire{q}:
+      Nat.is_le(drains(f, ms, q), 3n)
+
+def calm(+f: +List<Sides>, +ms: +List<Mask>, +j: Nat, +x: Game.Rot) -> Bool:
+  tap_calm(side(f, j, x), f, ms)
+
+# Tile j is an unloader with no item set, at an outlet and at a smelter.
+def tapped(+f: +List<Sides>, +ms: +List<Mask>, +j: Nat) -> Bool:
+  all(Frees{}, kinds(ms, j)) && (((tap_out(f, ms, j, Game.East{}) || (tap_out(f, ms, j, Game.North{}) || (tap_out(f, ms, j, Game.West{}) || tap_out(f, ms, j, Game.South{})))) &&
+    (some_fire(side(f, j, Game.East{})) || (some_fire(side(f, j, Game.North{})) || (some_fire(side(f, j, Game.West{})) || some_fire(side(f, j, Game.South{})))))) &&
+    ((calm(f, ms, j, Game.East{}) && calm(f, ms, j, Game.North{})) && (calm(f, ms, j, Game.West{}) && calm(f, ms, j, Game.South{}))))
+
+# ---- Dark smelters ----
+
+# No tile of js can be a node.
+def dark(js: +List<Nat>, +ms: +List<Mask>) -> Bool:
+  match js:
+    case Nil{}:
+      True{}
+    case Con{j, r}:
+      Bool.not(any(Dead{}, kinds(ms, j))) && dark(r, ms)
+
+# ls: for each smelter the tiles from which a node lights it.
+def lamps(ls: +List<+List<Nat>>, q: Nat) -> +List<Nat>:
+  match ls q:
+    case Nil{} q:
+      Nil{}
+    case Con{js, r} 0n:
+      js
+    case Con{js, r} 1n+p:
+      lamps(r, p)
 
 # ---- The tree ----
 
 type Tree is Data:
   Leak{i: Item, xs: +List<Stop>}
   Starve{i: Item, q: Nat}
-  Full{}
+  Tap{j: Nat}
+  Lone{j: Nat}
+  Dark{q: Nat}
   Rest{n: Nat}
   Cut{j: Nat, q: Q, a: Tree, b: Tree}
   Gap{j: Nat, x: Game.Rot, q: R, a: Tree, b: Tree}
+  Sole{j: Nat, x: Game.Rot, i: Item, a: Tree, b: Tree}
 
 # The kinds for which the answer is `yes`.
 def part_if(yes: Bool, k: K, r: +List<K>) -> +List<K>:
@@ -964,13 +1134,35 @@ def gap(ms: +List<Mask>, j: Nat, x: Game.Rot, +q: R, +yes: Bool) -> +List<Mask>:
     case Con{m, r} 1n+i:
       m <> gap(r, i, x, q, yes)
 
-# No tile can be a node.
-def crowded(ms: +List<Mask>) -> Bool:
+def slit4(m: Mask, +i: Item, a: Bool, b: Bool, c: Bool, d: Bool) -> Mask:
+  match m:
+    case Mask{ks, e, n, w, s}:
+      Mask{ks, slit(e, Of{i}, a), slit(n, Of{i}, b), slit(w, Of{i}, c), slit(s, Of{i}, d)}
+
+# No side has an inlet for i.
+def clean(m: Mask, +i: Item) -> Mask:
+  slit4(m, i, False{}, False{}, False{}, False{})
+
+def cleans(ms: +List<Mask>, +i: Item) -> +List<Mask>:
   match ms:
     case Nil{}:
-      True{}
-    case Con{Mask{ks, e, n, w, s}, r}:
-      Bool.not(any(Dead{}, ks)) && crowded(r)
+      Nil{}
+    case Con{m, r}:
+      clean(m, i) <> cleans(r, i)
+
+# Only side x has one.
+def only(m: Mask, +x: Game.Rot, +i: Item) -> Mask:
+  slit4(m, i, rot(x, Game.East{}), rot(x, Game.North{}), rot(x, Game.West{}), rot(x, Game.South{}))
+
+# The one inlet for i stands at side x of tile j.
+def sole(ms: +List<Mask>, j: Nat, +x: Game.Rot, +i: Item) -> +List<Mask>:
+  match ms j:
+    case Nil{} j:
+      Nil{}
+    case Con{m, r} 0n:
+      only(m, x, i) <> cleans(r, i)
+    case Con{m, r} 1n+k:
+      clean(m, i) <> sole(r, k, x, i)
 
 # ---- Boxes: what a tree leaves over for the next ----
 
@@ -1002,6 +1194,8 @@ def code(k: K) -> Code:
       Code{4n, 0n, True{}, True{}, True{}}
     case End{}:
       Code{5n, 0n, True{}, True{}, True{}}
+    case Load{r}:
+      Code{14n, rot_code(r), True{}, True{}, True{}}
     case Belt{r}:
       Code{6n, rot_code(r), True{}, True{}, True{}}
     case Arm{r}:
@@ -1087,20 +1281,26 @@ def box(bs: +List<+List<Mask>>, n: Nat) -> +List<Mask>:
       box(r, m)
 
 # Every leaf is shut, or lies in the box it names.
-def check(t: Tree, +f: +List<Sides>, +ms: +List<Mask>, +bs: +List<+List<Mask>>) -> Bool:
+def check(t: Tree, +f: +List<Sides>, +ls: +List<+List<Nat>>, +ms: +List<Mask>, +bs: +List<+List<Mask>>) -> Bool:
   match t:
     case Leak{+i, xs}:
       leak(xs, f, ms, i)
     case Starve{+i, +q}:
       Nat.is_lt(q, 4n) && shut_from(i, q, f, ms)
-    case Full{}:
-      crowded(ms)
+    case Tap{+j}:
+      Nat.is_lt(j, 6n) && tapped(f, ms, j)
+    case Lone{j}:
+      lone(f, ms, j)
+    case Dark{+q}:
+      Nat.is_lt(q, 4n) && dark(lamps(ls, q), ms)
     case Rest{n}:
       within(ms, box(bs, n))
     case Cut{+j, +q, a, b}:
-      check(a, f, cut(ms, j, q, True{}), bs) && check(b, f, cut(ms, j, q, False{}), bs)
+      check(a, f, ls, cut(ms, j, q, True{}), bs) && check(b, f, ls, cut(ms, j, q, False{}), bs)
     case Gap{+j, +x, +q, a, b}:
-      check(a, f, gap(ms, j, x, q, True{}), bs) && check(b, f, gap(ms, j, x, q, False{}), bs)
+      check(a, f, ls, gap(ms, j, x, q, True{}), bs) && check(b, f, ls, gap(ms, j, x, q, False{}), bs)
+    case Sole{+j, +x, +i, a, b}:
+      raw(i) && (check(a, f, ls, sole(ms, j, x, i), bs) && check(b, f, ls, gap(ms, j, x, Of{i}, False{}), bs))
 
 # Tiles 0 and 1 as in a, the others as in b.
 def meld(a: +List<Mask>, b: +List<Mask>) -> +List<Mask>:
@@ -1111,19 +1311,19 @@ def meld(a: +List<Mask>, b: +List<Mask>) -> +List<Mask>:
       b
 
 # One tree for each of the boxes bs, melded into a.
-def row(ts: +List<Tree>, +f: +List<Sides>, +a: +List<Mask>, bs: +List<+List<Mask>>) -> Bool:
+def row(ts: +List<Tree>, +f: +List<Sides>, +ls: +List<+List<Nat>>, +a: +List<Mask>, bs: +List<+List<Mask>>) -> Bool:
   match ts bs:
     case Con{t, r} Con{b, q}:
-      check(t, f, meld(a, b), Nil{}) && row(r, f, a, q)
+      check(t, f, ls, meld(a, b), Nil{}) && row(r, f, ls, a, q)
     case Nil{} Nil{}:
       True{}
     case _ _:
       False{}
 
-def rows(tss: +List<+List<Tree>>, +f: +List<Sides>, as: +List<+List<Mask>>, +bs: +List<+List<Mask>>) -> Bool:
+def rows(tss: +List<+List<Tree>>, +f: +List<Sides>, +ls: +List<+List<Nat>>, as: +List<+List<Mask>>, +bs: +List<+List<Mask>>) -> Bool:
   match tss as:
     case Con{ts, r} Con{+a, q}:
-      row(ts, f, a, bs) && rows(r, f, q, bs)
+      row(ts, f, ls, a, bs) && rows(r, f, ls, q, bs)
     case Nil{} Nil{}:
       True{}
     case _ _:
