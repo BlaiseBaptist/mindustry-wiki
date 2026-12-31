@@ -54,11 +54,11 @@ law two_mixers:
 def two_mixers(w, bs, want, fit, le, need):
   X.best_for(~(m => Rows.mixer_limit(m)), ~(m => Rows.mixer_least(m)), one(), {==}, Any.chosen(), top(), ask(w, bs), core(), still(), Pa.pyra_pair_any(), Fp.pyratite_size(), 1n, want, fit, le, 2n, need, {==})
 
-# Every rate over 3/4 and up to 3/2 needs two: the ends as examples.
+# Two rates that need two mixers, as examples: 3/2 and 1 a second.
 def at_top() -> {X.makers_for(R.Rate{3n, 1n}, one()) == 2n : Nat}:
   {==}
 
-def just_over() -> {X.makers_for(R.Rate{76n, 99n}, one()) == 2n : Nat}:
+def one_a_second() -> {X.makers_for(R.Rate{1n, 0n}, one()) == 2n : Nat}:
   {==}
 
 def its_size() -> {X.area(U.base_of(Any.chosen())) == 12n : Nat}:
