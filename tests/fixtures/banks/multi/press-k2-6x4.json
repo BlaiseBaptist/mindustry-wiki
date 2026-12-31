@@ -1,0 +1,23 @@
+{
+  "name": "press-k2-6x4",
+  "tiles": [
+    {"block": "multi-press", "x": 0, "y": 0, "rot": 0},
+    {"block": "multi-press", "x": 3, "y": 1, "rot": 0},
+    {"block": "titanium-conveyor", "x": 0, "y": 3, "rot": 1},
+    {"block": "armored-conveyor", "x": 1, "y": 3, "rot": 3},
+    {"block": "unloader", "x": 2, "y": 3, "rot": 0},
+    {"block": "liquid-router", "x": 3, "y": 0, "rot": 0},
+    {"block": "titanium-conveyor", "x": 4, "y": 0, "rot": 3},
+    {"block": "power-node", "x": 5, "y": 0, "rot": 0, "links": [[1, 1], [4, 2]]}
+  ],
+  "inlets": [
+    {"item": "coal", "x": 1, "y": 3, "from": "north", "rate": 11},
+    {"item": "water", "x": 3, "y": 0, "from": "south", "rate": 13}
+  ],
+  "outlets": [
+    {"x": 0, "y": 3, "side": "north"},
+    {"x": 4, "y": 0, "side": "south"}
+  ],
+  "nodes": [[5, 0]],
+  "want": 7.3333
+}

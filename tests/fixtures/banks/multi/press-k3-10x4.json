@@ -1,0 +1,29 @@
+{
+  "name": "press-k3-10x4",
+  "tiles": [
+    {"block": "multi-press", "x": 0, "y": 0, "rot": 0},
+    {"block": "multi-press", "x": 3, "y": 1, "rot": 0},
+    {"block": "multi-press", "x": 6, "y": 0, "rot": 0},
+    {"block": "titanium-conveyor", "x": 0, "y": 3, "rot": 1},
+    {"block": "unloader", "x": 2, "y": 3, "rot": 0, "item": "coal"},
+    {"block": "phase-conduit", "x": 3, "y": 0, "rot": 0},
+    {"block": "titanium-conveyor", "x": 4, "y": 0, "rot": 3},
+    {"block": "phase-conveyor", "x": 6, "y": 3, "rot": 0},
+    {"block": "titanium-conveyor", "x": 7, "y": 3, "rot": 1},
+    {"block": "power-node", "x": 8, "y": 3, "rot": 0, "links": [[1, 1], [4, 2], [7, 1], [6, 3], [9, 3], [9, 0], [3, 0]]},
+    {"block": "phase-conduit", "x": 9, "y": 0, "rot": 0, "to": [3, 0]},
+    {"block": "liquid-router", "x": 9, "y": 1, "rot": 0},
+    {"block": "phase-conveyor", "x": 9, "y": 3, "rot": 0, "to": [6, 3]}
+  ],
+  "inlets": [
+    {"item": "coal", "x": 9, "y": 3, "from": "north", "rate": 18},
+    {"item": "water", "x": 9, "y": 1, "from": "east", "rate": 20}
+  ],
+  "outlets": [
+    {"x": 0, "y": 3, "side": "north"},
+    {"x": 4, "y": 0, "side": "south"},
+    {"x": 7, "y": 3, "side": "north"}
+  ],
+  "nodes": [[8, 3]],
+  "want": 12
+}

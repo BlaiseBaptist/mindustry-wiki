@@ -30,6 +30,22 @@ add("crucible-k1-3x4", [(CR, 0, 0), (SO, 0, 3, 0, 'coal'), (N, 1, 3), (SO, 2, 3,
 add('press-k1-3x4', [(MP, 0, 0), (SO, 0, 3, 0, 'coal'), (N, 1, 3), ('conduit', 2, 3, 3)],
     [('coal', 0, 3, 'n', 6), ('water', 2, 3, 'n', 6.5)], [(0, 3, 'w')])
 
+U, AR, TI = 'unloader', 'armored-conveyor', 'titanium-conveyor'
+# An unloader without a setting between two crucibles shares out all three inputs.
+add('crucible-k3-9x4', [(CR, 0, 0), (CR, 3, 1), (CR, 6, 0), (TI, 0, 3, 1), (AR, 1, 3, 3), (U, 2, 3), (AR, 3, 0, 1), (AR, 4, 0, 1), (U, 5, 0), (TI, 6, 3, 1), (TI, 7, 3, 1), (N, 8, 3)],
+    [('sand', 3, 0, 's', 11), ('coal', 4, 0, 's', 7.3333333334), ('pyratite', 1, 3, 'n', 1.8333333334)], [(0, 3, 'n'), (6, 3, 'n'), (7, 3, 'n')], 14.6666)
+add('press-k2-6x4', [(MP, 0, 0), (MP, 3, 1), (TI, 0, 3, 1), (AR, 1, 3, 3), (U, 2, 3), ('liquid-router', 3, 0), (TI, 4, 0, 3), (N, 5, 0)],
+    [('coal', 1, 3, 'n', 11), ('water', 3, 0, 's', 13)], [(0, 3, 'n'), (4, 0, 's')], 7.3333)
+
+PH = 'phase-conveyor'
+add('crucible-k3-10x4', [(CR, 0, 0), (CR, 3, 1), (CR, 6, 0), (TI, 0, 3, 1), (AR, 1, 3, 3), (U, 2, 3), (TI, 3, 0, 3), (AR, 4, 0, 1), (U, 5, 0), (PH, 6, 3), (TI, 7, 3, 1), (N, 8, 3), (PH, 9, 3, 0, None, [6, 3])],
+    [('sand', 9, 3, 'n', 12), ('coal', 4, 0, 's', 8), ('pyratite', 1, 3, 'n', 2)], [(0, 3, 'n'), (3, 0, 's'), (7, 3, 'n')], 16, [[1, 1], [4, 2], [7, 1], [6, 3], [9, 3]])
+add('press-k3-10x4', [(MP, 0, 0), (MP, 3, 1), (MP, 6, 0), (TI, 0, 3, 1), (U, 2, 3, 0, 'coal'), ('phase-conduit', 3, 0), (TI, 4, 0, 3), (PH, 6, 3), (TI, 7, 3, 1), (N, 8, 3), ('phase-conduit', 9, 0, 0, None, [3, 0]), ('liquid-router', 9, 1), (PH, 9, 3, 0, None, [6, 3])],
+    [('coal', 9, 3, 'n', 18), ('water', 9, 1, 'e', 20)], [(0, 3, 'n'), (4, 0, 's'), (7, 3, 'n')], 12, [[1, 1], [4, 2], [7, 1], [6, 3], [9, 3], [9, 0], [3, 0]])
+# The end of a phase conveyor gives nothing back in the direction it comes from, so sand ends above the third crucible.
+add('crucible-k4-13x4', [(CR, 0, 0), (CR, 3, 1), (CR, 6, 0), (CR, 9, 1), (TI, 0, 3, 1), (U, 2, 3), (TI, 3, 0, 3), (AR, 4, 0, 1), (U, 5, 0), (PH, 6, 3), (N, 7, 3), (U, 8, 3), (TI, 9, 0, 3), (TI, 10, 0, 3), (AR, 12, 1, 2), (PH, 12, 3, 0, None, [6, 3])],
+    [('sand', 12, 3, 'e', 16), ('coal', 4, 0, 's', 10.6666666667), ('pyratite', 12, 1, 'e', 2.6666666667)], [(0, 3, 'n'), (3, 0, 's'), (9, 0, 's'), (10, 0, 's')], 21.3333, [[1, 1], [4, 2], [7, 1], [10, 2], [6, 3], [12, 3]])
+
 if __name__ == '__main__':
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tests/fixtures/banks/multi')
     for n in sys.argv[1:] or P:
