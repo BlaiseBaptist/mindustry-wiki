@@ -41,5 +41,5 @@ What the laws take for granted is at the top of GenLiquids and GenPour: a liquid
 
 ## Files
 model/LIQUIDS.md: how liquids move, with file and line. explore/fluids/FACTS.md: the five machines. explore/fluids/proof: sources, `pre.py` writes the Bend files,
-`mix.py` makes the mixers' files from the presses'. tests/model/fluids.bend, gen-wet.bend, gen-pour.bend. Copied unchanged: Gen* and explore/sim2 (bend2-recipe
-db96fe7, bend2-sims 3ce209f), Press* (bend2-graphite 00a7d5c), Floor* (bend2-floor 16ff6b50), KilnSize (bend2-metaglass 23907d07).
+`mix.py` makes the mixers' files from the presses'. tests/model/fluids.bend, gen-wet.bend, gen-pour.bend. Copied unchanged: Gen* (bend2-recipe
+095e9b7), explore/sim2 (bend2-sims 3ce209f), Press* (bend2-graphite 00a7d5c), Floor* (bend2-floor 16ff6b50), KilnSize (bend2-metaglass 23907d07).
