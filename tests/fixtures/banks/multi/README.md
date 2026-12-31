@@ -16,7 +16,7 @@ long pauses, hostile supply in both timings, three building orders, and the real
 | crucible-k3-9x4 | up to 14.67 silicon/s | 36 | 1021 | score 64.8 | all; 48 game cases (1) |
 | crucible-k3-10x4 | up to 16 silicon/s | 40 | 1082 | score 64.8 | all; 48 game cases |
 | crucible-k4-13x4 | up to 21.33 silicon/s | 52 | 1443 | score 80 | all; 48 game cases (2) |
-| press-k2-6x4 | up to 7.33 graphite/s | 24 | 628 | 7x4, 28 tiles, cost 670 | all; 48 game cases |
+| press-k2-6x4 | up to 7.33 graphite/s | 24 | 576 | 7x4, 28 tiles, cost 670 | all; 48 game cases |
 | press-k3-10x4 | up to 12 graphite/s | 40 | 1051 | score 64.8 | all; 48 game cases |
 
 (1) Its rate is less than three crucibles can do, so they pause now and then; the test looks at 20000 ticks and counted 63 to 74 lost
