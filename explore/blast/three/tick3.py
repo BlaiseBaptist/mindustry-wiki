@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Writes model/KilnTrioTick.bend: from tick to tick in the 6x3 with three kilns, for any arrivals."""
+"""Writes model/BlastTrioTick.bend: from tick to tick in the 6x3 with three mixers, for any arrivals."""
 from loop3 import *
 import count
 o.clear()
 QN='until(B.later(clock))'; TK='B.tick_of(B.later(clock), warm)'
-ENV=dict(t='M.Timing',m='Nat',l='Nat',dm='Nat',ga='Nat',da='Nat',ba='Bool',oa='Nat',gb='Nat',db='Nat',bb='Bool',ob='Nat',s0='Nat')
+ENV=dict(t='M.Timing',m='Nat',l='Nat',dm='Nat',ga='Nat',da='Nat',ba='Bool',oa='Nat',gb='Nat',db='Nat',bb='Bool',ob='Nat',s0='Nat',wk='Nat')
 EB=', '.join(f'+{k}: {v}' for k,v in ENV.items()); EA=', '.join(ENV)
-GHN='c1 c2 c3 ta ka tb kb ec es gc gs'.split(); GHB=', '.join(f'+{k}: Nat' for k in GHN); GHA=', '.join(GHN)
-SB='+t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat'; SA='t, m, l, dm, da, db, oa, ob, s0'
+GHN='c1 c2 c3 ta ka tb kb ec es gc gs ov'.split(); GHB=', '.join(f'+{k}: Nat' for k in GHN); GHA=', '.join(GHN)
+SB='+t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +wk: Nat'; SA='t, m, l, dm, da, db, oa, ob, s0, wk'
 G0_=f'Nat.add(Nat.add(size(b3), size(b4)), {MM})'; H0=f'Nat.add(s0, {G0_})'
 PL='Pot{a1, a2, a3, fl}'; PS='Pot{s1, s2, s3, fs}'; AL='Nat.add(Nat.add(a1, a2), a3)'; AS='Nat.add(Nat.add(s1, s2), s3)'
 UP=f'U{{{ZP}, +order, +v1, +v2, +clock, +warm, +fault}}'; UX=f'U{{{Z}, order, v1, v2, clock, warm, fault}}'
 CCO='clock'
 def ST_(clk): return dict(ck1='K.Clk(t, c1, p1)',ck2='K.Clk(t, c2, p2)',ck3='K.Clk(t, c3, p3)',ca='Calm(da, v1, oa)',cb='Calm(db, v2, ob)',
   sc=f'Store(m, l, da, oa, v1, gc, {PL}, b8, lo8, ec, {CC})',ss=f'Store(m, l, db, ob, v2, gs, {PS}, b9, lo9, es, {CC})',
-  la=f'Ledger(m, dm, Nat.add({NC}, {H0}), gc)',lb=f'Ledger(m, dm, Nat.add({NS}, {H0}), gs)',cold=f'Either<&2, &2, M.Yes(warm), T.Le({AL}, 0n)>',
+  la=f'Ledger(m, ov, dm, Nat.add({NC}, {H0}), gc)',lb=f'Ledger(m, ov, dm, Nat.add({NS}, {H0}), gs)',cold=f'Either<&2, &2, M.Yes(warm), T.Le({AL}, 0n)>',
   fa='Far_o(ta, b3, lo3)',ra=f'Reach_a(ta, 0n, {QN}, ka)',rma=f'Room_a({QN}, {KA}, c1)',fb='Far_s(tb, b4, lo4)',rb=f'Reach_b(tb, 0n, {QN}, kb)',rmb=f'Room_b({QN}, {KB}, c2, c3)',
-  debt=f'Owe(m, dm, {CC}, Nat.add(Nat.mul(30n, {H0}), 927n))',fo='{fault == False{} : Bool}',od=f'Ord(1n, 56n, {OA}, Nil{{}}, order)')
+  debt=f'Owe(m, dm, {CC}, Nat.add(Nat.mul(80n, {H0}), Nat.add(2477n, ov)))',oo='K.Over_ok(t, ov)',tot=f'Total(wk, {CC}, {H0}, ov)',fo='{fault == False{} : Bool}',od=f'Ord(1n, 56n, {OA}, Nil{{}}, order)')
 STATE=ST_('clock')
 Y8,Y9=[lambda x: x]*2
 P(f'''
@@ -29,10 +29,10 @@ def fires_zero(c: Nat) -> Zero(fires(c), until(B.later(c))):
 
 # ---- The feeds, for any arrivals ----
 
-# b: whether an item comes. w, o: what waits and what is owed before. As in KilnPairFeed.
+# b: whether an item comes. w, o: what waits and what is owed before. As in BlastPairFeed.
 def feed_any(+m: Nat, +l: Nat, +n: Nat, +p: Nat, +b: Bool, +o: Nat, +w: Nat, +s: Nat, +c: Nat, +lo: U32, +k: Nat, +bb: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +hn: T.Le(n, p), +calm: Calm(p, w, o), +hl: T.Le(l, Nat.mul(3n, m)),
-  +ok: T.Le(due_of(lev(mfill(k, U32.is_le(M.gap(), lo), M.ones(b), 1n, w, bb, i, todo)), n, p, b, o), p), +use: T.Le(Nat.mul(l, 1n+p), Nat.mul(Nat.mul(30n, m), n)), +hc: T.Le(Nat.mul(g, 1n+p), Nat.mul(Nat.mul(30n, m), Nat.add(Nat.mul(1n+p, w), o))),
-  +hb: Belt_f(e, bb, lo), +he: Ends(bb, lo), +hg: T.Le(g, Nat.mul(150n, m)), +kk: K_k(m, l, held_k(Nat.add(s, size(bb)), c), g, len_f(e, bb), 6n, 1n), +pk: Pick(n, p, b, o, w)) ->
+  +ok: T.Le(due_of(lev(mfill(k, U32.is_le(M.gap(), lo), M.ones(b), 1n, w, bb, i, todo)), n, p, b, o), p), +use: T.Le(Nat.mul(l, 1n+p), Nat.mul(Nat.mul(80n, m), n)), +hc: T.Le(Nat.mul(g, 1n+p), Nat.mul(Nat.mul(80n, m), Nat.add(Nat.mul(1n+p, w), o))),
+  +hb: Belt_f(e, bb, lo), +he: Ends(bb, lo), +hg: T.Le(g, Nat.mul(400n, m)), +kk: K_k(m, l, held_k(Nat.add(s, size(bb)), c), g, len_f(e, bb), 6n, 1n), +pk: Pick(n, p, b, o, w)) ->
     Fed_k(m, l, 1n+p, s, c, lo, stock_k(m, Nat.add(s, size(bb)), c, g), scaled(n, p, b, o, mfill(k, U32.is_le(M.gap(), lo), M.ones(b), 1n, w, bb, i, todo))):
   (+num, +p1) = pk
   (+more, +sm) = p1
@@ -40,7 +40,7 @@ def feed_any(+m: Nat, +l: Nat, +n: Nat, +p: Nat, +b: Bool, +o: Nat, +w: Nat, +s:
   +hy = {{low_owed(Nat.is_le(5n, lev(f)), b, n, p, o, w, lev(f), {{==}}, hn, calm, lev_fill(k, U32.is_le(M.gap(), lo), M.ones(b), w, bb, i, todo), ok) : T.Le(S.owed(False{{}}, R.Rate{{n, p}}, b, o), p)}}
   %fill_scaled(k, U32.is_le(M.gap(), lo), num, n, p, b, o, w, bb, i, todo, hy, sm) : Fed_k(m, l, 1n+p, s, c, lo, stock_k(m, Nat.add(s, size(bb)), c, g), _)
   feed_k(m, l, num, 1n+p, s, c, lo, k, Nat.add(Nat.mul(1n+p, w), o), bb, i, todo, g, e, 6n, {{==}}, hl,
-    A.le_trans(Nat.mul(l, 1n+p), Nat.mul(Nat.mul(30n, m), n), Nat.mul(Nat.mul(30n, m), num), use, mul_up(Nat.mul(30n, m), n, num, more)), hc, hb, he, hg, kk)
+    A.le_trans(Nat.mul(l, 1n+p), Nat.mul(Nat.mul(80n, m), n), Nat.mul(Nat.mul(80n, m), num), use, mul_up(Nat.mul(80n, m), n, num, more)), hc, hb, he, hg, kk)
 ''')
 for i in (8,9):
     sg=', '.join(f'+b{k}: Pos, +n{k}: Nat' for k in (3,4,8,9) if k!=i); ag=', '.join(f'b{k}, n{k}' for k in (3,4,8,9) if k!=i)
@@ -76,27 +76,45 @@ def fedo{i}_ok({sg}, +open: Bool, +num: Nat, +unit: Nat, +v: Nat, +b{i}: Pos, +n
 P(f'''
 # ---- Between two ticks ----
 
-# All they owe so far is made, or held as items (x: with all the metaglass), or credit of the feed.
-def Ledger(+m: Nat, +dm: Nat, +x: Nat, +g: Nat) -> Data:
-  T.Le(dm, Nat.add(Nat.mul(m, Nat.mul(30n, x)), g))
+# All they owe so far is made, or held as items (x: with all the blast compound), or credit of the feed.
+def Ledger(+m: Nat, +ov: Nat, +dm: Nat, +x: Nat, +g: Nat) -> Data:
+  T.Le(dm, Nat.add(Nat.mul(m, Nat.add(Nat.mul(80n, x), ov)), g))
+
+# All the work so far, wk: 80 ticks for each blast compound made or begun, and overtime.
+def Total(+wk: Nat, +c: Nat, +x: Nat, +ov: Nat) -> Data:
+  Same(Nat.add(wk, c), Nat.add(Nat.add(Nat.mul(80n, x), ov), 237n))
+
+# w, r, o1: the work, the crafts and the overtime of a tick. h0, o0: before it.
+def total_on(+wk: Nat, +w: Nat, +c: Nat, +c0: Nat, +h0: Nat, +r: Nat, +x: Nat, +o0: Nat, +o1: Nat, +kp: Same(Nat.add(Nat.add(Nat.mul(80n, r), c0), o1), Nat.add(w, c)), +gl: Same(Nat.add(h0, r), x), +h: Total(wk, c0, h0, o0)) -> Total(Nat.add(w, wk), c, x, Nat.add(o1, o0)):
+  (+a1, +a2) = kp
+  (+g1, +g2) = gl
+  (+b1, +b2) = h
+  (@lin{{(W + WK) + C <= (80*XX + (OL + G0)) + 237 ;; W: w ;; WK: wk ;; C: c ;; C0: c0 ;; HH: h0 ;; RR: r ;; XX: x ;; G0: o0 ;; OL: o1 ;; W + C <= (80*RR + C0) + OL := a2 ;; WK + C0 <= (80*HH + G0) + 237 := b1 ;; HH + RR <= XX := g1}}@,
+    @lin{{(80*XX + (OL + G0)) + 237 <= (W + WK) + C ;; W: w ;; WK: wk ;; C: c ;; C0: c0 ;; HH: h0 ;; RR: r ;; XX: x ;; G0: o0 ;; OL: o1 ;; (80*RR + C0) + OL <= W + C := a1 ;; (80*HH + G0) + 237 <= WK + C0 := b2 ;; XX <= HH + RR := g2}}@)
+
+# The work of a tick, w1 to w3, each a full step of a mixer or none.
+def Worked(+t: M.Timing, +p01: U32, +p02: U32, +p03: U32, +w1: Nat, +w2: Nat, +w3: Nat, z: Z) -> Data:
+  match z:
+    case {ZP}:
+      M.Both(Did(t, w1, p01, p1), M.Both(Did(t, w2, p02, p2), Did(t, w3, p03, p3)))
 
 # A supply line. v: items that wait at the inlet; o: what it owes, in 1 / (1 + p) of an item.
 def Store(+m: Nat, +l: Nat, +p: Nat, +o: Nat, +v: Nat, +g: Nat, +k: Pot, +b: Pos, +lo: U32, +e: Nat, +c: Nat) -> Data:
-  M.Both(Fits(k), M.Both(T.Le(Nat.mul(g, 1n+p), Nat.mul(Nat.mul(30n, m), Nat.add(Nat.mul(1n+p, v), o))), M.Both(T.Le(g, Nat.mul(150n, m)), M.Both(Belt_f(e, b, lo), M.Both(Ends(b, lo),
+  M.Both(Fits(k), M.Both(T.Le(Nat.mul(g, 1n+p), Nat.mul(Nat.mul(80n, m), Nat.add(Nat.mul(1n+p, v), o))), M.Both(T.Le(g, Nat.mul(400n, m)), M.Both(Belt_f(e, b, lo), M.Both(Ends(b, lo),
     K_k(m, l, held_k(Nat.add(stock(k), size(b)), c), g, len_f(e, b), 6n, 1n))))))
 
 # dm / m: the ticks of work owed so far. da, db: an inlet guarantees a multiple of 1 / (1 + da) of an
-# item a tick, and it owes oa of these parts. s0: the metaglass delivered so far. c1 to gs: see Loop.
+# item a tick, and it owes oa of these parts. s0: the blast compound delivered so far. c1 to gs: see Loop.
 def State({SB}, {GHB}, u: U) -> Data:
   match u:
     case {UP}:
       {nest(list(STATE.values()))}
 
 # After a tick. ga, gb: the guarantees; ba, bb: whether an item came.
-def Ticked({EB}, r: Tk) -> Data:
+def Ticked({EB}, +p01: U32, +p02: U32, +p03: U32, r: Tk) -> Data:
   match r:
     case Tk{{U{{+z, +order, +v1, +v2, +clock, +warm, +fault}}, +sold}}:
-      {''.join(f'Sigma<&2, &2, Nat, +{g} => ' for g in GHN)}State(t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(sold, s0), {GHA}, U{{z, order, v1, v2, clock, warm, fault}}){'>'*len(GHN)}
+      {''.join(f'Sigma<&2, &2, Nat, +{g} => ' for g in GHN+['w1','w2','w3'])}M.Both(Worked(t, p01, p02, p03, w1, w2, w3, z), State(t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(sold, s0), Nat.add({WW}, wk), {GHA}, U{{z, order, v1, v2, clock, warm, fault}})){'>'*(len(GHN)+3)}
 
 # One more tick is owed: l / m, at most 3.
 def owe_add(+m: Nat, +l: Nat, +u: Nat, +a: Nat, +b: Nat, +a1: Nat, +b1: Nat, +hl: T.Le(l, Nat.mul(3n, m)), +le: T.Le(Nat.add(3n, Nat.add(a1, b)), Nat.add(b1, a)), +h: Owe(m, u, a, b)) -> Owe(m, Nat.add(l, u), a1, b1):
@@ -108,17 +126,17 @@ def owe_add(+m: Nat, +l: Nat, +u: Nat, +a: Nat, +b: Nat, +a1: Nat, +b1: Nat, +hl
 pt=open(os.path.join(HERE,'..','two','tick.py')).read()
 i=pt.index('def ledger_fed('); j=pt.index("# ---- The end of a tick",i)
 lf_=pt[i:j].replace('{{','{').replace('}}','}')
-lf_=lf_.replace('Nat.mul(2n, m)','Nat.mul(3n, m)').replace('599n','927n').replace('603n','934n').replace('@lin{2 +','@lin{3 +').replace('+ 599','+ 927').replace('+ 603','+ 934').replace('(603 +','(934 +')
-P('# The feeds keep the ledger. n, n1: items of the line before and after; hh: all the metaglass.\n'+lf_)
+lf_=lf_.replace('Nat.mul(2n, m)','Nat.mul(3n, m)').replace('1599n','2477n').replace('1603n','2484n').replace('@lin{2 +','@lin{3 +').replace('(1599 +','(2477 +').replace('(1603 +','(2484 +')
+P('# The feeds keep the ledger. n, n1: items of the line before and after; hh: all the blast compound.\n'+lf_)
 g=lambda a,b: pt[pt.index(a):pt.index(b,pt.index(a))].replace('{{','{').replace('}}','}')
 P(g('def ledger_on(','def seen_most('))
 P(g('def seen_most(','def line_same('))
 P(g('def k_seen(','# h: what the feeds left').replace('Nat.add(h1, 4n)','Nat.add(h1, 6n)').replace('n, 4n, 1n)','n, 6n, 1n)').replace('0n, 4n, 1n,','0n, 6n, 1n,').replace('H1 + 4','H1 + 6'))
 P(f'''
 # h: what the feeds left, in ticks of work: that of the items, and c0.
-def store_ok(+m: Nat, +l: Nat, +p: Nat, +o: Nat, +v: Nat, +h: Nat, +j: Nat, +g: Nat, +k: Pot, +b: Pos, +n: Nat, +lo: U32, +e: Nat, +r: Nat, +d: Nat, +c: Nat, +w: Nat, +c0: Nat, +w6: T.Le(w, 6n),
-  +cr: T.Le(Nat.mul(g, 1n+p), Nat.mul(Nat.mul(30n, m), Nat.add(Nat.mul(1n+p, v), o))), +top: T.Le(g, Nat.mul(150n, m)), +hj: T.Le(h, Nat.add(Nat.mul(30n, j), c0)),
-  +kp: Same(Nat.add(Nat.mul(30n, r), c0), Nat.add(w, c)), +sl: Slot(b, n, 0n, d), +ln: Line(m, l, h, j, g, k, b, lo, e, r, d)) -> Store(m, l, p, o, v, g, k, b, lo, e, c):
+def store_ok(+m: Nat, +l: Nat, +p: Nat, +o: Nat, +v: Nat, +h: Nat, +j: Nat, +g: Nat, +k: Pot, +b: Pos, +n: Nat, +lo: U32, +e: Nat, +r: Nat, +d: Nat, +c: Nat, +w: Nat, +c0: Nat, +o1: Nat, +w6: T.Le(w, 6n),
+  +cr: T.Le(Nat.mul(g, 1n+p), Nat.mul(Nat.mul(80n, m), Nat.add(Nat.mul(1n+p, v), o))), +top: T.Le(g, Nat.mul(400n, m)), +hj: T.Le(h, Nat.add(Nat.mul(80n, j), c0)),
+  +kp: Same(Nat.add(Nat.add(Nat.mul(80n, r), c0), o1), Nat.add(w, c)), +sl: Slot(b, n, 0n, d), +ln: Line(m, l, h, j, g, k, b, lo, e, r, d)) -> Store(m, l, p, o, v, g, k, b, lo, e, c):
   (+kp1, +kp2) = kp
   match sl:
     case Inl{{(+a, +s)}}:
@@ -128,32 +146,32 @@ def store_ok(+m: Nat, +l: Nat, +p: Nat, +o: Nat, +v: Nat, +h: Nat, +j: Nat, +g: 
       (+kk, +js) = l3
       (+j1, +j2) = js
       (fit, (cr, (top, (hb, (ends_seen.of(d, b, lo, same_r(Nat.add(0n, d), 1n, s), he), k_seen(d, m, l, h, held_k(Nat.add(stock(k), size(b)), c), g, len_f(e, b),
-        @lin{{H <= (30*N + C) + 6 ;; H: h ;; N: Nat.add(stock(k), size(b)) ;; C: c ;; C0: c0 ;; RR: r ;; W: w ;; J: j ;; H <= 30*J + C0 := hj ;; J <= N + RR := j2 ;; 30*RR + C0 <= W + C := kp1 ;; W <= 6 := w6}}@,
+        @lin{{H <= (80*N + C) + 6 ;; H: h ;; N: Nat.add(stock(k), size(b)) ;; C: c ;; C0: c0 ;; RR: r ;; OL: o1 ;; W: w ;; J: j ;; H <= 80*J + C0 := hj ;; J <= N + RR := j2 ;; (80*RR + C0) + OL <= W + C := kp1 ;; W <= 6 := w6}}@,
         same_r(Nat.add(0n, d), 1n, s), seen_most(d, s), kk))))))
     case Inr{{(+a, (+y, +s))}}:
       (+fit, +l1) = ln
       (+hb, +l2) = l1
-      (fit, (cr, (top, (hb, (ends_nap(b, lo, y), Inl{{@lin{{GG + x1 <= 150*M1 + 8*LL ;; GG: g ;; M1: m ;; LL: l ;; x1: Nat.mul(l, Nat.add(len_f(e, b), 1n)) ;; x2: Nat.mul(l, 1n) ;; GG <= 150*M1 := top ;;
+      (fit, (cr, (top, (hb, (ends_nap(b, lo, y), Inl{{@lin{{GG + x1 <= 400*M1 + 8*LL ;; GG: g ;; M1: m ;; LL: l ;; x1: Nat.mul(l, Nat.add(len_f(e, b), 1n)) ;; x2: Nat.mul(l, 1n) ;; GG <= 400*M1 := top ;;
         x1 <= x2 := mul_up(l, Nat.add(len_f(e, b), 1n), 1n, @lin{{N + 1 <= 1 ;; N: len_f(e, b) ;; N <= 0 := len_nap(e, b, y)}}@) ;; x2 <= 1*LL := same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n))}}@}})))))
 ''')
-P('# Little lead or sand is left: then nearly all that is owed is made.\n'+g('def debt_low(','def keep_sum(').replace('T.Le(n, 13n)','T.Le(n, 23n)').replace('58n','87n').replace('<= 58','<= 87').replace('599','927').replace('N <= 13','N <= 23'))
+P('# Few spore pods or little pyratite is left: then nearly all that is owed is made.\n'+g('def debt_low(','def keep_sum(').replace('T.Le(n, 13n)','T.Le(n, 23n)').replace('158n','237n').replace('<= 158','<= 237').replace('1599','2477').replace('N <= 13','N <= 23'))
 P(f'''
-# hh: all the metaglass when the tick began.
-def debt_ok(+warm: Bool, +m: Nat, +l: Nat, +u: Nat, +v0: Nat, +v1: Nat, +v2: Nat, +w: Nat, +nc: Nat, +ns: Nat, +x: Nat, +c: Nat, +hh: Nat, +c0: Nat, +r: Nat, +jc: Nat, +js: Nat, +gc: Nat, +gs: Nat, +hl: T.Le(l, Nat.mul(3n, m)), +c87: T.Le(c, 87n),
-  +o0: Same(Nat.add(0n, v0), 1n), +o1: Same(Nat.add(0n, v1), 1n), +o2: Same(Nat.add(0n, v2), 1n), +kp: Same(Nat.add(Nat.mul(30n, r), c0), Nat.add(w, c)), +gl: Same(Nat.add(hh, r), x), +old: Owe(m, u, c0, Nat.add(Nat.mul(30n, hh), 927n)), +cold: Either<&2, &2, M.Yes(warm), T.Le(jc, 23n)>,
-  +tc: T.Le(gc, Nat.mul(150n, m)), +ts: T.Le(gs, Nat.mul(150n, m)), +sc: Same(Nat.add(nc, r), jc), +ss: Same(Nat.add(ns, r), js), +la: Ledger(m, Nat.add(l, u), Nat.add(jc, hh), gc), +lb: Ledger(m, Nat.add(l, u), Nat.add(js, hh), gs),
-  +h: Lack(warm, {s3('v0','v1','v2')}, w, nc, ns)) -> Owe(m, Nat.add(l, u), c, Nat.add(Nat.mul(30n, x), 927n)):
+# hh: all the blast compound when the tick began.
+def debt_ok(+warm: Bool, +m: Nat, +l: Nat, +u: Nat, +v0: Nat, +v1: Nat, +v2: Nat, +w: Nat, +nc: Nat, +ns: Nat, +x: Nat, +c: Nat, +hh: Nat, +c0: Nat, +r: Nat, +o1: Nat, +o0_: Nat, +jc: Nat, +js: Nat, +gc: Nat, +gs: Nat, +hl: T.Le(l, Nat.mul(3n, m)), +c87: T.Le(c, 237n),
+  +e0: Same(Nat.add(0n, v0), 1n), +e1: Same(Nat.add(0n, v1), 1n), +e2: Same(Nat.add(0n, v2), 1n), +kp: Same(Nat.add(Nat.add(Nat.mul(80n, r), c0), o1), Nat.add(w, c)), +gl: Same(Nat.add(hh, r), x), +old: Owe(m, u, c0, Nat.add(Nat.mul(80n, hh), Nat.add(2477n, o0_))), +cold: Either<&2, &2, M.Yes(warm), T.Le(jc, 23n)>,
+  +tc: T.Le(gc, Nat.mul(400n, m)), +ts: T.Le(gs, Nat.mul(400n, m)), +sc: Same(Nat.add(nc, r), jc), +ss: Same(Nat.add(ns, r), js), +la: Ledger(m, Nat.add(o1, o0_), Nat.add(l, u), Nat.add(jc, hh), gc), +lb: Ledger(m, Nat.add(o1, o0_), Nat.add(l, u), Nat.add(js, hh), gs),
+  +h: Lack(warm, {s3('v0','v1','v2')}, w, nc, ns)) -> Owe(m, Nat.add(l, u), c, Nat.add(Nat.mul(80n, x), Nat.add(2477n, Nat.add(o1, o0_)))):
   match h:
     case Inl{{+z}}:
-      owe_add(m, l, u, c0, Nat.add(Nat.mul(30n, hh), 927n), c, Nat.add(Nat.mul(30n, x), 927n), hl,
-        @lin{{3 + (C + (30*HH + 927)) <= (30*XX + 927) + C0 ;; C: c ;; C0: c0 ;; HH: hh ;; XX: x ;; RR: r ;; W: w ;; V0: v0 ;; V1: v1 ;; V2: v2 ;; W + C <= 30*RR + C0 := same_r(Nat.add(Nat.mul(30n, r), c0), Nat.add(w, c), kp) ;; HH + RR <= XX := same_l(Nat.add(hh, r), x, gl) ;;
-          V0 + (V1 + V2) <= W := z ;; 1 <= 0 + V0 := same_r(Nat.add(0n, v0), 1n, o0) ;; 1 <= 0 + V1 := same_r(Nat.add(0n, v1), 1n, o1) ;; 1 <= 0 + V2 := same_r(Nat.add(0n, v2), 1n, o2)}}@, old)
+      owe_add(m, l, u, c0, Nat.add(Nat.mul(80n, hh), Nat.add(2477n, o0_)), c, Nat.add(Nat.mul(80n, x), Nat.add(2477n, Nat.add(o1, o0_))), hl,
+        @lin{{3 + (C + (80*HH + (2477 + G0))) <= (80*XX + (2477 + (OL + G0))) + C0 ;; C: c ;; C0: c0 ;; HH: hh ;; XX: x ;; RR: r ;; W: w ;; V0: v0 ;; V1: v1 ;; V2: v2 ;; OL: o1 ;; G0: o0_ ;; W + C <= (80*RR + C0) + OL := same_r(Nat.add(Nat.add(Nat.mul(80n, r), c0), o1), Nat.add(w, c), kp) ;; HH + RR <= XX := same_l(Nat.add(hh, r), x, gl) ;;
+          V0 + (V1 + V2) <= W := z ;; 1 <= 0 + V0 := same_r(Nat.add(0n, v0), 1n, e0) ;; 1 <= 0 + V1 := same_r(Nat.add(0n, v1), 1n, e1) ;; 1 <= 0 + V2 := same_r(Nat.add(0n, v2), 1n, e2)}}@, old)
     case Inr{{Inl{{+z}}}}:
-      debt_low(m, Nat.add(l, u), nc, x, Nat.add(jc, hh), gc, c, cold_low(warm, jc, nc, r, z, sc, cold), tc, c87, same_of(nc, r, jc, hh, x, sc, gl), la)
+      debt_low(m, Nat.add(o1, o0_), Nat.add(l, u), nc, x, Nat.add(jc, hh), gc, c, cold_low(warm, jc, nc, r, z, sc, cold), tc, c87, same_of(nc, r, jc, hh, x, sc, gl), la)
     case Inr{{Inr{{Inl{{+z}}}}}}:
-      debt_low(m, Nat.add(l, u), nc, x, Nat.add(jc, hh), gc, c, z, tc, c87, same_of(nc, r, jc, hh, x, sc, gl), la)
+      debt_low(m, Nat.add(o1, o0_), Nat.add(l, u), nc, x, Nat.add(jc, hh), gc, c, z, tc, c87, same_of(nc, r, jc, hh, x, sc, gl), la)
     case Inr{{Inr{{Inr{{+z}}}}}}:
-      debt_low(m, Nat.add(l, u), ns, x, Nat.add(js, hh), gs, c, z, ts, c87, same_of(ns, r, js, hh, x, ss, gl), lb)
+      debt_low(m, Nat.add(o1, o0_), Nat.add(l, u), ns, x, Nat.add(js, hh), gs, c, z, ts, c87, same_of(ns, r, js, hh, x, ss, gl), lb)
 
 def same_of(+n: Nat, +r: Nat, +j: Nat, +hh: Nat, +x: Nat, +a: Same(Nat.add(n, r), j), +b: Same(Nat.add(hh, r), x)) -> Same(Nat.add(n, x), Nat.add(j, hh)):
   (@lin{{N + XX <= J + HH ;; N: n ;; RR: r ;; J: j ;; HH: hh ;; XX: x ;; N + RR <= J := same_l(Nat.add(n, r), j, a) ;; XX <= HH + RR := same_r(Nat.add(hh, r), x, b)}}@,
@@ -281,17 +299,17 @@ def far_low_s(+u: Nat, +b: Pos, +lo: U32, +e: {b == P0{} : Pos}, +h: Belt_s(u, b
 ''')
 # ---- the end of a tick
 PT2={k:v for k,v in PT.items() if k not in('tk','q')}
-RE=dict(dm='Nat',ga='Nat',da='Nat',ba='Bool',oa='Nat',gb='Nat',db='Nat',bb='Bool',ob='Nat',v1='Nat',v2='Nat',clock='Nat',warm='Bool',fault='Bool')
+RE=dict(ov0='Nat',wk='Nat',dm='Nat',ga='Nat',da='Nat',ba='Bool',oa='Nat',gb='Nat',db='Nat',bb='Bool',ob='Nat',v1='Nat',v2='Nat',clock='Nat',warm='Bool',fault='Bool')
 SETB=', '.join(f'+{k}: {v}' for k,v in {**PT2,**RE}.items()); SETA=', '.join({**PT2,**RE})
 PAx=', '.join({'tk':TK,'q':QN}.get(k,k) for k in PT)
-CR=lambda g_,p,v,n,b,ow: f'T.Le(Nat.mul({g_}, 1n+{p}), Nat.mul(Nat.mul(30n, m), Nat.add(Nat.mul(1n+{p}, {v}), due_of({v}, {n}, {p}, {b}, {ow}))))'
+CR=lambda g_,p,v,n,b,ow: f'T.Le(Nat.mul({g_}, 1n+{p}), Nat.mul(Nat.mul(80n, m), Nat.add(Nat.mul(1n+{p}, {v}), due_of({v}, {n}, {p}, {b}, {ow}))))'
 DA='due_of(v1, ga, da, ba, oa)'; DB='due_of(v2, gb, db, bb, ob)'
 FX=dict(hl=FACTS['hl'],tc=FACTS['tc'],ts=FACTS['ts'],fo='{fault == False{} : Bool}',cr1=CR('gc','da','v1','ga','ba','oa'),cr2=CR('gs','db','v2','gb','bb','ob'),ca=f'Calm(da, v1, {DA})',cb=f'Calm(db, v2, {DB})',
-  hj1='T.Le(hc, Nat.add(Nat.mul(30n, jc), c0))',hj2='T.Le(hs, Nat.add(Nat.mul(30n, js), c0))',la='Ledger(m, Nat.add(l, dm), Nat.add(jc, h0), gc)',lb='Ledger(m, Nat.add(l, dm), Nat.add(js, h0), gs)',
-  old='Owe(m, dm, c0, Nat.add(Nat.mul(30n, h0), 927n))',cold='Either<&2, &2, M.Yes(warm), T.Le(jc, 23n)>')
+  hj1='T.Le(hc, Nat.add(Nat.mul(80n, jc), c0))',hj2='T.Le(hs, Nat.add(Nat.mul(80n, js), c0))',la='Ledger(m, ov0, Nat.add(l, dm), Nat.add(jc, h0), gc)',lb='Ledger(m, ov0, Nat.add(l, dm), Nat.add(js, h0), gs)',
+  old='Owe(m, dm, c0, Nat.add(Nat.mul(80n, h0), Nat.add(2477n, ov0)))',oo='K.Over_ok(t, ov0)',tot='Total(wk, c0, h0, ov0)',cold='Either<&2, &2, M.Yes(warm), T.Le(jc, 23n)>')
 FXB=', '.join(f'+{k}: {v}' for k,v in FX.items()); FXA=', '.join(FX)
 cx=lambda s: sub(s,q=QN).replace(WM,'warm').replace(FI,'fires(clock)')
-TKD=lambda r: f'Ticked(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, {r})'
+TKD=lambda r,a='p01, p02, p03': f'Ticked(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, wk, {a}, {r})'; PN='p1, p2, p3'
 MT3=f'mt3(St{{{Z}, done, Nil{{}}, sold, lost}}, v1, v2, B.later(clock), fault)'
 THR=lambda x: f'Through({PAx}, {x})'
 OS=dict(o0=f'Same(Nat.add(0n, {V[0]}), 1n)',o1=f'Same(Nat.add(0n, {V[1]}), 1n)',o2=f'Same(Nat.add(0n, {V[2]}), 1n)',o3=f'Slot(b3, n3, 0n, {D3})',o4=f'Slot(b4, n4, 0n, {D4})',o8=f'Slot(b8, n8, 0n, {D8})',o9=f'Slot(b9, n9, 0n, {D9})')
@@ -301,7 +319,7 @@ ECB=lambda ks: ', '.join(f'+k_{c}: '+cx(C[c]) for c in ks); ECA=lambda ks: ', '.
 ODB=f'+od: Ord(0n, 0n, {OA}, done, Nil{{}})'
 seen=lambda i: f'seen_most({V[i]}, o{i})'
 up=lambda c,i: f"@lin{{C + V <= 1 + C ;; C: {c} ;; V: {V[i]} ;; V <= 1 := {seen(i)}}}@"
-K1=['ov1','ov2','ov3','lc','ls','lk','kp','gl','nl']
+K1=['ov1','ov2','ov3','lc','ls','lk','kp','oo','gl','nl']
 P(f'''
 def settled({SETB}, {ZB}, {FXB}, {GB}, {ECB(CN)}, {ODB}, {osb(OS)}) -> {TKD(MT3)}:
   ended({SETA}, {ZA}, {FXA}, {GA}, {ECA([c for c in CN if c not in('fa','ra','fb','rb')])}, od, {', '.join(OS)},
@@ -321,14 +339,14 @@ def ended({SETB}, {ZB}, {FXB}, {GB}, {ECB(CE)}, {ODB}, {osb(OS)},
 ''')
 QN2='until(B.later(B.later(clock)))'
 lnA=f"m, l, hc, jc, gc, {PL}, b8, lo8, ec, r, {D8}"; lnB=f"m, l, hs, js, gs, {PS}, b9, lo9, es, r, {D9}"
-W6=f"@lin{{W1 + (W2 + W3) <= 6 ;; W1: w1 ;; W2: w2 ;; W3: w3 ;; V0: {V[0]} ;; V1: {V[1]} ;; V2: {V[2]} ;; W1 <= 2*V0 := M.snd(K.Clk(t, c1, p1), T.Le(w1, Nat.mul(2n, {V[0]})), k_ov1) ;; W2 <= 2*V1 := M.snd(K.Clk(t, c2, p2), T.Le(w2, Nat.mul(2n, {V[1]})), k_ov2) ;; W3 <= 2*V2 := M.snd(K.Clk(t, c3, p3), T.Le(w3, Nat.mul(2n, {V[2]})), k_ov3) ;; V0 <= 1 := {seen(0)} ;; V1 <= 1 := {seen(1)} ;; V2 <= 1 := {seen(2)}}}@"
-ck=lambda i: f'oven_clk(t, p{i}, c{i}, w{i}, {V[i-1]}, k_ov{i})'
+W6=f"@lin{{W1 + (W2 + W3) <= 6 ;; W1: w1 ;; W2: w2 ;; W3: w3 ;; V0: {V[0]} ;; V1: {V[1]} ;; V2: {V[2]} ;; W1 <= 2*V0 := oven_most(t, p01, p1, c1, w1, {V[0]}, k_ov1) ;; W2 <= 2*V1 := oven_most(t, p02, p2, c2, w2, {V[1]}, k_ov2) ;; W3 <= 2*V2 := oven_most(t, p03, p3, c3, w3, {V[2]}, k_ov3) ;; V0 <= 1 := {seen(0)} ;; V1 <= 1 := {seen(1)} ;; V2 <= 1 := {seen(2)}}}@"
+ck=lambda i: f'oven_clk(t, p0{i}, p{i}, c{i}, w{i}, {V[i-1]}, k_ov{i})'
 HE=f'Nat.add(Nat.add(sold, s0), {G0_})'
-led=lambda N,j_,g_,s_,h_: f"ledger_on(m, Nat.add(l, dm), Nat.add({j_}, h0), Nat.add({N}, {HE}), {g_}, same_r(Nat.add({N}, {HE}), Nat.add({j_}, h0), same_of({N}, r, {j_}, h0, {HE}, {s_}, k_gl)), {h_})"
+led=lambda N,j_,g_,s_,h_: f"ledger_on(m, ov0, Nat.add(ov, ov0), Nat.add(l, dm), Nat.add({j_}, h0), Nat.add({N}, {HE}), {g_}, same_r(Nat.add({N}, {HE}), Nat.add({j_}, h0), same_of({N}, r, {j_}, h0, {HE}, {s_}, k_gl)), kv, {h_})"
 res=dict(ck1=ck(1),ck2=ck(2),ck3=ck(3),ca='ca',cb='cb',
- sc=f"store_ok(m, l, da, {DA}, v1, hc, jc, gc, {PL}, b8, n8, lo8, ec, r, {D8}, {CC}, {WW}, c0, w6, cr1, tc, hj1, k_kp, o8, k_lc)",ss=f"store_ok(m, l, db, {DB}, v2, hs, js, gs, {PS}, b9, n9, lo9, es, r, {D9}, {CC}, {WW}, c0, w6, cr2, ts, hj2, k_kp, o9, k_ls)",
+ sc=f"store_ok(m, l, da, {DA}, v1, hc, jc, gc, {PL}, b8, n8, lo8, ec, r, {D8}, {CC}, {WW}, c0, ov, w6, cr1, tc, hj1, k_kp, o8, k_lc)",ss=f"store_ok(m, l, db, {DB}, v2, hs, js, gs, {PS}, b9, n9, lo9, es, r, {D9}, {CC}, {WW}, c0, ov, w6, cr2, ts, hj2, k_kp, o9, k_ls)",
  la=led(NC,'jc','gc','sa','la'),lb=led(NS,'js','gs','sb','lb'),cold='Inl{{==}}',fa='fra',ra='rx1',rma='rm1',fb='frb',rb='rx2',rmb='rm2',
- debt=f"debt_ok(warm, m, l, dm, {', '.join(V)}, {WW}, {NC}, {NS}, {HE}, {CC}, h0, c0, r, jc, js, gc, gs, hl, c87, o0, o1, o2, k_kp, k_gl, old, cold, tc, ts, sa, sb, la, lb, k_lk)",fo='or_no(fault, lost, fo, k_nl)',od=f'ord_over(0n, {OA}, done, od)')
+ debt=f"debt_ok(warm, m, l, dm, {', '.join(V)}, {WW}, {NC}, {NS}, {HE}, {CC}, h0, c0, r, ov, ov0, jc, js, gc, gs, hl, c87, o0, o1, o2, k_kp, k_gl, old, cold, tc, ts, sa, sb, la2, lb2, k_lk)",oo='K.over_add(t, ov, ov0, k_oo, oo)',tot=f'total_on(wk, {WW}, {CC}, c0, h0, r, {HE}, ov0, ov, k_kp, k_gl, tot)',fo='or_no(fault, lost, fo, k_nl)',od=f'ord_over(0n, {OA}, done, od)')
 P(f'''
 def ending({SETB}, {ZB}, {FXB}, {GB}, {ECB(K1)}, {ODB}, {osb(['o0','o1','o2','o8','o9'])}, +tx: Nat, +fra: Far_o(tx, b3, lo3), +ty: Nat, +frb: Far_s(ty, b4, lo4), +sha: Shut_a(m1, {QN2}, c1, tx), +shb: Shut_b(m2, m3, {QN2}, c2, c3, ty)) -> {TKD(MT3)}:
   (+kx, +y1) = sha
@@ -336,10 +354,13 @@ def ending({SETB}, {ZB}, {FXB}, {GB}, {ECB(K1)}, {ODB}, {osb(['o0','o1','o2','o8
   (+ky, +y2) = shb
   (+rx2, +rm2) = y2
   +w6 = {{{W6} : T.Le({WW}, 6n)}}
-  +c87 = {{@lin{{X + (Y + YY) <= 87 ;; X: c1 ;; Y: c2 ;; YY: c3 ;; X <= 29 := K.clk_le(t, c1, p1, {ck(1)}) ;; Y <= 29 := K.clk_le(t, c2, p2, {ck(2)}) ;; YY <= 29 := K.clk_le(t, c3, p3, {ck(3)})}}@ : T.Le({CC}, 87n)}}
+  +c87 = {{@lin{{X + (Y + YY) <= 237 ;; X: c1 ;; Y: c2 ;; YY: c3 ;; X <= 79 := K.clk_le(t, c1, p1, {ck(1)}) ;; Y <= 79 := K.clk_le(t, c2, p2, {ck(2)}) ;; YY <= 79 := K.clk_le(t, c3, p3, {ck(3)})}}@ : T.Le({CC}, 237n)}}
   +sa = {{line_same({lnA}, k_lc) : Same(Nat.add({NC}, r), jc)}}
   +sb = {{line_same({lnB}, k_ls) : Same(Nat.add({NS}, r), js)}}
-  {tup(['c1','c2','c3','tx','kx','ty','ky','ec','es','gc','gs']+[res[k] for k in STATE])}
+  +kv = {{A.le_add_l(ov, ov0) : T.Le(ov0, Nat.add(ov, ov0))}}
+  +la2 = {{ledger_on(m, ov0, Nat.add(ov, ov0), Nat.add(l, dm), Nat.add(jc, h0), Nat.add(jc, h0), gc, A.le_refl(Nat.add(jc, h0)), kv, la) : Ledger(m, Nat.add(ov, ov0), Nat.add(l, dm), Nat.add(jc, h0), gc)}}
+  +lb2 = {{ledger_on(m, ov0, Nat.add(ov, ov0), Nat.add(l, dm), Nat.add(js, h0), Nat.add(js, h0), gs, A.le_refl(Nat.add(js, h0)), kv, lb) : Ledger(m, Nat.add(ov, ov0), Nat.add(l, dm), Nat.add(js, h0), gs)}}
+  {tup(['c1','c2','c3','tx','kx','ty','ky','ec','es','gc','gs','Nat.add(ov, ov0)','w1','w2','w3','('+', '.join(f'oven_last(t, p0{i}, p{i}, c{i}, w{i}, {V[i-1]}, k_ov{i})' for i in (1,2))+f', oven_last(t, p03, p3, c3, w3, {V[2]}, k_ov3))']+[tup([res[k] for k in STATE])])}
 
 def settle_ok(st: St, {SETB}, {FXB}, +hy: {THR('st')}) -> {TKD('mt3(st, v1, v2, B.later(clock), fault)')}:
   match st:
@@ -357,20 +378,20 @@ def settle_ok(st: St, {SETB}, {FXB}, +hy: {THR('st')}) -> {TKD('mt3(st, v1, v2, 
 ''')
 # ---- the start of a tick
 HC_=f'held_k({NC}, {CC})'; HS_=f'held_k({NS}, {CC})'
-OK=['ck1','ck2','ck3','cold','fa','ra','rma','fb','rb','rmb','debt','fo']
+OK=['ck1','ck2','ck3','cold','fa','ra','rma','fb','rb','rmb','debt','oo','tot','fo']
 OTHD={**{k:STATE[k] for k in OK},'fic':f'Fits({PL})','fis':f'Fits({PS})'}
 OTHB=', '.join(f'+{k}: {v}' for k,v in OTHD.items()); OTHA=', '.join(OTHD)
 CLK='+clock: Nat, +warm: Bool, +fault: Bool'; HLB='+hl: T.Le(l, Nat.mul(3n, m)), +e: Gear, +hg: Geared(t, e)'
-FD1=dict(ec='Nat',gc='Nat',cr1=CR('gc','da','v1','ga','ba','oa'),hbc='Belt_f(ec, b8, lo8)',tc=FACTS['tc'],kc_=f'K_k(m, l, {HC_}, gc, len_f(ec, b8), 0n, 0n)',la=f'Ledger(m, Nat.add(l, dm), Nat.add({NC}, {H0}), gc)',ca=f'Calm(da, v1, {DA})')
+FD1=dict(ec='Nat',gc='Nat',cr1=CR('gc','da','v1','ga','ba','oa'),hbc='Belt_f(ec, b8, lo8)',tc=FACTS['tc'],kc_=f'K_k(m, l, {HC_}, gc, len_f(ec, b8), 0n, 0n)',la=f'Ledger(m, ov, Nat.add(l, dm), Nat.add({NC}, {H0}), gc)',ca=f'Calm(da, v1, {DA})')
 FD1B=', '.join(f'+{k}: {v}' for k,v in FD1.items()); FD1A=', '.join(FD1)
-GN='c1 c2 c3 ta ka tb kb'.split(); GNB=', '.join(f'+{k}: Nat' for k in GN); GNA=', '.join(GN)
+GN='c1 c2 c3 ta ka tb kb ov'.split(); GNB=', '.join(f'+{k}: Nat' for k in GN); GNA=', '.join(GN)
 rf=lambda s: f'(A.le_refl({s}), A.le_refl({s}))'
 c0room=lambda c: f'A.le_add_r({c}, 0n)'
-st0=dict(ov1='(ck1, {==})',ov2='(ck2, {==})',ov3='(ck3, {==})',lk='Inl{{==}}',kp=rf(CC),d1='Inl{{==}}',d2='Inl{{==}}',d3='Inl{{==}}',nl='{==}',fa='fa',ra='ra',fb='fb',rb='rb',
+st0=dict(ov1='(ck1, ({==}, (Inr{{==}}, Inl{({==}, {==})})))',ov2='(ck2, ({==}, (Inr{{==}}, Inl{({==}, {==})})))',ov3='(ck3, ({==}, (Inr{{==}}, Inl{({==}, {==})})))',lk='Inl{{==}}',kp=f'(@lin{{(0 + C) + 0 <= 0 + C ;; C: {CC}}}@, @lin{{0 + C <= (0 + C) + 0 ;; C: {CC}}}@)',oo='K.over_none(t)',d1='Inl{{==}}',d2='Inl{{==}}',d3='Inl{{==}}',nl='{==}',fa='fa',ra='ra',fb='fb',rb='rb',
  lc=f"(fic, (hbc, (Inl{{{{==}}}}, (kc_, none_same({NC})))))",ls=f"(fis, (hbs, (Inl{{{{==}}}}, (ks_, none_same({NS})))))",
  gl=f'none_same({H0})',oa=f'room_a_to({QN}, {KA}, c1, {KA}, Nat.add(c1, 0n), A.le_refl({KA}), {c0room("c1")}, rma)',ob=f'room_b_to({QN}, {KB}, c2, c3, {KB}, Nat.add(c2, 0n), Nat.add(c3, 0n), A.le_refl({KB}), {c0room("c2")}, {c0room("c3")}, rmb)')
-start=tup(['c1','c2','c3']+['0n']*4+['ta','ka','tb','kb','ec','es']+[st0[c] for c in CN]+[f'ord_calm(56n, {OA}, Nil{{}}, todo, od)'])
-sv=dict(jc=NC,js=NS,hc=HC_,hs=HS_,h0=H0,c0=CC)
+start=tup(['c1','c2','c3']+['0n']*4+['ta','ka','tb','kb','ec','es','0n']+[st0[c] for c in CN]+[f'ord_calm(56n, {OA}, Nil{{}}, todo, od)'])
+sv=dict(jc=NC,js=NS,hc=HC_,hs=HS_,h0=H0,c0=CC,ov0='ov',p01='p1',p02='p2',p03='p3')
 PAs=', '.join({**sv,'tk':TK,'q':QN}.get(k,k) for k in PT); SETAs=', '.join(sv.get(k,k) for k in {**PT2,**RE})
 fxs=dict(cold=f'cold_start(warm, {AL}, size(b8), size_most(b8), cold)',hj1=f'A.le_refl({HC_})',hj2=f'A.le_refl({HS_})',old='debt'); FXAs=', '.join(fxs.get(k,k) for k in FX)
 KS='Kl{m1, p1, t1}, Kl{m2, p2, t2}, Kl{m3, p3, t3}, Bl{b3, lo3, n3}, Bl{b4, lo4, n4}, n10, n11'
@@ -394,9 +415,9 @@ def cold_start(+warm: Bool, +a: Nat, +n: Nat, +n3: T.Le(n, 3n), +h: Either<&2, &
 def rb_(b: Bool) -> R.Rate:
   R.Rate{{M.ones(b), 0n}}
 
-# ns0, gs0: items of the sand line and its credit before the feed.
-def tick2_ok(f2: Fd, {EB}, {HLB}, {FBn('b9','n9')}, +v1: Nat, {CLK}, {GNB}, {OTHB}, {FD1B}, +ns0: Nat, +gs0: Nat, +lb0: Ledger(m, dm, Nat.add(ns0, {H0}), gs0), +ok: T.Le(due_of(lev(f2), gb, db, bb, ob), db),
-  +hs_: {FED(AS,'lo9','ns0','gs0','gb','db','bb','ob','f2')}, +os: Fedo9(b3, n3, b4, n4, b8, n8, f2)) -> {TKD(MT2A('f2'))}:
+# ns0, gs0: items of the pyratite line and its credit before the feed.
+def tick2_ok(f2: Fd, {EB}, {HLB}, {FBn('b9','n9')}, +v1: Nat, {CLK}, {GNB}, {OTHB}, {FD1B}, +ns0: Nat, +gs0: Nat, +lb0: Ledger(m, ov, dm, Nat.add(ns0, {H0}), gs0), +ok: T.Le(due_of(lev(f2), gb, db, bb, ob), db),
+  +hs_: {FED(AS,'lo9','ns0','gs0','gb','db','bb','ob','f2')}, +os: Fedo9(b3, n3, b4, n4, b8, n8, f2)) -> {TKD(MT2A('f2'),PN)}:
   match f2:
     case Fd{{+v2, +q2, +b9, +n9, +todo}}:
       (+gs, +x1) = hs_
@@ -406,15 +427,15 @@ def tick2_ok(f2: Fd, {EB}, {HLB}, {FBn('b9','n9')}, +v1: Nat, {CLK}, {GNB}, {OTH
       (+ts, +x5) = x4
       (+ks_, +kps) = x5
       +od = {{os : Ord(1n, 56n, {OA}, Nil{{}}, todo)}}
-      +lb = {{ledger_fed(m, l, dm, ns0, {NS}, {H0}, {CC}, gs0, gs, hl, lb0, debt, kps) : Ledger(m, Nat.add(l, dm), Nat.add({NS}, {H0}), gs)}}
+      +lb = {{ledger_fed(m, ov, l, dm, ns0, {NS}, {H0}, {CC}, gs0, gs, hl, lb0, debt, kps) : Ledger(m, ov, Nat.add(l, dm), Nat.add({NS}, {H0}), gs)}}
       +cb = {{calm_on(Nat.is_le(5n, v2), gb, db, bb, ob, v2, {{==}}, ok) : Calm(db, v2, {DB})}}
       settle_ok(mrun(56n, e, {TK}, St{{{Z}, Nil{{}}, todo, 0n, False{{}}}}), {SETAs}, {FXAs},
-        run_ok(56n, {PAs}, hl, until_low(B.later(clock)), fires_zero(clock), tc, ts, A.le_add_r(Nat.mul(30n, {NC}), {CC}), A.le_add_r(Nat.mul(30n, {NS}), {CC}), e, hg, St{{{Z}, Nil{{}}, todo, 0n, False{{}}}}, {start}))
+        run_ok(56n, {PAs}, hl, until_low(B.later(clock)), fires_zero(clock), tc, ts, A.le_add_r(Nat.mul(80n, {NC}), {CC}), A.le_add_r(Nat.mul(80n, {NS}), {CC}), e, hg, St{{{Z}, Nil{{}}, todo, 0n, False{{}}}}, {start}))
 
-def tick1_ok(f1: Fd, {EB}, {HLB}, {FBn('b8','n8')}, +v2: Nat, {CLK}, {GNB}, {OTHB}, +nc0: Nat, +gc0: Nat, +la0: Ledger(m, dm, Nat.add(nc0, {H0}), gc0), +ok1: T.Le(due_of(lev(f1), ga, da, ba, oa), da),
+def tick1_ok(f1: Fd, {EB}, {HLB}, {FBn('b8','n8')}, +v2: Nat, {CLK}, {GNB}, {OTHB}, +nc0: Nat, +gc0: Nat, +la0: Ledger(m, ov, dm, Nat.add(nc0, {H0}), gc0), +ok1: T.Le(due_of(lev(f1), ga, da, ba, oa), da),
   +hc_: {FED(AL,'lo8','nc0','gc0','ga','da','ba','oa','f1')}, +oc: Fedo8(b3, n3, b4, n4, b9, n9, f1),
-  +gs: Nat, +es: Nat, +cb0: {STATE['cb']}, +ss: {STATE['ss']}, +lb0: {STATE['lb']}, +hn: T.Le(gb, db), +use2: T.Le(Nat.mul(l, 1n+db), Nat.mul(Nat.mul(30n, m), gb)),
-  +ok2: All2(f1, gb, db, bb, ob, v2, b9, lo9, n9)) -> {TKD(MT1A('f1'))}:
+  +gs: Nat, +es: Nat, +cb0: {STATE['cb']}, +ss: {STATE['ss']}, +lb0: {STATE['lb']}, +hn: T.Le(gb, db), +use2: T.Le(Nat.mul(l, 1n+db), Nat.mul(Nat.mul(80n, m), gb)),
+  +ok2: All2(f1, gb, db, bb, ob, v2, b9, lo9, n9)) -> {TKD(MT1A('f1'),PN)}:
   match f1:
     case Fd{{+v1, +q1, +b8, +n8, +todo}}:
       (+gc, +x1) = hc_
@@ -429,27 +450,27 @@ def tick1_ok(f1: Fd, {EB}, {HLB}, {FBn('b8','n8')}, +v2: Nat, {CLK}, {GNB}, {OTH
       (+hbs, +y4) = y3
       (+he, +ks_) = y4
       +od = {{oc : Ord(1n, 56n, {OA}, Nil{{}}, todo)}}
-      +la = {{ledger_fed(m, l, dm, nc0, {NC}, {H0}, {CC}, gc0, gc, hl, la0, debt, kpc) : Ledger(m, Nat.add(l, dm), Nat.add({NC}, {H0}), gc)}}
+      +la = {{ledger_fed(m, ov, l, dm, nc0, {NC}, {H0}, {CC}, gc0, gc, hl, la0, debt, kpc) : Ledger(m, ov, Nat.add(l, dm), Nat.add({NC}, {H0}), gc)}}
       +ca = {{calm_on(Nat.is_le(5n, v1), ga, da, ba, oa, v1, {{==}}, ok1) : Calm(da, v1, {DA})}}
       +ok3 = {{ok2 : T.Le(due_of(lev({F9}), gb, db, bb, ob), db)}}
       tick2_ok({F9}, {EA}, hl, e, hg, {FAn('b9','n9')}, v1, clock, warm, fault, {GNA}, {OTHA}, {FD1A}, {NS}, gs, lb0, ok3,
         feed_any(m, l, gb, db, bb, ob, v2, {AS}, {CC}, lo9, 9n, b9, n9, todo, gs, es, hn, cb0, hl, ok3, use2, cr, hbs, he, top, ks_, pick(bb, gb, db, ob, v2)),
         fedo9_ok(b3, n3, b4, n4, b8, n8, U32.is_le(M.gap(), lo9), M.ones(bb), 1n, v2, b9, n9, todo, od))
 
-# What the sand inlet owes after its feed, less than an item. The feed comes after the lead's.
+# What the pyratite inlet owes after its feed, less than an item. The feed comes after the spore pods'.
 def All2(f1: Fd, +gb: Nat, +db: Nat, +bb: Bool, +ob: Nat, +v2: Nat, +b9: Pos, +lo9: U32, +n9: Nat) -> Data:
   match f1:
     case Fd{{v1, q1, b8, n8, +todo}}:
       T.Le(due_of(lev({F9}), gb, db, bb, ob), db)
 ''')
-    TB=f"""{EB}, {HLB}, +hn1: T.Le(ga, da), +hn2: T.Le(gb, db), +use1: T.Le(Nat.mul(l, 1n+da), Nat.mul(Nat.mul(30n, m), ga)), +use2: T.Le(Nat.mul(l, 1n+db), Nat.mul(Nat.mul(30n, m), gb)), {FB}, +order: +List<Nat>, +v1: Nat, +v2: Nat, {CLK}, {GHB},
+    TB=f"""{EB}, {HLB}, +hn1: T.Le(ga, da), +hn2: T.Le(gb, db), +use1: T.Le(Nat.mul(l, 1n+da), Nat.mul(Nat.mul(80n, m), ga)), +use2: T.Le(Nat.mul(l, 1n+db), Nat.mul(Nat.mul(80n, m), gb)), {FB}, +order: +List<Nat>, +v1: Nat, +v2: Nat, {CLK}, {GHB},
   +ok1: T.Le(due_of(lev({F8}), ga, da, ba, oa), da), +ok2: All2({F8}, gb, db, bb, ob, v2, b9, lo9, n9)"""
-    RT=TKD(f'mtick(e, rb_(ba), rb_(bb), {UX})')
+    RT=TKD(f'mtick(e, rb_(ba), rb_(bb), {UX})',PN)
     d='';cur='hy';ks=list(STATE)
     for i,kk in enumerate(ks[:-1]):
         nxt=ks[-1] if i==len(ks)-2 else f'i{i}'; d+=f'  (+{kk}, +{nxt}) = {cur}\n'; cur=nxt
     P(f'''
-# A tick keeps the state, whatever comes, in any order of the kilns' neighbours and both timings.
+# A tick keeps the state, whatever comes, in any order of the mixers' neighbours and both timings.
 def tick_ok({TB},
   +hy: State({SA}, {GHA}, {UX})) -> {RT}:
 {d}  tick0_ok({EA}, hl, e, hg, hn1, hn2, use1, use2, {FA}, order, v1, v2, clock, warm, fault, {GHA}, ok1, ok2, {', '.join(ks)})
@@ -469,6 +490,6 @@ def store_fits(+m: Nat, +l: Nat, +p: Nat, +o: Nat, +v: Nat, +g: Nat, +k: Pot, +b
   (+a, +b1) = h
   a
 ''')
-    write('KilnTrioTick','''# From tick to tick in the 6x3 with three kilns, for any arrivals of lead and sand that keep
-# the guarantee: tick_ok. What the kilns owe is made, or held as items, but for a constant.
-# Written by explore/metaglass/three/tick3.py.''',[('Lp','KilnTrioLoop'),('Kn','KilnTrioOven'),('Ln','KilnTrioLine'),('Od','KilnTrioOrder'),('Bt','KilnTrioBelt'),('Fe','KilnPairFeed'),('Ov1','KilnPairOven'),('Tk1','KilnPairTick'),('Tr','KilnTrio'),('Two','TwoRuns')],'\n\n'.join(o),[('K','KilnClock'),('S','AnySupply')])
+    write('BlastTrioTick','''# From tick to tick in the 6x3 with three mixers, for any arrivals of spore pods and pyratite that keep
+# the guarantee: tick_ok. What the mixers owe is made, or held as items, but for a constant.
+# Written by explore/blast/three/tick3.py.''',[('Lp','BlastTrioLoop'),('Kn','BlastTrioOven'),('Ln','BlastTrioLine'),('Od','BlastTrioOrder'),('Bt','BlastTrioBelt'),('Fe','BlastPairFeed'),('Ov1','BlastPairOven'),('Tk1','BlastPairTick'),('Tr','BlastTrio'),('Two','TwoRuns')],'\n\n'.join(o),[('K','BlastClock'),('S','AnySupply')])

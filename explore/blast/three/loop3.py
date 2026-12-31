@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes model/KilnTrioLoop.bend: what holds after each update of a tick in the 6x3 with three kilns."""
+"""Writes model/BlastTrioLoop.bend: what holds after each update of a tick in the 6x3 with three mixers."""
 import os, re, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..','two'))
 from parts import write
@@ -22,21 +22,21 @@ ZP=re.sub(r'(?<=[{ ])([a-z]+\d*)(?=[,}])',r'+\1',Z)
 def z(**kw): return sub(Z,**kw)
 FN=list(FT); FB=', '.join(f'+{k}: {v}' for k,v in FT.items()); FA=', '.join(FN)
 FBn=lambda *sk: ', '.join(f'+{k}: {v}' for k,v in FT.items() if k not in sk); FAn=lambda *sk: ', '.join(k for k in FN if k not in sk)
-PT=dict(tk='B.Tick',t='M.Timing',m='Nat',l='Nat',q='Nat',jc='Nat',js='Nat',hc='Nat',hs='Nat',gc='Nat',gs='Nat',s0='Nat',h0='Nat',c0='Nat')
+PT=dict(tk='B.Tick',t='M.Timing',m='Nat',l='Nat',q='Nat',jc='Nat',js='Nat',hc='Nat',hs='Nat',gc='Nat',gs='Nat',s0='Nat',h0='Nat',c0='Nat',p01='U32',p02='U32',p03='U32')
 PB=', '.join(f'+{k}: {v}' for k,v in PT.items()); PA=', '.join(PT)
 WM='B.warm_of(tk)'; FI='B.fire_of(tk)'
-FACTS=dict(hl='T.Le(l, Nat.mul(3n, m))',q4='T.Le(q, 4n)',q0=f'Zero({FI}, q)',tc='T.Le(gc, Nat.mul(150n, m))',ts='T.Le(gs, Nat.mul(150n, m))',uc='T.Le(Nat.mul(30n, jc), hc)',us='T.Le(Nat.mul(30n, js), hs)')
+FACTS=dict(hl='T.Le(l, Nat.mul(3n, m))',q4='T.Le(q, 4n)',q0=f'Zero({FI}, q)',tc='T.Le(gc, Nat.mul(400n, m))',ts='T.Le(gs, Nat.mul(400n, m))',uc='T.Le(Nat.mul(80n, jc), hc)',us='T.Le(Nat.mul(80n, js), hs)')
 FACT=', '.join(f'+{k}: {v}' for k,v in FACTS.items()); FACTA=', '.join(FACTS)
-GT={k:'Nat' for k in 'c1 c2 c3 w1 w2 w3 r ta ka tb kb ec es'.split()}; GB=', '.join(f'+{k}: {v}' for k,v in GT.items()); GA=', '.join(GT)
+GT={k:'Nat' for k in 'c1 c2 c3 w1 w2 w3 r ta ka tb kb ec es ov'.split()}; GB=', '.join(f'+{k}: {v}' for k,v in GT.items()); GA=', '.join(GT)
 V=[tot(k,'done') for k in (0,1,2)]; D3,D4,D8,D9=[tot(k,'done') for k in (3,4,8,9)]
 s3=lambda a,b,c: f'Nat.add({a}, Nat.add({b}, {c}))'
 NC='Nat.add(Nat.add(Nat.add(a1, a2), a3), size(b8))'; NS='Nat.add(Nat.add(Nat.add(s1, s2), s3), size(b9))'
 CC=s3('c1','c2','c3'); WW=s3('w1','w2','w3'); VV=s3(*V); MM=s3('m1','m2','m3')
 S='Nat.add(sold, s0)'; HH=f'Nat.add({S}, Nat.add(Nat.add(size(b3), size(b4)), {MM}))'
 KA='Nat.add(ka, Nat.mul(3n, m1))'; KB='Nat.add(kb, Nat.mul(2n, Nat.add(m2, m3)))'
-C={**{f'ov{i+1}':f'Oven(t, p{i+1}, c{i+1}, w{i+1}, {V[i]})' for i in range(3)},
+C={**{f'ov{i+1}':f'Oven(t, p0{i+1}, p{i+1}, c{i+1}, w{i+1}, {V[i]})' for i in range(3)},
  'lc':f'Line(m, l, hc, jc, gc, Pot{{a1, a2, a3, fl}}, b8, lo8, ec, r, {D8})','ls':f'Line(m, l, hs, js, gs, Pot{{s1, s2, s3, fs}}, b9, lo9, es, r, {D9})',
- 'lk':f'Lack({WM}, {VV}, {WW}, {NC}, {NS})','kp':f'Same(Nat.add(Nat.mul(30n, r), c0), Nat.add({WW}, {CC}))','gl':f'Same(Nat.add(h0, r), {HH})',
+ 'lk':f'Lack({WM}, {VV}, {WW}, {NC}, {NS})','kp':f'Same(Nat.add(Nat.add(Nat.mul(80n, r), c0), ov), Nat.add({WW}, {CC}))','oo':'K.Over_ok(t, ov)','gl':f'Same(Nat.add(h0, r), {HH})',
  'fa':'Far_o(ta, b3, lo3)','ra':f'Reach_a(ta, {D3}, q, ka)','oa':f'Room_a(q, {KA}, Nat.add(c1, {V[0]}))',
  'fb':'Far_s(tb, b4, lo4)','rb':f'Reach_b(tb, {D4}, q, kb)','ob':f'Room_b(q, {KB}, Nat.add(c2, {V[1]}), Nat.add(c3, {V[2]}))',
  'd1':f'Dues({FI}, {V[0]}, m1, ka)','d2':f'Dues({FI}, {V[1]}, m2, kb)','d3':f'Dues({FI}, {V[2]}, m3, kb)','nl':'{lost == False{} : Bool}'}
@@ -64,19 +64,45 @@ if __name__=='__main__':
     P(f'''
 # ---- The ledger of a tick ----
 
-# The kiln was updated v times, and did w ticks of work.
-def Oven(+t: M.Timing, +p: U32, +c: Nat, +w: Nat, +v: Nat) -> Data:
-  M.Both(K.Clk(t, c, p), T.Le(w, Nat.mul(2n, v)))
+# The mixer was updated v times, and did w ticks of work. p0: its progress when the tick began.
+def Oven(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat) -> Data:
+  M.Both(K.Clk(t, c, p), M.Both(T.Le(w, Nat.mul(2n, v)), M.Both(Either<&2, &2, T.Le(1n, v), {{p == p0 : U32}}>, Did(t, w, p0, p))))
 
-def oven_clk(+t: M.Timing, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p, c, w, v)) -> K.Clk(t, c, p):
+def oven_clk(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p0, p, c, w, v)) -> K.Clk(t, c, p):
   (+a, b) = h
   a
 
-def oven_none(+t: M.Timing, +p: U32, +c: Nat, +w: Nat, +v: Nat, +v0: T.Le(v, 0n), +h: Oven(t, p, c, w, v)) -> T.Le(w, 0n):
-  (a, +b) = h
+def oven_none(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +v0: T.Le(v, 0n), +h: Oven(t, p0, p, c, w, v)) -> T.Le(w, 0n):
+  (a, +b1) = h
+  (+b, b2) = b1
   @lin{{W <= 0 ;; W: w ;; V: v ;; W <= 2*V := b ;; V <= 0 := v0}}@
 
-# As much work as updates, or a reason: no power yet, little lead or little sand.
+def oven_most(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p0, p, c, w, v)) -> T.Le(w, Nat.mul(2n, v)):
+  (a, +b1) = h
+  (+b, b2) = b1
+  b
+
+def oven_last(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +h: Oven(t, p0, p, c, w, v)) -> Did(t, w, p0, p):
+  (a, +b1) = h
+  (b, +b2) = b1
+  (e, +d) = b2
+  d
+
+def oven_did(+t: M.Timing, +p0: U32, +p: U32, +c: Nat, +w: Nat, +v: Nat, +wx: Nat, +px: U32, +v0: T.Le(v, 0n), +h: Oven(t, p0, p, c, w, v), +d: Did(t, wx, p, px)) -> Did(t, wx, p0, px):
+  (a, +b1) = h
+  (b, +b2) = b1
+  (+e, b3) = b2
+  oven_did.at(t, p0, p, v, wx, px, v0, e, d)
+
+def oven_did.at(+t: M.Timing, +p0: U32, +p: U32, +v: Nat, +wx: Nat, +px: U32, +v0: T.Le(v, 0n), e: Either<&2, &2, T.Le(1n, v), {{p == p0 : U32}}>, +d: Did(t, wx, p, px)) -> Did(t, wx, p0, px):
+  match e:
+    case Inl{{+z}}:
+      is_clash(Did(t, wx, p0, px), A.le_trans(1n, v, 0n, z, v0))
+    case Inr{{+z}}:
+      %z : Did(t, wx, _, px)
+      d
+
+# As much work as updates, or a reason: no power yet, few spore pods or little pyratite.
 def Lack(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +ns: Nat) -> Data:
   Either<&2, &2, T.Le(v, w), Either<&2, &2, M.No(warm), Either<&2, &2, T.Le(nc, 23n), T.Le(ns, 23n)>>>
 
@@ -91,7 +117,7 @@ def lack_go(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +ns: Nat, +nc9: Nat, +ns9: 
     case Inr{{Inr{{Inr{{+z}}}}}}:
       Inr{{Inr{{Inr{{A.le_trans(ns9, ns, 23n, ls, z)}}}}}}
 
-# a1, s1: what the kiln has left. wx: the work it did.
+# a1, s1: what the mixer has left. wx: the work it did.
 def lack_bake(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +ns: Nat, +v9: Nat, +w9: Nat, +nc9: Nat, +ns9: Nat, +a1: Nat, +s1: Nat, +wx: Nat, +hv: T.Le(v9, 1n+v), +hw: T.Le(Nat.add(wx, w), w9),
   +la: T.Le(nc9, Nat.add(a1, 23n)), +lb: T.Le(ns9, Nat.add(s1, 23n)), +lc: T.Le(nc9, nc), +ls: T.Le(ns9, ns), +y: Why(warm, a1, s1, wx), +h: Lack(warm, v, w, nc, ns)) -> Lack(warm, v9, w9, nc9, ns9):
   match y h:
@@ -110,7 +136,7 @@ def lack_bake(+warm: Bool, +v: Nat, +w: Nat, +nc: Nat, +ns: Nat, +v9: Nat, +w9: 
     case y Inr{{Inr{{Inr{{+z}}}}}}:
       Inr{{Inr{{Inr{{A.le_trans(ns9, ns, 23n, ls, z)}}}}}}
 
-# No kiln that had its turn keeps metaglass in vain.
+# No mixer that had its turn keeps blast compound in vain.
 def Dues(+fire: Bool, +v: Nat, +mi: Nat, +k: Nat) -> Data:
   Either<&2, &2, T.Le(v, 0n), Due(fire, mi, k)>
 
@@ -147,9 +173,9 @@ def reach_{x}_down(tt: Nat, d: Nat, +q: Nat, +k: Nat, +first: T.Le(d, 0n), +h: R
     P(f'''
 # ---- The whole print in a tick ----
 #
-# tk: the tick. m, l: the kilns owe l / m of a tick each tick. q: ticks until the kilns push out
-# what waits. jc, js, hc, hs, gc, gs: see Line, for lead and sand. s0: metaglass that left the
-# print before this tick. h0: all the metaglass, c0: the ticks that the crafts still took, when the tick began.
+# tk: the tick. m, l: the mixers owe l / m of a tick each tick. q: ticks until the mixers push out
+# what waits. jc, js, hc, hs, gc, gs: see Line, for spore pods and pyratite. s0: blast compound that left the
+# print before this tick. h0: all the blast compound, c0: the ticks that the crafts still took, when the tick began.
 # u: updates that the loop has left. Of the state after some updates it holds that there are c1, c2, ... with:
 def Loop({PB}, +u: Nat, x: St) -> Data:
   match x:
@@ -314,9 +340,9 @@ def loop{i}({b}: Pos, {CM(b)}, {HY(i)}) -> {LOOP('u',f"{q['turn']}({b}, {n}, a1,
     case P0{{}}:
       rs{i}(Nat.is_eq(nap({n}), 60n), {CMA(b)}, {{==}}, hy)
 {cases}''')
-    # ---- kilns
+    # ---- mixers
     P('''
-# The kilns' numbers and lists are as they should be.
+# The mixers' numbers and lists are as they should be.
 def Geared(+t: M.Timing, +e: Gear) -> Data:
   M.Both({gain(e) == K.gain_of(t) : U32}, M.Both({mark(e) == K.full_of(t) : U32}, M.Both(M.Yes(has0(nest_a(e))), M.Both(M.Yes(has0(nest_b(e))), M.Yes(has0(nest_c(e)))))))
 ''')
@@ -327,7 +353,7 @@ def Geared(+t: M.Timing, +e: Gear) -> Data:
         side='False{}' if i!=1 else 'True{}'; y='M.middle()' if i==1 else '0'; TO='3n' if i==0 else '4n'
         yy=f'Nat.add(c{oth}, {V[int(oth)-1]})' if oth else ''
         ex=f'm{oth}, {yy}, ' if oth else ''
-        BK=f"Baked_{zz}(t, {WM}, {FI}, q, {kk}, {D}, {ex}a{j}, s{j}, m{j}, c{j}, {b}, {n}, rs, o)"
+        BK=f"Baked_{zz}(t, {WM}, {FI}, q, {kk}, {D}, {ex}a{j}, s{j}, m{j}, c{j}, p{j}, {b}, {n}, rs, o)"
         rest3=lambda pre,new: s3(*[new if k==i else f'{pre}{k+1}' for k in range(3)])
         potn=lambda pre,new,fl: 'Pot{'+', '.join(new if k==i else f'{pre}{k+1}' for k in range(3))+f', {fl}}}'
         sum3=lambda pre,new: 'Nat.add(Nat.add('+', '.join([new if k==i else f'{pre}{k+1}' for k in range(2)])+'), '+(new if i==2 else f'{pre}3')+')'
@@ -345,9 +371,9 @@ def Geared(+t: M.Timing, +e: Gear) -> Data:
         vv=' ;; '.join(f'V{k+1}: {V[k]}' for k in range(3))
         lk=(f"lack_bake({WM}, {VV}, {WW}, {NC}, {NS}, {VN}, {rest3('w','wx')}, Nat.add({sum3('a','ax')}, size(b8)), Nat.add({sum3('s','sx')}, size(b9)), ax, sx, wx, @lin{{{l3('V',f'(1 + V{j})')} <= 1 + (V1 + (V2 + V3)) ;; {vv}}}@, "
             f"@lin{{WX + (W1 + (W2 + W3)) <= {l3('W','WX')} ;; {v1('W','w')} ;; WX: wx ;; W{j} <= 0 := wz}}@, {low('a','ax','b8','c')}, {low('s','sx','b9','s')}, {dn('a','ax','b8','ra')}, {dn('s','sx','b9','rs')}, why, k_lk)")
-        KV=f"{v1('W','w')} ;; {v1('C','c')} ;; WX: wx ;; CX: cx ;; R: r ;; R1: r1 ;; C0: c0"
-        kp=(f"(@lin{{30*(R1 + R) + C0 <= {l3('W','WX')} + {l3('C','CX')} ;; {KV} ;; 30*R + C0 <= (W1 + (W2 + W3)) + (C1 + (C2 + C3)) := kp1 ;; 30*R1 + C{j} <= WX + CX := rc1 ;; W{j} <= 0 := wz}}@, "
-            f"@lin{{{l3('W','WX')} + {l3('C','CX')} <= 30*(R1 + R) + C0 ;; {KV} ;; (W1 + (W2 + W3)) + (C1 + (C2 + C3)) <= 30*R + C0 := kp2 ;; WX + CX <= 30*R1 + C{j} := rc2}}@)")
+        KV=f"{v1('W','w')} ;; {v1('C','c')} ;; WX: wx ;; CX: cx ;; R: r ;; R1: r1 ;; C0: c0 ;; OO: oo_ ;; OV: ov"
+        kp=(f"(@lin{{(80*(R1 + R) + C0) + (OO + OV) <= {l3('W','WX')} + {l3('C','CX')} ;; {KV} ;; (80*R + C0) + OV <= (W1 + (W2 + W3)) + (C1 + (C2 + C3)) := kp1 ;; (80*R1 + C{j}) + OO <= WX + CX := rc1 ;; W{j} <= 0 := wz}}@, "
+            f"@lin{{{l3('W','WX')} + {l3('C','CX')} <= (80*(R1 + R) + C0) + (OO + OV) ;; {KV} ;; (W1 + (W2 + W3)) + (C1 + (C2 + C3)) <= (80*R + C0) + OV := kp2 ;; WX + CX <= (80*R1 + C{j}) + OO := rc2}}@)")
         GV=f"{v1('MI','m')} ;; MX: mx ;; N3: size(b3) ;; N4: size(b4) ;; NX: size(bx) ;; S: {S} ;; H0: h0 ;; R: r ;; R1: r1"
         NN='(NX + N4)' if i==0 else '(N3 + NX)'; NB='N'+bn
         gl=(f"(@lin{{H0 + (R1 + R) <= S + ({NN} + {l3('MI','MX')}) ;; {GV} ;; H0 + R <= S + ((N3 + N4) + (MI1 + (MI2 + MI3))) := gl1 ;; (MI{j} + {NB}) + R1 <= MX + NX := rg1}}@, "
@@ -360,15 +386,15 @@ def Geared(+t: M.Timing, +e: Gear) -> Data:
             else:
                 k9='Nat.add(kx, Nat.mul(2n, Nat.add(m2, mx)))'
                 room=f"room_b_to(q, {kq}, {yy}, Nat.add(cx, 1n), {k9}, {yy}, {xn}, @lin{{K + 2*(MO + MX) <= K + 2*(MX + MO) ;; K: kx ;; MO: m2 ;; MX: mx}}@, A.le_refl({yy}), {up1}, room_b_swap(q, {kq}, Nat.add(cx, 1n), {yy}, rm))"
-        ov=f"(cl, @lin{{WX <= 2*(1 + V) ;; WX: wx ;; V: {V[i]} ;; WX <= 2 := wx2}}@)"
+        ov=f"(cl, (@lin{{WX <= 2*(1 + V) ;; WX: wx ;; V: {V[i]} ;; WX <= 2 := wx2}}@, (Inl{{A.zero_le({V[i]})}}, oven_did(t, p0{j}, p{j}, c{j}, w{j}, {V[i]}, wx, px, ord_first{i}({OR}, od), k_ov{j}, dd))))"
         od=f"ord_woken{bn}(u, {OA}, {i}n <> done, rs, bx, nx, rx, wok, ord_turn{i}({OR}, od))"
-        ch={f'c{j}':'cx',f'w{j}':'wx','r':'Nat.add(r1, r)',tt:'tx',kk:'kx',f'k_ov{j}':ov,'k_lc':lb('c','a','ax','b8','lo8','ec',D8,'ra','fl'),'k_ls':lb('s','s','sx','b9','lo9','es',D9,'rs','fs'),'k_lk':lk,'k_kp':kp,'k_gl':gl,
+        ch={f'c{j}':'cx',f'w{j}':'wx','r':'Nat.add(r1, r)','ov':'Nat.add(oo_, ov)','k_oo':'K.over_add(t, oo_, ov, ot, k_oo)',tt:'tx',kk:'kx',f'k_ov{j}':ov,'k_lc':lb('c','a','ax','b8','lo8','ec',D8,'ra','fl'),'k_ls':lb('s','s','sx','b9','lo9','es',D9,'rs','fs'),'k_lk':lk,'k_kp':kp,'k_gl':gl,
             'k_f'+zz:'fr','k_r'+zz:'rx_','k_o'+zz:room,f'k_d{j}':'Inr{due}','od':od}
         if oth: ch['k_d'+oth]=f"dues_more({FI}, {V[int(oth)-1]}, m{oth}, kb, kx, more, k_d{oth})"
         L='ABC'[i]; PAR={0:'a2, a3, fl, s2, s3, fs, Bl{b8, lo8, n8}, Bl{b9, lo9, n9}, Kl{m2, p2, t2}, Kl{m3, p3, t3}, Bl{b4, lo4, n4}',1:'a1, a3, fl, s1, s3, fs, Bl{b8, lo8, n8}, Bl{b9, lo9, n9}, Kl{m1, p1, t1}, Kl{m3, p3, t3}, Bl{b3, lo3, n3}',2:'a1, a2, fl, s1, s2, fs, Bl{b8, lo8, n8}, Bl{b9, lo9, n9}, Kl{m1, p1, t1}, Kl{m2, p2, t2}, Bl{b3, lo3, n3}'}[i]
-        sk=(f'ov{j}',f'd{j}','f'+zz,'r'+zz,'o'+zz)
+        sk=(f'd{j}','f'+zz,'r'+zz,'o'+zz)
         opens=''; 
-        for a_,b_,c_ in [('cf1', 'cf', 'of_c'), ('cf2', 'cf3', 'cf'), ('sf1', 'sf', 'of_s'), ('sf2', 'sf3', 'sf'), ('kx', 'j1', 'bk'), ('tx', 'j2', 'j1'), ('cx', 'j3', 'j2'), ('wx', 'j4', 'j3'), ('r1', 'j5', 'j4'), ('wk', 'j6', 'j5'), ('cl', 'i1', 'wk'), ('wx2', 'i2', 'i1'), ('ra', 'i3', 'i2'), ('ra1', 'ra2', 'ra'), ('rs_', 'i4', 'i3'), ('rs1', 'rs2', 'rs_'), ('rg', 'i5', 'i4'), ('rg1', 'rg2', 'rg'), ('rc', 'why', 'i5'), ('rc1', 'rc2', 'rc'), ('fr', 'j7', 'j6'), ('rx_', 'j8', 'j7'), ('rm', 'j9', 'j8'), ('more', 'j10', 'j9'), ('due', 'wok', 'j10'), ('kp1', 'kp2', 'k_kp'), ('gl1', 'gl2', 'k_gl')]: opens+=f'      (+{a_}, +{b_}) = {c_}\n'
+        for a_,b_,c_ in [('cf1', 'cf', 'of_c'), ('cf2', 'cf3', 'cf'), ('sf1', 'sf', 'of_s'), ('sf2', 'sf3', 'sf'), ('kx', 'j1', 'bk'), ('tx', 'j2', 'j1'), ('cx', 'j3', 'j2'), ('wx', 'j4', 'j3'), ('r1', 'j5a', 'j4'), ('oo_', 'j5', 'j5a'), ('wk', 'j6', 'j5'), ('cl', 'i1', 'wk'), ('wx2', 'i2', 'i1'), ('ra', 'i3', 'i2'), ('ra1', 'ra2', 'ra'), ('rs_', 'i4', 'i3'), ('rs1', 'rs2', 'rs_'), ('rg', 'i5', 'i4'), ('rg1', 'rg2', 'rg'), ('rc', 'i6', 'i5'), ('rc1', 'rc2', 'rc'), ('ot', 'i7', 'i6'), ('dd', 'why', 'i7'), ('fr', 'j7', 'j6'), ('rx_', 'j8', 'j7'), ('rm', 'j9', 'j8'), ('more', 'j10', 'j9'), ('due', 'wok', 'j10'), ('kp1', 'kp2', 'k_kp'), ('gl1', 'gl2', 'k_gl')]: opens+=f'      (+{a_}, +{b_}) = {c_}\n'
         P(f'''
 def bake{i}(o: Kv, {COMMON}, {GB}, +wz: T.Le(w{j}, 0n), +of_c: Fits(Pot{{a1, a2, a3, fl}}), +of_s: Fits(Pot{{s1, s2, s3, fs}}), +bk: {BK}, {comps(i,sk)}) -> {LOOP('u',f'put_{L}(o, {PAR}, n10, n11, done, sold, lost)')}:
   match o:
@@ -377,7 +403,7 @@ def bake{i}(o: Kv, {COMMON}, {GB}, +wz: T.Le(w{j}, 0n), +of_c: Fits(Pot{{a1, a2,
 ''')
         MK=lambda g,f_: f"mkiln(tk, a{j}, s{j}, Kl{{m{j}, p{j}, t{j}}}, {g}, {f_}, nest_{LET[i]}(e), {side}, Bl{{{b}, {lo}, {n}}}, rs, {y}, {TO})"
         BK2=lambda g,f_: BK[:-2]+MK(g,f_)+')'
-        clk=lambda k: f'oven_clk(t, p{k}, c{k}, w{k}, {V[int(k)-1]}, k_ov{k})'
+        clk=lambda k: f'oven_clk(t, p0{k}, p{k}, c{k}, w{k}, {V[int(k)-1]}, k_ov{k})'
         vz=f"ord_first{i}({OR}, od)"
         x0=f"@lin{{CC + V <= CC ;; CC: c{j} ;; V: {V[i]} ;; V <= 0 := {vz}}}@"
         if i==0: rm=f"room_a_to(q, {KA}, Nat.add(c1, {V[0]}), {KA}, c1, A.le_refl({KA}), {x0}, k_oa)"
@@ -385,7 +411,7 @@ def bake{i}(o: Kv, {COMMON}, {GB}, +wz: T.Le(w{j}, 0n), +of_c: Fits(Pot{{a1, a2,
         else:
             KQ='Nat.add(kb, Nat.mul(2n, Nat.add(m3, m2)))'
             rm=f"room_b_swap(q, {KQ}, {yy}, c3, room_b_to(q, {KB}, {yy}, Nat.add(c3, {V[2]}), {KQ}, {yy}, c3, @lin{{K + 2*(M3 + M2) <= K + 2*(M2 + M3) ;; K: kb ;; M2: m2 ;; M3: m3}}@, A.le_refl({yy}), {x0}, k_ob))"
-        y30=f"@lin{{CC + V <= 30 ;; CC: c{oth} ;; V: {V[int(oth)-1]} ;; CC <= 29 := K.clk_le(t, c{oth}, p{oth}, {clk(oth)}) ;; V <= 1 := ord_low{int(oth)-1}(0n, 1n+{OA and 'u'}, {OA}, done, {i}n <> rs, od)}}@, " if oth else ''
+        y30=f"@lin{{CC + V <= 80 ;; CC: c{oth} ;; V: {V[int(oth)-1]} ;; CC <= 79 := K.clk_le(t, c{oth}, p{oth}, {clk(oth)}) ;; V <= 1 := ord_low{int(oth)-1}(0n, 1n+{OA and 'u'}, {OA}, done, {i}n <> rs, od)}}@, " if oth else ''
         sd=f'{side}, ' if oth else ''
         ks=lambda x,pot,b_,lo_,e_,D_: f'line_fits(m, l, h{x}, j{x}, g{x}, {pot}, {b_}, {lo_}, {e_}, r, {D_}, k_l{x})'
         P(f'''
@@ -394,9 +420,9 @@ def loop{i}({COMMON}, +e: Gear, +hg: Geared(t, e), {HY(i)}) -> {LOOP('u',f'turn_
   (+em, +g2) = g1
   (+ga, +g3) = g2
   (+gb, +gc_) = g3
-{destr()}  +kl = {{kiln_{zz}(tk, t, q, {kk}, {D}, {ex}a{j}, s{j}, m{j}, c{j}, {b}, {n}, rs, {tt}, {lo}, p{j}, t{j}, nest_{LET[i]}(e), {sd}{y}, {{==}}, {['ga','gb','gc_'][i]}, {clk(j)}, q0, ord_low{bn}(0n, 1n+u, {OA}, done, {i}n <> rs, od), q4, {y30}k_f{zz}, k_r{zz}, {rm}) :
+{destr()}  +kl = {{kiln_{zz}(tk, t, q, {kk}, {D}, {ex}a{j}, s{j}, m{j}, c{j}, p{j}, {b}, {n}, rs, {tt}, {lo}, t{j}, nest_{LET[i]}(e), {sd}{y}, {{==}}, {['ga','gb','gc_'][i]}, {clk(j)}, q0, ord_low{bn}(0n, 1n+u, {OA}, done, {i}n <> rs, od), q4, {y30}k_f{zz}, k_r{zz}, {rm}) :
     {BK2('K.gain_of(t)','K.full_of(t)')}}}
-  bake{i}({MK('gain(e)','mark(e)')}, {COMMONA}, {GA}, oven_none(t, p{j}, c{j}, w{j}, {V[i]}, {vz}, k_ov{j}), {ks('c','Pot{a1, a2, a3, fl}','b8','lo8','ec',D8)}, {ks('s','Pot{s1, s2, s3, fs}','b9','lo9','es',D9)},
+  bake{i}({MK('gain(e)','mark(e)')}, {COMMONA}, {GA}, oven_none(t, p0{j}, p{j}, c{j}, w{j}, {V[i]}, {vz}, k_ov{j}), {ks('c','Pot{a1, a2, a3, fl}','b8','lo8','ec',D8)}, {ks('s','Pot{s1, s2, s3, fs}','b9','lo9','es',D9)},
     (%Equal.sym(U32, gain(e), K.gain_of(t), eg) : {BK2('_','mark(e)')}; (%Equal.sym(U32, mark(e), K.full_of(t), em) : {BK2('K.gain_of(t)','_')}; kl)), {compsa(sk)})
 ''')
     call=lambda i: (f'loop{i}({COMMONA}, e, hg, hy)' if i<3 else f"loop{i}(b{i}, {CMA(f'b{i}')}, hy)" if i in (3,4,8,9) else f'rs{i}(Nat.is_eq(nap(n{i}), 60n), {COMMONA}, hy)' if i in (10,11) else f'loop{i}({COMMONA}, hy)')
@@ -438,7 +464,7 @@ def ord_out({AB}, +done: +List<Nat>, +i: Nat, +rs: +List<Nat>, +h: Ord(0n, 0n, {
 {split()}  hleft
 ''')
     txt='\n\n'.join(o)
-    write('KilnTrioLoop','''# What holds after each update of a tick in the 6x3 with three kilns, in any order of the
-# updates (run_ok): the lines hold what the feeds left, the kilns did three ticks of work or
-# there is a reason, and the metaglass gets out before the next.
-# Written by explore/metaglass/three/loop3.py.''',[('Kn','KilnTrioOven'),('Ln','KilnTrioLine'),('Od','KilnTrioOrder'),('Bt','KilnTrioBelt'),('Ov1','KilnPairOven'),('Tr','KilnTrio'),('Two','TwoRuns')],txt,[('K','KilnClock')])
+    write('BlastTrioLoop','''# What holds after each update of a tick in the 6x3 with three mixers, in any order of the
+# updates (run_ok): the lines hold what the feeds left, the mixers did three ticks of work or
+# there is a reason, and the blast compound gets out before the next.
+# Written by explore/blast/three/loop3.py.''',[('Kn','BlastTrioOven'),('Ln','BlastTrioLine'),('Od','BlastTrioOrder'),('Bt','BlastTrioBelt'),('Ov1','BlastPairOven'),('Tr','BlastTrio'),('Two','TwoRuns')],txt,[('K','BlastClock')])

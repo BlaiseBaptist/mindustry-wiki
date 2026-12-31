@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Writes model/KilnTrioAny.bend: the 6x3 with three kilns keeps up for ever, whatever comes. After ../two/any.py."""
+"""Writes model/BlastTrioAny.bend: the 6x3 with three mixers keeps up for ever, whatever comes. After ../two/any.py."""
 from loop3 import Z,ZP,o,sub,tup,write,C,V
-from tick3 import STATE,GHN
+from tick3 import STATE,GHN,CC,H0
 import re
 o.clear()
 P=o.append
@@ -32,15 +32,35 @@ M12=f"lo9, v1, {APS}, Bl{{b8, ll, n8}}, {KA_}, now, fault"
 M1U=f"lo8, {APS}, b9, lo9, n9, {KX_}, rb_(bb), v2, B.later(clock), fault"
 SX='St{Z{Pot{a1, a2, a3, fl}, Pot{s1, s2, s3, fs}, bl, Bl{b9, ls, n9}, k1, k2, k3, o1, o2, n10, n11}, Nil{}, todo, 0n, False{}}'
 TOCK='tock(t, e, x, u)'
-PL='plant_of(e, q1, q2)'
+PL='plant_of(e, q1, q2, nm)'; PL0=PL.replace('nm','0n'); PLT=PL.replace('nm','10n')
+UP2='U{'+re.sub(r'\+(\w+)',r'+y_\1',ZP)+', +y_order, +y_v1, +y_v2, +y_clock, +y_warm, +y_fault}'
+UZ='U{z, order, v1, v2, clock, warm, fault}'
+FE='Tr.feeds2(rb_(An.b1_of(x)), rb_(An.b2_of(x)))'; PF=lambda n: f'G.Plant{{Tr.parts(e), {FE}, {n}}}'
 ST=lambda u: f'Tr.state({u})'
 N1='u_of(tock(t, e, x, u))'
 D1=f'due_of(v1_of({N1}), ga, da, An.b1_of(x), oa)'; D2=f'due_of(v2_of({N1}), gb, db, An.b2_of(x), ob)'
-HX='+hl: T.Le(l, Nat.mul(3n, m)), +hn1: T.Le(ga, da), +hn2: T.Le(gb, db), +use1: T.Le(Nat.mul(l, 1n+da), Nat.mul(Nat.mul(30n, m), ga)), +use2: T.Le(Nat.mul(l, 1n+db), Nat.mul(Nat.mul(30n, m), gb))'
+TOCK_N,N1_N,D1_N,D2_N=[re.sub(r'\btock\(t,','tock(M.Nominal{},',x) for x in (TOCK,N1,D1,D2)]
+TOCK_F,N1_F,D1_F,D2_F=[re.sub(r'\btock\(t,','tock(M.Float{},',x) for x in (TOCK,N1,D1,D2)]
+HX='+hl: T.Le(l, Nat.mul(3n, m)), +hn1: T.Le(ga, da), +hn2: T.Le(gb, db), +use1: T.Le(Nat.mul(l, 1n+da), Nat.mul(Nat.mul(80n, m), ga)), +use2: T.Le(Nat.mul(l, 1n+db), Nat.mul(Nat.mul(80n, m), gb))'
 HA='hl, hn1, hn2, use1, use2'
 GX='+ga: Nat, +da: Nat, +gb: Nat, +db: Nat, +oa: Nat, +ob: Nat'; GA='ga, da, gb, db, oa, ob'
 EN='+t: M.Timing, +e: Gear'
 P(f'''
+def p1_of(u: U) -> U32:
+  match u:
+    case {UP}:
+      p1
+
+def p2_of(u: U) -> U32:
+  match u:
+    case {UP}:
+      p2
+
+def p3_of(u: U) -> U32:
+  match u:
+    case {UP}:
+      p3
+
 def v1_of(u: U) -> Nat:
   match u:
     case U{{z, order, v1, v2, clock, warm, fault}}:
@@ -55,13 +75,21 @@ def v2_of(u: U) -> Nat:
 def tock({EN}, +x: S.Haul, +u: U) -> Tk:
   mtick(e, rb_(An.b1_of(x)), rb_(An.b2_of(x)), u)
 
-# The metaglass in the ticks of w.
+# The blast compound in the ticks of w.
 def sells(w: +List<S.Haul>, {EN}, +u: U) -> Nat:
   match w:
     case Nil{{}}:
       0n
     case Con{{+x, rest}}:
       Nat.add(msold({TOCK}), sells(rest, t, e, {N1}))
+
+# The mixers' ticks of work in the ticks of w, as the law counts them.
+def toils(w: +List<S.Haul>, {EN}, +u: U) -> Nat:
+  match w:
+    case Nil{{}}:
+      0n
+    case Con{{+x, rest}}:
+      Nat.add(L.between({ST('u')}, {ST(N1)}, 10n), toils(rest, t, e, {N1}))
 
 # Neither inlet ever owes a whole item.
 def Owes(w: +List<S.Haul>, {EN}, {GX}, +u: U) -> Data:
@@ -106,103 +134,168 @@ def all2_of(f1: Fd, {M1T.replace('+r2: R.Rate','+bb: Bool')}, +gb: Nat, +db: Nat
 
 # ---- From tick to tick ----
 
-# The state with some ledger.
-def Good(+t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +u: U) -> Data:
-  {''.join(f'Sigma<&2, &2, Nat, +{g} => ' for g in GH)}State(t, m, l, dm, da, db, oa, ob, s0, {GHA}, u){'>'*len(GH)}
+# The state with some ledger. W: the work so far, as the law counts it.
+def Good(+t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +W: Nat, +u: U) -> Data:
+  Sigma<&2, &2, Nat, +wk => M.Both(An.Pays(t, wk, W), {''.join(f'Sigma<&2, &2, Nat, +{g} => ' for g in GH)}State(t, m, l, dm, da, db, oa, ob, s0, wk, {GHA}, u){'>'*len(GH)})>
 
-def no_fault(u: U, +t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, {', '.join(f'+{g}: Nat' for g in GH)}, +hy: State(t, m, l, dm, da, db, oa, ob, s0, {GHA}, u)) -> {{fault_of(u) == False{{}} : Bool}}:
+def pays_sum(+w1: Nat, +w2: Nat, +w3: Nat, +wk: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +W: Nat, +h1: T.Le(w1, x1), +h2: T.Le(w2, x2), +h3: T.Le(w3, x3), +hw: T.Le(wk, W)) -> T.Le(Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), Nat.add(Nat.add(x1, Nat.add(x2, Nat.add(x3, 0n))), W)):
+  @lin{{(W1 + (W2 + W3)) + WK <= (X1 + (X2 + (X3 + 0))) + WW ;; W1: w1 ;; W2: w2 ;; W3: w3 ;; WK: wk ;; X1: x1 ;; X2: x2 ;; X3: x3 ;; WW: W ;; W1 <= X1 := h1 ;; W2 <= X2 := h2 ;; W3 <= X3 := h3 ;; WK <= WW := hw}}@
+
+def pays_three(+w1: Nat, +w2: Nat, +w3: Nat, +a1: U32, +a2: U32, +a3: U32, +b1: U32, +b2: U32, +b3: U32, +wk: Nat, +W: Nat, +hw: M.Both(Did(M.Float{{}}, w1, a1, b1), M.Both(Did(M.Float{{}}, w2, a2, b2), Did(M.Float{{}}, w3, a3, b3))), +hp: T.Le(wk, W)) -> T.Le(Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), Nat.add(Nat.add(M.ones(U32.is_eq(b1, L.paced(13421773, 1073741824, a1))), Nat.add(M.ones(U32.is_eq(b2, L.paced(13421773, 1073741824, a2))), Nat.add(M.ones(U32.is_eq(b3, L.paced(13421773, 1073741824, a3))), 0n))), W)):
+  (+d1, +d23) = hw
+  (+d2, +d3) = d23
+  pays_sum(w1, w2, w3, wk, M.ones(U32.is_eq(b1, L.paced(13421773, 1073741824, a1))), M.ones(U32.is_eq(b2, L.paced(13421773, 1073741824, a2))), M.ones(U32.is_eq(b3, L.paced(13421773, 1073741824, a3))), W, An.did_counts(w1, a1, b1, d1), An.did_counts(w2, a2, b2, d2), An.did_counts(w3, a3, b3, d3), hp)
+
+def pays_on(t: M.Timing, u: U, z: Z, +order: +List<Nat>, +v1: Nat, +v2: Nat, +clock: Nat, +warm: Bool, +fault: Bool, +w1: Nat, +w2: Nat, +w3: Nat, +wk: Nat, +W: Nat, +nf: {{fault == False{{}} : Bool}}, hw: Worked(t, p1_of(u), p2_of(u), p3_of(u), w1, w2, w3, z), hp: An.Pays(t, wk, W)) ->
+    An.Pays(t, Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), Nat.add(L.between({ST('u')}, {ST(UZ)}, 10n), W)):
+  match t:
+    case M.Nominal{{}}:
+      Unit{{}}
+    case M.Float{{}}:
+      match u z:
+        case {UP2} {ZP}:
+          %Equal.sym(Bool, fault, False{{}}, nf) : T.Le(Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), Nat.add(M.deliver(_, Nat.add(M.ones(U32.is_eq(p1, L.paced(13421773, 1073741824, y_p1))), Nat.add(M.ones(U32.is_eq(p2, L.paced(13421773, 1073741824, y_p2))), Nat.add(M.ones(U32.is_eq(p3, L.paced(13421773, 1073741824, y_p3))), 0n)))), W))
+          pays_three(w1, w2, w3, y_p1, y_p2, y_p3, p1, p2, p3, wk, W, hw, hp)
+
+def no_fault(u: U, +t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +wk: Nat, {', '.join(f'+{g}: Nat' for g in GH)}, +hy: State(t, m, l, dm, da, db, oa, ob, s0, wk, {GHA}, u)) -> {{fault_of(u) == False{{}} : Bool}}:
   match u:
     case {UP}:
 {sts('hy','      ')}      fo
 
-def sold_same(+z: Bool, +sold: Nat, +e: {{z == False{{}} : Bool}}) -> {{sold == M.deliver(z, sold) : Nat}}:
-  %Equal.sym(Bool, z, False{{}}, e) : {{sold == M.deliver(_, sold) : Nat}}
-  {{==}}
+# A tick, with the work before it.
+def Moved(+t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +ga: Nat, +da: Nat, +ba: Bool, +oa: Nat, +gb: Nat, +db: Nat, +bb: Bool, +ob: Nat, +s0: Nat, +W: Nat, +p01: U32, +p02: U32, +p03: U32, +r: Tk) -> Data:
+  Sigma<&2, &2, Nat, +wk => M.Both(An.Pays(t, wk, W), Ticked(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, wk, p01, p02, p03, r))>
 
-def next_of(r: Tk, +t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +ga: Nat, +da: Nat, +ba: Bool, +oa: Nat, +gb: Nat, +db: Nat, +bb: Bool, +ob: Nat, +s0: Nat, +hy: Ticked(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, r)) ->
-    Good(t, m, l, Nat.add(l, dm), da, db, due_of(v1_of(u_of(r)), ga, da, ba, oa), due_of(v2_of(u_of(r)), gb, db, bb, ob), Nat.add(msold(r), s0), u_of(r)):
+def next_of(r: Tk, +u: U, +t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +ga: Nat, +da: Nat, +ba: Bool, +oa: Nat, +gb: Nat, +db: Nat, +bb: Bool, +ob: Nat, +s0: Nat, +W: Nat, +hm: Moved(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, W, p1_of(u), p2_of(u), p3_of(u), r)) ->
+    Good(t, m, l, Nat.add(l, dm), da, db, due_of(v1_of(u_of(r)), ga, da, ba, oa), due_of(v2_of(u_of(r)), gb, db, bb, ob), Nat.add(msold(r), s0), Nat.add(L.between({ST('u')}, {ST('u_of(r)')}, 10n), W), u_of(r)):
   match r:
     case Tk{{U{{+z, +order, +v1, +v2, +clock, +warm, +fault}}, +sold}}:
-{opn('hy','hz','      ')}      %sold_same(fault, sold, no_fault(U{{z, order, v1, v2, clock, warm, fault}}, t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(sold, s0), {GHA}, hz)) :
-        Good(t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(_, s0), U{{z, order, v1, v2, clock, warm, fault}})
-      hy
+      (+wk, +hp0) = hm
+      (+hp, +hy) = hp0
+{opn('hy','h_1','      ')}      (+w1, +h_2) = h_1
+      (+w2, +h_3) = h_2
+      (+w3, +h_4) = h_3
+      (+hw, +hz) = h_4
+      %An.sold_same(fault, sold, no_fault({UZ}, t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(sold, s0), Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), {GHA}, hz)) :
+        Good(t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(_, s0), Nat.add(L.between({ST('u')}, {ST(UZ)}, 10n), W), {UZ})
+      (Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), (pays_on(t, u, z, order, v1, v2, clock, warm, fault, w1, w2, w3, wk, W,
+        no_fault({UZ}, t, m, l, Nat.add(l, dm), da, db, due_of(v1, ga, da, ba, oa), due_of(v2, gb, db, bb, ob), Nat.add(sold, s0), Nat.add(Nat.add(w1, Nat.add(w2, w3)), wk), {GHA}, hz), hw, hp), ({', ('.join(GH)}, hz{')'*len(GH)}))
 
-def goes(u: U, {EN}, +hg: Geared(t, e), +ba: Bool, +bb: Bool, +m: Nat, +l: Nat, +dm: Nat, {GX}, +s0: Nat, {HX},
-  +w1: T.Le(due_of(v1_of(u_of(mtick(e, rb_(ba), rb_(bb), u))), ga, da, ba, oa), da), +w2: T.Le(due_of(v2_of(u_of(mtick(e, rb_(ba), rb_(bb), u))), gb, db, bb, ob), db), +gd: Good(t, m, l, dm, da, db, oa, ob, s0, u)) ->
-    Ticked(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, mtick(e, rb_(ba), rb_(bb), u)):
+def goes(u: U, {EN}, +hg: Geared(t, e), +ba: Bool, +bb: Bool, +m: Nat, +l: Nat, +dm: Nat, {GX}, +s0: Nat, +W: Nat, {HX},
+  +w1: T.Le(due_of(v1_of(u_of(mtick(e, rb_(ba), rb_(bb), u))), ga, da, ba, oa), da), +w2: T.Le(due_of(v2_of(u_of(mtick(e, rb_(ba), rb_(bb), u))), gb, db, bb, ob), db), +gd: Good(t, m, l, dm, da, db, oa, ob, s0, W, u)) ->
+    Moved(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, W, p1_of(u), p2_of(u), p3_of(u), mtick(e, rb_(ba), rb_(bb), u)):
   match u:
     case {UP}:
-{opn('gd','hy','      ')}      +f1 = {{mfill(8n, U32.is_le(M.gap(), lo8), M.ones(ba), 1n, v1, b8, n8, order) : Fd}}
+      (+wk, +g_a) = gd
+      (+hp, +g_b) = g_a
+{opn('g_b','hy','      ')}      +f1 = {{mfill(8n, U32.is_le(M.gap(), lo8), M.ones(ba), 1n, v1, b8, n8, order) : Fd}}
       +ok1 = {{(%v1_mt1(f1, {M1U}) : T.Le(due_of(_, ga, da, ba, oa), da); w1) : T.Le(due_of(lev(f1), ga, da, ba, oa), da)}}
-      tick_ok(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, hl, e, hg, hn1, hn2, use1, use2, {', '.join(re.findall(r'\+(\w+)',ZP))}, order, v1, v2, clock, warm, fault, {GHA}, ok1,
-        all2_of(f1, {M1U.replace('rb_(bb)','bb')}, gb, db, ob, w2), hy)
+      (wk, (hp, tick_ok(t, m, l, dm, ga, da, ba, oa, gb, db, bb, ob, s0, wk, hl, e, hg, hn1, hn2, use1, use2, {', '.join(re.findall(r'\+(\w+)',ZP))}, order, v1, v2, clock, warm, fault, {GHA}, ok1,
+        all2_of(f1, {M1U.replace('rb_(bb)','bb')}, gb, db, ob, w2), hy)))
 
-# So far no more is owed than is delivered, and 1220 ticks of work: 40 metaglass and a part.
-def near_done(u: U, +t: M.Timing, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +gd: Good(t, m, l, dm, da, db, oa, ob, s0, u)) -> T.Le(dm, Nat.mul(m, Nat.add(Nat.mul(30n, s0), 1220n))):
+# So far no more is owed than is delivered, and 3963 ticks of work: 49 blast compound and a part.
+def near_done(u: U, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +W: Nat, +gd: Good(M.Nominal{{}}, m, l, dm, da, db, oa, ob, s0, W, u)) -> T.Le(dm, Nat.mul(m, Nat.add(Nat.mul(80n, s0), 3963n))):
   match u:
     case {UP}:
-{opn('gd','hy','      ')}{sts('hy','      ')}      near_all(m, dm, until(B.later(clock)), ka, kb, m1, m2, m3, size(b3), size(b4), s0, c1, c2, c3, size_most(b3), size_most(b4), K.clk_le(t, c1, p1, ck1), K.clk_le(t, c2, p2, ck2), K.clk_le(t, c3, p3, ck3), rma, rmb, debt)
+      (+wk, +g_a) = gd
+      (hp, +g_b) = g_a
+{opn('g_b','hy','      ')}{sts('hy','      ')}      near_all(ov, m, dm, until(B.later(clock)), ka, kb, m1, m2, m3, size(b3), size(b4), s0, c1, c2, c3, size_most(b3), size_most(b4), K.clk_le(M.Nominal{{}}, c1, p1, ck1), K.clk_le(M.Nominal{{}}, c2, p2, ck2), K.clk_le(M.Nominal{{}}, c3, p3, ck3), rma, rmb, debt, oo)
 
-def near_all(+m: Nat, +dm: Nat, +q: Nat, +ka: Nat, +kb: Nat, +m1: Nat, +m2: Nat, +m3: Nat, +n3: Nat, +n4: Nat, +s0: Nat, +c1: Nat, +c2: Nat, +c3: Nat, +h3: T.Le(n3, 3n), +h4: T.Le(n4, 3n), +l1: T.Le(c1, 29n), +l2: T.Le(c2, 29n), +l3: T.Le(c3, 29n),
-  +rma: Room_a(q, Nat.add(ka, Nat.mul(3n, m1)), c1), +rmb: Room_b(q, Nat.add(kb, Nat.mul(2n, Nat.add(m2, m3))), c2, c3), +debt: Owe(m, dm, Nat.add(c1, Nat.add(c2, c3)), Nat.add(Nat.mul(30n, Nat.add(s0, Nat.add(Nat.add(n3, n4), Nat.add(m1, Nat.add(m2, m3))))), 927n))) -> T.Le(dm, Nat.mul(m, Nat.add(Nat.mul(30n, s0), 1220n))):
-  near_owe(m, dm, Nat.add(c1, Nat.add(c2, c3)), Nat.add(Nat.mul(30n, Nat.add(s0, Nat.add(Nat.add(n3, n4), Nat.add(m1, Nat.add(m2, m3))))), 927n), Nat.add(Nat.mul(30n, s0), 1220n),
-    @lin{{30*(SS + ((N3 + N4) + (M1 + MR))) + 927 <= 30*SS + 1220 ;; SS: s0 ;; N3: n3 ;; N4: n4 ;; M1: m1 ;; MR: Nat.add(m2, m3) ;; N3 <= 3 := h3 ;; N4 <= 3 := h4 ;; 30*M1 <= 38 := wait_few_a(q, ka, m1, c1, l1, rma) ;; 30*MR <= 75 := wait_few_b(q, kb, Nat.add(m2, m3), c2, c3, l2, l3, rmb)}}@, debt)
+def near_all(+ov: Nat, +m: Nat, +dm: Nat, +q: Nat, +ka: Nat, +kb: Nat, +m1: Nat, +m2: Nat, +m3: Nat, +n3: Nat, +n4: Nat, +s0: Nat, +c1: Nat, +c2: Nat, +c3: Nat, +h3: T.Le(n3, 3n), +h4: T.Le(n4, 3n), +l1: T.Le(c1, 79n), +l2: T.Le(c2, 79n), +l3: T.Le(c3, 79n),
+  +rma: Room_a(q, Nat.add(ka, Nat.mul(3n, m1)), c1), +rmb: Room_b(q, Nat.add(kb, Nat.mul(2n, Nat.add(m2, m3))), c2, c3), +debt: Owe(m, dm, Nat.add(c1, Nat.add(c2, c3)), Nat.add(Nat.mul(80n, Nat.add(s0, Nat.add(Nat.add(n3, n4), Nat.add(m1, Nat.add(m2, m3))))), Nat.add(2477n, ov))), +oo: T.Le(ov, 0n)) -> T.Le(dm, Nat.mul(m, Nat.add(Nat.mul(80n, s0), 3963n))):
+  near_owe(m, dm, Nat.add(c1, Nat.add(c2, c3)), Nat.add(Nat.mul(80n, Nat.add(s0, Nat.add(Nat.add(n3, n4), Nat.add(m1, Nat.add(m2, m3))))), Nat.add(2477n, ov)), Nat.add(Nat.mul(80n, s0), 3963n),
+    @lin{{80*(SS + ((N3 + N4) + (M1 + MR))) + (2477 + OV) <= 80*SS + 3963 ;; OV: ov ;; OV <= 0 := oo ;; SS: s0 ;; N3: n3 ;; N4: n4 ;; M1: m1 ;; MR: Nat.add(m2, m3) ;; N3 <= 3 := h3 ;; N4 <= 3 := h4 ;; 80*M1 <= 414 := wait_few_a(q, ka, m1, c1, l1, rma) ;; 80*MR <= 592 := wait_few_b(q, kb, Nat.add(m2, m3), c2, c3, l2, l3, rmb)}}@, debt)
 
-# Little metaglass waits in the kilns.
-def wait_few_a(+q: Nat, +k: Nat, +mi: Nat, +c: Nat, +le: T.Le(c, 29n), +h: Room_a(q, Nat.add(k, Nat.mul(3n, mi)), c)) -> T.Le(Nat.mul(30n, mi), 38n):
+# Little blast compound waits in the mixers.
+def wait_few_a(+q: Nat, +k: Nat, +mi: Nat, +c: Nat, +le: T.Le(c, 79n), +h: Room_a(q, Nat.add(k, Nat.mul(3n, mi)), c)) -> T.Le(Nat.mul(80n, mi), 414n):
   match h:
     case Inl{{+z}}:
-      @lin{{30*O0 <= 38 ;; O0: mi ;; K: k ;; K + 3*O0 <= 0 := z}}@
+      @lin{{80*O0 <= 414 ;; O0: mi ;; K: k ;; K + 3*O0 <= 0 := z}}@
     case Inr{{+z}}:
-      @lin{{30*O0 <= 38 ;; O0: mi ;; K: k ;; Q: q ;; C: c ;; (Q + 5*(K + 3*O0)) + 10 <= C := z ;; C <= 29 := le}}@
+      @lin{{80*O0 <= 414 ;; O0: mi ;; K: k ;; Q: q ;; C: c ;; (Q + 5*(K + 3*O0)) + 10 <= C := z ;; C <= 79 := le}}@
 
-def wait_few_b(+q: Nat, +k: Nat, +mi: Nat, +c: Nat, +d: Nat, +lc: T.Le(c, 29n), +ld: T.Le(d, 29n), +h: Room_b(q, Nat.add(k, Nat.mul(2n, mi)), c, d)) -> T.Le(Nat.mul(30n, mi), 75n):
+def wait_few_b(+q: Nat, +k: Nat, +mi: Nat, +c: Nat, +d: Nat, +lc: T.Le(c, 79n), +ld: T.Le(d, 79n), +h: Room_b(q, Nat.add(k, Nat.mul(2n, mi)), c, d)) -> T.Le(Nat.mul(80n, mi), 592n):
   match h:
     case Inl{{+z}}:
-      @lin{{30*O0 <= 75 ;; O0: mi ;; K: k ;; K + 2*O0 <= 0 := z}}@
+      @lin{{80*O0 <= 592 ;; O0: mi ;; K: k ;; K + 2*O0 <= 0 := z}}@
     case Inr{{Inl{{+z}}}}:
-      @lin{{30*O0 <= 75 ;; O0: mi ;; K: k ;; Q: q ;; C: c ;; (Q + 5*(K + 2*O0)) + 15 <= C := z ;; C <= 29 := lc}}@
+      @lin{{80*O0 <= 592 ;; O0: mi ;; K: k ;; Q: q ;; C: c ;; (Q + 5*(K + 2*O0)) + 15 <= C := z ;; C <= 79 := lc}}@
     case Inr{{Inr{{Inl{{+z}}}}}}:
-      @lin{{30*O0 <= 75 ;; O0: mi ;; K: k ;; Q: q ;; C: d ;; (Q + 5*(K + 2*O0)) + 15 <= C := z ;; C <= 29 := ld}}@
+      @lin{{80*O0 <= 592 ;; O0: mi ;; K: k ;; Q: q ;; C: d ;; (Q + 5*(K + 2*O0)) + 15 <= C := z ;; C <= 79 := ld}}@
     case Inr{{Inr{{Inr{{(+z, +y)}}}}}}:
-      @lin{{30*O0 <= 75 ;; O0: mi ;; K: k ;; Q: q ;; C: c ;; (Q + 5*(K + 2*O0)) + 5 <= C := z ;; C <= 29 := lc}}@
+      @lin{{80*O0 <= 592 ;; O0: mi ;; K: k ;; Q: q ;; C: c ;; (Q + 5*(K + 2*O0)) + 5 <= C := z ;; C <= 79 := lc}}@
+
+# Under Float timing: than is worked, and 2240 ticks.
+def near_work(u: U, +m: Nat, +l: Nat, +dm: Nat, +da: Nat, +db: Nat, +oa: Nat, +ob: Nat, +s0: Nat, +W: Nat, +gd: Good(M.Float{{}}, m, l, dm, da, db, oa, ob, s0, W, u)) -> T.Le(dm, Nat.mul(m, Nat.add(W, 2240n))):
+  match u:
+    case {UP}:
+      (+wk, +g_a) = gd
+      (+hp, +g_b) = g_a
+{opn('g_b','hy','      ')}{sts('hy','      ')}      work_owe(m, dm, ov, {H0}, {CC}, wk, W, hp, debt, tot)
+
+def work_owe(+m: Nat, +dm: Nat, +ov: Nat, +x: Nat, +c: Nat, +wk: Nat, +W: Nat, +hp: T.Le(wk, W), +debt: Owe(m, dm, c, Nat.add(Nat.mul(80n, x), Nat.add(2477n, ov))), +tot: Total(wk, c, x, ov)) -> T.Le(dm, Nat.mul(m, Nat.add(W, 2240n))):
+  (t1, +t2) = tot
+  @lin{{DM <= Y ;; DM: dm ;; MC: Nat.mul(m, c) ;; Q0: Nat.mul(m, Nat.add(Nat.mul(80n, x), Nat.add(2477n, ov))) ;; Q1: Nat.mul(m, Nat.add(Nat.add(W, 2240n), c)) ;; Y: Nat.mul(m, Nat.add(W, 2240n)) ;; DM + MC <= Q0 := debt ;;
+    Q0 <= Q1 := mul_up(m, Nat.add(Nat.mul(80n, x), Nat.add(2477n, ov)), Nat.add(Nat.add(W, 2240n), c), @lin{{80*XX + (2477 + OV) <= (WW + 2240) + C ;; XX: x ;; WW: W ;; C: c ;; WK: wk ;; WK <= WW := hp ;; (80*XX + OV) + 237 <= WK + C := t2}}@) ;;
+    Q1 <= Y + MC := same_l(Nat.mul(m, Nat.add(Nat.add(W, 2240n), c)), Nat.add(Nat.mul(m, Nat.add(W, 2240n)), Nat.mul(m, c)), split_mul(m, Nat.add(W, 2240n), c))}}@
 
 def near_owe(+m: Nat, +dm: Nat, +a: Nat, +b: Nat, +b1: Nat, +le: T.Le(b, b1), +h: Owe(m, dm, a, b)) -> T.Le(dm, Nat.mul(m, b1)):
   @lin{{DM <= Y ;; DM: dm ;; AA: Nat.mul(m, a) ;; BB: Nat.mul(m, b) ;; Y: Nat.mul(m, b1) ;; DM + AA <= BB := h ;; BB <= Y := mul_up(m, b, b1, le)}}@
 
 # ---- For ever ----
 
-# After w what is delivered is behind by no more than 1220 ticks of a kiln's work, whatever comes.
-def beh(w: +List<S.Haul>, {EN}, +hg: Geared(t, e), +m: Nat, +l: Nat, +dm: Nat, {GX}, +s0: Nat, +u: U, {HX}, +ow: Owes(w, t, e, {GA}, u), +gd: Good(t, m, l, dm, da, db, oa, ob, s0, u)) ->
-    T.Le(Nat.add(dm, Nat.mul(l, S.ticks(w))), Nat.mul(m, Nat.add(Nat.mul(30n, Nat.add(sells(w, t, e, u), s0)), 1220n))):
+# After w what is delivered is behind by no more than 3963 ticks of a mixer's work, whatever comes.
+def beh(w: +List<S.Haul>, +e: Gear, +hg: Geared(M.Nominal{{}}, e), +m: Nat, +l: Nat, +dm: Nat, {GX}, +s0: Nat, +W: Nat, +u: U, {HX}, +ow: Owes(w, M.Nominal{{}}, e, {GA}, u), +gd: Good(M.Nominal{{}}, m, l, dm, da, db, oa, ob, s0, W, u)) ->
+    T.Le(Nat.add(dm, Nat.mul(l, S.ticks(w))), Nat.mul(m, Nat.add(Nat.mul(80n, Nat.add(sells(w, M.Nominal{{}}, e, u), s0)), 3963n))):
   match w:
     case Nil{{}}:
-      @lin{{DM + Z0 <= Y ;; DM: dm ;; Z0: Nat.mul(l, 0n) ;; Y: Nat.mul(m, Nat.add(Nat.mul(30n, s0), 1220n)) ;; Z0 <= 0 := A.le_of_eq(Nat.mul(l, 0n), 0n, A.mul_zero(l)) ;; DM <= Y := near_done(u, t, m, l, dm, da, db, oa, ob, s0, gd)}}@
+      @lin{{DM + Z0 <= Y ;; DM: dm ;; Z0: Nat.mul(l, 0n) ;; Y: Nat.mul(m, Nat.add(Nat.mul(80n, s0), 3963n)) ;; Z0 <= 0 := A.le_of_eq(Nat.mul(l, 0n), 0n, A.mul_zero(l)) ;; DM <= Y := near_done(u, m, l, dm, da, db, oa, ob, s0, W, gd)}}@
     case Con{{+x, +rest}}:
       (+w1, +ow1) = ow
       (+w2, +ow2) = ow1
-      +g2 = {{next_of({TOCK}, t, m, l, dm, ga, da, An.b1_of(x), oa, gb, db, An.b2_of(x), ob, s0, goes(u, t, e, hg, An.b1_of(x), An.b2_of(x), m, l, dm, {GA}, s0, {HA}, w1, w2, gd)) :
-        Good(t, m, l, Nat.add(l, dm), da, db, {D1}, {D2}, Nat.add(msold({TOCK}), s0), {N1})}}
-      +r = {{beh(rest, t, e, hg, m, l, Nat.add(l, dm), ga, da, gb, db, {D1}, {D2}, Nat.add(msold({TOCK}), s0), {N1}, {HA}, ow2, g2) :
-        T.Le(Nat.add(Nat.add(l, dm), Nat.mul(l, S.ticks(rest))), Nat.mul(m, Nat.add(Nat.mul(30n, Nat.add(sells(rest, t, e, {N1}), Nat.add(msold({TOCK}), s0))), 1220n)))}}
-      step_sum(m, l, dm, S.ticks(rest), msold({TOCK}), sells(rest, t, e, {N1}), s0, r)
+      +g2 = {{next_of({TOCK_N}, u, M.Nominal{{}}, m, l, dm, ga, da, An.b1_of(x), oa, gb, db, An.b2_of(x), ob, s0, W, goes(u, M.Nominal{{}}, e, hg, An.b1_of(x), An.b2_of(x), m, l, dm, {GA}, s0, W, {HA}, w1, w2, gd)) :
+        Good(M.Nominal{{}}, m, l, Nat.add(l, dm), da, db, {D1_N}, {D2_N}, Nat.add(msold({TOCK_N}), s0), Nat.add(L.between({ST('u')}, {ST(N1_N)}, 10n), W), {N1_N})}}
+      +r = {{beh(rest, e, hg, m, l, Nat.add(l, dm), ga, da, gb, db, {D1_N}, {D2_N}, Nat.add(msold({TOCK_N}), s0), Nat.add(L.between({ST('u')}, {ST(N1_N)}, 10n), W), {N1_N}, {HA}, ow2, g2) :
+        T.Le(Nat.add(Nat.add(l, dm), Nat.mul(l, S.ticks(rest))), Nat.mul(m, Nat.add(Nat.mul(80n, Nat.add(sells(rest, M.Nominal{{}}, e, {N1_N}), Nat.add(msold({TOCK_N}), s0))), 3963n)))}}
+      step_sum(m, l, dm, S.ticks(rest), msold({TOCK_N}), sells(rest, M.Nominal{{}}, e, {N1_N}), s0, r)
 
-def step_sum(+m: Nat, +l: Nat, +dm: Nat, +n: Nat, +a: Nat, +b: Nat, +s0: Nat, +h: T.Le(Nat.add(Nat.add(l, dm), Nat.mul(l, n)), Nat.mul(m, Nat.add(Nat.mul(30n, Nat.add(b, Nat.add(a, s0))), 1220n)))) ->
-    T.Le(Nat.add(dm, Nat.mul(l, 1n+n)), Nat.mul(m, Nat.add(Nat.mul(30n, Nat.add(Nat.add(a, b), s0)), 1220n))):
-  @lin{{DM + L1 <= Y1 ;; DM: dm ;; LL: l ;; L0: Nat.mul(l, n) ;; L1: Nat.mul(l, 1n+n) ;; Y0: Nat.mul(m, Nat.add(Nat.mul(30n, Nat.add(b, Nat.add(a, s0))), 1220n)) ;; Y1: Nat.mul(m, Nat.add(Nat.mul(30n, Nat.add(Nat.add(a, b), s0)), 1220n)) ;;
+def step_sum(+m: Nat, +l: Nat, +dm: Nat, +n: Nat, +a: Nat, +b: Nat, +s0: Nat, +h: T.Le(Nat.add(Nat.add(l, dm), Nat.mul(l, n)), Nat.mul(m, Nat.add(Nat.mul(80n, Nat.add(b, Nat.add(a, s0))), 3963n)))) ->
+    T.Le(Nat.add(dm, Nat.mul(l, 1n+n)), Nat.mul(m, Nat.add(Nat.mul(80n, Nat.add(Nat.add(a, b), s0)), 3963n))):
+  @lin{{DM + L1 <= Y1 ;; DM: dm ;; LL: l ;; L0: Nat.mul(l, n) ;; L1: Nat.mul(l, 1n+n) ;; Y0: Nat.mul(m, Nat.add(Nat.mul(80n, Nat.add(b, Nat.add(a, s0))), 3963n)) ;; Y1: Nat.mul(m, Nat.add(Nat.mul(80n, Nat.add(Nat.add(a, b), s0)), 3963n)) ;;
     L1 <= LL + L0 := A.le_of_eq(Nat.mul(l, 1n+n), Nat.add(l, Nat.mul(l, n)), A.mul_succ(l, n)) ;; (LL + DM) + L0 <= Y0 := h ;;
-    Y0 <= Y1 := mul_up(m, Nat.add(Nat.mul(30n, Nat.add(b, Nat.add(a, s0))), 1220n), Nat.add(Nat.mul(30n, Nat.add(Nat.add(a, b), s0)), 1220n), @lin{{30*(BB + (AA + SS)) + 1220 <= 30*((AA + BB) + SS) + 1220 ;; AA: a ;; BB: b ;; SS: s0}}@)}}@
+    Y0 <= Y1 := mul_up(m, Nat.add(Nat.mul(80n, Nat.add(b, Nat.add(a, s0))), 3963n), Nat.add(Nat.mul(80n, Nat.add(Nat.add(a, b), s0)), 3963n), @lin{{80*(BB + (AA + SS)) + 3963 <= 80*((AA + BB) + SS) + 3963 ;; AA: a ;; BB: b ;; SS: s0}}@)}}@
+
+# After w the mixers' work is behind by no more than 2240 ticks of a mixer's work, whatever comes.
+def toil(w: +List<S.Haul>, +e: Gear, +hg: Geared(M.Float{{}}, e), +m: Nat, +l: Nat, +dm: Nat, {GX}, +s0: Nat, +W: Nat, +u: U, {HX}, +ow: Owes(w, M.Float{{}}, e, {GA}, u), +gd: Good(M.Float{{}}, m, l, dm, da, db, oa, ob, s0, W, u)) ->
+    T.Le(Nat.add(dm, Nat.mul(l, S.ticks(w))), Nat.mul(m, Nat.add(Nat.add(toils(w, M.Float{{}}, e, u), W), 2240n))):
+  match w:
+    case Nil{{}}:
+      @lin{{DM + Z0 <= Y ;; DM: dm ;; Z0: Nat.mul(l, 0n) ;; Y: Nat.mul(m, Nat.add(W, 2240n)) ;; Z0 <= 0 := A.le_of_eq(Nat.mul(l, 0n), 0n, A.mul_zero(l)) ;; DM <= Y := near_work(u, m, l, dm, da, db, oa, ob, s0, W, gd)}}@
+    case Con{{+x, +rest}}:
+      (+w1, +ow1) = ow
+      (+w2, +ow2) = ow1
+      +g2 = {{next_of({TOCK_F}, u, M.Float{{}}, m, l, dm, ga, da, An.b1_of(x), oa, gb, db, An.b2_of(x), ob, s0, W, goes(u, M.Float{{}}, e, hg, An.b1_of(x), An.b2_of(x), m, l, dm, {GA}, s0, W, {HA}, w1, w2, gd)) :
+        Good(M.Float{{}}, m, l, Nat.add(l, dm), da, db, {D1_F}, {D2_F}, Nat.add(msold({TOCK_F}), s0), Nat.add(L.between({ST('u')}, {ST(N1_F)}, 10n), W), {N1_F})}}
+      +r = {{toil(rest, e, hg, m, l, Nat.add(l, dm), ga, da, gb, db, {D1_F}, {D2_F}, Nat.add(msold({TOCK_F}), s0), Nat.add(L.between({ST('u')}, {ST(N1_F)}, 10n), W), {N1_F}, {HA}, ow2, g2) :
+        T.Le(Nat.add(Nat.add(l, dm), Nat.mul(l, S.ticks(rest))), Nat.mul(m, Nat.add(Nat.add(toils(rest, M.Float{{}}, e, {N1_F}), Nat.add(L.between({ST('u')}, {ST(N1_F)}, 10n), W)), 2240n)))}}
+      toil_sum(m, l, dm, S.ticks(rest), L.between({ST('u')}, {ST(N1_F)}, 10n), toils(rest, M.Float{{}}, e, {N1_F}), W, r)
+
+def toil_sum(+m: Nat, +l: Nat, +dm: Nat, +n: Nat, +a: Nat, +b: Nat, +s0: Nat, +h: T.Le(Nat.add(Nat.add(l, dm), Nat.mul(l, n)), Nat.mul(m, Nat.add(Nat.add(b, Nat.add(a, s0)), 2240n)))) ->
+    T.Le(Nat.add(dm, Nat.mul(l, 1n+n)), Nat.mul(m, Nat.add(Nat.add(Nat.add(a, b), s0), 2240n))):
+  @lin{{DM + L1 <= Y1 ;; DM: dm ;; LL: l ;; L0: Nat.mul(l, n) ;; L1: Nat.mul(l, 1n+n) ;; Y0: Nat.mul(m, Nat.add(Nat.add(b, Nat.add(a, s0)), 2240n)) ;; Y1: Nat.mul(m, Nat.add(Nat.add(Nat.add(a, b), s0), 2240n)) ;;
+    L1 <= LL + L0 := A.le_of_eq(Nat.mul(l, 1n+n), Nat.add(l, Nat.mul(l, n)), A.mul_succ(l, n)) ;; (LL + DM) + L0 <= Y0 := h ;;
+    Y0 <= Y1 := mul_up(m, Nat.add(Nat.add(b, Nat.add(a, s0)), 2240n), Nat.add(Nat.add(Nat.add(a, b), s0), 2240n), @lin{{(BB + (AA + SS)) + 2240 <= ((AA + BB) + SS) + 2240 ;; AA: a ;; BB: b ;; SS: s0}}@)}}@
 
 # The start.
-def store0(+m: Nat, +l: Nat, +p: Nat) -> Store(m, l, p, 0n, 0n, 0n, Pot{{0n, 0n, 0n, False{{}}}}, P0{{}}, M.one(), 0n, 87n):
-  (({{==}}, ({{==}}, {{==}})), (A.zero_le(Nat.mul(Nat.mul(30n, m), Nat.add(Nat.mul(1n+p, 0n), 0n))), (A.zero_le(Nat.mul(150n, m)), ((Unit{{}}, (low_one(), Unit{{}})), (Unit{{}},
-    Inl{{@lin{{0 + x1 <= 150*M1 + 8*LL ;; M1: m ;; LL: l ;; x1: Nat.mul(l, 1n) ;; x1 <= 1*LL := same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n))}}@}})))))
+def store0(+m: Nat, +l: Nat, +p: Nat) -> Store(m, l, p, 0n, 0n, 0n, Pot{{0n, 0n, 0n, False{{}}}}, P0{{}}, M.one(), 0n, 237n):
+  (({{==}}, ({{==}}, {{==}})), (A.zero_le(Nat.mul(Nat.mul(80n, m), Nat.add(Nat.mul(1n+p, 0n), 0n))), (A.zero_le(Nat.mul(400n, m)), ((Unit{{}}, (low_one(), Unit{{}})), (Unit{{}},
+    Inl{{@lin{{0 + x1 <= 400*M1 + 8*LL ;; M1: m ;; LL: l ;; x1: Nat.mul(l, 1n) ;; x1 <= 1*LL := same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n))}}@}})))))
 
-def good0(+t: M.Timing, +m: Nat, +l: Nat, +da: Nat, +db: Nat) -> Good(t, m, l, 0n, da, db, 0n, 0n, 0n, u0()):
-  {tup(['29n']*3+['0n']*8+['K.clk0(t)']*3+['(A.zero_le(da), Inr{{==}})','(A.zero_le(db), Inr{{==}})','store0(m, l, da)','store0(m, l, db)','A.zero_le(Nat.add(Nat.mul(m, 0n), 0n))','A.zero_le(Nat.add(Nat.mul(m, 0n), 0n))','Inr{{==}}',
-    'far_empty(0n)','Inl{{==}}','Inl{{==}}','far_s_empty(0n)','Inl{{==}}','Inl{{==}}','mul_up(m, 87n, 927n, {==})','{==}',tup(['({==}, {==})']*3+['Inl{({==}, ({==}, {==}))}']*4+['{==}','{==}','{==}'])])}
+def good0(+t: M.Timing, +m: Nat, +l: Nat, +da: Nat, +db: Nat) -> Good(t, m, l, 0n, da, db, 0n, 0n, 0n, 0n, u0()):
+  {tup(['0n','An.pays0(t)']+['79n']*3+['0n']*9+['K.clk0(t)']*3+['(A.zero_le(da), Inr{{==}})','(A.zero_le(db), Inr{{==}})','store0(m, l, da)','store0(m, l, db)','A.zero_le(Nat.add(Nat.mul(m, 0n), 0n))','A.zero_le(Nat.add(Nat.mul(m, 0n), 0n))','Inr{{==}}',
+    'far_empty(0n)','Inl{{==}}','Inl{{==}}','far_s_empty(0n)','Inl{{==}}','Inl{{==}}','mul_up(m, 237n, 2477n, {==})','K.over_none(t)','({==}, {==})','{==}',tup(['({==}, {==})']*3+['Inl{({==}, ({==}, {==}))}']*4+['{==}','{==}','{==}'])])}
 
-# The kilns' lists hold their own outlet belt, whatever the luck.
+# The mixers' lists hold their own outlet belt, whatever the luck.
 def nth_drop(cs: +List<Nat>, n: Nat, +x: +List<Nat>, +h: M.Yes(has0(cs))) -> Either<&2, &2, M.Yes(has0(cons_n(nth_n(cs, n), x))), M.Yes(has0(drop_n(cs, n)))>:
   match cs n:
     case Nil{{}} +n:
@@ -279,27 +372,58 @@ def geared(t: M.Timing, l: B.Luck) -> Geared(t, gear(t, l)):
 
 # ---- The model and the short machine, with arrivals ----
 
-def plant_of(+e: Gear, +q1: R.Rate, +q2: R.Rate) -> G.Plant:
-  G.Plant{{Tr.parts(e), Tr.feeds2(q1, q2), 0n}}
+# nm: the maker whose work is counted.
+def plant_of(+e: Gear, +q1: R.Rate, +q2: R.Rate, +nm: Nat) -> G.Plant:
+  G.Plant{{Tr.parts(e), Tr.feeds2(q1, q2), nm}}
 
 def run_of({EN}, +x: S.Haul, +u: U) -> Run:
   Run{{Env{{e, rb_(An.b1_of(x)), rb_(An.b2_of(x))}}, u}}
 
-def after_eq({EN}, +q1: R.Rate, +q2: R.Rate, +x: S.Haul, +u: U) -> {{L.after({PL}, x, {ST('u')}) == {ST(N1)} : G.State}}:
+def after0_eq({EN}, +q1: R.Rate, +q2: R.Rate, +x: S.Haul, +u: U) -> {{L.after({PL0}, x, {ST('u')}) == {ST(N1)} : G.State}}:
   %Equal.sym(G.Live, G.step(Tr.emb(run_of(t, e, x, u))), Tr.emb(Tr.mstep(run_of(t, e, x, u))), Tr.step_eq(run_of(t, e, x, u))) : {{L.live_state(_) == {ST(N1)} : G.State}}
   {{==}}
 
-def gain_sil(w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, +u: U) -> {{L.gained(~G.report, w, {PL}, {ST('u')}) == sells(w, t, e, u) : Nat}}:
+# The gauge changes nothing in a tick.
+def past(r: G.After, +a: G.Plant, +b: G.Plant) -> {{L.live_state(G.after(a, r)) == L.live_state(G.after(b, r)) : G.State}}:
+  match r:
+    case G.After{{s, sold}}:
+      {{==}}
+
+def tick_free(u: U, +ps: +List<G.Part>, +fs: +List<G.Feed>, +nm: Nat) -> {{G.tick(G.Plant{{ps, fs, nm}}, {ST('u')}) == G.tick(G.Plant{{ps, fs, 0n}}, {ST('u')}) : G.After}}:
+  match u:
+    case U{{z, order, v1, v2, clock, warm, fault}}:
+      {{==}}
+
+def gauge_free(+u: U, {EN}, +q1: R.Rate, +q2: R.Rate, +nm: Nat, +x: S.Haul) -> {{L.after({PL}, x, {ST('u')}) == L.after({PL0}, x, {ST('u')}) : G.State}}:
+  %Equal.sym(G.After, G.tick({PF('nm')}, {ST('u')}), G.tick({PF('0n')}, {ST('u')}), tick_free(u, Tr.parts(e), {FE}, nm)) :
+    {{L.live_state(G.after({PF('nm')}, _)) == L.after({PL0}, x, {ST('u')}) : G.State}}
+  past(G.tick({PF('0n')}, {ST('u')}), {PF('nm')}, {PF('0n')})
+
+def after_eq({EN}, +q1: R.Rate, +q2: R.Rate, +nm: Nat, +x: S.Haul, +u: U) -> {{L.after({PL}, x, {ST('u')}) == {ST(N1)} : G.State}}:
+  Equal.trans(G.State, L.after({PL}, x, {ST('u')}), L.after({PL0}, x, {ST('u')}), {ST(N1)}, gauge_free(u, t, e, q1, q2, nm, x), after0_eq(t, e, q1, q2, x, u))
+
+def gain_sil(w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, +u: U) -> {{L.gained(~G.report, w, {PL0}, {ST('u')}) == sells(w, t, e, u) : Nat}}:
   match w:
     case Nil{{}}:
       {{==}}
     case Con{{+x, +rest}}:
-      %Equal.sym(G.State, L.after({PL}, x, {ST('u')}), {ST(N1)}, after_eq(t, e, q1, q2, x, u)) :
-        {{Nat.add(G.report(Tr.emb(run_of(t, e, x, u))), L.gained(~G.report, rest, {PL}, _)) == sells(Con{{x, rest}}, t, e, u) : Nat}}
-      %Equal.sym(Nat, L.gained(~G.report, rest, {PL}, {ST(N1)}), sells(rest, t, e, {N1}), gain_sil(rest, t, e, q1, q2, {N1})) :
+      %Equal.sym(G.State, L.after({PL0}, x, {ST('u')}), {ST(N1)}, after_eq(t, e, q1, q2, 0n, x, u)) :
+        {{Nat.add(G.report(Tr.emb(run_of(t, e, x, u))), L.gained(~G.report, rest, {PL0}, _)) == sells(Con{{x, rest}}, t, e, u) : Nat}}
+      %Equal.sym(Nat, L.gained(~G.report, rest, {PL0}, {ST(N1)}), sells(rest, t, e, {N1}), gain_sil(rest, t, e, q1, q2, {N1})) :
         {{Nat.add(G.report(Tr.emb(run_of(t, e, x, u))), _) == sells(Con{{x, rest}}, t, e, u) : Nat}}
       %Equal.sym(Nat, G.report(Tr.emb(run_of(t, e, x, u))), msold({TOCK}), Tr.glass_eq(run_of(t, e, x, u))) :
         {{Nat.add(_, sells(rest, t, e, {N1})) == sells(Con{{x, rest}}, t, e, u) : Nat}}
+      {{==}}
+
+def gain_work(w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, +u: U) -> {{L.gained(~(y => L.work(y)), w, {PLT}, {ST('u')}) == toils(w, t, e, u) : Nat}}:
+  match w:
+    case Nil{{}}:
+      {{==}}
+    case Con{{+x, +rest}}:
+      %Equal.sym(G.State, L.after({PLT}, x, {ST('u')}), {ST(N1)}, after_eq(t, e, q1, q2, 10n, x, u)) :
+        {{Nat.add(L.between({ST('u')}, _, 10n), L.gained(~(y => L.work(y)), rest, {PLT}, _)) == toils(Con{{x, rest}}, t, e, u) : Nat}}
+      %Equal.sym(Nat, L.gained(~(y => L.work(y)), rest, {PLT}, {ST(N1)}), toils(rest, t, e, {N1}), gain_work(rest, t, e, q1, q2, {N1})) :
+        {{Nat.add(L.between({ST('u')}, {ST(N1)}, 10n), _) == toils(Con{{x, rest}}, t, e, u) : Nat}}
       {{==}}
 
 # ---- The guarantee on the short machine ----
@@ -318,8 +442,8 @@ def look{i}(x: S.Haul, u: U) -> {{L.look({i-1}n, x, {ST('u')}) == S.Seen{{An.b{i
     SN=f'S.Seen{{An.b{i}_of(x), Nat.is_le(5n, v{i}_of({N1}))}}'
     RS=f'L.seen(rest, {i-1}n, {PL}, {ST(N1)})'
     P(f'''
-def log{i}({EN}, +q1: R.Rate, +q2: R.Rate, +x: S.Haul, +rest: +List<S.Haul>, +u: U) -> {{L.seen(Con{{x, rest}}, {i-1}n, {PL}, {ST('u')}) == {SN} <> {RS} : +List<S.Seen>}}:
-  %Equal.sym(G.State, L.after({PL}, x, {ST('u')}), {ST(N1)}, after_eq(t, e, q1, q2, x, u)) : {{L.look({i-1}n, x, _) <> L.seen(rest, {i-1}n, {PL}, _) == {SN} <> {RS} : +List<S.Seen>}}
+def log{i}({EN}, +q1: R.Rate, +q2: R.Rate, +nm: Nat, +x: S.Haul, +rest: +List<S.Haul>, +u: U) -> {{L.seen(Con{{x, rest}}, {i-1}n, {PL}, {ST('u')}) == {SN} <> {RS} : +List<S.Seen>}}:
+  %Equal.sym(G.State, L.after({PL}, x, {ST('u')}), {ST(N1)}, after_eq(t, e, q1, q2, nm, x, u)) : {{L.look({i-1}n, x, _) <> L.seen(rest, {i-1}n, {PL}, _) == {SN} <> {RS} : +List<S.Seen>}}
   %Equal.sym(S.Seen, L.look({i-1}n, x, {ST(N1)}), {SN}, look{i}(x, {N1})) : {{_ <> {RS} == {SN} <> {RS} : +List<S.Seen>}}
   {{==}}
 ''')
@@ -327,61 +451,42 @@ def SE(i,w,o_,u): return f'S.settles(L.seen({w}, {i-1}n, {PL}, {ST(u)}), R.Rate{
 D={1:D1,2:D2}; DD={1:'da',2:'db'}
 AND=lambda i: f'Nat.is_le({D[i]}, {DD[i]}), {SE(i,"rest",D[i],N1)}'
 P(f'''
-def owes_of(w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, {GX}, +u: U, +e_1: M.Yes({SE(1,'w','oa','u')}), +e_2: M.Yes({SE(2,'w','ob','u')})) -> Owes(w, t, e, {GA}, u):
+def owes_of(w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, +nm: Nat, {GX}, +u: U, +e_1: M.Yes({SE(1,'w','oa','u')}), +e_2: M.Yes({SE(2,'w','ob','u')})) -> Owes(w, t, e, {GA}, u):
   match w:
     case Nil{{}}:
       Unit{{}}
     case Con{{+x, +rest}}:
-      +d1 = {{(%log1(t, e, q1, q2, x, rest, u) : M.Yes(S.settles(_, R.Rate{{ga, da}}, oa)); e_1) : M.Yes({AND(1).replace(', S.settles',' && S.settles',1)})}}
-      +d2 = {{(%log2(t, e, q1, q2, x, rest, u) : M.Yes(S.settles(_, R.Rate{{gb, db}}, ob)); e_2) : M.Yes({AND(2).replace(', S.settles',' && S.settles',1)})}}
-      (M.left({AND(1)}, d1), (M.left({AND(2)}, d2), owes_of(rest, t, e, q1, q2, ga, da, gb, db, {D1}, {D2}, {N1}, M.right({AND(1)}, d1), M.right({AND(2)}, d2))))
+      +d1 = {{(%log1(t, e, q1, q2, nm, x, rest, u) : M.Yes(S.settles(_, R.Rate{{ga, da}}, oa)); e_1) : M.Yes({AND(1).replace(', S.settles',' && S.settles',1)})}}
+      +d2 = {{(%log2(t, e, q1, q2, nm, x, rest, u) : M.Yes(S.settles(_, R.Rate{{gb, db}}, ob)); e_2) : M.Yes({AND(2).replace(', S.settles',' && S.settles',1)})}}
+      (M.left({AND(1)}, d1), (M.left({AND(2)}, d2), owes_of(rest, t, e, q1, q2, nm, ga, da, gb, db, {D1}, {D2}, {N1}, M.right({AND(1)}, d1), M.right({AND(2)}, d2))))
 
-def owes_fair(+w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, +ga: Nat, +da: Nat, +gb: Nat, +db: Nat, +u: U, fair: L.Fair([R.Rate{{ga, da}}, R.Rate{{gb, db}}], w, {PL}, {ST('u')})) -> Owes(w, t, e, ga, da, gb, db, 0n, 0n, u):
+def owes_fair(+w: +List<S.Haul>, {EN}, +q1: R.Rate, +q2: R.Rate, +nm: Nat, +ga: Nat, +da: Nat, +gb: Nat, +db: Nat, +u: U, fair: L.Fair([R.Rate{{ga, da}}, R.Rate{{gb, db}}], w, {PL}, {ST('u')})) -> Owes(w, t, e, ga, da, gb, db, 0n, 0n, u):
   +ev = {{An.both_settle({SE(1,'w','0n','u')}, {SE(2,'w','0n','u')}, R.Rate{{ga, da}}, R.Rate{{gb, db}}, w, {PL}, {ST('u')}, {{==}}, {{==}}, fair) : M.Both(M.Yes({SE(1,'w','0n','u')}), M.Yes({SE(2,'w','0n','u')}))}}
-  owes_of(w, t, e, q1, q2, ga, da, gb, db, 0n, 0n, u, T.first(M.Yes({SE(1,'w','0n','u')}), M.Yes({SE(2,'w','0n','u')}), ev), T.second(M.Yes({SE(1,'w','0n','u')}), M.Yes({SE(2,'w','0n','u')}), ev))
+  owes_of(w, t, e, q1, q2, nm, ga, da, gb, db, 0n, 0n, u, T.first(M.Yes({SE(1,'w','0n','u')}), M.Yes({SE(2,'w','0n','u')}), ev), T.second(M.Yes({SE(1,'w','0n','u')}), M.Yes({SE(2,'w','0n','u')}), ev))
 
 # ---- The claim ----
 
-# m = 2 (1 + p) and l = a: at a / (1 + p) metaglass a second a tick asks for l / m ticks of a kiln's work.
-def end_K(+a: Nat, +p: Nat, +n: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.mul(a, n)), Nat.mul(Nat.mul(2n, 1n+p), Nat.add(Nat.mul(30n, Nat.add(s, 0n)), 1220n)))) -> T.Le(Nat.mul(a, n), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, s)), Nat.mul(Nat.mul(2n, 1n+p), 1220n))):
-  %Equal.sym(Nat, Nat.mul(1n, s), s, A.one_mul(s)) : T.Le(Nat.mul(a, n), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), _), Nat.mul(Nat.mul(2n, 1n+p), 1220n)))
-  +h2 = {{(%A.add_zero(s) : T.Le(Nat.mul(a, n), Nat.mul(Nat.mul(2n, 1n+p), Nat.add(Nat.mul(30n, _), 1220n))); h) : T.Le(Nat.mul(a, n), Nat.mul(Nat.mul(2n, 1n+p), Nat.add(Nat.mul(30n, s), 1220n)))}}
-  @lin{{AN <= U1 + V1 ;; AN: Nat.mul(a, n) ;; U1: Nat.mul(Nat.mul(60n, 1n+p), s) ;; V1: Nat.mul(Nat.mul(2n, 1n+p), 1220n) ;; W1: Nat.mul(Nat.mul(2n, 1n+p), Nat.add(Nat.mul(30n, s), 1220n)) ;; W2: Nat.mul(Nat.mul(2n, 1n+p), Nat.mul(30n, s)) ;; W3: Nat.mul(Nat.mul(Nat.mul(2n, 1n+p), 30n), s) ;;
-    AN <= W1 := h2 ;; W1 <= W2 + V1 := same_l(Nat.mul(Nat.mul(2n, 1n+p), Nat.add(Nat.mul(30n, s), 1220n)), Nat.add(Nat.mul(Nat.mul(2n, 1n+p), Nat.mul(30n, s)), Nat.mul(Nat.mul(2n, 1n+p), 1220n)), split_mul(Nat.mul(2n, 1n+p), Nat.mul(30n, s), 1220n)) ;;
-    W2 <= W3 := A.le_of_eq(Nat.mul(Nat.mul(2n, 1n+p), Nat.mul(30n, s)), Nat.mul(Nat.mul(Nat.mul(2n, 1n+p), 30n), s), Equal.sym(Nat, Nat.mul(Nat.mul(Nat.mul(2n, 1n+p), 30n), s), Nat.mul(Nat.mul(2n, 1n+p), Nat.mul(30n, s)), A.mul_assoc(Nat.mul(2n, 1n+p), 30n, s))) ;;
-    W3 <= U1 := A.mul_le_mul_r(Nat.mul(Nat.mul(2n, 1n+p), 30n), Nat.mul(60n, 1n+p), s, sixty_two(p))}}@
+def end_K(+a: Nat, +p: Nat, +n: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.mul(Nat.mul(4n, a), n)), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(Nat.mul(80n, Nat.add(s, 0n)), 3963n)))) -> T.Le(Nat.mul(a, n), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, s)), Nat.mul(1n+p, 3963n))):
+  %Equal.sym(Nat, Nat.mul(1n, s), s, A.one_mul(s)) : T.Le(Nat.mul(a, n), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), _), Nat.mul(1n+p, 3963n)))
+  +h2 = {{(%A.add_zero(s) : T.Le(Nat.mul(Nat.mul(4n, a), n), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(Nat.mul(80n, _), 3963n))); h) : T.Le(Nat.mul(Nat.mul(4n, a), n), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(Nat.mul(80n, s), 3963n)))}}
+  An.end_four(a, 1n+p, n, s, Nat.mul(1n+p, 3963n), Nat.mul(1n+p, Nat.add(Nat.mul(80n, s), 3963n)), A.le_trans(Nat.mul(Nat.mul(4n, a), n), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(Nat.mul(80n, s), 3963n)), Nat.mul(3n, Nat.mul(1n+p, Nat.add(Nat.mul(80n, s), 3963n))), h2, An.assoc_l(3n, 1n+p, Nat.add(Nat.mul(80n, s), 3963n))),
+    same_l(Nat.mul(1n+p, Nat.add(Nat.mul(80n, s), 3963n)), Nat.add(Nat.mul(1n+p, Nat.mul(80n, s)), Nat.mul(1n+p, 3963n)), split_mul(1n+p, Nat.mul(80n, s), 3963n)))
 
-def sixty_two(+p: Nat) -> T.Le(Nat.mul(Nat.mul(2n, 1n+p), 30n), Nat.mul(60n, 1n+p)):
-  @lin{{X <= 60*(1 + P) ;; X: Nat.mul(Nat.mul(2n, 1n+p), 30n) ;; P: p ;; X <= 30*(2*(1 + P)) := same_l(Nat.mul(Nat.mul(2n, 1n+p), 30n), Nat.mul(30n, Nat.mul(2n, 1n+p)), swap_mul(Nat.mul(2n, 1n+p), 30n))}}@
+def end_W(+a: Nat, +p: Nat, +n: Nat, +s: Nat, +h: T.Le(Nat.add(0n, Nat.mul(Nat.mul(4n, a), n)), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(Nat.add(s, 0n), 2240n)))) -> T.Le(Nat.mul(Nat.mul(80n, a), n), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, s)), Nat.mul(Nat.mul(60n, 1n+p), 2240n))):
+  %Equal.sym(Nat, Nat.mul(1n, s), s, A.one_mul(s)) : T.Le(Nat.mul(Nat.mul(80n, a), n), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), _), Nat.mul(Nat.mul(60n, 1n+p), 2240n)))
+  +h2 = {{(%A.add_zero(s) : T.Le(Nat.mul(Nat.mul(4n, a), n), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(_, 2240n))); h) : T.Le(Nat.mul(Nat.mul(4n, a), n), Nat.mul(Nat.mul(3n, 1n+p), Nat.add(s, 2240n)))}}
+  An.end_wk(a, 1n+p, n, s, 2240n, h2)
 
-def rate_fits(+a: Nat, +p: Nat, +le: R.Le(R.Rate{{a, p}}, R.Rate{{6n, 0n}})) -> T.Le(a, Nat.mul(3n, Nat.mul(2n, 1n+p))):
-  +h = {{(%A.mul_one(a) : T.Le(_, Nat.mul(6n, 1n+p)); le) : T.Le(a, Nat.mul(6n, 1n+p))}}
-  @lin{{AA <= 3*(2*(1 + P)) ;; AA: a ;; P: p ;; AA <= 6*(1 + P) := h}}@
-
-# An inlet brings at most 11 items a second, less than one a tick.
-def low_rate(+n: Nat, +d: Nat, +h: R.Le(R.Rate{{n, d}}, R.Rate{{11n, 0n}})) -> T.Le(n, An.sixty(d)):
-  +h1 = {{(%A.mul_one(n) : T.Le(_, Nat.mul(11n, 1n+d)); h) : T.Le(n, Nat.mul(11n, 1n+d))}}
-  @lin{{N <= P + 59*(1 + P) ;; N: n ;; P: d ;; N <= 11*(1 + P) := h1}}@
-
-def sup_two(+a: Nat, +p: Nat, +n: Nat, +d: Nat, +h: R.Le(R.Rate{{Nat.mul(1n, a), p}}, R.Rate{{n, d}})) -> T.Le(Nat.mul(a, 1n+An.sixty(d)), Nat.mul(Nat.mul(30n, Nat.mul(2n, 1n+p)), n)):
-  A.le_trans(Nat.mul(a, 1n+An.sixty(d)), Nat.mul(30n, Nat.mul(Nat.mul(2n, 1n+p), n)), Nat.mul(Nat.mul(30n, Nat.mul(2n, 1n+p)), n), An.sup_one(a, p, n, d, h),
-    A.le_of_eq(Nat.mul(30n, Nat.mul(Nat.mul(2n, 1n+p), n)), Nat.mul(Nat.mul(30n, Nat.mul(2n, 1n+p)), n), Equal.sym(Nat, Nat.mul(Nat.mul(30n, Nat.mul(2n, 1n+p)), n), Nat.mul(30n, Nat.mul(Nat.mul(2n, 1n+p), n)), A.mul_assoc(30n, Nat.mul(2n, 1n+p), n))))
+# Three mixers owe at most three ticks of work a tick, at 9 / 4 blast compound a second.
+def rate_fits(+a: Nat, +p: Nat, +le: R.Le(R.Rate{{a, p}}, R.Rate{{9n, 3n}})) -> T.Le(Nat.mul(4n, a), Nat.mul(3n, Nat.mul(3n, 1n+p))):
+  @lin{{4*AA <= 3*(3*(1 + P)) ;; AA: a ;; P: p ;; A2: Nat.mul(a, 4n) ;; 4*AA <= A2 := A.le_of_eq(Nat.mul(4n, a), Nat.mul(a, 4n), A.mul_comm(4n, a)) ;; A2 <= 9*(1 + P) := le}}@
 ''')
-RP='plant_of(gear(t, l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}))'
-RB='+t: M.Timing, +l: B.Luck, +a: Nat, +p: Nat, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat, +en: Nat, +ed: Nat, +fn: Nat, +fd: Nat,\n  +hc: R.Le(R.Rate{Nat.mul(1n, a), p}, R.Rate{en, ed}), +hs: R.Le(R.Rate{Nat.mul(1n, a), p}, R.Rate{fn, fd}), +tc: R.Le(R.Rate{en, ed}, R.Rate{11n, 0n}), +ts: R.Le(R.Rate{fn, fd}, R.Rate{11n, 0n}), +le: R.Le(R.Rate{a, p}, R.Rate{6n, 0n})'
-RA='t, l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le'
-KP='Nat.mul(Nat.mul(2n, 1n+p), 1220n)'
-SL='sells(w, t, gear(t, l), u0())'
+RP=lambda t,nm: f'plant_of(gear({t}, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}}), {nm})'
+RB='+l: B.Luck, +a: Nat, +p: Nat, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat, +en: Nat, +ed: Nat, +fn: Nat, +fd: Nat,\n  +hc: R.Le(R.Rate{Nat.mul(1n, a), p}, R.Rate{en, ed}), +hs: R.Le(R.Rate{Nat.mul(1n, a), p}, R.Rate{fn, fd}), +tc: R.Le(R.Rate{en, ed}, R.Rate{11n, 0n}), +ts: R.Le(R.Rate{fn, fd}, R.Rate{11n, 0n}), +le: R.Le(R.Rate{a, p}, R.Rate{9n, 3n})'
+RA='l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le'
+JOB=lambda t: f'G.Job{{Rs.blast_compound(), Tr.three_fed(R.Rate{{cn, cd}}, R.Rate{{sn, sd}}), {t}, l}}'
 P(f'''
-# cn, cd, sn, sd: what the print is connected for. en, ed, fn, fd: what is guaranteed.
-def runs.at(+w: +List<S.Haul>, {RB}, +ow: Owes(w, t, gear(t, l), en, An.sixty(ed), fn, An.sixty(fd), 0n, 0n, u0())) ->
-    I.covers(Nat.mul(a, S.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, L.gained(~G.report, w, {RP}, {ST('u0()')}))), {KP})):
-  %Equal.sym(Nat, L.gained(~G.report, w, {RP}, {ST('u0()')}), {SL}, gain_sil(w, t, gear(t, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}}), u0())) :
-    I.covers(Nat.mul(a, S.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, _)), {KP}))
-  A.covers_of_le(Nat.mul(a, S.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, {SL})), {KP}), end_K(a, p, S.ticks(w), {SL},
-    beh(w, t, gear(t, l), geared(t, l), Nat.mul(2n, 1n+p), a, 0n, en, An.sixty(ed), fn, An.sixty(fd), 0n, 0n, 0n, u0(), rate_fits(a, p, le), low_rate(en, ed, tc), low_rate(fn, fd, ts), sup_two(a, p, en, ed, hc), sup_two(a, p, fn, fd, hs), ow, good0(t, Nat.mul(2n, 1n+p), a, An.sixty(ed), An.sixty(fd)))))
-
-# The kilns' two numbers are the ones of KilnClock.
+# The mixers' two numbers are the ones of BlastClock.
 def run_same(t: M.Timing, +l: B.Luck, +q1: R.Rate, +q2: R.Rate) -> {{Tr.emb(Tr.run0(t, l, q1, q2)) == Tr.emb(Run{{Env{{gear(t, l), R.per_tick(q1), R.per_tick(q2)}}, u0()}}) : G.Live}}:
   match t:
     case M.Nominal{{}}:
@@ -389,32 +494,48 @@ def run_same(t: M.Timing, +l: B.Luck, +q1: R.Rate, +q2: R.Rate) -> {{Tr.emb(Tr.r
     case M.Float{{}}:
       {{==}}
 
-def runs({RB}) -> L.sure_from(~G.report, R.per_tick(R.Rate{{a, p}}), 1n, An.guard(en, ed, fn, fd), G.init(G.Job{{Rs.metaglass(), Tr.three_fed(R.Rate{{cn, cd}}, R.Rate{{sn, sd}}), t, l}})):
-  %Equal.sym(G.Live, G.init(G.Job{{Rs.metaglass(), Tr.three_fed(R.Rate{{cn, cd}}, R.Rate{{sn, sd}}), t, l}}), Tr.emb(Tr.run0(t, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}})), Tr.init_eq(t, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}})) : L.sure_from(~G.report, R.per_tick(R.Rate{{a, p}}), 1n, An.guard(en, ed, fn, fd), _)
-  %Equal.sym(G.Live, Tr.emb(Tr.run0(t, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}})), Tr.emb(Run{{Env{{gear(t, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}})}}, u0()}}), run_same(t, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}})) : L.sure_from(~G.report, R.per_tick(R.Rate{{a, p}}), 1n, An.guard(en, ed, fn, fd), _)
-  ({KP}, +w => fair => runs.at(w, {RA},
-    owes_fair(w, t, gear(t, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}}), en, An.sixty(ed), fn, An.sixty(fd), u0(), fair)))
+# cn, cd, sn, sd: what the print is connected for. en, ed, fn, fd: what is guaranteed.''')
+for t,nm,out,Q,num,K_,sums,gain,end,law_,wrap in (
+  ('M.Nominal{}','0n','G.report','out_sold','a','Nat.mul(1n+p, 3963n)','sells','gain_sil','end_K','beh',lambda x:x),
+  ('M.Float{}','10n','(y => L.work(y))','out_work','Nat.mul(80n, a)','Nat.mul(Nat.mul(60n, 1n+p), 2240n)','toils','gain_work','end_W','toil',lambda x:f'G.aim(10n, {x})')):
+    SL=f'{sums}(w, {t}, gear({t}, l), u0())'; GN=f"L.gained(~{out}, w, {RP(t,nm)}, {ST('u0()')})"; NUM='R.per_tick(R.Rate{a, p})' if Q=='out_sold' else 'R.per_tick(L.times(R.Rate{80n, 0n}, R.Rate{a, p}))'
+    RUN=f'Tr.emb(Tr.run0({t}, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}}))'; RUN2=f'Tr.emb(Run{{Env{{gear({t}, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}})}}, u0()}})'
+    SF=lambda x: f'L.sure_from(~{out}, {NUM}, 1n, An.guard(en, ed, fn, fd), {wrap(x)})'
+    P(f'''
+def {Q}.at(+w: +List<S.Haul>, {RB}, +ow: Owes(w, {t}, gear({t}, l), en, An.sixty(ed), fn, An.sixty(fd), 0n, 0n, u0())) ->
+    I.covers(Nat.mul({num}, S.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, {GN})), {K_})):
+  %Equal.sym(Nat, {GN}, {SL}, {gain}(w, {t}, gear({t}, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}}), u0())) :
+    I.covers(Nat.mul({num}, S.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, _)), {K_}))
+  A.covers_of_le(Nat.mul({num}, S.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+p), Nat.mul(1n, {SL})), {K_}), {end}(a, p, S.ticks(w), {SL},
+    {law_}(w, gear({t}, l), geared({t}, l), Nat.mul(3n, 1n+p), Nat.mul(4n, a), 0n, en, An.sixty(ed), fn, An.sixty(fd), 0n, 0n, 0n, 0n, u0(), rate_fits(a, p, le), An.low_rate(en, ed, tc), An.low_rate(fn, fd, ts), An.sup_two(a, p, en, ed, hc), An.sup_two(a, p, fn, fd, hs), ow, good0({t}, Nat.mul(3n, 1n+p), Nat.mul(4n, a), An.sixty(ed), An.sixty(fd)))))
 
-# The 6x3 with three kilns: 18 tiles, cost 382.
+def {Q}({RB}) -> {SF(f'G.init({JOB(t)})')}:
+  %Equal.sym(G.Live, G.init({JOB(t)}), {RUN}, Tr.init_eq({t}, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}})) : {SF('_')}
+  %Equal.sym(G.Live, {RUN}, {RUN2}, run_same({t}, l, R.Rate{{cn, cd}}, R.Rate{{sn, sd}})) : {SF('_')}
+  ({K_}, +w => fair => {Q}.at(w, {RA},
+    owes_fair(w, {t}, gear({t}, l), R.per_tick(R.Rate{{cn, cd}}), R.per_tick(R.Rate{{sn, sd}}), {nm}, en, An.sixty(ed), fn, An.sixty(fd), u0(), fair)))
+''')
+P(f'''
+# The 6x3 with three mixers: 18 tiles, cost 176.
 def trio() -> U.Print:
-  U.Print{{18n, 382n, Tr.three_fed(R.Rate{{6n, 0n}}, R.Rate{{6n, 0n}})}}
+  U.Print{{18n, 176n, Tr.three_fed(R.Rate{{9n, 3n}}, R.Rate{{9n, 3n}})}}
 
 def Meets(+rs: +List<R.Rate>, +r: R.Rate) -> Data:
-  U.Enough(L.inlets(U.base_of(trio())), rs, Rs.metaglass(), r, G.tiles_of(U.base_of(trio())))
+  U.Enough(L.inlets(U.base_of(trio())), rs, Rs.blast_compound(), r, G.tiles_of(U.base_of(trio())))
 
 def Held(+rs: +List<R.Rate>, +gs: +List<R.Rate>, +r: R.Rate, +l: B.Luck) -> Type:
-  L.Steady(Rs.metaglass(), r, 1n, L.asked(L.supplied(U.base_of(trio()), gs)), U.begin(Rs.metaglass(), trio(), rs, M.Nominal{{}}, l), U.begin(Rs.metaglass(), trio(), rs, M.Float{{}}, l))
+  L.Steady(Rs.blast_compound(), r, 1n, L.asked(L.supplied(U.base_of(trio()), gs)), U.begin(Rs.blast_compound(), trio(), rs, M.Nominal{{}}, l), U.begin(Rs.blast_compound(), trio(), rs, M.Float{{}}, l))
 
-def held2(r: R.Rate, x: R.Rate, y: R.Rate, v: R.Rate, w: R.Rate, +l: B.Luck, +le: R.Le(r, R.Rate{{6n, 0n}}), +h: Meets([x, y], r), +g: Meets([v, w], r)) -> Held([x, y], [v, w], r, l):
+def held2(r: R.Rate, x: R.Rate, y: R.Rate, v: R.Rate, w: R.Rate, +l: B.Luck, +le: R.Le(r, R.Rate{{9n, 3n}}), +h: Meets([x, y], r), +g: Meets([v, w], r)) -> Held([x, y], [v, w], r, l):
   match r x y v w:
     case R.Rate{{+a, +p}} R.Rate{{+cn, +cd}} R.Rate{{+sn, +sd}} R.Rate{{+en, +ed}} R.Rate{{+fn, +fd}}:
       (+g1, +g2) = g
       (+hc, +tc) = g1
       (+g3, +g4) = g2
       (+hs, +ts) = g3
-      (runs(M.Nominal{{}}, l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le), runs(M.Float{{}}, l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le))
+      (out_sold(l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le), (out_work(l, a, p, cn, cd, sn, sd, en, ed, fn, fd, hc, hs, tc, ts, le), Unit{{}}))
 
-def held(rs: +List<R.Rate>, gs: +List<R.Rate>, r: R.Rate, +l: B.Luck, +le: R.Le(r, R.Rate{{6n, 0n}}), +h: Meets(rs, r), +g: Meets(gs, r)) -> Held(rs, gs, r, l):
+def held(rs: +List<R.Rate>, gs: +List<R.Rate>, r: R.Rate, +l: B.Luck, +le: R.Le(r, R.Rate{{9n, 3n}}), +h: Meets(rs, r), +g: Meets(gs, r)) -> Held(rs, gs, r, l):
   match rs:
     case Nil{{}}:
       An.no_way(Held(Nil{{}}, gs, r, l), h)
@@ -439,19 +560,19 @@ def held(rs: +List<R.Rate>, gs: +List<R.Rate>, r: R.Rate, +l: B.Luck, +le: R.Le(
         case Con{{v, Con{{w, Nil{{}}}}}}:
           held2(r, x, y, v, w, l, le, h, g)
 
-# The 6x3 with three kilns keeps up at any rate up to 6 metaglass a second, for every
-# arrival pattern of lead and sand that keeps the guarantee and every luck, and it
-# delivers under both timings.
+# The 6x3 with three mixers keeps up at any rate up to 2.25 blast compound a second, for every
+# arrival pattern of spore pods and pyratite that keeps the guarantee and every luck: under
+# Nominal timing it delivers, under Float the mixers do the work for it.
 law trio_any:
-  U.AnyUp(Rs.metaglass(), trio(), R.Rate{{6n, 0n}})
+  U.AnyUp(Rs.blast_compound(), trio(), R.Rate{{9n, 3n}})
 
 def trio_any():
   +r => +some => +le => +rs => +h => +gs => +g => +fit => +l =>
     held(rs, gs, r, l, le, h, g)
 ''')
-NOTE='''# The best print known for three kilns, the 6x3 of 18 tiles with a titanium outlet belt, keeps
-# up at every rate up to the kilns' 6 metaglass a second, whatever pattern lead and sand come
-# in, for every luck, and delivers under both timings (AnyUp of GenUp for the recipe
-# metaglass). It never falls more than 40.7 items behind. Written by explore/metaglass/three/any3.py.'''
+NOTE='''# The best print known for three mixers, the 6x3 of 18 tiles with a titanium outlet belt, cost 176, keeps up at every
+# rate up to the mixers' 2.25 blast compound a second, whatever pattern spore pods and pyratite come in, for
+# every luck: under Nominal timing it delivers, under Float the mixers do the work for it (AnyUp of GenUp for the recipe blast compound).
+# It never falls more than 49 items, or 2240 ticks of work, behind. Written by explore/blast/three/any3.py.'''
 if __name__=='__main__':
-    write('KilnTrioAny',NOTE,[('Tk3','KilnTrioTick'),('Lp','KilnTrioLoop'),('Kn','KilnTrioOven'),('Ln','KilnTrioLine'),('Od','KilnTrioOrder'),('Bt','KilnTrioBelt'),('Fe','KilnPairFeed'),('Ov1','KilnPairOven'),('Tk1','KilnPairTick'),('Tr','KilnTrio'),('Two','TwoRuns')],'\n'.join(o),[('I','../Inventory'),('An','KilnAny'),('K','KilnClock'),('S','AnySupply'),('L','GenLaw'),('U','GenUp'),('Rs','GenRecipes')])
+    write('BlastTrioAny',NOTE,[('Tk3','BlastTrioTick'),('Lp','BlastTrioLoop'),('Kn','BlastTrioOven'),('Ln','BlastTrioLine'),('Od','BlastTrioOrder'),('Bt','BlastTrioBelt'),('Fe','BlastPairFeed'),('Ov1','BlastPairOven'),('Tk1','BlastPairTick'),('Tr','BlastTrio'),('Two','TwoRuns')],'\n'.join(o),[('I','../Inventory'),('An','BlastPairAny'),('K','BlastClock'),('S','AnySupply'),('L','GenLaw'),('U','GenUp'),('Rs','GenRecipes')])
