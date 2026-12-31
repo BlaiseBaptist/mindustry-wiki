@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Final.bend as F
+import ./FloorDoors.bend as Dr
 import ./FloorFine.bend as FF
 import ./FloorFlood.bend as X
 import ./FloorFlow.bend as O
@@ -69,33 +70,37 @@ def max_le(a: Nat, b: Nat, c: Nat, x: Le(a, c), y: Le(b, c)) -> Le(Nat.max(a, b)
     case 1n+p 1n+q 1n+r:
       max_le(p, q, r, x, y)
 
-def by_rows(rows: +List<Nat>, +i: Nat, m: Nat, +q: L.Request, +d: G.Design, +u: Nat, +power: Bool, +z: Yes(Li.alike(G.makers_of(L.recipe_of(q)), 1n+u, power)), +h: Yes(L.legal(d, q)),
-  +y: Yes(scanned(rows, T.Job{u, power, 0n, False{}}, 1n+i)), +t: Le(1n+Nat.add(i, m), V.touched(d))) -> Le(row(rows, 1n+m), U.area(d)):
+def by_rows(rows: +List<Nat>, +i: Nat, m: Nat, +its: +List<Nat>, +q: L.Request, +w: Yes(Nat.is_lt(0n, Rate.num(L.wanted_of(q)))), +iy: Yes(Dr.inputs(its, L.recipe_of(q))), +d: G.Design, +u: Nat, +power: Bool, +z: Yes(Li.alike(G.makers_of(L.recipe_of(q)), 1n+u, power)), +h: Yes(L.legal(d, q)),
+  +y: Yes(scanned(rows, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i)), +t: Le(1n+Nat.add(i, m), V.touched(d))) -> Le(row(rows, 1n+m), U.area(d)):
   match rows m:
     case Nil{} m:
       A.zero_le(U.area(d))
     case Con{+a, +r} 0n:
-      Li.ground(q, d, u, power, i, a, R.and_l(T.shut_all(a, a, T.Job{u, power, 0n, False{}}, 1n+i, a), scanned(r, T.Job{u, power, 0n, False{}}, 2n+i), y), z, h, (%A.add_zero(i) : Le(1n+_, V.touched(d)); t))
+      Dr.ground_doors(its, q, d, u, power, i, a, R.and_l(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(r, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), z, h, (%A.add_zero(i) : Le(1n+_, V.touched(d)); t), w, iy)
     case Con{+a, +r} 1n++p:
-      by_rows(r, 1n+i, p, q, d, u, power, z, h, R.and_r(T.shut_all(a, a, T.Job{u, power, 0n, False{}}, 1n+i, a), scanned(r, T.Job{u, power, 0n, False{}}, 2n+i), y), (%A.add_succ(i, p) : Le(1n+_, V.touched(d)); t))
+      by_rows(r, 1n+i, p, its, q, w, iy, d, u, power, z, h, R.and_r(T.shut_all(a, a, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n+i, a), scanned(r, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 2n+i), y), (%A.add_succ(i, p) : Le(1n+_, V.touched(d)); t))
 
+# its: different items that the recipe takes from outside.
 # m machines or more of the legal design d touch a carrying block.
 law by_touched:
   for +rows: +List<Nat>
   for +m: Nat
+  for +its: +List<Nat>
   for +q: L.Request
+  for +w: Yes(Nat.is_lt(0n, Rate.num(L.wanted_of(q))))
+  for +iy: Yes(Dr.inputs(its, L.recipe_of(q)))
   for +d: G.Design
   for +u: Nat
   for +power: Bool
   for +z: Yes(Li.alike(G.makers_of(L.recipe_of(q)), 1n+u, power))
   for +h: Yes(L.legal(d, q))
-  for +y: Yes(scanned(rows, T.Job{u, power, 0n, False{}}, 1n))
+  for +y: Yes(scanned(rows, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n))
   for +t: Le(1n+m, V.touched(d))
   Le(limit(rows, u, power, 1n+m), U.area(d))
 
-def by_touched(rows, m, q, d, u, power, z, h, y, t):
+def by_touched(rows, m, its, q, w, iy, d, u, power, z, h, y, t):
   max_le(row(rows, 1n+m), F.ceil(Sl.quarters(1n+m, 1n+u, R.bit(power)), 3n), U.area(d),
-    by_rows(rows, 0n, m, q, d, u, power, z, h, y, t),
+    by_rows(rows, 0n, m, its, q, w, iy, d, u, power, z, h, y, t),
     F.ceil_least(Sl.quarters(1n+m, 1n+u, R.bit(power)), 3n, U.area(d), Li.ground_slope(q, d, u, power, m, z, h, t)))
 
 # ---- How many machines a request needs ----
@@ -154,14 +159,14 @@ def area_same(b: B.Bounds) -> {Nat.mul(U.wide(b), U.high(b)) == F.area_of(b) : N
     case B.Bounds{x0, y0, x1, y1}:
       {==}
 
-def by_need(m: Nat, +rows: +List<Nat>, +q: L.Request, +d: G.Design, +u: Nat, +power: Bool, +z: Yes(Li.alike(G.makers_of(L.recipe_of(q)), 1n+u, power)), +h: Yes(L.legal(d, q)),
-  +y: Yes(scanned(rows, T.Job{u, power, 0n, False{}}, 1n)), p: Yes(Nat.is_lt(0n, m)), t: Le(m, V.touched(d))) -> Le(limit(rows, u, power, m), Best.area(d)):
+def by_need(m: Nat, +rows: +List<Nat>, +its: +List<Nat>, +q: L.Request, +w: Yes(Nat.is_lt(0n, Rate.num(L.wanted_of(q)))), +iy: Yes(Dr.inputs(its, L.recipe_of(q))), +d: G.Design, +u: Nat, +power: Bool, +z: Yes(Li.alike(G.makers_of(L.recipe_of(q)), 1n+u, power)), +h: Yes(L.legal(d, q)),
+  +y: Yes(scanned(rows, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n)), p: Yes(Nat.is_lt(0n, m)), t: Le(m, V.touched(d))) -> Le(limit(rows, u, power, m), Best.area(d)):
   match m:
     case 0n:
       Empty.absurd(Le(limit(rows, u, power, 0n), Best.area(d)), M.clash(p))
     case 1n++j:
       %area_same(L.bounds(G.tiles_of(d))) : Le(limit(rows, u, power, 1n+j), _)
-      by_touched(rows, j, q, d, u, power, z, h, y, t)
+      by_touched(rows, j, its, q, w, iy, d, u, power, z, h, y, t)
 
 def fast(k: FF.Orb, y: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k))))) -> Up.positive(speed(k)):
   match k:
@@ -170,9 +175,9 @@ def fast(k: FF.Orb, y: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.t
     case FF.Orb{goal, 0n, +t, whole}:
       Empty.absurd(Up.positive(speed(FF.Orb{goal, 0n, t, whole})), M.clash(y))
 
-def size_go(+r: G.Recipe, +a: Nat, +p: Nat, +bs: +List<Rate.Rate>, +d: G.Design, n: Nat, +k: FF.Orb, +rows: +List<Nat>, +u: Nat, +power: Bool, +sg: Yes(X.single(r, k)), +one: Yes(V.one_step(r)), +ev: Yes(O.even(k)), +ck: Yes(FF.clock(k)),
-  +some: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k)))), +z: Yes(Li.alike(G.makers_of(r), 1n+u, power)), +y: Yes(scanned(rows, T.Job{u, power, 0n, False{}}, 1n)),
-  want: Yes(Nat.is_lt(0n, a)), pn: Yes(Nat.is_lt(0n, n)), h: L.works(L.Request{r, Rate.Rate{a, p}, bs}, d, n)) -> Le(limit(rows, u, power, Best.makers_for(M.share(Rate.Rate{a, p}, Nat.sub(n, 1n)), speed(k))), Best.area(d)):
+def size_go(+r: G.Recipe, +a: Nat, +p: Nat, +bs: +List<Rate.Rate>, +d: G.Design, n: Nat, +k: FF.Orb, +rows: +List<Nat>, +its: +List<Nat>, +iy: Yes(Dr.inputs(its, r)), +u: Nat, +power: Bool, +sg: Yes(X.single(r, k)), +one: Yes(V.one_step(r)), +ev: Yes(O.even(k)), +ck: Yes(FF.clock(k)),
+  +some: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k)))), +z: Yes(Li.alike(G.makers_of(r), 1n+u, power)), +y: Yes(scanned(rows, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n)),
+  +want: Yes(Nat.is_lt(0n, a)), pn: Yes(Nat.is_lt(0n, n)), h: L.works(L.Request{r, Rate.Rate{a, p}, bs}, d, n)) -> Le(limit(rows, u, power, Best.makers_for(M.share(Rate.Rate{a, p}, Nat.sub(n, 1n)), speed(k))), Best.area(d)):
   match n:
     case 0n:
       Empty.absurd(Le(limit(rows, u, power, Best.makers_for(M.share(Rate.Rate{a, p}, 0n), speed(k))), Best.area(d)), M.clash(pn))
@@ -181,23 +186,26 @@ def size_go(+r: G.Recipe, +a: Nat, +p: Nat, +bs: +List<Rate.Rate>, +d: G.Design,
       +q = {L.Request{r, Rate.Rate{a, p}, bs} : L.Request}
       +w2 = {M.share(Rate.Rate{a, p}, e) : Rate.Rate}
       %Equal.sym(Nat, Nat.sub(1n+e, 1n), e, F.less_one(e)) : Le(limit(rows, u, power, Best.makers_for(M.share(Rate.Rate{a, p}, _), speed(k))), Best.area(d))
-      by_need(Best.makers_for(w2, speed(k)), rows, L.split(q, Nat.sub(1n+e, 1n)), d, u, power, z, le, y,
+      by_need(Best.makers_for(w2, speed(k)), rows, its, L.split(q, Nat.sub(1n+e, 1n)), want, iy, d, u, power, z, le, y,
         Best.some_maker(w2, speed(k), want),
         whole(a, p, e, k, V.touched(d), some, touched_enough(q, d, 1n+e, k, sg, one, ev, ck, (le, kp))))
 
-def size_rate(w: Rate.Rate, +r: G.Recipe, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +k: FF.Orb, +rows: +List<Nat>, +u: Nat, +power: Bool, +sg: Yes(X.single(r, k)), +one: Yes(V.one_step(r)), +ev: Yes(O.even(k)), +ck: Yes(FF.clock(k)),
-  +some: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k)))), +z: Yes(Li.alike(G.makers_of(r), 1n+u, power)), +y: Yes(scanned(rows, T.Job{u, power, 0n, False{}}, 1n)),
+def size_rate(w: Rate.Rate, +r: G.Recipe, +bs: +List<Rate.Rate>, +d: G.Design, +n: Nat, +k: FF.Orb, +rows: +List<Nat>, +its: +List<Nat>, +iy: Yes(Dr.inputs(its, r)), +u: Nat, +power: Bool, +sg: Yes(X.single(r, k)), +one: Yes(V.one_step(r)), +ev: Yes(O.even(k)), +ck: Yes(FF.clock(k)),
+  +some: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k)))), +z: Yes(Li.alike(G.makers_of(r), 1n+u, power)), +y: Yes(scanned(rows, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n)),
   want: Up.positive(w), pn: Yes(Nat.is_lt(0n, n)), h: L.works(L.Request{r, w, bs}, d, n)) -> Le(limit(rows, u, power, Best.makers_for(M.share(w, Nat.sub(n, 1n)), speed(k))), Best.area(d)):
   match w:
     case Rate.Rate{+a, +p}:
-      size_go(r, a, p, bs, d, n, k, rows, u, power, sg, one, ev, ck, some, z, y, want, pn, h)
+      size_go(r, a, p, bs, d, n, k, rows, its, iy, u, power, sg, one, ev, ck, some, z, y, want, pn, h)
 
 # THE SIZE LIMIT. r: a recipe with one kind of machine, k, 1+u wide, with or
-# without power. All arguments but r, k, rows, u and power are {==}.
+# without power. its: the items from
+# outside. All arguments but r, k, rows, its, u and power are {==}.
 law size:
   for +r: G.Recipe
   for +k: FF.Orb
   for +rows: +List<Nat>
+  for +its: +List<Nat>
+  for +iy: Yes(Dr.inputs(its, r))
   for +u: Nat
   for +power: Bool
   for +sg: Yes(X.single(r, k))
@@ -206,8 +214,8 @@ law size:
   for +ck: Yes(FF.clock(k))
   for +some: Yes(Bool.and(Nat.is_lt(0n, D.count(k)), Nat.is_lt(0n, D.ticks(k))))
   for +z: Yes(Li.alike(G.makers_of(r), 1n+u, power))
-  for +y: Yes(scanned(rows, T.Job{u, power, 0n, False{}}, 1n))
+  for +y: Yes(scanned(rows, T.Job{u, power, 1n+Dr.len_of(its), False{}}, 1n))
   Best.Size(r, speed(k), m => limit(rows, u, power, m))
 
-def size(r, k, rows, u, power, sg, one, ev, ck, some, z, y):
-  +w => +bs => +d => +n => want => pn => h => size_rate(w, r, bs, d, n, k, rows, u, power, sg, one, ev, ck, some, z, y, want, pn, h)
+def size(r, k, rows, its, iy, u, power, sg, one, ev, ck, some, z, y):
+  +w => +bs => +d => +n => want => pn => h => size_rate(w, r, bs, d, n, k, rows, its, iy, u, power, sg, one, ev, ck, some, z, y, want, pn, h)
