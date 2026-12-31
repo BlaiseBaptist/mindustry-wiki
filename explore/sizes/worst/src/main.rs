@@ -67,6 +67,15 @@ fn look(w: &World, round: &[Leg], warm: i64, long: i64) -> Seen {
     Seen { pace: if w.now > m.0 { (lost(&w) - m.1) as f64 / unit / (w.now - m.0) as f64 * 1e6 } else { f64::MIN }, most: most as f64 / unit, fall: fall as f64 / unit }
 }
 
+fn peaks(w: &World, round: &[Leg], limit: i64) -> String {
+    let (mut w, begin, mut stop, mut most, mut line) = (w.clone(), w.now, 5_000_000, i64::MIN, String::new());
+    while w.now - begin < limit {
+        for l in round { l.run(&mut w); most = most.max(lost(&w)); }
+        if w.now - begin >= stop { line += &format!(" {:.1}", most as f64 / w.spare.1 as f64); most = i64::MIN; stop *= 2; }
+    }
+    line
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let (secs, seed): (u64, u64) = (a[0].parse().unwrap(), a[1].parse().unwrap());
@@ -111,7 +120,9 @@ fn main() {
                 if best.pace > 0.0 {
                     let f = follow(&w, &round, 100_000_000);
                     best.pace = f.lost / f.ticks as f64 * 1e6;
-                    if f.lost > if f.exact { 0.0 } else { 20.0 } { sure.push(format!("{timing:?} {tiles:?} loses {} in {} ticks, repeats {}: {round:?}", f.lost, f.ticks, f.exact)); }
+                    // Half against half also differs by a wobble of the debt: the most it is behind, in stretches twice as long each time, shows
+                    // whether it grows.
+                    if f.lost > if f.exact { 0.0 } else { 20.0 } { println!("  suspect at {rate}, most behind up to 5, 10, 20, ... million ticks:{}", peaks(&w, &round, 640_000_000)); sure.push(format!("{timing:?} {tiles:?} loses {} in {} ticks, repeats {}: {round:?}", f.lost, f.ticks, f.exact)); }
                     let mut g = all.lock().unwrap();
                     if f.exact { g.6 += 1 } else { g.7 = f64::max(g.7, f.lost) }
                 }
