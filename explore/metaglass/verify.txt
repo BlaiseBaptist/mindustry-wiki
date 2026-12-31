@@ -1,5 +1,6 @@
 model/KilnClock.bend
 model/KilnRuns.bend
+model/KilnPair.bend
 model/KilnLine.bend
 model/KilnTick.bend
 model/KilnAny.bend
