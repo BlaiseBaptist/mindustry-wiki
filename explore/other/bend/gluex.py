@@ -413,6 +413,100 @@ def sand_turns(~room: Sm.Spot -> Nat, +dd: Nat, +x: Sm.Spot, +h: Sm.Feed, +p: Sm
 
 '''%(CAMET,HV,ALLE,CAMET,RR,RES,al(VS),al(VS))
     write('FiveSandGlueTurn',t)
+def start():
+    t=heads('A B Bk C Co Du En5 F Ff G H L M Ng Nw P R S Sd Sg Sm St T Tk Tu','''# The start of the print meets the sand half: FiveSeam.Starts for FiveSandGlueSand.Sand.
+''').replace('gluez.py','gluex.py')
+    fix={'x6':'16','x8':'10','u6':'0','u8':'0','q':'0','p':'0','z':'4',**{'s'+x:'0' for x in W},**{'f'+x:'39' for x in W},**{'v'+x:'0' for x in W}}
+    Y0=Y('0','39','0');sb={x:Y0 for x in W};S0=' + '.join([Y0]*5)
+    m=lambda s:s
+    hy=['n <= 195','c <= 120','t <= 1'];pf={h:'h%d'%i for i,h in enumerate(hy)}
+    P=lambda ls:prove_lines(ls,pf);TY_=lambda ls:conj([le(l) for l in ls])
+    MA=['n + c <= 1225','n + c + 16 <= 1165 + %s'%Y0,'n + c + 10 <= 1165 + %s'%Y0,'n + c + 16 + 10 <= 1105 + %s + %s'%(Y0,Y0)]
+    t+='''# ---- On numbers ----
+
+# The empty print: no sand, 39 steps left everywhere, nobody visited, O brings nothing in the first tick.
+def start_main(+n: Nat, +c: Nat, +h0: T.Le(n, 195n), +h1: T.Le(c, 120n)) -> %s:
+  %s
+
+'''%(TY_(MA),prove_lines(MA,{h:pf[h] for h in hy[:2]}))
+    one=lambda nm,l,hs:'def %s(%s, %s) -> %s:\n  %s\n\n'%(nm,nats([v for v in 'nkt' if re.search(r'\b%s\b'%v,l) or any(re.search(r'\b%s\b'%v,h) for h in hs)]),al('+h%d: %s'%(i,le(h)) for i,h in enumerate(hs)),le(l),prove_lines([l],{h:'h%d'%i for i,h in enumerate(hs)}))
+    t+=one('start_count','n <= %s + 20*0 + 20*k + 40'%S0,['n <= 195'])+one('start_arm','2*n <= 2*(%s) + 40*0 + 620 + 10*0'%S0,['n <= 195'])
+    t+=one('start_open','n <= %s + 40 + 20*0 + 10*0'%S0,['n <= 195'])+one('start_full','n <= %s + 40 + 10*4'%S0,['n <= 195'])
+    v=dict(n='n',c='c',t='t',k='k',**fix);A_=al(nat(v[a]) for a in ARG)
+    t+='def start_held(+n: Nat, +c: Nat, +k: Nat, +t: Nat, +h0: T.Le(n, 195n), +h1: T.Le(c, 120n), +ht: T.Le(t, 1n)) -> H.Held(%s):\n'%A_
+    e='{==}'
+    bins=pair([e]*17)
+    t+='  ((start_main(n, c, h0, h1), (%s, (start_count(n, k, h0), (Inr{({==}, start_arm(n, h0))}, Inl{(start_open(n, h0), start_full(n, h0))})))), (%s, (h1, ({==}, {==}))))\n\n'%(pair([e]*7+['ht',e]),bins)
+    t+='''def ones_low(b: Bool) -> T.Le(M.ones(b), 1n):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# ---- The clocks ----
+
+# The timers are empty and silicon went last.
+def clock_0(+three: Bool, +unit: U32, +full: U32, +x: Nat, +s: C.Speed(unit, full), +e: T.Le(C.turns(three), 1n+x)) -> C.Clock(three, unit, full, 0, M.Silicon{}, 0n, x, 0n):
+  (A.zero_le(T.val(full)), (A.le_trans(Nat.mul(1n+Tu.away(three, M.Silicon{}, M.Sand{}), T.val(full)), Nat.mul(1n+Tu.top(three), T.val(full)), Nat.mul(1n+x, T.val(unit)),
+      A.mul_le_mul_r(1n+Tu.away(three, M.Silicon{}, M.Sand{}), 1n+Tu.top(three), T.val(full), Tu.away_top(three, M.Silicon{}, M.Sand{})),
+      A.le_trans(Nat.mul(1n+Tu.top(three), T.val(full)), Nat.mul(C.turns(three), T.val(unit)), Nat.mul(1n+x, T.val(unit)), C.round(three, unit, full, s), A.mul_le_mul_r(C.turns(three), 1n+x, T.val(unit), e))),
+    (A.zero_le(x), A.zero_le(T.val(full)))))
+
+# ---- The books ----
+
+'''
+    LG='Nat.mul(195n, m)';put_=lambda s:put(s,{'p':'m','l':LG,'h':'hs'})
+    A0='Nat.add(Nat.mul(5n, m), Nat.mul(dd, m))'
+    t+=LA('fit_195',['o <= 5*p'],['195*p + o <= 195*p + (5*p + ddp)'])
+    t+=LA('due_195',['o <= 5*p','195*p <= xp'],['195*p + o <= xp + 25*p + ddp + h'])
+    XZ0=nat('(20*0 + 39 + 20*0 + 39 + 20*0 + 39 + 20*0 + 39 + 20*0 + 39 + 20*0) + 20*(k9 + 0)')
+    XX0=nat(' + '.join(['20*0 + 39']*5)+' + 20*0 + 20*(k9 + 0)')
+    t+='def x_195(+k9: Nat) -> T.Le(195n, %s):\n  %s\n\n'%(XX0,lin('195 <= '+' + '.join(['20*0 + 39']*5)+' + 20*0 + 20*(k9 + 0)',[],{}))
+    HT='+dd: Nat, +f: Du.Fix, +m: Nat, +o: Nat, +s: F.Strip, +k9: Nat, +hs: Nat, +r: Nat';HN='dd, f, m, o, s, k9, hs, r'
+    Z2='Tk.z_in(Nw.new_z(Du.f_l(f)), s, k9)';LO='Nat.add(%s, o)'%LG
+    G2='Sg.Good(dd, f, m, F.Cold{}, %s, %s, hs, r, h)'%(Z2,LO);RES='Sigma<&2, &2, G.Mem, +h => %s>'%G2
+    def S2(s):return put_(put(le(s),TA))
+    STRN='St.OneOf(T.Le(n2, 0n), %s)'%S2('1 + (n2p + (5*p + ddp)) <= (l + o) + p');COVN=S2('l + o <= n2p + (5*p + ddp)')
+    SN='Sigma<&2, &2, Nat, +n2 => M.Both(T.Le(n2, 195n), M.Both(%s, %s))>'%(COVN,STRN)
+    COVC=put_(put(le('(l + o) + r <= c2p + (n2p + (5*p + ddp))'),TA))
+    STRC=put_(put(le('1 + (c2p + (n2p + (5*p + ddp))) <= ((l + o) + r) + p'),TA))
+    SC='Sigma<&2, &2, Nat, +c2 => M.Both(T.Le(c2, 120n), M.Both(%s, St.OneOf(T.Le(c2, 0n), %s)))>'%(COVC,STRC)
+    SW='Sigma<&2, &2, Nat, +w2 => M.Both(T.Le(w2, 5n), M.Both(%s, %s))>'%(S2('w2q <= h'),S2('1 + h <= w2q + q'))
+    HY='+m1: T.Le(1n, m), +ho: T.Le(o, Nat.mul(5n, m)), +h5: T.Le(hs, Nat.mul(5n, Nat.mul(m, 20n))), +hr: T.Le(r, Nat.mul(120n, m))';HYN='m1, ho, h5, hr'
+    T_='M.ones(En5.east_next(En5.six(Du.f_l(f)), 0n))'
+    us=lambda n,mm,pf:'Ng.'+USE(n,{**{k:put_(v) for k,v in TA.items()},'p':'m','l':LG,'h':'hs','r2':'r',**mm},pf)
+    clk=lambda th,a,x:'clock_0(%s, P.unit(Du.f_t(f)), P.full(Du.f_t(f)), %s, C.speed(Du.f_t(f)), {==})'%(th,x)
+    t+='def start_3(%s, %s, +n2: Nat, +hn: T.Le(n2, 195n), +nc: %s, +ns: %s, +w2: Nat, +wa: %s, +wb: %s, +k: %s) -> %s:\n  (+c2, +k0) = k\n  (+hc, +k1) = k0\n  (+cc, +k2) = k1\n  (G.Mem{n2, c2, 16n, 10n, 0n, 0n, w2}, ((start_held(n2, c2, Nat.add(Nat.add(k9, 0n), w2), %s, hn, hc, ones_low(En5.east_next(En5.six(Du.f_l(f)), 0n))), (%s, %s)),\n    (%s, (%s, (Ng.open_e(dd, m, %s, o, n2, ns), (wa, (wb, (h5, %s))))))))\n\n'%(HT,HY,COVN,STRN,S2('w2q <= h'),S2('1 + h <= w2q + q'),SC,RES,T_,clk('True{}','u','16n'),clk('False{}','v','10n'),
+      us('open_a',{},['nc']),USE('due_195',{'o':'o','p':'m','xp':'Nat.mul(%s, m)'%XX0,'ddp':'Nat.mul(dd, m)','h':'hs'},['ho','A.mul_le_mul_r(195n, %s, m, x_195(k9))'%XX0]),LG,us('open_c',{},['cc']))
+    PA='Nat.add(Nat.mul(n2, m), %s)'%A0
+    t+='def start_2(%s, %s, +n2: Nat, +hn: T.Le(n2, 195n), +nc: %s, +ns: %s, +k: %s) -> %s:\n  (+w2, +k0) = k\n  (+k1, +k2) = k0\n  (+wa, +wb) = k2\n  start_3(%s, %s, n2, hn, nc, ns, w2, wa, wb, Bk.least_at(120n, m, %s, Nat.add(%s, r), %s))\n\n'%(HT,HY,COVN,STRN,SW,RES,HN,HYN,PA,LO,us('fit_c',{},['nc','hr']))
+    t+='def start_1(%s, %s, +k: %s) -> %s:\n  (+n2, +k0) = k\n  (+hn, +k1) = k0\n  (+nc, +ns) = k1\n  start_2(%s, %s, n2, hn, nc, ns, Ng.floor(m, hs, m1, h5))\n\n'%(HT,HY,SN,RES,HN,HYN)
+    t+='def start_all(%s, %s) -> %s:\n  start_1(%s, %s, Bk.least_at(195n, m, %s, %s, fit_195(o, m, Nat.mul(dd, m), ho)))\n\n'%(HT,HY,RES,HN,HYN,A0,LO)
+    BG='Sm.begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), Nat.mul(195n, m), h)';FE='Sm.Fed(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, h)'
+    t+='''def low_h(+f: Du.Fix, +m: Nat, +o: Nat, +b: F.Beat, +ck: Nat, +z: F.Z, +gc: Nat, +gs: Nat, +k8: Nat, +s: F.Strip, +woke: Bool, +k9: Nat, +hc: Nat, +hs: Nat, +fe: Sm.Fed(f, m, o, b, ck, z, gc, gs, Sm.Feed{k8, s, woke, k9, hc, hs})) -> T.Le(hs, Nat.mul(5n, Nat.mul(m, 20n))):
+  (+f0, +r0) = fe
+  (+f1, +r1) = r0
+  (+f2, +f3) = r1
+  (+f4, +f5) = f3
+  f4
+
+# ---- The seam ----
+
+def starts_r(h: Sm.Feed, +dd: Nat, +r: Nat, +f: Du.Fix, +m: Nat, +owed: Nat, +p: Sm.Par(%s), +fed: %s, +hr: T.Le(r, Nat.mul(120n, m))) -> Sg.SandR(dd, r, %s):
+  match h:
+    case Sm.Feed{+k8, +s, +woke, +k9, +hc, +hs}:
+      (+firm, +p1) = p
+      (+m1, +p2) = p1
+      (+ho, +p3) = p2
+      start_all(dd, f, m, owed, s, k9, hs, r, m1, ho, low_h(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, k8, s, woke, k9, hc, hs, fed), hr)
+
+# FiveSeam.Starts for Sand: the room of coal is at most 120 m at the start.
+def sand_starts(~room: Sm.Spot -> Nat, +dd: Nat, +f: Du.Fix, +m: Nat, +owed: Nat, +h: Sm.Feed, +p: Sm.Par(%s), +fed: %s, +hr: T.Le(room(%s), Nat.mul(120n, m))) -> Sg.Sand(~room, dd, %s):
+  starts_r(h, dd, room(%s), f, m, owed, p, fed, hr)
+
+'''%(BG,FE,BG,BG,FE,BG,BG,BG)
+    write('FiveSandGlueStart',t)
 if __name__=='__main__':
     gluew.write=lambda *a:None
     book();gluew.write=write;args=sys.argv[1:]
