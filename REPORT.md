@@ -1,17 +1,44 @@
-NOT FINISHED: the update loop of one tick is proved, but the laws from there to the whole claim aren't ported yet.
+FINISHED: the 4x3 keeps up from 30/19 to 2 silicon a second for every supply that keeps the guarantee. But a pause in the sand stops it for good, so I advise against it in the table.
 
-# The 4x3 of 12 tiles and cost 126, from 30/19 to 2 silicon a second
+# The 4x3 of 12 tiles and cost 126 for two smelters
 
-Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the text in this branch):
+The print is `Edges.print(Underflow, Sand, Coal, ..)` of claude/bend2-cost ca560b8: coal from the east into an underflow gate, sand from the south.
 
-- `model/GatePrint.bend`: `ports : KeepUp.TwoPorts(two())`, `core : Tb.Core(40n, 2n, two())`, `not_good : Tb.Good(2n, two()) -> Empty`, and the statement to prove, `AnyFrom(p, low, top)`: every rate from low to top.
-- `model/GateStock.bend`: the stock of coal and sand with tighter deadlines.
-- `model/GateBelt.bend`, `model/GateDoor.bend`: gaps on a belt, the age of its last item, what comes in from the side.
+## Proved
+`bend FILE --verdict` printed ALL PROOFS CHECK for each of the 14 `model/Gate*.bend` and for `tests/model/gateany.bend`, on the text of this branch. No argument is open.
 
-- `model/GateRuns.bend`: `loop_is`: from the facts after the feeds to the facts at the end of a tick's update loop (`Holds(e, fuel, w) -> Over(e, B.run(..))`), for every timing and luck. Written by `explore/gate/tools/run.sh`.
+- **`GateAny.gate_any : AnyFrom(two(), least(), most())`**, least 30/19 and most 2 silicon a second.
+  `GatePrint.AnyFrom(p, low, top)` is `AnyUp.AnyUp(p, top)` with one more premise, `R.Le(low, r)`. So: for every rate r from low to top, every supply the inlets can carry,
+  every guarantee of at least r coal and 2 r sand, every pattern of arrivals that keeps it (each inlet by itself), every luck (neighbor orders) and both timings,
+  the silicon falls behind r by at most a fixed amount (`Up.SteadyAny`: silicon under Nominal, work done under Float).
+- `GatePrint.ports : KeepUp.TwoPorts(two())`.
+- `GatePrint.not_good : Tb.Good(2n, two()) -> Empty`. `Good(2n, _)` asks the sand inlet for 6 a second, and a plain conveyor doesn't carry that.
+  In its place `GatePrint.core : Tb.Core(40n, 2n, two())`: area, cost, placement, power and carrying for requests up to 40/20 = 2 a second.
+- The way there: GateStock, GateBelt, GateDoor (belts), GateRuns (the updates of a tick), GateStart (the first state), GateIn, GatePour (the feeds), GateDawn, GateDusk (what holds
+  between two ticks), GateTick (one tick), GateRide (all ticks), GateFeed (the numbers).
 
-- `model/GateStart.bend`: the print compiles to the plant and the first state that GateRuns works with, for every timing, luck and supply.
+## Tested, not proved
+- **A pause in the sand kills it** (`explore/gate/adversary/pauses.txt`, and again in `sim2`: `pauses-sim2.txt`; the two agree in all 60 cases they share). Feeds at exactly what r uses, then one stops, then it comes back,
+  72 runs a case: 12 orders (tiles as written, reversed, 10 random), both timings, 3 start times. Runs that make no silicon any more:
 
-Only tested: the invariant, on random hostile supplies (`explore/gate/src`), in a slightly older wording.
+  | sand stops for (ticks) | 20 | 60 | 200 | 600 and more |
+  |---|---|---|---|---|
+  | at 2 a second | 0 | 48 | 72 | 72 |
+  | at 9/5 | 0 | 0 | 72 | 72 |
+  | at 30/19 | 0 | 0 | 0 | 72 |
 
-Next step: port enter, enters, docks, dawn, pour, dusk, tick, ride in `explore/gate/gen` (still the text for three smelters) and write GateAny with `AnyFrom(two(), least(), most())`.
+  More sand afterwards doesn't help. A pause of both kills 48 of 72 at 2 a second from 60 ticks on, none at the other two rates. A pause of coal kills none; at 30/19 it leaves the print about 3 percent below the rate.
+  The overflow gate is worse: 12 to 48 of 72 die after 20 ticks without sand, all after 60.
+  This doesn't contradict the law: such a pause breaks the guarantee. The 2x6 of cost 127 (`TwoAny.two_any`) came back in all of these runs.
+- Search for bad supply within the guarantee (`sim2 adversary`, `explore/gate/adversary/results.txt`): still running, its results follow.
+- Before the proof, its invariant held on random hostile supply after every visit (`explore/gate/src/main.rs`).
+
+## Not known
+- Rates between 11/7 (fails up to there: Edges.bend of ca560b8) and 30/19: a gap of 0.0075 a second.
+- The overflow gate: tested only (the task asked for one of the two).
+- That nothing of 12 tiles is cheaper: claude/bend2-cheap.
+
+## If you use it
+All files are new: `model/Gate*.bend`, `tests/model/gateany.bend`, `explore/gate/`. They merge into t3/finish-bend-proof ae4d038 without conflicts (`git merge-tree`).
+The proof says the print is good for a steady guarantee. For a table that should survive a supply that runs dry, keep the 2x6 of cost 127.
+`explore/gate/README.md` says which script writes which file.
