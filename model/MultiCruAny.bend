@@ -7,7 +7,7 @@ import ./MultiBelts.bend as Mb
 import ./MultiCruClose.bend as C
 import ./MultiOne.bend as On
 import ./PyraBelt.bend as Tb
-import ./PyraPairExit.bend as Ex
+import ./PyraRise.bend as Ri
 import ./PyraSlow.bend as Ts
 import ./PyraTable.bend as Ta
 import ./Rate.bend as R
@@ -21,9 +21,6 @@ def slow_fine() -> M.Yes(Ta.pages_fine(Ts.slow(), Ts.slow(), On.slow(), 35n, Tru
   %Equal.sym(U32, On.slow(), 18790482, slow_is()) : M.Yes(Ta.pages_fine(Ts.slow(), Ts.slow(), _, 35n, True{}))
   Ts.slow_closed()
 
-def slow_rises() -> M.Yes(Ex.rises(Ts.slow(), Ts.slow())):
-  {==}
-
 # THE 3x4 FOR ONE SILICON CRUCIBLE (12 tiles, cost 311) KEEPS UP AT EVERY RATE UP TO
 # 4 SILICON A SECOND, whatever pattern sand, coal and pyratite come in as long as
 # they keep the guarantee, for every neighbour order and both timings.
@@ -32,4 +29,4 @@ law crucible_any:
 
 def crucible_any():
   +r => +some => +le => +cs => +h => +gs => +g => +fit => +l =>
-    C.held(Tb.ins(), Ts.slow(), Ma.ins_fine(), Mb.ins_ok(), {==}, {==}, slow_fine(), {==}, {==}, slow_rises(), cs, gs, r, l, le, h, g)
+    C.held(Tb.ins(), Ts.slow(), Ma.ins_fine(), Mb.ins_ok(), {==}, {==}, slow_fine(), {==}, {==}, Ri.slow_rises(), cs, gs, r, l, le, h, g)

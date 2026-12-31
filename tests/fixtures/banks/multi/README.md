@@ -11,6 +11,7 @@ long pauses, hostile supply in both timings, three building orders, and the real
 | crucible-k2-8x3 | up to 10.67 silicon/s | 24 | 615 | score 36 | all; 48 game cases |
 | crucible-k2-6x4 | up to 10.67 silicon/s | 24 | 613 | score 36 | all; 48 game cases |
 | crucible-k2-6x4-one-out | up to 10.67 silicon/s | 24 | 614 | score 36 | see below |
+| crucible-k2-6x4-proof | up to 10.67 silicon/s | 24 | 620 | score 36 | no belt for inputs inside, a way out for each crucible: the print the proof is about |
 | crucible-k2-6x4-to-9.33 | 9.33 silicon/s | 24 | 612 | score 36 | **fails** with lumps (21 of 22 building orders lose a little for good); the rest passes |
 
 24 tiles is the least there is for two crucibles (FloorCrucible.crucible_silicon_size). crucible-k2-6x4-one-out is made by hand to be easy to
