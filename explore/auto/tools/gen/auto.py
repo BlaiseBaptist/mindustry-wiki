@@ -176,18 +176,18 @@ def full_num(+a: Nat, +d: Nat, +k: Nat, +h: T.Le(Nat.mul(a, 20n), Nat.mul(Nat.mu
                   h)), Unit{}), {==}))))))
 """,1)
 H=H.replace("def gears_by(","""# A belt is left behind from its start.
-def far(+o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +st: U32, b: Fe.Belt(o, g, s, v, c, j)) -> Dr.Near(o, st, Nat.mul(1n+j, v)):
+def far(+o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +st: U32, b: Tf.Belt(o, g, s, v, c, j)) -> Dr.Near(o, st, Nat.mul(1n+j, v)):
   (sp, wi) = b
   (a, x) = wi
   A.le_trans(T.val(o), Nat.mul(1n+j, v), Nat.add(T.val(st), Nat.mul(1n+j, v)), a, A.le_add_l(T.val(st), Nat.mul(1n+j, v)))
 
-def far_belt(+o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +st: U32, b: Fe.Belt(o, g, s, v, c, j)) -> Fe.Belt(o, g, s, v, c, j):
+def far_belt(+o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +st: U32, b: Tf.Belt(o, g, s, v, c, j)) -> Tf.Belt(o, g, s, v, c, j):
   b
 
 def gears_by(""",1).replace("(bq, q1) = q","(+bq, q1) = q").replace("(bs, s1) = s","(+bs, s1) = s")
 H=re.sub(r"far_belt\((?!\+)[^()]*, (b[qs])\)",r"\1",H); H=re.sub(r"def far_belt.*?\n  b\n\n","",H,flags=re.S)
 H=re.sub(r"(?<![\w.])checks\(","Kp.checks(",H)
-AXX=[x for x in KX if not x.endswith("as H")]+[f"import ./{f}.bend as {n}" for f,n in [("AutoKeep","Kp"),("AutoPorts","Po"),("AutoGear","Ge"),("Behind","H"),("ThreeFeed","Fe"),("ThreeAny","Th"),("KeepUp","K"),("Table","Tb"),("AnyUp","Up"),("AutoPut","Pu")]]
+AXX=[x for x in KX if not x.endswith("as H")]+[f"import ./{f}.bend as {n}" for f,n in [("AutoKeep","Kp"),("AutoPorts","Po"),("AutoGear","Ge"),("Behind","H"),("ThreeFeed","Tf"),("ThreeAny","Th"),("KeepUp","K"),("Table","Tb"),("AnyUp","Up"),("AutoPut","Pu")]]
 TAIL=f'''
 law sound_site:
   for +p: Tb.Print
