@@ -16,12 +16,21 @@ impl Dice {
 }
 
 /// Whether an inlet with so many items waiting brings one.
-fn brings(habit: usize, stock: u32, t: u64) -> bool {
+pub fn brings(habit: usize, stock: u32, t: u64) -> bool {
     match habit { 0 => false, 1 => true, 2 => stock < 1, 3 => stock < 3, h => t % (h as u64) == 0 }
 }
 
 /// kind: building order: 0 placed, 1 reversed, 2 random. The share of the work that is missing in the end, and whether coal or sand got out.
 pub fn trap(p: &Print, supply: f64, need: f64, kind: usize, rng: &mut Dice) -> Option<(f64, String)> {
+    let (_, _, lost, how) = run(p, supply, kind, rng)?;
+    Some((((lost as f64 - 200.0) / 6000.0 - (p.smelters() as f64 - need)).max(0.0), how))
+}
+/// The print and the habits at the end of the same run.
+#[allow(dead_code)]
+pub fn trapped(p: &Print, supply: f64, kind: usize, rng: &mut Dice) -> Option<(World, Vec<usize>)> {
+    run(p, supply, kind, rng).map(|r| (r.0, r.1))
+}
+fn run(p: &Print, supply: f64, kind: usize, rng: &mut Dice) -> Option<(World, Vec<usize>, u64, String)> {
     let (tiles, near) = (rng.next() % 1_000_000, rng.next() % 1_000_000);
     let order = [Neighbors::Placed, Neighbors::Reversed, Neighbors::Shuffled(tiles)][kind];
     let timing = if rng.below(3) > 0 { Timing::Nominal } else { Timing::Float };
@@ -53,6 +62,6 @@ pub fn trap(p: &Print, supply: f64, need: f64, kind: usize, rng: &mut Dice) -> O
         w.tick();
     }
     let idle: u64 = w.idle().iter().sum::<u64>() - had;
-    let all = q.smelters() as f64;
-    Some((((idle as f64 - 200.0) / 6000.0 - (all - need)).max(0.0), format!("{order:?} neighbors {near} {timing:?} habits {h:?}")))
+    let how = format!("{order:?} neighbors {near} {timing:?} habits {h:?}");
+    Some((w, h, idle, how))
 }

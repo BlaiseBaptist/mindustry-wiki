@@ -1,0 +1,4 @@
+again ten.json: Placed neighbors 32950 Float habits [25, 36]: at first 0.02 smelters missing; in 5000000 ticks more, by fifths: [0.000, 0.000, 0.000, 0.000, 0.000]; repeats every None ticks
+again ten.json: Placed neighbors 985341 Float habits [29, 0]: at first 0.04 smelters missing; in 5000000 ticks more, by fifths: [0.000, 0.000, 0.000, 0.000, 0.000]; repeats every None ticks
+again ten.json: Placed neighbors 837559 Nominal habits [1, 33]: at first 0.63 smelters missing; in 5000000 ticks more, by fifths: [0.667, 0.667, 0.667, 0.667, 0.667]; repeats every None ticks
+again ten.json: Placed neighbors 971478 Nominal habits [13, 2]: at first 0.00 smelters missing; in 5000000 ticks more, by fifths: [0.000, 0.000, 0.000, 0.000, 0.000]; repeats every None ticks

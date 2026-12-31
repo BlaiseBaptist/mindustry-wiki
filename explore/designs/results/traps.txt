@@ -1,0 +1,4 @@
+ten.json at 15: slow for ever in [1, 2, 2] of [10005, 10024, 9949] runs (placed, reversed, random tiles), at most 0.97 smelters ["Shuffled(399706) neighbors 594153 Nominal habits [2, 3]: 0.00", "Placed neighbors 180408 Nominal habits [0, 1]: 0.63", "Reversed neighbors 767664 Float habits [1, 3]: 0.97"]
+eight.json at 12: slow for ever in [0, 0, 0] of [14012, 14175, 13904] runs (placed, reversed, random tiles), at most 0.00 smelters []
+nine.json at 13.5: slow for ever in [0, 0, 0] of [13457, 13586, 13360] runs (placed, reversed, random tiles), at most 0.00 smelters []
+k8-6x9.json at 12: slow for ever in [0, 0, 0] of [12939, 13054, 12816] runs (placed, reversed, random tiles), at most 0.00 smelters []
