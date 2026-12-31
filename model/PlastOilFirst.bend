@@ -27,7 +27,8 @@ import ./Timing.bend as T
 # 5 crafts of the press for 2 plastanium, 3 crafts a second: enough for 1 plastanium a second.
 def pods_top(+rn: Nat, +rp: Nat, +le: T.Le(Nat.mul(rn, 1n), Nat.mul(1n, 1n+rp))) -> T.Le(Nat.mul(20n, Nat.mul(5n, rn)), Nat.mul(60n, Nat.add(1n, Nat.add(Nat.mul(1n, Nat.add(1n, rp)), rp)))):
   +x = {T.lin(T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.Times{1n, T.Plus{T.K{1n}, T.V{1n}}}}], [rn, rp, Nat.mul(rn, 1n)], (A.le_of_eq(rn, Nat.mul(rn, 1n), Equal.sym(Nat, Nat.mul(rn, 1n), rn, A.mul_one(rn))), (le, Unit{})), {==}) : T.Le(rn, Nat.add(1n, rp))}
-  A.mul_le_mul_l(20n, Nat.mul(5n, rn), Nat.mul(3n, 1n+Nat.add(Nat.mul(1n, 1n+rp), rp)), T.lin(T.Claim{T.Times{5n, T.V{0n}}, T.Times{3n, T.Plus{T.K{1n}, T.Plus{T.Times{1n, T.Plus{T.K{1n}, T.V{1n}}}, T.V{1n}}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}], [rn, rp], (x, (x, (x, (x, (x, Unit{}))))), {==}))
+  +y = {A.mul_le_mul_l(20n, Nat.mul(5n, rn), Nat.mul(5n, 1n+rp), A.mul_le_mul_l(5n, rn, 1n+rp, x)) : T.Le(Nat.mul(20n, Nat.mul(5n, rn)), Nat.mul(20n, Nat.mul(5n, Nat.add(1n, rp))))}
+  T.lin(T.Claim{T.Times{20n, T.V{0n}}, T.Times{60n, T.Plus{T.K{1n}, T.Plus{T.Times{1n, T.Plus{T.K{1n}, T.V{1n}}}, T.V{1n}}}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.Times{20n, T.Times{5n, T.Plus{T.K{1n}, T.V{1n}}}}}], [Nat.mul(5n, rn), rp], (y, Unit{}), {==})
 
 def sold_from(+l: B.Luck, +n: Nat, +d: Nat, +nz: Nat, +dz: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat, +hn: Nat, +hd: Nat, +top: T.Le(Nat.mul(rn, 1n), Nat.mul(1n, 1n+rp)), +en: T.Le(Nat.mul(Nat.mul(2n, rn), 1n+gd), Nat.mul(gn, 1n+rp)), +eh: T.Le(Nat.mul(Nat.mul(5n, rn), 1n+hd), Nat.mul(hn, 1n+Nat.add(Nat.mul(1n, 1n+rp), rp))), p: &o:Fo.Three -> &wz:+List<B.Way> ->  {Md.ready(M.Nominal{}, o, wz, 0n, n, d, nz, dz) == G.aim(0n, Up.begin(Rs.plastanium_from_spores(), Be.items(), [R.Rate{n, d}, R.Rate{nz, dz}], M.Nominal{}, l)) : G.Live}) ->
     GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd}), R.per_tick(R.Rate{hn, hd})], Up.begin(Rs.plastanium_from_spores(), Be.items(), [R.Rate{n, d}, R.Rate{nz, dz}], M.Nominal{}, l)):
@@ -83,14 +84,14 @@ def each_give(r: R.Rate, +n: Nat, +d: Nat, +nz: Nat, +dz: Nat, +gn: Nat, +gd: Na
 
 def all_up(+r: R.Rate, +rs: +List<R.Rate>, +gs: +List<R.Rate>, +l: B.Luck, +le: R.Le(r, R.Rate{1n, 0n}), h: Two(r, rs), g: Two(r, gs)) -> GL.Steady(Rs.plastanium_from_spores(), r, 1n, GL.asked(GL.supplied(Up.base_of(Be.items()), gs)), Up.begin(Rs.plastanium_from_spores(), Be.items(), rs, M.Nominal{}, l), Up.begin(Rs.plastanium_from_spores(), Be.items(), rs, M.Float{}, l)):
   (+n, (+d, (+nz, (+dz, (e, needs))))) = h
-  (+gn, (+gd, (+hn, (+hd, (f, (+en, +eh)))))) = g
+  (+gn, (+gd, (+hn, (+hd, (f, (en, eh)))))) = g
   %e : GL.Steady(Rs.plastanium_from_spores(), r, 1n, GL.asked(GL.supplied(Up.base_of(Be.items()), gs)), Up.begin(Rs.plastanium_from_spores(), Be.items(), _, M.Nominal{}, l), Up.begin(Rs.plastanium_from_spores(), Be.items(), _, M.Float{}, l))
   %f : GL.Steady(Rs.plastanium_from_spores(), r, 1n, GL.asked(GL.supplied(Up.base_of(Be.items()), _)), Up.begin(Rs.plastanium_from_spores(), Be.items(), [R.Rate{n, d}, R.Rate{nz, dz}], M.Nominal{}, l), Up.begin(Rs.plastanium_from_spores(), Be.items(), [R.Rate{n, d}, R.Rate{nz, dz}], M.Float{}, l))
   each_up(r, n, d, nz, dz, gn, gd, hn, hd, l, le, en, eh)
 
 def all_give(+r: R.Rate, +rs: +List<R.Rate>, +gs: +List<R.Rate>, +l: B.Luck, +le: R.Le(r, R.Rate{1n, 0n}), h: Two(r, rs), g: Two(r, gs)) -> Gf.Gives(Rs.plastanium_from_spores_gifts(), r, 1n, GL.asked(GL.supplied(Up.base_of(Be.items()), gs)), Up.begin(Rs.plastanium_from_spores(), Be.items(), rs, M.Float{}, l)):
   (+n, (+d, (+nz, (+dz, (e, needs))))) = h
-  (+gn, (+gd, (+hn, (+hd, (f, (+en, +eh)))))) = g
+  (+gn, (+gd, (+hn, (+hd, (f, (en, eh)))))) = g
   %e : Gf.Gives(Rs.plastanium_from_spores_gifts(), r, 1n, GL.asked(GL.supplied(Up.base_of(Be.items()), gs)), Up.begin(Rs.plastanium_from_spores(), Be.items(), _, M.Float{}, l))
   %f : Gf.Gives(Rs.plastanium_from_spores_gifts(), r, 1n, GL.asked(GL.supplied(Up.base_of(Be.items()), _)), Up.begin(Rs.plastanium_from_spores(), Be.items(), [R.Rate{n, d}, R.Rate{nz, dz}], M.Float{}, l))
   each_give(r, n, d, nz, dz, gn, gd, hn, hd, l, le, en, eh)

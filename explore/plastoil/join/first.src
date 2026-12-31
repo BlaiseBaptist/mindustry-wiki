@@ -42,7 +42,8 @@ import ./Timing.bend as T
 #: r5 = Nat.mul(5n, rn)
 def pods_top(+rn: Nat, +rp: Nat, +le: T.Le(Nat.mul(rn, 1n), Nat.mul(1n, 1n+rp))) -> @le{20r5 <= 60(1 + (1(1 + rp) + rp))}:
   +x = {@lin{rn <= 1 + rp | rn <= r1 : A.le_of_eq(rn, Nat.mul(rn, 1n), Equal.sym(Nat, Nat.mul(rn, 1n), rn, A.mul_one(rn))) | r1 <= 1(1 + rp) : le} : @le{rn <= 1 + rp}}
-  A.mul_le_mul_l(20n, Nat.mul(5n, rn), Nat.mul(3n, 1n+Nat.add(Nat.mul(1n, 1n+rp), rp)), @lin{5rn <= 3(1 + (1(1 + rp) + rp)) | rn <= 1 + rp : x | rn <= 1 + rp : x | rn <= 1 + rp : x | rn <= 1 + rp : x | rn <= 1 + rp : x})
+  +y = {A.mul_le_mul_l(20n, Nat.mul(5n, rn), Nat.mul(5n, 1n+rp), A.mul_le_mul_l(5n, rn, 1n+rp, x)) : @le{20r5 <= 20(5(1 + rp))}}
+  @lin{20r5 <= 60(1 + (1(1 + rp) + rp)) | 20r5 <= 20(5(1 + rp)) : y}
 
 def sold_from(+l: B.Luck, $Asks, $Known, p: $Start {Md.ready(M.Nominal{}, o, wz, 0n, n, d, nz, dz) == G.aim(0n, $BeginN) : G.Live}) ->
     GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, $Gs, $BeginN):
@@ -110,7 +111,7 @@ def each_give(r: R.Rate, $Vals, $More) -> $GivesG:
 #= S = rs
 def all_up($All) -> $SteadyG:
   (+n, (+d, (+nz, (+dz, (e, needs))))) = h
-  (+gn, (+gd, (+hn, (+hd, (f, (+en, +eh)))))) = g
+  (+gn, (+gd, (+hn, (+hd, (f, (en, eh)))))) = g
 #= S = _
   %e : $SteadyG
 #= G = _
@@ -122,7 +123,7 @@ def all_up($All) -> $SteadyG:
 #= S = rs
 def all_give($All) -> $GivesG:
   (+n, (+d, (+nz, (+dz, (e, needs))))) = h
-  (+gn, (+gd, (+hn, (+hd, (f, (+en, +eh)))))) = g
+  (+gn, (+gd, (+hn, (+hd, (f, (en, eh)))))) = g
 #= S = _
   %e : $GivesG
 #= G = _
