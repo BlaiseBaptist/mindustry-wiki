@@ -1,216 +1,1221 @@
 import Base
-import ./Arith.bend as A
 import ./Blocks.bend as B
-import ./Chain.bend as C
+import ./Cycle.bend as C
 import ./Game.bend as Game
-import ./LastBoard.bend as K
-import ./LastCarry.bend as R
-import ./LastCheck.bend as V
-import ./LastGive.bend as I
-import ./LastPlace.bend as G
-import ./LastPorts.bend as Q
-import ./LastRim.bend as D
-import ./LastSeat.bend as S
-import ./LastStand.bend as T
-import ./LastStep.bend as E
-import ./LastTake.bend as U
-import ./LastView.bend as W
+import ./Last.bend as L
+import ./LastCanon.bend as K
 import ./Machine.bend as M
 import ./Ports.bend as P
+import ./Rate.bend as Rate
 
-# The first and the last stop of a trail: an inlet of the design is one of the strip, and so is an outlet.
+# Whether a bridge or phase conveyor without a link has power makes no difference to a run: only a linked phase conveyor asks for it.
+# So a run in which such an end has power stands for one in which it has none. Written by explore/rest/ends/ends.py.
 
-# The box is w wide and h high and stands where the frame says.
-def Edges(+v: E.Env, +w: Nat, +h: Nat) -> Data:
-  M.Both({B.bounds(E.tiles_of(v)) == D.box(E.left(v), E.low(v), w, h) : B.Bounds}, M.Both(G.Yes(D.rims(G.seats_of(E.frame(v)), E.frame(v), E.foot(v), w, h)), C.World(E.tiles_of(v), E.ins_of(v), E.outs_of(v))))
-
-def e_box(+v: E.Env, +w: Nat, +h: Nat, e: Edges(v, w, h)) -> {B.bounds(E.tiles_of(v)) == D.box(E.left(v), E.low(v), w, h) : B.Bounds}:
-  (a, r) = e
-  a
-
-def e_rims(+v: E.Env, +w: Nat, +h: Nat, e: Edges(v, w, h)) -> G.Yes(D.rims(G.seats_of(E.frame(v)), E.frame(v), E.foot(v), w, h)):
-  (a, r) = e
-  (b, c) = r
-  b
-
-def e_world(+v: E.Env, +w: Nat, +h: Nat, e: Edges(v, w, h)) -> C.World(E.tiles_of(v), E.ins_of(v), E.outs_of(v)):
-  (a, r) = e
-  (b, c) = r
-  c
-
-# ---- Which port the view shows ----
-
-def rot_self(s: Game.Rot) -> M.Yes(P.same_rot(s, s)):
-  match s:
-    case Game.East{}:
-      {==}
-    case Game.North{}:
-      {==}
-    case Game.West{}:
-      {==}
-    case Game.South{}:
-      {==}
-
-def port_same(+u: Nat, +v: Nat, +s: Game.Rot) -> M.Yes(W.port_here(4n+u, 4n+v, s, u, v, s)):
-  M.joined(P.same_rot(s, s), Nat.is_eq(4n+u, 4n+u) && Nat.is_eq(4n+v, 4n+v), rot_self(s), M.joined(Nat.is_eq(4n+u, 4n+u), Nat.is_eq(4n+v, 4n+v), V.nat_same(4n+u), V.nat_same(4n+v)))
-
-def in_has(ins: +List<P.Inlet>, n: Nat, +p: P.Inlet, +i: M.Item, +e: C.InAt(ins, n, p), +si: M.Yes(M.same_item(C.in_item(p), i))) -> M.Yes(W.has_in(ins, i, 4n+C.in_x(p), 4n+C.in_y(p), C.in_side(p))):
-  match ins n:
-    case Nil{} +n:
-      Empty.absurd(M.Yes(False{}), C.no_in(n, p, e))
-    case Con{P.Inlet{+x, +y, +s, +j, +q}, +r} 0n:
-      +pq = {C.inlet_eq(P.Inlet{x, y, s, j, q}, p, e) : {P.Inlet{x, y, s, j, q} == p : P.Inlet}}
-      %pq : M.Yes(W.has_in(P.Inlet{x, y, s, j, q} <> r, i, 4n+C.in_x(_), 4n+C.in_y(_), C.in_side(_)))
-      C.or_l(M.same_item(j, i) && W.port_here(4n+x, 4n+y, s, x, y, s), W.has_in(r, i, 4n+x, 4n+y, s), M.joined(M.same_item(j, i), W.port_here(4n+x, 4n+y, s, x, y, s),
-        (%Equal.sym(P.Inlet, P.Inlet{x, y, s, j, q}, p, pq) : M.Yes(M.same_item(C.in_item(_), i))
-          si), port_same(x, y, s)))
-    case Con{P.Inlet{+x, +y, +s, +j, +q}, +r} 1n++m:
-      C.or_r(M.same_item(j, i) && W.port_here(4n+C.in_x(p), 4n+C.in_y(p), C.in_side(p), x, y, s), W.has_in(r, i, 4n+C.in_x(p), 4n+C.in_y(p), C.in_side(p)), in_has(r, m, p, i, e, si))
-
-def out_eq(-a: P.Outlet, +b: P.Outlet, e: {Some{a} == Some{b} : Maybe<&2, P.Outlet>}) -> {a == b : P.Outlet}:
-  Equal.cong(Maybe<&2, P.Outlet>, P.Outlet, m => C.outlet_or(m, b), Some{a}, Some{b}, e)
-
-def some_out(m: Maybe<&2, P.Outlet>) -> Bool:
-  match m:
+def lit_if(to: Maybe<&2, B.Way>, powered: Bool) -> Bool:
+  match to:
     case None{}:
-      False{}
-    case Some{o}:
       True{}
+    case Some{w}:
+      powered
 
-def no_out(+o: P.Outlet, e: {None{} == Some{o} : Maybe<&2, P.Outlet>}) -> Empty:
-  M.clash(Equal.cong(Maybe<&2, P.Outlet>, Bool, some_out, None{}, Some{o}, e))
-
-def out_has(os: +List<P.Outlet>, n: Nat, +o: P.Outlet, +e: C.OutAt(os, n, o)) -> M.Yes(W.has_out(os, 4n+C.out_x(o), 4n+C.out_y(o), C.out_side(o))):
-  match os n:
-    case Nil{} 0n:
-      Empty.absurd(M.Yes(False{}), no_out(o, e))
-    case Nil{} 1n+m:
-      Empty.absurd(M.Yes(False{}), no_out(o, e))
-    case Con{P.Outlet{+x, +y, +s}, +r} 0n:
-      %out_eq(P.Outlet{x, y, s}, o, e) : M.Yes(W.has_out(P.Outlet{x, y, s} <> r, 4n+C.out_x(_), 4n+C.out_y(_), C.out_side(_)))
-      C.or_l(W.port_here(4n+x, 4n+y, s, x, y, s), W.has_out(r, 4n+x, 4n+y, s), port_same(x, y, s))
-    case Con{P.Outlet{+x, +y, +s}, +r} 1n++m:
-      C.or_r(W.port_here(4n+C.out_x(o), 4n+C.out_y(o), C.out_side(o), x, y, s), W.has_out(r, 4n+C.out_x(o), 4n+C.out_y(o), C.out_side(o)), out_has(r, m, o, e))
-
-def add_one(b: Bool, +n: Nat, +h: M.Yes(b)) -> M.Yes(Nat.is_le(1n, Nat.add(M.ones(b), n))):
-  match b:
-    case True{}:
-      A.zero_le(n)
-    case False{}:
-      S.false_yes(M.Yes(Nat.is_le(1n, n)), h)
-
-def add_more(+k: Nat, +a: Nat, +n: Nat, +h: M.Yes(Nat.is_le(k, n))) -> M.Yes(Nat.is_le(k, Nat.add(a, n))):
-  A.le_trans(k, n, Nat.add(a, n), h, A.le_add_l(a, n))
-
-def in_count(ins: +List<P.Inlet>, +i: M.Item, +x: Nat, +y: Nat, +s: Game.Rot, +h: M.Yes(W.has_in(ins, i, x, y, s))) -> M.Yes(Nat.is_le(1n, Q.ins_here(ins, x, y, s))):
-  match ins:
-    case Nil{}:
-      S.false_yes(M.Yes(Nat.is_le(1n, 0n)), h)
-    case Con{P.Inlet{+u, +v, +d, +j, +q}, +r}:
-      +b = {W.port_here(x, y, s, u, v, d) : Bool}
-      C.or_do(M.same_item(j, i) && b, W.has_in(r, i, x, y, s), M.Yes(Nat.is_le(1n, Nat.add(M.ones(b), Q.ins_here(r, x, y, s)))), h,
-        z => add_one(b, Q.ins_here(r, x, y, s), M.right(M.same_item(j, i), b, z)), z => add_more(1n, M.ones(b), Q.ins_here(r, x, y, s), in_count(r, i, x, y, s, z)))
-
-def out_count(os: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot, +h: M.Yes(W.has_out(os, x, y, s))) -> M.Yes(Nat.is_le(1n, Q.outs_here(os, x, y, s))):
-  match os:
-    case Nil{}:
-      S.false_yes(M.Yes(Nat.is_le(1n, 0n)), h)
-    case Con{P.Outlet{+u, +v, +d}, +r}:
-      +b = {W.port_here(x, y, s, u, v, d) : Bool}
-      C.or_do(b, W.has_out(r, x, y, s), M.Yes(Nat.is_le(1n, Nat.add(M.ones(b), Q.outs_here(r, x, y, s)))), h, z => add_one(b, Q.outs_here(r, x, y, s), z), z => add_more(1n, M.ones(b), Q.outs_here(r, x, y, s), out_count(r, x, y, s, z)))
-
-def one_item(j: M.Item, +h: M.Yes(M.same_item(j, M.Coal{})), +g: M.Yes(M.same_item(j, M.Sand{}))) -> Empty:
-  match j:
-    case M.Coal{}:
-      M.clash(g)
-    case M.Sand{}:
-      M.clash(h)
-    case M.Silicon{}:
-      M.clash(h)
-
-def one_two(b: Bool, +n: Nat, +h: M.Yes(b), +k: M.Yes(Nat.is_le(1n, n))) -> M.Yes(Nat.is_le(2n, Nat.add(M.ones(b), n))):
-  match b:
-    case True{}:
-      k
-    case False{}:
-      S.false_yes(M.Yes(Nat.is_le(2n, n)), h)
-
-# Coal and sand at one side: two inlets.
-def in_two(ins: +List<P.Inlet>, +x: Nat, +y: Nat, +s: Game.Rot, +h: M.Yes(W.has_in(ins, M.Coal{}, x, y, s)), +g: M.Yes(W.has_in(ins, M.Sand{}, x, y, s))) -> M.Yes(Nat.is_le(2n, Q.ins_here(ins, x, y, s))):
-  match ins:
-    case Nil{}:
-      S.false_yes(M.Yes(Nat.is_le(2n, 0n)), h)
-    case Con{P.Inlet{+u, +v, +d, +j, +q}, +r}:
-      +b = {W.port_here(x, y, s, u, v, d) : Bool}
-      +n = {Q.ins_here(r, x, y, s) : Nat}
-      C.or_do(M.same_item(j, M.Coal{}) && b, W.has_in(r, M.Coal{}, x, y, s), M.Yes(Nat.is_le(2n, Nat.add(M.ones(b), n))), h,
-        +z => C.or_do(M.same_item(j, M.Sand{}) && b, W.has_in(r, M.Sand{}, x, y, s), M.Yes(Nat.is_le(2n, Nat.add(M.ones(b), n))), g,
-          t => Empty.absurd(M.Yes(Nat.is_le(2n, Nat.add(M.ones(b), n))), one_item(j, M.left(M.same_item(j, M.Coal{}), b, z), M.left(M.same_item(j, M.Sand{}), b, t))),
-          t => one_two(b, n, M.right(M.same_item(j, M.Coal{}), b, z), in_count(r, M.Sand{}, x, y, s, t))),
-        +z => C.or_do(M.same_item(j, M.Sand{}) && b, W.has_in(r, M.Sand{}, x, y, s), M.Yes(Nat.is_le(2n, Nat.add(M.ones(b), n))), g,
-          t => one_two(b, n, M.right(M.same_item(j, M.Sand{}), b, t), in_count(r, M.Coal{}, x, y, s, z)),
-          t => add_more(2n, M.ones(b), n, in_two(r, x, y, s, z, t))))
-
-def too_many(+n: Nat, +a: M.Yes(Nat.is_le(2n, n)), +b: M.Yes(Nat.is_le(n, 1n))) -> Empty:
-  M.clash(A.le_trans(2n, n, 1n, a, b))
-
-def not_if(b: Bool, f: M.Yes(b) -> Empty) -> {b == False{} : Bool}:
-  match b:
-    case True{}:
-      Empty.absurd({True{} == False{} : Bool}, f({==}))
-    case False{}:
-      {==}
-
-def in_port(i: K.Item, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot, +rw: M.Yes(K.raw(i)), +h: M.Yes(W.has_in(ins, W.item_of(i), x, y, s)), +one: M.Yes(Nat.is_le(Nat.add(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s)), 1n))) ->
-    M.Yes(K.ask_port(K.Of{i}, W.port(ins, os, x, y, s))):
-  match i:
-    case K.Coal{}:
-      %Equal.sym(Bool, W.has_in(ins, M.Coal{}, x, y, s), True{}, h) : M.Yes(K.ask_port(K.Of{K.Coal{}}, W.port_by(_, W.has_in(ins, M.Sand{}, x, y, s), W.has_out(os, x, y, s))))
-      {==}
-    case K.Sand{}:
-      %Equal.sym(Bool, W.has_in(ins, M.Coal{}, x, y, s), False{}, not_if(W.has_in(ins, M.Coal{}, x, y, s), z => too_many(Nat.add(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s)), A.le_trans(2n, Q.ins_here(ins, x, y, s), Nat.add(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s)), in_two(ins, x, y, s, z, h), A.le_add_r(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s))), one))) : M.Yes(K.ask_port(K.Of{K.Sand{}}, W.port_by(_, W.has_in(ins, M.Sand{}, x, y, s), W.has_out(os, x, y, s))))
-      %Equal.sym(Bool, W.has_in(ins, M.Sand{}, x, y, s), True{}, h) : M.Yes(K.ask_port(K.Of{K.Sand{}}, W.port_by(False{}, _, W.has_out(os, x, y, s))))
-      {==}
-    case K.Sil{}:
-      S.false_yes(M.Yes(K.ask_port(K.Of{K.Sil{}}, W.port(ins, os, x, y, s))), rw)
-
-def no_in_too(+i: M.Item, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot, +h: M.Yes(W.has_out(os, x, y, s)), +one: M.Yes(Nat.is_le(Nat.add(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s)), 1n))) -> {W.has_in(ins, i, x, y, s) == False{} : Bool}:
-  not_if(W.has_in(ins, i, x, y, s), z => too_many(Nat.add(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s)), A.add_le_add(1n, Q.ins_here(ins, x, y, s), 1n, Q.outs_here(os, x, y, s), in_count(ins, i, x, y, s, z), out_count(os, x, y, s, h)), one))
-
-def out_port(+ins: +List<P.Inlet>, +os: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot, +h: M.Yes(W.has_out(os, x, y, s)), +one: M.Yes(Nat.is_le(Nat.add(Q.ins_here(ins, x, y, s), Q.outs_here(os, x, y, s)), 1n))) -> M.Yes(K.ask_port(K.Outs{}, W.port(ins, os, x, y, s))):
-  %Equal.sym(Bool, W.has_in(ins, M.Coal{}, x, y, s), False{}, no_in_too(M.Coal{}, ins, os, x, y, s, h, one)) : M.Yes(K.ask_port(K.Outs{}, W.port_by(_, W.has_in(ins, M.Sand{}, x, y, s), W.has_out(os, x, y, s))))
-  %Equal.sym(Bool, W.has_in(ins, M.Sand{}, x, y, s), False{}, no_in_too(M.Sand{}, ins, os, x, y, s, h, one)) : M.Yes(K.ask_port(K.Outs{}, W.port_by(False{}, _, W.has_out(os, x, y, s))))
-  %Equal.sym(Bool, W.has_out(os, x, y, s), True{}, h) : M.Yes(K.ask_port(K.Outs{}, W.port_by(False{}, False{}, _)))
-  {==}
-
-# ---- A seated block at the edge ----
-
-def size_pick(n: Nat, +v: E.Env, +w: Nat, +h: Nat, +js: +List<Nat>, +c: G.Cell, +x: Nat, +y: Nat, +s: Game.Rot, +q: K.R, +cx: M.Yes(M.inside(4n+x, G.sx(E.left(v), c), n)), +cy: M.Yes(M.inside(4n+y, G.sy(E.low(v), c), n)),
-    +o: M.Yes(B.looks_out(D.box(E.left(v), E.low(v), w, h), x, y, s)), +a: M.Yes(K.ask_port(q, W.port(E.ins_of(v), E.outs_of(v), 4n+x, 4n+y, s))), +r: G.Yes(D.rim_seat(n, c, js, E.frame(v), E.foot(v), w, h))) -> D.Rimmed(v, js, s, q):
-  match n:
-    case 0n:
-      S.false_yes(D.Rimmed(v, js, s, q), r)
-    case 1n:
-      D.cell_rim(v, w, h, js, c, x, y, s, q, D.one_in(G.sx(E.left(v), c), 4n+x, cx), D.one_in(G.sy(E.low(v), c), 4n+y, cy), o, a, r)
-    case 2n:
-      D.four_rim(v, w, h, js, c, x, y, s, q, D.two_in(G.sx(E.left(v), c), 4n+x, cx), D.two_in(G.sy(E.low(v), c), 4n+y, cy), o, a, r)
-    case 3n+m:
-      S.false_yes(D.Rimmed(v, js, s, q), r)
-
-def covers_at(t: B.Tile, +lx: Nat, +ly: Nat, +c: G.Cell, +x: Nat, +y: Nat, h: T.Sits(t, lx, ly, c), +o: M.Yes(C.over_link(t, C.port_cell(x, y)))) -> M.Yes(M.inside(4n+x, G.sx(lx, c), B.size(B.block_of(t))) && M.inside(4n+y, G.sy(ly, c), B.size(B.block_of(t)))):
-  match t:
-    case B.Tile{+b, +u, +v, r, i, to, ls}:
-      (hx, hy) = h
-      %hx : M.Yes(M.inside(4n+x, _, B.size(b)) && M.inside(4n+y, G.sy(ly, c), B.size(b)))
-      %hy : M.Yes(M.inside(4n+x, u, B.size(b)) && M.inside(4n+y, _, B.size(b)))
+def e_Part(x: B.Part) -> B.Part:
+  match x:
+    case B.Span{phase, powered, +to, open, near}:
+      B.Span{phase, lit_if(to, powered), to, open, near}
+    case o:
       o
 
-def at_edge(+v: E.Env, +w: Nat, +h: Nat, +ed: Edges(v, w, h), +k: Nat, +t: B.Tile, +z: Nat, +p: G.Seat, +st: E.Seated(v, k, t, z, p), +x: Nat, +y: Nat, +s: Game.Rot, +q: K.R, +ov: M.Yes(C.over_link(t, C.port_cell(x, y))), +o: M.Yes(B.looks_out(B.bounds(E.tiles_of(v)), x, y, s)), +a: M.Yes(K.ask_port(q, W.port(E.ins_of(v), E.outs_of(v), 4n+x, 4n+y, s)))) ->
-    D.Rimmed(v, G.js_of(p), s, q):
-  +c = {G.at_of(p) : G.Cell}
-  +n = {G.size_of(p) : Nat}
-  +cv = {(%E.s_size(v, k, t, z, p, st) : M.Yes(M.inside(4n+x, G.sx(E.left(v), c), _) && M.inside(4n+y, G.sy(E.low(v), c), _))
-    covers_at(t, E.left(v), E.low(v), c, x, y, E.s_sits(v, k, t, z, p, st), ov)) : M.Yes(M.inside(4n+x, G.sx(E.left(v), c), n) && M.inside(4n+y, G.sy(E.low(v), c), n))}
-  size_pick(n, v, w, h, G.js_of(p), c, x, y, s, q, M.left(M.inside(4n+x, G.sx(E.left(v), c), n), M.inside(4n+y, G.sy(E.low(v), c), n), cv), M.right(M.inside(4n+x, G.sx(E.left(v), c), n), M.inside(4n+y, G.sy(E.low(v), c), n), cv),
-    (%e_box(v, w, h, ed) : M.Yes(B.looks_out(_, x, y, s))
-      o), a, D.rims_at(G.seats_of(E.frame(v)), p, E.frame(v), E.foot(v), w, h, E.s_in(v, k, t, z, p, st), e_rims(v, w, h, ed)))
+def eM_Part(x: Maybe<&2, B.Part>) -> Maybe<&2, B.Part>:
+  match x:
+    case None{}:
+      None{}
+    case Some{y}:
+      Some{e_Part(y)}
+
+def eL_Part(xs: +List<B.Part>) -> +List<B.Part>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      e_Part(x) <> eL_Part(r)
+
+def get_Part(xs: +List<B.Part>, i: Nat) -> {List.get(&2, B.Part, eL_Part(xs), i) == eM_Part(List.get(&2, B.Part, xs, i)) : Maybe<&2, B.Part>}:
+  match xs i:
+    case Nil{} 0n:
+      {==}
+    case Nil{} 1n+k:
+      {==}
+    case Con{x, r} 0n:
+      {==}
+    case Con{x, r} 1n+k:
+      get_Part(r, k)
+
+def same_part_at(+parts: +List<B.Part>, +i: Maybe<&2, Nat>) -> {B.part_at(eL_Part(parts), i) == eM_Part(B.part_at(parts, i)) : Maybe<&2, B.Part>}:
+  match i:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      get_Part(parts, y_1)
+
+def same_take(+part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item, +tock: Bool) -> {B.take(eM_Part(part), cell, dir, f, item, tock) == B.take(part, cell, dir, f, item, tock) : Maybe<&2, B.Cell>}:
+  match part:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Track{+speed_2, +armored_3, +rot_4, +front_5, +aligned_6}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{+y_7}:
+              match y_7:
+                case B.Belt{+load_8, +low_9, +nap_10}:
+                  {==}
+                case B.Smelt{+coal_11, +sand_12, +made_13, +progress_14, +turn_15}:
+                  {==}
+                case B.Held{+item_16, +from_17, +gate_18, +age_19, +sand_20, +coal_21, +silicon_22}:
+                  {==}
+                case B.Lanes{+seen_23, +e_24, +n_25, +w_26, +s_27}:
+                  {==}
+                case B.Stock{+sand_28, +coal_29, +silicon_30, +take_31, +turn_32, +buffer_33, +count_34, +had_35}:
+                  {==}
+                case B.Flips{+e_36, +n_37, +w_38, +s_39}:
+                  {==}
+                case B.Lift{+timer_40, +last_41, +partners_42}:
+                  {==}
+                case B.Tray{+last_43, +count_44, +full_45, +cool_46, +warm_47, +turn_48}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Oven{+powered_49, +gain_50, +full_51, +near_52}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{+y_53}:
+              match y_53:
+                case B.Belt{+load_54, +low_55, +nap_56}:
+                  {==}
+                case B.Smelt{+coal_57, +sand_58, +made_59, +progress_60, +turn_61}:
+                  {==}
+                case B.Held{+item_62, +from_63, +gate_64, +age_65, +sand_66, +coal_67, +silicon_68}:
+                  {==}
+                case B.Lanes{+seen_69, +e_70, +n_71, +w_72, +s_73}:
+                  {==}
+                case B.Stock{+sand_74, +coal_75, +silicon_76, +take_77, +turn_78, +buffer_79, +count_80, +had_81}:
+                  {==}
+                case B.Flips{+e_82, +n_83, +w_84, +s_85}:
+                  {==}
+                case B.Lift{+timer_86, +last_87, +partners_88}:
+                  {==}
+                case B.Tray{+last_89, +count_90, +full_91, +cool_92, +warm_93, +turn_94}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Hub{+near_95}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{+y_96}:
+              match y_96:
+                case B.Belt{+load_97, +low_98, +nap_99}:
+                  {==}
+                case B.Smelt{+coal_100, +sand_101, +made_102, +progress_103, +turn_104}:
+                  {==}
+                case B.Held{+item_105, +from_106, +gate_107, +age_108, +sand_109, +coal_110, +silicon_111}:
+                  {==}
+                case B.Lanes{+seen_112, +e_113, +n_114, +w_115, +s_116}:
+                  {==}
+                case B.Stock{+sand_117, +coal_118, +silicon_119, +take_120, +turn_121, +buffer_122, +count_123, +had_124}:
+                  {==}
+                case B.Flips{+e_125, +n_126, +w_127, +s_128}:
+                  {==}
+                case B.Lift{+timer_129, +last_130, +partners_131}:
+                  {==}
+                case B.Tray{+last_132, +count_133, +full_134, +cool_135, +warm_136, +turn_137}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Cross{+near_138}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{+y_139}:
+              match y_139:
+                case B.Belt{+load_140, +low_141, +nap_142}:
+                  {==}
+                case B.Smelt{+coal_143, +sand_144, +made_145, +progress_146, +turn_147}:
+                  {==}
+                case B.Held{+item_148, +from_149, +gate_150, +age_151, +sand_152, +coal_153, +silicon_154}:
+                  {==}
+                case B.Lanes{+seen_155, +e_156, +n_157, +w_158, +s_159}:
+                  {==}
+                case B.Stock{+sand_160, +coal_161, +silicon_162, +take_163, +turn_164, +buffer_165, +count_166, +had_167}:
+                  {==}
+                case B.Flips{+e_168, +n_169, +w_170, +s_171}:
+                  {==}
+                case B.Lift{+timer_172, +last_173, +partners_174}:
+                  {==}
+                case B.Tray{+last_175, +count_176, +full_177, +cool_178, +warm_179, +turn_180}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Span{+phase_181, +powered_182, +to_183, +open_184, +near_185}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{+y_186}:
+              match y_186:
+                case B.Belt{+load_187, +low_188, +nap_189}:
+                  {==}
+                case B.Smelt{+coal_190, +sand_191, +made_192, +progress_193, +turn_194}:
+                  {==}
+                case B.Held{+item_195, +from_196, +gate_197, +age_198, +sand_199, +coal_200, +silicon_201}:
+                  {==}
+                case B.Lanes{+seen_202, +e_203, +n_204, +w_205, +s_206}:
+                  {==}
+                case B.Stock{+sand_207, +coal_208, +silicon_209, +take_210, +turn_211, +buffer_212, +count_213, +had_214}:
+                  {==}
+                case B.Flips{+e_215, +n_216, +w_217, +s_218}:
+                  {==}
+                case B.Lift{+timer_219, +last_220, +partners_221}:
+                  {==}
+                case B.Tray{+last_222, +count_223, +full_224, +cool_225, +warm_226, +turn_227}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Gate{+kind_228, +item_229, +near_230}:
+          {==}
+        case B.Lifter{+item_231, +unit_232, +full_233}:
+          {==}
+        case B.Stack{+dock_234, +front_235, +near_236}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{+y_237}:
+              match y_237:
+                case B.Belt{+load_238, +low_239, +nap_240}:
+                  {==}
+                case B.Smelt{+coal_241, +sand_242, +made_243, +progress_244, +turn_245}:
+                  {==}
+                case B.Held{+item_246, +from_247, +gate_248, +age_249, +sand_250, +coal_251, +silicon_252}:
+                  {==}
+                case B.Lanes{+seen_253, +e_254, +n_255, +w_256, +s_257}:
+                  {==}
+                case B.Stock{+sand_258, +coal_259, +silicon_260, +take_261, +turn_262, +buffer_263, +count_264, +had_265}:
+                  {==}
+                case B.Flips{+e_266, +n_267, +w_268, +s_269}:
+                  {==}
+                case B.Lift{+timer_270, +last_271, +partners_272}:
+                  {==}
+                case B.Tray{+last_273, +count_274, +full_275, +cool_276, +warm_277, +turn_278}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Sink{}:
+          {==}
+        case B.Fixed{}:
+          {==}
+
+def same_accepts(+fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, +part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item) -> {B.accepts(fuel, eL_Part(parts), cells, me, eM_Part(part), cell, dir, f, item) == B.accepts(fuel, parts, cells, me, part, cell, dir, f, item) : Bool}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n++n_1:
+      match part:
+        case None{}:
+          %Equal.sym(Maybe<&2, B.Cell>, B.take(None{}, cell, dir, f, item, False{}), B.take(None{}, cell, dir, f, item, False{}), same_take(None{}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, None{}, cell, dir, f, item) : Bool}
+          {==}
+        case Some{+y_2}:
+          match y_2:
+            case B.Track{+speed_3, +armored_4, +rot_5, +front_6, +aligned_7}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, False{}), B.take(Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, False{}), same_take(Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Oven{+powered_8, +gain_9, +full_10, +near_11}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, False{}), B.take(Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, False{}), same_take(Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Hub{+near_12}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Hub{near_12}}, cell, dir, f, item, False{}), B.take(Some{B.Hub{near_12}}, cell, dir, f, item, False{}), same_take(Some{B.Hub{near_12}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Hub{near_12}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Cross{+near_13}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Cross{near_13}}, cell, dir, f, item, False{}), B.take(Some{B.Cross{near_13}}, cell, dir, f, item, False{}), same_take(Some{B.Cross{near_13}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Cross{near_13}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Span{+phase_14, +powered_15, +to_16, +open_17, +near_18}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{e_Part(B.Span{phase_14, powered_15, to_16, open_17, near_18})}, cell, dir, f, item, False{}), B.take(Some{B.Span{phase_14, powered_15, to_16, open_17, near_18}}, cell, dir, f, item, False{}), same_take(Some{B.Span{phase_14, powered_15, to_16, open_17, near_18}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Span{phase_14, powered_15, to_16, open_17, near_18}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Gate{+kind_19, +item_20, +near_21}:
+              match cell:
+                case None{}:
+                  {==}
+                case Some{+y_22}:
+                  match y_22:
+                    case B.Belt{+load_23, +low_24, +nap_25}:
+                      {==}
+                    case B.Smelt{+coal_26, +sand_27, +made_28, +progress_29, +turn_30}:
+                      {==}
+                    case B.Held{+item_31, +from_32, +gate_33, +age_34, +sand_35, +coal_36, +silicon_37}:
+                      {==}
+                    case B.Lanes{+seen_38, +e_39, +n_40, +w_41, +s_42}:
+                      {==}
+                    case B.Stock{+sand_43, +coal_44, +silicon_45, +take_46, +turn_47, +buffer_48, +count_49, +had_50}:
+                      {==}
+                    case B.Flips{+e_51, +n_52, +w_53, +s_54}:
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.pick4(near_21, dir)), eM_Part(B.part_at(parts, B.pick4(near_21, dir))), same_part_at(parts, B.pick4(near_21, dir))) : {(Bool.not(B.third_of(f)) && B.going(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, dir), _, B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))) == B.accepts(1n+n_1, parts, cells, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item) : Bool}
+                      %Equal.sym(Bool, B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, dir), eM_Part(B.part_at(parts, B.pick4(near_21, dir))), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, cells, B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), same_accepts(n_1, parts, cells, B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item)) : {(Bool.not(B.third_of(f)) && B.going(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))) == B.accepts(1n+n_1, parts, cells, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item) : Bool}
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), eM_Part(B.part_at(parts, B.pick4(near_21, B.right(dir)))), same_part_at(parts, B.pick4(near_21, B.right(dir)))) : {(Bool.not(B.third_of(f)) && B.going(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, cells, B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.right(dir)), _, B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))) == B.accepts(1n+n_1, parts, cells, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item) : Bool}
+                      %Equal.sym(Bool, B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.right(dir)), eM_Part(B.part_at(parts, B.pick4(near_21, B.right(dir)))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, cells, B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), same_accepts(n_1, parts, cells, B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item)) : {(Bool.not(B.third_of(f)) && B.going(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, cells, B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))) == B.accepts(1n+n_1, parts, cells, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item) : Bool}
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), eM_Part(B.part_at(parts, B.pick4(near_21, B.left(dir)))), same_part_at(parts, B.pick4(near_21, B.left(dir)))) : {(Bool.not(B.third_of(f)) && B.going(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, cells, B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, cells, B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.left(dir)), _, B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))) == B.accepts(1n+n_1, parts, cells, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item) : Bool}
+                      %Equal.sym(Bool, B.accepts(n_1, eL_Part(parts), cells, B.pick4(near_21, B.left(dir)), eM_Part(B.part_at(parts, B.pick4(near_21, B.left(dir)))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, cells, B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), same_accepts(n_1, parts, cells, B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(cells, B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item)) : {(Bool.not(B.third_of(f)) && B.going(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, cells, B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(cells, B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, cells, B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(cells, B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54}))) == B.accepts(1n+n_1, parts, cells, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item) : Bool}
+                      {==}
+                    case B.Lift{+timer_55, +last_56, +partners_57}:
+                      {==}
+                    case B.Tray{+last_58, +count_59, +full_60, +cool_61, +warm_62, +turn_63}:
+                      {==}
+                    case B.Still{}:
+                      {==}
+            case B.Lifter{+item_64, +unit_65, +full_66}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, False{}), B.take(Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, False{}), same_take(Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Stack{+dock_67, +front_68, +near_69}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, False{}), B.take(Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, False{}), same_take(Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item) : Bool}
+              {==}
+            case B.Sink{}:
+              {==}
+            case B.Fixed{}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Fixed{}}, cell, dir, f, item, False{}), B.take(Some{B.Fixed{}}, cell, dir, f, item, False{}), same_take(Some{B.Fixed{}}, cell, dir, f, item, False{})) : {B.taken(_) == B.accepts(1n+n_1, parts, cells, me, Some{B.Fixed{}}, cell, dir, f, item) : Bool}
+              {==}
+
+def same_hand(+fuel: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Maybe<&2, Nat>, +part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work) -> {B.hand(fuel, eL_Part(parts), t, me, eM_Part(part), cell, dir, f, item, w) == B.hand(fuel, parts, t, me, part, cell, dir, f, item, w) : B.Work}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n++n_1:
+      match part:
+        case None{}:
+          %Equal.sym(Maybe<&2, B.Cell>, B.take(None{}, cell, dir, f, item, B.tock_of(t)), B.take(None{}, cell, dir, f, item, B.tock_of(t)), same_take(None{}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, None{}, cell, dir, f, item, w) : B.Work}
+          {==}
+        case Some{+y_2}:
+          match y_2:
+            case B.Track{+speed_3, +armored_4, +rot_5, +front_6, +aligned_7}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Track{speed_3, armored_4, rot_5, front_6, aligned_7}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Oven{+powered_8, +gain_9, +full_10, +near_11}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Oven{powered_8, gain_9, full_10, near_11}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Hub{+near_12}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Hub{near_12}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Hub{near_12}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Hub{near_12}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Hub{near_12}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Cross{+near_13}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Cross{near_13}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Cross{near_13}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Cross{near_13}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Cross{near_13}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Span{+phase_14, +powered_15, +to_16, +open_17, +near_18}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{e_Part(B.Span{phase_14, powered_15, to_16, open_17, near_18})}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Span{phase_14, powered_15, to_16, open_17, near_18}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Span{phase_14, powered_15, to_16, open_17, near_18}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Span{phase_14, powered_15, to_16, open_17, near_18}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Gate{+kind_19, +item_20, +near_21}:
+              match cell:
+                case None{}:
+                  {==}
+                case Some{+y_22}:
+                  match y_22:
+                    case B.Belt{+load_23, +low_24, +nap_25}:
+                      {==}
+                    case B.Smelt{+coal_26, +sand_27, +made_28, +progress_29, +turn_30}:
+                      {==}
+                    case B.Held{+item_31, +from_32, +gate_33, +age_34, +sand_35, +coal_36, +silicon_37}:
+                      {==}
+                    case B.Lanes{+seen_38, +e_39, +n_40, +w_41, +s_42}:
+                      {==}
+                    case B.Stock{+sand_43, +coal_44, +silicon_45, +take_46, +turn_47, +buffer_48, +count_49, +had_50}:
+                      {==}
+                    case B.Flips{+e_51, +n_52, +w_53, +s_54}:
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.pick4(near_21, dir)), eM_Part(B.part_at(parts, B.pick4(near_21, dir))), same_part_at(parts, B.pick4(near_21, dir))) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), _, B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), _, B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), _, B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), _, B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), _, B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), _, B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      %Equal.sym(Bool, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, dir), eM_Part(B.part_at(parts, B.pick4(near_21, dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), same_accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item)) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.pick4(near_21, B.right(dir))), eM_Part(B.part_at(parts, B.pick4(near_21, B.right(dir)))), same_part_at(parts, B.pick4(near_21, B.right(dir)))) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      %Equal.sym(Bool, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.right(dir)), eM_Part(B.part_at(parts, B.pick4(near_21, B.right(dir)))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), same_accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item)) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), _, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.pick4(near_21, B.left(dir))), eM_Part(B.part_at(parts, B.pick4(near_21, B.left(dir)))), same_part_at(parts, B.pick4(near_21, B.left(dir)))) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), _, B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      %Equal.sym(Bool, B.accepts(n_1, eL_Part(parts), B.cells_of(w), B.pick4(near_21, B.left(dir)), eM_Part(B.part_at(parts, B.pick4(near_21, B.left(dir)))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), same_accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item)) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54})), B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), _, B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), eM_Part(B.part_at(parts, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})))), same_part_at(parts, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})))) : {B.hand(n_1, eL_Part(parts), t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), _, B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)) == B.hand(1n+n_1, parts, t, me, Some{B.Gate{kind_19, item_20, near_21}}, Some{B.Flips{e_51, n_52, w_53, s_54}}, dir, f, item, w) : B.Work}
+                      same_hand(n_1, parts, t, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54})), B.part_at(parts, B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.cell_at(B.cells_of(B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w)), B.target(near_21, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}))), B.heading(B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), dir), B.onward(me, kind_19, f), item, B.flip(me, B.plan(kind_19, B.straight(kind_19, item_20, item), dir, B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, dir), B.part_at(parts, B.pick4(near_21, dir)), B.cell_at(B.cells_of(w), B.pick4(near_21, dir)), dir, B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.right(dir)), B.part_at(parts, B.pick4(near_21, B.right(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.right(dir))), B.right(dir), B.onward(me, kind_19, f), item), B.accepts(n_1, parts, B.cells_of(w), B.pick4(near_21, B.left(dir)), B.part_at(parts, B.pick4(near_21, B.left(dir))), B.cell_at(B.cells_of(w), B.pick4(near_21, B.left(dir))), B.left(dir), B.onward(me, kind_19, f), item), B.Sides{e_51, n_52, w_53, s_54}), B.Sides{e_51, n_52, w_53, s_54}, w))
+                    case B.Lift{+timer_55, +last_56, +partners_57}:
+                      {==}
+                    case B.Tray{+last_58, +count_59, +full_60, +cool_61, +warm_62, +turn_63}:
+                      {==}
+                    case B.Still{}:
+                      {==}
+            case B.Lifter{+item_64, +unit_65, +full_66}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Lifter{item_64, unit_65, full_66}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Stack{+dock_67, +front_68, +near_69}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Stack{dock_67, front_68, near_69}}, cell, dir, f, item, w) : B.Work}
+              {==}
+            case B.Sink{}:
+              {==}
+            case B.Fixed{}:
+              %Equal.sym(Maybe<&2, B.Cell>, B.take(Some{B.Fixed{}}, cell, dir, f, item, B.tock_of(t)), B.take(Some{B.Fixed{}}, cell, dir, f, item, B.tock_of(t)), same_take(Some{B.Fixed{}}, cell, dir, f, item, B.tock_of(t))) : {B.stored(_, B.asleep(cell), me, w) == B.hand(1n+n_1, parts, t, me, Some{B.Fixed{}}, cell, dir, f, item, w) : B.Work}
+              {==}
+
+def same_sent(+ok: Bool, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work) -> {B.sent(ok, eL_Part(parts), t, to, dir, f, item, w) == B.sent(ok, parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}:
+  match ok:
+    case True{}:
+      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), to), eM_Part(B.part_at(parts, to)), same_part_at(parts, to)) : {Some{B.hand(3n, eL_Part(parts), t, to, _, B.cell_at(B.cells_of(w), to), dir, f, item, w)} == B.sent(True{}, parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}
+      %Equal.sym(B.Work, B.hand(3n, eL_Part(parts), t, to, eM_Part(B.part_at(parts, to)), B.cell_at(B.cells_of(w), to), dir, f, item, w), B.hand(3n, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w), same_hand(3n, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w)) : {Some{_} == B.sent(True{}, parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}
+      {==}
+    case False{}:
+      {==}
+
+def same_give(+parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work) -> {B.give(eL_Part(parts), t, to, dir, f, item, w) == B.give(parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}:
+  %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), to), eM_Part(B.part_at(parts, to)), same_part_at(parts, to)) : {B.sent(B.accepts(3n, eL_Part(parts), B.cells_of(w), to, _, B.cell_at(B.cells_of(w), to), dir, f, item), eL_Part(parts), t, to, dir, f, item, w) == B.give(parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}
+  %Equal.sym(Bool, B.accepts(3n, eL_Part(parts), B.cells_of(w), to, eM_Part(B.part_at(parts, to)), B.cell_at(B.cells_of(w), to), dir, f, item), B.accepts(3n, parts, B.cells_of(w), to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item), same_accepts(3n, parts, B.cells_of(w), to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item)) : {B.sent(_, eL_Part(parts), t, to, dir, f, item, w) == B.give(parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}
+  same_sent(B.accepts(3n, parts, B.cells_of(w), to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item), parts, t, to, dir, f, item, w)
+
+def same_exits(+end: Bool, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +item: M.Item, +w: B.Work) -> {B.exits(end, eL_Part(parts), t, ln, item, w) == B.exits(end, parts, t, ln, item, w) : Maybe<&2, B.Work>}:
+  match end:
+    case True{}:
+      match ln:
+        case B.Lane{+me_1, +front_2, +rot_3}:
+          same_give(parts, t, front_2, rot_3, B.From{me_1, True{}, False{}, False{}, False{}, False{}}, item, w)
+    case False{}:
+      {==}
+
+def same_leave(+p: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +item: M.Item, +w: B.Work) -> {B.leave(p, eL_Part(parts), t, ln, item, w) == B.leave(p, parts, t, ln, item, w) : Maybe<&2, B.Work>}:
+  same_exits(U32.is_le(M.one(), p), parts, t, ln, item, w)
+
+def same_move1(+a: M.Item, +p: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +w: B.Work) -> {B.move1(a, p, eL_Part(parts), t, ln, w) == B.move1(a, p, parts, t, ln, w) : B.Moved}:
+  %Equal.sym(Maybe<&2, B.Work>, B.leave(p, eL_Part(parts), t, ln, a, w), B.leave(p, parts, t, ln, a, w), same_leave(p, parts, t, ln, a, w)) : {B.one.go(_, a, p, w) == B.move1(a, p, parts, t, ln, w) : B.Moved}
+  {==}
+
+def same_two.go(+gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +w: B.Work) -> {B.two.go(gone, a, p, b, q, speed, lim, eL_Part(parts), t, ln, w) == B.two.go(gone, a, p, b, q, speed, lim, parts, t, ln, w) : B.Moved}:
+  match gone:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      same_move1(b, M.lead(q, speed, lim), parts, t, ln, y_1)
+
+def same_move2(+a: M.Item, +p: U32, +b: M.Item, +q: U32, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +w: B.Work) -> {B.move2(a, p, b, q, speed, lim, eL_Part(parts), t, ln, w) == B.move2(a, p, b, q, speed, lim, parts, t, ln, w) : B.Moved}:
+  %Equal.sym(Maybe<&2, B.Work>, B.leave(p, eL_Part(parts), t, ln, a, w), B.leave(p, parts, t, ln, a, w), same_leave(p, parts, t, ln, a, w)) : {B.two.go(_, a, p, b, q, speed, lim, eL_Part(parts), t, ln, w) == B.move2(a, p, b, q, speed, lim, parts, t, ln, w) : B.Moved}
+  same_two.go(B.leave(p, parts, t, ln, a, w), a, p, b, q, speed, lim, parts, t, ln, w)
+
+def same_three.go(+gone: Maybe<&2, B.Work>, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +w: B.Work) -> {B.three.go(gone, a, p, b, q, c, r, speed, lim, eL_Part(parts), t, ln, w) == B.three.go(gone, a, p, b, q, c, r, speed, lim, parts, t, ln, w) : B.Moved}:
+  match gone:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      same_move2(b, M.lead(q, speed, lim), c, r, speed, lim, parts, t, ln, y_1)
+
+def same_move3(+a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +w: B.Work) -> {B.move3(a, p, b, q, c, r, speed, lim, eL_Part(parts), t, ln, w) == B.move3(a, p, b, q, c, r, speed, lim, parts, t, ln, w) : B.Moved}:
+  %Equal.sym(Maybe<&2, B.Work>, B.leave(p, eL_Part(parts), t, ln, a, w), B.leave(p, parts, t, ln, a, w), same_leave(p, parts, t, ln, a, w)) : {B.three.go(_, a, p, b, q, c, r, speed, lim, eL_Part(parts), t, ln, w) == B.move3(a, p, b, q, c, r, speed, lim, parts, t, ln, w) : B.Moved}
+  same_three.go(B.leave(p, parts, t, ln, a, w), a, p, b, q, c, r, speed, lim, parts, t, ln, w)
+
+def same_roll(+load: M.Load, +nap: Nat, +speed: U32, +lim: U32, +parts: +List<B.Part>, +t: B.Tick, +ln: B.Lane, +w: B.Work) -> {B.roll(load, nap, speed, lim, eL_Part(parts), t, ln, w) == B.roll(load, nap, speed, lim, parts, t, ln, w) : B.Moved}:
+  match load:
+    case M.Empty{}:
+      {==}
+    case M.One{+a_1, +p_2}:
+      same_move1(a_1, M.lead(p_2, speed, lim), parts, t, ln, w)
+    case M.Two{+a_3, +p_4, +b_5, +q_6}:
+      same_move2(a_3, M.lead(p_4, speed, lim), b_5, q_6, speed, lim, parts, t, ln, w)
+    case M.Three{+a_7, +p_8, +b_9, +q_10, +c_11, +r_12}:
+      same_move3(a_7, M.lead(p_8, speed, lim), b_9, q_10, c_11, r_12, speed, lim, parts, t, ln, w)
+
+def same_wants(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer, +way: B.Way) -> {B.wants(eL_Part(parts), cells, f, o, way) == B.wants(parts, cells, f, o, way) : Maybe<&2, M.Item>}:
+  match o:
+    case B.Offer{+sand_1, +coal_2, +silicon_3, +open_4, +skip_5}:
+      match way:
+        case B.Way{+to_6, +dir_7}:
+          %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, eL_Part(parts), to_6), eM_Part(List.get(&2, B.Part, parts, to_6)), get_Part(parts, to_6)) : {B.first3(((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (sand_1 && B.accepts(3n, eL_Part(parts), cells, Some{to_6}, _, List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Sand{}))), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (coal_2 && B.accepts(3n, eL_Part(parts), cells, Some{to_6}, _, List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Coal{}))), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (silicon_3 && B.accepts(3n, eL_Part(parts), cells, Some{to_6}, _, List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Silicon{})))) == B.wants(parts, cells, f, B.Offer{sand_1, coal_2, silicon_3, open_4, skip_5}, B.Way{to_6, dir_7}) : Maybe<&2, M.Item>}
+          %Equal.sym(Bool, B.accepts(3n, eL_Part(parts), cells, Some{to_6}, eM_Part(List.get(&2, B.Part, parts, to_6)), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Sand{}), B.accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Sand{}), same_accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Sand{})) : {B.first3(((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (sand_1 && _)), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (coal_2 && B.accepts(3n, eL_Part(parts), cells, Some{to_6}, eM_Part(List.get(&2, B.Part, parts, to_6)), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Coal{}))), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (silicon_3 && B.accepts(3n, eL_Part(parts), cells, Some{to_6}, eM_Part(List.get(&2, B.Part, parts, to_6)), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Silicon{})))) == B.wants(parts, cells, f, B.Offer{sand_1, coal_2, silicon_3, open_4, skip_5}, B.Way{to_6, dir_7}) : Maybe<&2, M.Item>}
+          %Equal.sym(Bool, B.accepts(3n, eL_Part(parts), cells, Some{to_6}, eM_Part(List.get(&2, B.Part, parts, to_6)), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Coal{}), B.accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Coal{}), same_accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Coal{})) : {B.first3(((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (sand_1 && B.accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Sand{}))), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (coal_2 && _)), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (silicon_3 && B.accepts(3n, eL_Part(parts), cells, Some{to_6}, eM_Part(List.get(&2, B.Part, parts, to_6)), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Silicon{})))) == B.wants(parts, cells, f, B.Offer{sand_1, coal_2, silicon_3, open_4, skip_5}, B.Way{to_6, dir_7}) : Maybe<&2, M.Item>}
+          %Equal.sym(Bool, B.accepts(3n, eL_Part(parts), cells, Some{to_6}, eM_Part(List.get(&2, B.Part, parts, to_6)), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Silicon{}), B.accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Silicon{}), same_accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Silicon{})) : {B.first3(((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (sand_1 && B.accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Sand{}))), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (coal_2 && B.accepts(3n, parts, cells, Some{to_6}, List.get(&2, B.Part, parts, to_6), List.get(&2, B.Cell, cells, to_6), dir_7, f, M.Coal{}))), ((B.bit(open_4, dir_7) && Bool.not(B.skipped(skip_5, to_6))) && (silicon_3 && _))) == B.wants(parts, cells, f, B.Offer{sand_1, coal_2, silicon_3, open_4, skip_5}, B.Way{to_6, dir_7}) : Maybe<&2, M.Item>}
+          {==}
+
+def same_due(+now: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer, +way: B.Way) -> {B.due(now, eL_Part(parts), cells, f, o, way) == B.due(now, parts, cells, f, o, way) : Maybe<&2, M.Item>}:
+  match now:
+    case True{}:
+      same_wants(parts, cells, f, o, way)
+    case False{}:
+      {==}
+
+def found_at(item: Maybe<&2, M.Item>, way: B.Way, +k: Nat, +old: Maybe<&2, B.Found>, +new: Maybe<&2, B.Found>, +e: {new == old : Maybe<&2, B.Found>}) ->
+    {B.found(item, way, k, u => new) == B.found(item, way, k, u => old) : Maybe<&2, B.Found>}:
+  match item:
+    case None{}:
+      e
+    case Some{i}:
+      match way:
+        case B.Way{to, dir}:
+          {==}
+
+def same_seek(ways: +List<B.Way>, +k: Nat, +turn: Nat, +late: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer) ->
+    {B.seek(ways, k, turn, late, eL_Part(parts), cells, f, o) == B.seek(ways, k, turn, late, parts, cells, f, o) : Maybe<&2, B.Found>}:
+  match ways:
+    case Nil{}:
+      {==}
+    case Con{+way, +rest}:
+      +b = {Bool.not(Bool.xor(Nat.is_le(turn, k), late)) : Bool}
+      +more = {B.seek(rest, 1n+k, turn, late, eL_Part(parts), cells, f, o) : Maybe<&2, B.Found>}
+      +old = {B.seek(rest, 1n+k, turn, late, parts, cells, f, o) : Maybe<&2, B.Found>}
+      %Equal.sym(Maybe<&2, M.Item>, B.due(b, eL_Part(parts), cells, f, o, way), B.due(b, parts, cells, f, o, way), same_due(b, parts, cells, f, o, way)) :
+        {B.found(_, way, k, u => more) == B.found(B.due(b, parts, cells, f, o, way), way, k, u => old) : Maybe<&2, B.Found>}
+      found_at(B.due(b, parts, cells, f, o, way), way, k, old, more, same_seek(rest, 1n+k, turn, late, parts, cells, f, o))
+
+def same_or_early(+got: Maybe<&2, B.Found>, +ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer) -> {B.or_early(got, ways, turn, eL_Part(parts), cells, f, o) == B.or_early(got, ways, turn, parts, cells, f, o) : Maybe<&2, B.Found>}:
+  match got:
+    case None{}:
+      same_seek(ways, 0n, turn, False{}, parts, cells, f, o)
+    case Some{+y_1}:
+      {==}
+
+def same_scan(+ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer) -> {B.scan(ways, turn, eL_Part(parts), cells, f, o) == B.scan(ways, turn, parts, cells, f, o) : Maybe<&2, B.Found>}:
+  %Equal.sym(Maybe<&2, B.Found>, B.seek(ways, 0n, turn, True{}, eL_Part(parts), cells, f, o), B.seek(ways, 0n, turn, True{}, parts, cells, f, o), same_seek(ways, 0n, turn, True{}, parts, cells, f, o)) : {B.or_early(_, ways, turn, eL_Part(parts), cells, f, o) == B.scan(ways, turn, parts, cells, f, o) : Maybe<&2, B.Found>}
+  same_or_early(B.seek(ways, 0n, turn, True{}, parts, cells, f, o), ways, turn, parts, cells, f, o)
+
+def same_emit(+got: Maybe<&2, B.Found>, +parts: +List<B.Part>, +t: B.Tick, +f: B.From, +w: B.Work) -> {B.emit(got, eL_Part(parts), t, f, w) == B.emit(got, parts, t, f, w) : Maybe<&2, B.Sent>}:
+  match got:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Found{+k_2, +to_3, +dir_4, +item_5}:
+          %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, eL_Part(parts), to_3), eM_Part(List.get(&2, B.Part, parts, to_3)), get_Part(parts, to_3)) : {Some{B.Sent{1n+k_2, item_5, B.hand(3n, eL_Part(parts), t, Some{to_3}, _, List.get(&2, B.Cell, B.cells_of(w), to_3), dir_4, f, item_5, w)}} == B.emit(Some{B.Found{k_2, to_3, dir_4, item_5}}, parts, t, f, w) : Maybe<&2, B.Sent>}
+          %Equal.sym(B.Work, B.hand(3n, eL_Part(parts), t, Some{to_3}, eM_Part(List.get(&2, B.Part, parts, to_3)), List.get(&2, B.Cell, B.cells_of(w), to_3), dir_4, f, item_5, w), B.hand(3n, parts, t, Some{to_3}, List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, B.cells_of(w), to_3), dir_4, f, item_5, w), same_hand(3n, parts, t, Some{to_3}, List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, B.cells_of(w), to_3), dir_4, f, item_5, w)) : {Some{B.Sent{1n+k_2, item_5, _}} == B.emit(Some{B.Found{k_2, to_3, dir_4, item_5}}, parts, t, f, w) : Maybe<&2, B.Sent>}
+          {==}
+
+def same_unload(+parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +turn: Nat, +o: B.Offer, +w: B.Work) -> {B.unload(eL_Part(parts), t, me, near, turn, o, w) == B.unload(parts, t, me, near, turn, o, w) : Maybe<&2, B.Sent>}:
+  %Equal.sym(Maybe<&2, B.Found>, B.scan(near, turn, eL_Part(parts), B.cells_of(w), B.plain(me), o), B.scan(near, turn, parts, B.cells_of(w), B.plain(me), o), same_scan(near, turn, parts, B.cells_of(w), B.plain(me), o)) : {B.emit(_, eL_Part(parts), t, B.plain(me), w) == B.unload(parts, t, me, near, turn, o, w) : Maybe<&2, B.Sent>}
+  same_emit(B.scan(near, turn, parts, B.cells_of(w), B.plain(me), o), parts, t, B.plain(me), w)
+
+def same_heat(+unfinished: Bool, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +full: U32, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +w: B.Work) -> {B.heat(unfinished, coal, sand, made, progress, full, turn, eL_Part(parts), t, me, near, w) == B.heat(unfinished, coal, sand, made, progress, full, turn, parts, t, me, near, w) : B.Moved}:
+  match unfinished:
+    case True{}:
+      {==}
+    case False{}:
+      %Equal.sym(Maybe<&2, B.Sent>, B.unload(eL_Part(parts), t, me, near, turn, B.silicon_only(), w), B.unload(parts, t, me, near, turn, B.silicon_only(), w), same_unload(parts, t, me, near, turn, B.silicon_only(), w)) : {B.crafted(_, coal, sand, made, M.within((progress - full : U32)), turn, w) == B.heat(False{}, coal, sand, made, progress, full, turn, parts, t, me, near, w) : B.Moved}
+      {==}
+
+def same_cook(+ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +gain: U32, +full: U32, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +w: B.Work) -> {B.cook(ready, coal, sand, made, progress, turn, gain, full, eL_Part(parts), t, me, near, w) == B.cook(ready, coal, sand, made, progress, turn, gain, full, parts, t, me, near, w) : B.Moved}:
+  match ready:
+    case True{}:
+      match coal:
+        case 0n:
+          {==}
+        case 1n++n_1:
+          match sand:
+            case 0n:
+              {==}
+            case 1n++n_2:
+              match n_2:
+                case 0n:
+                  {==}
+                case 1n++n_4:
+                  same_heat(U32.is_lt(M.rounded((progress + gain : U32)), full), n_1, n_4, made, M.rounded((progress + gain : U32)), full, turn, parts, t, me, near, w)
+    case False{}:
+      {==}
+
+def same_dump(+fire: Bool, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +r: B.Moved) -> {B.dump(fire, eL_Part(parts), t, me, near, r) == B.dump(fire, parts, t, me, near, r) : B.Moved}:
+  match fire:
+    case True{}:
+      match r:
+        case B.Moved{+cell_1, +work_2}:
+          match cell_1:
+            case B.Belt{+load_3, +low_4, +nap_5}:
+              {==}
+            case B.Smelt{+coal_6, +sand_7, +made_8, +progress_9, +turn_10}:
+              match made_8:
+                case 0n:
+                  {==}
+                case 1n++n_11:
+                  %Equal.sym(Maybe<&2, B.Sent>, B.unload(eL_Part(parts), t, me, near, turn_10, B.silicon_only(), work_2), B.unload(parts, t, me, near, turn_10, B.silicon_only(), work_2), same_unload(parts, t, me, near, turn_10, B.silicon_only(), work_2)) : {B.dumped(_, coal_6, sand_7, n_11, progress_9, turn_10, work_2) == B.dump(True{}, parts, t, me, near, B.Moved{B.Smelt{coal_6, sand_7, 1n+n_11, progress_9, turn_10}, work_2}) : B.Moved}
+                  {==}
+            case B.Held{+item_12, +from_13, +gate_14, +age_15, +sand_16, +coal_17, +silicon_18}:
+              {==}
+            case B.Lanes{+seen_19, +e_20, +n_21, +w_22, +s_23}:
+              {==}
+            case B.Stock{+sand_24, +coal_25, +silicon_26, +take_27, +turn_28, +buffer_29, +count_30, +had_31}:
+              {==}
+            case B.Flips{+e_32, +n_33, +w_34, +s_35}:
+              {==}
+            case B.Lift{+timer_36, +last_37, +partners_38}:
+              {==}
+            case B.Tray{+last_39, +count_40, +full_41, +cool_42, +warm_43, +turn_44}:
+              {==}
+            case B.Still{}:
+              {==}
+    case False{}:
+      {==}
+
+def same_slow(+p: Maybe<&2, B.Part>) -> {B.slow(eM_Part(p)) == B.slow(p) : Bool}:
+  match p:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Track{+speed_2, +armored_3, +rot_4, +front_5, +aligned_6}:
+          {==}
+        case B.Oven{+powered_7, +gain_8, +full_9, +near_10}:
+          {==}
+        case B.Hub{+near_11}:
+          {==}
+        case B.Cross{+near_12}:
+          {==}
+        case B.Span{+phase_13, +powered_14, +to_15, +open_16, +near_17}:
+          {==}
+        case B.Gate{+kind_18, +item_19, +near_20}:
+          {==}
+        case B.Lifter{+item_21, +unit_22, +full_23}:
+          {==}
+        case B.Stack{+dock_24, +front_25, +near_26}:
+          {==}
+        case B.Sink{}:
+          {==}
+        case B.Fixed{}:
+          {==}
+
+def same_hub_send(+go: Bool, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +item: M.Item, +from: Nat, +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat, +k: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work) -> {B.hub_send(go, eL_Part(parts), t, me, item, from, gate, age, sand, coal, silicon, k, to, dir, w) == B.hub_send(go, parts, t, me, item, from, gate, age, sand, coal, silicon, k, to, dir, w) : B.Moved}:
+  match go:
+    case True{}:
+      %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, eL_Part(parts), to), eM_Part(List.get(&2, B.Part, parts, to)), get_Part(parts, to)) : {B.Moved{B.emptied(item, 1n+k, sand, coal, silicon), B.hand(3n, eL_Part(parts), t, Some{to}, _, List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(me), item, w)} == B.hub_send(True{}, parts, t, me, item, from, gate, age, sand, coal, silicon, k, to, dir, w) : B.Moved}
+      %Equal.sym(B.Work, B.hand(3n, eL_Part(parts), t, Some{to}, eM_Part(List.get(&2, B.Part, parts, to)), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(me), item, w), B.hand(3n, parts, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(me), item, w), same_hand(3n, parts, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(me), item, w)) : {B.Moved{B.emptied(item, 1n+k, sand, coal, silicon), _} == B.hub_send(True{}, parts, t, me, item, from, gate, age, sand, coal, silicon, k, to, dir, w) : B.Moved}
+      {==}
+    case False{}:
+      {==}
+
+def same_hub_go(+got: Maybe<&2, B.Found>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +item: M.Item, +from: Nat, +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat, +w: B.Work) -> {B.hub_go(got, eL_Part(parts), t, me, item, from, gate, age, sand, coal, silicon, w) == B.hub_go(got, parts, t, me, item, from, gate, age, sand, coal, silicon, w) : B.Moved}:
+  match got:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Found{+k_2, +to_3, +dir_4, +item_5}:
+          %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, eL_Part(parts), to_3), eM_Part(List.get(&2, B.Part, parts, to_3)), get_Part(parts, to_3)) : {B.hub_send((Nat.is_le(8n, age) || Bool.not(B.slow(_))), eL_Part(parts), t, me, item, from, gate, age, sand, coal, silicon, k_2, to_3, dir_4, w) == B.hub_go(Some{B.Found{k_2, to_3, dir_4, item_5}}, parts, t, me, item, from, gate, age, sand, coal, silicon, w) : B.Moved}
+          %Equal.sym(Bool, B.slow(eM_Part(List.get(&2, B.Part, parts, to_3))), B.slow(List.get(&2, B.Part, parts, to_3)), same_slow(List.get(&2, B.Part, parts, to_3))) : {B.hub_send((Nat.is_le(8n, age) || Bool.not(_)), eL_Part(parts), t, me, item, from, gate, age, sand, coal, silicon, k_2, to_3, dir_4, w) == B.hub_go(Some{B.Found{k_2, to_3, dir_4, item_5}}, parts, t, me, item, from, gate, age, sand, coal, silicon, w) : B.Moved}
+          same_hub_send((Nat.is_le(8n, age) || Bool.not(B.slow(List.get(&2, B.Part, parts, to_3)))), parts, t, me, item, from, gate, age, sand, coal, silicon, k_2, to_3, dir_4, w)
+
+def same_hub(+held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +w: B.Work) -> {B.hub(held, from, gate, age, sand, coal, silicon, eL_Part(parts), t, me, near, w) == B.hub(held, from, gate, age, sand, coal, silicon, parts, t, me, near, w) : B.Moved}:
+  match held:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      %Equal.sym(Maybe<&2, B.Found>, B.scan(near, B.cycle(y_1, sand, coal, silicon), eL_Part(parts), B.cells_of(w), B.plain(me), B.only(y_1, B.skip_if(gate, from))), B.scan(near, B.cycle(y_1, sand, coal, silicon), parts, B.cells_of(w), B.plain(me), B.only(y_1, B.skip_if(gate, from))), same_scan(near, B.cycle(y_1, sand, coal, silicon), parts, B.cells_of(w), B.plain(me), B.only(y_1, B.skip_if(gate, from)))) : {B.hub_go(_, eL_Part(parts), t, me, y_1, from, gate, Nat.min(8n, 1n+age), sand, coal, silicon, w) == B.hub(Some{y_1}, from, gate, age, sand, coal, silicon, parts, t, me, near, w) : B.Moved}
+      same_hub_go(B.scan(near, B.cycle(y_1, sand, coal, silicon), parts, B.cells_of(w), B.plain(me), B.only(y_1, B.skip_if(gate, from))), parts, t, me, y_1, from, gate, Nat.min(8n, 1n+age), sand, coal, silicon, w)
+
+def same_ripe_give(+ripe: Bool, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work) -> {B.ripe_give(ripe, eL_Part(parts), t, to, dir, f, item, w) == B.ripe_give(ripe, parts, t, to, dir, f, item, w) : Maybe<&2, B.Work>}:
+  match ripe:
+    case True{}:
+      same_give(parts, t, to, dir, f, item, w)
+    case False{}:
+      {==}
+
+def same_lane(+q: +List<B.Parcel>, +wait: Nat, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +w: B.Work) -> {B.lane(q, wait, eL_Part(parts), t, to, dir, f, w) == B.lane(q, wait, parts, t, to, dir, f, w) : B.Passed}:
+  match q:
+    case Nil{}:
+      {==}
+    case Con{+x_1, +r_2}:
+      match x_1:
+        case B.Parcel{+item_3, +age_4}:
+          %Equal.sym(Maybe<&2, B.Work>, B.ripe_give(Nat.is_le(wait, age_4), eL_Part(parts), t, to, dir, f, item_3, w), B.ripe_give(Nat.is_le(wait, age_4), parts, t, to, dir, f, item_3, w), same_ripe_give(Nat.is_le(wait, age_4), parts, t, to, dir, f, item_3, w)) : {B.lane_go(_, item_3, age_4, r_2, w) == B.lane(Con{B.Parcel{item_3, age_4}, r_2}, wait, parts, t, to, dir, f, w) : B.Passed}
+          {==}
+
+def same_cross_w(+pw: B.Passed, +e: +List<B.Parcel>, +n: +List<B.Parcel>, +s: +List<B.Parcel>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: B.Four) -> {B.cross_w(pw, e, n, s, eL_Part(parts), t, me, near) == B.cross_w(pw, e, n, s, parts, t, me, near) : B.Moved}:
+  match pw:
+    case B.Passed{+rest_1, +work_2}:
+      %Equal.sym(B.Passed, B.lane(s, 26n, eL_Part(parts), t, B.pick4(near, Game.South{}), Game.South{}, B.plain(me), work_2), B.lane(s, 26n, parts, t, B.pick4(near, Game.South{}), Game.South{}, B.plain(me), work_2), same_lane(s, 26n, parts, t, B.pick4(near, Game.South{}), Game.South{}, B.plain(me), work_2)) : {B.cross_s(_, e, n, rest_1, t) == B.cross_w(B.Passed{rest_1, work_2}, e, n, s, parts, t, me, near) : B.Moved}
+      {==}
+
+def same_cross_n(+pn: B.Passed, +e: +List<B.Parcel>, +w: +List<B.Parcel>, +s: +List<B.Parcel>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: B.Four) -> {B.cross_n(pn, e, w, s, eL_Part(parts), t, me, near) == B.cross_n(pn, e, w, s, parts, t, me, near) : B.Moved}:
+  match pn:
+    case B.Passed{+rest_1, +work_2}:
+      %Equal.sym(B.Passed, B.lane(w, 26n, eL_Part(parts), t, B.pick4(near, Game.West{}), Game.West{}, B.plain(me), work_2), B.lane(w, 26n, parts, t, B.pick4(near, Game.West{}), Game.West{}, B.plain(me), work_2), same_lane(w, 26n, parts, t, B.pick4(near, Game.West{}), Game.West{}, B.plain(me), work_2)) : {B.cross_w(_, e, rest_1, s, eL_Part(parts), t, me, near) == B.cross_n(B.Passed{rest_1, work_2}, e, w, s, parts, t, me, near) : B.Moved}
+      same_cross_w(B.lane(w, 26n, parts, t, B.pick4(near, Game.West{}), Game.West{}, B.plain(me), work_2), e, rest_1, s, parts, t, me, near)
+
+def same_cross_e(+pe: B.Passed, +n: +List<B.Parcel>, +w: +List<B.Parcel>, +s: +List<B.Parcel>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: B.Four) -> {B.cross_e(pe, n, w, s, eL_Part(parts), t, me, near) == B.cross_e(pe, n, w, s, parts, t, me, near) : B.Moved}:
+  match pe:
+    case B.Passed{+rest_1, +work_2}:
+      %Equal.sym(B.Passed, B.lane(n, 26n, eL_Part(parts), t, B.pick4(near, Game.North{}), Game.North{}, B.plain(me), work_2), B.lane(n, 26n, parts, t, B.pick4(near, Game.North{}), Game.North{}, B.plain(me), work_2), same_lane(n, 26n, parts, t, B.pick4(near, Game.North{}), Game.North{}, B.plain(me), work_2)) : {B.cross_n(_, rest_1, w, s, eL_Part(parts), t, me, near) == B.cross_e(B.Passed{rest_1, work_2}, n, w, s, parts, t, me, near) : B.Moved}
+      same_cross_n(B.lane(n, 26n, parts, t, B.pick4(near, Game.North{}), Game.North{}, B.plain(me), work_2), rest_1, w, s, parts, t, me, near)
+
+def same_cross(+e: +List<B.Parcel>, +n: +List<B.Parcel>, +w: +List<B.Parcel>, +s: +List<B.Parcel>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: B.Four, +v: B.Work) -> {B.cross(e, n, w, s, eL_Part(parts), t, me, near, v) == B.cross(e, n, w, s, parts, t, me, near, v) : B.Moved}:
+  %Equal.sym(B.Passed, B.lane(e, 26n, eL_Part(parts), t, B.pick4(near, Game.East{}), Game.East{}, B.plain(me), v), B.lane(e, 26n, parts, t, B.pick4(near, Game.East{}), Game.East{}, B.plain(me), v), same_lane(e, 26n, parts, t, B.pick4(near, Game.East{}), Game.East{}, B.plain(me), v)) : {B.cross_e(_, n, w, s, eL_Part(parts), t, me, near) == B.cross(e, n, w, s, parts, t, me, near, v) : B.Moved}
+  same_cross_e(B.lane(e, 26n, parts, t, B.pick4(near, Game.East{}), Game.East{}, B.plain(me), v), n, w, s, parts, t, me, near)
+
+def same_bridge_out(+beat: Bool, +q: +List<B.Parcel>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work) -> {B.bridge_out(beat, q, eL_Part(parts), t, me, to, dir, w) == B.bridge_out(beat, q, parts, t, me, to, dir, w) : B.Passed}:
+  match beat:
+    case True{}:
+      same_lane(q, 74n, parts, t, Some{to}, dir, B.linked(me), w)
+    case False{}:
+      {==}
+
+def same_bridge(+tk: B.Taken, +buffer: +List<B.Parcel>, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work) -> {B.bridge(tk, buffer, turn, eL_Part(parts), t, me, to, dir, w) == B.bridge(tk, buffer, turn, parts, t, me, to, dir, w) : B.Moved}:
+  match tk:
+    case B.Taken{+item_1, +sand_2, +coal_3, +silicon_4, +take_5}:
+      %Equal.sym(B.Passed, B.bridge_out(B.beat_of(t), B.pushed(item_1, buffer), eL_Part(parts), t, me, to, dir, w), B.bridge_out(B.beat_of(t), B.pushed(item_1, buffer), parts, t, me, to, dir, w), same_bridge_out(B.beat_of(t), B.pushed(item_1, buffer), parts, t, me, to, dir, w)) : {B.bridge_done(_, sand_2, coal_3, silicon_4, take_5, turn) == B.bridge(B.Taken{item_1, sand_2, coal_3, silicon_4, take_5}, buffer, turn, parts, t, me, to, dir, w) : B.Moved}
+      {==}
+
+def same_phase_sent(+tk: B.Taken, +count: Nat, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work) -> {B.phase_sent(tk, count, turn, eL_Part(parts), t, me, to, dir, w) == B.phase_sent(tk, count, turn, parts, t, me, to, dir, w) : B.Moved}:
+  match tk:
+    case B.Taken{+item_1, +sand_2, +coal_3, +silicon_4, +take_5}:
+      match item_1:
+        case None{}:
+          {==}
+        case Some{+y_6}:
+          %Equal.sym(Maybe<&2, B.Work>, B.give(eL_Part(parts), t, Some{to}, dir, B.linked(me), y_6, w), B.give(parts, t, Some{to}, dir, B.linked(me), y_6, w), same_give(parts, t, Some{to}, dir, B.linked(me), y_6, w)) : {B.phase_back(_, y_6, sand_2, coal_3, silicon_4, take_5, turn, count, w) == B.phase_sent(B.Taken{Some{y_6}, sand_2, coal_3, silicon_4, take_5}, count, turn, parts, t, me, to, dir, w) : B.Moved}
+          {==}
+
+def same_phase_go(+now: Bool, +count: Nat, +take: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work) -> {B.phase_go(now, count, take, sand, coal, silicon, turn, eL_Part(parts), t, me, to, dir, w) == B.phase_go(now, count, take, sand, coal, silicon, turn, parts, t, me, to, dir, w) : B.Moved}:
+  match now:
+    case True{}:
+      same_phase_sent(B.take3(take, sand, coal, silicon), Nat.sub(count, 2n), turn, parts, t, me, to, dir, w)
+    case False{}:
+      {==}
+
+def same_hand_out(+sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +open: B.Sides, +near: +List<B.Way>, +w: B.Work) -> {B.hand_out(sand, coal, silicon, take, turn, buffer, count, eL_Part(parts), t, me, open, near, w) == B.hand_out(sand, coal, silicon, take, turn, buffer, count, parts, t, me, open, near, w) : B.Moved}:
+  %Equal.sym(Maybe<&2, B.Found>, B.scan(near, turn, eL_Part(parts), B.cells_of(w), B.plain(me), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}), B.scan(near, turn, parts, B.cells_of(w), B.plain(me), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}), same_scan(near, turn, parts, B.cells_of(w), B.plain(me), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}})) : {B.out_go(B.emit(_, eL_Part(parts), t, B.plain(me), w), sand, coal, silicon, take, turn, buffer, count, w) == B.hand_out(sand, coal, silicon, take, turn, buffer, count, parts, t, me, open, near, w) : B.Moved}
+  %Equal.sym(Maybe<&2, B.Sent>, B.emit(B.scan(near, turn, parts, B.cells_of(w), B.plain(me), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}), eL_Part(parts), t, B.plain(me), w), B.emit(B.scan(near, turn, parts, B.cells_of(w), B.plain(me), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}), parts, t, B.plain(me), w), same_emit(B.scan(near, turn, parts, B.cells_of(w), B.plain(me), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}), parts, t, B.plain(me), w)) : {B.out_go(_, sand, coal, silicon, take, turn, buffer, count, w) == B.hand_out(sand, coal, silicon, take, turn, buffer, count, parts, t, me, open, near, w) : B.Moved}
+  {==}
+
+def lit_span(+to: Maybe<&2, B.Way>, phase: Bool, +powered: Bool, +open: B.Sides, +near: +List<B.Way>, +sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) ->
+    {B.span(to, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, eL_Part(parts), t, me, w) == B.span(to, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, me, w) : B.Moved}:
+  match to phase:
+    case None{} +phase:
+      same_hand_out(sand, coal, silicon, take, turn, buffer, count, parts, t, me, open, near, w)
+    case Some{B.Way{+k, +d}} True{}:
+      +n = {Nat.add(count, M.ones(B.warm_of(t) && (powered && had))) : Nat}
+      same_phase_go(Nat.is_le(2n, n), n, take, sand, coal, silicon, turn, parts, t, me, k, d, w)
+    case Some{B.Way{+k, +d}} False{}:
+      same_bridge(B.room_take(Nat.is_lt(B.qlen(buffer), 14n), take, sand, coal, silicon), B.older(buffer, 74n), turn, parts, t, me, k, d, w)
+
+def same_span(to: Maybe<&2, B.Way>, +phase: Bool, +powered: Bool, +open: B.Sides, +near: +List<B.Way>, +sand: Nat, +coal: Nat, +silicon: Nat, +take: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) ->
+    {B.span(to, phase, lit_if(to, powered), open, near, sand, coal, silicon, take, turn, buffer, count, had, eL_Part(parts), t, me, w) == B.span(to, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, me, w) : B.Moved}:
+  match to:
+    case None{}:
+      lit_span(None{}, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, me, w)
+    case Some{+w2}:
+      lit_span(Some{w2}, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, me, w)
+
+def same_gives_at(+p: Maybe<&2, B.Part>, +c: Maybe<&2, B.Cell>, +item: M.Item) -> {B.gives_at(eM_Part(p), c, item) == B.gives_at(p, c, item) : Bool}:
+  match p:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Track{+speed_2, +armored_3, +rot_4, +front_5, +aligned_6}:
+          {==}
+        case B.Oven{+powered_7, +gain_8, +full_9, +near_10}:
+          {==}
+        case B.Hub{+near_11}:
+          {==}
+        case B.Cross{+near_12}:
+          {==}
+        case B.Span{+phase_13, +powered_14, +to_15, +open_16, +near_17}:
+          {==}
+        case B.Gate{+kind_18, +item_19, +near_20}:
+          {==}
+        case B.Lifter{+item_21, +unit_22, +full_23}:
+          {==}
+        case B.Stack{+dock_24, +front_25, +near_26}:
+          match c:
+            case None{}:
+              {==}
+            case Some{+y_27}:
+              match y_27:
+                case B.Belt{+load_28, +low_29, +nap_30}:
+                  {==}
+                case B.Smelt{+coal_31, +sand_32, +made_33, +progress_34, +turn_35}:
+                  {==}
+                case B.Held{+item_36, +from_37, +gate_38, +age_39, +sand_40, +coal_41, +silicon_42}:
+                  {==}
+                case B.Lanes{+seen_43, +e_44, +n_45, +w_46, +s_47}:
+                  {==}
+                case B.Stock{+sand_48, +coal_49, +silicon_50, +take_51, +turn_52, +buffer_53, +count_54, +had_55}:
+                  {==}
+                case B.Flips{+e_56, +n_57, +w_58, +s_59}:
+                  {==}
+                case B.Lift{+timer_60, +last_61, +partners_62}:
+                  {==}
+                case B.Tray{+last_63, +count_64, +full_65, +cool_66, +warm_67, +turn_68}:
+                  {==}
+                case B.Still{}:
+                  {==}
+        case B.Sink{}:
+          {==}
+        case B.Fixed{}:
+          {==}
+
+def same_stats(+ps: +List<B.Partner>, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item) -> {B.stats(ps, eL_Part(parts), cells, me, item) == B.stats(ps, parts, cells, me, item) : +List<B.Stat>}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{+x_1, +r_2}:
+      match x_1:
+        case B.Partner{+to_3, +dir_4, +used_5}:
+          %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, eL_Part(parts), to_3), eM_Part(List.get(&2, B.Part, parts, to_3)), get_Part(parts, to_3)) : {Con{B.Stat{to_3, dir_4, used_5, B.load_of(List.get(&2, B.Cell, cells, to_3), item), B.gives_at(_, List.get(&2, B.Cell, cells, to_3), item), B.accepts(3n, eL_Part(parts), cells, Some{to_3}, _, List.get(&2, B.Cell, cells, to_3), dir_4, B.plain(me), item)}, B.stats(r_2, eL_Part(parts), cells, me, item)} == B.stats(Con{B.Partner{to_3, dir_4, used_5}, r_2}, parts, cells, me, item) : +List<B.Stat>}
+          %Equal.sym(Bool, B.gives_at(eM_Part(List.get(&2, B.Part, parts, to_3)), List.get(&2, B.Cell, cells, to_3), item), B.gives_at(List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), item), same_gives_at(List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), item)) : {Con{B.Stat{to_3, dir_4, used_5, B.load_of(List.get(&2, B.Cell, cells, to_3), item), _, B.accepts(3n, eL_Part(parts), cells, Some{to_3}, eM_Part(List.get(&2, B.Part, parts, to_3)), List.get(&2, B.Cell, cells, to_3), dir_4, B.plain(me), item)}, B.stats(r_2, eL_Part(parts), cells, me, item)} == B.stats(Con{B.Partner{to_3, dir_4, used_5}, r_2}, parts, cells, me, item) : +List<B.Stat>}
+          %Equal.sym(Bool, B.accepts(3n, eL_Part(parts), cells, Some{to_3}, eM_Part(List.get(&2, B.Part, parts, to_3)), List.get(&2, B.Cell, cells, to_3), dir_4, B.plain(me), item), B.accepts(3n, parts, cells, Some{to_3}, List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), dir_4, B.plain(me), item), same_accepts(3n, parts, cells, Some{to_3}, List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), dir_4, B.plain(me), item)) : {Con{B.Stat{to_3, dir_4, used_5, B.load_of(List.get(&2, B.Cell, cells, to_3), item), B.gives_at(List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), item), _}, B.stats(r_2, eL_Part(parts), cells, me, item)} == B.stats(Con{B.Partner{to_3, dir_4, used_5}, r_2}, parts, cells, me, item) : +List<B.Stat>}
+          %Equal.sym(+List<B.Stat>, B.stats(r_2, eL_Part(parts), cells, me, item), B.stats(r_2, parts, cells, me, item), same_stats(r_2, parts, cells, me, item)) : {Con{B.Stat{to_3, dir_4, used_5, B.load_of(List.get(&2, B.Cell, cells, to_3), item), B.gives_at(List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), item), B.accepts(3n, parts, cells, Some{to_3}, List.get(&2, B.Part, parts, to_3), List.get(&2, B.Cell, cells, to_3), dir_4, B.plain(me), item)}, _} == B.stats(Con{B.Partner{to_3, dir_4, used_5}, r_2}, parts, cells, me, item) : +List<B.Stat>}
+          {==}
+
+def same_try(+ps: +List<B.Partner>, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat, +item: M.Item) -> {B.try(ps, eL_Part(parts), cells, me, item) == B.try(ps, parts, cells, me, item) : Maybe<&2, B.Chosen>}:
+  %Equal.sym(+List<B.Stat>, B.stats(ps, eL_Part(parts), cells, me, item), B.stats(ps, parts, cells, me, item), same_stats(ps, parts, cells, me, item)) : {B.chosen(B.distinct(_, False{}, False{}), item, _) == B.try(ps, parts, cells, me, item) : Maybe<&2, B.Chosen>}
+  {==}
+
+def same_choose(set: Maybe<&2, M.Item>, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Nat) ->
+    {B.choose(set, last, ps, eL_Part(parts), cells, me) == B.choose(set, last, ps, parts, cells, me) : Maybe<&2, B.Chosen>}:
+  match set:
+    case Some{+i}:
+      same_try(ps, parts, cells, me, i)
+    case None{}:
+      +end = {B.choose(None{}, last, ps, parts, cells, me) : Maybe<&2, B.Chosen>}
+      %Equal.sym(Maybe<&2, B.Chosen>, B.try(ps, eL_Part(parts), cells, me, B.after_item(last)), B.try(ps, parts, cells, me, B.after_item(last)), same_try(ps, parts, cells, me, B.after_item(last))) : {B.or_try(_, u => B.or_try(B.try(ps, eL_Part(parts), cells, me, B.after_item(B.after_item(last))), v => B.try(ps, eL_Part(parts), cells, me, last))) == end : Maybe<&2, B.Chosen>}
+      %Equal.sym(Maybe<&2, B.Chosen>, B.try(ps, eL_Part(parts), cells, me, B.after_item(B.after_item(last))), B.try(ps, parts, cells, me, B.after_item(B.after_item(last))), same_try(ps, parts, cells, me, B.after_item(B.after_item(last)))) : {B.or_try(B.try(ps, parts, cells, me, B.after_item(last)), u => B.or_try(_, v => B.try(ps, eL_Part(parts), cells, me, last))) == end : Maybe<&2, B.Chosen>}
+      %Equal.sym(Maybe<&2, B.Chosen>, B.try(ps, eL_Part(parts), cells, me, last), B.try(ps, parts, cells, me, last), same_try(ps, parts, cells, me, last)) : {B.or_try(B.try(ps, parts, cells, me, B.after_item(last)), u => B.or_try(B.try(ps, parts, cells, me, B.after_item(B.after_item(last))), v => _)) == end : Maybe<&2, B.Chosen>}
+      {==}
+
+def same_moving(+yes: Bool, +to: Nat, +dir: Game.Rot, +from: Nat, +item: M.Item, +sorted: +List<B.Stat>, +now: U32, +full: U32, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) -> {B.moving(yes, to, dir, from, item, sorted, now, full, eL_Part(parts), t, me, w) == B.moving(yes, to, dir, from, item, sorted, now, full, parts, t, me, w) : B.Moved}:
+  match yes:
+    case True{}:
+      %Equal.sym(Maybe<&2, B.Work>, B.give(eL_Part(parts), t, Some{to}, dir, B.plain(me), item, w), B.give(parts, t, Some{to}, dir, B.plain(me), item, w), same_give(parts, t, Some{to}, dir, B.plain(me), item, w)) : {B.lifted(_, from, to, item, sorted, now, full, w) == B.moving(True{}, to, dir, from, item, sorted, now, full, parts, t, me, w) : B.Moved}
+      {==}
+    case False{}:
+      {==}
+
+def same_move(+to: Maybe<&2, B.Stat>, +from: Maybe<&2, B.Stat>, +item: M.Item, +sorted: +List<B.Stat>, +now: U32, +full: U32, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) -> {B.move(to, from, item, sorted, now, full, eL_Part(parts), t, me, w) == B.move(to, from, item, sorted, now, full, parts, t, me, w) : B.Moved}:
+  match to:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Stat{+to_2, +dir_3, +used_4, +load_5, +gives_6, +takes_7}:
+          match from:
+            case None{}:
+              {==}
+            case Some{+y_8}:
+              match y_8:
+                case B.Stat{+to_9, +dir_10, +used_11, +load_12, +gives_13, +takes_14}:
+                  same_moving((Bool.not(Nat.is_eq(load_12, load_5)) || Bool.not(takes_14)), to_2, dir_3, to_9, item, sorted, now, full, parts, t, me, w)
+
+def same_sorted_move(+item: M.Item, +sorted: +List<B.Stat>, +now: U32, +full: U32, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) -> {B.sorted_move(item, sorted, now, full, eL_Part(parts), t, me, w) == B.sorted_move(item, sorted, now, full, parts, t, me, w) : B.Moved}:
+  same_move(B.first_taker(sorted), B.last_giver(sorted), item, sorted, now, full, parts, t, me, w)
+
+def same_act(+c: Maybe<&2, B.Chosen>, +now: U32, +full: U32, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) -> {B.act(c, now, full, last, ps, eL_Part(parts), t, me, w) == B.act(c, now, full, last, ps, parts, t, me, w) : B.Moved}:
+  match c:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Chosen{+item_2, +stats_3}:
+          same_sorted_move(item_2, B.sort(B.bump(stats_3), Nil{}), now, full, parts, t, me, w)
+
+def same_lifting(+few: Bool, +wait: Bool, +set: Maybe<&2, M.Item>, +timer: U32, +now: U32, +full: U32, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) -> {B.lifting(few, wait, set, timer, now, full, last, ps, eL_Part(parts), t, me, w) == B.lifting(few, wait, set, timer, now, full, last, ps, parts, t, me, w) : B.Moved}:
+  match few:
+    case True{}:
+      {==}
+    case False{}:
+      match wait:
+        case True{}:
+          {==}
+        case False{}:
+          %Equal.sym(Maybe<&2, B.Chosen>, B.choose(set, last, ps, eL_Part(parts), B.cells_of(w), me), B.choose(set, last, ps, parts, B.cells_of(w), me), same_choose(set, last, ps, parts, B.cells_of(w), me)) : {B.act(_, now, full, last, ps, eL_Part(parts), t, me, w) == B.lifting(False{}, False{}, set, timer, now, full, last, ps, parts, t, me, w) : B.Moved}
+          same_act(B.choose(set, last, ps, parts, B.cells_of(w), me), now, full, last, ps, parts, t, me, w)
+
+def same_lifter(+set: Maybe<&2, M.Item>, +unit: U32, +full: U32, +timer: U32, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work) -> {B.lifter(set, unit, full, timer, last, ps, eL_Part(parts), t, me, w) == B.lifter(set, unit, full, timer, last, ps, parts, t, me, w) : B.Moved}:
+  same_lifting(Nat.is_lt(List.length(&2, B.Partner, ps), 2n), U32.is_lt((timer + unit : U32), full), set, timer, (timer + unit : U32), full, last, ps, parts, t, me, w)
+
+def tray_done_at(done: Bool, +p: Nat, +last: Maybe<&2, M.Item>, +c: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +k: Nat, +v: B.Work,
+  h: {B.pour_out(p, last, c, k, eL_Part(parts), t, i, near, v) == B.pour_out(p, last, c, k, parts, t, i, near, v) : B.Moved}) ->
+    {B.tray_done(done, k, v, n => w => B.pour_out(p, last, c, n, eL_Part(parts), t, i, near, w)) == B.tray_done(done, k, v, n => w => B.pour_out(p, last, c, n, parts, t, i, near, w)) : B.Moved}:
+  match done:
+    case True{}:
+      {==}
+    case False{}:
+      h
+
+def poured_at(out: Maybe<&2, B.Sent>, +p: Nat, +last: Maybe<&2, M.Item>, +count: Nat, +turn: Nat, +w: B.Work, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +near: +List<B.Way>,
+  h: @+k:Nat -> @+v:B.Work -> {B.pour_out(p, last, Nat.sub(count, 1n), k, eL_Part(parts), t, i, near, v) == B.pour_out(p, last, Nat.sub(count, 1n), k, parts, t, i, near, v) : B.Moved}) ->
+    {B.poured(out, last, count, turn, w, n => x => B.pour_out(p, last, Nat.sub(count, 1n), n, eL_Part(parts), t, i, near, x)) ==
+      B.poured(out, last, count, turn, w, n => x => B.pour_out(p, last, Nat.sub(count, 1n), n, parts, t, i, near, x)) : B.Moved}:
+  match out:
+    case None{}:
+      {==}
+    case Some{B.Sent{+k, item, +v}}:
+      tray_done_at(Nat.is_eq(count, 1n), p, last, Nat.sub(count, 1n), parts, t, i, near, k, v, h(k, v))
+
+def same_pour_out(fuel: Nat, +last: Maybe<&2, M.Item>, +count: Nat, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +w: B.Work) ->
+    {B.pour_out(fuel, last, count, turn, eL_Part(parts), t, i, near, w) == B.pour_out(fuel, last, count, turn, parts, t, i, near, w) : B.Moved}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n++p:
+      +old = {B.unload(parts, t, i, near, turn, B.tray_offer(last), w) : Maybe<&2, B.Sent>}
+      %Equal.sym(Maybe<&2, B.Sent>, B.unload(eL_Part(parts), t, i, near, turn, B.tray_offer(last), w), old, same_unload(parts, t, i, near, turn, B.tray_offer(last), w)) :
+        {B.poured(_, last, count, turn, w, n => x => B.pour_out(p, last, Nat.sub(count, 1n), n, eL_Part(parts), t, i, near, x)) == B.poured(old, last, count, turn, w, n => x => B.pour_out(p, last, Nat.sub(count, 1n), n, parts, t, i, near, x)) : B.Moved}
+      poured_at(old, p, last, count, turn, w, parts, t, i, near, +k => +v => same_pour_out(p, last, Nat.sub(count, 1n), k, parts, t, i, near, v))
+
+def same_pass_to(+front: Maybe<&2, Nat>, +part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +last: Maybe<&2, M.Item>, +count: Nat, +warm: Nat, +turn: Nat, +w: B.Work) -> {B.pass_to(front, eM_Part(part), cell, last, count, warm, turn, w) == B.pass_to(front, part, cell, last, count, warm, turn, w) : B.Moved}:
+  match front:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match part:
+        case None{}:
+          {==}
+        case Some{+y_2}:
+          match y_2:
+            case B.Track{+speed_3, +armored_4, +rot_5, +front_6, +aligned_7}:
+              {==}
+            case B.Oven{+powered_8, +gain_9, +full_10, +near_11}:
+              {==}
+            case B.Hub{+near_12}:
+              {==}
+            case B.Cross{+near_13}:
+              {==}
+            case B.Span{+phase_14, +powered_15, +to_16, +open_17, +near_18}:
+              {==}
+            case B.Gate{+kind_19, +item_20, +near_21}:
+              {==}
+            case B.Lifter{+item_22, +unit_23, +full_24}:
+              {==}
+            case B.Stack{+dock_25, +front_26, +near_27}:
+              match cell:
+                case None{}:
+                  {==}
+                case Some{+y_28}:
+                  match y_28:
+                    case B.Belt{+load_29, +low_30, +nap_31}:
+                      {==}
+                    case B.Smelt{+coal_32, +sand_33, +made_34, +progress_35, +turn_36}:
+                      {==}
+                    case B.Held{+item_37, +from_38, +gate_39, +age_40, +sand_41, +coal_42, +silicon_43}:
+                      {==}
+                    case B.Lanes{+seen_44, +e_45, +n_46, +w_47, +s_48}:
+                      {==}
+                    case B.Stock{+sand_49, +coal_50, +silicon_51, +take_52, +turn_53, +buffer_54, +count_55, +had_56}:
+                      {==}
+                    case B.Flips{+e_57, +n_58, +w_59, +s_60}:
+                      {==}
+                    case B.Lift{+timer_61, +last_62, +partners_63}:
+                      {==}
+                    case B.Tray{+last_64, +count_65, +full_66, +cool_67, +warm_68, +turn_69}:
+                      match full_66:
+                        case True{}:
+                          {==}
+                        case False{}:
+                          {==}
+                    case B.Still{}:
+                      {==}
+            case B.Sink{}:
+              {==}
+            case B.Fixed{}:
+              {==}
+
+def same_pass_on(+go: Bool, +front: Maybe<&2, Nat>, +last: Maybe<&2, M.Item>, +count: Nat, +warm: Nat, +turn: Nat, +parts: +List<B.Part>, +w: B.Work) -> {B.pass_on(go, front, last, count, warm, turn, eL_Part(parts), w) == B.pass_on(go, front, last, count, warm, turn, parts, w) : B.Moved}:
+  match go:
+    case True{}:
+      %Equal.sym(Maybe<&2, B.Part>, B.part_at(eL_Part(parts), front), eM_Part(B.part_at(parts, front)), same_part_at(parts, front)) : {B.pass_to(front, _, B.cell_at(B.cells_of(w), front), last, count, warm, turn, w) == B.pass_on(True{}, front, last, count, warm, turn, parts, w) : B.Moved}
+      same_pass_to(front, B.part_at(parts, front), B.cell_at(B.cells_of(w), front), last, count, warm, turn, w)
+    case False{}:
+      {==}
+
+def same_hauling(+go: Bool, +dock: B.Dock, +front: Maybe<&2, Nat>, +near: +List<B.Way>, +last: Maybe<&2, M.Item>, +count: Nat, +full: Bool, +cool: Nat, +warm: Nat, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work) -> {B.hauling(go, dock, front, near, last, count, full, cool, warm, turn, eL_Part(parts), t, i, w) == B.hauling(go, dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w) : B.Moved}:
+  match go:
+    case True{}:
+      match dock:
+        case B.Hauls{}:
+          same_pass_on(True{}, front, last, count, warm, turn, parts, w)
+        case B.Loads{}:
+          same_pass_on(Nat.is_lt(9n, count), front, last, count, warm, turn, parts, w)
+        case B.Unloads{}:
+          same_pour_out(count, last, count, turn, parts, t, i, near, w)
+    case False{}:
+      {==}
+
+def same_haul(+dock: B.Dock, +front: Maybe<&2, Nat>, +near: +List<B.Way>, +last: Maybe<&2, M.Item>, +count: Nat, +full: Bool, +cool: Nat, +warm: Nat, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work) -> {B.haul(dock, front, near, last, count, full, cool, warm, turn, eL_Part(parts), t, i, w) == B.haul(dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w) : B.Moved}:
+  same_hauling((full && Nat.is_eq(cool, 0n)), dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w)
+
+def same_update(+part: Maybe<&2, B.Part>, +c: B.Cell, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work) -> {B.update(eM_Part(part), c, eL_Part(parts), t, i, w) == B.update(part, c, parts, t, i, w) : B.Moved}:
+  match part:
+    case None{}:
+      {==}
+    case Some{+y_1}:
+      match y_1:
+        case B.Track{+speed_2, +armored_3, +rot_4, +front_5, +aligned_6}:
+          match c:
+            case B.Belt{+load_7, +low_8, +nap_9}:
+              same_roll(load_7, nap_9, speed_2, B.limit(aligned_6, front_5, B.cells_of(w)), parts, t, B.Lane{i, front_5, rot_4}, w)
+            case B.Smelt{+coal_10, +sand_11, +made_12, +progress_13, +turn_14}:
+              {==}
+            case B.Held{+item_15, +from_16, +gate_17, +age_18, +sand_19, +coal_20, +silicon_21}:
+              {==}
+            case B.Lanes{+seen_22, +e_23, +n_24, +w_25, +s_26}:
+              {==}
+            case B.Stock{+sand_27, +coal_28, +silicon_29, +take_30, +turn_31, +buffer_32, +count_33, +had_34}:
+              {==}
+            case B.Flips{+e_35, +n_36, +w_37, +s_38}:
+              {==}
+            case B.Lift{+timer_39, +last_40, +partners_41}:
+              {==}
+            case B.Tray{+last_42, +count_43, +full_44, +cool_45, +warm_46, +turn_47}:
+              {==}
+            case B.Still{}:
+              {==}
+        case B.Oven{+powered_48, +gain_49, +full_50, +near_51}:
+          match c:
+            case B.Belt{+load_52, +low_53, +nap_54}:
+              {==}
+            case B.Smelt{+coal_55, +sand_56, +made_57, +progress_58, +turn_59}:
+              %Equal.sym(B.Moved, B.cook((powered_48 && (B.warm_of(t) && Nat.is_lt(made_57, 10n))), coal_55, sand_56, made_57, progress_58, turn_59, gain_49, full_50, eL_Part(parts), t, i, near_51, w), B.cook((powered_48 && (B.warm_of(t) && Nat.is_lt(made_57, 10n))), coal_55, sand_56, made_57, progress_58, turn_59, gain_49, full_50, parts, t, i, near_51, w), same_cook((powered_48 && (B.warm_of(t) && Nat.is_lt(made_57, 10n))), coal_55, sand_56, made_57, progress_58, turn_59, gain_49, full_50, parts, t, i, near_51, w)) : {B.dump(B.fire_of(t), eL_Part(parts), t, i, near_51, _) == B.update(Some{B.Oven{powered_48, gain_49, full_50, near_51}}, B.Smelt{coal_55, sand_56, made_57, progress_58, turn_59}, parts, t, i, w) : B.Moved}
+              same_dump(B.fire_of(t), parts, t, i, near_51, B.cook((powered_48 && (B.warm_of(t) && Nat.is_lt(made_57, 10n))), coal_55, sand_56, made_57, progress_58, turn_59, gain_49, full_50, parts, t, i, near_51, w))
+            case B.Held{+item_60, +from_61, +gate_62, +age_63, +sand_64, +coal_65, +silicon_66}:
+              {==}
+            case B.Lanes{+seen_67, +e_68, +n_69, +w_70, +s_71}:
+              {==}
+            case B.Stock{+sand_72, +coal_73, +silicon_74, +take_75, +turn_76, +buffer_77, +count_78, +had_79}:
+              {==}
+            case B.Flips{+e_80, +n_81, +w_82, +s_83}:
+              {==}
+            case B.Lift{+timer_84, +last_85, +partners_86}:
+              {==}
+            case B.Tray{+last_87, +count_88, +full_89, +cool_90, +warm_91, +turn_92}:
+              {==}
+            case B.Still{}:
+              {==}
+        case B.Hub{+near_93}:
+          match c:
+            case B.Belt{+load_94, +low_95, +nap_96}:
+              {==}
+            case B.Smelt{+coal_97, +sand_98, +made_99, +progress_100, +turn_101}:
+              {==}
+            case B.Held{+item_102, +from_103, +gate_104, +age_105, +sand_106, +coal_107, +silicon_108}:
+              same_hub(item_102, from_103, gate_104, age_105, sand_106, coal_107, silicon_108, parts, t, i, near_93, w)
+            case B.Lanes{+seen_109, +e_110, +n_111, +w_112, +s_113}:
+              {==}
+            case B.Stock{+sand_114, +coal_115, +silicon_116, +take_117, +turn_118, +buffer_119, +count_120, +had_121}:
+              {==}
+            case B.Flips{+e_122, +n_123, +w_124, +s_125}:
+              {==}
+            case B.Lift{+timer_126, +last_127, +partners_128}:
+              {==}
+            case B.Tray{+last_129, +count_130, +full_131, +cool_132, +warm_133, +turn_134}:
+              {==}
+            case B.Still{}:
+              {==}
+        case B.Cross{+near_135}:
+          match c:
+            case B.Belt{+load_136, +low_137, +nap_138}:
+              {==}
+            case B.Smelt{+coal_139, +sand_140, +made_141, +progress_142, +turn_143}:
+              {==}
+            case B.Held{+item_144, +from_145, +gate_146, +age_147, +sand_148, +coal_149, +silicon_150}:
+              {==}
+            case B.Lanes{+seen_151, +e_152, +n_153, +w_154, +s_155}:
+              same_cross(e_152, n_153, w_154, s_155, parts, t, i, near_135, w)
+            case B.Stock{+sand_156, +coal_157, +silicon_158, +take_159, +turn_160, +buffer_161, +count_162, +had_163}:
+              {==}
+            case B.Flips{+e_164, +n_165, +w_166, +s_167}:
+              {==}
+            case B.Lift{+timer_168, +last_169, +partners_170}:
+              {==}
+            case B.Tray{+last_171, +count_172, +full_173, +cool_174, +warm_175, +turn_176}:
+              {==}
+            case B.Still{}:
+              {==}
+        case B.Span{+phase_177, +powered_178, +to_179, +open_180, +near_181}:
+          match c:
+            case B.Belt{+load_182, +low_183, +nap_184}:
+              {==}
+            case B.Smelt{+coal_185, +sand_186, +made_187, +progress_188, +turn_189}:
+              {==}
+            case B.Held{+item_190, +from_191, +gate_192, +age_193, +sand_194, +coal_195, +silicon_196}:
+              {==}
+            case B.Lanes{+seen_197, +e_198, +n_199, +w_200, +s_201}:
+              {==}
+            case B.Stock{+sand_202, +coal_203, +silicon_204, +take_205, +turn_206, +buffer_207, +count_208, +had_209}:
+              same_span(to_179, phase_177, powered_178, open_180, near_181, sand_202, coal_203, silicon_204, take_205, turn_206, buffer_207, count_208, had_209, parts, t, i, w)
+            case B.Flips{+e_210, +n_211, +w_212, +s_213}:
+              {==}
+            case B.Lift{+timer_214, +last_215, +partners_216}:
+              {==}
+            case B.Tray{+last_217, +count_218, +full_219, +cool_220, +warm_221, +turn_222}:
+              {==}
+            case B.Still{}:
+              {==}
+        case B.Gate{+kind_223, +item_224, +near_225}:
+          {==}
+        case B.Lifter{+item_226, +unit_227, +full_228}:
+          match c:
+            case B.Belt{+load_229, +low_230, +nap_231}:
+              {==}
+            case B.Smelt{+coal_232, +sand_233, +made_234, +progress_235, +turn_236}:
+              {==}
+            case B.Held{+item_237, +from_238, +gate_239, +age_240, +sand_241, +coal_242, +silicon_243}:
+              {==}
+            case B.Lanes{+seen_244, +e_245, +n_246, +w_247, +s_248}:
+              {==}
+            case B.Stock{+sand_249, +coal_250, +silicon_251, +take_252, +turn_253, +buffer_254, +count_255, +had_256}:
+              {==}
+            case B.Flips{+e_257, +n_258, +w_259, +s_260}:
+              {==}
+            case B.Lift{+timer_261, +last_262, +partners_263}:
+              same_lifter(item_226, unit_227, full_228, timer_261, last_262, partners_263, parts, t, i, w)
+            case B.Tray{+last_264, +count_265, +full_266, +cool_267, +warm_268, +turn_269}:
+              {==}
+            case B.Still{}:
+              {==}
+        case B.Stack{+dock_270, +front_271, +near_272}:
+          match c:
+            case B.Belt{+load_273, +low_274, +nap_275}:
+              {==}
+            case B.Smelt{+coal_276, +sand_277, +made_278, +progress_279, +turn_280}:
+              {==}
+            case B.Held{+item_281, +from_282, +gate_283, +age_284, +sand_285, +coal_286, +silicon_287}:
+              {==}
+            case B.Lanes{+seen_288, +e_289, +n_290, +w_291, +s_292}:
+              {==}
+            case B.Stock{+sand_293, +coal_294, +silicon_295, +take_296, +turn_297, +buffer_298, +count_299, +had_300}:
+              {==}
+            case B.Flips{+e_301, +n_302, +w_303, +s_304}:
+              {==}
+            case B.Lift{+timer_305, +last_306, +partners_307}:
+              {==}
+            case B.Tray{+last_308, +count_309, +full_310, +cool_311, +warm_312, +turn_313}:
+              same_haul(dock_270, front_271, near_272, last_308, count_309, full_310, Nat.sub(cool_311, 1n), Nat.sub(warm_312, 1n), turn_313, parts, t, i, w)
+            case B.Still{}:
+              {==}
+        case B.Sink{}:
+          {==}
+        case B.Fixed{}:
+          {==}
+
+def same_visit(cell: Maybe<&2, B.Cell>, +part: Maybe<&2, B.Part>, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work) ->
+    {B.visit(cell, eM_Part(part), eL_Part(parts), t, i, w) == B.visit(cell, part, parts, t, i, w) : B.Work}:
+  match cell w:
+    case None{} B.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+    case Some{+c} +w:
+      %Equal.sym(B.Moved, B.update(eM_Part(part), c, eL_Part(parts), t, i, w), B.update(part, c, parts, t, i, w), same_update(part, c, parts, t, i, w)) : {B.settle(i, _) == B.settle(i, B.update(part, c, parts, t, i, w)) : B.Work}
+      {==}
+
+def same_run(fuel: Nat, +parts: +List<B.Part>, +t: B.Tick, w: B.Work) -> {B.run(fuel, eL_Part(parts), t, w) == B.run(fuel, parts, t, w) : B.Work}:
+  match fuel w:
+    case 0n B.Work{cells, done, Nil{}, sold, wrong, lost}:
+      {==}
+    case 0n B.Work{cells, done, Con{i, r}, sold, wrong, lost}:
+      {==}
+    case 1n+f B.Work{cells, done, Nil{}, sold, wrong, lost}:
+      {==}
+    case 1n++f B.Work{+cells, +done, Con{+i, +r}, +sold, +wrong, +lost}:
+      +c = {List.get(&2, B.Cell, cells, i) : Maybe<&2, B.Cell>}
+      +p = {List.get(&2, B.Part, parts, i) : Maybe<&2, B.Part>}
+      +v = {B.Work{cells, done, r, sold, wrong, lost} : B.Work}
+      +end = {B.run(f, parts, t, B.visit(c, p, parts, t, i, v)) : B.Work}
+      %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, eL_Part(parts), i), eM_Part(p), get_Part(parts, i)) : {B.run(f, eL_Part(parts), t, B.visit(c, _, eL_Part(parts), t, i, v)) == end : B.Work}
+      %Equal.sym(B.Work, B.visit(c, eM_Part(p), eL_Part(parts), t, i, v), B.visit(c, p, parts, t, i, v), same_visit(c, p, parts, t, i, v)) : {B.run(f, eL_Part(parts), t, _) == end : B.Work}
+      same_run(f, parts, t, B.visit(c, p, parts, t, i, v))
+
+# ---- The inlets ----
+
+def same_fill.go(n: Nat, +parts: +List<B.Part>, +t: B.Tick, +entry: Maybe<&2, Nat>, +dir: Game.Rot, +back: Nat, +unit: Nat, +item: M.Item, f: B.Fill) ->
+    {B.fill.go(n, eL_Part(parts), t, entry, dir, back, unit, item, f) == B.fill.go(n, parts, t, entry, dir, back, unit, item, f) : B.Fill}:
+  match n f:
+    case 0n f:
+      {==}
+    case 1n++p B.Fill{+level, +count, +w}:
+      +a = {B.ripe_give(Nat.is_le(unit, level), parts, t, entry, dir, B.supply(back), item, w) : Maybe<&2, B.Work>}
+      %Equal.sym(Maybe<&2, B.Work>, B.ripe_give(Nat.is_le(unit, level), eL_Part(parts), t, entry, dir, B.supply(back), item, w), a, same_ripe_give(Nat.is_le(unit, level), parts, t, entry, dir, B.supply(back), item, w)) :
+        {B.fill.go(p, eL_Part(parts), t, entry, dir, back, unit, item, B.fed(_, level, unit, count, w)) == B.fill.go(p, parts, t, entry, dir, back, unit, item, B.fed(a, level, unit, count, w)) : B.Fill}
+      same_fill.go(p, parts, t, entry, dir, back, unit, item, B.fed(a, level, unit, count, w))
+
+def same_fill(f: B.Feed, +parts: +List<B.Part>, +t: B.Tick, +level: Nat, +w: B.Work) -> {B.fill(f, eL_Part(parts), t, level, w) == B.fill(f, parts, t, level, w) : B.Fill}:
+  match f:
+    case B.Feed{+entry, +dir, +back, +item, +rate}:
+      +x = {B.Fill{Nat.add(Rate.num(rate), level), 0n, w} : B.Fill}
+      Equal.cong(B.Fill, B.Fill, z => B.capped(Rate.den(rate), z), B.fill.go(6n, eL_Part(parts), t, entry, dir, back, Rate.den(rate), item, x), B.fill.go(6n, parts, t, entry, dir, back, Rate.den(rate), item, x),
+        same_fill.go(6n, parts, t, entry, dir, back, Rate.den(rate), item, x))
+
+def same_pour(feeds: +List<B.Feed>, +parts: +List<B.Part>, +t: B.Tick, +levels: +List<Nat>, +acc: B.Pour) -> {B.pour(feeds, eL_Part(parts), t, levels, acc) == B.pour(feeds, parts, t, levels, acc) : B.Pour}:
+  match feeds:
+    case Nil{}:
+      {==}
+    case Con{+f, +r}:
+      +a = {B.fill(f, parts, t, P.head0(levels), B.work_of(acc)) : B.Fill}
+      %Equal.sym(B.Fill, B.fill(f, eL_Part(parts), t, P.head0(levels), B.work_of(acc)), a, same_fill(f, parts, t, P.head0(levels), B.work_of(acc))) :
+        {B.pour(r, eL_Part(parts), t, P.tail0(levels), B.absorb(_, acc, B.item_of(f))) == B.pour(r, parts, t, P.tail0(levels), B.absorb(a, acc, B.item_of(f))) : B.Pour}
+      same_pour(r, parts, t, P.tail0(levels), B.absorb(a, acc, B.item_of(f)))
+
+# ---- A tick, and a run ----
+
+def len_Part(xs: +List<B.Part>) -> {List.length(&2, B.Part, eL_Part(xs)) == List.length(&2, B.Part, xs) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{x, +r}:
+      Equal.cong(Nat, Nat, z => 1n+z, List.length(&2, B.Part, eL_Part(r)), List.length(&2, B.Part, r), len_Part(r))
+
+def same_ran(+parts: +List<B.Part>, +t: B.Tick, p: B.Pour) -> {B.ran(eL_Part(parts), t, p) == B.ran(parts, t, p) : B.Pour}:
+  match p:
+    case B.Pour{+levels, +coal, +sand, +w}:
+      +n = {List.length(&2, B.Part, parts) : Nat}
+      %Equal.sym(Nat, List.length(&2, B.Part, eL_Part(parts)), n, len_Part(parts)) : {B.Pour{levels, coal, sand, B.run(Nat.mul(4n, _), eL_Part(parts), t, w)} == B.Pour{levels, coal, sand, B.run(Nat.mul(4n, n), parts, t, w)} : B.Pour}
+      Equal.cong(B.Work, B.Pour, z => B.Pour{levels, coal, sand, z}, B.run(Nat.mul(4n, n), eL_Part(parts), t, w), B.run(Nat.mul(4n, n), parts, t, w), same_run(Nat.mul(4n, n), parts, t, w))
+
+def e_Live(x: B.Live) -> B.Live:
+  match x:
+    case B.Live{B.Plant{parts, feeds}, s}:
+      B.Live{B.Plant{eL_Part(parts), feeds}, s}
+
+def same_tick(+parts: +List<B.Part>, +feeds: +List<B.Feed>, s: B.State) -> {B.tick(B.Plant{eL_Part(parts), feeds}, s) == B.tick(B.Plant{parts, feeds}, s) : B.After}:
+  match s:
+    case B.State{+cells, +order, +levels, +clock, +warm, +fault}:
+      +t = {B.tick_of(B.later(clock), warm) : B.Tick}
+      +acc = {B.Pour{Nil{}, 0n, 0n, B.Work{cells, Nil{}, order, 0n, False{}, False{}}} : B.Pour}
+      +p = {B.pour(feeds, parts, t, levels, acc) : B.Pour}
+      +end = {B.close(B.ran(parts, t, p), B.later(clock), fault) : B.After}
+      %Equal.sym(B.Pour, B.pour(feeds, eL_Part(parts), t, levels, acc), p, same_pour(feeds, parts, t, levels, acc)) : {B.close(B.ran(eL_Part(parts), t, _), B.later(clock), fault) == end : B.After}
+      %Equal.sym(B.Pour, B.ran(eL_Part(parts), t, p), B.ran(parts, t, p), same_ran(parts, t, p)) : {B.close(_, B.later(clock), fault) == end : B.After}
+      {==}
+
+def after_same(+parts: +List<B.Part>, +feeds: +List<B.Feed>, a: B.After) -> {B.after(B.Plant{eL_Part(parts), feeds}, a) == e_Live(B.after(B.Plant{parts, feeds}, a)) : B.Live}:
+  match a:
+    case B.After{s, r}:
+      {==}
+
+def same_step(x: B.Live) -> {B.step(e_Live(x)) == e_Live(B.step(x)) : B.Live}:
+  match x:
+    case B.Live{B.Plant{+parts, +feeds}, +s}:
+      %Equal.sym(B.After, B.tick(B.Plant{eL_Part(parts), feeds}, s), B.tick(B.Plant{parts, feeds}, s), same_tick(parts, feeds, s)) : {B.after(B.Plant{eL_Part(parts), feeds}, _) == e_Live(B.after(B.Plant{parts, feeds}, B.tick(B.Plant{parts, feeds}, s))) : B.Live}
+      after_same(parts, feeds, B.tick(B.Plant{parts, feeds}, s))
+
+def same_k(k: Nat, +x: B.Live) -> {C.run(~B.Live, ~B.step, k, e_Live(x)) == e_Live(C.run(~B.Live, ~B.step, k, x)) : B.Live}:
+  match k:
+    case 0n:
+      {==}
+    case 1n++p:
+      %Equal.sym(B.Live, B.step(e_Live(x)), e_Live(B.step(x)), same_step(x)) : {C.run(~B.Live, ~B.step, p, _) == e_Live(C.run(~B.Live, ~B.step, p, B.step(x))) : B.Live}
+      same_k(p, B.step(x))
+
+def same_fault(x: B.Live) -> {K.faulted(e_Live(x)) == K.faulted(x) : Bool}:
+  match x:
+    case B.Live{B.Plant{parts, feeds}, B.State{cells, order, levels, clock, warm, fault}}:
+      {==}
+
+def two_faults(x: B.Live) -> {K.faulted(x) == L.faulted(x) : Bool}:
+  match x:
+    case B.Live{m, B.State{cells, order, levels, clock, warm, fault}}:
+      {==}
+
+def fault_k(+k: Nat, +x: B.Live) -> {K.faulted(C.run(~B.Live, ~B.step, k, e_Live(x))) == K.faulted(C.run(~B.Live, ~B.step, k, x)) : Bool}:
+  %Equal.sym(B.Live, C.run(~B.Live, ~B.step, k, e_Live(x)), e_Live(C.run(~B.Live, ~B.step, k, x)), same_k(k, x)) : {K.faulted(_) == K.faulted(C.run(~B.Live, ~B.step, k, x)) : Bool}
+  same_fault(C.run(~B.Live, ~B.step, k, x))
+
+# Two starts that differ in no more than that: if one leaks within k ticks, so does the other.
+law ends_same:
+  for +k: Nat
+  for +x: B.Live
+  for +y: B.Live
+  for +e: {e_Live(x) == e_Live(y) : B.Live}
+  for +h: M.Yes(K.faulted(C.run(~B.Live, ~B.step, k, y)))
+  M.Yes(L.faulted(C.run(~B.Live, ~B.step, k, x)))
+
+def ends_same(k, x, y, e, h):
+  %two_faults(C.run(~B.Live, ~B.step, k, x)) : M.Yes(_)
+  %fault_k(k, x) : M.Yes(_)
+  %Equal.sym(B.Live, e_Live(x), e_Live(y), e) : M.Yes(K.faulted(C.run(~B.Live, ~B.step, k, _)))
+  %Equal.sym(Bool, K.faulted(C.run(~B.Live, ~B.step, k, e_Live(y))), K.faulted(C.run(~B.Live, ~B.step, k, y)), fault_k(k, y)) : M.Yes(_)
+  h

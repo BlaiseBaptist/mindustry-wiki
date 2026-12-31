@@ -13,7 +13,7 @@ def split(s):
         if c == ',' and d == 0: out.append(cur.strip()); cur = ''
         else: cur += c
     return out + ([cur.strip()] if cur.strip() else [])
-HEAD = ''.join(f'import {x}\n' for x in ['Base'] + [f'./{a}.bend as {b}' for a, b in [('Blocks', 'B'), ('Game', 'Game'), ('LastBuiltBy', 'BB'), ('LastCanon', 'Canon'), ('LastOpen', 'Open'), ('LastPlan', 'W'), ('LastPlanned', 'V'), ('LastMixed', 'O'), ('LastPowered', 'H'), ('LastLamps', 'J'), ('Handover', 'HO'), ('Last', 'Last'), ('LastAnyBuild', 'AB'), ('LastBuiltTo', 'BT'), ('LastRuns%s', 'R'), ('LastTurns', 'Q'), ('LastWet', 'X'), ('Machine', 'M'), ('Ports', 'P'), ('Rate', 'Rate')]])
+HEAD = ''.join(f'import {x}\n' for x in ['Base'] + [f'./{a}.bend as {b}' for a, b in [('Blocks', 'B'), ('Game', 'Game'), ('LastBuiltBy', 'BB'), ('LastCanon', 'Canon'), ('LastEnds', 'Ends'), ('LastOpen', 'Open'), ('LastPlan', 'W'), ('LastPlanned', 'V'), ('LastMixed', 'O'), ('LastPowered', 'H'), ('LastLamps', 'J'), ('Handover', 'HO'), ('Last', 'Last'), ('LastAnyBuild', 'AB'), ('LastBuiltTo', 'BT'), ('LastRuns%s', 'R'), ('LastTurns', 'Q'), ('LastWet', 'X'), ('Machine', 'M'), ('Ports', 'P'), ('Rate', 'Rate')]])
 
 MARKS = """import Base
 import ./Blocks.bend as B
@@ -119,11 +119,11 @@ def group(g, dims=True):
             pos = {j: (i, len(known) - 1 - known.index((sl[j][1], sl[j][2], b))) for i, (j, b) in enumerate(hy)}
             t = f'def {q}_go(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +on: +List<Bool>, +b: M.Yes(Q.turns({al}, {ks}, {turn}{{}}, ts))) -> X.Faults(Canon.fresh(W.copy({al}, {nm}_two(), {nm}_outs(), w, h, ts), W.lit({al}, on), W.luck())):\n'
             t += f'  +l = {{B.Luck{{Nil{{}}, Nil{{}}}} : B.Luck}}\n  +x = {{Canon.fresh(R.{nm}{a}_print(w, h, {es}), R.{on}_on({os}), l) : B.Live}}\n'
-            t += f'  +e = {{{{==}} : {{x == Canon.fresh(W.copy({al}, {nm}_two(), {nm}_outs(), w, h, ts), W.lit({al}, on), W.luck()) : B.Live}}}}\n'
-            t += f'  %e : X.Faults(_)\n  ({ticks}, R.{q}_sure(w, h, {es}, {os}, ' + ', '.join(f'Q.asked({al}, {j}n, {ks}, {pos[j][1]}n, {turn}{{}}, ts, {{==}}, b)' for j, _ in hy) + '))\n'
+            t += f'  +y = {{Canon.fresh(W.copy({al}, {nm}_two(), {nm}_outs(), w, h, ts), W.lit({al}, on), W.luck()) : B.Live}}\n'
+            t += f'  ({ticks}, Ends.ends_same({ticks}, y, x, {{==}}, R.{q}_sure(w, h, {es}, {os}, ' + ', '.join(f'Q.asked({al}, {j}n, {ks}, {pos[j][1]}n, {turn}{{}}, ts, {{==}}, b)' for j, _ in hy) + ')))\n'
             parts.append(t)
             d = f'({nm}{a}_dims(), ' if dims else '('
-            return f'({q}_go, (w => h => ts => {{==}}, (ts => vs => {{==}}, {d}({{==}}, ({{==}}, {{==}})))))'
+            return f'({q}_go, (w => h => ts => {{==}}, (ts => vs => {{==}}, {d}({{==}}, ({{==}}, {{==}}))))))'
         tr, pf = tree(0, [])
         o += '\n' + '\n'.join(parts) + f'\ndef {nm}_tree() -> BB.Tree:\n  {tr}\n\ndef {nm}_shown() -> BB.Shown({nm}_tree(), Nil{{}}, {turn}{{}}, {nm}{letters[0]}_plan(), {nm}_two(), {nm}_outs()):\n  {pf}\n'
         o += f'''
