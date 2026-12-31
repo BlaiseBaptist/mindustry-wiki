@@ -163,6 +163,6 @@ def ord_full(+r: Nat, +u: Nat, {AB}, +rs: +List<Nat>, +h: Ord(r, u, {AA}, Nil{{}
 def ord_in{k}(+{'b%d'%k}: Pos, +n{k}: Nat, {', '.join(f'+b{q}: Pos, +n{q}: Nat' for q in BE if q!=k)}, +rs: +List<Nat>, +bx: Pos, +h: Ord(1n, 56n, {AA}, Nil{{}}, rs)) -> Ord(1n, 56n, {args(**{f'b{k}':'bx',f'n{k}':'0n'})}, Nil{{}}, M.wake(Nat.is_eq(n{k}, 60n), {k}n, rs)):
   ord_full(0n, 56n, {args(**{f'b{k}':'bx',f'n{k}':'0n'})}, M.wake(Nat.is_eq(n{k}, 60n), {k}n, rs), ord_wake{k}(Nat.is_eq(n{k}, 60n), 56n, {AA}, Nil{{}}, rs, bx, {{==}}, h))
 ''' for k in (8,9)))
-write('KilnTrioOrder','''# The update order of the 6x3 with three kilns, counted: in a tick each kiln has one turn, a
+if __name__=='__main__': write('KilnTrioOrder','''# The update order of the 6x3 with three kilns, counted: in a tick each kiln has one turn, a
 # belt has one or is asleep and empty, no foreign entry comes up, and the fuel lasts.
 # Written by explore/metaglass/three/count.py.''',[('Tr','KilnTrio'),('Two','TwoRuns')],'\n\n'.join(o)+'\n')
