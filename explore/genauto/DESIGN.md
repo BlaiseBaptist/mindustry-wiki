@@ -5,7 +5,8 @@ the print keeps up (`GenUp.AnyUp`) at every rate its makers can make. **So far t
 proved, and nothing may use `Sound`.** It is the design of explore/auto/DESIGN.md (silicon) with lists where silicon
 has coal and sand.
 
-Tests: `check.py` tests the invariant on runs, `certs.py` works out `ok` for the prints of the banks (32 dry prints
+Tests: `check.py` tests the invariant on runs of `sim.py` (38 prints), `compare.py` compares sim.py with GenBlocks tick by tick
+(35 prints, 140 runs of 400 ticks, no difference), `certs.py` works out `ok` for the prints of the banks (32 dry prints
 of class 1 and 1\* as TABLE.md says; the exceptions are listed below), `tests/model/gen-auto.bend` has nine prints
 that pass and six cases that must not.
 
@@ -14,9 +15,10 @@ that pass and six cases that must not.
 | file | what |
 | --- | --- |
 | `model/GenAutoCert.bend` | the certificate (`Cert`, `Line`, `Lip`, `Spot`), belt numbers, and all sums: `line_ok`, `out_ok`, `small`, `clock_ok` |
-| `model/GenAutoDoor.bend` | where an item can end behind sorters and gates (`outs`), and the tests on that (`Test`, `passes`) |
+| `model/GenMoves.bend`, `GenLuck`, `GenPhaseEnd`, `GenPhaseLag` | proved, from claude/bend2-genphase 5ce69d50, unchanged |
+| `model/GenAutoDoor.bend` | the tests on where an item can end (`Test`, `passes`), over `GenMoves.outs` |
 | `model/GenAutoOk.bend` | `ok`: recipe, blocks (`known`, `fit_at`), order (`ranks`), lines (`line_at`), outlets |
-| `model/GenAutoSpot.bend` | what holds of a block in a tick: `Fit` for each spot, `Good` for all, `Queue`, the clock `Timed` |
+| `model/GenAutoSpot.bend` | what holds of a block in a tick: `Fit` for each spot, `Good` for all, `Queue`, the clock `Timed`, `Ties` |
 | `model/GenAutoTally.bend` | sums over the spots (`Sel`, `val`, `sum`) and the limit at an outlet (`Outlet`) |
 | `model/GenAutoInv.bend` | between two ticks: `Fixed`, `Front`, `Morn`, `Side`, `Stocks`, together `Inv`; the statement `Sound` |
 | `model/GenAutoPay.bend` | proved: the arithmetic of an outlet |
@@ -41,9 +43,10 @@ T: ticks of a craft, C: itemCapacity, a craft takes n of an item and makes c, k 
 
 ## Who puts what where
 
-**Phase conveyors** (auto). `Spot` has `Link` and `Tail`, `Lip` has `Thru`, `Tally.val` and `line_ok` have their cases.
-Refused or `Empty` today: `Ok.known`, `Ok.fit_at` (2 cases), `Ok.line_at`, `Spot.Fit` (2 cases), `Inv.Front`. `Sp.Ties` is to
-stand beside `Tally.Outlets`.
+**Phase conveyors** (auto, bend2-genphase). The state is complete: `Spot.Fit`, `Spot.Ties`, `Tally.val`, `Tally.Outlets` and
+`Inv.Front` have the cases of `Link` and `Tail` (with `side`) and use GenPhaseEnd and GenPhaseLag. The ore of an item comes from the
+maker (`Spot.ore`: its needs have an entry for every item), so `Rule` needs no field for it. A line is
+`Line{item, [j, far], Thru{far}}`. Still refused, for auto to fill: `Ok.known`, `Ok.fit_at` (Link and Tail) and `Ok.line_at`.
 
 **Unloaders** (pyratite, bend2-genunload). `Ok.known` lets the block in and `Ok.fit_at` checks it. The stock behind it
 isn't on a line: add a list of groups to `Cert` (item, the makers that give, the makers that take, the unloaders), which
@@ -68,3 +71,10 @@ maker's whole pot counted at each. Not done.
 
 `certs.py`, dry prints: all of class 1 are ok except blast/k4-6x4 and tricks/k4-6x4-cost277 (phase conveyor) and
 pulver/k5-4x3 (two outlets). All of class 1\* are refused.
+
+## Names against the silicon files
+
+AutoSpot is GenAutoSpot, except the type `Spot` and the belt numbers (GenAutoCert). AutoTally is GenAutoTally; its sums take the maker as
+`Of{mk, short}`. AutoPlan and AutoSites are GenAutoOk, their tests on doors GenAutoDoor. AutoState (`Blocks`, `Size`, `Hall`) and AutoMorn are
+in GenAutoInv: `Hall` is `Aim`, whose plan holds the run's own parts, so nothing has to be carried over from the bare print.
+Melt is `Make`, Melts is `Makes`; coal and sand are `held`, a list; `rest` is T - steps, one more than in silicon.

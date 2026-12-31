@@ -4,12 +4,14 @@ import ./Arrive.bend as Arr
 import ./AutoLine.bend as Li
 import ./Blocks.bend as B
 import ./Drift.bend as Dr
+import ./Game.bend as Game
 import ./GenAutoCert.bend as C
 import ./GenAutoOk.bend as Ok
 import ./GenAutoSpot.bend as Sp
 import ./GenAutoTally.bend as Ta
 import ./GenBlocks.bend as G
 import ./GenLaw.bend as L
+import ./GenPhaseLag.bend as Lg
 import ./GenUp.bend as U
 import ./Machine.bend as M
 import ./Rate.bend as R
@@ -27,29 +29,29 @@ type Aim is Data:
 
 def kind_of(e: Sp.Rule) -> Ta.Of:
   match e:
-    case Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}:
+    case Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}:
       Ta.Of{mk, short}
 
 # The rule at the tick now.
 def at(e: Sp.Rule, +now: Nat) -> Sp.Rule:
   match e:
-    case Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, n}:
-      Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now}
+    case Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, n, cap}:
+      Sp.Rule{t, mk, short, late, o, gap, vq, vs, m, owed, now, cap}
 
 def Speeds(e: Sp.Rule) -> Data:
   match e:
-    case Sp.Rule{+t, +mk, short, late, +o, +gap, +vq, +vs, m, owed, now}:
+    case Sp.Rule{+t, +mk, short, late, +o, +gap, +vq, +vs, m, owed, now, cap}:
       M.Both(Dr.Speed(o, gap, C.speed(True{}), vq, C.apart(True{})), Dr.Speed(o, gap, C.speed(False{}), vs, C.apart(False{})))
 
 def Clock(e: Sp.Rule) -> Data:
   match e:
-    case Sp.Rule{+t, +mk, +short, +late, o, gap, vq, vs, m, owed, now}:
+    case Sp.Rule{+t, +mk, +short, +late, o, gap, vq, vs, m, owed, now, cap}:
       M.Yes(C.clock_ok(mk, short, late))
 
 # The makers use at most what all of them can.
 def Ask(e: Sp.Rule, +k: Nat) -> Data:
   match e:
-    case Sp.Rule{t, mk, short, late, o, gap, vq, vs, +m, +owed, now}:
+    case Sp.Rule{t, mk, short, late, o, gap, vq, vs, +m, +owed, now, cap}:
       M.Both(T.Le(1n, m), T.Le(owed, Nat.mul(m, k)))
 
 def Fixed(a: Aim) -> Data:
@@ -71,6 +73,10 @@ def Front(+e: Sp.Rule, +xs: +List<C.Spot>, x: C.Line, +g: Nat) -> Data:
     case C.Line{+item, Con{+j, Nil{}}, C.Onto{+quick}}:
       Sigma<&2, &2, Bool, +fresh => Sigma<&2, &2, Dr.Due, +due => M.Both({List.get(&2, C.Spot, xs, j) == Some{C.Head{fresh, item, quick, due, g}} : Maybe<&2, C.Spot>},
         Li.Calm(g, Sp.item_owed(e, item), Sp.item_worth(e), C.room(quick, False{}), 0n, Dr.rear(due)))>>
+    case C.Line{+item, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
+      M.Both({f == far : Nat}, Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Bool, +odd => Sigma<&2, &2, Bool, +had => Sigma<&2, &2, Nat, +n2 => Sigma<&2, &2, Nat, +r => Sigma<&2, &2, Game.Rot, +side =>
+        M.Both({List.get(&2, C.Spot, xs, j) == Some{C.Link{True{}, item, n, odd, had, far}} : Maybe<&2, C.Spot>}, M.Both({List.get(&2, C.Spot, xs, far) == Some{C.Tail{True{}, item, n2, r, g, j, side}} : Maybe<&2, C.Spot>},
+          M.Both(T.Le(Lg.lag_of(Nat.is_lt(n, 10n), 1n+Lg.lag(True{}, had, odd, Lg.is_full(n2), True{})), r), T.Le(Nat.add(g, Nat.mul(r, Sp.item_owed(e, item))), Nat.mul(5n, Sp.item_worth(e))))))>>>>>>)
     case o:
       Empty
 
@@ -97,8 +103,8 @@ def kind(x: C.Spot) -> C.Spot:
       C.Drain{False{}, quick, side, Dr.D0{}, 0n}
     case C.Link{fresh, item, n, odd, had, far}:
       C.Link{False{}, item, 0n, False{}, False{}, far}
-    case C.Tail{fresh, item, n, r, h, from}:
-      C.Tail{False{}, item, 0n, 0n, 0n, from}
+    case C.Tail{fresh, item, n, r, h, from, side}:
+      C.Tail{False{}, item, 0n, 0n, 0n, from, side}
     case C.Idle{fresh}:
       C.Idle{False{}}
     case C.Rest{}:

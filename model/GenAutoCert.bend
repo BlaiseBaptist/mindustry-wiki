@@ -1,5 +1,6 @@
 import Base
 import ./Drift.bend as Dr
+import ./Game.bend as Game
 import ./GenBlocks.bend as G
 import ./Machine.bend as M
 import ./Rate.bend as R
@@ -52,14 +53,14 @@ def speed(quick: Bool) -> U32:
 #   steps: ticks spent on the craft. rest: T - steps.
 # Head: the last block of a supply line, a belt. h: the line's credit. due: when its items are through.
 # Drain: an outlet. side: it has room at the side again after s ticks, else behind (counted from the last tick's end).
-# Link, Tail: a linked phase conveyor with n items and its end, as in AutoSpot.
+# Link, Tail: a linked phase conveyor with n items and its end, as in AutoSpot. The link comes to the end from side.
 # Idle: updated, but does nothing. Rest: never updated.
 type Spot is Data:
   Make{fresh: Bool, did: Bool, out: Nat, g: Nat, held: +List<Nat>, steps: Nat, rest: Nat}
   Head{fresh: Bool, item: Nat, quick: Bool, due: Dr.Due, h: Nat}
   Drain{fresh: Bool, quick: Bool, side: Bool, due: Dr.Due, s: Nat}
   Link{fresh: Bool, item: Nat, n: Nat, odd: Bool, had: Bool, far: Nat}
-  Tail{fresh: Bool, item: Nat, n: Nat, r: Nat, h: Nat, from: Nat}
+  Tail{fresh: Bool, item: Nat, n: Nat, r: Nat, h: Nat, from: Nat, side: Game.Rot}
   Idle{fresh: Bool}
   Rest{}
 
