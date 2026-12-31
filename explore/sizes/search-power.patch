@@ -1,0 +1,36 @@
+--- a/explore/small/search/src/main.rs
++++ b/explore/small/search/src/main.rs
+@@ -85,6 +85,22 @@
+     Geo { dist, canon: canon(w, h, s, movers), smelters: s.to_vec(), movers: movers.to_vec(), inert, side, touch }
+ }
+ 
++/// POWER=1: only drawings whose own nodes, small or large, in tiles no item passes, reach every
++/// smelter and each other. Large: 2x2, 15 tiles. More is allowed than in the game, never less.
++fn powered(g: &Geo) -> bool {
++    let has = |x: i32, y: i32| g.inert.contains(&(x, y));
++    let mut n: Vec<(i32, i32, i32, i32)> = g.inert.iter().map(|&(x, y)| (x, y, 1, 6)).collect();
++    n.extend(g.inert.iter().filter(|&&(x, y)| has(x + 1, y) && has(x, y + 1) && has(x + 1, y + 1)).map(|&(x, y)| (x, y, 2, 15)));
++    let gap = |c: i32, lo: i32, s: i32| (2 * lo - c).max(0) + (c - 2 * (lo + s)).max(0);
++    let hits = |a: &(i32, i32, i32, i32), x: i32, y: i32, s: i32| gap(2 * a.0 + a.2, x, s).pow(2) + gap(2 * a.1 + a.2, y, s).pow(2) < (2 * a.3).pow(2);
++    (0..n.len()).any(|i| {
++        let mut on = vec![i];
++        let mut q = 0;
++        while q < on.len() { let a = n[on[q]]; q += 1; for j in 0..n.len() { let b = n[j]; if !on.contains(&j) && (hits(&a, b.0, b.1, b.2) || hits(&b, a.0, a.1, a.2)) { on.push(j); } } }
++        g.smelters.iter().all(|&(x, y)| on.iter().any(|&j| hits(&n[j], x, y, 2)))
++    })
++}
++
+ fn geos(w: i32, h: i32, k: usize) -> Vec<Geo> {
+     let mut seen = std::collections::HashSet::new();
+     let mut out = vec![];
+@@ -609,7 +625,9 @@
+     // only the port choices that the search left out before: both inlets on one block, or fewer than three movers
+     let shared = std::env::var("SHARED").is_ok();
+     let start = std::time::Instant::now();
+-    let gs = geos(w, h, k);
++    let mut gs = geos(w, h, k);
++    if std::env::var("POWER").is_ok() { gs.retain(powered); }
++    let gs = gs;
+     // jobs: geometry x coal port x sand port
+     let mut jobs = vec![];
+     for (i, g) in gs.iter().enumerate() {
