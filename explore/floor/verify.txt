@@ -57,3 +57,4 @@ model/FloorLess.bend
 model/FloorFence.bend
 model/FloorPlan.bend
 model/FloorBan.bend
+model/FloorPick.bend
