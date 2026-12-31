@@ -1,4 +1,6 @@
 import Base
+import ../../model/FloorSurge.bend as Z
+import ../../model/FloorTable.bend as Ft
 import ../../model/GenBest.bend as X
 import ../../model/GenBlocks.bend as G
 import ../../model/GenLaw.bend as L
@@ -43,4 +45,11 @@ def two_size() -> {X.area(two()) == 24n : Nat}:
   {==}
 
 def two_cost() -> {X.cost(two()) == 491n : Nat}:
+  {==}
+
+# Two rates that need two smelters (SurgePairBest.best_two): 8/5 and 1 a second.
+def at_top() -> {X.makers_for(R.Rate{8n, 4n}, Ft.speed(Z.surge_alloy_kind())) == 2n : Nat}:
+  {==}
+
+def one_a_second() -> {X.makers_for(R.Rate{1n, 0n}, Ft.speed(Z.surge_alloy_kind())) == 2n : Nat}:
   {==}

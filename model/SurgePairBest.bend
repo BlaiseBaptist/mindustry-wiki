@@ -65,16 +65,3 @@ law pairs_keep_up:
 
 def pairs_keep_up(w, bs, n, want, fit, enough):
   C.copies_work(Q.chosen(), top(), ask(w, bs), core(), still(), Any.surge_pair_any(), n, want, fit, enough)
-
-# Every rate over 4/5 and up to 8/5 needs two: the ends as examples.
-def at_top() -> {X.makers_for(R.Rate{8n, 4n}, one()) == 2n : Nat}:
-  {==}
-
-def just_over() -> {X.makers_for(R.Rate{81n, 99n}, one()) == 2n : Nat}:
-  {==}
-
-def its_size() -> {X.area(U.base_of(Q.chosen())) == 24n : Nat}:
-  {==}
-
-def its_cost() -> {X.cost(U.base_of(Q.chosen())) == 491n : Nat}:
-  {==}
