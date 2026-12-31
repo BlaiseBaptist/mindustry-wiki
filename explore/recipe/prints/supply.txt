@@ -1,0 +1,37 @@
+Hostile supply (lumps, long pauses, each inlet by itself): sim2 adversary of claude/bend2-sims 0055bf5, on the prints in this
+folder at full rate. `lost`: ticks of work a machine is behind at most. Only prints for tests; none is claimed to be the best.
+sim2 adversary --count 8 --stages 3 --timing T --tiles ORDER print.json
+
+glass-from-scrap-3x3 (asked for 1.5/s, 16 beams, 4 stages): no failure found for placed, reversed and random building order 7,
+float and nominal; lost at most 81 ticks.
+
+cryofluid-2x4 7 float: Float: no failure found: 8 beams, 17403023 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]] 
+cryofluid-2x4 7 nominal: Nominal: no failure found: 8 beams, 10563316 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]] 
+cryofluid-2x4 placed float: Float: no failure found: 8 beams, 17413212 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]] 
+cryofluid-2x4 placed nominal: Nominal: no failure found: 8 beams, 11047374 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]] 
+cryofluid-2x4 reversed float: Float: no failure found: 8 beams, 17404878 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]] 
+cryofluid-2x4 reversed nominal: Nominal: no failure found: 8 beams, 10753333 ticks, all of 1 orders; lost at most 148, after tick 6000 0; one after the other [[148, 0], [148, 0], [148, 0]] 
+multi-press-3x5 7 float: Float: no failure found: 8 beams, 24703739 ticks, all of 1 orders; lost at most 48, after tick 6000 0; one after the other [[48, 0], [48, 0], [48, 0]] 
+multi-press-3x5 7 nominal: Nominal: no failure found: 8 beams, 20201835 ticks, all of 1 orders; lost at most 48, after tick 6000 0; one after the other [[48, 0], [48, 0], [48, 0]] 
+multi-press-3x5 placed float: Float: no failure found: 8 beams, 24716181 ticks, all of 1 orders; lost at most 49, after tick 6000 0; one after the other [[49, 0], [49, 0], [49, 0]] 
+multi-press-3x5 placed nominal: Nominal: no failure found: 8 beams, 19982020 ticks, all of 1 orders; lost at most 49, after tick 6000 0; one after the other [[49, 0], [49, 0], [49, 0]] 
+multi-press-3x5 reversed float: Float: no failure found: 8 beams, 24706363 ticks, all of 1 orders; lost at most 48, after tick 6000 0; one after the other [[48, 0], [48, 0], [48, 0]] 
+multi-press-3x5 reversed nominal: Nominal: no failure found: 8 beams, 20281918 ticks, all of 1 orders; lost at most 48, after tick 6000 0; one after the other [[48, 0], [48, 0], [48, 0]] 
+plastanium-2x4 7 float: Float: no failure found: 8 beams, 23419831 ticks, all of 1 orders; lost at most 87, after tick 6000 0; one after the other [[87, 0], [87, 0], [87, 0]] 
+plastanium-2x4 7 nominal: Nominal: no failure found: 8 beams, 19041566 ticks, all of 1 orders; lost at most 87, after tick 6000 0; one after the other [[87, 0], [87, 0], [87, 0]] 
+plastanium-2x4 placed float: Float: no failure found: 8 beams, 23454552 ticks, all of 1 orders; lost at most 88, after tick 6000 0; one after the other [[88, 0], [88, 0], [88, 0]] 
+plastanium-2x4 placed nominal: Nominal: no failure found: 8 beams, 19123509 ticks, all of 1 orders; lost at most 88, after tick 6000 0; one after the other [[88, 0], [88, 0], [88, 0]] 
+plastanium-2x4 reversed float: Float: no failure found: 8 beams, 23354957 ticks, all of 1 orders; lost at most 87, after tick 6000 0; one after the other [[87, 0], [87, 0], [87, 0]] 
+plastanium-2x4 reversed nominal: Nominal: no failure found: 8 beams, 19049810 ticks, all of 1 orders; lost at most 87, after tick 6000 0; one after the other [[87, 0], [87, 0], [87, 0]] 
+press-3x2 7 float: Float: no failure found: 8 beams, 14418224 ticks, all of 1 orders; lost at most 117, after tick 6000 0; one after the other [[117, 0], [117, 0], [117, 0]] 
+press-3x2 7 nominal: Nominal: no failure found: 8 beams, 9427366 ticks, all of 1 orders; lost at most 117, after tick 6000 0; one after the other [[117, 0], [117, 0], [117, 0]] 
+press-3x2 placed float: Float: no failure found: 8 beams, 14387581 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118, 0], [118, 0], [118, 0]] 
+press-3x2 placed nominal: Nominal: no failure found: 8 beams, 9343241 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118, 0], [118, 0], [118, 0]] 
+press-3x2 reversed float: Float: no failure found: 8 beams, 14370688 ticks, all of 1 orders; lost at most 117, after tick 6000 0; one after the other [[117, 0], [117, 0], [117, 0]] 
+press-3x2 reversed nominal: Nominal: no failure found: 8 beams, 9424755 ticks, all of 1 orders; lost at most 117, after tick 6000 0; one after the other [[117, 0], [117, 0], [117, 0]] 
+slag-2x2 7 float: Float: no failure found: 8 beams, 15872615 ticks, all of 1 orders; lost at most 21, after tick 6000 0; one after the other [[21, 0], [21, 0], [21, 0]] 
+slag-2x2 7 nominal: Nominal: no failure found: 8 beams, 10140018 ticks, all of 1 orders; lost at most 21, after tick 6000 0; one after the other [[21, 0], [21, 0], [21, 0]] 
+slag-2x2 placed float: Float: no failure found: 8 beams, 15872021 ticks, all of 1 orders; lost at most 22, after tick 6000 0; one after the other [[22, 0], [22, 0], [22, 0]] 
+slag-2x2 placed nominal: Nominal: no failure found: 8 beams, 10116613 ticks, all of 1 orders; lost at most 22, after tick 6000 0; one after the other [[22, 0], [22, 0], [22, 0]] 
+slag-2x2 reversed float: Float: no failure found: 8 beams, 15900424 ticks, all of 1 orders; lost at most 21, after tick 6000 0; one after the other [[21, 0], [21, 0], [21, 0]] 
+slag-2x2 reversed nominal: Nominal: no failure found: 8 beams, 10175568 ticks, all of 1 orders; lost at most 21, after tick 6000 0; one after the other [[21, 0], [21, 0], [21, 0]] 
