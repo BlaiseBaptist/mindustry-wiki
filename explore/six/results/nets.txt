@@ -1,0 +1,45 @@
+explore/seven/net.cpp of claude/bend2-seven ec48e97, with six smelters: prints whose belts, gates and phase links bring both ores in.
+Columns: options (b belts, l phase links, s sorters, u silicon unloaders, digit: most unloaders for coal or sand, a: also unset ones).
+7x5 K6 blus: 106 of 106 tilings done (0 of them cut short), 29414330 nodes, 0 coal+sand nets, 0 found in 0 tilings, 5s
+8x4 K6 blus4: 54 of 54 tilings done (0 of them cut short), 129283 nodes, 0 coal+sand nets, 0 found in 0 tilings, 0s
+8x4 K6 blus3a: 54 of 54 tilings done (0 of them cut short), 159679 nodes, 384 coal+sand nets, 0 found in 0 tilings, 0s
+7x5 K6 blus1: 106 of 106 tilings done (0 of them cut short), 42922681 nodes, 0 coal+sand nets, 0 found in 0 tilings, 6s
+7x5 K6 blus2: 106 of 106 tilings done (0 of them cut short), 54454341 nodes, 2490 coal+sand nets, 0 found in 0 tilings, 8s
+9x4 K6 bls: 269 of 269 tilings done (0 of them cut short), 812095252 nodes, 1668 coal+sand nets, 0 found in 0 tilings, 109s
+6x6 K6 bls: 274 of 276 tilings done (0 of them cut short), 259016750 nodes, 0 coal+sand nets, 0 found in 0 tilings, 40s
+12x3 K6 bls: 20 of 20 tilings done (0 of them cut short), 67774422 nodes, 0 coal+sand nets, 0 found in 0 tilings, 13s
+8x5 K6 bls: 15 of 956 tilings done (0 of them cut short), 4612750297 nodes, 0 coal+sand nets, 0 found in 0 tilings, 420s
+coal (2,0)^ sand (6,3)<
+  E  E  P  g  F  F  L< 
+  E  E  D  D  F  F  P  
+  Ui Uc D  D  Uc C  C  
+  A  A  Us B  B  C  C  
+  A  A  P  B  B  g  .  
+7x5 K6 blus3: 106 of 106 tilings done (0 of them cut short), 62846865 nodes, 9398 coal+sand nets, 1 found in 1 tilings, 4s
+coal (3,4)v sand (2,4)v
+  E  E  P  g  i! F  F  
+  E  E  D  D  .  F  F  
+  Ui Uc D  D  Uc C  C  
+  A  A  Us B  B  C  C  
+  A  A  Ui B  B  Us av 
+coal (2,0)^ sand (6,3)<
+  E  E  P  g  F  F  L< 
+  E  E  D  D  F  F  P  
+  Ui Uc D  D  Uc C  C  
+  A  A  Us B  B  C  C  
+  A  A  P  B  B  g  .  
+7x5 K6 blus4: 106 of 106 tilings done (0 of them cut short), 68889200 nodes, 20442 coal+sand nets, 2 found in 2 tilings, 5s
+coal (2,0)^ sand (6,3)<
+  E  E  P  g  F  F  L< 
+  E  E  D  D  F  F  P  
+  Ui U* D  D  U* C  C  
+  A  A  .  B  B  C  C  
+  A  A  P  B  B  g  .  
+coal (2,4)v sand (3,4)v
+  t< i= g  P  F  F  .  
+  D  D  E  E  F  F  a> 
+  D  D  E  E  U* C  C  
+  A  A  U* B  B  C  C  
+  A  A  Ui B  B  av .  
+7x5 K6 blus2a: 106 of 106 tilings done (0 of them cut short), 104364769 nodes, 36452 coal+sand nets, 2 found in 2 tilings, 6s
+7x5 K6 blus3a: 106 of 106 tilings done (0 of them cut short), 170755851 nodes, 109744 coal+sand nets, 8 found in 8 tilings, 10s

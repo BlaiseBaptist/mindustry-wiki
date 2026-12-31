@@ -20,7 +20,7 @@ fn main() {
         while t0.elapsed().as_secs() < secs {
             let kind = rng.below(4);
             let q = match kind { 0 => p.clone(), 1 => p.reordered(Neighbors::Reversed), _ => p.reordered(Neighbors::Shuffled(rng.next())) };
-            let o = Options { timing, feed: FeedCount::Pattern, neighbors: Neighbors::Shuffled(rng.next()), counters: Counters::Random(rng.next()), exact_clock: true, ..Options::default() };
+            let o = Options { timing, feed: FeedCount::Pattern, neighbors: Neighbors::Shuffled(rng.next()), counters: Counters::Random(rng.next()), exact_clock: true, supply: std::env::var("SUPPLY").map_or(1.0, |v| v.parse().unwrap()), ..Options::default() };
             let mut w = World::new(&q.site(&o).unwrap().0, &o).unwrap();
             if rng.below(2) == 0 { w.shuffle(rng.next()); }
             let mut left = [0u32; 2]; let mut on = [false; 2];
@@ -36,7 +36,7 @@ fn main() {
             for _ in 0..6000 { w.tick(); }
             let miss: Vec<u64> = w.idle().iter().zip(&before).map(|(a, b)| a - b).collect();
             let m: u64 = miss.iter().sum();
-            let mut g = out.lock().unwrap(); g.0 += 1; g.3 = g.3.max(m); if m > 0 { g.1 += 1; if m > 400 { g.2 += 1; if g.2 < 6 { println!("kind {kind} plenty {plenty}: still standing {miss:?}, held {:?}", (0..w.neighbors().len()).map(|b| w.holds(b)).collect::<Vec<_>>()); } } }
+            let mut g = out.lock().unwrap(); g.0 += 1; g.3 = g.3.max(m); if m > 0 { g.1 += 1; if m > std::env::var("MOST").map_or(400, |v| v.parse().unwrap()) { g.2 += 1; if g.2 < 6 { println!("kind {kind} plenty {plenty}: still standing {miss:?}, held {:?}", (0..w.neighbors().len()).map(|b| w.holds(b)).collect::<Vec<_>>()); } } }
         }
     }); });
     let g = out.into_inner().unwrap();
