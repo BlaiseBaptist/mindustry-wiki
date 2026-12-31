@@ -43,7 +43,7 @@ GenLiquids.in_order let a pipe stand on an item block: the print was moved by 4 
 - `rows` of GenEvery.best_of_all. For silicon RuleHome gets it by a search that rests on Home, Every and AnySupply, about 17,000 lines about silicon designs. The part to generalise is AnySupply.any_decided: whether a design works, decided over its finitely many states.
 - That a best print can't fail to exist, without `rows`, can't be proved the usual way: that uses one hypothesis twice, and Bend lets a function be used once.
 - Several inlets for one item in GenCopies (GenUp.Enough and total_one assume one).
-- A liquid that one maker makes for another in the same print (slag for a separator, oil for a compressor), and separators, which draw at random. I asked sessions fluids and random what they need; no answer yet.
+- A liquid that one maker makes for another in the same print (slag for a separator, oil for a compressor), and separators, which draw at random. Sessions fluids and random want what GenSprings has first; a melter beside separators and a spore press beside centrifuges are second for them. The way there: the giving maker's crafts must be part of the claim, as its liquid comes only when its items do.
 - Files of prints with pipes: GenFile reads them, no law says what they build.
 - That a best print of another recipe still works with the power links the game adds. For silicon claude/bend2-paste has it. GEN.md says which of its laws carry over.
 
