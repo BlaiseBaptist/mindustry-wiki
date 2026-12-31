@@ -63,6 +63,18 @@ class Followed(Trio):
         q, low = self.belts[4]
         assert not q or (off(low) <= 7 + self.w and off(q[0]) <= self.e), ('belt', self.w, self.e, [off(x) for x in q], off(low))
 
+    def coming(self):
+        """What PressState3.Coming says besides, at any moment: f is 1 while belt 7 still has its turn."""
+        q, low = self.belts[4]; f, n, w = self.f['f4'], len(q), self.w
+        far = [off(x) for x in q]
+        assert not (1 <= n < 3 and self.level) or q[-1] < GAP + (0 if f else VF + 32), ('shut', f, q, self.level)
+        assert f or not q or low == q[-1], ('low', q, low)
+        assert all(y == 0 or y + GAP <= x + 32 for x, y in zip(q, q[1:])), ('apart', q)
+        assert n != 3 or far[2] <= 7 + w, ('third', f, w, far)
+        assert n != 3 or w > 6 or far[1] <= 2 + w, ('middle', f, w, far)
+        assert n != 2 or far[1] <= 7 + w, ('second', f, w, far)
+        assert w <= 6 or n == 3 and all(x <= y + 6 * VF for x, y in zip(q, q[1:])), ('close', f, w, far)
+
     def tick(self):
         self.time += 1; self.clock = (self.clock + 1) % 20
         q, low = self.belts[4]
@@ -79,7 +91,8 @@ class Followed(Trio):
         self.g = 0 if self.level >= 5 else max(0, self.g + 3 * self.x - 45 * K * came)
         V2 = (self.Y if l0 >= 5 else self.V) + 45 * came
         self.go(f'tick_{"came" if came else "none"}_{["kept", "fed", "two"][fed]}_', V2=V2, Y2=self.Y + 3 if self.level >= 5 else min(self.Y + 3, V2 + 45), l2=self.level)
-        for i in self.todo: self.visit(i, self.clock % 5 == 0)
+        self.coming()
+        for i in self.todo: self.visit(i, self.clock % 5 == 0); self.coming()
 
     def visit(self, i, fire):
         if i < 3:

@@ -72,6 +72,7 @@ model/PressLift.bend
 model/PressDrain.bend
 model/PressFlow.bend
 model/PressOffers.bend
+model/PressBake.bend
 model/PressSift.bend
 model/PressSums3.bend
 model/PressSums3Tick.bend

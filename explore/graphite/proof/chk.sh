@@ -17,6 +17,7 @@ python3 $P/lift.py > $P/lift.src
 python3 $P/drain.py > $P/drain.src
 python3 $P/offers.py > $P/offers.src
 python3 $P/flow.py > $P/flow.src
+python3 $P/bake.py > $P/bake.src
 python3 $P/cheap.py > $P/cheap.src
 python3 $P/feed2.py > $P/feed2.src
 python3 $P/sums3.py bend

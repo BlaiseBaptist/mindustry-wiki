@@ -42,10 +42,10 @@ allows. The patterns are in explore/graphite/sim/cases.
    (explore/graphite/proof/sums3.py finds the certificates, PressSift.keeps proves the check right; both work for any such system).
    The first list of steps lacked ticks in which two coal enter the belt at once (BLOCKS.md, belts: minitem is stale). Now trial3_ghost.py follows
    random runs of a Python model turn by turn: in 120000 ticks every turn was one of the steps. That model wasn't compared with the simulator.
-   PressState3's Coming needs one more clause for those ticks (coal waits: the first is at most a visit past the gap; w up to 11).
+   PressState3.Coming has clauses for those ticks; the same runs keep them.
    What each turn of the three belts does is proved too, whatever the state (PressDrain.turn4 and turn8, PressFlow.turn7 with the first sorter),
-   and how a press hands out graphite for every order of its neighbours (PressOffers.laid_i, refused_i). PressState3 only states the whole
-   invariant; nothing is proved about it yet. Missing: the presses' turns, that every turn keeps that invariant, graphite never piles
+   and how a press hands out graphite for every order of its neighbours (PressOffers.laid_i, refused_i), and all a press can do in its turn (PressBake). PressState3 only states the whole
+   invariant; nothing is proved about it yet. Missing: that every turn keeps that invariant, graphite never piles
    up to 10, the tick, and that the compiled print is this plant. claude/bend2-auto's checked certificates would do all
    larger prints at once, but take silicon only and no unloader, junction or router. With AnyUp, best_for and graphite_size give
    the best answer at once, as in PressBest2.
