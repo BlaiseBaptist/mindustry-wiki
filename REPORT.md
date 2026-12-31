@@ -8,7 +8,8 @@ So: up to 7.5 silicon a second, any pair of rates, any luck, any arrival pattern
 - Coal, Sand, Fine: predicates on FiveSeam.Spot (the print at one moment, and how far the smelters are behind).
 - cs, ss : Starts, ct, st : Turns, cv : CoalVisits, sv : SandVisits (FiveSeam): both hold at the start, over the turn of a tick and over each visit.
 - bd, bd2 : FiveFar.Bounds(~Sand, lim), the same twice: with Sand the smelters are at most lim ticks behind; lim is any number from 195 up.
-Session one makes the sand half (claude/bend2-other, FiveSandGlue*), session five the coal half (claude/bend2-five). SEAM.md says how they fit.
+Session five makes the coal half (claude/bend2-five). Session one reports the sand half done and put into this law, with coal left open
+(claude/bend2-other 8c66f335, FiveSandGlueAny.five_with_coal); I have not checked that myself. SEAM.md says how the halves fit.
 
 ## Proved (ALL PROOFS CHECK seen on the final text of every file)
 - Print, start, order: FiveBelt (Good, Core, TwoPorts), FiveBoard, FiveStart, FiveNew, FiveOrder.
@@ -28,7 +29,7 @@ the bound is left to ask for, which is false for them: five_plain proves nothing
   (explore/three/FIVE.md).
 
 ## What is missing, and where to pick it up
-- The two halves. Then one law of no arguments: five_from with them put in. Predicates by name with a plain argument (`def Coal(x: Se.Spot) -> Data`).
+- On this branch both halves; with session one's branch only coal. Then one law of no arguments: five_from with them put in. Predicates by name with a plain argument (`def Coal(x: Se.Spot) -> Data`).
 - `bend model/FiveAny.bend --verdict` takes three minutes and 6 GB; run it alone.
 - The generators are in explore/three/gen (ride5.py, far5.py, work5.py and others). The .bend files are what counts.
 - For the game: the phase end (4,3) must be stored as "linked to nowhere".
