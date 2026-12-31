@@ -365,6 +365,33 @@ def makers_in(xs: +List<C.Spot>) -> Nat:
     case Con{x, r}:
       Nat.add(M.ones(D.is_make(Some{x})), makers_in(r))
 
+# The most a spot has of an item, on it and as credit: an item counts T (GenAutoCert.brim).
+def cap(x: C.Spot, +mk: G.Maker, +item: Nat) -> Nat:
+  match x:
+    case C.Make{fresh, did, out, g, held, steps, rest}:
+      Nat.mul(G.ticks_of(mk), Nat.add(G.cap_of(mk), C.need(mk, item)))
+    case C.Head{fresh, +i, quick, due, h}:
+      C.when(Nat.is_eq(i, item), Nat.mul(8n, G.ticks_of(mk)))
+    case C.Link{fresh, +i, n, odd, had, far}:
+      C.when(Nat.is_eq(i, item), Nat.mul(10n, G.ticks_of(mk)))
+    case C.Tail{fresh, +i, n, r, h, from, side}:
+      C.when(Nat.is_eq(i, item), Nat.mul(15n, G.ticks_of(mk)))
+    case o:
+      0n
+
+def caps(xs: +List<C.Spot>, +mk: G.Maker, +item: Nat) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{+x, r}:
+      Nat.add(cap(x, mk, item), caps(r, mk, item))
+
+# With one maker short of the item, holding less than a craft needs, the line and the makers have less than brim.
+def tight(+mk: G.Maker, +k: Nat, +xs: +List<C.Spot>, +item: Nat, +lip: C.Lip) -> Bool:
+  +t = {G.ticks_of(mk) : Nat}
+  +n = {C.need(mk, item) : Nat}
+  Nat.is_le(1n+Nat.add(caps(xs, mk, item), Nat.mul(t, Nat.add(Nat.sub(n, 1n), n))), Nat.add(C.brim(mk, k, item, lip), Nat.mul(t, Nat.add(G.cap_of(mk), n))))
+
 # Every spot as at the start: nothing held. n: the items of the recipe, t: ticks of a craft.
 def fresh_spot(+n: Nat, +t: Nat, x: C.Spot) -> C.Spot:
   match x:
@@ -450,11 +477,11 @@ def link_at(x: Maybe<&2, C.Spot>, +item: Nat, +far: Nat) -> Bool:
 def line_at(p: Plan, f: G.Feed, x: C.Line) -> Bool:
   match p f x:
     case Plan{+mk, +ps, near, +xs, outs, +k, short} G.Feed{+entry, +dir, +back, item, rate} C.Line{+it, Con{+j, Nil{}}, C.Onto{+quick}}:
-      Nat.is_eq(item, it) && (head_at(List.get(&2, C.Spot, xs, j), it, quick) && (Nat.is_eq(heads_of(xs, it), 1n) && (C.line_ok(mk, k, it, C.Onto{quick}) &&
+      Nat.is_eq(item, it) && (head_at(List.get(&2, C.Spot, xs, j), it, quick) && (Nat.is_eq(heads_of(xs, it), 1n) && ((C.line_ok(mk, k, it, C.Onto{quick}) && tight(mk, k, xs, it, C.Onto{quick})) &&
         (D.every(D.Feeds{j}, D.ends(ps, entry, dir, B.supply(back), it)) && D.some(D.Opens{j, False{}}, D.ends(ps, entry, dir, B.supply(back), it))))))
     case Plan{+mk, +ps, near, +xs, outs, +k, short} G.Feed{+entry, +dir, back, item, rate} C.Line{+it, Con{+j, Con{+f, Nil{}}}, C.Thru{+far}}:
       (Nat.is_eq(item, it) && (Nat.is_eq(f, far) && link_at(List.get(&2, C.Spot, xs, j), it, far))) && (Nat.is_eq(heads_of(xs, it), 1n) &&
-        (C.line_ok(mk, k, it, C.Thru{far}) && (B.is_place(entry, j) && opens_up(G.part_at(ps, entry), dir))))
+        ((C.line_ok(mk, k, it, C.Thru{far}) && tight(mk, k, xs, it, C.Thru{far})) && (B.is_place(entry, j) && opens_up(G.part_at(ps, entry), dir))))
     case _ _ _:
       False{}
 
