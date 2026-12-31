@@ -12,7 +12,7 @@ Score: width x height x copies x 1.2^(copies - 1). "Calculator" is what the site
 | machines | crafts/s | sorted print | score | cost | mixed print | score | cost | calculator: print | score | cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | separator 1 | 12/7 | 4x2 | **8** | 68 | 4x2 | **8** | 65 | 4x3 | 12 | 118 |
-| separator 2 | 24/7 | 4x3 | 12 | 132 | 6x2 | 12 | 125 | 6x4 | 24 | 254 |
+| separator 2 | 24/7 | 4x3 | **12** | 132 | 6x2 | **12** | 125 | 6x4 | 24 | 254 |
 | separator 3 | 36/7 | 10x2 (or 7x3: 21, cost 190) | 20 | 215 | 6x3 | 18 | 182 | 10x3 | 30 | 312 |
 | separator 4 | 48/7 | 4x3, 2 copies | 28.8 | 264 | 6x4 | 24 | 243 | 11x4 | 44 | 415 |
 | separator 5 | 60/7 | 10x2, 2 copies | 48 | 430 | 6x5 | 30 | 301 | 13x4 | 52 | 572 |
@@ -22,9 +22,12 @@ Score: width x height x copies x 1.2^(copies - 1). "Calculator" is what the site
 | disassembler 3 | 12 | 6x4, 2 copies | 57.6 | 1536 | 4x3, 3 copies | 51.84 | 1149 | 7x4, 3 copies | 120.96 | 1236 |
 | disassembler 4 | 16 | 6x4, 2 copies | 57.6 | 1536 | 6x4, 2 copies | 57.6 | 1528 | 7x4, 4 copies | 193.5 | 1648 |
 
-So ours are smaller for every number of machines. Bold: no print of any size scores lower. That none has fewer tiles is proved for separator 1
-and for disassembler 1 (model/RandSize.bend); that the print keeps up is proved in Bend for the mixed separator 1 only (REPORT.md has the state
-of the others).
+So ours are smaller for every number of machines. Bold: no print of any size scores lower. Proved in Bend (REPORT.md has the exact laws and what is
+still running or open):
+
+- size: a print with separators has 8 tiles or more, one with two separators or more has 12 or more, one with disassemblers 12 or more
+  (model/RandSize.bend, model/RandTwoSize.bend). A request that takes two separators can't be served for a lower score than 12 (model/RandBestTwo.bend);
+- that the print keeps up, for every sequence of draws: the 4x2 for one separator, and the mixed 6x2 for two. The others are tested only.
 
 One inlet of scrap is as much as these prints have, and it carries 11/s: enough for two disassemblers (8/s), not for three (12/s). A 9x4 for
 three passed the simulator only because it fed 12/s into one sorter, so it isn't here; with two inlets none of its variants kept up.

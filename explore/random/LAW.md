@@ -30,5 +30,7 @@ For every supply that doesn't fall behind its guaranteed rate, every start, both
 
 ## What doesn't depend on the choice
 
-`mixed_one` and the tables behind it: from every state the print can get into, whatever is drawn next, the machine works on in the next tick. No sequence of draws jams the
-print. A law about the average would need that just the same.
+- From every state the print can get into, whatever is drawn next, the machines work on in the next tick (the tables behind RandMixedOne, RandPairOne and
+  RandSortedOne0 to 3). No sequence of draws jams these prints. A law about the average would need that just the same.
+- A print needs as many separators as the work takes: `needs` in model/RandWork.bend. It uses only that a machine does one tick of work a tick.
+- The size limits (RandSize, RandTwoSize) use only what a legal print is.
