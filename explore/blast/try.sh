@@ -1,0 +1,5 @@
+#!/bin/bash
+# Quick checks of model/NAME.bend for each NAME, at once, with short output.
+cd "$(dirname "$0")/../.."; O=${TMPDIR:-/tmp}/blast_try; mkdir -p $O
+for f in "$@"; do [ -f explore/blast/src_bend/$f.bend ] && python3 explore/blast/fill.py $f; (timeout ${LIMIT:-100} bend model/$f.bend --check-only > $O/$f 2>&1; echo "exit $?" >> $O/$f) & done; wait
+for f in "$@"; do echo "== $f"; if grep -q "ALL PROOFS CHECK" $O/$f; then echo ok; else grep -A2 "expected\|observed" $O/$f | cut -c1-${WIDE:-900}; grep -A9 "^Location" $O/$f | cut -c1-500; tail -1 $O/$f; fi; done
