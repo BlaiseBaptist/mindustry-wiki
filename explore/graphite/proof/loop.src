@@ -1,0 +1,134 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./Order.bend as Or
+import ./PressClock.bend as C
+import ./PressOrder.bend as O
+import ./PressSums.bend as S
+import ./PressCraft.bend as Cr
+import ./PressIn.bend as Bi
+import ./PressOne.bend as P
+import ./PressOut.bend as Ou
+import ./PressTurns.bend as U
+import ./Timing.bend as T
+
+# The update loop of a tick for the print of PressOne.
+# Written by explore/graphite/proof/pre.py from loop.src.
+
+#use P: Order2 T12 T21 two In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
+#= Env = +t: M.Timing, +o: Order2, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat
+#= env = t, o, tk, s, f3, al, o1, gp, v, k
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sup = g, l, base, was
+#= Parts = parts(t, o, s, f3, al)
+#= Rest1 = +u: Out, +low2: U32, +n2: Nat, +n3: Nat
+#= Ghost = +left: Nat, +wait: Nat, +d: Nat
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= ride1 = B.Lane{1n, Some{0n}, Game.West{}}
+#= ride2 = B.Lane{2n, Some{4n}, Game.East{}}
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +u: Out, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= Ghosts = +left: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f0: Nat, +f1: Nat, +f2: Nat
+#= St1 = St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}
+#= Gh1 = Gh{left, wait, d, e, eo, f0, f1, f2}
+#= Now = G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
+#= FieldsO = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= StO = St{a, p, turn, r, low1, n1, O0{}, low2, n2, n3, sold}
+#= StX = St{a, p, turn, r, low1, n1, O1{x}, low2, n2, n3, sold}
+#= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
+
+#= Xp = St{+a, +p, +turn, +r, +low1, +n1, +u, +low2, +n2, +n3, +sold}
+#= Yp = Gh{+left, +wait, +d, +e, +eo, +f0, +f1, +f2}
+#= MoreG = M.Both(Made(t, k, g, l, base, was, a, p, left, wait, d, len(r), e, f0, f1, Nat.add(out(u), Nat.add(sold, was))), M.Both(M.Both(Riding(o1, v, r, e), Dry(r, f1, l)), Leaving(o1, v, u, eo, wait, f0, f2)))
+#= X = St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}
+#= Y = Gh{left, wait, d, e, eo, f0, f1, f2}
+#= fields = a, p, turn, r, low1, n1, u, low2, n2, n3, sold
+#= ghosts = left, wait, d, e, eo, f0, f1, f2
+#= W = G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
+#= Hyp = Good(t, o1, v, k, g, l, base, was, $X, $Y,
+
+# ---- The turns, from the state as a whole ----
+
+def most_out(+todo: +List<Nat>, +done: +List<Nat>, +nap: Nat, +f2: Nat, h: U.Turn(2n, todo, done, nap, f2)) -> T.Le(f2, 1n):
+  (a, b) = h
+  %b : T.Le(_, 1n)
+  U.most(2n, todo, done, nap, a)
+
+def most_five(+todo: +List<Nat>, +done: +List<Nat>, +n1: Nat, +n2: Nat, +n3: Nat, +f0: Nat, +f1: Nat, +f2: Nat, h: U.Five(todo, done, n1, n2, n3, f0, f1, f2)) -> T.Le(f2, 1n):
+  (h0, (h1, (h2, more))) = h
+  most_out(todo, done, n2, f2, h2)
+
+def press_at($Env, $Sup, $Fields, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: $Hyp 0n <> rest, done), +few: Few(1n+m, $Y, 0n <> rest)) ->
+    Fine($env, $sup, m, G.visit(Some{G.Craft{press(), [0n, a], p, turn}}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), sides(o)}}, $Parts, tk, 0n, $W)):
+  (five_, ((st, (paid, wound)), (rid, lv))) = h
+  +five = {five_ : U.Five(0n <> rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2)}
+  +both = {U.five_had0(rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, five) : M.Both({f0 == 1n : Nat}, U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2))}
+  +one = {T.first({f0 == 1n : Nat}, U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), both) : {f0 == 1n : Nat}}
+  Cr.press_turn(a, $env, p, turn, u, low2, n2, $sup, r, low1, n1, n3, sold, left, wait, d, e, eo, f1, f2, rest, done, m, gear,
+    most_five(0n <> rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, five),
+    T.second({f0 == 1n : Nat}, U.Five(rest, 0n <> done, nap1(r, n1), nap2(u, n2), n3, 0n, f1, f2), both),
+    (%one : S.Stock(k, g, l, a, left, d, len(r), e, _, f1); st), paid, wound, rid, (%one : Leaving(o1, v, u, eo, wait, _, f2); lv),
+    (%one : T.Le(Nat.add(M.len(rest), _), m); few))
+
+def in_turn($Env, $Sup, $Fields, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: $Hyp 1n <> rest, done), +few: Few(1n+m, $Y, 1n <> rest)) ->
+    Fine($env, $sup, m, G.visit(Some{belt1(r, low1, n1)}, Some{G.Track{s, False{}, Game.West{}, Some{0n}, False{}}}, $Parts, tk, 1n, $W)):
+  (five_, ((st, pw), ((rid, dry), lv))) = h
+  +five = {five_ : U.Five(1n <> rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2)}
+  +one = {T.first({f1 == 1n : Nat}, U.Five(rest, 1n <> done, 0n, nap2(u, n2), n3, f0, 0n, f2), U.five_had1(rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, 0n, {==}, five)) : {f1 == 1n : Nat}}
+  Bi.in_at(r, $env, $sup, a, p, turn, low1, n1, u, low2, n2, n3, sold, left, wait, d, eo, f0, f2, e, rest, done, m, gear,
+    (%one : U.Five(1n <> rest, done, nap1(r, n1), nap2(u, n2), n3, f0, _, f2); five),
+    (%one : S.Stock(k, g, l, a, left, d, len(r), e, f0, _); st), pw, rid, (%one : Dry(r, _, l); dry), lv, few)
+
+# ---- All of them ----
+
+# Every block had its turn.
+def Ended($Env, $Sup, +w: G.Work) -> Type:
+  &x:St -> &y:Gh -> &done:+List<Nat> -> {w == work(x, Nil{}, done) : G.Work} & Good(t, o1, v, k, g, l, base, was, x, y, Nil{}, done)
+
+#= Then = @+x:St -> @+y:Gh -> @+todo:+List<Nat> -> @+done:+List<Nat> -> @+h:Good(t, o1, v, k, g, l, base, was, x, y, todo, done) -> @+few:Few(m, y, todo) -> Ended($env, $sup, G.run(m, $Parts, tk, work(x, todo, done)))
+
+def turn_on($Env, $Sup, +m: Nat, +w: G.Work, fine: Fine($env, $sup, m, w), then: $Then) -> Ended($env, $sup, G.run(m, $Parts, tk, w)):
+  (+x, more1) = fine
+  (+y, more2) = more1
+  (+todo, more3) = more2
+  (+done, more4) = more3
+  (its, both) = more4
+  (good_, few_) = both
+  +good = {good_ : Good(t, o1, v, k, g, l, base, was, x, y, todo, done)}
+  +few = {few_ : Few(m, y, todo)}
+  %Equal.sym(G.Work, w, work(x, todo, done), its) : Ended($env, $sup, G.run(m, $Parts, tk, _))
+  then(x, y, todo, done, good, few)
+
+def small_todo(+x: Nat, +rest: +List<Nat>, +done: +List<Nat>, +n1: Nat, +n2: Nat, +n3: Nat, +f0: Nat, +f1: Nat, +f2: Nat, five: U.Five(Con{5n+x, rest}, done, n1, n2, n3, f0, f1, f2)) -> Empty:
+  (h0, (h1, (h2, (h3, (h4, ((low, r0), l2)))))) = five
+  U.not_small(x, low)
+
+#= Onward = (+x2 => +y2 => +todo2 => +done2 => +h2 => +few2 => loop(m, todo2, x2, y2, $env, $sup, done2, gear, h2, few2))
+#= Goal = Ended($env, $sup, G.run(1n+m, $Parts, tk,
+def loop(fuel: Nat, todo: +List<Nat>, x: St, y: Gh, $Env, $Sup, +done: +List<Nat>, +gear: Gear(s, o1, gp, v), +h: Good(t, o1, v, k, g, l, base, was, x, y, todo, done), +few: Few(fuel, y, todo)) ->
+    Ended($env, $sup, G.run(fuel, $Parts, tk, work(x, todo, done))):
+  match fuel todo x y:
+    case 0n Nil{} $Xp $Yp:
+      ($X, ($Y, (done, ({==}, h))))
+    case 0n Con{+i, +rest} $Xp $Yp:
+      Empty.absurd(Ended($env, $sup, G.run(0n, $Parts, tk, work($X, Con{i, rest}, done))), M.clash(few))
+    case 1n++m Nil{} $Xp $Yp:
+      ($X, ($Y, (done, ({==}, h))))
+    case 1n++m Con{0n, +rest} $Xp $Yp:
+      turn_on($env, $sup, m, G.visit(Some{G.Craft{press(), [0n, a], p, turn}}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), sides(o)}}, $Parts, tk, 0n, $W), press_at($env, $sup, $fields, $ghosts, rest, done, m, gear, h, few), $Onward)
+    case 1n++m Con{1n, +rest} $Xp $Yp:
+      turn_on($env, $sup, m, G.visit(Some{belt1(r, low1, n1)}, Some{G.Track{s, False{}, Game.West{}, Some{0n}, False{}}}, $Parts, tk, 1n, $W), in_turn($env, $sup, $fields, $ghosts, rest, done, m, gear, h, few), $Onward)
+    case 1n++m Con{2n, +rest} $Xp $Yp:
+      turn_on($env, $sup, m, G.visit(Some{belt2(u, low2, n2)}, Some{G.Track{s, False{}, Game.East{}, Some{4n}, False{}}}, $Parts, tk, 2n, $W), Ou.out_turn(u, $env, $sup, a, p, turn, r, low1, n1, low2, n2, n3, sold, $ghosts, rest, done, m, gear, h, few), $Onward)
+    case 1n++m Con{3n, +rest} $Xp $Yp:
+      turn_on($env, $sup, m, G.visit(Some{G.Belt{G.Empty{}, M.one(), n3}}, Some{G.Track{s, False{}, Game.West{}, f3, al}}, $Parts, tk, 3n, $W), Ou.far_turn($env, $sup, $fields, $ghosts, rest, done, m, h, few), $Onward)
+    case 1n++m Con{4n, +rest} $Xp $Yp:
+      turn_on($env, $sup, m, G.visit(Some{G.Still{}}, Some{G.Sink{0n}}, $Parts, tk, 4n, $W), Ou.sink_turn($env, $sup, $fields, $ghosts, rest, done, m, h, few), $Onward)
+    case 1n++m Con{5n+i, +rest} $Xp $Yp:
+      Empty.absurd(Ended($env, $sup, G.run(1n+m, $Parts, tk, work($X, Con{5n+i, rest}, done))), small_todo(i, rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2,
+        T.first(U.Five(Con{5n+i, rest}, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2), $MoreG, h)))

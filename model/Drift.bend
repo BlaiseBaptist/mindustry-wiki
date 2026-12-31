@@ -14,7 +14,7 @@ import ./Timing.bend as T
 # deadline, unless the lead item is refused.
 #
 # The rounding lemmas up to above_in are from session fable-whole
-# (model/FourRuns.bend on claude/bend-fable-whole).
+# (model/FourRuns.bend).
 
 def k1() -> M.No(T.tall32(M.one())):
   {==}

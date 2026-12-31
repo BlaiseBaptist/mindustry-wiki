@@ -1,0 +1,17 @@
+{
+  "name": "metaglass:1+p",
+  "width": 4, "height": 3, "cost": 421,
+  "tiles": [
+    {"block":"kiln","x":0,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":2,"y":1,"rot":0},
+    {"block":"underflow-gate","x":2,"y":0,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0]]},
+    {"block":"junction","x":0,"y":2,"rot":0},
+    {"block":"inverted-sorter","x":1,"y":2,"rot":0,"item":"lead"}
+  ],
+  "inlets": [{"item":"lead","x":0,"y":2,"from":"west","rate":2.983607}, {"item":"sand","x":1,"y":2,"from":"north","rate":2.983607}],
+  "outlets": [{"item":"metaglass","x":2,"y":0,"side":"south"}, {"item":"metaglass","x":0,"y":2,"side":"north"}],
+  "nodes": [[3,0]],
+  "want": 2.9836065573770494,
+  "power": -1
+}

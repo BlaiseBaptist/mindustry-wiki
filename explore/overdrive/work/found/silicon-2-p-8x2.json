@@ -1,0 +1,18 @@
+{
+  "name": "silicon:2+p",
+  "width": 8, "height": 2, "cost": 428,
+  "tiles": [
+    {"block":"silicon-smelter","x":1,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":6,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":4,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":0,"rot":0,"to":[3,0]},
+    {"block":"bridge-conveyor","x":3,"y":0,"rot":0},
+    {"block":"power-node","x":0,"y":1,"rot":0,"links":[[6,0],[4,0]]},
+    {"block":"underflow-gate","x":3,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":0,"from":"south","rate":4.47541}, {"item":"sand","x":0,"y":0,"from":"south","rate":8.95082}],
+  "outlets": [{"item":"silicon","x":3,"y":1,"side":"north"}],
+  "nodes": [[0,1]],
+  "want": 4.475409836065574,
+  "power": -1
+}

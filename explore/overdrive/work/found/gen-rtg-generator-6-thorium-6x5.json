@@ -1,0 +1,23 @@
+{
+  "name": "gen:rtg-generator:6:thorium",
+  "width": 6, "height": 5, "cost": 2086,
+  "tiles": [
+    {"block":"rtg-generator","x":2,"y":3,"rot":0},
+    {"block":"rtg-generator","x":4,"y":0,"rot":0},
+    {"block":"rtg-generator","x":0,"y":0,"rot":0},
+    {"block":"rtg-generator","x":4,"y":3,"rot":0},
+    {"block":"rtg-generator","x":2,"y":0,"rot":0},
+    {"block":"rtg-generator","x":0,"y":3,"rot":0},
+    {"block":"underflow-gate","x":0,"y":2,"rot":0},
+    {"block":"unloader","x":1,"y":2,"rot":0,"item":"thorium"},
+    {"block":"overflow-gate","x":2,"y":2,"rot":0},
+    {"block":"unloader","x":3,"y":2,"rot":0,"item":"thorium"},
+    {"block":"overflow-gate","x":4,"y":2,"rot":0},
+    {"block":"power-node","x":5,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"thorium","x":0,"y":2,"from":"west","rate":0.428571}],
+  "outlets": [],
+  "nodes": [[5,2]],
+  "want": -0,
+  "power": 1620
+}

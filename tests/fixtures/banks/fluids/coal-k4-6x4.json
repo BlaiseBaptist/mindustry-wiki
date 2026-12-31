@@ -1,0 +1,19 @@
+{
+  "name": "coal-k4-6x4",
+  "tiles": [
+    {"block":"coal-centrifuge","x":0,"y":0,"rot":0},
+    {"block":"coal-centrifuge","x":4,"y":0,"rot":0},
+    {"block":"coal-centrifuge","x":1,"y":2,"rot":0},
+    {"block":"coal-centrifuge","x":3,"y":2,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":1},
+    {"block":"liquid-router","x":2,"y":1,"rot":0},
+    {"block":"liquid-router","x":3,"y":1,"rot":0},
+    {"block":"conveyor","x":0,"y":2,"rot":2},
+    {"block":"conveyor","x":5,"y":2,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0],[4,0],[1,2],[3,2]]}
+  ],
+  "inlets": [{"item":"oil","x":2,"y":0,"from":"south","rate":26.400000000000002}],
+  "outlets": [{"x":0,"y":2,"side":"west"}, {"x":5,"y":2,"side":"east"}],
+  "nodes": [[3,0]],
+  "want": 8
+}

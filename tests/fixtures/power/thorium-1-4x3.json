@@ -1,0 +1,7 @@
+{"name": "thorium-1-4x3", "width": 4, "height": 3, "cost": 862, 
+"tiles": [
+ {"block": "thorium-reactor", "x": 0, "y": 0, "rot": 0},
+ {"block": "conduit", "x": 3, "y": 0, "rot": 2},
+ {"block": "titanium-conveyor", "x": 3, "y": 1, "rot": 2},
+ {"block": "power-node", "x": 3, "y": 2, "rot": 0}],
+"inlets": [{"item": "thorium", "x": 3, "y": 1, "from": "east", "rate": 1}, {"liquid": "cryofluid", "x": 3, "y": 0, "from": "east", "rate": 2.4}], "outlets": [], "nodes": [[3, 2]], "want": 0, "power": 900}

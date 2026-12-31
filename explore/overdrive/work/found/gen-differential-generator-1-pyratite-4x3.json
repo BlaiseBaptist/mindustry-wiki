@@ -1,0 +1,15 @@
+{
+  "name": "gen:differential-generator:1:pyratite",
+  "width": 4, "height": 3, "cost": 350,
+  "tiles": [
+    {"block":"differential-generator","x":1,"y":0,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0},
+    {"block":"underflow-gate","x":0,"y":1,"rot":0},
+    {"block":"conduit","x":0,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"pyratite","x":0,"y":1,"from":"west","rate":0.272727}, {"liquid":"cryofluid","x":0,"y":2,"from":"west","rate":6}],
+  "outlets": [],
+  "nodes": [[0,0]],
+  "want": -0,
+  "power": 1080
+}

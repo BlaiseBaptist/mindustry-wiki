@@ -1,0 +1,191 @@
+import Base
+import ./AnySupply.bend as Any
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./FluidClock.bend as C
+import ./FluidOne.bend as P
+import ./FluidSums.bend as S
+import ./FluidTick.bend as Tk
+import ./FluidAny.bend as An
+import ./FluidGear.bend as Gr
+import ./FluidMade.bend as Md
+import ./ThreeFeed.bend as Fe
+import ./GenUp.bend as Up
+import ./GenWet.bend as Wet
+import ./GenWetRecipes.bend as Rs
+import ./GenLiquids.bend as W
+import ./GenCopies.bend as Co
+import ./Ports.bend as Po
+import ./FourRuns.bend as Fo
+import ./FluidTurns.bend as U
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
+import ./GenPour.bend as Gp
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./PressOrder.bend as O
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# The three prints with one maker keep up at every rate one maker can make, for
+# all arrivals that keep the guarantee.
+# Written by explore/fluids/proof/pre.py from up.src.
+
+#= Env = +z: C.Brew, +ws: +List<B.Way>, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +E: Nat, +h: Nat
+#= env = z, ws, fi, be, tt, w, s, f3, al, o1, gp, v, k, E, h
+#= tk = B.Tick{fi, be, tt, w}
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat, +p0: U32
+#= sup = g, l, base, was, p0
+#= Z = k, C.span(z), E, h
+#= Sizes = S.Sizes($Z)
+#= Parts = parts(z, ws, s, f3, al)
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low: U32, +n1: Nat, +n3: Nat
+#= fields = a, p, turn, r, low, n1, n3
+#= Ghosts = +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +f1: Nat, +n: Nat
+#= ghosts = left, d, row, f0, f1, n
+#= X = St{a, p, turn, r, low, n1, n3}
+#= Y = Gh{left, d, row, f0, f1, n}
+#= Xp = St{+a, +p, +turn, +r, +low, +n1, +n3}
+#= Yp = Gh{+left, +d, +row, +f0, +f1, +n}
+#= W = G.Work{cells(z, a, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= ride = B.Lane{1n, Some{0n}, Game.East{}}
+#= GoodE = Good(z, w, o1, v, k, E, h, $sup,
+#= Oven = G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}
+#= Track = G.Track{s, False{}, Game.East{}, Some{0n}, False{}}
+#= Gear = Gear(s, o1, gp, v, E, h)
+#use P: maker Ride R0 R1 R2 R3 len St Gh parts belt1 nap1 cells work Good Fine Few f0_of Gear Rides In Near Did Cool Owes seen
+# ---- The sizes ----
+# cn / m of the things counted are asked for a second (m is 1 + cb), gn / q items
+# a second are guaranteed (q is 1 + gd). w: 10 or 20 for crafts of so many ticks, 1 for ticks.
+#= K = Nat.mul(60n, Nat.mul(m, q))
+#= Ask = Nat.mul(w, Nat.mul(cn, q))
+
+def turn(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(a, Nat.mul(b, c)) == Nat.mul(b, Nat.mul(a, c)) : Nat}:
+  %A.mul_assoc(a, b, c) : {_ == Nat.mul(b, Nat.mul(a, c)) : Nat}
+  %A.mul_comm(b, a) : {Nat.mul(_, c) == Nat.mul(b, Nat.mul(a, c)) : Nat}
+  A.mul_assoc(b, a, c)
+
+def deep(+a: Nat, +m: Nat, +b: Nat, +c: Nat) -> {Nat.mul(a, Nat.mul(m, Nat.mul(b, c))) == Nat.mul(m, Nat.mul(Nat.mul(b, a), c)) : Nat}:
+  Equal.trans(Nat, Nat.mul(a, Nat.mul(m, Nat.mul(b, c))), Nat.mul(m, Nat.mul(a, Nat.mul(b, c))), Nat.mul(m, Nat.mul(Nat.mul(b, a), c)), turn(a, m, Nat.mul(b, c)),
+    Equal.cong(Nat, Nat, z => Nat.mul(m, z), Nat.mul(a, Nat.mul(b, c)), Nat.mul(Nat.mul(b, a), c),
+      Equal.trans(Nat, Nat.mul(a, Nat.mul(b, c)), Nat.mul(b, Nat.mul(a, c)), Nat.mul(Nat.mul(b, a), c), turn(a, b, c),
+        Equal.sym(Nat, Nat.mul(Nat.mul(b, a), c), Nat.mul(b, Nat.mul(a, c)), A.mul_assoc(b, a, c)))))
+
+def fits_work(+w: Nat, +cn: Nat, +m: Nat, +q: Nat, +top: T.Le(Nat.mul(w, cn), Nat.mul(60n, m))) -> T.Le($Ask, Nat.mul(1n, $K)):
+  %Equal.sym(Nat, Nat.mul(1n, $K), $K, A.one_mul($K)) : T.Le($Ask, _)
+  %A.mul_assoc(w, cn, q) : T.Le(_, $K)
+  %A.mul_assoc(60n, m, q) : T.Le(Nat.mul(Nat.mul(w, cn), q), _)
+  A.mul_le_mul_r(Nat.mul(w, cn), Nat.mul(60n, m), q, top)
+
+def items_are(+sp: Nat, +m: Nat, +q: Nat) -> {Nat.mul(Nat.mul(sp, m), Nat.mul(60n, q)) == Nat.mul(sp, $K) : Nat}:
+  Equal.trans(Nat, Nat.mul(Nat.mul(sp, m), Nat.mul(60n, q)), Nat.mul(sp, Nat.mul(m, Nat.mul(60n, q))), Nat.mul(sp, $K), A.mul_assoc(sp, m, Nat.mul(60n, q)),
+    Equal.cong(Nat, Nat, z => Nat.mul(sp, z), Nat.mul(m, Nat.mul(60n, q)), $K, turn(m, 60n, q)))
+
+# ---- Out of the units ----
+
+#= Lag = Nat.add(Nat.mul(3n, Nat.mul(sp, k)), Nat.mul(e, k))
+#= All = Nat.add(so, Nat.add(Nat.mul(3n, sp), e))
+#: sk = Nat.mul(so, k)
+#: spk = Nat.mul(sp, k)
+#: ek = Nat.mul(e, k)
+#: t3 = Nat.mul(Nat.mul(3n, sp), k)
+#: both = Nat.mul(Nat.add(Nat.mul(3n, sp), e), k)
+#: whole = Nat.mul(Nat.add(so, Nat.add(Nat.mul(3n, sp), e)), k)
+def gathered(+so: Nat, +sp: Nat, +e: Nat, +k: Nat) -> T.Le(Nat.add(Nat.mul(so, k), $Lag), Nat.mul($All, k)):
+  @lin{sk + (3spk + ek) <= whole
+    | 3spk <= t3 : A.le_of_eq(Nat.mul(3n, Nat.mul(sp, k)), Nat.mul(Nat.mul(3n, sp), k), Equal.sym(Nat, Nat.mul(Nat.mul(3n, sp), k), Nat.mul(3n, Nat.mul(sp, k)), A.mul_assoc(3n, sp, k)))
+    | t3 + ek <= both : A.le_of_eq(Nat.add(Nat.mul(Nat.mul(3n, sp), k), Nat.mul(e, k)), Nat.mul(Nat.add(Nat.mul(3n, sp), e), k), Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(3n, sp), e), k), Nat.add(Nat.mul(Nat.mul(3n, sp), k), Nat.mul(e, k)), A.add_mul(Nat.mul(3n, sp), e, k)))
+    | sk + both <= whole : A.le_of_eq(Nat.add(Nat.mul(so, k), Nat.mul(Nat.add(Nat.mul(3n, sp), e), k)), Nat.mul($All, k), Equal.sym(Nat, Nat.mul($All, k), Nat.add(Nat.mul(so, k), Nat.mul(Nat.add(Nat.mul(3n, sp), e), k)), A.add_mul(so, Nat.add(Nat.mul(3n, sp), e), k)))}
+
+#= Lk = Nat.add(Nat.mul(3n, Nat.mul(sp, $K)), Nat.mul(e, $K))
+#: lag = Nat.add(Nat.mul(3n, Nat.mul(sp, k)), Nat.mul(e, k))
+#: wlag = Nat.mul(1n+w1, Nat.add(Nat.mul(3n, Nat.mul(sp, k)), Nat.mul(e, k)))
+#: swk = Nat.mul(so, Nat.mul(1n+w1, k))
+#: wsk = Nat.mul(1n+w1, Nat.mul(so, k))
+#: wboth = Nat.mul(1n+w1, Nat.add(Nat.mul(so, k), Nat.add(Nat.mul(3n, Nat.mul(sp, k)), Nat.mul(e, k))))
+def weighed(+w1: Nat, +so: Nat, +sp: Nat, +e: Nat, +k: Nat) -> T.Le(Nat.add(Nat.mul(so, Nat.mul(1n+w1, k)), $Lag), Nat.mul(1n+w1, Nat.mul($All, k))):
+  A.le_trans(Nat.add(Nat.mul(so, Nat.mul(1n+w1, k)), $Lag), Nat.mul(1n+w1, Nat.add(Nat.mul(so, k), $Lag)), Nat.mul(1n+w1, Nat.mul($All, k)),
+    @lin{swk + lag <= wboth | swk <= wsk : A.le_of_eq(Nat.mul(so, Nat.mul(1n+w1, k)), Nat.mul(1n+w1, Nat.mul(so, k)), turn(so, 1n+w1, k))
+      | lag <= wlag : A.le_add_r($Lag, Nat.mul(w1, $Lag))
+      | wsk + wlag <= wboth : A.le_of_eq(Nat.add(Nat.mul(1n+w1, Nat.mul(so, k)), Nat.mul(1n+w1, $Lag)), Nat.mul(1n+w1, Nat.add(Nat.mul(so, k), $Lag)), Equal.sym(Nat, Nat.mul(1n+w1, Nat.add(Nat.mul(so, k), $Lag)), Nat.add(Nat.mul(1n+w1, Nat.mul(so, k)), Nat.mul(1n+w1, $Lag)), A.mul_add(1n+w1, Nat.mul(so, k), $Lag)))},
+    A.mul_le_mul_l(1n+w1, Nat.add(Nat.mul(so, k), $Lag), Nat.mul($All, k), gathered(so, sp, e, k)))
+
+def off_left(+c: Nat, +a: Nat, +b: Nat, +h: T.Le(Nat.mul(1n+c, a), Nat.mul(1n+c, b))) -> T.Le(a, b):
+  R.le_mul_cancel(a, b, c, (%A.mul_comm(1n+c, a) : T.Le(_, Nat.mul(b, 1n+c))
+    (%A.mul_comm(1n+c, b) : T.Le(Nat.mul(1n+c, a), _)
+      h)))
+
+#= Hold = Nat.mul(60n, Nat.mul(m, $All))
+def bare(+w1: Nat, +sp: Nat, +e: Nat, +cn: Nat, +m: Nat, +gd: Nat, +ti: Nat, +so: Nat, +h: T.Le(Nat.mul(ti, Nat.mul(1n+w1, Nat.mul(cn, 1n+gd))), Nat.add(Nat.mul(so, Nat.mul(1n+w1, Nat.mul(60n, Nat.mul(m, 1n+gd)))), Nat.add(Nat.mul(3n, Nat.mul(sp, Nat.mul(60n, Nat.mul(m, 1n+gd)))), Nat.mul(e, Nat.mul(60n, Nat.mul(m, 1n+gd))))))) ->
+    T.Le(Nat.mul(cn, ti), $Hold):
+  +q = {1n+gd : Nat}
+  +k = {$K : Nat}
+  +a = {off_left(w1, Nat.mul(Nat.mul(cn, ti), q), Nat.mul($All, k), (%deep(ti, 1n+w1, cn, q) : T.Le(_, Nat.mul(1n+w1, Nat.mul($All, k)))
+    A.le_trans(Nat.mul(ti, Nat.mul(1n+w1, Nat.mul(cn, q))), Nat.add(Nat.mul(so, Nat.mul(1n+w1, k)), $Lag), Nat.mul(1n+w1, Nat.mul($All, k)), h, weighed(w1, so, sp, e, k)))) : T.Le(Nat.mul(Nat.mul(cn, ti), q), Nat.mul($All, k))}
+  R.le_mul_cancel(Nat.mul(cn, ti), $Hold, gd, (%Equal.sym(Nat, Nat.mul($Hold, q), Nat.mul(60n, Nat.mul(Nat.mul(m, $All), q)), A.mul_assoc(60n, Nat.mul(m, $All), q)) : T.Le(Nat.mul(Nat.mul(cn, ti), q), _)
+    (%deep($All, 60n, m, q) : T.Le(Nat.mul(Nat.mul(cn, ti), q), _)
+      a)))
+
+#= Late = Nat.mul(60n, Nat.mul(m, Nat.add(Nat.mul(3n, sp), e)))
+def told(+m: Nat, +so: Nat, +sp: Nat, +e: Nat) -> {$Hold == Nat.add(Nat.mul(Nat.mul(60n, m), so), $Late) : Nat}:
+  %Equal.sym(Nat, Nat.mul(m, $All), Nat.add(Nat.mul(m, so), Nat.mul(m, Nat.add(Nat.mul(3n, sp), e))), A.mul_add(m, so, Nat.add(Nat.mul(3n, sp), e))) : {Nat.mul(60n, _) == Nat.add(Nat.mul(Nat.mul(60n, m), so), $Late) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(60n, m), so), Nat.mul(60n, Nat.mul(m, so)), A.mul_assoc(60n, m, so)) : {Nat.mul(60n, Nat.add(Nat.mul(m, so), Nat.mul(m, Nat.add(Nat.mul(3n, sp), e)))) == Nat.add(_, $Late) : Nat}
+  A.mul_add(60n, Nat.mul(m, so), Nat.mul(m, Nat.add(Nat.mul(3n, sp), e)))
+
+# ---- For all arrivals ----
+
+# What a thing counted weighs, less one.
+def heft(z: C.Brew) -> Nat:
+  match z:
+    case C.Slag{}:
+      9n
+    case C.Oil{}:
+      19n
+    case C.Cryo{}:
+      0n
+
+def weighs(z: C.Brew, +k: Nat) -> {An.worth(C.by_tick(z), C.span(z), k) == Nat.mul(1n+heft(z), k) : Nat}:
+  match z:
+    case C.Slag{}:
+      {==}
+    case C.Oil{}:
+      {==}
+    case C.Cryo{}:
+      Equal.sym(Nat, Nat.mul(1n, k), k, A.one_mul(k))
+
+def owes_start(t: Bool, +k: Nat, +c: Nat) -> P.owes(t, k, c, 0n, c, 0n, 0n):
+  match t:
+    case False{}:
+      T.lin(T.Claim{T.Plus{T.K{0n}, T.V{0n}}, T.Plus{T.K{0n}, T.Plus{T.V{0n}, T.K{0n}}}}, [], [Nat.mul(c, k)], Unit{}, {==})
+    case True{}:
+      {==}
+
+def three_start() -> U.Three(Nil{}, [3n, 1n, 0n], 0n, 0n, 0n, 0n):
+  (({==}, {==}), (({==}, {==}), ({==}, (Unit{}, ({==}, ({==}, ({==}, Unit{})))))))
+
+#= Dawn = St{0n, 0, 0n, R0{}, M.one(), 0n, 0n}
+#= Still = Gh{C.span(z), 0n, S.W0{}, 0n, 0n, 0n}
+def good_start(+z: C.Brew, +o1: U32, +v: Nat, +k: Nat, +E: Nat, +h: Nat, +c: Nat) -> An.Fit(z, o1, v, k, E, h, Nat.mul(c, 0n), 0n, 0n, False{}, $Dawn, $Still, [3n, 1n, 0n]):
+  %Equal.sym(Nat, Nat.mul(c, 0n), 0n, A.mul_zero(c)) : An.Fit(z, o1, v, k, E, h, _, 0n, 0n, False{}, $Dawn, $Still, [3n, 1n, 0n])
+  ((three_start(), S.stock_start(k, C.span(z), E, h)), ((owes_start(C.by_tick(z), k, C.span(z)), C.wound_start(z)), (Unit{}, {==})))
+
+#= Gs = [R.per_tick(R.Rate{gn, gd})]
+#= Plant1 = G.Plant{parts(z, ws, Md.speed(z), Some{1n}, True{}), [G.Feed{Some{1n}, Game.East{}, 3n, 0n, R.per_tick(R.Rate{n, d})}], P.name(z)}
+#= Log = GL.seen(w, 0n, $Plant1, Md.dawn(z))
+def settled(+gn: Nat, +gd: Nat, +w: +List<Any.Haul>, +z: C.Brew, +ws: +List<B.Way>, +n: Nat, +d: Nat, fair: GL.Fair($Gs, w, $Plant1, Md.dawn(z))) -> M.Yes(Any.settles($Log, R.per_tick(R.Rate{gn, gd}), 0n)):
+  Any.enough_settled(R.per_tick(R.Rate{gn, gd}), $Log, Any.settles($Log, R.per_tick(R.Rate{gn, gd}), 0n), {==}, fair(0n))
+
+#= Known = +top: T.Le(Nat.mul(1n+heft(z), cn), Nat.mul(60n, 1n+cb)), +en: T.Le(Nat.mul(1n+heft(z), Nat.mul(cn, 1n+gd)), Nat.mul(Nat.mul(C.span(z), 1n+cb), gn))
+#= Kz = Nat.mul(60n, Nat.mul(1n+cb, 1n+gd))
+#= LateZ = Nat.mul(60n, Nat.mul(1n+cb, Nat.add(Nat.mul(3n, C.span(z)), Gr.far(z))))
+#= Sum = Nat.add(An.counts(w, z, $Plant1, Md.dawn(z)), 0n)
+def keeps_up(+z: C.Brew, +o1: U32, +gp: U32, +v: Nat, +gear: Gear(Md.speed(z), o1, gp, v, Gr.far(z), Gr.hop(z)), +ws: +List<B.Way>, +n: Nat, +d: Nat, +cn: Nat, +cb: Nat, +gn: Nat, +gd: Nat, $Known, +w: +List<Any.Haul>, fair: GL.Fair($Gs, w, $Plant1, Md.dawn(z))) ->
+    T.Le(Nat.mul(cn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+cb), $Sum), $LateZ)):
+  %told(1n+cb, $Sum, C.span(z), Gr.far(z)) : T.Le(Nat.mul(cn, Any.ticks(w)), _)
+  bare(heft(z), C.span(z), Gr.far(z), cn, 1n+cb, gd, Any.ticks(w), $Sum, (%weighs(z, $Kz) : T.Le(Nat.mul(Any.ticks(w), Nat.mul(1n+heft(z), Nat.mul(cn, 1n+gd))), Nat.add(Nat.mul($Sum, _), Nat.add(Nat.mul(3n, Nat.mul(C.span(z), $Kz)), Nat.mul(Gr.far(z), $Kz))))
+    An.runs(w, $Dawn, $Still, z, ws, Md.speed(z), Some{1n}, True{}, o1, gp, v, $Kz, Gr.far(z), Gr.hop(z), R.per_tick(R.Rate{n, d}), Nat.mul(C.span(z), 1n+cb), gn, Nat.add(gd, Nat.mul(59n, 1n+gd)), Nat.mul(1n+heft(z), Nat.mul(cn, 1n+gd)),
+      0n, 0n, False{}, [3n, 1n, 0n], 0n, 0n, gear, Gr.sizes_of(z, $Kz),
+      (fits_work(1n+heft(z), cn, 1n+cb, 1n+gd, top), (en, items_are(C.span(z), 1n+cb, 1n+gd))), A.zero_le(Nat.add(gd, Nat.mul(59n, 1n+gd))), good_start(z, o1, v, $Kz, Gr.far(z), Gr.hop(z), Nat.mul(C.span(z), 1n+cb)), settled(gn, gd, w, z, ws, n, d, fair))))

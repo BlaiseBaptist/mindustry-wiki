@@ -1,0 +1,28 @@
+P k5-7x4 16 17 -1
+T power-node 9 9 0 - - - 14:9;12:10;9:11;14:11;7:12
+T kiln 10 9 0 - - - -
+T unloader 12 9 0 - - - -
+T inverted-sorter 13 9 0 metaglass - - -
+T kiln 14 9 0 - - - -
+T titanium-conveyor 9 10 2 - - - -
+T kiln 12 10 0 - - - -
+T kiln 9 11 0 - - - -
+T unloader 11 11 0 - - - -
+T kiln 14 11 0 - - - -
+T phase-conveyor 11 12 0 - - - -
+T inverted-sorter 12 12 0 metaglass - - -
+T overflow-gate 13 12 0 - - - -
+T titanium-conveyor 13 13 3 - - - -
+T phase-conveyor 11 15 0 - 11 12 -
+T titanium-conveyor 11 16 3 - - - -
+T titanium-conveyor 10 15 0 - - - -
+T conveyor 13 8 3 - - - -
+T conveyor 8 10 2 - - - -
+T conveyor 12 13 1 - - - -
+T power-node 7 12 0 - - - 9:9;11:15
+I lead 0 13 13 north 10.0
+I sand 0 11 16 north 5.0
+I sand 0 10 15 west 5.0
+O metaglass 0 13 8 south 3.3333333333333335
+O metaglass 0 8 10 west 3.3333333333333335
+O metaglass 0 12 13 north 3.3333333333333335

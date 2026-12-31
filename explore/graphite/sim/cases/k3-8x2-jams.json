@@ -1,0 +1,71 @@
+{
+ "name": "k3-8x2",
+ "tiles": [
+  {
+   "block": "graphite-press",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "graphite-press",
+   "x": 6,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 5,
+   "y": 0,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "sorter",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 1,
+   "rot": 0
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 2,
+   "y": 0,
+   "from": "south",
+   "rate": 4
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 1,
+   "side": "north"
+  },
+  {
+   "x": 5,
+   "y": 0,
+   "side": "south"
+  }
+ ],
+ "nodes": [],
+ "want": 1.999999999
+}

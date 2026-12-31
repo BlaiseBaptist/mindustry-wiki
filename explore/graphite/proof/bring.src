@@ -1,0 +1,256 @@
+#include pair3.inc
+import ./PressSort.bend as Y
+import ./PressShare.bend as H
+
+# The coal belt of PressPair: its first goes through the sorter to a press with room.
+# Written by explore/graphite/proof/pre.py from bring.src.
+
+# ---- A press with ten coal ----
+
+def sated_any(a: Nat, +k: Nat, +g: Nat, +m: Nat, +y: Bool, +left: Nat, +d: Nat, +e: Nat, +u: Nat, +f: Nat, +m2: Nat, +y2: Bool, +e2: Nat, +full: {Y.room(a) == False{} : Bool}, +fu: T.Le(u, 1n), +some: T.Le(1n, e2), +most: T.Le(e2, 13n),
+  st: X.Side(k, g, m, y, a, left, d, e, u, f)) -> X.Side(k, g, m2, y2, a, left, d, e2, u, 0n):
+  match a:
+    case 0n:
+      Empty.absurd(X.Side(k, g, m2, y2, 0n, left, d, e2, u, 0n), A.true_false(full))
+    case 1n:
+      Empty.absurd(X.Side(k, g, m2, y2, 1n, left, d, e2, u, 0n), A.true_false(full))
+    case 2n:
+      Empty.absurd(X.Side(k, g, m2, y2, 2n, left, d, e2, u, 0n), A.true_false(full))
+    case 3n:
+      Empty.absurd(X.Side(k, g, m2, y2, 3n, left, d, e2, u, 0n), A.true_false(full))
+    case 4n:
+      Empty.absurd(X.Side(k, g, m2, y2, 4n, left, d, e2, u, 0n), A.true_false(full))
+    case 5n:
+      Empty.absurd(X.Side(k, g, m2, y2, 5n, left, d, e2, u, 0n), A.true_false(full))
+    case 6n:
+      Empty.absurd(X.Side(k, g, m2, y2, 6n, left, d, e2, u, 0n), A.true_false(full))
+    case 7n:
+      Empty.absurd(X.Side(k, g, m2, y2, 7n, left, d, e2, u, 0n), A.true_false(full))
+    case 8n:
+      Empty.absurd(X.Side(k, g, m2, y2, 8n, left, d, e2, u, 0n), A.true_false(full))
+    case 9n:
+      Empty.absurd(X.Side(k, g, m2, y2, 9n, left, d, e2, u, 0n), A.true_false(full))
+    case 10n++b:
+      X.sated(k, g, m, y, b, left, d, e, u, f, m2, y2, e2, 0n, fu, some, most, st)
+
+# ---- What both presses have, by how much coal is on its way ----
+
+#= HalfT = +k: Nat, +g: Nat, +left0: Nat, +d0: Nat, +f0: Nat, +left1: Nat, +d1: Nat, +f1: Nat
+#= half = k, g, left0, d0, f0, left1, d1, f1
+def Halves($HalfT, +m: Nat, +b: Bool, +a0: Nat, +a1: Nat, +e: Nat, +f: Nat) -> Data:
+  M.Both(X.Side(k, g, m, Bool.not(b), a0, left0, d0, e, f0, f), X.Side(k, g, m, b, a1, left1, d1, e, f1, f))
+
+#= Offer = G.leave(x, $Parts, tk, $Lane4, 1n, $Now)
+#= Ask = $Plant, +o1: U32, +vf: Nat, +l: Nat, $HalfT, $Fields, $Lists, +n: Nat, +x: U32
+#= ask = $plant, o1, vf, l, $half, $fields, rest, done, n, x
+#= Took = G.Work{cells(a2, m0, p0, t0, a3, m1, p1, t1, b2, $belts), done, rest, sold, False{}, False{}}
+
+# The lead coal at x gets in, or the belt keeps it, with a count e2 that fits.
+def Gone($Ask) -> Type:
+  (&a2:Nat -> &a3:Nat -> &b2:Bool -> {$Offer == Some{$Took} : Maybe<&2, G.Work>} & Halves($half, Nat.add(n, l), b2, a2, a3, 13n, 0n)) |
+    ({$Offer == None{} : Maybe<&2, G.Work>} & (&e2:Nat -> M.Both(Halves($half, 1n+Nat.add(n, l), b, a0, a1, e2, 0n), D.Near(o1, x, Nat.mul(e2, vf)))))
+
+#= FewT = +h0: T.Le(f0, 1n), +h1: T.Le(f1, 1n)
+#= fewt = h0, h1
+#= Gear4 = +gear: Fast(sf, o1, gp, vf)
+#= N = Nat.add(n, l)
+def taken_if(c0: Bool, c1: Bool, $Ask, +gp: U32, +e0: {Y.room(a0) == c0 : Bool}, +e1: {Y.room(a1) == c1 : Bool}, +e: Nat, +f: Nat, $FewT, +hf: T.Le(f, 1n), $Gear4, +end: {U32.is_le(M.one(), x) == True{} : Bool},
+  +its: {$Offer == Y.after(Y.goes(c0, c1, b), $press0, $press1, $belts, rest, done, sold) : Maybe<&2, G.Work>}, st: Halves($half, 1n+$N, b, a0, a1, e, f)) -> Gone($ask):
+  match c0 c1 b:
+    case True{} True{} False{}:
+      (s0, s1) = st
+      Inl{(1n+a0, (a1, (True{}, (its, (X.gets(k, g, $N, a0, left0, d0, e, f0, f, h0, hf, s0), X.lets(k, g, $N, a1, left1, d1, e, f1, f, hf, s1))))))}
+    case True{} True{} True{}:
+      (s0, s1) = st
+      Inl{(a0, (1n+a1, (False{}, (its, (X.lets(k, g, $N, a0, left0, d0, e, f0, f, hf, s0), X.gets(k, g, $N, a1, left1, d1, e, f1, f, h1, hf, s1))))))}
+    case True{} False{} +b:
+      (s0, s1) = st
+      Inl{(1n+a0, (a1, (b, (its, (X.alone(k, g, $N, Bool.not(b), a0, left0, d0, e, f0, f, h0, hf, s0), sated_any(a1, k, g, 1n+$N, b, left1, d1, e, f1, f, $N, b, 13n, e1, h1, {==}, {==}, s1))))))}
+    case False{} True{} +b:
+      (s0, s1) = st
+      Inl{(a0, (1n+a1, (b, (its, (sated_any(a0, k, g, 1n+$N, Bool.not(b), left0, d0, e, f0, f, $N, Bool.not(b), 13n, e0, h0, {==}, {==}, s0), X.alone(k, g, $N, b, a1, left1, d1, e, f1, f, h1, hf, s1))))))}
+    case False{} False{} +b:
+      (s0, s1) = st
+      Inr{(its, (1n, ((sated_any(a0, k, g, 1n+$N, Bool.not(b), left0, d0, e, f0, f, 1n+$N, Bool.not(b), 1n, e0, h0, {==}, {==}, s0), sated_any(a1, k, g, 1n+$N, b, left1, d1, e, f1, f, 1n+$N, b, 1n, e1, h1, {==}, {==}, s1)),
+        D.longer(o1, x, vf, 0n, 1n, D.ended(o1, x, vf, D.speed_one(o1, gp, sf, vf, 5n, fast_speed(sf, o1, gp, vf, gear)), end), {==}))))}
+
+#= StayT = M.Both(Halves($half, 1n+$N, b, a0, a1, es, 0n), D.Near(o1, x, Nat.mul(es, vf)))
+#= Aft = Y.after(Y.goes(Y.room(a0), Y.room(a1), b), $press0, $press1, $belts, rest, done, sold)
+def gone_if(c: Bool, $Ask, +gp: U32, +ec: {U32.is_le(M.one(), x) == c : Bool}, +e: Nat, +f: Nat, $FewT, +hf: T.Le(f, 1n), $Gear4, +es: Nat,
+  +its: {$Offer == G.exits(c, $Parts, tk, $Lane4, 1n, $Now) : Maybe<&2, G.Work>}, st: Halves($half, 1n+$N, b, a0, a1, e, f), stay: {U32.is_le(M.one(), x) == False{} : Bool} -> $StayT) -> Gone($ask):
+  match c:
+    case True{}:
+      taken_if(Y.room(a0), Y.room(a1), $ask, gp, {==}, {==}, e, f, $fewt, hf, gear, ec,
+        Equal.trans(Maybe<&2, G.Work>, $Offer, G.exits(True{}, $Parts, tk, $Lane4, 1n, $Now), $Aft, its, Y.gives(Y.room(a0), Y.room(a1), $plant, $press0, $press1, b, $belts, rest, done, sold, {==}, {==})), st)
+    case False{}:
+      Inr{(its, (es, stay(ec)))}
+
+def gone($Ask, +gp: U32, +e: Nat, +f: Nat, $FewT, +hf: T.Le(f, 1n), $Gear4, +es: Nat,
+  st: Halves($half, 1n+$N, b, a0, a1, e, f), stay: {U32.is_le(M.one(), x) == False{} : Bool} -> $StayT) -> Gone($ask):
+  gone_if(U32.is_le(M.one(), x), $ask, gp, {==}, e, f, $fewt, hf, gear, es, {==}, st, stay)
+
+# ---- After its turn ----
+
+#= Kept = M.Both(M.Both(S.Paid(k, base, left0, d0, c0), M.Both(C.Wound(t, left0, wait0, p0), T.Le(wait0, 40n))), M.Both(S.Paid(k, base, left1, d1, c1), M.Both(C.Wound(t, left1, wait1, p1), T.Le(wait1, 40n))))
+#= GhostsB = $Count0, $Count1, +eo: Nat, +z: Nat, +tag: Nat, +f0: Nat, +f1: Nat, +f3: Nat, +h5: Nat, +f6: Nat
+#= ghostsb = $count0, $count1, eo, z, tag, f0, f1, f3, h5, f6
+#= Side = +all: U.All([0n, 0n, 60n, nap_of(u, n3), 0n, n5, 0n], [f0, f1, 0n, f3, 0n, h5, f6], rest, 4n <> done), +kept: $Kept, +outs: $Outs, +room: E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3), +sum: $Score, $FewM
+#= side = all, kept, outs, room, sum, few
+
+def brought($Env, $Sup, $Fields, $GhostsB, $Lot, +r2: P.Ride, +low: U32, +e: Nat, $Side, +awake: {nap_of(r2, 0n) == 0n : Nat}, st: Halves($half, Nat.add(P.len(r2), l), b, a0, a1, e, 0n), rid: Inward(o1, vf, r2, e), dry: P.Dry(r2, 0n, l)) ->
+    Fine($env, $sup, mm, G.Work{cells($press0, $press1, b, u, low3, n3, r2, low, 0n, n5), 4n <> done, rest, sold, False{}, False{}}):
+  (kept0, kept1) = kept
+  (s0, s1) = st
+  (St{$press0, $press1, b, u, low3, n3, r2, low, 0n, n5, sold}, (Gh{$count0, $count1, e, eo, z, tag, f0, f1, f3, 0n, h5, f6}, (rest, (4n <> done, ({==},
+    (((%Equal.sym(Nat, nap_of(r2, 0n), 0n, awake) : U.All([0n, 0n, 60n, nap_of(u, n3), _, n5, 0n], [f0, f1, 0n, f3, 0n, h5, f6], rest, 4n <> done)
+      all), (((s0, kept0), (s1, kept1)), ((rid, dry), (outs, (room, sum))))), few))))))
+
+#= Turned = $Env, $Sup, $Fields, $GhostsB, $Lot, $Side, $FewT, $Gear4
+#= turned = $env, $sup, $fields, $ghostsb, $lot, $side, $fewt, gear
+#= turned2 = $env, $sup, a2, m0, p0, t0, a3, m1, p1, t1, b2, $belts, sold, $ghostsb, $lot, $side, $fewt, gear
+#= fields2 = a2, m0, p0, t0, a3, m1, p1, t1, b2, $belts, sold
+#= ask1 = $plant, o1, vf, l, $half, $fields, rest, done
+#= Goal4 = Fine($env, $sup, mm, G.settle(4n,
+#= Inx = +inx: P.In(x), got: Gone($ask1, n, x)
+
+def one_in($Turned, +x: U32, +n: Nat, +nz: {n == 0n : Nat}, $Inx) -> $Goal4 G.one.go($Offer, 1n, x, $Now))):
+  match got:
+    case Inl{g0}:
+      (+a2, g1) = g0
+      (+a3, g2) = g1
+      (+b2, g3) = g2
+      (its, st) = g3
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, Some{$Took}, its) : $Goal4 G.one.go(_, 1n, x, $Now)))
+      brought($env, $sup, $fields2, $ghostsb, $lot, P.R0{}, low4, 13n, $side, {==},
+        (%nz : Halves($half, Nat.add(_, l), b2, a2, a3, 13n, 0n); st), {==}, Unit{})
+    case Inr{g0}:
+      (its, g1) = g0
+      (+e2, both) = g1
+      (st, near) = both
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, None{}, its) : $Goal4 G.one.go(_, 1n, x, $Now)))
+      brought($env, $sup, $fields, $ghostsb, $lot, P.R1{x}, x, e2, $side, {==},
+        (%nz : Halves($half, 1n+Nat.add(_, l), b, a0, a1, e2, 0n); st), (inx, near), Unit{})
+
+# The next one, right after the first got in: it still has all the time.
+#= Fresh = w => (st, anywhere(sf, o1, gp, vf, M.lead(q, sf, M.one()), gear))
+def one_more($Turned, +q: U32, +st: Halves($half, 1n+l, b, a0, a1, 13n, 0n)) -> $Goal4 G.move1(1n, M.lead(q, sf, M.one()), $Parts, tk, $Lane4, $Now))):
+  one_in($turned, M.lead(q, sf, M.one()), 0n, {==}, P.in_lead(q, sf), gone($ask1, 0n, M.lead(q, sf, M.one()), gp, 13n, 0n, $fewt, {==}, gear, 13n, st, $Fresh))
+
+def two_in($Turned, +x: U32, +q: U32, +n: Nat, +nz: {n == 1n : Nat}, $Inx) -> $Goal4 G.two.go($Offer, 1n, x, 1n, q, sf, M.one(), $Parts, tk, $Lane4, $Now))):
+  match got:
+    case Inl{g0}:
+      (+a2, g1) = g0
+      (+a3, g2) = g1
+      (+b2, g3) = g2
+      (its, st) = g3
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, Some{$Took}, its) : $Goal4 G.two.go(_, 1n, x, 1n, q, sf, M.one(), $Parts, tk, $Lane4, $Now)))
+      one_more($turned2, q, (%nz : Halves($half, Nat.add(_, l), b2, a2, a3, 13n, 0n); st))
+    case Inr{g0}:
+      (its, g1) = g0
+      (+e2, both) = g1
+      (st, near) = both
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, None{}, its) : $Goal4 G.two.go(_, 1n, x, 1n, q, sf, M.one(), $Parts, tk, $Lane4, $Now)))
+      brought($env, $sup, $fields, $ghostsb, $lot, P.R2{x, M.follow(q, x, sf, M.one())}, M.lower(x, M.follow(q, x, sf, M.one())), e2, $side, {==},
+        (%nz : Halves($half, 1n+Nat.add(_, l), b, a0, a1, e2, 0n); st), ((inx, near), P.in_follow(q, x, sf)), Unit{})
+
+def two_more($Turned, +q: U32, +x3: U32, +st: Halves($half, 2n+l, b, a0, a1, 13n, 0n)) -> $Goal4 G.move2(1n, M.lead(q, sf, M.one()), 1n, x3, sf, M.one(), $Parts, tk, $Lane4, $Now))):
+  two_in($turned, M.lead(q, sf, M.one()), x3, 1n, {==}, P.in_lead(q, sf), gone($ask1, 1n, M.lead(q, sf, M.one()), gp, 13n, 0n, $fewt, {==}, gear, 13n, st, $Fresh))
+
+def three_in($Turned, +x: U32, +q: U32, +x3: U32, +n: Nat, +nz: {n == 2n : Nat}, $Inx) -> $Goal4 G.three.go($Offer, 1n, x, 1n, q, 1n, x3, sf, M.one(), $Parts, tk, $Lane4, $Now))):
+  match got:
+    case Inl{g0}:
+      (+a2, g1) = g0
+      (+a3, g2) = g1
+      (+b2, g3) = g2
+      (its, st) = g3
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, Some{$Took}, its) : $Goal4 G.three.go(_, 1n, x, 1n, q, 1n, x3, sf, M.one(), $Parts, tk, $Lane4, $Now)))
+      two_more($turned2, q, x3, (%nz : Halves($half, Nat.add(_, l), b2, a2, a3, 13n, 0n); st))
+    case Inr{g0}:
+      (its, g1) = g0
+      (+e2, both) = g1
+      (st, near) = both
+      %Equal.sym(Maybe<&2, G.Work>, $Offer, None{}, its) : $Goal4 G.three.go(_, 1n, x, 1n, q, 1n, x3, sf, M.one(), $Parts, tk, $Lane4, $Now)))
+      +q2 = {M.follow(q, x, sf, M.one()) : U32}
+      brought($env, $sup, $fields, $ghostsb, $lot, P.R3{x, q2, M.follow(x3, q2, sf, M.one())}, M.lower(M.lower(x, q2), M.follow(x3, q2, sf, M.one())), e2, $side, {==},
+        (%nz : Halves($half, 1n+Nat.add(_, l), b, a0, a1, e2, 0n); st), ((inx, near), (P.in_follow(q, x, sf), P.in_follow(x3, q2, sf))), Unit{})
+
+# ---- Its turn ----
+
+# A step on.
+def slides(e: Nat, $HalfT, +m: Nat, +b: Bool, +a0: Nat, +a1: Nat, +some: T.Le(1n, A.pred(e)), st: Halves($half, m, b, a0, a1, e, 1n)) -> Halves($half, m, b, a0, a1, A.pred(e), 0n):
+  match e:
+    case 0n:
+      Empty.absurd(Halves($half, m, b, a0, a1, A.pred(0n), 0n), M.clash(some))
+    case 1n++i:
+      (s0, s1) = st
+      (H.slide(k, g, X.behind(Bool.not(b)), X.who(m, Bool.not(b)), X.half(m, Bool.not(b)), a0, left0, d0, i, f0, some, s0),
+        H.slide(k, g, X.behind(b), X.who(m, b), X.half(m, b), a1, left1, d1, i, f1, some, s1))
+
+def dries($HalfT, l: Nat, b: Bool, +a0: Nat, +a1: Nat, +e: Nat, +nil: {l == 0n : Nat}, st: Halves($half, l, b, a0, a1, e, 1n)) -> Halves($half, l, b, a0, a1, e, 0n):
+  match l b:
+    case 0n True{}:
+      (s0, s1) = st
+      (H.dry(k, g, 1n, 0n, a0, left0, d0, e, f0, 1n, s0), H.dry(k, g, 0n, 1n, a1, left1, d1, e, f1, 1n, s1))
+    case 0n False{}:
+      (s0, s1) = st
+      (H.dry(k, g, 0n, 1n, a0, left0, d0, e, f0, 1n, s0), H.dry(k, g, 1n, 0n, a1, left1, d1, e, f1, 1n, s1))
+    case 1n+l2 b:
+      Empty.absurd(Halves($half, 1n+l2, b, a0, a1, e, 0n), A.true_false(Equal.cong(Nat, Bool, w => Bool.not(Nat.is_eq(w, 0n)), 1n+l2, 0n, nil)))
+
+def lead_in($Turned, +x: U32, +e: Nat, +n: Nat, +inx: P.In(x), +near: D.Near(o1, x, Nat.mul(e, vf)), +st: Halves($half, 1n+$N, b, a0, a1, e, 1n)) -> Gone($ask1, n, M.lead(x, sf, M.one())):
+  +sp = {fast_speed(sf, o1, gp, vf, gear) : D.Speed(o1, gp, sf, vf, 5n)}
+  +near2 = {D.fall_near(o1, gp, x, sf, vf, 5n, e, sp, inx, near) : D.Near(o1, M.lead(x, sf, M.one()), Nat.mul(A.pred(e), vf))}
+  gone($ask1, n, M.lead(x, sf, M.one()), gp, e, 1n, $fewt, {==}, gear, A.pred(e), st,
+    w => (slides(e, $half, 1n+$N, b, a0, a1, D.still_to_go(A.pred(e), o1, M.lead(x, sf, M.one()), vf, D.speed_one(o1, gp, sf, vf, 5n, sp), near2, w), st), near2))
+
+def dozed(+n: Nat) -> Nat:
+  M.doze(Nat.is_lt(n, 60n), n)
+
+#= Was4 = U.All([0n, 0n, 60n, nap_of(u, n3), n4, n5, 0n], [f0, f1, 0n, f3, 1n, h5, f6], 4n <> rest, done)
+#= New4 = U.All([0n, 0n, 60n, nap_of(u, n3), new, n5, 0n], [f0, f1, 0n, f3, 0n, h5, f6],
+#= Rest4 = +kept: $Kept, +outs: $Outs, +room: E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3), +sum: $Score, $FewM
+#= rest4 = kept, outs, room, sum, few
+def nod4(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $FieldsR, $GhostsB, $Lot, +e: Nat, +all: $Was4, $Rest4, st: Halves($half, l, b, a0, a1, e, 0n), +e13: {e == 13n : Nat}) ->
+    Fine($env, $sup, mm, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 4n, G.Work{cells($press0, $press1, b, u, low3, n3, P.R0{}, low4, n4, n5), done, rest, sold, False{}, False{}})):
+  match c:
+    case True{}:
+      (kept0, kept1) = kept
+      (s0, s1) = st
+      (St{$press0, $press1, b, u, low3, n3, P.R0{}, low4, new, n5, sold}, (Gh{$count0, $count1, e, eo, z, tag, f0, f1, f3, 0n, h5, f6}, (M.swap(rest), (done, ({==},
+        ((T.second({1n == 1n : Nat}, $New4 M.swap(rest), done), U.slept(4n, [0n, 0n, 60n, nap_of(u, n3), n4, n5, 0n], [f0, f1, 0n, f3, 1n, h5, f6], rest, done, new, P.ones_yes(new, True{}, ec), all)),
+          (((s0, kept0), (s1, kept1)), ((e13, Unit{}), (outs, (room, sum))))), P.swap_few(rest, Nat.add(f0, f1), mm, few)))))))
+    case False{}:
+      (kept0, kept1) = kept
+      (s0, s1) = st
+      (St{$press0, $press1, b, u, low3, n3, P.R0{}, low4, new, n5, sold}, (Gh{$count0, $count1, e, eo, z, tag, f0, f1, f3, 0n, h5, f6}, (rest, (4n <> done, ({==},
+        ((T.second({1n == 1n : Nat}, $New4 rest, 4n <> done), U.had(4n, [0n, 0n, 60n, nap_of(u, n3), n4, n5, 0n], [f0, f1, 0n, f3, 1n, h5, f6], rest, done, new, P.ones_yes(new, False{}, ec), all)),
+          (((s0, kept0), (s1, kept1)), ((e13, Unit{}), (outs, (room, sum))))), few))))))
+
+#= InTurn = G.visit(Some{belt(1n, r, low4, n4)}, Some{G.Track{sf, False{}, Game.South{}, Some{2n}, False{}}}, $Parts, tk, 4n, $Now)
+#= Up4 = T.second({1n == 1n : Nat}, U.All([0n, 0n, 60n, nap_of(u, n3), 0n, n5, 0n], [f0, f1, 0n, f3, 0n, h5, f6], rest, 4n <> done), U.had(4n, [0n, 0n, 60n, nap_of(u, n3), 0n, n5, 0n], [f0, f1, 0n, f3, 1n, h5, f6], rest, done, 0n, {==}, all))
+
+def in_at(r: P.Ride, $Env, $Sup, $FieldsR, $GhostsB, $Lot, +e: Nat, +all: U.All([0n, 0n, 60n, nap_of(u, n3), nap_of(r, n4), n5, 0n], [f0, f1, 0n, f3, 1n, h5, f6], 4n <> rest, done), $Rest4, $FewT, $Gear4,
+  +st: Halves($half, $Coal, b, a0, a1, e, 1n), rid: Inward(o1, vf, r, e), dry: P.Dry(r, 1n, l)) -> Fine($env, $sup, mm, $InTurn):
+  match r:
+    case P.R0{}:
+      nod4(Nat.is_eq(dozed(n4), 60n), dozed(n4), {==}, $env, $sup, $fieldsr, $ghostsb, $lot, e, all, $rest4, dries($half, l, b, a0, a1, e, dry, st), rid)
+    case P.R1{+x}:
+      (inx, near) = rid
+      one_in($env, $sup, $press0, $press1, b, u, low3, n3, P.R1{x}, low4, n4, n5, sold, $ghostsb, $lot, $Up4, $rest4, $fewt, gear, M.lead(x, sf, M.one()), 0n, {==}, P.in_lead(x, sf),
+        lead_in($env, $sup, $press0, $press1, b, u, low3, n3, P.R1{x}, low4, n4, n5, sold, $ghostsb, $lot, $Up4, $rest4, $fewt, gear, x, e, 0n, inx, near, st))
+    case P.R2{+x, +q}:
+      ((inx, near), inq) = rid
+      two_in($env, $sup, $press0, $press1, b, u, low3, n3, P.R2{x, q}, low4, n4, n5, sold, $ghostsb, $lot, $Up4, $rest4, $fewt, gear, M.lead(x, sf, M.one()), q, 1n, {==}, P.in_lead(x, sf),
+        lead_in($env, $sup, $press0, $press1, b, u, low3, n3, P.R2{x, q}, low4, n4, n5, sold, $ghostsb, $lot, $Up4, $rest4, $fewt, gear, x, e, 1n, inx, near, st))
+    case P.R3{+x, +q, +x3}:
+      ((inx, near), inq) = rid
+      three_in($env, $sup, $press0, $press1, b, u, low3, n3, P.R3{x, q, x3}, low4, n4, n5, sold, $ghostsb, $lot, $Up4, $rest4, $fewt, gear, M.lead(x, sf, M.one()), q, x3, 2n, {==}, P.in_lead(x, sf),
+        lead_in($env, $sup, $press0, $press1, b, u, low3, n3, P.R3{x, q, x3}, low4, n4, n5, sold, $ghostsb, $lot, $Up4, $rest4, $fewt, gear, x, e, 2n, inx, near, st))
+
+#= Hyp = Good(t, o1, v, vf, k, j, $sup, St{$fields}, Gh{$ghosts},
+def in_turn($Env, $Sup, $Fields, $Ghosts, $Lot, $FewT, $Gear4, h: $Hyp 4n <> rest, done), +few: Few(1n+mm, Gh{$ghosts}, 4n <> rest)) -> Fine($env, $sup, mm, $InTurn):
+  (all_, (((s0, kept0), (s1, kept1)), ((rid, dry), (outs, (room, sum))))) = h
+  +all = {all_ : U.All($Naps, $Fs, 4n <> rest, done)}
+  +one = {T.first({f4 == 1n : Nat}, U.All([0n, 0n, 60n, nap_of(u, n3), 0n, n5, 0n], [f0, f1, 0n, f3, 0n, h5, f6], rest, 4n <> done), U.had(4n, $Naps, $Fs, rest, done, 0n, {==}, all)) : {f4 == 1n : Nat}}
+  in_at(r, $env, $sup, $fieldsr, $ghostsb, $lot, e, (%one : U.All($Naps, [f0, f1, 0n, f3, _, h5, f6], 4n <> rest, done); all), (kept0, kept1), outs, room, sum, few, $fewt, gear,
+    (%one : Halves($half, $Coal, b, a0, a1, e, _); (s0, s1)), rid, (%one : P.Dry(r, _, l); dry))

@@ -1,0 +1,9 @@
+PRINT mono-parts-3x4 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 0 0 0
+B bridge-conveyor 1 0 0
+B power-node 2 0 0
+I lead 0 0 1 15
+I silicon 1 0 1 30
+G 2 0
+END
