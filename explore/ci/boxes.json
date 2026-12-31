@@ -1,6 +1,8 @@
 { "boxes": [
   {"name": "The best file, byte for byte", "files": ["Wiring.*"]},
   {"name": "Any order of building", "files": ["Built.*"]},
+  {"name": "Tier 1 units", "files": ["Unit.*"]},
+  {"name": "Power of its own", "files": ["Lasting"]},
   {"name": "Any recipe", "files": ["Gen[A-Z].*"]},
   {"name": "Up to 7.5 a second", "files": ["RuleCertain[345]", "RuleStep", "RuleAnswers", "RuleClosed"]},
   {"name": "Best print up to 3 a second", "files": ["RuleCertain", "RuleNamed"]},
@@ -19,7 +21,7 @@
   {"name": "What \"best\" means", "files": ["Final", "Slope", "Scores"]},
   {"name": "Size limits for 3 to 5 smelters", "files": ["Flow", "NoCross", "Rooms3", "Crossed", "SharedSize", "Tight", "Beside", "RuleRooms3", "Chain"]},
   {"name": "No leaking unloader", "files": ["Leak.*"]},
-  {"name": "No four smelters in 11x2", "files": ["Last.*"]},
+  {"name": "Four smelters in 11x2 (open)", "files": ["Last.*", "RuleRooms4"]},
   {"name": "The main theorem: which print wins", "files": ["RuleTop", "RuleHome"]},
   {"name": "The table of prints", "files": ["Table", "Top", "Files", "Home"]},
   {"name": "Size limits for 1 and 2 smelters", "files": ["PortFacts", "Floor.*", "Yield", "Supply"]},

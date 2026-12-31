@@ -17,11 +17,16 @@
     {"file": "model/BuiltBig.bend", "laws": ["three_any_order", "four_any_order"]},
     {"file": "model/BuiltSmall.bend", "laws": ["one_any_order", "two_any_order"]},
     {"file": "model/PasteLinks.bend", "laws": ["all_lit", "more_links"]} ] },
+  { "name": "Units and power", "files": [
+    {"file": "model/UnitBest.bend", "laws": ["one_factory"]},
+    {"file": "model/UnitNova.bend", "laws": ["one_nova"]},
+    {"file": "model/Lasting.bend", "laws": ["lasting", "lasting_dry"]} ] },
   { "name": "Parts that stand on their own", "files": [
     {"file": "model/NoCross.bend", "laws": ["rooms_three", "rooms_five"]},
     {"file": "model/Rooms3.bend", "laws": ["rooms_three", "rooms_four", "rooms_five"]},
     {"file": "model/RuleRooms35.bend", "laws": ["rooms_three", "rooms_five"]},
     {"file": "model/LeakRun.bend", "laws": ["leak_run"]},
+    {"file": "model/RuleRooms4.bend", "laws": ["rooms_four"]},
     {"file": "model/ThreeAny.bend", "laws": ["three_any"]},
     {"file": "model/FourSmelters.bend", "laws": ["four_any"]},
     {"file": "model/Last.bend", "laws": []} ] },

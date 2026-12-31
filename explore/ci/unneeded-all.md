@@ -4,7 +4,7 @@ All branches together (gather.mjs).
 
 Made by `node explore/ci/graph.mjs`. The main laws are those in main-laws.json.
 
-496 files under model/, 38390 KB. Needed: 189. Not needed: 307, 23089 KB.
+496 files under model/, 38387 KB. Needed: 199. Not needed: 297, 22854 KB.
 
 The proof: the columns name every file that imports the file, directly or through others, and none of them is a main law's.
 A file with an empty second column is imported by no other model file. If a file goes, its tests and everything in its second column go too.
@@ -28,8 +28,6 @@ A file with an empty second column is imported by no other model file. If a file
 | AutoBooks | 38 |  |  |  |
 | FiveTurns | 38 |  | fiveturns |  |
 | PyraBelt | 38 |  |  |  |
-| UnitNova | 38 |  | units |  |
-| Lasting | 36 |  | lasting |  |
 | SevenRuns | 36 |  | keepup |  |
 | Floor | 35 |  | pair |  |
 | FiveKept | 34 |  |  |  |
@@ -107,7 +105,6 @@ A file with an empty second column is imported by no other model file. If a file
 | KilnAny | 85 | KilnBest |  |  |
 | LastHop | 65 | LastFire |  |  |
 | FiveEightGo | 46 | FiveHoist |  |  |
-| UnitBest | 41 | UnitNova | units |  |
 | SizesSeen7c | 34 | Sizes7 |  |  |
 | RuleCertain45 | 31 | LargeBest45 |  |  |
 | FloorPass | 30 | FloorLift |  |  |
@@ -140,7 +137,6 @@ A file with an empty second column is imported by no other model file. If a file
 | GatePrint | 4 | GateStart |  |  |
 | PasteBuiltOne | 3 | PasteBest |  |  |
 | PasteBuiltTwo | 3 | PasteBest |  |  |
-| RuleRooms4 | 3 | RestJoin |  |  |
 | SixPrint | 3 | SixStart |  |  |
 | SizesRooms7 | 2 | Sizes7 |  |  |
 | Tap | 2 | RestJoin | tap |  |
@@ -155,7 +151,6 @@ A file with an empty second column is imported by no other model file. If a file
 | FiveEight | 21 | FiveEightGo, FiveHoist |  |  |
 | PyraOrder | 20 | PyraFeed, PyraLoop |  |  |
 | GatePour | 14 | GateRide, GateTick |  |  |
-| UnitLaw | 13 | UnitBest, UnitNova | units |  |
 | AutoRoll | 12 | AutoSell, AutoDoze |  |  |
 | LargeFloor | 10 | LargeBest, LargeBest45 | largenode |  |
 | FiveOpen | 9 | FiveGear, FiveKept |  |  |
@@ -164,7 +159,6 @@ A file with an empty second column is imported by no other model file. If a file
 | PasteFour | 6 | PasteBuiltFour, PasteNear |  |  |
 | PasteThree | 6 | PasteBuiltThree, PasteNear |  |  |
 | TapRun | 5 | Tap, RestJoin | tap |  |
-| LastSmall | 2 | RestJoin, RuleRooms4 |  |  |
 | PasteStands | 1 | PasteBuiltFour, PasteBuiltThree |  |  |
 | FiveBehind | 1084 | FiveKept, FiveOpen, FiveGear |  |  |
 | ChainLoad | 256 | RestJoin, Served, TrayTake |  |  |
@@ -179,7 +173,6 @@ A file with an empty second column is imported by no other model file. If a file
 | LinkHerd | 20 | ChainRule, LinkChains, LinkUse | links |  |
 | PressAny | 18 | PressMade, PressUp, PressFirst |  |  |
 | GenLiquids | 15 | GenPour, GenWet, GenWetRecipes | gen-pour, gen-wet, gen-every |  |
-| UnitFair | 15 | UnitBest, UnitLaw, UnitNova | units |  |
 | AutoOutlet | 14 | AutoBooks, AutoStow, AutoOpen |  |  |
 | LargeNode | 14 | LargeBest, LargeBest45, LargeFloor | largenode |  |
 | LastStep | 14 | LastFire, LastHop, LastRim |  |  |
@@ -194,7 +187,6 @@ A file with an empty second column is imported by no other model file. If a file
 | LastWay | 82 | LastFamily, LastStart, LastTick, LastJoin | last_family1, last_family2 |  |
 | GateDawn | 71 | GateDusk, GatePour, GateRide, GateTick |  |  |
 | FloorSite | 67 | FloorGround, FloorLimit, FloorPrint, FloorRim |  |  |
-| UnitKeeps | 41 | UnitBest, UnitFair, UnitLaw, UnitNova | units |  |
 | FloorTake | 33 | FloorFlow, FloorHand, FloorLift, FloorPass |  |  |
 | KilnClock | 32 | KilnAny, KilnRuns, KilnTick, KilnBest | kiln |  |
 | PressTick | 20 | PressAny, PressMade, PressUp, PressFirst |  |  |
@@ -214,7 +206,6 @@ A file with an empty second column is imported by no other model file. If a file
 | LastTrail | 134 | LastStart, LastTick, LastWay, LastFamily, LastJoin | last_family1, last_family2 |  |
 | LastTreesA | 69 | LastFrames, LastTreesA0, LastTreesA1, LastTreesAAll, LastTreesAOne |  |  |
 | GateIn | 45 | GateDawn, GatePour, GateTick, GateRide, GateDusk |  |  |
-| UnitLane | 38 | UnitBest, UnitKeeps, UnitFair, UnitLaw, UnitNova | units |  |
 | LinkMill | 28 | LinkChains, LinkHerd, LinkNot, LinkUse, ChainRule | links |  |
 | FiveRoll | 26 | FiveCoal, FiveShip, FiveKept, FiveQuiet, FiveGear |  |  |
 | FloorNeed | 21 | FloorGround, FloorLimit, FloorPrint, FloorRim, FloorSite |  |  |
@@ -235,7 +226,6 @@ A file with an empty second column is imported by no other model file. If a file
 | TapBill | 23 | TapDay, TapStill, TapTurns, TapRun, Tap, RestJoin | tap |  |
 | LastGive | 20 | LastFire, LastHop, LastRim, LastStand, LastStep, LastTake |  |  |
 | FiveLift | 10 | FiveEightGo, FiveHoist, FiveSix, FiveSixGo, FiveSixOre, FiveSixSi |  |  |
-| UnitMachine | 8 | UnitBest, UnitFair, UnitKeeps, UnitLane, UnitLaw, UnitNova | units |  |
 | LinkStock | 7 | LinkChains, LinkHerd, LinkMill, LinkNot, LinkUse, ChainRule | links |  |
 | FloorSums | 6 | FloorFlow, FloorHand, FloorLift, FloorMade, FloorPass, FloorTake |  |  |
 | GateRuns | 568 | GateDawn, GateDusk, GateIn, GatePour, GateRide, GateStart, GateTick |  |  |

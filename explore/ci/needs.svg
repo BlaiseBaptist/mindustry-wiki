@@ -2,6 +2,8 @@
 <title>How the main laws rest on each other</title>
 <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#667"/></marker></defs>
 <rect width="100%" height="100%" fill="#fff"/>
+<path d="M448.0 916C448.0 937 580.0 937 580.0 958" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M448.0 1270C448.0 1291 580.0 1291 580.0 1312" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 90C580.0 112 290.0 112 290.0 134V208C290.0 230 26.0 230 26.0 252V326C26.0 347 102.5 347 102.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 90C580.0 112 870.0 112 870.0 134V208C870.0 229 1015.0 229 1015.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 90C580.0 111 435.0 111 435.0 132" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
@@ -19,16 +21,16 @@
 <path d="M102.5 444C102.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M448.0 562C448.0 583 580.0 583 580.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M293.5 444C293.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 798C580.0 819 580.0 819 580.0 840" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M580.0 798C580.0 819 712.0 819 712.0 840" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M712.0 562C712.0 583 580.0 583 580.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M866.5 444C866.5 465 712.0 465 712.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M1057.5 444C1057.5 465 712.0 465 712.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M484.5 444C484.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 680C580.0 701 580.0 701 580.0 722" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 916C580.0 937 580.0 937 580.0 958" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 916C712.0 937 580.0 937 580.0 958" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 1034C580.0 1055 580.0 1055 580.0 1076" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 1270C580.0 1291 580.0 1291 580.0 1312" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 1152C580.0 1173 580.0 1173 580.0 1194" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 1270C712.0 1291 580.0 1291 580.0 1312" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M580.0 1152C580.0 1173 712.0 1173 712.0 1194" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <g><title>RuleAnswers, RuleCertain3, RuleCertain4, RuleCertain5, RuleClosed, RuleStep</title><rect x="455.0" y="16" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
 <text x="580.0" y="40" text-anchor="middle" font-weight="600" fill="#1b2333">Up to 7.5 a second</text>
 <text x="580.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">6 files, 63 KB</text></g>
@@ -65,8 +67,8 @@
 <text x="866.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">No leaking unloader</text>
 <text x="866.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">36 files, 843 KB</text></g>
 <g><title>Last, LastFrame</title><rect x="969.0" y="370" width="177.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="1057.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">No four smelters in</text>
-<text x="1057.5" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">11x2</text>
+<text x="1057.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">Four smelters in 11x2</text>
+<text x="1057.5" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">(open)</text>
 <text x="1057.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">2 files, 235 KB</text></g>
 <g><title>RuleHome, RuleTop</title><rect x="396.0" y="370" width="177.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="484.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The main theorem: which</text>
@@ -84,9 +86,12 @@
 <g><title>Final, Slope</title><rect x="455.0" y="724" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="580.0" y="748" text-anchor="middle" font-weight="600" fill="#1b2333">What "best" means</text>
 <text x="580.0" y="787" text-anchor="middle" font-size="11.5" fill="#556">2 files, 663 KB</text></g>
-<g><title>FloorTight, PortFacts, Supply, Yield</title><rect x="455.0" y="842" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="580.0" y="866" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 1 and 2 smelters</text>
-<text x="580.0" y="905" text-anchor="middle" font-size="11.5" fill="#556">4 files, 627 KB</text></g>
+<g><title>UnitBest, UnitFair, UnitKeeps, UnitLane, UnitLaw, UnitMachine, UnitNova</title><rect x="323.0" y="842" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="448.0" y="866" text-anchor="middle" font-weight="600" fill="#1b2333">Tier 1 units</text>
+<text x="448.0" y="905" text-anchor="middle" font-size="11.5" fill="#556">7 files, 194 KB</text></g>
+<g><title>FloorTight, PortFacts, Supply, Yield</title><rect x="587.0" y="842" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="712.0" y="866" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 1 and 2 smelters</text>
+<text x="712.0" y="905" text-anchor="middle" font-size="11.5" fill="#556">4 files, 627 KB</text></g>
 <g><title>AnySupply, BlockPlace, Calm, Every, Finite, Handover, Law, Rule, TimingBlocks</title><rect x="455.0" y="960" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="580.0" y="984" text-anchor="middle" font-weight="600" fill="#1b2333">The law, and a search of all</text>
 <text x="580.0" y="1001" text-anchor="middle" font-weight="600" fill="#1b2333">designs</text>
@@ -94,10 +99,13 @@
 <g><title>BlockFile, Bytes, Lift, Msch, Overlap, Schematic, Zlib</title><rect x="455.0" y="1078" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="580.0" y="1102" text-anchor="middle" font-weight="600" fill="#1b2333">The file format</text>
 <text x="580.0" y="1141" text-anchor="middle" font-size="11.5" fill="#556">7 files, 486 KB</text></g>
-<g><title>Ceiling, Generate, LAWS, Objective, Optimize, PROOF, Price, Probe, Search</title><rect x="455.0" y="1196" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="580.0" y="1220" text-anchor="middle" font-weight="600" fill="#1b2333">The order of prints, and the</text>
-<text x="580.0" y="1237" text-anchor="middle" font-weight="600" fill="#1b2333">optimizer</text>
-<text x="580.0" y="1259" text-anchor="middle" font-size="11.5" fill="#556">9 files, 79 KB</text></g>
+<g><title>Lasting</title><rect x="323.0" y="1196" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="448.0" y="1220" text-anchor="middle" font-weight="600" fill="#1b2333">Power of its own</text>
+<text x="448.0" y="1259" text-anchor="middle" font-size="11.5" fill="#556">1 file, 36 KB</text></g>
+<g><title>Ceiling, Generate, LAWS, Objective, Optimize, PROOF, Price, Probe, Search</title><rect x="587.0" y="1196" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="712.0" y="1220" text-anchor="middle" font-weight="600" fill="#1b2333">The order of prints, and the</text>
+<text x="712.0" y="1237" text-anchor="middle" font-weight="600" fill="#1b2333">optimizer</text>
+<text x="712.0" y="1259" text-anchor="middle" font-size="11.5" fill="#556">9 files, 79 KB</text></g>
 <g><title>Arith, Blocks, Cycle, Game, Inventory, Machine, Place, Ports, Rate, Repeat, Runs, Service, Timing</title><rect x="455.0" y="1314" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="580.0" y="1338" text-anchor="middle" font-weight="600" fill="#1b2333">The model of the game</text>
 <text x="580.0" y="1377" text-anchor="middle" font-size="11.5" fill="#556">13 files, 1099 KB</text></g>

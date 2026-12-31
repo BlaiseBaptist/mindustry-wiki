@@ -13,3 +13,7 @@ From claude/bend2-core4 4b4cc28, all their imports as on that branch:
 - model/RuleLeak.bend, model/RuleCertain5.bend: ALL PROOFS CHECK
 
 Still to come: all branches together. The first run of all files together was killed partway and gives no result.
+
+## Template laws (arguments with ~)
+
+A law with ~ arguments does reach the kernel, also when nothing uses it. Bend 2.0.41 translates it once in its general form, with the ~ arguments as names whose content is hidden, and once more for each use. Seen in the translated text (`bend FILE -o FILE.bendtt`) of small unused and used templates, and in bend's own program (`safe_pass`, `root_emit`). A law that it can't translate isn't left out quietly: the verdict is then "out of scope" with its name, not ALL PROOFS CHECK. AnySupply was compared in full: all 4974 laws and definitions of its files are in the text the kernel gets.

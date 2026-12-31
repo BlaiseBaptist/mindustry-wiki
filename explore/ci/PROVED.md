@@ -1,6 +1,6 @@
 # What is proved about silicon blueprints, in plain words
 
-As of 30 December 2026. This page is for people who don't read proofs. A "print" is one blueprint; "silicon a second" is what you ask the calculator for.
+As of 31 December 2026. This page is for people who don't read proofs. A "print" is one blueprint; "silicon a second" is what you ask the calculator for.
 
 "Proved" means that a small, separate checker went through every step of a proof and found no gap. It holds for all cases the sentence names, not only for those somebody tried. "Tested" and "computed" mean that a program tried many cases. That is weaker, and this page says so each time.
 
@@ -48,15 +48,21 @@ These blocks may be used: silicon smelter, power node, conveyor, titanium, armor
 | When a blueprint is pasted, the game adds power links of its own. If every smelter already has power, they change nothing. | PasteLinks | proved |
 | The files the calculator gives for the 4x2 and 2x6 are the best ones, byte for byte. For the 6x3 it is proved that the file does the job; that it is best has one open condition there, which the main result no longer needs. | WiringFiles | proved |
 | **Cost.** No working print for up to 1.5 a second costs less than 66 items, and the 4x2 costs 66. | Cheapest | proved |
+| **Units.** One ground, air or naval factory for a dagger, crawler, flare, mono, risso or retusa: the 4x3 print with a conveyor for each item is the best, in cost too. For a nova it is a print of 15 tiles. | UnitBest, UnitNova | proved |
+| A plant with its own generators never runs short of power, if its fuel comes in time and it starts with enough in its batteries. | Lasting | proved |
 | Copies of a print that keeps up do the job for any recipe with items and power, not only silicon. No print of another recipe is proved to keep up yet. | GenCopies | proved |
 
 ## What is open
 
-1. **4.5 to 6 a second.** Any print with four smelters needs at least 24 tiles, but for one shape: 11x2 (22 tiles) leaves ten drawings that nobody has ruled out by proof. A complete computer search over what can stand in their free tiles found none that works. In the files this gap is called `Last`.
-2. **6 to 7.5 a second.** Nothing smaller than 28 tiles can do it; that is proved. What is missing is a proof that the 7x4 keeps up when supply is uneven. It has passed every test so far. This gap is called `AnyUp` of `FiveBelt.five`.
-3. **Above 7.5 a second** no print is proved to be the best.
-4. **The cheapest print for two smelters.** The 2x6 costs 127. A print for 126 passed all tests from about 1.58 to 2 a second. It is not proved either way.
-5. **Other recipes.** The general rules are written down; no best print is proved.
+1. **4.5 to 6 a second.** The 6x4 does the job; that is proved. Open is whether a smaller print could. Any print with four smelters needs at least 24 tiles, except perhaps an 11x2 of 22 tiles with its smelters in one of ten arrangements. Complete computer searches found none that works; a proof is being built. In the files the gap is `LastSmall.Small`: no such print of at most 23 tiles works. (`RuleClosed` still names it `Flow.Last`, which asks the same of boxes of any size. That is more than needed, and probably false: with room beside the smelters such a print can work.)
+2. **6 to 7.5 a second.** No print under 28 tiles can do it; that is proved. Open is a proof that the 7x4 keeps up when supply is uneven (`AnyUp` of `FiveBelt.five`). See "Tests with bad supply" below.
+3. **Above 7.5 a second** no print is proved to be the best. A print with ten smelters (10x6) looked fine in most tests, but when its blocks are built in reverse order a certain supply stops one smelter for good. So it should not be handed out.
+4. **The cheapest print for two smelters.** The 2x6 costs 127. A 4x3 for 126 jams at 3 a second. From 30/19 (1.58) to 2 a second no supply was found that stops it; a proof is being built.
+5. **Other recipes.** The general rules are written down. No best print is proved, except for units.
+
+### Tests with bad supply
+
+RESULTS_HERE
 
 ## How it fits together
 
@@ -87,4 +93,4 @@ npm run test:proofs -- --full            every file again
 
 The answer has to be exactly `ALL PROOFS CHECK`. Anything else is no proof. Then read the statement: open `model/RuleClosed.bend` and look at `law answers_free`. A line `for name: Something` that names a condition you can't fill in is a gap; `answers_free` has none.
 
-The main result isn't in the shared branch yet. Until it is, get all branches together first with `git fetch origin && node explore/ci/gather.mjs build/all`, then use `build/all/model/RuleClosed.bend`.
+Some of the results in the second table are still in branches of their own: BuiltSmall, BuiltBig, PasteLinks, WiringFiles, Cheapest, ManyCopies and GenCopies. To check those, get all branches together with `git fetch origin && node explore/ci/gather.mjs build/all`, then use `build/all/model/…`.

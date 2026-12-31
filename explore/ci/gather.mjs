@@ -24,6 +24,9 @@ for (const ref of git('for-each-ref', '--format=%(refname:short)', 'refs/remotes
     if (sha === shared.get(file) || sha === old.get(file)) continue;
     const had = found.get(file);
     if (had?.sha === sha) continue;
+    // The shared branch has a newer one, unless this branch started from that.
+    if (shared.has(file) && past(base, file).has(sha)) continue;
+    if (shared.has(file) && !past(ref, file).has(shared.get(file))) { differ.push(`${file}: ${base} taken, not ${ref}`); continue; }
     const time = +git('log', '-1', '--format=%ct', ref, '--', file);
     const wins = !had || (past(ref, file).has(had.sha) ? true : past(had.ref, file).has(sha) ? false : time > had.time);
     if (had) differ.push(`${file}: ${(wins ? [ref, had.ref] : [had.ref, ref]).join(' taken, not ')}`);
