@@ -1,4 +1,4 @@
-"""The 40 prints of 7x6 that claude/bend-search-lim9 4d89ff7 left for eight smelters, with every choice of outlets.
+"""The 40 prints of 7x6 that the search of low boxes left for eight smelters, with every choice of outlets.
 
     python3 explore/check/outlets.py SURVIVORS.txt BASE.json OUTDIR
 SURVIVORS.txt: results/above/k8-7x6-survivors.txt of that branch. BASE.json: its prints/k8-7x6-1.json. They had titanium belts behind

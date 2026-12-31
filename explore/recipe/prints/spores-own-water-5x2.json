@@ -1,0 +1,54 @@
+{
+ "name": "spores-own-water-5x2",
+ "tiles": [
+  {
+   "block": "water-extractor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "cultivator",
+   "x": 2,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 4,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 4,
+   "y": 1,
+   "rot": 0,
+   "links": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "inlets": [],
+ "outlets": [
+  {
+   "x": 4,
+   "y": 0,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   4,
+   1
+  ]
+ ],
+ "want": 0.22
+}

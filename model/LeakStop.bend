@@ -10,7 +10,7 @@ import ./Service.bend as Service
 import ./Timing.bend as T
 
 # A print that faults once delivers no request of more than nothing.
-# From Strips.bend of claude/bend-strips d46f484, which needs an older Final.bend.
+# From Strips.bend, which needs an older Final.bend.
 
 def stays(p: B.Pour, clock: Nat, m: B.Plant) -> M.Yes(D.faulted(B.after(m, B.close(p, clock, True{})))):
   match p:

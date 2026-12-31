@@ -1,0 +1,55 @@
+2x6 of cost 127 at 2/1, all stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 2/1, all stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 2/1, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 2/1, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 2/1, sand stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 2/1, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 30/19, all stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 30/19, all stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 30/19, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 30/19, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 30/19, sand stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 30/19, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 9/5, all stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 9/5, all stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 9/5, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 9/5, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 9/5, sand stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+2x6 of cost 127 at 9/5, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 overflow at 2/1, all stops, then flood :  20: 24 (24 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 2/1, all stops, then steady:  20: 24 (24 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 2/1, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 overflow at 2/1, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 overflow at 2/1, sand stops, then flood :  20: 24 (24 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 2/1, sand stops, then steady:  20: 24 (24 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 30/19, all stops, then flood :  20: 24 (24 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 30/19, all stops, then steady:  20: 48 (48 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 30/19, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 overflow at 30/19, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 72 (0 dead) of 72  3000: 72 (0 dead) of 72  20000: 72 (0 dead) of 72
+4x3 overflow at 30/19, sand stops, then flood :  20: 24 (24 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 30/19, sand stops, then steady:  20: 48 (48 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 9/5, all stops, then flood :  20: 12 (12 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 9/5, all stops, then steady:  20: 48 (48 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 9/5, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 overflow at 9/5, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 overflow at 9/5, sand stops, then flood :  20: 12 (12 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 overflow at 9/5, sand stops, then steady:  20: 48 (48 dead) of 72  60: 72 (72 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 underflow at 2/1, all stops, then flood :  20: 0 (0 dead) of 72  60: 48 (48 dead) of 72  200: 48 (48 dead) of 72  600: 48 (48 dead) of 72  3000: 48 (48 dead) of 72  20000: 48 (48 dead) of 72
+4x3 underflow at 2/1, all stops, then steady:  20: 0 (0 dead) of 72  60: 48 (48 dead) of 72  200: 48 (48 dead) of 72  600: 48 (48 dead) of 72  3000: 48 (48 dead) of 72  20000: 48 (48 dead) of 72
+4x3 underflow at 2/1, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 2/1, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 2/1, sand stops, then flood :  20: 0 (0 dead) of 72  60: 48 (48 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 underflow at 2/1, sand stops, then steady:  20: 0 (0 dead) of 72  60: 48 (48 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 underflow at 30/19, all stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 30/19, all stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 30/19, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 30/19, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 72 (0 dead) of 72  3000: 72 (0 dead) of 72  20000: 72 (0 dead) of 72
+4x3 underflow at 30/19, sand stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 underflow at 30/19, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 underflow at 9/5, all stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 9/5, all stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 9/5, coal stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 9/5, coal stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 0 (0 dead) of 72  600: 0 (0 dead) of 72  3000: 0 (0 dead) of 72  20000: 0 (0 dead) of 72
+4x3 underflow at 9/5, sand stops, then flood :  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+4x3 underflow at 9/5, sand stops, then steady:  20: 0 (0 dead) of 72  60: 0 (0 dead) of 72  200: 72 (72 dead) of 72  600: 72 (72 dead) of 72  3000: 72 (72 dead) of 72  20000: 72 (72 dead) of 72
+runs that make less than 98 percent of the request for good after a pause, of 2 timings x 12 orders x 3 lengths before it

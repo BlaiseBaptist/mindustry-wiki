@@ -9,7 +9,7 @@ const PI: f32 = 3.1415927;
 const RAD_DEG: f32 = 180.0 / PI;
 const DEG_RAD: f32 = PI / 180.0;
 
-fn sine(i: i32) -> f32 {
+pub(crate) fn sine(i: i32) -> f32 {
     let i = i & 16383;
     match i {
         0 | 8192 => 0.0,
@@ -73,15 +73,16 @@ pub fn dst(a: (f32, f32), b: (f32, f32)) -> f32 {
 }
 
 /// Ticks from the shot until the bolt arrives, or `None` if it expires first.
-pub fn flight(from: (f32, f32), to: (f32, f32)) -> Option<i64> {
+pub fn flight(from: (f32, f32), to: (f32, f32), pace: f32) -> Option<i64> {
+    let (speed, life) = (5.5 * pace, 200f32 / pace);
     let a = angle(from, to);
     let mut p = (from.0 + 7.0 * cos_deg(a), from.1 + 7.0 * sin_deg(a));
-    // vel.trns: rotate (5.5, 0) with the radian table
+    // vel.trns: rotate (speed, 0) with the radian table
     let r = a * DEG_RAD;
     let index = 16384.0 / (PI * 2.0);
-    let v = (5.5 * sine(((r + PI / 2.0) * index) as i32), 5.5 * sine((r * index) as i32));
+    let v = (speed * sine(((r + PI / 2.0) * index) as i32), speed * sine((r * index) as i32));
     let base = dst(from, to);
-    for t in 0..200 {
+    for t in (0..200).take_while(|&t| (t as f32) < life) {
         if t > 0 {
             p = (p.0 + v.0, p.1 + v.1);
         }
@@ -96,8 +97,8 @@ pub fn flight(from: (f32, f32), to: (f32, f32)) -> Option<i64> {
     None
 }
 /// Ticks until the shooter leaves the receiver's queue: `Time.run(min(200, dst / 5.5))`.
-pub fn leaves(from: (f32, f32), to: (f32, f32)) -> i64 {
-    let mut delay = (dst(from, to) / 5.5).min(200.0);
+pub fn leaves(from: (f32, f32), to: (f32, f32), pace: f32) -> i64 {
+    let mut delay = (dst(from, to) / (5.5 * pace)).min(200.0 / pace);
     let mut t = 0;
     loop {
         t += 1;

@@ -23,7 +23,7 @@ import ./ThreeDebt.bend as De
 import ./Timing.bend as T
 
 # One tick of the 24-tile print with any arrivals, and its books: the law day.
-# After model/ThreeTick.bend of claude/bend2-three 5a1cb2b.
+# After model/ThreeTick.bend.
 
 def labour(+t: M.Timing, +z: B.Live) -> Nat:
   T.between(t, L.dial(z), L.dial(B.step(z)))
