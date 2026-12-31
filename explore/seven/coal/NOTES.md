@@ -12,3 +12,5 @@ Coal waits outside only while C, A and B are full, at most five.
 - starve.cpp, exact: if C always has coal, A, D and F lose at most 711 more of lag until they never lack coal again (two of them 222, one 70).
 - levels.cpp: the largest lag for each state of A, D, F, C and U's clock, with a safe guess for what V does. Must run to its end (tens of minutes) to count.
   Its first version ran out of time and showed 905. That number means nothing.
+- balance.py, the balance facts of claude/bend2-six 2b4ef52 for coal: no bound. D can stay full, stopped for sand, while the others drain faster
+  than U can take from D. For six they hold because of how its smelters are fed.
