@@ -154,4 +154,30 @@ def held({TB}, rs: +List<R.Rate>, +gs: +List<R.Rate>, +r: R.Rate, +l: B.Luck, +l
 r("law pyra_any:", "law weaver_any:"); r("def pyra_any():", "def weaver_any():"); r("import ./PyraSlow.bend as Ts\n", "import ./PyraSlow.bend as Ts\nimport ./WeaverQuick.bend as Q\nimport ./WeaverSlow.bend as W\n")
 r("{==}, {==}, {==}, {==}, {==}, {==}, rs, gs, r, l, le, h, g)", "{==}, {==}, {==}, {==}, {==}, {==}, Q.ins_step(), W.slow_step(), rs, gs, r, l, le, h, g)")
 r("[:s.index('# The 4x2 over any')]", "[:s.index('# The 4x2 over any')].replace('import ./WeaverStep.bend as St\\n', '')")
+# the kernel must not run a table's check to compare two forms of a speed: exchange them by an equation (as bf788717 does)
+r("import ./PyraLast.bend as Tl\n", "import ./Machine.bend as M\nimport ./PyraLast.bend as Tl\nimport ./PyraTable.bend as Ta\nimport ./WeaverOne.bend as On\n")
+r("# THE 4x2 FOR ONE PHASE WEAVER (8 tiles, cost 338) KEEPS UP AT EVERY RATE UP TO\n# 1/2 PHASE FABRIC A SECOND, whatever pattern sand and thorium come in as", """# The tables are checked for the speeds as numbers. The kernel must not compare the two
+# forms inside the check of a table (it would run the check), so the speeds are
+# exchanged by an equation.
+def slow_is() -> {On.slow() == 18790482 : U32}:
+  {==}
+
+def quick_is() -> {On.quick() == 43003360 : U32}:
+  {==}
+
+def ins_ok() -> M.Yes(Ta.pages_fine(Tb.ins(), Tb.ins(), On.quick(), 15n, True{})):
+  %Equal.sym(U32, On.quick(), 43003360, quick_is()) : M.Yes(Ta.pages_fine(Tb.ins(), Tb.ins(), _, 15n, True{}))
+  Tb.ins_closed()
+
+def slow_ok() -> M.Yes(Ta.pages_fine(Ts.slow(), Ts.slow(), On.slow(), 35n, True{})):
+  %Equal.sym(U32, On.slow(), 18790482, slow_is()) : M.Yes(Ta.pages_fine(Ts.slow(), Ts.slow(), _, 35n, True{}))
+  Ts.slow_closed()
+
+def outs_ok() -> M.Yes(Ta.pages_fine(Tl.outs(), Tl.outs(), On.slow(), 29n, False{})):
+  %Equal.sym(U32, On.slow(), 18790482, slow_is()) : M.Yes(Ta.pages_fine(Tl.outs(), Tl.outs(), _, 29n, False{}))
+  Tl.outs_closed()
+
+# THE 4x2 FOR ONE PHASE WEAVER (8 tiles, cost 338) KEEPS UP AT EVERY RATE UP TO
+# 1/2 PHASE FABRIC A SECOND, whatever pattern sand and thorium come in as""")
+r("Tb.ins_closed(), Ts.slow_closed(), Tl.outs_closed(), {==}", "ins_ok(), slow_ok(), outs_ok(), {==}")
 open(f'{HERE}/gen_any.py', 'w').write('# Made from explore/pyratite (claude/bend2-pyratite 1697f3a6) by port_runs.py.\n' + s)
