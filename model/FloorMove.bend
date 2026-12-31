@@ -5,6 +5,8 @@ import ./Game.bend as Game
 import ./GenBlocks.bend as G
 import ./Machine.bend as M
 import ./FloorPick.bend as K
+import ./FloorStir.bend as ST
+import ./FloorQueue.bend as Q
 
 # What a visit of an unset unloader does while the belt o it hands to is empty: its
 # timer goes on, or, once it is due and a neighbour gives a raw item, that item lies on
@@ -69,8 +71,14 @@ def fronted(c: Maybe<&2, G.Cell>, +go: Nat, +m: Nat) -> Bool:
 def look(+w: G.Work, +o: Nat) -> Maybe<&2, G.Cell>:
   List.get(&2, G.Cell, G.cells_of(w), o)
 
-def Fronted(+go: Nat, +o: Nat, +w: G.Work) -> Data:
-  Yes(fronted(look(w, o), go, 0n))
+# Whether belt o (nap: how long it rested before) has a turn left if it was asleep.
+def roused(+o: Nat, +nap: Nat, w: G.Work) -> Bool:
+  match w:
+    case G.Work{cells, done, todo, sold, wrong, lost}:
+      Bool.or(Bool.not(Nat.is_eq(nap, 60n)), B.has(Q.spots(o, todo)))
+
+def Fronted(+go: Nat, +o: Nat, +nap: Nat, +w: G.Work) -> Data:
+  M.Both(Yes(fronted(look(w, o), go, 0n)), Yes(roused(o, nap, w)))
 
 def work_of(r: G.Moved) -> G.Work:
   match r:
@@ -136,24 +144,40 @@ def given(+gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +r
     {Some{G.hand(3n, parts, t, Some{o}, mp, _, rot, B.plain(me), item, w)} == end : Maybe<&2, G.Work>}
   Equal.cong(G.Work, Maybe<&2, G.Work>, x => Some{x}, G.hand(3n, parts, t, Some{o}, mp, mc, rot, B.plain(me), item, w), G.put(o, laid(item), Nat.is_eq(nap, 60n), w), hand_go(rot, gr, go, parts, t, o, v, nap, me, item, w))
 
-def laid_front(w: G.Work, +go: Nat, +o: Nat, +item: Nat, +b: Bool, +h: Yes(G.taken(look(w, o))), +r: Yes(Bool.not(Nat.is_eq(item, go)))) -> Fronted(go, o, G.put(o, laid(item), b, w)):
-  match w:
-    case G.Work{+cells, done, todo, sold, wrong, lost}:
-      %Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, List.set(&2, G.Cell, cells, o, laid(item)), o), Some{laid(item)}, get_same(cells, o, laid(item), h)) : Yes(fronted(_, go, 0n))
-      M.joined(Bool.not(Nat.is_eq(item, go)), U32.is_eq(0, 0), r, {==})
+# Put at the end of the turns to come.
+def last_has(js: +List<Nat>, +o: Nat) -> Yes(B.has(Q.spots(o, List.append(&2, Nat, js, [o])))):
+  match js:
+    case Nil{}:
+      %Equal.sym(Bool, Nat.is_eq(o, o), True{}, A.is_eq_refl(o)) : Yes(B.has(Nat.add(M.ones(_), 0n)))
+      {==}
+    case Con{+a, +r}:
+      A.lt_le_trans(0n, Q.spots(o, List.append(&2, Nat, r, [o])), Nat.add(M.ones(Nat.is_eq(a, o)), Q.spots(o, List.append(&2, Nat, r, [o]))), last_has(r, o), A.le_add_l(M.ones(Nat.is_eq(a, o)), Q.spots(o, List.append(&2, Nat, r, [o]))))
 
-def lose_front(w: G.Work, +go: Nat, +o: Nat, f: Fronted(go, o, w)) -> Fronted(go, o, G.lose(w)):
+def wakes(b: Bool, +o: Nat, +todo: +List<Nat>) -> Yes(Bool.or(Bool.not(b), B.has(Q.spots(o, M.wake(b, o, todo))))):
+  match b:
+    case True{}:
+      last_has(todo, o)
+    case False{}:
+      {==}
+
+def laid_front(w: G.Work, +go: Nat, +o: Nat, +nap: Nat, +item: Nat, +h: Yes(G.taken(look(w, o))), +r: Yes(Bool.not(Nat.is_eq(item, go)))) -> Fronted(go, o, nap, G.put(o, laid(item), Nat.is_eq(nap, 60n), w)):
+  match w:
+    case G.Work{+cells, done, +todo, sold, wrong, lost}:
+      ((%Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, List.set(&2, G.Cell, cells, o, laid(item)), o), Some{laid(item)}, get_same(cells, o, laid(item), h)) : Yes(fronted(_, go, 0n));
+        M.joined(Bool.not(Nat.is_eq(item, go)), U32.is_eq(0, 0), r, {==})), wakes(Nat.is_eq(nap, 60n), o, todo))
+
+def lose_front(w: G.Work, +go: Nat, +o: Nat, +nap: Nat, f: Fronted(go, o, nap, w)) -> Fronted(go, o, nap, G.lose(w)):
   match w:
     case G.Work{cells, done, todo, sold, wrong, lost}:
       f
 
 # Taking the item from the giver, which is no belt, leaves o alone.
-def put_far(+from: Nat, c: G.Cell, w: G.Work, +go: Nat, +o: Nat, +e: No(Nat.is_eq(from, o)), f: Fronted(go, o, w)) -> Fronted(go, o, G.put(from, c, False{}, w)):
+def put_far(+from: Nat, c: G.Cell, w: G.Work, +go: Nat, +o: Nat, +nap: Nat, +e: No(Nat.is_eq(from, o)), f: Fronted(go, o, nap, w)) -> Fronted(go, o, nap, G.put(from, c, False{}, w)):
   match w:
     case G.Work{+cells, done, todo, sold, wrong, lost}:
-      %Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, List.set(&2, G.Cell, cells, from, c), o), List.get(&2, G.Cell, cells, o), get_other(cells, from, o, c, (%Equal.sym(Bool, Nat.is_eq(from, o), False{}, e) : Yes(Bool.not(_))
-        {==}))) : Yes(fronted(_, go, 0n))
-      f
+      (f1, f2) = f
+      ((%Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, List.set(&2, G.Cell, cells, from, c), o), List.get(&2, G.Cell, cells, o), get_other(cells, from, o, c, (%Equal.sym(Bool, Nat.is_eq(from, o), False{}, e) : Yes(Bool.not(_));
+        {==}))) : Yes(fronted(_, go, 0n)); f1), f2)
 
 def belt_less(c: Maybe<&2, G.Cell>, +item: Nat, +go: Nat, f: Yes(fronted(c, go, 0n))) -> {G.less_one(c, item) == None{} : Maybe<&2, G.Cell>}:
   match c:
@@ -178,27 +202,27 @@ def belt_less(c: Maybe<&2, G.Cell>, +item: Nat, +go: Nat, f: Yes(fronted(c, go, 
     case Some{G.Still{}}:
       Empty.absurd({G.less_one(Some{G.Still{}}, item) == None{} : Maybe<&2, G.Cell>}, M.clash(f))
 
-def store_far(c: Maybe<&2, G.Cell>, +from: Nat, +w: G.Work, +go: Nat, +o: Nat, +e: No(Nat.is_eq(from, o)), f: Fronted(go, o, w)) -> Fronted(go, o, G.stored(c, False{}, Some{from}, w)):
+def store_far(c: Maybe<&2, G.Cell>, +from: Nat, +w: G.Work, +go: Nat, +o: Nat, +nap: Nat, +e: No(Nat.is_eq(from, o)), f: Fronted(go, o, nap, w)) -> Fronted(go, o, nap, G.stored(c, False{}, Some{from}, w)):
   match c:
     case None{}:
-      lose_front(w, go, o, f)
+      lose_front(w, go, o, nap, f)
     case Some{c2}:
-      put_far(from, c2, w, go, o, e, f)
+      put_far(from, c2, w, go, o, nap, e, f)
 
-def less_front(b: Bool, +from: Nat, +item: Nat, +w: G.Work, +go: Nat, +o: Nat, +e: {Nat.is_eq(from, o) == b : Bool}, +f: Fronted(go, o, w)) ->
-    Fronted(go, o, G.stored(G.less_one(G.cell_at(G.cells_of(w), Some{from}), item), False{}, Some{from}, w)):
+def less_front(b: Bool, +from: Nat, +item: Nat, +w: G.Work, +go: Nat, +o: Nat, +nap: Nat, +e: {Nat.is_eq(from, o) == b : Bool}, +f: Fronted(go, o, nap, w)) ->
+    Fronted(go, o, nap, G.stored(G.less_one(G.cell_at(G.cells_of(w), Some{from}), item), False{}, Some{from}, w)):
   match b:
     case False{}:
-      store_far(G.less_one(G.cell_at(G.cells_of(w), Some{from}), item), from, w, go, o, e, f)
+      store_far(G.less_one(G.cell_at(G.cells_of(w), Some{from}), item), from, w, go, o, nap, e, f)
     case True{}:
-      %Equal.sym(Nat, from, o, A.eq_of_is_eq(from, o, e)) : Fronted(go, o, G.stored(G.less_one(List.get(&2, G.Cell, G.cells_of(w), _), item), False{}, Some{from}, w))
-      %Equal.sym(Maybe<&2, G.Cell>, G.less_one(look(w, o), item), None{}, belt_less(look(w, o), item, go, f)) : Fronted(go, o, G.stored(_, False{}, Some{from}, w))
-      lose_front(w, go, o, f)
+      %Equal.sym(Nat, from, o, A.eq_of_is_eq(from, o, e)) : Fronted(go, o, nap, G.stored(G.less_one(List.get(&2, G.Cell, G.cells_of(w), _), item), False{}, Some{from}, w))
+      %Equal.sym(Maybe<&2, G.Cell>, G.less_one(look(w, o), item), None{}, belt_less(look(w, o), item, go, ST.fst(Yes(fronted(look(w, o), go, 0n)), Yes(roused(o, nap, w)), f))) : Fronted(go, o, nap, G.stored(_, False{}, Some{from}, w))
+      lose_front(w, go, o, nap, f)
 
-def lift_front(got: Maybe<&2, G.Work>, +go: Nat, +o: Nat, +from: Nat, +item: Nat, +sorted: +List<B.Stat>, +now: U32, +w: G.Work, +v: G.Work, +e: {got == Some{v} : Maybe<&2, G.Work>}, +f: Fronted(go, o, v)) ->
-    Fronted(go, o, work_of(G.lifted(got, from, o, item, sorted, now, 60, w))):
-  %Equal.sym(Maybe<&2, G.Work>, got, Some{v}, e) : Fronted(go, o, work_of(G.lifted(_, from, o, item, sorted, now, 60, w)))
-  less_front(Nat.is_eq(from, o), from, item, v, go, o, {==}, f)
+def lift_front(got: Maybe<&2, G.Work>, +go: Nat, +o: Nat, +nap: Nat, +from: Nat, +item: Nat, +sorted: +List<B.Stat>, +now: U32, +w: G.Work, +v: G.Work, +e: {got == Some{v} : Maybe<&2, G.Work>}, +f: Fronted(go, o, nap, v)) ->
+    Fronted(go, o, nap, work_of(G.lifted(got, from, o, item, sorted, now, 60, w))):
+  %Equal.sym(Maybe<&2, G.Work>, got, Some{v}, e) : Fronted(go, o, nap, work_of(G.lifted(_, from, o, item, sorted, now, 60, w)))
+  less_front(Nat.is_eq(from, o), from, item, v, go, o, nap, {==}, f)
 
 def mouth_taken(+gr: G.Grain, +go: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +parts: +List<G.Part>, +w: G.Work, m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w))) -> Yes(G.taken(look(w, o))):
   (p, c) = m
@@ -206,13 +230,13 @@ def mouth_taken(+gr: G.Grain, +go: Nat, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: N
   {==}
 
 def moving_front(yes: Bool, +e: Yes(yes), +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +from: Nat, +item: Nat, +sorted: +List<B.Stat>, +now: U32, +w: G.Work,
-  +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +r: Yes(Bool.not(Nat.is_eq(item, go)))) -> Fronted(go, o, work_of(G.moving(yes, o, rot, from, item, sorted, now, 60, parts, t, me, w))):
+  +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +r: Yes(Bool.not(Nat.is_eq(item, go)))) -> Fronted(go, o, nap, work_of(G.moving(yes, o, rot, from, item, sorted, now, 60, parts, t, me, w))):
   match yes:
     case False{}:
-      Empty.absurd(Fronted(go, o, w), M.clash(e))
+      Empty.absurd(Fronted(go, o, nap, w), M.clash(e))
     case True{}:
-      lift_front(G.give(parts, t, Some{o}, rot, B.plain(me), item, w), go, o, from, item, sorted, now, w, G.put(o, laid(item), Nat.is_eq(nap, 60n), w), given(gr, go, parts, t, o, rot, ud, v, nap, me, item, w, m),
-        laid_front(w, go, o, item, Nat.is_eq(nap, 60n), mouth_taken(gr, go, o, rot, ud, v, nap, parts, w, m), r))
+      lift_front(G.give(parts, t, Some{o}, rot, B.plain(me), item, w), go, o, nap, from, item, sorted, now, w, G.put(o, laid(item), Nat.is_eq(nap, 60n), w), given(gr, go, parts, t, o, rot, ud, v, nap, me, item, w, m),
+        laid_front(w, go, o, nap, item, mouth_taken(gr, go, o, rot, ud, v, nap, parts, w, m), r))
 
 # ---- Whatever gives an item holds some ----
 
@@ -427,24 +451,24 @@ def pays(gives: Bool, load: Nat, +ft: Bool, g: Yes(gives), k: Yes(Bool.not(gives
 
 def move_go(lst: Maybe<&2, B.Stat>, +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +item: Nat, +sorted: +List<B.Stat>, +now: U32, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +r: Yes(Bool.not(Nat.is_eq(item, go))), g: K.GivesOne(gr, go, lst), k: Yes(stock_one(lst))) ->
-    Fronted(go, o, work_of(G.move(Some{K.top(gr, go, o, rot, 2n+ud)}, lst, item, sorted, now, 60, parts, t, me, w))):
+    Fronted(go, o, nap, work_of(G.move(Some{K.top(gr, go, o, rot, 2n+ud)}, lst, item, sorted, now, 60, parts, t, me, w))):
   match lst:
     case None{}:
-      Empty.absurd(Fronted(go, o, w), g)
+      Empty.absurd(Fronted(go, o, nap, w), g)
     case Some{B.Stat{+fk, fd, fu, +fl, +fg, +ft}}:
       moving_front(Bool.not(Nat.is_eq(fl, 0n)) || Bool.not(ft), pays(fg, fl, ft, g, k), gr, go, parts, t, o, rot, ud, v, nap, me, fk, item, sorted, now, w, m, r)
 
 def move_front(fst: Maybe<&2, B.Stat>, +lst: Maybe<&2, B.Stat>, +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +item: Nat, +sorted: +List<B.Stat>, +now: U32, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +r: Yes(Bool.not(Nat.is_eq(item, go))), +e: {fst == Some{K.top(gr, go, o, rot, 2n+ud)} : Maybe<&2, B.Stat>}, g: K.GivesOne(gr, go, lst), k: Yes(stock_one(lst))) ->
-    Fronted(go, o, work_of(G.move(fst, lst, item, sorted, now, 60, parts, t, me, w))):
-  %Equal.sym(Maybe<&2, B.Stat>, fst, Some{K.top(gr, go, o, rot, 2n+ud)}, e) : Fronted(go, o, work_of(G.move(_, lst, item, sorted, now, 60, parts, t, me, w)))
+    Fronted(go, o, nap, work_of(G.move(fst, lst, item, sorted, now, 60, parts, t, me, w))):
+  %Equal.sym(Maybe<&2, B.Stat>, fst, Some{K.top(gr, go, o, rot, 2n+ud)}, e) : Fronted(go, o, nap, work_of(G.move(_, lst, item, sorted, now, 60, parts, t, me, w)))
   move_go(lst, gr, go, parts, t, o, rot, ud, v, nap, me, item, sorted, now, w, m, r, g, k)
 
 # A raw item some neighbour gives goes to o.
 def act_front(+gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +item: Nat, +last: Nat, +ps: +List<B.Partner>, +now: U32, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +l: K.Line(gr, go, ps, o, rot, ud, parts, G.cells_of(w)), +s: Yes(solids(gr, ps, G.cells_of(w))), +r: Yes(Bool.not(Nat.is_eq(item, go))),
   +g: Yes(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr)))) ->
-    Fronted(go, o, work_of(G.act(Some{G.Chosen{item, G.stats(ps, parts, G.cells_of(w), me, item, gr)}}, gr, now, 60, last, ps, parts, t, me, w))):
+    Fronted(go, o, nap, work_of(G.act(Some{G.Chosen{item, G.stats(ps, parts, G.cells_of(w), me, item, gr)}}, gr, now, 60, last, ps, parts, t, me, w))):
   +ss = {G.stats(ps, parts, G.cells_of(w), me, item, gr) : +List<B.Stat>}
   +so = {G.sort(G.full_of(gr), B.bump(ss), Nil{}) : +List<B.Stat>}
   move_front(B.first_taker(so), B.last_giver(so), gr, go, parts, t, o, rot, ud, v, nap, me, item, so, now, w, m, r,
@@ -463,17 +487,17 @@ def dry(n: Nat, +i: Nat, +kinds: Nat, +gr: G.Grain, +go: Nat, +ps: +List<B.Partn
       Bool.not(K.giver(gr, go, G.stats(ps, parts, cells, me, i, gr))) && dry(m, G.wrapped(i, kinds), kinds, gr, go, ps, parts, cells, me)
 
 # calm: the visit moved nothing, and h holds. Otherwise a raw item lies on o.
-def Turn(calm: Bool, h: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved) -> Data:
+def Turn(calm: Bool, h: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +nap: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved) -> Data:
   match calm:
     case False{}:
-      Fronted(go, o, work_of(r))
+      Fronted(go, o, nap, work_of(r))
     case True{}:
       M.Both({r == G.Moved{G.Lift{tm, last, ps}, w} : G.Moved}, Yes(h))
 
-def Turned(+h: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved) -> Data:
-  Sigma<&2, &2, Bool, b => Turn(b, h, tm, last, go, o, ps, w, r)>
+def Turned(+h: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +nap: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved) -> Data:
+  Sigma<&2, &2, Bool, b => Turn(b, h, tm, last, go, o, nap, ps, w, r)>
 
-def turn_more(b: Bool, +h: Bool, +k: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved, f: Yes(h) -> Yes(k), t: Turn(b, h, tm, last, go, o, ps, w, r)) -> Turned(k, tm, last, go, o, ps, w, r):
+def turn_more(b: Bool, +h: Bool, +k: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +nap: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved, f: Yes(h) -> Yes(k), t: Turn(b, h, tm, last, go, o, nap, ps, w, r)) -> Turned(k, tm, last, go, o, nap, ps, w, r):
   match b:
     case False{}:
       (False{}, t)
@@ -481,9 +505,9 @@ def turn_more(b: Bool, +h: Bool, +k: Bool, +tm: U32, +last: Nat, +go: Nat, +o: N
       (x, y) = t
       (True{}, (x, f(y)))
 
-def turned_more(+h: Bool, +k: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved, f: Yes(h) -> Yes(k), t: Turned(h, tm, last, go, o, ps, w, r)) -> Turned(k, tm, last, go, o, ps, w, r):
+def turned_more(+h: Bool, +k: Bool, +tm: U32, +last: Nat, +go: Nat, +o: Nat, +nap: Nat, +ps: +List<B.Partner>, +w: G.Work, +r: G.Moved, f: Yes(h) -> Yes(k), t: Turned(h, tm, last, go, o, nap, ps, w, r)) -> Turned(k, tm, last, go, o, nap, ps, w, r):
   (b, x) = t
-  turn_more(b, h, k, tm, last, go, o, ps, w, r, f, x)
+  turn_more(b, h, k, tm, last, go, o, nap, ps, w, r, f, x)
 
 def not_yes(b: Bool, e: No(b)) -> Yes(Bool.not(b)):
   match b:
@@ -496,31 +520,31 @@ def not_yes(b: Bool, e: No(b)) -> Yes(Bool.not(b)):
 def try_one(d: Bool, g: Bool, q: Bool, +h: Bool, +tm: U32, +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +item: Nat, +last: Nat, +ps: +List<B.Partner>, +now: U32, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +l: K.Line(gr, go, ps, o, rot, ud, parts, G.cells_of(w)), +s: Yes(solids(gr, ps, G.cells_of(w))), +eq: {Nat.is_eq(item, go) == q : Bool},
   +ed: {B.distinct(G.stats(ps, parts, G.cells_of(w), me, item, gr), False{}, False{}) == d : Bool}, +eg: {K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr)) == g : Bool},
-  rest: Unit -> Maybe<&2, G.Chosen>, next: Turned(h, tm, last, go, o, ps, w, G.act(rest(Unit{}), gr, now, 60, last, ps, parts, t, me, w))) ->
-    Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, ps, w, G.act(G.or_try(G.chosen(d, item, G.stats(ps, parts, G.cells_of(w), me, item, gr)), rest), gr, now, 60, last, ps, parts, t, me, w)):
+  rest: Unit -> Maybe<&2, G.Chosen>, next: Turned(h, tm, last, go, o, nap, ps, w, G.act(rest(Unit{}), gr, now, 60, last, ps, parts, t, me, w))) ->
+    Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, nap, ps, w, G.act(G.or_try(G.chosen(d, item, G.stats(ps, parts, G.cells_of(w), me, item, gr)), rest), gr, now, 60, last, ps, parts, t, me, w)):
   match d g q:
     case True{} True{} False{}:
       (False{}, act_front(gr, go, parts, t, o, rot, ud, v, nap, me, item, last, ps, now, w, m, l, s, (%Equal.sym(Bool, Nat.is_eq(item, go), False{}, eq) : Yes(Bool.not(_))
         {==}), eg))
     case d True{} True{}:
-      Empty.absurd(Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, ps, w, G.act(G.or_try(G.chosen(d, item, G.stats(ps, parts, G.cells_of(w), me, item, gr)), rest), gr, now, 60, last, ps, parts, t, me, w)),
+      Empty.absurd(Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, nap, ps, w, G.act(G.or_try(G.chosen(d, item, G.stats(ps, parts, G.cells_of(w), me, item, gr)), rest), gr, now, 60, last, ps, parts, t, me, w)),
         A.true_false((%eg : {_ == False{} : Bool}
           %Equal.sym(Nat, item, go, A.eq_of_is_eq(item, go, eq)) : No(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, _, gr)))
           K.mute(gr, go, ps, o, rot, ud, v, nap, parts, G.cells_of(w), me, m, l))))
     case True{} False{} q:
-      Empty.absurd(Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, ps, w, G.act(Some{G.Chosen{item, G.stats(ps, parts, G.cells_of(w), me, item, gr)}}, gr, now, 60, last, ps, parts, t, me, w)),
+      Empty.absurd(Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, nap, ps, w, G.act(Some{G.Chosen{item, G.stats(ps, parts, G.cells_of(w), me, item, gr)}}, gr, now, 60, last, ps, parts, t, me, w)),
         A.true_false((%ed : {_ == False{} : Bool}
           K.no_giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr), False{}, False{}, eg, {==}))))
     case False{} True{} False{}:
-      Empty.absurd(Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, ps, w, G.act(rest(Unit{}), gr, now, 60, last, ps, parts, t, me, w)),
+      Empty.absurd(Turned(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, nap, ps, w, G.act(rest(Unit{}), gr, now, 60, last, ps, parts, t, me, w)),
         A.true_false((%K.moves(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr), o, rot, ud, 0n, K.queued(gr, go, ps, o, rot, ud, v, nap, parts, G.cells_of(w), me, item, m, l), eg, False{}, False{}) : {_ == False{} : Bool}
           ed)))
     case False{} False{} q:
-      turned_more(h, Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, ps, w, G.act(rest(Unit{}), gr, now, 60, last, ps, parts, t, me, w), x => M.joined(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))), h, not_yes(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr)), eg), x), next)
+      turned_more(h, Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))) && h, tm, last, go, o, nap, ps, w, G.act(rest(Unit{}), gr, now, 60, last, ps, parts, t, me, w), x => M.joined(Bool.not(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr))), h, not_yes(K.giver(gr, go, G.stats(ps, parts, G.cells_of(w), me, item, gr)), eg), x), next)
 
 def seek_turn(n: Nat, +i: Nat, +kinds: Nat, +tm: U32, +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +last: Nat, +ps: +List<B.Partner>, +now: U32, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +l: K.Line(gr, go, ps, o, rot, ud, parts, G.cells_of(w)), +s: Yes(solids(gr, ps, G.cells_of(w))), +en: {M.lower(now, 60) == tm : U32}) ->
-    Turned(dry(n, i, kinds, gr, go, ps, parts, G.cells_of(w), me), tm, last, go, o, ps, w, G.act(G.seek_item(n, i, kinds, ps, parts, G.cells_of(w), me, gr), gr, now, 60, last, ps, parts, t, me, w)):
+    Turned(dry(n, i, kinds, gr, go, ps, parts, G.cells_of(w), me), tm, last, go, o, nap, ps, w, G.act(G.seek_item(n, i, kinds, ps, parts, G.cells_of(w), me, gr), gr, now, 60, last, ps, parts, t, me, w)):
   match n:
     case 0n:
       (True{}, ((%Equal.sym(U32, M.lower(now, 60), tm, en) : {G.Moved{G.Lift{_, last, ps}, w} == G.Moved{G.Lift{tm, last, ps}, w} : G.Moved}
@@ -539,10 +563,10 @@ def dries(+kinds: Nat, +last: Nat, +gr: G.Grain, +go: Nat, +ps: +List<B.Partner>
 
 def wait_turn(n: Nat, few: Bool, +ef: No(few), +kinds: Nat, +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +last: Nat, +ps: +List<B.Partner>, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +l: K.Line(gr, go, ps, o, rot, ud, parts, G.cells_of(w)), +s: Yes(solids(gr, ps, G.cells_of(w)))) ->
-    Turned(Bool.not(ready(n)) || dries(kinds, last, gr, go, ps, parts, G.cells_of(w), me), tmr(1n+n), last, go, o, ps, w, G.lifting(few, U32.is_lt((tmr(n) + 11 : U32), 60), None{}, kinds, gr, tmr(n), (tmr(n) + 11 : U32), 60, last, ps, parts, t, me, w)):
+    Turned(Bool.not(ready(n)) || dries(kinds, last, gr, go, ps, parts, G.cells_of(w), me), tmr(1n+n), last, go, o, nap, ps, w, G.lifting(few, U32.is_lt((tmr(n) + 11 : U32), 60), None{}, kinds, gr, tmr(n), (tmr(n) + 11 : U32), 60, last, ps, parts, t, me, w)):
   match n few:
     case n True{}:
-      Empty.absurd(Turned(Bool.not(ready(n)) || dries(kinds, last, gr, go, ps, parts, G.cells_of(w), me), tmr(1n+n), last, go, o, ps, w, G.lifting(True{}, U32.is_lt((tmr(n) + 11 : U32), 60), None{}, kinds, gr, tmr(n), (tmr(n) + 11 : U32), 60, last, ps, parts, t, me, w)), A.true_false(ef))
+      Empty.absurd(Turned(Bool.not(ready(n)) || dries(kinds, last, gr, go, ps, parts, G.cells_of(w), me), tmr(1n+n), last, go, o, nap, ps, w, G.lifting(True{}, U32.is_lt((tmr(n) + 11 : U32), 60), None{}, kinds, gr, tmr(n), (tmr(n) + 11 : U32), 60, last, ps, parts, t, me, w)), A.true_false(ef))
     case 0n False{}:
       (True{}, ({==}, {==}))
     case 1n False{}:
@@ -561,5 +585,5 @@ def wait_turn(n: Nat, few: Bool, +ef: No(few), +kinds: Nat, +gr: G.Grain, +go: N
 # Its whole visit, up to the timer and the order.
 def k_turn(+n: Nat, +kinds: Nat, +gr: G.Grain, +go: Nat, +parts: +List<G.Part>, +t: B.Tick, +o: Nat, +rot: Game.Rot, +ud: Nat, +v: Nat, +nap: Nat, +me: Nat, +last: Nat, +ps: +List<B.Partner>, +w: G.Work,
   +m: K.Mouth(gr, go, o, rot, ud, v, nap, parts, G.cells_of(w)), +l: K.Line(gr, go, ps, o, rot, ud, parts, G.cells_of(w)), +s: Yes(solids(gr, ps, G.cells_of(w))), +ef: No(Nat.is_lt(List.length(&2, B.Partner, ps), 2n))) ->
-    Turned(Bool.not(ready(n)) || dries(kinds, last, gr, go, ps, parts, G.cells_of(w), me), tmr(1n+n), last, go, o, ps, w, G.update(Some{G.Lifter{None{}, kinds, gr, 11, 60}}, G.Lift{tmr(n), last, ps}, parts, t, me, w)):
+    Turned(Bool.not(ready(n)) || dries(kinds, last, gr, go, ps, parts, G.cells_of(w), me), tmr(1n+n), last, go, o, nap, ps, w, G.update(Some{G.Lifter{None{}, kinds, gr, 11, 60}}, G.Lift{tmr(n), last, ps}, parts, t, me, w)):
   wait_turn(n, Nat.is_lt(List.length(&2, B.Partner, ps), 2n), ef, kinds, gr, go, parts, t, o, rot, ud, v, nap, me, last, ps, w, m, l, s)

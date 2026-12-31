@@ -63,3 +63,6 @@ model/FloorMore.bend
 model/FloorMove.bend
 model/FloorLead.bend
 model/FloorDoom.bend
+model/FloorFall.bend
+model/FloorSlow.bend
+model/FloorWait.bend
