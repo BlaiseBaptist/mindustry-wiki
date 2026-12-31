@@ -1,0 +1,8 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+phase	4	10x2	20	4	any	1.5000	9	3	84	0	0	0	0	0	-	none	0.0
+phase	4	5x4	20	4	any	1.5000	4	0	0	0	0	0	0	0	-	none	0.0
+phase	4	7x3	21	4	any	1.5000	0	0	0	0	0	0	0	0	-	none	0.0
+phase	4	11x2	22	4	any	1.5000	34	102	167478	15823	484	0	0	0	-	none	0.7
+phase	4	11x2	22	5	any	1.5000	3	0	0	0	0	0	0	0	-	none	0.0
+phase	4	12x2	24	4	any	1.5000	92	650	25072354	5696839	200765	0	0	0	-	some pass the flood	187.0
+phase	4	12x2	24	5	any	1.5000	12	9	252	0	0	0	0	0	-	none	0.0

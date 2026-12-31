@@ -5,3 +5,9 @@ WeaverSize 9ee0167bcb97 79s: ALL PROOFS CHECK
 WeaverSteps 9542471ac89b 57s: ALL PROOFS CHECK
 WeaverOrder b36937355085 27s: ALL PROOFS CHECK
 WeaverStep 3b1a9102e9d2 54s: ALL PROOFS CHECK
+WeaverQuick 5feb98378dca 273s: Sorry - this is a mismatch between the TypeScript implementation, and the formalized BendTT kernel. Your proofs may or may not be correct, and we cannot validate them ye
+WeaverFeed 1e509bd490cd 62s: ALL PROOFS CHECK
+WeaverFill e4b3745d0bf1 61s: ALL PROOFS CHECK
+WeaverSlow 9bb236162dfa 398s: 
+WeaverLoop c294b3be78fb 93s: ALL PROOFS CHECK
+WeaverTick 0e51efce1999 100s: ALL PROOFS CHECK
