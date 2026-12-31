@@ -1,0 +1,41 @@
+# Nothing is found if whatever is found is block 98 and is block 99.
+def nowhere(x: Maybe<&2, G.Found>, +dir: Game.Rot, +item: Nat, +a: Ou.Fine(x, 98n, dir, item), +b: Ou.Fine(x, 99n, dir, item)) -> {x == None{} : Maybe<&2, G.Found>}:
+  match x:
+    case None{}:
+      {==}
+    case Some{G.Found{+k, +t, +d, +i}}:
+      (+h, r) = a
+      (+g, s) = b
+      Empty.absurd({Some{G.Found{k, t, d, i}} == None{} : Maybe<&2, G.Found>}, M.clash((%Equal.trans(Nat, 98n, t, 99n, Equal.sym(Nat, t, 98n, h), g) : {Nat.is_eq(98n, _) == True{} : Bool}; {==})))
+
+def neither(+x: Maybe<&2, G.Found>, +ws: +List<B.Way>, +turn: Nat, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +o: G.Offer, +h: {x == None{} : Maybe<&2, G.Found>}, +g: {G.seek(ws, 0n, turn, False{}, parts, cells, f, o) == None{} : Maybe<&2, G.Found>}) ->
+    {G.or_early(x, ws, turn, parts, cells, f, o) == None{} : Maybe<&2, G.Found>}:
+  %Equal.sym(Maybe<&2, G.Found>, x, None{}, h) : {G.or_early(_, ws, turn, parts, cells, f, o) == None{} : Maybe<&2, G.Found>}
+  g
+
+def scan_none(+codes: +List<Nat>, +ws: +List<B.Way>, +turn: Nat, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +o: G.Offer, +dir: Game.Rot, +item: Nat,
+  +a: Ou.Every(parts, cells, f, o, 98n, dir, item, ws), +b: Ou.Every(parts, cells, f, o, 99n, dir, item, ws)) -> {G.scan(B.permute(codes, ws), turn, parts, cells, f, o) == None{} : Maybe<&2, G.Found>}:
+  +va = {Ou.every_order(parts, cells, f, o, 98n, dir, item, codes, ws, a) : Ou.Every(parts, cells, f, o, 98n, dir, item, B.permute(codes, ws))}
+  +vb = {Ou.every_order(parts, cells, f, o, 99n, dir, item, codes, ws, b) : Ou.Every(parts, cells, f, o, 99n, dir, item, B.permute(codes, ws))}
+  neither(G.seek(B.permute(codes, ws), 0n, turn, True{}, parts, cells, f, o), B.permute(codes, ws), turn, parts, cells, f, o,
+    nowhere(G.seek(B.permute(codes, ws), 0n, turn, True{}, parts, cells, f, o), dir, item, Ou.seek_fine(B.permute(codes, ws), 0n, turn, True{}, parts, cells, f, o, 98n, dir, item, va), Ou.seek_fine(B.permute(codes, ws), 0n, turn, True{}, parts, cells, f, o, 99n, dir, item, vb)),
+    nowhere(G.seek(B.permute(codes, ws), 0n, turn, False{}, parts, cells, f, o), dir, item, Ou.seek_fine(B.permute(codes, ws), 0n, turn, False{}, parts, cells, f, o, 98n, dir, item, va), Ou.seek_fine(B.permute(codes, ws), 0n, turn, False{}, parts, cells, f, o, 99n, dir, item, vb)))
+
+def belt_open(+b: Li.Pos, +low: U32, +c: Bool, +e: {Li.takes(b, low) == c : Bool}) -> {G.belt_in(U32.is_le(M.gap(), low) && True{}, Li.load(4n, b), 4n, 0, low) == Li.taken_or(c, G.Belt{Li.load(4n, Li.push(b)), low, 0n}) : Maybe<&2, G.Cell>}:
+  %e : {G.belt_in(U32.is_le(M.gap(), low) && True{}, Li.load(4n, b), 4n, 0, low) == Li.taken_or(_, G.Belt{Li.load(4n, Li.push(b)), low, 0n}) : Maybe<&2, G.Cell>}
+  Li.enter(b, 4n, low)
+
+def found_or(c: Bool) -> Maybe<&2, Nat>:
+  match c:
+    case True{}:
+      Some{4n}
+    case False{}:
+      None{}
+
+def Gone(+w: G.Work, +v: G.Work, c: Bool, +got: Maybe<&2, G.Sent>) -> Data:
+  match c:
+    case True{}:
+      Sigma<&2, &2, Nat, j => {got == Some{G.Sent{j, 4n, v}} : Maybe<&2, G.Sent>}>
+    case False{}:
+      {got == None{} : Maybe<&2, G.Sent>}
+

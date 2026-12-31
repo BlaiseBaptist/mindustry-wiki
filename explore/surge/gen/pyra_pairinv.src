@@ -1,0 +1,20 @@
+# ---- Both smelters are full ----
+
+def item_full(+N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +a: Nat, +n: Nat, +lag: Nat, +w: Nat, +u: Nat, +i: Su.Item(N, q, C, E, R, a, 1n+n, lag, w, 1n+u),
+  +hi: Nat, +most: Nat, +full: T.Le(40n, a), +t: T.Le(lag, hi), +h5: T.Le(Nat.mul(most, N), Nat.mul(5n, q)), +h4: T.Le(Nat.add(hi, Nat.mul(most, N)), Nat.add(Nat.mul(46n, q), C))) -> Su.Item(N, q, C, E, R, a, 1n+n, lag, most, u):
+  (+i1, r) = i
+  +ma = {A.mul_le_mul_r(40n, a, q, full) : T.Le(Nat.mul(40n, q), Nat.mul(a, q))}
+  (i1, (@lin{{ lag + mN <= aq + (q + nq + (R + C)) + (5*q + uN) ||| lag <= hi :: t ||| 40*q <= aq :: ma ||| hi + mN <= 46*q + C :: h4 ||| aq := Nat.mul(a, q) ||| nq := Nat.mul(n, q) ||| uN := Nat.mul(u, N) ||| mN := Nat.mul(most, N) }}, h5))
+
+def in_full(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fine(rs, rs, speed, most, True{})), +N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +lag: Nat, +a: Nat, +u: Nat, +b: Li.Pos, +low: U32, +nap: Nat,
+  i: In.In(rs, N, q, C, E, R, lag, a, 1n+u, b, low, nap), +n: M.Yes(Li.some(b)), +full: T.Le(40n, a), +hi: Nat, +t: T.Le(lag, hi),
+  +h5: T.Le(Nat.mul(most, N), Nat.mul(5n, q)), +h4: T.Le(Nat.add(hi, Nat.mul(most, N)), Nat.add(Nat.mul(46n, q), C))) -> In.In_s(Li.stay(b, speed), rs, N, q, C, E, R, lag, a, u):
+  (+w, r) = i
+  (+k, r2) = r
+  (+it, dr) = r2
+  In.in_slid(Li.stay(b, speed), rs, N, q, C, E, R, lag, a, u, most, Li.count(b), Ta.k_held(rs, speed, most, True{}, ok, b, low, w, k, {==}), In.stay_left(b, speed), In.clear_stay(b, speed),
+    (%Equal.sym(Nat, Li.count(b), 1n+A.pred(Li.count(b)), In.full_count(b, n)) : Su.Item(N, q, C, E, R, a, _, lag, most, u);
+      item_full(N, q, C, E, R, a, A.pred(Li.count(b)), lag, w, u, (%In.full_count(b, n) : Su.Item(N, q, C, E, R, a, _, lag, w, 1n+u); it), hi, most, full, t, h5, h4)))
+
+def both_full(+a: Nat, +b: Nat, +h: T.Le(20n, a), +g: T.Le(20n, b)) -> T.Le(40n, Nat.add(a, b)):
+  @lin{{ 40 <= a + b ||| 20 <= a :: h ||| 20 <= b :: g }}
