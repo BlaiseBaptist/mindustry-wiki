@@ -27,6 +27,8 @@ passes if that is more than a line with a starved maker can hold. Every conditio
 
 - GenLineServe: a block with hungry targets. `serves_fresh`, `serves_came`, `serves_went`, `serves_tick`: debt + k (through + lag) stays at least
   q x items held + the largest debt of a target. `full_owes`, `full_calm`: so a full block with places enough has a debt.
+- GenLineCalm: `all_refuse`: if every target refuses, one has a lasting debt, or together they aren't hungry. `slow`, `lasting`: so it stays for
+  the ticks of a lag. `line_full`: a first block that refuses without hungry targets has a line behind it that lacks at most its loss.
 - GenLineBank: the credit with a bank for what goes over five items while the first block has a debt: `earned`, `entered`, `no_less`,
   `banked`, `filled`, `owes_less`. GenLinePay: small lemmas for both.
 - GenLineSum holds definitions only: `long_ok`, the sums of a line, for GenAutoCert.line_ok. tests/model/gen-lines.bend: the kernel finds
@@ -39,6 +41,6 @@ too weak to show that a block that refuses is jammed.)
 1. That real blocks do as the idea says, block by block: "an item that is due goes on unless every target refuses", and the two sentences 1 and 2 of
    README.md. For belts that is Drift and AutoFill, for phase conveyors GenPhaseLag; routers, junctions and bridges have nothing yet.
 2. Spots in GenAutoSpot for the blocks before the last, with their debt and the age of their oldest item; Inv.Front and Ok.line_at for a
-   longer list. Then the sum over the line, by the order of the blocks.
+   longer list.
 3. To agree on with session recipe: `Inv.Stocks` needs the bank beside the credit of a line.
 4. The goal through a junction (multi/crucible-k2-8x3) needs the outlet's sums to know that lane.
