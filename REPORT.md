@@ -1,4 +1,12 @@
-NOT FINISHED: the check `ok`, the certificate and the invariant are there as definitions; the law GenAuto.sound is not proved yet.
+NOT FINISHED: paused at Blaise's wish. The law GenAuto.sound is not proved yet.
+- Verdict ALL PROOFS CHECK seen (newest of this session): GenAutoMeal, Melt, Craft, Cooks, Level, Hop: a maker's turn, for any recipe.
+- Quick check only: GenAutoDoze, Rolls, Visit, VisitMake, VisitEnd (every kind of block is updated, except a line's head). VisitMake
+  has an open argument `lack`: a maker without enough items means that a line is short. GenAutoGauge (session auto) is to give it.
+- GenAutoFill has no verdict: the kernel says "no model for fill_is~enter" (a template law that is not used there).
+- Was running and is stopped, without a result: the verdicts of those five files.
+- Unfinished drafts, unchecked, straight from the porting script: explore/genauto/drafts (Turn, Work, the head's part of Visit).
+- Next: GenAutoWork (makers that did a step <= GenLaw.worked, only for Float with toils); with auto's Gauge the head's update and
+  Turn; then Day, Ride, Any, Dress, Sites. auto has Night, Gauge, Morn, Intake, Fed, Start, Keep, Ports.
 
 Session recipe, branch claude/bend2-genauto, from t3/finish-bend-proof 9bb36629. Goal: GenAuto.sound, one law that proves "keeps up" for
 many prints of any recipe from a certificate.

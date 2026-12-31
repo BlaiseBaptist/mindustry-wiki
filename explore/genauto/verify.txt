@@ -65,5 +65,12 @@ model/GenAutoRun.bend
 model/GenAutoRoll.bend
 model/GenAutoThru.bend
 model/GenAutoWake.bend
+model/GenAutoExit.bend
+model/GenAutoDawn.bend
+model/GenAutoDoze.bend
+model/GenAutoRolls.bend
+model/GenAutoVisit.bend
+model/GenAutoVisitMake.bend
+model/GenAutoVisitEnd.bend
 tests/model/gen-auto.bend
 tests/model/gen-auto-phase.bend
