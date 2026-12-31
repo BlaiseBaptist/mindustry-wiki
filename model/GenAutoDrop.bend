@@ -19,7 +19,7 @@ import ./Machine.bend as M
 import ./GenMoves.bend as Mo
 import ./Timing.bend as T
 
-# An item of the goal goes on an outlet.
+# What is made goes on an outlet.
 
 # ---- A round of five ticks more ----
 
@@ -130,7 +130,7 @@ def track_plain(+quick: Bool, +p: G.Part, +h: {p == Sp.belt_part(quick, p) : G.P
   %Equal.sym(G.Part, p, Sp.belt_part(quick, p), h) : M.Yes(Mo.plain(Some{_}))
   {==}
 
-# ---- The goal on an outlet ----
+# ---- On an outlet ----
 
 def drop_to(+quick: Bool, +side: Bool, +in: Bool, +g: Nat, +fresh: Bool, +due: Dr.Due, +s: Nat, +c: G.Cell) -> C.Spot:
   C.Drain{fresh || G.cell_asleep(c), quick, side, En.added(due, C.apart(quick), Pu.path(in, quick)), Nat.add(s, Nat.mul(5n, g))}

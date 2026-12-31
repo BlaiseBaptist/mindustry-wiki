@@ -1,6 +1,6 @@
 import Base
 import ./Arith.bend as A
-import ./GenAutoShut.bend as Sh
+import ./GenAutoRefuse.bend as Rf
 import ./GenAutoCert.bend as C
 import ./GenAutoDoor.bend as D
 import ./GenAutoRead.bend as Rd
@@ -119,7 +119,7 @@ def head_by(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<C.Spot>, +w: G.Work, +j: 
   ((%Equal.sym(G.Work, Mo.land(Mo.Door{Some{j}, dir, f, Some{p}}, item, t, w), G.put(j, d, G.cell_asleep(c), w), land) : Pu.Stand(e, v, List.set(&2, C.Spot, xs, j, y), _)
     Se.stand_put(e, v, xs, w, j, p, c, c0, C.Head{fresh, item, quick, due, g}, y, d, get, gp, go, De.track_plain(quick, p, De.part_is(S.h_r(e), item, quick, p, c, due, head_runs(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit))),
       {==}, {==}, {==}, {==}, {==},
-      ((head_belt(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit), Sh.under_none(Sp.r_cap(S.h_r(e)), item, g, head_under(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit))), (ru, free_calm(S.h_r(e), item, quick, du, fresh || G.cell_asleep(c), long, runs_tall(S.h_r(e), item, quick, p, d, du, ru)))), q, all)),
+      ((head_belt(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit), Rf.under_none(Sp.r_cap(S.h_r(e)), item, g, head_under(S.h_r(e), p, c, c0, fresh, item, quick, due, g, fit))), (ru, free_calm(S.h_r(e), item, quick, du, fresh || G.cell_asleep(c), long, runs_tall(S.h_r(e), item, quick, p, d, du, ru)))), q, all)),
     (De.grew_many(S.h_r(e), item, quick, p, c, due, False{}, next, grew), grew_grown(S.h_r(e), item, quick, p, c, due, False{}, next, grew)))
 
 law head_is:

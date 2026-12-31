@@ -1,6 +1,6 @@
 import Base
 import ./Arith.bend as A
-import ./GenAutoShut.bend as Sh
+import ./GenAutoRefuse.bend as Rf
 import ./GenAutoDoor.bend as D
 import ./GenAutoCert.bend as C
 import ./GenAutoInv.bend as In
@@ -92,7 +92,7 @@ def full_door(e: Mo.Door, +mk: G.Maker, +k: Nat, +cells: +List<G.Cell>, +item: N
           %A.eq_of_is_eq(j, k, M.left(Nat.is_eq(j, k), D.is_oven(part), pa)) : M.No(Mo.taker(part, List.get(&2, G.Cell, cells, _), dir, f, item))
           no))
 
-def full_shut(+k: Nat, +mk: G.Maker, +cells: +List<G.Cell>, +item: Nat, +use: M.Yes(G.needed(G.nth0(G.needs_of(mk), item))), +held: +List<Nat>, +p: U32, +turn: Nat, +get: {List.get(&2, G.Cell, cells, k) == Some{G.Craft{mk, held, p, turn}} : Maybe<&2, G.Cell>}, r: Sh.Refuses(D.Mouth{k}, cells, item)) -> T.Le(G.cap_of(mk), G.nth0(held, item)):
+def full_shut(+k: Nat, +mk: G.Maker, +cells: +List<G.Cell>, +item: Nat, +use: M.Yes(G.needed(G.nth0(G.needs_of(mk), item))), +held: +List<Nat>, +p: U32, +turn: Nat, +get: {List.get(&2, G.Cell, cells, k) == Some{G.Craft{mk, held, p, turn}} : Maybe<&2, G.Cell>}, r: Rf.Refuses(D.Mouth{k}, cells, item)) -> T.Le(G.cap_of(mk), G.nth0(held, item)):
   (+e, r1) = r
   (pa, no) = r1
   full_door(e, mk, k, cells, item, use, held, p, turn, get, pa, no)
@@ -105,7 +105,7 @@ def full_spot(x: C.Spot, +k: Nat, +ru: Sp.Rule, +p: G.Part, +c: G.Cell, +c0: G.C
       full_shut(k, Sp.r_mk(ru), cells, item, use, held, Sp.clock_of(c), Sp.turn_of(c),
         Equal.trans(Maybe<&2, G.Cell>, List.get(&2, G.Cell, cells, k), Some{c}, Some{G.Craft{Sp.r_mk(ru), held, Sp.clock_of(c), Sp.turn_of(c)}}, get,
           Equal.cong(G.Cell, Maybe<&2, G.Cell>, z => Some{z}, c, G.Craft{Sp.r_mk(ru), held, Sp.clock_of(c), Sp.turn_of(c)}, Fi.melt_cell(ru, p, c, c0, fresh, did, held, steps, rest, fit))),
-        Sh.some_shut(es, D.Mouth{k}, cells, item, so, no))
+        Rf.some_shut(es, D.Mouth{k}, cells, item, so, no))
     case C.Head{fresh, it, quick, due, h}:
       Unit{}
     case C.Drain{fresh, quick, side, due, s}:
@@ -132,7 +132,7 @@ law full_all:
   for +item: Nat
   for +use: M.Yes(G.needed(G.nth0(G.needs_of(Sp.r_mk(ru)), item)))
   for +es: +List<Mo.Door>
-  for +good: Sp.Good(parts, xs, cs, os, ru, use, todo, done, k)
+  for +good: Sp.Good(parts, xs, cs, os, ru, todo, done, k)
   for +su: Sub(cs, cells, k)
   for +so: M.Yes(D.reaches(In.kinds_of(xs), k, es))
   for +no: M.No(Mo.any(es, cells, item))
