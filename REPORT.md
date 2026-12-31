@@ -1,4 +1,4 @@
-NOT FINISHED: all laws pass the quick check; the real verdicts of the last five files are running.
+FINISHED: the law for 4.5 to 6 silicon a second is proved with only StripBuilt and CrossedBuilt open.
 
 Branch claude/bend2-final46, from t3/finish-bend-proof 4c045fc3. The laws are in model/Final46.bend.
 "Passes the test" below means LastAnyBuild.BuiltRule: the official law, Rule.works, in every order
@@ -46,5 +46,7 @@ SwapFourBuilt, tests/model/final46.bend.
 
 ## Checks
 
-Seen so far, ALL PROOFS CHECK: Final46Size, SwapSure, SwapRule, SwapTurn, SwapFourRule, SwapOrders, LastColumnsBuilt.
+Real verdicts seen on the final text, each ALL PROOFS CHECK: Final46 (13 min, 13 GB), Final46Size,
+Final46Small, Final46Low, SwapSure, SwapRule, SwapTurn, SwapFourRule, SwapOrders, SwapFourBuilt,
+LastColumnsBuilt, tests/model/final46. The copied files were checked as imports of these, not one by one.
 Nothing in this report rests on a computer search or a simulator run.
