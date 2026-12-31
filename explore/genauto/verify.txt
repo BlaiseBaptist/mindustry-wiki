@@ -1,0 +1,12 @@
+model/GenMoves.bend
+model/GenLuck.bend
+model/GenPhaseEnd.bend
+model/GenPhaseLag.bend
+model/GenAutoPay.bend
+model/GenAutoCert.bend
+model/GenAutoDoor.bend
+model/GenAutoOk.bend
+model/GenAutoSpot.bend
+model/GenAutoTally.bend
+model/GenAutoInv.bend
+tests/model/gen-auto.bend
