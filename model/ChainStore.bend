@@ -175,6 +175,20 @@ def behind_far(+S: Nat, +J: Nat, +n: Nat, +lag: Nat, +k: Nat, +g: Nat, h: Behind
   Su.down(S, Nat.add(Nat.mul(n, J), Nat.mul(g, J)), Nat.sub(lag, Nat.mul(k, J)),
     T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{1n}}}, T.Claim{T.V{5n}, T.V{2n}}, T.Claim{T.V{4n}, T.Plus{T.V{3n}, T.V{5n}}}], [S, Nat.mul(n, J), Nat.mul(g, J), Nat.sub(lag, Nat.mul(k, J)), lag, Nat.mul(k, J)], (u, (v, (w, Unit{}))), {==}))
 
+# One machine isn't further behind than the other and the steps between them. n, l: the one, m, k: the other.
+def behind_by(+S: Nat, +J: Nat, +n: Nat, +l: Nat, +m: Nat, +k: Nat, +j: Nat, +top: Nat, +low: Nat, +N: Nat, h: Behind(S, J, n, l), h2: Behind(S, J, m, k),
+  +a: T.Le(k, Nat.add(low, N)), +st: T.Le(m, Nat.add(j, n)), +w: T.Le(Nat.add(low, Nat.add(N, Nat.mul(j, J))), top)) -> T.Le(l, top):
+  +u = {behind_up(S, J, m, k, h2) : T.Le(S, Nat.add(k, Nat.mul(m, J)))}
+  +v = {(%A.add_mul(j, n, J) : T.Le(Nat.mul(m, J), _); A.mul_le_mul_r(m, Nat.add(j, n), J, st)) : T.Le(Nat.mul(m, J), Nat.add(Nat.mul(j, J), Nat.mul(n, J)))}
+  behind_le(S, J, n, l, top, h, T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{3n}}, T.V{4n}}, T.V{5n}}}, T.Claim{T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{3n}}}, T.V{2n}}], [S, Nat.mul(n, J), top, Nat.mul(j, J), low, N], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{5n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{2n}, T.V{1n}}}, T.Claim{T.V{5n}, T.Plus{T.V{3n}, T.V{4n}}}], [S, Nat.mul(n, J), Nat.mul(j, J), low, N, k, Nat.mul(m, J)], (u, (v, (a, Unit{}))), {==}) : T.Le(S, Nat.add(Nat.add(Nat.add(Nat.mul(n, J), Nat.mul(j, J)), low), N))}, (w, Unit{})), {==}))
+
+# P is j steps ahead: then it is that much less behind.
+def behind_less(+S: Nat, +J: Nat, +n: Nat, +l: Nat, +m: Nat, +k: Nat, +j: Nat, +top: Nat, +low: Nat, +N: Nat, h: Behind(S, J, n, l), h2: Behind(S, J, m, k),
+  +a: T.Le(k, Nat.add(low, N)), +st: T.Le(Nat.add(j, m), n), +w: T.Le(Nat.add(low, N), Nat.add(top, Nat.mul(j, J)))) -> T.Le(l, top):
+  +u = {behind_up(S, J, m, k, h2) : T.Le(S, Nat.add(k, Nat.mul(m, J)))}
+  +v = {(%A.add_mul(j, m, J) : T.Le(_, Nat.mul(n, J)); A.mul_le_mul_r(Nat.add(j, m), n, J, st)) : T.Le(Nat.add(Nat.mul(j, J), Nat.mul(m, J)), Nat.mul(n, J))}
+  behind_le(S, J, n, l, top, h, T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Plus{T.V{1n}, T.V{4n}}, T.V{5n}}}, T.Claim{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{2n}, T.V{3n}}}], [S, Nat.mul(n, J), top, Nat.mul(j, J), low, N], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{5n}, T.V{6n}}}, T.Claim{T.Plus{T.V{1n}, T.V{6n}}, T.V{2n}}, T.Claim{T.V{5n}, T.Plus{T.V{3n}, T.V{4n}}}], [S, Nat.mul(j, J), Nat.mul(n, J), low, N, k, Nat.mul(m, J)], (u, (v, (a, Unit{}))), {==}) : T.Le(Nat.add(S, Nat.mul(j, J)), Nat.add(Nat.add(Nat.mul(n, J), low), N))}, (w, Unit{})), {==}))
+
 # ---- A supply line of a machine that is less behind ----
 
 def item_less(+N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +a: Nat, +k: Nat, +lag: Nat, +l2: Nat, +w: Nat, +u: Nat, +i: Su.Item(N, q, C, E, R, a, k, lag, w, u), +h: T.Le(l2, lag)) -> Su.Item(N, q, C, E, R, a, k, l2, w, u):

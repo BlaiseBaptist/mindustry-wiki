@@ -5,6 +5,7 @@ import ./ChainBits.bend as Lo
 import ./GenBlocks.bend as G
 import ./GenRecipes.bend as Rs
 import ./Machine.bend as M
+import ./PyraSums.bend as Su
 import ./Timing.bend as T
 
 # The steps of a craft, for any maker that passes ChainBeat's clock_ok, and the steps between two
@@ -179,3 +180,104 @@ def row_long(n: Nat, +tm: M.Timing, +v: Nat, +w: Nat, h: Row(tm, v, w, n)) -> T.
       (+z, r) = h
       (c, d) = r
       row_long_one(k, tm, v, w, z, c, row_long(k, tm, Nat.add(v, z), w, d))
+
+def row_none(n: Nat, +tm: M.Timing, +v: Nat, +w: Nat, h: Row(tm, v, w, n), +z: T.Le(n, 0n)) -> {v == w : Nat}:
+  match n:
+    case 0n:
+      h
+    case 1n++k:
+      Empty.absurd({v == w : Nat}, M.clash(z))
+
+def gap_end(+n: Nat, +s: Nat, +v: Nat, +e: {n == Nat.add(s, v) : Nat}) -> {Nat.add(v, 1n+s) == 1n+n : Nat}:
+  %Equal.sym(Nat, n, Nat.add(s, v), e) : {Nat.add(v, 1n+s) == 1n+_ : Nat}
+  A.add_comm(v, 1n+s)
+
+# A craft of the pulverizer has ended, after s steps before this one.
+def row_end(+tm: M.Timing, +k: Nat, +v: Nat, +w: Nat, +s: Nat, +n: Nat, +p: U32, +e: {n == Nat.add(s, w) : Nat}, +a: T.Le(40n, 1n+s), +h: Be.Timed(tm, Rs.pulverizer_in_metaglass_from_scrap(), 1n, s, p), r: Row(tm, v, w, k)) -> Row(tm, v, 1n+n, 1n+k):
+  %gap_end(n, s, w, e) : Row(tm, v, _, 1n+k)
+  row_more(k, tm, v, w, 1n+s, a, gap_most(tm, s, p, h), r)
+
+# The counts of what waits (y) and what the next machine holds (e).
+def row_give(+tm: M.Timing, +v: Nat, +w: Nat, +y: Nat, +e: Nat, r: Row(tm, v, w, 1n+Nat.add(y, e))) -> Row(tm, v, w, Nat.add(y, 1n+e)):
+  %Equal.sym(Nat, Nat.add(y, 1n+e), 1n+Nat.add(y, e), A.add_succ(y, e)) : Row(tm, v, w, _)
+  r
+
+def row_use(e: Nat, +tm: M.Timing, +v: Nat, +w: Nat, +y: Nat, +h: T.Le(1n, e), r: Row(tm, v, w, Nat.add(y, e))) -> Row(tm, v, w, 1n+Nat.add(y, Nat.sub(e, 1n))):
+  match e:
+    case 0n:
+      Empty.absurd(Row(tm, v, w, 1n+Nat.add(y, 0n)), M.clash(h))
+    case 1n++k:
+      %Equal.sym(Nat, Nat.sub(k, 0n), k, sub_flat(k)) : Row(tm, v, w, 1n+Nat.add(y, _))
+      %A.add_succ(y, k) : Row(tm, v, w, _)
+      r
+
+# ---- What is left, and the work ----
+
+def sub_most(m: Nat, s: Nat) -> T.Le(Nat.sub(m, s), m):
+  match m s:
+    case 0n 0n:
+      {==}
+    case 0n 1n+z:
+      {==}
+    case 1n++k 0n:
+      A.le_refl(1n+k)
+    case 1n++k 1n++z:
+      A.le_trans(Nat.sub(k, z), k, 1n+k, sub_most(k, z), A.le_succ(k))
+
+def left_most(+m: Nat, +s: Nat, +r: Nat, +e: {r == Nat.sub(m, s) : Nat}) -> T.Le(r, m):
+  %Equal.sym(Nat, r, Nat.sub(m, s), e) : T.Le(_, m)
+  sub_most(m, s)
+
+def sub_some(m: Nat, s: Nat, h: T.Le(1n+s, m)) -> T.Le(1n, Nat.sub(m, s)):
+  match m s:
+    case 0n s:
+      Empty.absurd(T.Le(1n, Nat.sub(0n, s)), M.clash(h))
+    case 1n++k 0n:
+      A.zero_le(k)
+    case 1n++k 1n++z:
+      sub_some(k, z, h)
+
+def left_some(+m: Nat, +s: Nat, +r: Nat, +e: {r == Nat.sub(m, s) : Nat}, +h: T.Le(1n+s, m)) -> T.Le(1n, r):
+  %Equal.sym(Nat, r, Nat.sub(m, s), e) : T.Le(1n, _)
+  sub_some(m, s, h)
+
+# One item of the store is used: its work, q, is at most D. R: what the machine still works on.
+def pay(a: Nat, +q: Nat, +D: Nat, +h: T.Le(1n, a), +g: T.Le(q, D)) -> T.Le(Nat.mul(a, q), Nat.add(D, Nat.mul(Nat.sub(a, 1n), q))):
+  match a:
+    case 0n:
+      Empty.absurd(T.Le(0n, Nat.add(D, 0n)), M.clash(h))
+    case 1n++k:
+      %Equal.sym(Nat, Nat.sub(k, 0n), k, sub_flat(k)) : T.Le(Nat.add(q, Nat.mul(k, q)), Nat.add(D, Nat.mul(_, q)))
+      A.add_le_add_r(q, D, Nat.mul(k, q), g)
+
+# For the pulverizer: this step's work and the 39 to come.
+def pay_steps(+a: Nat, +q: Nat, +J: Nat, +h: T.Le(1n, a), +g: T.Le(q, Nat.mul(40n, J))) -> T.Le(Nat.add(Nat.mul(a, q), Nat.mul(0n, J)), Nat.add(J, Nat.add(Nat.mul(Nat.sub(a, 1n), q), Nat.mul(39n, J)))):
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Times{39n, T.V{1n}}}}}, [T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.V{1n}}, T.V{2n}}}], [Nat.mul(a, q), J, Nat.mul(Nat.sub(a, 1n), q)], (pay(a, q, Nat.mul(40n, J), h, g), Unit{}), {==})
+
+def pay_all(+a: Nat, +q: Nat, +D: Nat, +h: T.Le(1n, a), +g: T.Le(q, D)) -> T.Le(Nat.add(Nat.mul(a, q), 0n), Nat.add(D, Nat.add(Nat.mul(Nat.sub(a, 1n), q), 0n))):
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}], [Nat.mul(a, q), D, Nat.mul(Nat.sub(a, 1n), q)], (pay(a, q, D, h, g), Unit{}), {==})
+
+# ---- How far the second machine is behind, with the steps of its craft ----
+#
+# l: how far, c: steps left at most, top: the most of both together, m: the most while it stands still.
+
+def top_rest(+l: Nat, +c: Nat, +J: Nat, +N: Nat, +m: Nat, +top: Nat, +most: Nat, +h: T.Le(l, m), +cm: T.Le(c, most), +f: T.Le(Nat.add(m, Nat.mul(most, J)), top)) -> T.Le(Nat.add(l, Nat.mul(c, J)), Nat.add(top, Nat.mul(0n, N))):
+  +k = {A.mul_le_mul_r(c, most, J, cm) : T.Le(Nat.mul(c, J), Nat.mul(most, J))}
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.K{0n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{1n}, T.V{4n}}, T.Claim{T.Plus{T.V{3n}, T.V{4n}}, T.V{2n}}], [l, Nat.mul(c, J), top, m, Nat.mul(most, J)], (h, (k, (f, Unit{}))), {==})
+
+def top_step(+l: Nat, c: Nat, +J: Nat, +N: Nat, +top: Nat, +h: T.Le(Nat.add(l, Nat.mul(c, J)), Nat.add(top, Nat.mul(1n, N))), +c1: T.Le(1n, c), +f: T.Le(N, J)) -> T.Le(Nat.add(l, Nat.mul(A.pred(c), J)), Nat.add(top, Nat.mul(0n, N))):
+  match c:
+    case 0n:
+      Empty.absurd(T.Le(Nat.add(l, 0n), Nat.add(top, 0n)), M.clash(c1))
+    case 1n++k:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.K{0n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{3n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{4n}, T.K{0n}}}}, T.Claim{T.V{4n}, T.V{3n}}], [l, Nat.mul(k, J), top, J, N], (h, (f, Unit{})), {==})
+
+# It ends a craft: d less behind, and steps of its next one.
+def top_over(+l: Nat, c: Nat, +l2: Nat, +J: Nat, +N: Nat, +m: Nat, +top: Nat, +d: Nat, +most: Nat, +h: T.Le(Nat.add(l, Nat.mul(c, J)), Nat.add(top, Nat.mul(1n, N))), +c1: T.Le(1n, c), +f: T.Le(N, J), +g: T.Le(l2, Nat.sub(l, d)), +k1: T.Le(Nat.mul(most, J), d), +f2: T.Le(Nat.add(m, Nat.mul(most, J)), top)) ->
+    T.Le(Nat.add(l2, Nat.mul(most, J)), Nat.add(top, Nat.mul(0n, N))):
+  match c:
+    case 0n:
+      Empty.absurd(T.Le(Nat.add(l2, Nat.mul(most, J)), Nat.add(top, 0n)), M.clash(c1))
+    case 1n++k:
+      +a = {Su.down2(l, d, Nat.mul(most, J), top, T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{4n}, T.V{5n}}}, T.Plus{T.V{3n}, T.Plus{T.V{6n}, T.K{0n}}}}, T.Claim{T.V{6n}, T.V{4n}}, T.Claim{T.V{1n}, T.V{2n}}], [l, Nat.mul(most, J), d, top, J, Nat.mul(k, J), N], (h, (f, (k1, Unit{}))), {==}), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{2n}, T.V{0n}}, T.V{1n}}], [Nat.mul(most, J), top, m], (f2, Unit{}), {==})) : T.Le(Nat.add(Nat.sub(l, d), Nat.mul(most, J)), top)}
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.K{0n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.Plus{T.V{3n}, T.V{1n}}, T.V{2n}}], [l2, Nat.mul(most, J), top, Nat.sub(l, d)], (g, (a, Unit{})), {==})

@@ -164,6 +164,20 @@ def behind_far(+S: Nat, +J: Nat, +n: Nat, +lag: Nat, +k: Nat, +g: Nat, h: Behind
   Su.down(S, Nat.add(Nat.mul(n, J), Nat.mul(g, J)), Nat.sub(lag, Nat.mul(k, J)),
     @lin{{ S <= (x + y) + d ||| S <= lag + x :: u ||| z <= y :: v ||| lag <= d + z :: w ||| x := Nat.mul(n, J) ||| y := Nat.mul(g, J) ||| z := Nat.mul(k, J) ||| d := Nat.sub(lag, Nat.mul(k, J)) }})
 
+# One machine isn't further behind than the other and the steps between them. n, l: the one, m, k: the other.
+def behind_by(+S: Nat, +J: Nat, +n: Nat, +l: Nat, +m: Nat, +k: Nat, +j: Nat, +top: Nat, +low: Nat, +N: Nat, h: Behind(S, J, n, l), h2: Behind(S, J, m, k),
+  +a: T.Le(k, Nat.add(low, N)), +st: T.Le(m, Nat.add(j, n)), +w: T.Le(Nat.add(low, Nat.add(N, Nat.mul(j, J))), top)) -> T.Le(l, top):
+  +u = {behind_up(S, J, m, k, h2) : T.Le(S, Nat.add(k, Nat.mul(m, J)))}
+  +v = {(%A.add_mul(j, n, J) : T.Le(Nat.mul(m, J), _); A.mul_le_mul_r(m, Nat.add(j, n), J, st)) : T.Le(Nat.mul(m, J), Nat.add(Nat.mul(j, J), Nat.mul(n, J)))}
+  behind_le(S, J, n, l, top, h, @lin{{ S <= z + top ||| S <= k + x :: u ||| x <= y + z :: v ||| k <= low + N :: a ||| low + (N + y) <= top :: w ||| x := Nat.mul(m, J) ||| y := Nat.mul(j, J) ||| z := Nat.mul(n, J) }})
+
+# P is j steps ahead: then it is that much less behind.
+def behind_less(+S: Nat, +J: Nat, +n: Nat, +l: Nat, +m: Nat, +k: Nat, +j: Nat, +top: Nat, +low: Nat, +N: Nat, h: Behind(S, J, n, l), h2: Behind(S, J, m, k),
+  +a: T.Le(k, Nat.add(low, N)), +st: T.Le(Nat.add(j, m), n), +w: T.Le(Nat.add(low, N), Nat.add(top, Nat.mul(j, J)))) -> T.Le(l, top):
+  +u = {behind_up(S, J, m, k, h2) : T.Le(S, Nat.add(k, Nat.mul(m, J)))}
+  +v = {(%A.add_mul(j, m, J) : T.Le(_, Nat.mul(n, J)); A.mul_le_mul_r(Nat.add(j, m), n, J, st)) : T.Le(Nat.add(Nat.mul(j, J), Nat.mul(m, J)), Nat.mul(n, J))}
+  behind_le(S, J, n, l, top, h, @lin{{ S <= z + top ||| S <= k + x :: u ||| y + x <= z :: v ||| k <= low + N :: a ||| low + N <= top + y :: w ||| x := Nat.mul(m, J) ||| y := Nat.mul(j, J) ||| z := Nat.mul(n, J) }})
+
 # ---- A supply line of a machine that is less behind ----
 
 def item_less(+N: Nat, +q: Nat, +C: Nat, +E: Nat, +R: Nat, +a: Nat, +k: Nat, +lag: Nat, +l2: Nat, +w: Nat, +u: Nat, +i: Su.Item(N, q, C, E, R, a, k, lag, w, u), +h: T.Le(l2, lag)) -> Su.Item(N, q, C, E, R, a, k, l2, w, u):
