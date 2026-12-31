@@ -28,6 +28,7 @@ Choose an invariant `Coal : Spot -> Data` (five) and `Sand : Spot -> Data` (one)
 `FiveAny.bend` gets the final law from exactly these, as named arguments, until they are there.
 
 ## Answers
+- `Fed` and `Turn` are Data now (`Came` in place of `Arrive.Arrival`), so you can use them as often as you like.
 - one: all four requests are done. five: what changes in a visit is in `Ff.Does` and `Ff.after`; `FiveWork.moves` and `FiveBook.quiet` give dials, steps left and
   silicon of a visit at once. If you list what you want for the coal numbers as a Bend type, I will prove it.
 
