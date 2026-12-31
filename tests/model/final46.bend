@@ -28,11 +28,14 @@ def not_low() -> {R.is_le(R.Rate{9n, 1n}, R.Rate{9n, 1n}) == True{} : Bool}:
 def not_high() -> {R.is_le(R.Rate{13n, 1n}, R.Rate{6n, 0n}) == False{} : Bool}:
   {==}
 
-# 1, 3 and 4.5 a second: 8, 12 and 18 tiles, working in every building order.
-def at_one() -> Low.Loose(want(R.Rate{1n, 0n}), N.four_by_two(R.Rate{1n, 0n}), 1n):
-  Low.low_loose(R.Rate{1n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}, {==}, {==}, {==}, {==})
+# 1 and 4.5 a second, by the same test.
+def at_one() -> Lb.BuiltRule(want(R.Rate{1n, 0n}), N.four_by_two(R.Rate{1n, 0n}), 1n):
+  Low.low_rule(R.Rate{1n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}, {==}, {==}, {==}, {==})
 
-def tiles() -> {[Q.tiles_for(R.Rate{1n, 0n}), Q.tiles_for(R.Rate{3n, 0n}), Q.tiles_for(R.Rate{9n, 1n})] == [8n, 12n, 18n] : +List<Nat>}:
+def at_top() -> Lb.BuiltRule(want(R.Rate{9n, 1n}), Q.print_of(3n, R.Rate{9n, 1n}), 1n):
+  Low.low_rule(R.Rate{9n, 1n}, R.Rate{9n, 1n}, R.scale(2n, R.Rate{9n, 1n}), {==}, {==}, {==}, {==})
+
+def tiles() -> {[Q.tiles_for(R.Rate{1n, 0n}), Q.tiles_for(R.Rate{3n, 0n}), Q.tiles_for(R.Rate{9n, 1n}), Q.tiles_for(R.Rate{5n, 0n}), Q.tiles_for(R.Rate{6n, 0n})] == [8n, 12n, 18n, 24n, 24n] : +List<Nat>}:
   {==}
 
 def area() -> {F.area(Four.six_by_four(R.Rate{5n, 0n})) == 24n : Nat}:

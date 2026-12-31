@@ -1,6 +1,5 @@
 import Base
 import ./Blocks.bend as B
-import ./BuiltUp.bend as Bd
 import ./Final.bend as F
 import ./Final46Low.bend as Low
 import ./Final46Size.bend as Z
@@ -14,21 +13,25 @@ import ./RuleAnswers.bend as Q
 import ./RuleCertain4.bend as Four
 import ./RuleClosed.bend as Closed
 import ./RuleNamed.bend as N
+import ./RuleStep.bend as Step
 import ./RuleTop.bend as Top
 import ./SwapFourBuilt.bend as Sf
 
-# The best silicon print, among prints that work in whatever order they are built.
+# The best silicon print up to 6 a second, among prints that work in whatever order they are
+# built.
 #
-#   best_6x4     9/2 < w <= 6 silicon a second: one 6x4 of 24 tiles
-#   best_low     0 < w <= 9/2: the 4x2, 2x6 or 6x3, if it passes the same test
-#   best_loose   0 < w <= 9/2: the same prints, by a test they do pass
+#   best_to_six  0 < w <= 6 silicon a second: the print and its tiles for every w
+#   best_low     0 < w <= 9/2: the 4x2 up to 3/2, the 2x6 up to 3, the 6x3 up to 9/2
+#   best_6x4     9/2 < w <= 6: one 6x4 of 24 tiles
 #
-# The test (LastAnyBuild.BuiltRule) is the official law, Rule.works, in every order of the
-# print's tiles, inlets and outlets: it keeps up however unevenly coal and sand arrive, and it
-# doesn't matter which block was placed first. Sm.Best says that a print passes and that no
-# print that passes, in any number of copies, has a lower score, or the same with fewer copies.
+# There is one test for all (LastAnyBuild.BuiltRule): the official law, Rule.works, in every
+# order of the print's tiles, inlets and outlets. The print keeps up however unevenly coal and
+# sand arrive, and it doesn't matter which block was placed first. Sm.Best says that a print
+# passes and that no print that passes, in any number of copies, has a lower score, or the same
+# with fewer copies.
 #
-# Open, as arguments of best_6x4 and nowhere else (both in LastColumnsBuilt.bend):
+# best_low has nothing open. Open, as arguments of best_6x4 and best_to_six and nowhere else
+# (both in LastColumnsBuilt.bend):
 #   strip     StripBuilt: no print on the strip of 11 x 2 with four smelters, all needed, works in
 #             every building order if coal or sand has a trail there from its inlet to an outlet.
 #   crossed   CrossedBuilt: nor does one of at most 23 tiles with a crossed inlet: an inlet for
@@ -60,36 +63,14 @@ def own_order(+q: R.Request, +d: B.Design, +n: Nat, b: Lb.BuiltRule(q, d, n)) ->
   %Lb.laid_self(d) : Rule.works(q, _, n)
   b(B.tiles_of(d), Lb.same_order(B.tiles_of(d)), L.inlets(d), Lb.same_inlets(L.inlets(d)), Lb.outlets(d), Lb.same_outlets(Lb.outlets(d)))
 
-def own_loose(+q: R.Request, +d: B.Design, +n: Nat, b: Low.Loose(q, d, n)) -> Rule.works(q, d, n):
-  %Lb.laid_self(d) : Rule.works(q, _, n)
-  Bd.works_filed(q, Lb.laid(d, B.tiles_of(d), L.inlets(d), Lb.outlets(d)), n, b(B.tiles_of(d), Lb.same_order(B.tiles_of(d)), Lb.outlets(d), Lb.same_outlets(Lb.outlets(d))))
-
-def loosely(q: R.Request, d: B.Design, n: Nat) -> Type:
-  +a = q
-  +b = d
-  +c = n
-  Low.Loose(a, b, c)
-
 def low_go(+q: R.Request, +d: B.Design, +a: Nat, +n: Nat, own: Lb.BuiltRule(q, d, n), best: N.Best(q, d, a, n)) -> Sm.Best(q, d, a, n):
   (w, more) = best
   (area, low) = more
   (own, (area, +e => +m => pm => b => low(e, m, pm, own_order(q, e, m, b))))
 
-# Like Sm.Best, with the test Low.Loose.
-def BestLoose(+q: R.Request, +d: B.Design, +a: Nat, +n: Nat) -> Type:
-  Low.Loose(q, d, n) & ({F.area(d) == a : Nat} & F.Floor(loosely, q, F.Plan{a, n}))
-
-def loose_go(+q: R.Request, +d: B.Design, +a: Nat, +n: Nat, own: Low.Loose(q, d, n), best: N.Best(q, d, a, n)) -> BestLoose(q, d, a, n):
-  (w, more) = best
-  (area, low) = more
-  (own, (area, +e => +m => pm => b => low(e, m, pm, own_loose(q, e, m, b))))
-
-# You want at most 4.5 silicon a second: build one 4x2 (up to 1.5), one 2x6 (up to 3) or one
-# 6x3 (up to 4.5). If that print works in whatever order you place its blocks, no other that
-# does scores better. own is that "if". It isn't proved, because of the order of the two
-# inlets: in the 4x2 both inlet belts can be asleep, and then the machine runs differently with
-# the other inlet first (tests/model/rename_ports.bend). For the 2x6 and the 6x3 it hasn't been
-# looked at. No case is known where one of the three fails.
+# You want at most 4.5 silicon a second, and have the coal and sand for it. Build one 4x2 (up to
+# 1.5), one 2x6 (up to 3) or one 6x3 (up to 4.5). It keeps up in whatever order you place its
+# blocks, and no other print that does so scores better, however many copies you build.
 law best_low:
   for +w: R.Rate
   for +c: R.Rate
@@ -98,24 +79,48 @@ law best_low:
   for +le: R.Le(w, R.Rate{9n, 1n})
   for +coal: R.Le(w, c)
   for +sand: R.Le(R.scale(2n, w), s)
-  for own: Lb.BuiltRule(R.Request{w, c, s}, Q.design_for(w), Q.copies_for(w))
   Sm.Best(R.Request{w, c, s}, Q.design_for(w), Q.tiles_for(w), Q.copies_for(w))
 
-def best_low(w, c, s, some, le, coal, sand, own):
-  low_go(R.Request{w, c, s}, Q.design_for(w), Q.tiles_for(w), Q.copies_for(w), own, Closed.answers_free(w, c, s, some, le, coal, sand))
+def best_low(w, c, s, some, le, coal, sand):
+  low_go(R.Request{w, c, s}, Q.design_for(w), Q.tiles_for(w), Q.copies_for(w), Low.low_rule(w, c, s, some, le, coal, sand), Closed.answers_free(w, c, s, some, le, coal, sand))
 
-# The same with nothing open, by a test these three do pass: a print must keep up in whatever
-# order its blocks are placed, the belts that bring coal and sand too, and with its tiles and
-# outlets listed in any order. Only the two inlets stay in the order the file gives.
-law best_loose:
+# ---- All of silicon up to 6 a second ----
+
+def Answer(+w: R.Rate, +c: R.Rate, +s: R.Rate, +k: Nat) -> Type:
+  Sm.Best(R.Request{w, c, s}, Q.print_of(k, w), Q.tiles_of(k), 1n)
+
+# More than 4.5 a second takes four smelters.
+def four_at(+w: R.Rate, +more: N.More(w, R.Rate{9n, 1n}), +le: R.Le(w, R.Rate{6n, 0n})) -> {Q.smelters(w) == 4n : Nat}:
+  %Equal.sym(Bool, R.is_le(w, R.Rate{3n, 1n}), False{}, Step.more_than(w, R.Rate{9n, 1n}, R.Rate{3n, 1n}, {==}, more)) : {Q.count(_, R.is_le(w, R.Rate{3n, 0n}), R.is_le(w, R.Rate{9n, 1n}), R.is_le(w, R.Rate{6n, 0n})) == 4n : Nat}
+  %Equal.sym(Bool, R.is_le(w, R.Rate{3n, 0n}), False{}, Step.more_than(w, R.Rate{9n, 1n}, R.Rate{3n, 0n}, {==}, more)) : {Q.count(False{}, _, R.is_le(w, R.Rate{9n, 1n}), R.is_le(w, R.Rate{6n, 0n})) == 4n : Nat}
+  %Equal.sym(Bool, R.is_le(w, R.Rate{9n, 1n}), False{}, more) : {Q.count(False{}, False{}, _, R.is_le(w, R.Rate{6n, 0n})) == 4n : Nat}
+  %Equal.sym(Bool, R.is_le(w, R.Rate{6n, 0n}), True{}, le) : {Q.count(False{}, False{}, False{}, _) == 4n : Nat}
+  {==}
+
+def six_go(b: Bool, strip: Co.StripBuilt(), crossed: Co.CrossedBuilt(), +w: R.Rate, +c: R.Rate, +s: R.Rate, +some: {Nat.is_lt(0n, R.num(w)) == True{} : Bool}, +le: R.Le(w, R.Rate{6n, 0n}), +coal: R.Le(w, c), +sand: R.Le(R.scale(2n, w), s),
+  +e: {R.is_le(w, R.Rate{9n, 1n}) == b : Bool}) -> Answer(w, c, s, Q.smelters(w)):
+  match b:
+    case True{}:
+      best_low(w, c, s, some, e, coal, sand)
+    case False{}:
+      %Equal.sym(Nat, Q.smelters(w), 4n, four_at(w, e, le)) : Answer(w, c, s, _)
+      best_6x4(strip, crossed, w, c, s, e, le, coal, sand)
+
+# You want any amount of silicon up to 6 a second, and have the coal and sand for it. Build one
+# print: the 4x2 (8 tiles) up to 1.5, the 2x6 (12) up to 3, the 6x3 (18) up to 4.5, the 6x4 (24)
+# up to 6. It keeps up in whatever order you place its blocks, and no other print that does so
+# scores better, however many copies you build.
+law best_to_six:
+  for strip: Co.StripBuilt()
+  for crossed: Co.CrossedBuilt()
   for +w: R.Rate
   for +c: R.Rate
   for +s: R.Rate
   for +some: {Nat.is_lt(0n, R.num(w)) == True{} : Bool}
-  for +le: R.Le(w, R.Rate{9n, 1n})
+  for +le: R.Le(w, R.Rate{6n, 0n})
   for +coal: R.Le(w, c)
   for +sand: R.Le(R.scale(2n, w), s)
-  BestLoose(R.Request{w, c, s}, Q.design_for(w), Q.tiles_for(w), Q.copies_for(w))
+  Sm.Best(R.Request{w, c, s}, Q.design_for(w), Q.tiles_for(w), Q.copies_for(w))
 
-def best_loose(w, c, s, some, le, coal, sand):
-  loose_go(R.Request{w, c, s}, Q.design_for(w), Q.tiles_for(w), Q.copies_for(w), Low.low_loose(w, c, s, some, le, coal, sand), Closed.answers_free(w, c, s, some, le, coal, sand))
+def best_to_six(strip, crossed, w, c, s, some, le, coal, sand):
+  six_go(R.is_le(w, R.Rate{9n, 1n}), strip, crossed, w, c, s, some, le, coal, sand, {==})
