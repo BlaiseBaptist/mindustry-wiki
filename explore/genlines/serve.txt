@@ -1,0 +1,61 @@
+prints/oil-k5-6x5-phase.json     5  ok
+   spore-pod: F 1676, low 1620, spare 56, needs over 5; places in ticks / needed (least debt over what (d) asks): phase-conveyor 40.0 / 5 (55.0), phase-conveyor 40.0 / 5 (-), phase-conveyor 40.0 / 6 (-), phase-conveyor 40.0 / 5 (-), router 4.0 / 3 (3.0)
+graphite/k4-5x4                  4  no: the line goes round in a circle
+graphite/k6-5x6                  6  FAILS
+   coal: F 2431, low 2745, spare -314, needs over 6; places in ticks / needed (least debt over what (d) asks): armored-conveyor 22.5 / 19 (0.0), router 7.5 / 21 TOO SLOW (-5.0), junction 45.0 / 42 (-14.0)
+      (3) coal inside (0, 996, 'junction (8, 1): 1683 under 1702')
+      (d) (1, 6459, ('coal', 'router', (7, 0), 0.0))
+      (a) (1, 6466, ('coal', 'armored-conveyor', (6, 0), 'over by 3'))
+      (c) (1, 6466, ('coal', 'armored-conveyor', (6, 0), 0.0, 3, 0.0))
+      (3) coal (1, 6467, 'stock 2428 under F 2431')
+      (5) coal (1, 6467, 'S fell to 5798')
+      (b) (1, 6467, ('coal', 'armored-conveyor', (6, 0), 'over by 8', 'ticks', 137, 0.0))
+fluids/oil-k6-7x5                6  ok
+   spore-pod: F 1846, low 1820, spare 26, needs over 6; places in ticks / needed (least debt over what (d) asks): phase-conveyor 33.3 / 5 (43.0), phase-conveyor 33.3 / 5 (-), phase-conveyor 33.3 / 6 (-), phase-conveyor 33.3 / 5 (-), router 3.3 / 3 (2.3)
+fluids/slag-k1-4x1               1  ok
+   scrap: F 128, low 50, spare 78, needs over 1; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 30.0 / 19 (7.0), titanium-conveyor 20.0 / 18 (-)
+surge/k2-6x4-cheap               2  FAILS
+   copper: F 913, low 625, spare 288, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 37.5 / 19 (9.5)
+   lead: F 614, low 506, spare 108, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 28.1 / 19 (6.4), router 9.4 / 21 TOO SLOW (-5.0)
+   titanium: F 1513, low 975, spare 538, needs over 2; places in ticks / needed (least debt over what (d) asks): armored-conveyor 56.2 / 19 (15.8), armored-conveyor 37.5 / 18 (-)
+   silicon: F 913, low 625, spare 288, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 37.5 / 19 (9.5)
+      (d) (0, 166, ('lead', 'router', (7, 0), 10.5))
+      (3) lead inside (1, 243, 'router (7, 0): 187 under 570')
+      (b) (1, 2016, ('lead', 'titanium-conveyor', (9, 0), 'over by 13', 'ticks', 19, 0.0))
+      (c) (8, 4624, ('lead', 'titanium-conveyor', (9, 0), 18.25, 3, 0.0))
+plast/k3-5x4                     3  no: the line goes round in a circle
+fluids/cryofluid-k1-4x2          1  ok
+   titanium: F 1654, low 600, spare 1054, needs over 1; places in ticks / needed (least debt over what (d) asks): conveyor 360.0 / 42 (110.0), conveyor 240.0 / 40 (-)
+fluids/cryofluid-k2-5x3          2  ok
+   titanium: F 6695, low 5760, spare 935, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 180.0 / 19 (57.0), router 60.0 / 7 (55.0), bridge-conveyor 600.0 / 4 (-), link 840.0 / 80 (1163.0), bridge-conveyor 600.0 / 7 (-)
+fluids/oil-k1-4x2                1  ok
+   spore-pod: F 254, low 100, spare 154, needs over 1; places in ticks / needed (least debt over what (d) asks): conveyor 60.0 / 42 (10.0), conveyor 40.0 / 40 (-)
+fluids/oil-k2-4x3                2  ok
+   spore-pod: F 424, low 280, spare 144, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 30.0 / 19 (7.0), router 10.0 / 7 (5.0)
+fluids/oil-k2-6x2                2  ok
+   spore-pod: F 424, low 280, spare 144, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 30.0 / 19 (7.0), router 10.0 / 7 (5.0)
+fluids/oil-k4-6x4                4  ok
+   spore-pod: F 1506, low 1420, spare 86, needs over 4; places in ticks / needed (least debt over what (d) asks): phase-conveyor 50.0 / 5 (73.0), phase-conveyor 50.0 / 5 (-), phase-conveyor 50.0 / 6 (-), phase-conveyor 50.0 / 5 (-), router 5.0 / 3 (4.0)
+fluids/oil-k5-6x5                5  FAILS
+   spore-pod: F 1944, low 1900, spare 44, needs over 5; places in ticks / needed (least debt over what (d) asks): phase-conveyor 40.0 / 5 (55.0), phase-conveyor 40.0 / 5 (51.0), bridge-conveyor 40.0 / 4 (-1.0), link 56.0 / 80 TOO SLOW (-1.0), bridge-conveyor 40.0 / 7 (-), router 4.0 / 3 (3.0)
+      (d) (0, 431, ('spore-pod', 'link', (10, 'link'), 5.0))
+      (3) spore-pod inside (0, 432, "link (10, 'link'): 315 under 1015")
+      (b) (0, 432, ('spore-pod', 'bridge-conveyor', (10, 0), 'over by 694', 'ticks', 11, 0.0))
+      (c) (0, 434, ('spore-pod', 'bridge-conveyor', (10, 0), 85.0, 5, 0.0))
+      (a) (0, 1346, ('spore-pod', 'phase-conveyor', (9, 0), 'over by 3'))
+multi/crucible-k2-6x4-one-out    2  ok
+   sand: F 753, low 570, spare 183, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 22.5 / 19 (4.5)
+   coal: F 1225, low 810, spare 415, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 33.8 / 19 (8.2)
+   pyratite: F 5478, low 2970, spare 2508, needs over 2; places in ticks / needed (least debt over what (d) asks): armored-conveyor 135.0 / 19 (42.0)
+multi/crucible-k2-6x4-to-9.33    2  ok
+   sand: F 753, low 660, spare 93, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 22.5 / 19 (4.5)
+   coal: F 1225, low 945, spare 280, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 33.8 / 19 (8.2)
+   pyratite: F 6014, low 3510, spare 2504, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 135.0 / 19 (42.0), junction 270.0 / 33 (240.0)
+multi/crucible-k2-6x4            2  ok
+   sand: F 753, low 660, spare 93, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 22.5 / 19 (4.5)
+   coal: F 1225, low 945, spare 280, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 33.8 / 19 (8.2)
+   pyratite: F 6014, low 3510, spare 2504, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 135.0 / 19 (42.0), junction 270.0 / 33 (240.0)
+multi/crucible-k2-8x3            2  ok
+   sand: F 753, low 570, spare 183, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 22.5 / 19 (4.5)
+   coal: F 1412, low 1012, spare 399, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 33.8 / 19 (8.2), junction 67.5 / 33 (37.5), armored-conveyor 33.8 / 20 (6.2)
+   pyratite: F 5478, low 2970, spare 2508, needs over 2; places in ticks / needed (least debt over what (d) asks): titanium-conveyor 135.0 / 19 (42.0)

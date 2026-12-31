@@ -1,16 +1,16 @@
 no lags:
-   fluids/oil-k1-4x2 ok
-   fluids/oil-k4-6x4 (1) ('seed 0', 323, ('spore-pod', (10, 0), (8, 0)))
-   multi/crucible-k2-6x4-one-out ok
+   fluids/oil-k1-4x2                1  ok; 
+   fluids/oil-k4-6x4                4  ok; 
+   multi/crucible-k2-6x4-one-out    2  FAILS; (b) (0, 19, ('sand', 'titanium-conveyor', (8, 0), 'over by 688', 'tick
 two items more than fit:
-   fluids/oil-k1-4x2 ok
-   fluids/oil-k4-6x4 (3) spore-pod inside ('seed 0', 224, 'router (8, 0): 392 und
-   multi/crucible-k2-6x4-one-out (3) coal inside ('seed 3', 1449, 'titanium-conveyor (7, 0): 
+   fluids/oil-k1-4x2                1  FAILS; (b) (0, 744, ('spore-pod', 'conveyor', (2, 0), 'over by 25', 'ticks', 
+   fluids/oil-k4-6x4                4  FAILS; (b) (0, 136, ('spore-pod', 'router', (8, 0), 'over by 48', 'ticks', 2,; (a) (0, 178, ('spore-pod', 'phase-conveyor', (9, 0), 'over by 2')); (c) (0, 221, ('spore-pod', 'router', (8, 0), 12.0, 1, 0.0)); (d) (0, 223, ('spore-pod', 'router', (8, 0), 4.0)); (3) spore-pod inside (0, 224, 'router (8, 0): 392 under 416')
+   multi/crucible-k2-6x4-one-out    2  FAILS; (a) (0, 517, ('sand', 'titanium-conveyor', (8, 0), 'over by 2')); (b) (0, 518, ('sand', 'titanium-conveyor', (8, 0), 'over by 4', 'ticks; (c) (1, 1003, ('sand', 'titanium-conveyor', (8, 0), 4.0, 3, 0.0)); (d) (1, 1005, ('sand', 'titanium-conveyor', (8, 0), 0.0)); (3) coal inside (3, 1449, 'titanium-conveyor (7, 0): 1268 under 1270'); (3) coal (3, 1450, 'stock 1268 under F 1270'); (5) coal (3, 1450, 'S fell to 2796')
 one block less when a maker starves:
-   fluids/oil-k1-4x2 (4) spore-pod ('seed 0', 401, 'stock 60')
-   fluids/oil-k4-6x4 ok
-   multi/crucible-k2-6x4-one-out (4) pyratite ('seed 0', 150, 'stock 2790'); (4) sand ('seed 
+   fluids/oil-k1-4x2                1  FAILS; (4) spore-pod (0, 401, 'stock 60')
+   fluids/oil-k4-6x4                4  ok; 
+   multi/crucible-k2-6x4-one-out    2  FAILS; (4) pyratite (0, 150, 'stock 2790'); (4) sand (0, 175, 'stock 540'); (4) coal (1, 764, 'stock 744')
 debts that fall twice as fast:
-   fluids/oil-k1-4x2 (3) spore-pod inside ('seed 0', 33, 'conveyor (4, 0): 20 und
-   fluids/oil-k4-6x4 (1) ('seed 0', 165, ('spore-pod', (10, 0), (8, 0)))
-   multi/crucible-k2-6x4-one-out (3) sand ('seed 0', 3, 'stock 15 under F 753'); (3) sand ins
+   fluids/oil-k1-4x2                1  FAILS; (3) spore-pod inside (0, 33, 'conveyor (4, 0): 20 under 254'); (d) (0, 33, ('spore-pod', 'conveyor', (4, 0), 0.0)); (3) spore-pod (0, 411, 'stock 52 under F 254')
+   fluids/oil-k4-6x4                4  sums; 
+   multi/crucible-k2-6x4-one-out    2  FAILS; (3) sand (0, 3, 'stock 15 under F 753'); (3) sand inside (0, 3, 'titanium-conveyor (8, 0): 15 under 753'); (d) (0, 3, ('sand', 'titanium-conveyor', (8, 0), 3.0))

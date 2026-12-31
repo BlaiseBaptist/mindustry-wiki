@@ -3,19 +3,9 @@ import ./Arith.bend as A
 import ./Machine.bend as M
 import ./Timing.bend as T
 
-# The arithmetic of a line of several blocks (explore/genlines/README.md). Nothing here is about real blocks.
-#
-#   k     how much the debts fall in a tick     q      an item's worth
-#   debt  of a block: k less each tick, down to rest; q more for each item that comes in
-#   lag   k times the ticks a block needs from "a target is open" to "it has room again"
-#   room  how many more items the block can hold
-#
-# Between a block v and a block w it hands to:  debt_w + lag_v <= debt_v + q room_v, and rest_w + lag_v = rest_v.
+# Subtraction and the larger of two, and how a debt falls: for GenLineBank and GenLineServe. Nothing here is about real blocks.
 
-def Tied(+q: Nat, +lag: Nat, +v: Nat, +room: Nat, +w: Nat) -> Data:
-  T.Le(Nat.add(w, lag), Nat.add(v, Nat.mul(q, room)))
-
-# A tick for a debt: k less, but not under rest. fell: it was that high.
+# A tick for a debt: k less, but not under rest.
 def fall(+k: Nat, +rest: Nat, +debt: Nat) -> Nat:
   Nat.max(rest, Nat.sub(debt, k))
 
@@ -91,108 +81,3 @@ def back_low(lag: Nat, top: Nat, h: T.Le(lag, top)) -> T.Le(Nat.add(Nat.sub(top,
     case 1n+ +p 1n+ +r:
       %Equal.sym(Nat, Nat.add(Nat.sub(r, p), 1n+p), 1n+Nat.add(Nat.sub(r, p), p), A.add_succ(Nat.sub(r, p), p)) : T.Le(_, 1n+r)
       back_low(p, r, h)
-
-# ---- The ties hold on ----
-
-# An item comes in: one place less, q more to pay.
-law came:
-  for +q: Nat
-  for +lag: Nat
-  for +v: Nat
-  for +room: Nat
-  for +w: Nat
-  for +h: Tied(q, lag, v, 1n+room, w)
-  Tied(q, lag, Nat.add(v, q), room, w)
-
-def came(q, lag, v, room, w, h):
-  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}},
-    [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}], [w, lag, v, q, Nat.mul(q, room)],
-    ((%A.mul_succ(q, room) : T.Le(Nat.add(w, lag), Nat.add(v, _))
-      h), Unit{}), {==})
-
-# An item goes on from v to w.
-law went:
-  for +q: Nat
-  for +lag: Nat
-  for +v: Nat
-  for +room: Nat
-  for +w: Nat
-  for +h: Tied(q, lag, v, room, w)
-  Tied(q, lag, v, 1n+room, Nat.add(w, q))
-
-def went(q, lag, v, room, w, h):
-  %Equal.sym(Nat, Nat.mul(q, 1n+room), Nat.add(q, Nat.mul(q, room)), A.mul_succ(q, room)) : T.Le(Nat.add(Nat.add(w, q), lag), Nat.add(v, _))
-  T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{3n}}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}},
-    [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{4n}}}], [w, lag, v, q, Nat.mul(q, room)], (h, Unit{}), {==})
-
-# An item goes on from v to another target than w.
-law aside:
-  for +q: Nat
-  for +lag: Nat
-  for +v: Nat
-  for +room: Nat
-  for +w: Nat
-  for +h: Tied(q, lag, v, room, w)
-  Tied(q, lag, v, 1n+room, w)
-
-def aside(q, lag, v, room, w, h):
-  %Equal.sym(Nat, Nat.mul(q, 1n+room), Nat.add(q, Nat.mul(q, room)), A.mul_succ(q, room)) : T.Le(Nat.add(w, lag), Nat.add(v, _))
-  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}},
-    [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{4n}}}], [w, lag, v, q, Nat.mul(q, room)], (h, Unit{}), {==})
-
-def fall_low(+k: Nat, +rest: Nat, +w: Nat, +lag: Nat, +top: Nat, +a: T.Le(Nat.add(rest, lag), top), +b: T.Le(Nat.add(w, lag), Nat.add(top, k)), +c: T.Le(lag, top)) ->
-  T.Le(Nat.add(fall(k, rest, w), lag), top):
-  +z = {Nat.sub(top, lag) : Nat}
-  +up = {sub_most(lag, top) : T.Le(top, Nat.add(z, lag))}
-  +one = {max_le(rest, Nat.sub(w, k), z,
-    T.lin(T.Claim{T.V{0n}, T.V{3n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.V{1n}}}], [rest, lag, top, z], (a, (up, Unit{})), {==}),
-    sub_low(k, w, z, T.lin(T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.V{1n}}}], [w, lag, top, z, k], (b, (up, Unit{})), {==}))) :
-      T.Le(fall(k, rest, w), z)}
-  +back = {back_low(lag, top, c) : T.Le(Nat.add(z, lag), top)}
-  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.Plus{T.V{3n}, T.V{1n}}, T.V{2n}}], [fall(k, rest, w), lag, top, z], (one, (back, Unit{})), {==})
-
-# A tick: both debts fall, each down to its own rest.
-law ticked:
-  for +k: Nat
-  for +q: Nat
-  for +lag: Nat
-  for +rv: Nat
-  for +rw: Nat
-  for +v: Nat
-  for +room: Nat
-  for +w: Nat
-  for +r: T.Le(Nat.add(rw, lag), rv)
-  for +h: Tied(q, lag, v, room, w)
-  Tied(q, lag, fall(k, rv, v), room, fall(k, rw, w))
-
-def ticked(k, q, lag, rv, rw, v, room, w, r, h):
-  +f = {fall(k, rv, v) : Nat}
-  +y = {Nat.mul(q, room) : Nat}
-  +low = {le_max_a(rv, Nat.sub(v, k)) : T.Le(rv, f)}
-  +less = {le_max_b(rv, Nat.sub(v, k)) : T.Le(Nat.sub(v, k), f)}
-  fall_low(k, rw, w, lag, Nat.add(f, y),
-    T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{3n}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.V{3n}}], [rw, lag, rv, f, y], (r, (low, Unit{})), {==}),
-    T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}},
-      [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{2n}, T.Plus{T.V{6n}, T.V{5n}}}, T.Claim{T.V{6n}, T.V{3n}}],
-      [w, lag, v, f, y, k, Nat.sub(v, k)], (h, (sub_most(k, v), (less, Unit{}))), {==}),
-    T.lin(T.Claim{T.V{1n}, T.Plus{T.V{3n}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.V{3n}}], [rw, lag, rv, f, y], (r, (low, Unit{})), {==}))
-
-# A full block at rest: what it hands to is at rest too, or under x if it was x over it.
-law quiet:
-  for +q: Nat
-  for +lag: Nat
-  for +rv: Nat
-  for +rw: Nat
-  for +v: Nat
-  for +w: Nat
-  for +x: Nat
-  for +r: T.Le(rv, Nat.add(rw, lag))
-  for +at: T.Le(v, Nat.add(rv, x))
-  for +h: Tied(q, lag, v, 0n, w)
-  T.Le(w, Nat.add(rw, x))
-
-def quiet(q, lag, rv, rw, v, w, x, r, at, h):
-  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{5n}}},
-    [T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{1n}}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.V{5n}}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.K{0n}}}], [w, lag, v, rv, rw, x],
-    (r, (at, ((%A.mul_zero(q) : T.Le(Nat.add(w, lag), Nat.add(v, _))
-      h), Unit{}))), {==})
