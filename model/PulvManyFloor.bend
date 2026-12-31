@@ -78,25 +78,37 @@ def whole(w: R.Rate) -> {w == M.share(w, 0n) : R.Rate}:
     case R.Rate{+a, +p}:
       Equal.cong(Nat, R.Rate, x => R.Rate{a, x}, p, Nat.add(p, 0n), Equal.sym(Nat, Nat.add(p, 0n), p, A.add_zero(p)))
 
-def seven_or(+a: Nat, le: Yes(Nat.is_le(7n, a)), no: {a == 7n : Nat} -> Empty, o: Yes(Nat.is_le(a, 7n)) | Yes(Nat.is_lt(7n, a))) -> Yes(Nat.is_le(8n, a)):
+def least_seven(+w: R.Rate, +bs: +List<R.Rate>, +want: Up.positive(w), +four: {X.makers_for(w, each()) == 4n : Nat}, +d: G.Design, h: L.works(ask(w, bs), d, 1n)) ->
+    Yes(Nat.is_le(7n, X.area(d))):
+  %four : Yes(Nat.is_le(Rows.one_limit(_), X.area(d)))
+  %Equal.sym(R.Rate, w, M.share(w, 0n), whole(w)) : Yes(Nat.is_le(Rows.one_limit(X.makers_for(_, each())), X.area(d)))
+  Fg.sand_size()(w, bs, d, 1n, want, {==}, h)
+
+# At most 7: then 7, which open excludes, or less, which the limit does.
+def small(+w: R.Rate, +bs: +List<R.Rate>, +want: Up.positive(w), +four: {X.makers_for(w, each()) == 4n : Nat}, open: NoSeven(w, bs), +d: G.Design, up: Yes(Nat.is_le(X.area(d), 7n)),
+  o: Yes(Nat.is_le(7n, X.area(d))) | Yes(Nat.is_lt(X.area(d), 7n)), h: L.works(ask(w, bs), d, 1n)) -> Empty:
+  match o:
+    case Inl{le}:
+      open(d, A.le_antisym(X.area(d), 7n, up, le), h)
+    case Inr{gt}:
+      A.lt_not_le(X.area(d), 7n, gt, least_seven(w, bs, want, four, d, h))
+
+def alone_by(+w: R.Rate, +bs: +List<R.Rate>, +want: Up.positive(w), +four: {X.makers_for(w, each()) == 4n : Nat}, open: NoSeven(w, bs), +d: G.Design,
+  o: Yes(Nat.is_le(X.area(d), 7n)) | Yes(Nat.is_lt(7n, X.area(d))), h: L.works(ask(w, bs), d, 1n)) -> Yes(Nat.is_le(8n, X.area(d))):
   match o:
     case Inl{up}:
-      Empty.absurd(Yes(Nat.is_le(8n, a)), no(A.le_antisym(a, 7n, up, le)))
+      Empty.absurd(Yes(Nat.is_le(8n, X.area(d))), small(w, bs, want, four, open, d, up, A.le_or_gt(7n, X.area(d)), h))
     case Inr{gt}:
-      A.succ_le_of_lt(7n, a, gt)
+      A.succ_le_of_lt(7n, X.area(d), gt)
 
 def alone(+w: R.Rate, +bs: +List<R.Rate>, +want: Up.positive(w), +four: {X.makers_for(w, each()) == 4n : Nat}, open: NoSeven(w, bs), +d: G.Design,
-  +h: L.works(ask(w, bs), d, 1n)) -> Yes(Nat.is_le(8n, X.area(d))):
-  seven_or(X.area(d),
-    (%four : Yes(Nat.is_le(Rows.one_limit(_), X.area(d)))
-     %whole(w) : Yes(Nat.is_le(Rows.one_limit(X.makers_for(_, each())), X.area(d)))
-     Fg.sand_size()(w, bs, d, 1n, want, {==}, h)),
-    e => open(d, e, h), A.le_or_gt(X.area(d), 7n))
+  h: L.works(ask(w, bs), d, 1n)) -> Yes(Nat.is_le(8n, X.area(d))):
+  alone_by(w, bs, want, four, open, d, A.le_or_gt(X.area(d), 7n), h)
 
 # ---- The floor ----
 
 def floor_go(+w: R.Rate, +bs: +List<R.Rate>, +want: Up.positive(w), +four: {X.makers_for(w, each()) == 4n : Nat}, open: NoSeven(w, bs), +d: G.Design, c: Nat, pc: Yes(Nat.is_lt(0n, c)),
-  +h: L.works(ask(w, bs), d, c)) -> F.Beats(F.Plan{8n, 1n}, F.Plan{X.area(d), c}):
+  h: L.works(ask(w, bs), d, c)) -> F.Beats(F.Plan{8n, 1n}, F.Plan{X.area(d), c}):
   match c:
     case 0n:
       Empty.absurd(F.Beats(F.Plan{8n, 1n}, F.Plan{X.area(d), 0n}), A.false_true(pc))
