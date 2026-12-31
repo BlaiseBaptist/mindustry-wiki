@@ -34,10 +34,10 @@ def run(rng, flt, N, ticks):
     lv = [0] * 2; owe = [F(0)] * 2; lag = F(0); sell = F(0)
     base = rng.randrange(5); M = (-base) % 5
     order = ['m0', 'm1', 0, 1, 'o']; rng.shuffle(order); mode = [rng.choice(kinds) for _ in range(2)]
-    slack = [10**9] * 4; most = 0
+    slack = [10**9] * 4; T1 = 1468; most = 0
     def sharp(i, ua, ul, where):
-        # 5 a + r + (5 - gap) <= 224 + ua, or lag + r <= T0 + 2 ua
-        a = st[i][0]; x = 224 + ua - ul * 0 - (5 * a + r[i] + 5 - gap(belt[0])); y = T0 + 2 * ua - lag - r[i]
+        # 5 a + r + (5 - gap) + ul <= 224 + ua, or lag + r <= T0 + 2 ua
+        a = st[i][0]; x = 224 + ua - ul - (5 * a + r[i] + 5 - gap(belt[0])); y = T0 + 2 * ua - lag - r[i]
         slack[2] = min(slack[2], max(x, y) if y < 0 or x < 0 else 10**9); assert x >= 0 or y >= 0, (where, i, a, r[i], gap(belt[0]), float(lag), x, float(y))
     for tick in range(ticks):
         fire = (tick + base) % 5 == 0
@@ -51,7 +51,7 @@ def run(rng, flt, N, ticks):
             while lv[i] >= 1 and enter(belt[i]): belt[i] = enter(belt[i]); lv[i] -= 1
             lv[i] = min(lv[i], 5)
             owe[i] = F(0) if lv[i] == 5 else max(F(0), owe[i] + N / Q[i] - come)
-        u3 = 1; seen = 0; ua = [1, 1]; ul = 1
+        u3 = 1; seen = 0; ua = [1, 1]; ul = int(len(belt[0][0]) > 0)
         for i in (0, 1): sharp(i, 1, 1, 'start')
         def put():
             nonlocal out, M
@@ -72,6 +72,7 @@ def run(rng, flt, N, ticks):
                     else: p[m] = p2; r[m] = max(r[m] - 1, 0)
                 else:
                     slack[3] = min(slack[3], TOP - lag); assert lag <= TOP, ('idle', float(lag))
+                    if tick and st[m][0] >= 10: assert lag <= T1, ('idle for thorium', float(lag))
                 if fire and k[m]:
                     if put(): k[m] -= 1
                     else: assert M > 0, 'should be open'
