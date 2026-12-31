@@ -25,6 +25,7 @@ import ./MultiCruBelt.bend as Be
 import ./MultiCruOne.bend as Cu
 import ./MultiCruTurn.bend as Tn
 import ./MultiDuoClock.bend as Dk
+import ./MultiDuoLoop.bend as Lc
 import ./MultiDuoOne.bend as D
 import ./MultiDuoOrder.bend as Or
 import ./MultiDuoSteps.bend as Sc
@@ -71,11 +72,6 @@ import ./Timing.bend as T
 @def O = +fx: M.Both(T.Le(xs, 30n), M.Both(T.Le(xc, 30n), T.Le(xy, 30n))), +o90: T.Le(oth, Nat.mul(90n, D))
 @def OA = fx, o90
 
-def Way(x: On.Bt, +ro: +List<Ta.Page>, +R: Nat, +u: Nat) -> Data:
-  match x:
-    case On.Bt{{+b, +low, +n}}:
-      M.Both(Ta.K(ro, b, low, Nat.add(R, u)), In.Dry(b, low, n))
-
 # The state after the crucible's turn.
 type Pr is Data:
   Pr{{s: Nat, c: Nat, k: Nat, y: Nat, p: U32, tn: Nat, O: On.Bt, rest: +List<Nat>, lag: Nat, g: Nat, j: Nat, r: Nat}}
@@ -86,7 +82,7 @@ def Fine(x: Pr, @C, @ST) -> Data:
       M.Both({{Sc.visit(tm, late, na, nb, t, {me}, @WK) == D.work({two("Cu.Kt{s2, c2, k2, y2, p2, tn2}", "@X1")}, {two("O2", "M")}, S, C, Y, z0, z1, z3, Con{{{me}, done}}, {todo("rest2")}, 0n) : G.Work}},
         M.Both(M.Both({item(8, W2, "lag2", "s2", "rest2")}, M.Both({item(9, W2, "lag2", "c2", "rest2")}, {item(10, W2, "lag2", "y2", "rest2")})),
           M.Both(M.Both(T.Le(s2, 30n), M.Both(T.Le(c2, 30n), T.Le(y2, 30n))),
-            M.Both(M.Both(Way(O2, ro, A.pred(St.due(j2, f)), Tu.tally(rest2, Tu.Of{{{wy}n}})), T.Le(1n, St.due(j2, f))),
+            M.Both(M.Both(Lc.Way(O2, ro, A.pred(St.due(j2, f)), Tu.tally(rest2, Tu.Of{{{wy}n}})), T.Le(1n, St.due(j2, f))),
               M.Both(M.Both(M.Both(Ck.Wound(tm, 1n+g2, 0n, p2), Dk.Rest(tm, r2, p2)), T.Le(1n+g2, 90n)),
                 M.Both(Or.Ord(Nil{{}}, rest2, {naps("Lo.nap(O2)")}),
                   M.Both(M.Both(T.Le(lag2, lo), T.Le(lag2, lag)),
@@ -131,10 +127,7 @@ def norm(k: Nat, j: Nat, f: Nat, +ro: +List<Ta.Page>, +b: Li.Pos, +low: U32, +r:
     case 1n++k 0n 0n:
       Empty.absurd(Norm(ro, b, low, 0n, Nat.mul(1n+k, 10n), 5n+r), M.clash(q))
 
-def way_none(+ro: +List<Ta.Page>, +iO: M.Yes(Ta.at(ro, Ta.Ix{{0n, 0n}}, Li.P0{{}}, M.one())), +jO: {{Ta.wait(ro, Ta.Ix{{0n, 0n}}) == 0n : Nat}}, +R: Nat, +u: Nat, +n: Nat, +g: T.Le(n, 60n)) -> Way(On.Bt{{Li.P0{{}}, M.one(), n}}, ro, R, u):
-  ((Ta.Ix{{0n, 0n}}, (iO, A.le_trans(Ta.wait(ro, Ta.Ix{{0n, 0n}}), 0n, Nat.add(R, u), A.le_of_eq(Ta.wait(ro, Ta.Ix{{0n, 0n}}), 0n, jO), A.zero_le(Nat.add(R, u))))), ({{==}}, g))
-
-{cut("def asleep(", "# ---- How often a belt comes").replace("Lc.way_none", "way_none").replace("Lc.Way", "Way").replace("one_more(d, h1)", "Tn.one_more(d, h1)")}'''
+{cut("def asleep(", "# ---- How often a belt comes").replace("one_more(d, h1)", "Tn.one_more(d, h1)")}'''
     o += '# ---- How often a belt comes ----\n\n'
     for i in range(6, 11):
         o += f'def of_{i}(+rest: +List<Nat>, {n5}, or: Or.Ord(Nil{{}}, rest, {a5})) -> {{Tu.tally(rest, Tu.Of{{{i}n}}) == Po.awake(n{i}) : Nat}}:\n  Or.of_{i}(Nil{{}}, rest, {a5}, {{==}}, or)\n\n'

@@ -8,6 +8,7 @@ import ./MultiCruBelt.bend as Be
 import ./MultiCruOne.bend as Cu
 import ./MultiCruTurn.bend as Tn
 import ./MultiDuoClock.bend as Dk
+import ./MultiDuoLoop.bend as Lc
 import ./MultiDuoOne.bend as D
 import ./MultiDuoOrder.bend as Or
 import ./MultiDuoSteps.bend as Sc
@@ -54,11 +55,6 @@ import ./Timing.bend as T
 @def O = +fx: M.Both(T.Le(xs, 30n), M.Both(T.Le(xc, 30n), T.Le(xy, 30n))), +o90: T.Le(oth, Nat.mul(90n, D))
 @def OA = fx, o90
 
-def Way(x: On.Bt, +ro: +List<Ta.Page>, +R: Nat, +u: Nat) -> Data:
-  match x:
-    case On.Bt{+b, +low, +n}:
-      M.Both(Ta.K(ro, b, low, Nat.add(R, u)), In.Dry(b, low, n))
-
 # The state after the crucible's turn.
 type Pr is Data:
   Pr{s: Nat, c: Nat, k: Nat, y: Nat, p: U32, tn: Nat, O: On.Bt, rest: +List<Nat>, lag: Nat, g: Nat, j: Nat, r: Nat}
@@ -69,7 +65,7 @@ def Fine(x: Pr, @C, @ST) -> Data:
       M.Both({Sc.visit(tm, late, na, nb, t, 0n, @WK) == D.work(Cu.Kt{s2, c2, k2, y2, p2, tn2}, @X1, O2, M, S, C, Y, z0, z1, z3, Con{0n, done}, Con{1n, rest2}, 0n) : G.Work},
         M.Both(M.Both(Be.In_b(S, rs, N, qs, Cs, Es, Nat.add(Nat.mul(1n+g2, D), oth), lag2, Nat.add(s2, xs), Tu.tally(rest2, Tu.Of{8n})), M.Both(Be.In_b(C, rs, N, qc, Cc, Ec, Nat.add(Nat.mul(1n+g2, D), oth), lag2, Nat.add(c2, xc), Tu.tally(rest2, Tu.Of{9n})), Be.In_b(Y, rs, N, qy, Cy, Ey, Nat.add(Nat.mul(1n+g2, D), oth), lag2, Nat.add(y2, xy), Tu.tally(rest2, Tu.Of{10n})))),
           M.Both(M.Both(T.Le(s2, 30n), M.Both(T.Le(c2, 30n), T.Le(y2, 30n))),
-            M.Both(M.Both(Way(O2, ro, A.pred(St.due(j2, f)), Tu.tally(rest2, Tu.Of{6n})), T.Le(1n, St.due(j2, f))),
+            M.Both(M.Both(Lc.Way(O2, ro, A.pred(St.due(j2, f)), Tu.tally(rest2, Tu.Of{6n})), T.Le(1n, St.due(j2, f))),
               M.Both(M.Both(M.Both(Ck.Wound(tm, 1n+g2, 0n, p2), Dk.Rest(tm, r2, p2)), T.Le(1n+g2, 90n)),
                 M.Both(Or.Ord(Nil{}, rest2, Lo.nap(O2), Lo.nap(M), Lo.nap(S), Lo.nap(C), Lo.nap(Y)),
                   M.Both(M.Both(T.Le(lag2, lo), T.Le(lag2, lag)),
@@ -114,29 +110,26 @@ def norm(k: Nat, j: Nat, f: Nat, +ro: +List<Ta.Page>, +b: Li.Pos, +low: U32, +r:
     case 1n++k 0n 0n:
       Empty.absurd(Norm(ro, b, low, 0n, Nat.mul(1n+k, 10n), 5n+r), M.clash(q))
 
-def way_none(+ro: +List<Ta.Page>, +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +R: Nat, +u: Nat, +n: Nat, +g: T.Le(n, 60n)) -> Way(On.Bt{Li.P0{}, M.one(), n}, ro, R, u):
-  ((Ta.Ix{0n, 0n}, (iO, A.le_trans(Ta.wait(ro, Ta.Ix{0n, 0n}), 0n, Nat.add(R, u), A.le_of_eq(Ta.wait(ro, Ta.Ix{0n, 0n}), 0n, jO), A.zero_le(Nat.add(R, u))))), ({==}, g))
-
-def asleep(b: Li.Pos, +ro: +List<Ta.Page>, +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +low: U32, +n: Nat, +R: Nat, +u: Nat, +h: {Nat.is_eq(n, 60n) == True{} : Bool}, d: In.Dry(b, low, n)) -> Way(On.Bt{b, low, n}, ro, R, u):
+def asleep(b: Li.Pos, +ro: +List<Ta.Page>, +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +low: U32, +n: Nat, +R: Nat, +u: Nat, +h: {Nat.is_eq(n, 60n) == True{} : Bool}, d: In.Dry(b, low, n)) -> Lc.Way(On.Bt{b, low, n}, ro, R, u):
   match b:
     case Li.P0{}:
       (+d1, d2) = d
-      %Equal.sym(U32, low, M.one(), d1) : Way(On.Bt{Li.P0{}, _, n}, ro, R, u)
-      way_none(ro, iO, jO, R, u, n, d2)
+      %Equal.sym(U32, low, M.one(), d1) : Lc.Way(On.Bt{Li.P0{}, _, n}, ro, R, u)
+      Lc.way_none(ro, iO, jO, R, u, n, d2)
 @each P, vs in P1 | h0 || P2 | h0, h1 || P3 | h0, h1, h2
     case Li.{{P}}{{{vs}}}:
-      Empty.absurd(Way(On.Bt{Li.{{P}}{{{vs}}}, low, n}, ro, R, u), A.false_true((%d : {Nat.is_eq(_, 60n) == True{} : Bool}; h)))
+      Empty.absurd(Lc.Way(On.Bt{Li.{{P}}{{{vs}}}, low, n}, ro, R, u), A.false_true((%d : {Nat.is_eq(_, 60n) == True{} : Bool}; h)))
 @end
 
-def goes(z: Bool, +ro: +List<Ta.Page>, +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +b: Li.Pos, +low: U32, +n: Nat, +d: Nat, +h1: T.Le(1n, d), +e: {Nat.is_eq(n, 60n) == z : Bool}, k: Ta.K(ro, b, low, d), dr: In.Dry(b, low, n)) -> Way(On.Bt{b, low, n}, ro, A.pred(d), M.ones(Bool.not(z))):
+def goes(z: Bool, +ro: +List<Ta.Page>, +iO: M.Yes(Ta.at(ro, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jO: {Ta.wait(ro, Ta.Ix{0n, 0n}) == 0n : Nat}, +b: Li.Pos, +low: U32, +n: Nat, +d: Nat, +h1: T.Le(1n, d), +e: {Nat.is_eq(n, 60n) == z : Bool}, k: Ta.K(ro, b, low, d), dr: In.Dry(b, low, n)) -> Lc.Way(On.Bt{b, low, n}, ro, A.pred(d), M.ones(Bool.not(z))):
   match z:
     case True{}:
       asleep(b, ro, iO, jO, low, n, A.pred(d), 0n, e, dr)
     case False{}:
       ((%Tn.one_more(d, h1) : Ta.K(ro, b, low, _); k), dr)
 
-def way_as(+x: On.Bt, +ro: +List<Ta.Page>, +R: Nat, +u: Nat, +v: Nat, +e: {u == v : Nat}, i: Way(x, ro, R, u)) -> Way(x, ro, R, v):
-  %e : Way(x, ro, R, _)
+def way_as(+x: On.Bt, +ro: +List<Ta.Page>, +R: Nat, +u: Nat, +v: Nat, +e: {u == v : Nat}, i: Lc.Way(x, ro, R, u)) -> Lc.Way(x, ro, R, v):
+  %e : Lc.Way(x, ro, R, _)
   i
 
 # ---- How often a belt comes ----
