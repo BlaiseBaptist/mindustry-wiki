@@ -69,6 +69,7 @@ impl Flood<'_> {
             S::Cell(m) => self.enter(m as usize, d, n, matches!(self.t[j], Belt(_) | Armored(_) | Unknown), false),
         }
     }
+    fn again(&mut self, q: u8) { if self.ovens >> q & 1 == 0 { self.ovens |= 1 << q; for j in 0..self.f.n { for d in 0..4 { if self.f.side[j][d] == S::Oven(q) { self.enter(j, (d + 2) % 4, 0, false, false) } } } self.lift(q) } }
     fn run(&mut self) { while !self.todo.is_empty() { self.step() } }
     fn step(&mut self) {
         if let Some((j, d, n)) = self.todo.pop() {
@@ -78,6 +79,7 @@ impl Flood<'_> {
                 Cross => self.give(j, d, 0),
                 Belt(r) | Armored(r) => self.give(j, r as usize, 0),
                 Tray(r) => for e in 0..4 {
+                    if let S::Oven(q) = self.f.side[j][e] { if e == r as usize && self.it == SIL { self.again(q) } }
                     self.give(j, e, 0);
                     if let S::Cell(m) = self.f.side[j][e] { if self.draws(m as usize) || e == r as usize && self.t[m as usize] != Inert { self.put(m as usize, 0, 0) } }
                 },
@@ -147,6 +149,8 @@ fn near(f: &Foot, j: usize, q: usize) -> bool {
     let c = 2 * f.pos[j].0 + 1; let xs: Vec<i32> = (0..11).filter(|&x| !f.pos.iter().any(|p| p.0 == x)).collect();
     let o = xs[2 * q]; let g = (2 * o - c).max(0) + (c - 2 * o - 4).max(0); g * g < 144
 }
+static CROSS: AtomicBool = AtomicBool::new(false);
+static ONE: AtomicBool = AtomicBool::new(false);
 static UP: AtomicBool = AtomicBool::new(false);
 static NODES: AtomicU64 = AtomicU64::new(0);
 type Found = (u64, u64, BTreeMap<String, (u64, String)>);
@@ -157,12 +161,35 @@ fn blocks(f: &Foot, order: &[usize], i: usize, t: &mut [T; 6], got: &mut Found) 
     if !(0..4).all(|q| (0..f.n).any(|j| matches!(t[j], Inert | Unknown) && near(f, j, q))) { return }
     let any: Ports = [[ANY; 4]; 6];
     if !served(f, t, &any) { return }
-    if i == order.len() { let mut p = any; ports(f, t, 0, &mut p, got); return }
+    if i == order.len() {
+        if CROSS.load(Ordering::Relaxed) { for a in 0..f.n { if let Link(true, c) = t[a] { let c = c as usize; for d in 0..4 {
+            if f.side[a][d] == S::Out && f.side[c][d] == S::Out && f.side[a].contains(&S::Cell(c as u8)) && matches!(t[c], End(_) | Link(..)) {
+                let mut p = any; p[a][d] = 0; p[c][d] = COAL | SAND; crossed(f, t, 0, &mut p, got) } } } } return }
+        let mut p = any; ports(f, t, 0, &mut p, got); return }
     for x in options(f, order[i]) { t[order[i]] = x; blocks(f, order, i + 1, t, got) }
     t[order[i]] = Unknown;
 }
+fn crossed(f: &Foot, t: &[T; 6], i: usize, p: &mut Ports, got: &mut Found) {
+    // every other port may only be an outlet
+    if i == 0 { for j in 0..f.n { for d in 0..4 { if p[j][d] == ANY { p[j][d] = if t[j] == Inert { 0 } else { EXIT } } } } }
+    if !served(f, t, p) { return }
+    let free: Vec<(usize, usize)> = (0..f.n).flat_map(|j| (0..4).map(move |d| (j, d))).filter(|&(j, d)| f.side[j][d] == S::Out && p[j][d] == EXIT).collect();
+    if free.is_empty() { return }
+    for m in 1..1u32 << free.len() {
+        let mut q = *p; for (k, &(j, d)) in free.iter().enumerate() { if m >> k & 1 == 0 { q[j][d] = 0 } }
+        if !served(f, t, &q) { continue }
+        got.0 += 1;
+        let leak = [COAL, SAND].iter().any(|&it| poured(f, t, &q, it, true).out); if !leak { got.1 += 1 }
+        let tap = (0..f.n).any(|j| t[j] == Unl(7) && (0..4).any(|d| q[j][d] & EXIT != 0 && f.side[j][d] == S::Out));
+        let w = trail(f, t, &q, 0, 0).0;
+        let k = format!("{} {}", if tap { "LAW" } else { "free" }, if w <= 39 { "IN" } else { "NONE" });
+        if !tap { println!("V {k} | {t:?} | {:?}", (0..f.n).flat_map(|j| (0..4).map(move |d| (j, d))).map(|(j, d)| (j, d, q[j][d])).filter(|x| x.2 != 0 && f.side[x.0][x.1] == S::Out).collect::<Vec<_>>()) }
+        got.2.entry(k).or_insert((0, String::new())).0 += 1;
+    }
+}
 fn ports(f: &Foot, t: &[T; 6], i: usize, p: &mut Ports, got: &mut Found) {
     if !served(f, t, p) { return }
+    if ONE.load(Ordering::Relaxed) && [COAL, SAND].iter().any(|&v| p.iter().flatten().filter(|&&x| x == v).count() > 1) { return }
     let free: Vec<(usize, usize)> = (0..f.n).flat_map(|j| (0..4).map(move |d| (j, d))).filter(|&(j, d)| f.side[j][d] == S::Out && t[j] != Inert).collect();
     if i == free.len() {
         got.0 += 1;
@@ -265,7 +292,7 @@ fn trail(f: &Foot, t: &[T; 6], p: &Ports, over: u32, plain: u32) -> (u32, u8) {
     best
 }
 fn main() {
-    UP.store(std::env::args().count() > 2, Ordering::Relaxed);
+    UP.store(std::env::args().any(|a| a == "up"), Ordering::Relaxed); CROSS.store(std::env::args().any(|a| a == "cross"), Ordering::Relaxed); ONE.store(std::env::args().any(|a| a == "one"), Ordering::Relaxed);
     let which = std::env::args().nth(1).unwrap();
     let f = foot(match &which[..] { "A" => [0, 3, 5, 8], "B" => [0, 3, 5, 9], _ => [0, 3, 6, 9] });
     println!("cells {:?}", f.pos);

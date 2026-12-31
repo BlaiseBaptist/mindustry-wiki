@@ -3,21 +3,34 @@
 Sixth version, after bend2-last 3a4b6ce and bend2-columns 94a0063. The goal is `LastSmall.Small` (at most 23 tiles), not `Flow.Last`: last found a print of 11 x 5 that seems to keep up.
 The older text follows below the line; where it differs, this part counts.
 
+**New: one inlet for coal and one for sand. model/OneInlet.bend** (ALL PROOFS CHECK, no open argument):
+
+    one_each(q, d, n, 0 < n, area(d) <= 23, L.works(q, d, n)) -> Yes(OneInlet.single(d))         single: inlets_of(coal) == 1 && inlets_of(sand) == 1
+
+Law.enough allows ceil(use / 30) inlets of an item, and 23 tiles hold five smelters at most, which use 7.5 coal and 15 sand a second. Computed with it, and with 1 to 3 below:
+1,280 views are left of A (13,120 before), 384 of B (1,484), 5,888 of C (29,568). After the tap law: none of A, 336 of B, 48 of C. **320 have a trail within 39 ticks, 64 are the underflow
+gate (472 before).** The list is explore/rest/results/one_inlet.txt. For search: with this as a hypothesis the trees get smaller. For last: 64 gate cases, with one coal and one sand inlet each.
+
+**Plastanium conveyors that face a smelter (search's open point 3).** With ChainLoad's `takes` (it takes only if it loads) nothing is left over: I added the step you describe, silicon into the smelter and
+on from there, and the counts are the same as without it, all with a way out. So take the lists from `ChainLoad` / `Served` in place of `Chain`, and that hypothesis can go.
+
 **The join: model/RestJoin.bend.** `small_from(l: Left(), x: Crossed()) -> LastSmall.Small()`, and `rooms_four(l, x, a, p, c, s, need) -> RuleRooms3.Rooms(...)`, the size limit under
 Rule.works. The two arguments are open, and nothing else is:
 
-    Left():    q, d, n, Wants, 0 < n, All_needed, listed, area <= 23, not C.crossed d, {TapGiven.tapped(d) == False}, ChainLoad.Worked(q, d, n), L.works(q, d, n) -> Empty
-    Crossed(): q, d, n, Wants, 0 < n, All_needed, listed, area <= 23, C.crossed d, L.works(q, d, n) -> Empty
+    Left():    q, d, n, Wants, 0 < n, All_needed, listed, area <= 23, OneInlet.single d, not C.crossed d, {TapGiven.tapped(d) == False}, ChainLoad.Worked(q, d, n), L.works(q, d, n) -> Empty
+    Crossed(): q, d, n, Wants, 0 < n, All_needed, listed, area <= 23, OneInlet.single d, C.crossed d, L.works(q, d, n) -> Empty
 
 **For Left, all proved.** `L.works` can be used once only. `Worked` is data (legal, and enough makers) and can be used for each smelter:
 - `Served.served_open(q, d, n, want, pn, al, nc, worked, i, ti, ei, si) : Served(d, i, ti)`: the smelter's three lists (`ChainLoad.Chained(d, i)`: trays take only if they load) and a node that
   touches it or has it in its laser. `NodeCell.lamp` makes a cell of the box from that node; `TrayTake.tray_takes` says what a tray faces.
-- the tap cases are gone: `tapped(d)` is False. By my count (computed) 1,384 cases of drawing B and 432 of C are left then, none of A.
+- the tap cases are gone: `tapped(d)` is False.
 
 **How Left ends.** search: from these facts, on the strip, a trail or a gate leaf. last: trail -> `Family` -> `family_fails`, and the law for the underflow gate.
 last's `Covered_small` fits as it is: with `fit` decided first (RestJoin.fit_go) `family_fails` or the right side takes the `works` that is left.
 
-**Crossed.** An inlet for more than 11 a second on a phase conveyor that is linked to the spot two tiles outside. `ChainLoad`, `Chain` and search's trees all leave it out. It is mine now.
+**Crossed.** An inlet for more than 11 a second on a phase conveyor that is linked to the spot two tiles outside. `ChainLoad`, `Chain` and search's trees all leave it out. It is mine.
+Computed (`columns A|B|C cross`): no strip serves four smelters with one. The crossed tile gives nothing to the print, its item can only come in at the neighbouring port together with
+the other one, and then some column has a single tile that would have to feed a smelter, take its silicon and be fed itself. The proof is next.
 
 ---
 

@@ -11,7 +11,9 @@ NOT FINISHED (session rest, branch claude/bend2-rest). Flow.Last is still open. 
 - `ChainLoad`, `TrayFree`: verdicts seen. Chain's lists once more, with plastanium conveyors that take only if they load. `Served.served` (each smelter has these lists and a node in
   reach) and `TrayTake.tray_takes`: verdicts seen. `NodeCell.lamp`: the node as a cell of the
   box, with a test on two cells alone (verdict seen, also of tests/model/node_cell.bend, which lists the columns that reach each smelter).
-- `RestJoin.rooms_four(l: Left(), x: Crossed(), ...)`: the size limit of four smelters with two open arguments, both stated in explore/rest/SEAM.md. Quick check only, real check running.
+- `RestJoin.rooms_four(l: Left(), x: Crossed(), ...)`: the size limit of four smelters with two open arguments, both stated in explore/rest/SEAM.md. Real check of
+  the last text running.
+- `OneInlet.one_each`: a print of at most 23 tiles that works has one coal inlet and one sand inlet. Verdict seen, nothing open. With it 336 cases of B and 48 of C are left (computed), 64 of them gates.
 - Next: `Crossed` (mine). `Left`: strip and print is with session search, the underflow gate and the step from a trail to `Family` with session last.
 
 ---
