@@ -135,8 +135,8 @@ def filled_{i}({ENV}, {OD2}, +rs: +List<Ta.Page>, +speed: U32, +most: Nat, +okT:
 '''
     s += '''# ---- The order ----
 
-def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 11n), +go: T.Le(o, 1n)) -> Or.Fuel(todo, o, 60n):
-  @lin{{ r + (r + 0) + o <= 60 ||| r + s <= 11 :: h ||| o <= 1 :: go ||| r := Tu.tally(todo, Tu.Each{}) }}
+def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 12n), +go: T.Le(o, 1n)) -> Or.Fuel(todo, o, 60n):
+  @lin{{ r + (r + 0) + o <= 60 ||| r + s <= 12 :: h ||| o <= 1 :: go ||| r := Tu.tally(todo, Tu.Each{}) }}
 
 '''
     add = lambda v, i, w: f'Nat.add({v}, M.ones({w}))' if v[1:] == str(i) else v
@@ -149,7 +149,7 @@ def fuel_room(+todo: +List<Nat>, +s: Nat, +o: Nat, +h: Or.Room(Nil{}, todo, s, 1
         s += f'''def ord_woke_{i}(+woke: Bool, +todo: +List<Nat>, {', '.join(f'+{u}: Nat' for u in UV)}, +s: Nat, +o: Nat, +s2: Nat, h: Co.Ord(60n, Nil{{}}, todo, {', '.join(UV)}, s, o), +gs: T.Le(Nat.add(M.ones(woke), s2), s), +go: T.Le(o, 1n)) ->
     Co.Ord(60n, Nil{{}}, M.wake(woke, {i}n, todo), {', '.join(add(u, i, 'woke') for u in UV)}, s2, o):
 {spl}  (hr, hf) = {pv}
-  +room = {{Or.room_wake(woke, {i}n, Nil{{}}, todo, s, s2, 11n, hr, gs) : Or.Room(Nil{{}}, M.wake(woke, {i}n, todo), s2, 11n)}}
+  +room = {{Or.room_wake(woke, {i}n, Nil{{}}, todo, s, s2, 12n, hr, gs) : Or.Room(Nil{{}}, M.wake(woke, {i}n, todo), s2, 12n)}}
   {seats}(Or.none_more(Tu.Past{{15n}}, woke, {i}n, Nil{{}}, todo, 0n, 0n, {{==}}, hp), (room, fuel_room(M.wake(woke, {i}n, todo), s2, o, room, go))){')' * 7}
 
 '''

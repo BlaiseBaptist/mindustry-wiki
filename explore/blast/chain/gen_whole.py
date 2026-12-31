@@ -158,11 +158,11 @@ def Next({ENV}, +clock: Nat, {NUM}, +Sa: Nat, +m0: Nat, {EW}, {GD}, {P0}, +e: G.
     s += f'''def Turned(+done: +List<Nat>, {UV}, +s: Nat, +o: Nat) -> Data:
   M.Both(Co.Ord(60n, Nil{{}}, {REV}, 1n, 1n, {V9}, {V9}, s, o), {both([f'{{{u} == 0n : Nat}}' for u in UN_])})
 
-def ord_turned.at(+done: +List<Nat>, {UV}, +s: Nat, +o: Nat, {', '.join(f't{i}: M.Both({seat(k, v)}, {{{u} == 0n : Nat}})' for i, (k, v, u) in enumerate(KS))}, rf: M.Both(Or.Room(Nil{{}}, {REV}, s, 11n), Or.Fuel({REV}, o, 60n))) -> Turned({TD}):
+def ord_turned.at(+done: +List<Nat>, {UV}, +s: Nat, +o: Nat, {', '.join(f't{i}: M.Both({seat(k, v)}, {{{u} == 0n : Nat}})' for i, (k, v, u) in enumerate(KS))}, rf: M.Both(Or.Room(Nil{{}}, {REV}, s, 12n), Or.Fuel({REV}, o, 60n))) -> Turned({TD}):
 ''' + ''.join(f'  (a{i}, b{i}) = t{i}\n' for i in range(8)) + f'''  ({nest([f'a{i}' for i in range(8)] + ['rf'])}, {nest([f'b{i}' for i in range(7)])})
 
 def ord_turned(+f: Nat, +done: +List<Nat>, {UV}, +s: Nat, +o: Nat, h: Co.Ord(f, done, Nil{{}}, {UVA}, s, o), +go: T.Le(o, 1n)) -> Turned({TD}):
-{opn('h', HN + ['+hr', 'hf'])}  +room = {{(%Equal.sym(Nat, Tu.tally({REV}, Tu.Each{{}}), Nat.add(Tu.tally(done, Tu.Each{{}}), 0n), Tu.tally_turn(done, Nil{{}}, Tu.Each{{}})) : T.Le(Nat.add(_, s), 11n); @lin{{{{ d + 0 + s <= 11 ||| d + (0 + s) <= 11 :: hr ||| d := Tu.tally(done, Tu.Each{{}}) }}}}) : Or.Room(Nil{{}}, {REV}, s, 11n)}}
+{opn('h', HN + ['+hr', 'hf'])}  +room = {{(%Equal.sym(Nat, Tu.tally({REV}, Tu.Each{{}}), Nat.add(Tu.tally(done, Tu.Each{{}}), 0n), Tu.tally_turn(done, Nil{{}}, Tu.Each{{}})) : T.Le(Nat.add(_, s), 12n); @lin{{{{ d + 0 + s <= 12 ||| d + (0 + s) <= 12 :: hr ||| d := Tu.tally(done, Tu.Each{{}}) }}}}) : Or.Room(Nil{{}}, {REV}, s, 12n)}}
   ord_turned.at({TD}, {', '.join(f'Pw.turned({k}, done, {v}, {u}, h{i})' for i, (k, v, u) in enumerate(KS))}, (room, Bf.fuel_room({REV}, s, o, room, go)))
 
 '''

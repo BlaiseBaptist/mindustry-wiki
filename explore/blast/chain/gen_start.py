@@ -100,7 +100,7 @@ def codes_B(l: B.Luck) -> +List<Nat>:
 
 # The print at the start: nothing in it yet.
 def fresh() -> Wh.Id:
-  Wh.Id{{0n, 0n, 0n, 0n, 0, 0n, 0n, 0n, 0, 0n, {', '.join([P0] * 5)}, 0n, 0n, 0n, 0n, [0n, 1n, 3n, 6n, 7n, 8n, 9n, 10n, 11n, 12n, 13n], 79n, 79n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n}}
+  Wh.Id{{0n, 0n, 0n, 0n, 0, 0n, 0n, 0n, 0, 0n, {', '.join([P0] * 5)}, 0n, 0n, 0n, 0n, [0n, 1n, 3n, 6n, 7n, 8n, 9n, 10n, 11n, 12n, 13n, 14n], 79n, 79n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n}}
 
 def begin_eq(+t: M.Timing, l: B.Luck, {CB}) ->
     {{G.init(G.Job{{{REC}, p4x3({RR}), t, l}}) == G.Live{{Ru.plant(t, True{{}}, codes_P(l), codes_B(l), {TT}, 0n), Wh.state_of(fresh(), 0n, False{{}})}} : G.Live}}:

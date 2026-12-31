@@ -1,7 +1,7 @@
 # Writes model/BlastChainOrder.bend: the counts of the update order of the 4x3 (after explore/blast/gen_order.py).
 import re, os
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gen_order.py')).read()
-src = src.replace("B = (1, 2, 3); K = (0,) + B; END = 8; TOP = 7", "B = (3, 6, 7, 8, 9); K = (0, 1) + B; END = 15; TOP = 11")
+src = src.replace("B = (1, 2, 3); K = (0,) + B; END = 8; TOP = 7", "B = (3, 6, 7, 8, 9); K = (0, 1) + B; END = 15; TOP = 12")
 src = src.replace("'1n' if i == 0 else f'v{i}'", "'1n' if i < 2 else f'v{i}'").replace('{"1n" if i == 0 else f"z{i}"}', '{"1n" if i < 2 else f"z{i}"}')
 src = src.replace("+e0: {{1n == Nat.add(Tu.one({of(0)}, i), 1n) : Nat}}", "+e0: {{1n == Nat.add(Tu.one({of(0)}, i), 1n) : Nat}}, +e1: {{1n == Nat.add(Tu.one({of(1)}, i), 1n) : Nat}}")
 i = src.index('# The mixer hands'); g = src[i:]

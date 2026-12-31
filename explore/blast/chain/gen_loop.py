@@ -142,7 +142,7 @@ UV = ', '.join(f'+{n}: Nat' for n in UN_ + VS); UVA = ', '.join(UN_ + VS)
 def nest(l): return l[0] if len(l) == 1 else f'({l[0]}, {nest(l[1:])})'
 s += f'''def ord_less(+f: Nat, +done: +List<Nat>, +todo: +List<Nat>, {UV}, +s: Nat, +o: Nat, +s2: Nat, +o2: Nat, h: Co.Ord(f, done, todo, {UVA}, s, o), +g1: T.Le(s2, s), +g2: T.Le(o2, o)) ->
     Co.Ord(f, done, todo, {UVA}, s2, o2):
-{splitc('  ', 'h', HN)}  {nest(HN[:-2] + ['@lin{{ d + (e + s2) <= 11 ||| d + (e + s) <= 11 :: hr ||| s2 <= s :: g1 ||| d := Tu.tally(done, Tu.Each{}) ||| e := Tu.tally(todo, Tu.Each{}) }}', '@lin{{ e + (e + 0) + o2 <= f ||| e + (e + 0) + o <= f :: hf ||| o2 <= o :: g2 ||| e := Tu.tally(todo, Tu.Each{}) }}'])}
+{splitc('  ', 'h', HN)}  {nest(HN[:-2] + ['@lin{{ d + (e + s2) <= 12 ||| d + (e + s) <= 12 :: hr ||| s2 <= s :: g1 ||| d := Tu.tally(done, Tu.Each{}) ||| e := Tu.tally(todo, Tu.Each{}) }}', '@lin{{ e + (e + 0) + o2 <= f ||| e + (e + 0) + o <= f :: hf ||| o2 <= o :: g2 ||| e := Tu.tally(todo, Tu.Each{}) }}'])}
 
 '''
 BTA, XSA, LDA = args(BT), args(XS), args(LISTS)
