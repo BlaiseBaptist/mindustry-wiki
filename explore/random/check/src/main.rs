@@ -201,6 +201,11 @@ fn main() {
                 let mut ways: Vec<u32> = if cheap { (0..1 << belts.len().min(6)).collect() } else { vec![0] };
                 ways.sort_by_key(|w| w.count_ones());
                 let mut last = String::new();
+                // A short look first; the slower belts are tried only if the fast ones do.
+                if let Err(e) = check(&base, goal, &carries, 0, 5000) {
+                    ways.clear();
+                    last = format!("FAIL {} cost {}: {e}", base.name, base.cost());
+                }
                 for w in ways {
                     let mut p = base.clone();
                     if cheap {
@@ -208,7 +213,7 @@ fn main() {
                     }
                     let (a, b) = p.size();
                     let at = format!("{} {a}x{b} cost {} outlets {}", p.name, p.cost(), carries.len());
-                    match check(&p, goal, &carries, n, ticks) {
+                    match check(&p, goal, &carries, 0, 5000).and_then(|_| check(&p, goal, &carries, n, ticks)) {
                         Ok((most, runs)) => {
                             last = format!("PASS {at}: {runs} runs, at most {most} waiting");
                             if let Some(d) = opt("--write") {

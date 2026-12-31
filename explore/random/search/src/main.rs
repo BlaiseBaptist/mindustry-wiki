@@ -324,6 +324,7 @@ impl Trace<'_> {
 }
 
 struct Found {
+    nodes: Vec<usize>,
     cost: u32,
     k: Vec<K>,
     p: Vec<(usize, P)>,
@@ -386,12 +387,15 @@ fn items(b: &Box, s: &mut Search, k: &mut Vec<K>, open: &mut Vec<[u8; 4]>, p: &[
             if (0..k.len()).any(|c| (0..4).any(|d| open[c][d] == 2 && out[c][d] == 0)) {
                 return;
             }
-            if !(0..k.len()).any(|c| b.on[c] < 0 && matches!(k[c], Empty | Unknown)) {
+            let free: Vec<usize> = (0..k.len()).filter(|&c| b.on[c] < 0 && matches!(k[c], Empty | Unknown)).collect();
+            let Some(nodes) = powered(b, &free) else { return };
+            let spent = spent + 8 * (nodes.len() as u32 - 1);
+            if spent > s.cap {
                 return;
             }
             let list = s.found.entry(spent).or_default();
             if list.len() < s.keep {
-                list.push(Found { cost: spent, k: k.clone(), p: p.to_vec(), source, inlet, out, spots: b.spots.clone() });
+                list.push(Found { cost: spent, k: k.clone(), p: p.to_vec(), source, inlet, out, spots: b.spots.clone(), nodes });
             }
             if s.found.len() > 4 {
                 let last = *s.found.keys().next_back().unwrap();
@@ -419,6 +423,23 @@ fn items(b: &Box, s: &mut Search, k: &mut Vec<K>, open: &mut Vec<[u8; 4]>, p: &[
             k[c] = Unknown;
         }
     }
+}
+
+/// Whether a node in tile c reaches a square of this side: its edge is less than 6 tiles from the node's center (OverlapsLaserRange).
+fn laser(b: &Box, c: usize, x: i32, y: i32, size: i32) -> bool {
+    let (cx, cy) = (2 * (c as i32 % b.w) + 1, 2 * (c as i32 / b.w) + 1);
+    let gap = |c: i32, lo: i32| (2 * lo - c).max(c - 2 * (lo + size)).max(0);
+    let (dx, dy) = (gap(cx, x), gap(cy, y));
+    dx * dx + dy * dy < 144
+}
+
+/// One node or two linked ones, in free tiles, that reach all machines.
+fn powered(b: &Box, free: &[usize]) -> Option<Vec<usize>> {
+    let all = |ns: &[usize]| b.spots.iter().all(|&(x, y)| ns.iter().any(|&n| laser(b, n, x, y, b.size)));
+    if let Some(&c) = free.iter().find(|&&c| all(&[c])) {
+        return Some(vec![c]);
+    }
+    free.iter().flat_map(|&c| free.iter().map(move |&e| (c, e))).find(|&(c, e)| c < e && laser(b, c, e as i32 % b.w, e as i32 / b.w, 1) && all(&[c, e])).map(|(c, e)| vec![c, e])
 }
 
 /// Every set of pipes in which each is needed and slag reaches all machines from one source.
@@ -475,7 +496,9 @@ fn pipes(b: &Box, most: usize) -> Vec<(Vec<(usize, P)>, (usize, usize))> {
                     }
                 }
                 P::Hub | P::BEnd => {
-                    for d in 0..4 {
+                    // The end of a bridge gives nothing to the side the bridge comes from.
+                    let from = |d: usize| ps.iter().any(|q| matches!(q.1, P::BLink(l, n) if b.at(q.0, l as usize, n as i32) == Some(c) && (l as usize + 2) % 4 == d));
+                    for d in (0..4).filter(|&d| p != P::BEnd || !from(d)) {
                         go(b.at(c, d, 1), d, false, &mut open);
                     }
                 }
@@ -611,9 +634,20 @@ fn json(b: &Box, f: &Found, name: &str) -> String {
             P::BEnd => format!("{{\"block\":\"bridge-conduit\",\"x\":{x},\"y\":{y},\"rot\":0}}"),
         });
     }
-    let (x, y) = xy(free[0]);
-    let links: Vec<String> = f.spots.iter().map(|(x, y)| format!("[{x},{y}]")).collect();
-    tiles.push(format!("{{\"block\":\"power-node\",\"x\":{x},\"y\":{y},\"rot\":0,\"links\":[{}]}}", links.join(",")));
+    let _ = free;
+    let (x, y) = xy(f.nodes[0]);
+    let mut left: Vec<(i32, i32)> = f.spots.clone();
+    for (k, &c) in f.nodes.iter().enumerate() {
+        let (mine, rest): (Vec<_>, Vec<_>) = left.into_iter().partition(|&(x, y)| laser(b, c, x, y, b.size));
+        left = rest;
+        let mut links: Vec<String> = mine.iter().map(|(x, y)| format!("[{x},{y}]")).collect();
+        if k + 1 < f.nodes.len() {
+            let (x, y) = xy(f.nodes[k + 1]);
+            links.push(format!("[{x},{y}]"));
+        }
+        let (x, y) = xy(c);
+        tiles.push(format!("{{\"block\":\"power-node\",\"x\":{x},\"y\":{y},\"rot\":0,\"links\":[{}]}}", links.join(",")));
+    }
     let mut inlets = vec![];
     let slag = if disassembler { 7.2 } else { 4.0 } * n;
     let (sx, sy) = xy(f.source.0);
