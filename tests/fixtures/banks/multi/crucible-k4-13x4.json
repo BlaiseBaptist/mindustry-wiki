@@ -6,22 +6,23 @@
     {"block": "silicon-crucible", "x": 6, "y": 0, "rot": 0},
     {"block": "silicon-crucible", "x": 9, "y": 1, "rot": 0},
     {"block": "titanium-conveyor", "x": 0, "y": 3, "rot": 1},
+    {"block": "power-node", "x": 1, "y": 3, "rot": 0, "links": [[1, 1], [4, 2], [7, 1]]},
     {"block": "unloader", "x": 2, "y": 3, "rot": 0},
     {"block": "titanium-conveyor", "x": 3, "y": 0, "rot": 3},
     {"block": "armored-conveyor", "x": 4, "y": 0, "rot": 1},
     {"block": "unloader", "x": 5, "y": 0, "rot": 0},
     {"block": "phase-conveyor", "x": 6, "y": 3, "rot": 0},
-    {"block": "power-node", "x": 7, "y": 3, "rot": 0, "links": [[1, 1], [4, 2], [7, 1], [10, 2], [6, 3], [12, 3]]},
+    {"block": "armored-conveyor", "x": 7, "y": 3, "rot": 3},
     {"block": "unloader", "x": 8, "y": 3, "rot": 0},
     {"block": "titanium-conveyor", "x": 9, "y": 0, "rot": 3},
     {"block": "titanium-conveyor", "x": 10, "y": 0, "rot": 3},
-    {"block": "armored-conveyor", "x": 12, "y": 1, "rot": 2},
+    {"block": "power-node", "x": 12, "y": 1, "rot": 0, "links": [[7, 1], [10, 2], [6, 3], [12, 3]]},
     {"block": "phase-conveyor", "x": 12, "y": 3, "rot": 0, "to": [6, 3]}
   ],
   "inlets": [
     {"item": "sand", "x": 12, "y": 3, "from": "east", "rate": 16},
     {"item": "coal", "x": 4, "y": 0, "from": "south", "rate": 10.6666666667},
-    {"item": "pyratite", "x": 12, "y": 1, "from": "east", "rate": 2.6666666667}
+    {"item": "pyratite", "x": 7, "y": 3, "from": "north", "rate": 2.6666666667}
   ],
   "outlets": [
     {"x": 0, "y": 3, "side": "north"},
@@ -29,6 +30,6 @@
     {"x": 9, "y": 0, "side": "south"},
     {"x": 10, "y": 0, "side": "south"}
   ],
-  "nodes": [[7, 3]],
+  "nodes": [[1, 3], [12, 1]],
   "want": 21.3333
 }
