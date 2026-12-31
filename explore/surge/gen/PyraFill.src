@@ -1,0 +1,152 @@
+import Base
+import ./AnySupply.bend as S
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./PyraCredit.bend as Cr
+import ./PyraFeed.bend as Fe
+import ./PyraIn.bend as In
+import ./PyraLine.bend as Li
+import ./PyraOrder.bend as Or
+import ./PyraSums.bend as Su
+import ./PyraTable.bend as Ta
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# The rounds of a feed and the item's inequality together: after the start of a
+# tick a belt is as PyraIn.In says again, with what the supply still owes. For any print.
+# Written by explore/pyratite/fill.py from explore/pyratite/src_bend.
+
+@def CR = +gn: Nat, +gp: Nat, +g: Nat, +q: Nat, +ew: Nat, +N: Nat
+@def CRA = gn, gp, g, q, ew, N
+@def CRF = +fq: T.Le(q, Nat.mul(1n+gp, ew)), +fg: T.Le(Nat.mul(1n+gp, ew), q), +fn: T.Le(N, Nat.mul(gn, ew)), +hN: T.Le(N, q), +hM: T.Le(Nat.mul(most, N), q)
+@def TB = +rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fine(rs, rs, speed, most, True{})), +iI: M.Yes(Ta.at(rs, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rs, Ta.Ix{0n, 0n}) == 0n : Nat}
+@def TBA = rs, speed, most, ok, iI, jI
+
+# What waits and is owed after the start of the tick.
+def now(+lv: Nat, +gn: Nat, +gp: Nat, +came: Bool, +g: Nat, +q: Nat, +ew: Nat) -> Nat:
+  Cr.credit(Nat.min(lv, 5n), Cr.acct(lv, gn, gp, came, g), q, ew)
+
+def refused(o: Bool, t: Bool, +j: Bool, +h: {(o && t) == False{} : Bool}, +y: M.Yes(o)) -> M.No(t && j):
+  match o t:
+    case True{} True{}:
+      Empty.absurd({j == False{} : Bool}, A.true_false(h))
+    case True{} False{}:
+      {==}
+    case False{} t:
+      Empty.absurd({(t && j) == False{} : Bool}, A.false_true(y))
+
+def shut(full: Bool, @TB, +lv: Nat, +b: Li.Pos, +low: U32, +w: Nat, +k: Ta.K(rs, b, low, w), +e: {Nat.is_le(5n, lv) == full : Bool}, +o: {Fe.open(lv, b, low) == False{} : Bool}) -> Cr.Shut(full, w):
+  match full:
+    case False{}:
+      Unit{}
+    case True{}:
+      Ta.k_shut(rs, speed, most, True{}, ok, b, low, w, k, refused(Nat.is_le(1n, lv), Li.takes(b, low), True{}, o, A.le_trans(1n, 5n, lv, {==}, e)))
+
+def closed(o: Bool, t: Bool, +h: {(o && t) == False{} : Bool}, +y: M.Yes(t)) -> {o == False{} : Bool}:
+  match o t:
+    case False{} t:
+      {==}
+    case True{} True{}:
+      Empty.absurd({True{} == False{} : Bool}, A.true_false(h))
+    case True{} False{}:
+      Empty.absurd({True{} == False{} : Bool}, A.false_true(y))
+
+def none_full(lv: Nat, +h: {Nat.is_le(1n, lv) == False{} : Bool}) -> {Nat.is_le(5n, lv) == False{} : Bool}:
+  match lv:
+    case 0n:
+      {==}
+    case 1n+k:
+      Empty.absurd({Nat.is_le(5n, 1n+k) == False{} : Bool}, A.true_false(Equal.trans(Bool, True{}, Nat.is_le(0n, k), False{}, Equal.sym(Bool, Nat.is_le(0n, k), True{}, A.zero_le(k)), h)))
+
+@def STOOD = @TB, @CR, +C: Nat, +E: Nat, +R: Nat, +a: Nat, +lag: Nat, +lv: Nat, +came: Bool
+@def STOODA = @TBA, @CRA, C, E, R, a, lag, lv, came
+@def SD = Cr.Side(Nat.is_le(5n, lv), now(lv, gn, gp, came, g, q, ew), q, E, N, 0n)
+@def Z = now(lv, gn, gp, came, g, q, ew)
+
+# The belt sleeps, so it is empty and nothing waits.
+def slept(b: Li.Pos, @STOOD, +low: U32, +n: Nat, +c: {Nat.is_eq(n, 60n) == True{} : Bool}, +o: {Fe.open(lv, b, low) == False{} : Bool}, +ee: T.Le(E, Nat.mul(5n, q)), +ez: T.Le(@Z, Nat.mul(5n, q)), +sd: @SD,
+  +w: Nat, +i: Su.Item(N, q, C, E, R, a, Li.count(b), lag, w, 0n), d: In.Dry(b, low, n)) -> In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, 0n, b, low, n):
+  match b:
+    case Li.P0{}:
+      (+d1, +d2) = d
+      +t = {(%Equal.sym(U32, low, M.one(), d1) : M.Yes(Li.takes(Li.P0{}, _)); {==}) : M.Yes(Li.takes(Li.P0{}, low))}
+      +f = {none_full(lv, closed(Nat.is_le(1n, lv), Li.takes(Li.P0{}, low), o, t)) : {Nat.is_le(5n, lv) == False{} : Bool}}
+      +s = {(%f : Cr.Side(_, @Z, q, E, N, 0n); sd) : T.Le(Nat.add(E, N), Nat.add(0n, @Z))}
+      (0n, (((Ta.Ix{0n, 0n}, ((%Equal.sym(U32, low, M.one(), d1) : M.Yes(Ta.at(rs, Ta.Ix{0n, 0n}, Li.P0{}, _)); iI), A.le_of_eq(Ta.wait(rs, Ta.Ix{0n, 0n}), 0n, jI)))), (Cr.item_slept(N, q, C, E, R, a, 0n, lag, w, i, ee, @Z, ez, s), (d1, d2))))
+@each P, vs in P1 | h0 || P2 | h0, h1 || P3 | h0, h1, h2
+    case Li.{{P}}{{{vs}}}:
+      Empty.absurd(In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, 0n, Li.{{P}}{{{vs}}}, low, n), A.false_true((%d : {Nat.is_eq(_, 60n) == True{} : Bool}; c)))
+@end
+
+# Nothing went in.
+def stood.at(sl: Bool, @STOOD, +b: Li.Pos, +low: U32, +n: Nat, +c: {Nat.is_eq(n, 60n) == sl : Bool}, +o: {Fe.open(lv, b, low) == False{} : Bool}, +ee: T.Le(E, Nat.mul(5n, q)), +ez: T.Le(@Z, Nat.mul(5n, q)), +sd: @SD,
+  old: In.In(rs, N, q, C, E, R, lag, a, 0n, b, low, n)) -> In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, M.ones(Bool.not(sl)), b, low, n):
+  match sl:
+    case True{}:
+      (+w, r1) = old
+      (+k, r2) = r1
+      (+i, d) = r2
+      slept(b, @STOODA, low, n, c, o, ee, ez, sd, w, i, d)
+    case False{}:
+      (+w, r1) = old
+      (+k, r2) = r1
+      (+i, d) = r2
+      (w, (k, (Cr.item_stood(Nat.is_le(5n, lv), N, q, C, E, R, a, Li.count(b), lag, w, i, ee, @Z, ez, sd, shut(Nat.is_le(5n, lv), @TBA, lv, b, low, w, k, {==}, o)), d)))
+
+def stood(@STOOD, +b: Li.Pos, +low: U32, +n: Nat, +o: {Fe.open(lv, b, low) == False{} : Bool}, +ee: T.Le(E, Nat.mul(5n, q)), +ez: T.Le(@Z, Nat.mul(5n, q)), +sd: @SD,
+  old: In.In(rs, N, q, C, E, R, lag, a, 0n, b, low, n)) -> In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, Or.awake(n), b, low, n):
+  stood.at(Nat.is_eq(n, 60n), @STOODA, b, low, n, {==}, o, ee, ez, sd, old)
+
+def dry_some(b: Li.Pos, +low: U32, +n: Nat, +s: M.Yes(Li.some(b)), +z: {n == 0n : Nat}) -> In.Dry(b, low, n):
+  match b:
+    case Li.P0{}:
+      Empty.absurd(In.Dry(Li.P0{}, low, n), M.clash(s))
+@each P, vs in P1 | h0 || P2 | h0, h1 || P3 | h0, h1, h2
+    case Li.{{P}}{{{vs}}}:
+      z
+@end
+
+# Items went in.
+def went_in(@STOOD, +k: Nat, +b: Li.Pos, +low: U32, +n: Nat, +b2: Li.Pos, +low2: U32, +n2: Nat, ct: {Li.count(b2) == Nat.add(Li.count(b), 1n+k) : Nat}, so: M.Yes(Li.some(b2)), kk: Ta.K(rs, b2, low2, most), z2: {n2 == 0n : Nat},
+  +ee: T.Le(E, Nat.mul(5n, q)), +ez: T.Le(@Z, Nat.mul(5n, q)), +sd: Cr.Side(Nat.is_le(5n, lv), @Z, q, E, N, Nat.mul(1n+k, q)), +hN: T.Le(N, q), +hM: T.Le(Nat.mul(most, N), q), old: In.In(rs, N, q, C, E, R, lag, a, 0n, b, low, n)) ->
+    In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, Or.awake(n2), b2, low2, n2):
+  (+w, r1) = old
+  (+k0, r2) = r1
+  (+i, d) = r2
+  %Equal.sym(Nat, n2, 0n, z2) : In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, Or.awake(_), b2, low2, _)
+  (most, (kk, ((%Equal.sym(Nat, Li.count(b2), Nat.add(Li.count(b), 1n+k), ct) : Su.Item(N, q, C, @Z, R, a, _, Nat.add(lag, N), most, 1n); Cr.item_fed(Nat.is_le(5n, lv), N, q, C, E, R, a, Li.count(b), lag, w, i, ee, @Z, ez, k, most, sd, hN, hM)), dry_some(b2, low2, 0n, so, {==}))))
+
+def In_of(x: Fe.Fr, +rs: +List<Ta.Page>, +N: Nat, +q: Nat, +C: Nat, +ew: Nat, +gn: Nat, +gp: Nat, +g: Nat, +came: Bool, +R: Nat, +lag: Nat, +a: Nat) -> Data:
+  match x:
+    case Fe.Fr{+lv, count, b, low, +n, k}:
+      M.Both(In.In(rs, N, q, C, @Z, R, lag, a, Or.awake(n), b, low, n), T.Le(@Z, Nat.mul(5n, q)))
+
+# THE START OF A TICK FOR ONE BELT. level: what waited before; came: an item came.
+def fill_in(x: Fe.Fr, @TB, @CR, @CRF, +C: Nat, +R: Nat, +a: Nat, +lag: Nat, +level: Nat, +came: Bool, +b: Li.Pos, +low: U32, +n: Nat, +o: T.Le(Cr.acct(Fe.level_of(x), gn, gp, came, g), gp), +ee: T.Le(Cr.credit(level, g, q, ew), Nat.mul(5n, q)),
+  old: In.In(rs, N, q, C, Cr.credit(level, g, q, ew), R, lag, a, 0n, b, low, n), went: Fe.Went(rs, most, Nat.add(M.ones(came), level), b, low, n, x)) -> In_of(x, rs, N, q, C, ew, gn, gp, g, came, R, Nat.add(lag, N), a):
+  match x:
+    case Fe.Fr{+lv, +count, +b2, +low2, +n2, 0n}:
+      (e, +op) = went
+      (+e1, r1) = e
+      (+e2, r2) = r1
+      (f3, f4) = r2
+      +e3 = {f3 : {low2 == low : U32}}
+      +af = {Cr.after(came, @CRA, fq, fg, fn, level, lv, 0n, Equal.trans(Nat, Nat.add(M.ones(came), level), lv, Nat.add(lv, 0n), Equal.sym(Nat, lv, Nat.add(M.ones(came), level), e1), Equal.sym(Nat, Nat.add(lv, 0n), lv, A.add_zero(lv))), o) : Cr.After(lv, q, ew, gn, gp, came, g, level, N, 0n)}
+      +ez = {M.fst(T.Le(@Z, Nat.mul(5n, q)), Cr.Side(Nat.is_le(5n, lv), @Z, q, Cr.credit(level, g, q, ew), N, 0n), af) : T.Le(@Z, Nat.mul(5n, q))}
+      +sd = {M.snd(T.Le(@Z, Nat.mul(5n, q)), Cr.Side(Nat.is_le(5n, lv), @Z, q, Cr.credit(level, g, q, ew), N, 0n), af) : Cr.Side(Nat.is_le(5n, lv), @Z, q, Cr.credit(level, g, q, ew), N, 0n)}
+      +op2 = {(%e2 : {Fe.open(lv, _, low2) == False{} : Bool}; op) : {Fe.open(lv, b, low2) == False{} : Bool}}
+      +op3 = {(%e3 : {Fe.open(lv, b, _) == False{} : Bool}; op2) : {Fe.open(lv, b, low) == False{} : Bool}}
+      ((%Equal.sym(Li.Pos, b2, b, e2) : In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, Or.awake(n2), _, low2, n2);
+        %Equal.sym(U32, low2, low, e3) : In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, Or.awake(n2), b, _, n2);
+        %Equal.sym(Nat, n2, n, f4) : In.In(rs, N, q, C, @Z, R, Nat.add(lag, N), a, Or.awake(_), b, low, _);
+        stood(@TBA, @CRA, C, Cr.credit(level, g, q, ew), R, a, lag, lv, came, b, low, n, op3, ee, ez, sd, old)), ez)
+    case Fe.Fr{+lv, +count, +b2, +low2, +n2, 1n++k}:
+      (e, +op) = went
+      (+e1, r1) = e
+      (cs, r2) = r1
+      (c0, so) = cs
+      (kk, e4) = r2
+      +af = {Cr.after(came, @CRA, fq, fg, fn, level, lv, 1n+k, e1, o) : Cr.After(lv, q, ew, gn, gp, came, g, level, N, 1n+k)}
+      +ez = {M.fst(T.Le(@Z, Nat.mul(5n, q)), Cr.Side(Nat.is_le(5n, lv), @Z, q, Cr.credit(level, g, q, ew), N, Nat.mul(1n+k, q)), af) : T.Le(@Z, Nat.mul(5n, q))}
+      +sd = {M.snd(T.Le(@Z, Nat.mul(5n, q)), Cr.Side(Nat.is_le(5n, lv), @Z, q, Cr.credit(level, g, q, ew), N, Nat.mul(1n+k, q)), af) : Cr.Side(Nat.is_le(5n, lv), @Z, q, Cr.credit(level, g, q, ew), N, Nat.mul(1n+k, q))}
+      (went_in(@TBA, @CRA, C, Cr.credit(level, g, q, ew), R, a, lag, lv, came, k, b, low, n, b2, low2, n2, c0, so, kk, e4, ee, ez, sd, hN, hM, old), ez)

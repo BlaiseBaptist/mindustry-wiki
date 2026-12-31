@@ -8,14 +8,13 @@ import ./Arith.bend as A
 import ./Machine.bend as M
 import ./PyraIn.bend as In
 import ./PyraLine.bend as Li
-import ./PyraSlow.bend as Sl
 import ./PyraSums.bend as Su
 import ./PyraTable.bend as Ta
 import ./Timing.bend as T
 
 # Two more facts about belts that bring items to a maker, beside PyraTable.bend and
 # PyraIn.bend: an item that comes makes the belt wait at most `step` visits longer
-# (12 for a conveyor), and what holds when a maker that takes 20 of an item is full.
+# (12 for a conveyor, SurgeClimb.bend), and what holds when a maker that takes 20 of an item is full.
 # Written by explore/surge/gen/gen_soft.py and fill.py.
 
 def soft(r: Ta.Row, +rs: +List<Ta.Page>, +step: Nat) -> Bool:
@@ -106,18 +105,27 @@ def k_two(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fine
   (+a, +e) = p
   (Ta.wait(rs, i), ((i, (a, A.le_refl(Ta.wait(rs, i)))), (e, Ta.fact3(rs, speed, most, True{}, b, low, Ta.wait(rs, i), Ta.go_in(Ta.look(rs, i)), Ta.held_in(Ta.look(rs, i)), Ta.more_in(Ta.look(rs, i)), Ta.fine_at(rs, speed, most, True{}, ok, i, b, low, a)))))
 
-# ---- The conveyor's list ----
+'''
+c = '''import Base
+import ./Machine.bend as M
+import ./PyraSlow.bend as Sl
+import ./PyraTable.bend as Ta
+import ./SurgeSoft.bend as Sf
+
+# On the conveyor's list of PyraSlow.bend an item that comes makes the belt wait at
+# most 12 visits longer, checked row by row.
+# Written by explore/surge/gen/gen_soft.py and fill.py.
 
 '''
 for k in range(P):
-    s += f'def slow_{k}() -> M.Yes(page_soft(Sl.slow_{k}(), Sl.slow(), 12n)):\n  {{==}}\n\n'
+    c += f'def slow_{k}() -> M.Yes(Sf.page_soft(Sl.slow_{k}(), Sl.slow(), 12n)):\n  {{==}}\n\n'
 ps = [f'p{k}' for k in range(P)]
 e = '{==}'
 for k in reversed(range(P)):
-    e = f"Ta.both(page_soft(p{k}, rs, step), pages_soft([{', '.join(ps[k + 1:])}], rs, step), h{k}, {e})"
-s += f"def slow_all({', '.join(f'+{p}: Ta.Page' for p in ps)}, +rs: +List<Ta.Page>, +step: Nat, +e: {{[{', '.join(ps)}] == rs : +List<Ta.Page>}}, {', '.join(f'+h{k}: M.Yes(page_soft(p{k}, rs, step))' for k in range(P))}) -> M.Yes(pages_soft(rs, rs, step)):\n"
-s += f"  %e : M.Yes(pages_soft(_, rs, step))\n  {e}\n\n"
-s += f"def slow_soft() -> M.Yes(pages_soft(Sl.slow(), Sl.slow(), 12n)):\n  slow_all({', '.join(f'Sl.slow_{k}()' for k in range(P))}, Sl.slow(), 12n, {{==}}, {', '.join(f'slow_{k}()' for k in range(P))})\n\n"
+    e = f"Ta.both(Sf.page_soft(p{k}, rs, step), Sf.pages_soft([{', '.join(ps[k + 1:])}], rs, step), h{k}, {e})"
+c += f"def slow_all({', '.join(f'+{p}: Ta.Page' for p in ps)}, +rs: +List<Ta.Page>, +step: Nat, +e: {{[{', '.join(ps)}] == rs : +List<Ta.Page>}}, {', '.join(f'+h{k}: M.Yes(Sf.page_soft(p{k}, rs, step))' for k in range(P))}) -> M.Yes(Sf.pages_soft(rs, rs, step)):\n"
+c += f"  %e : M.Yes(Sf.pages_soft(_, rs, step))\n  {e}\n\n"
+c += f"def slow_soft() -> M.Yes(Sf.pages_soft(Sl.slow(), Sl.slow(), 12n)):\n  slow_all({', '.join(f'Sl.slow_{k}()' for k in range(P))}, Sl.slow(), 12n, {{==}}, {', '.join(f'slow_{k}()' for k in range(P))})\n\n"
 s += '''# ---- A full maker ----
 
 # The front item is refused: the maker holds twenty.
@@ -139,3 +147,4 @@ def in_held(+rs: +List<Ta.Page>, +speed: U32, +most: Nat, +ok: M.Yes(Ta.pages_fi
       item_held(N, q, C, E, R, a, A.pred(Li.count(b)), lag, w, u, (%In.full_count(b, n) : Su.Item(N, q, C, E, R, a, _, lag, w, 1n+u); it), top, most, full, t, h5, h4)))
 '''
 open(f'{HERE}/src_bend/SurgeSoft.bend', 'w').write(s)
+open(f'{HERE}/src_bend/SurgeClimb.bend', 'w').write(c.rstrip() + '\n')
