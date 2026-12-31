@@ -122,9 +122,17 @@ impl Env {
     fn held(&self, s: &St, i: usize, q: usize) -> bool { self.f.near[q].iter().all(|&(j, e)| (0..12).all(|a| { let c = s.c[j] & self.t[j].give[i][a][e];
         c == 0 || c & !self.t[j].end == 0 && (0..6).any(|b| b != j && s.c[b] & !(self.t[b].link[j] & self.t[b].aim[back(e)]) == 0) })) }
     /// An unset unloader for sure, beside a smelter, with an outlet, and no smelter beside it has four unloaders.
-    fn tap(&self, s: &St) -> bool { let f = &self.f; (0..6).any(|j| self.sure(s, j, &|k| k == Unl(7)) && (0..4).any(|e| f.side[j][e] == S::Out && s.p[j][e] == 8)
+    fn tap(&self, s: &St) -> bool { (0..6).any(|j| self.tap_on(s, j)) }
+    fn tap_place(&self, s: &St) -> (usize, usize) { let j = (0..6).find(|&j| self.tap_on(s, j)).unwrap(); (j, (0..4).find(|&e| self.f.side[j][e] == S::Out && s.p[j][e] == 8).unwrap()) }
+    fn tap_on(&self, s: &St, j: usize) -> bool { let f = &self.f; (self.sure(s, j, &|k| k == Unl(7)) && (0..4).any(|e| f.side[j][e] == S::Out && s.p[j][e] == 8)
         && (0..4).any(|e| matches!(f.side[j][e], S::Oven(_)))
+        && (0..4).all(|e| if let S::Cell(a) = f.side[j][e] { !self.tray(s, a as usize) } else { true })
         && (0..4).all(|q| !f.near[q].iter().any(|x| x.0 == j) || f.near[q].iter().filter(|x| self.may(s, x.0, &|k| matches!(k, Unl(_)))).count() <= 3)) }
+    /// Tile a may be a plastanium conveyor. An idle one is a link to its own tile that points at a smelter (no real link does), one
+    /// that loads is a link to a tile beside it, and the one it faces is an end.
+    fn tray(&self, s: &St, a: usize) -> bool { let f = &self.f; let near = |a: usize, b: usize| (0..4).any(|e| f.side[a][e] == S::Cell(b as u8));
+        self.may(s, a, &|k| matches!(k, Link(b, r) if if b as usize == a { matches!(f.side[a][r as usize], S::Oven(_)) } else { near(a, b as usize) }))
+            || self.may(s, a, &|k| k == End) && (0..6).any(|b| b != a && near(b, a) && self.may(s, b, &|k| matches!(k, Link(c, _) if c as usize == a))) }
     fn sure(&self, s: &St, j: usize, g: &dyn Fn(K) -> bool) -> bool { self.f.opt[j].iter().enumerate().all(|(n, &k)| s.c[j] >> n & 1 == 0 || g(k)) }
     fn may(&self, s: &St, j: usize, g: &dyn Fn(K) -> bool) -> bool { !self.sure(s, j, &|k| !g(k)) }
     /// Raw item that moves over side e of tile j (n gates passed): the holding tiles it surely can go to (6: the outlet), with the ticks.
@@ -228,13 +236,17 @@ impl Env {
         format!("B.Mask{{[{}], {}}}", ks.join(", "), ps.join(", ")) }).collect(); format!("[{}]", v.join(",\n    ")) }
     fn b_test(&self, t: Test) -> String { match t { Test::Is(Inert) => "B.Dead{}".into(), Test::Is(Hub) => "B.Hubs{}".into(), Test::Is(Cross) => "B.Crosses{}".into(), Test::Is(Gate) => "B.Overs{}".into(), Test::Is(End) => "B.Ends{}".into(), Test::Is(Tray) => "B.Trays{}".into(),
         Test::Is(Arm(r)) => format!("B.Armed{{{}}}", R4[r as usize]), Test::To(k) => format!("B.To{{{k}n}}"), Test::Aims(r) => format!("B.Aims{{{}}}", R4[r as usize]), Test::Is(_) => "B.Frees{}".into(), Test::Points(r) => format!("B.Points{{{}}}", R4[r as usize]), Test::Passes(i) => format!("B.Passes{{{}}}", IT[i as usize]), Test::Lets(i) => format!("B.Lets{{{}}}", IT[i as usize]), t => format!("B.{t:?}{{}}") } }
-    fn b_tree(&self, t: &Tree, rest: &mut dyn Iterator<Item = usize>, o: &mut String) { match t {
-        Tree::Leaf(Leaf::Named(n)) => o.push_str(&format!("NAMED {n:?}")), Tree::Leaf(Leaf::Twice(i)) => o.push_str(&format!("Twice{{{}}}", IT[*i])), Tree::Leaf(Leaf::Held(i, q)) => o.push_str(&format!("Held{{{}, {q}n}}", IT[*i])), Tree::Leaf(Leaf::Far(q)) => o.push_str(&format!("Far{{{q}n}}")),
-        Tree::Leaf(Leaf::Unfed(i, q)) => o.push_str(&format!("B.Starve{{{}, {q}n}}", IT[*i])), Tree::Leaf(Leaf::Stuck(q)) => o.push_str(&format!("B.Starve{{B.Sil{{}}, {q}n}}")),
-        Tree::Left => o.push_str(&format!("B.Rest{{{}n}}", rest.next().unwrap())),
-        Tree::Cut(j, t, a, b) => { o.push_str(&format!("B.Cut{{{j}n, {}, ", self.b_test(self.tests[*t]))); self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') }
-        Tree::Port(j, d, m, a, b) => { let (q, sw) = match m { 1 => ("B.Shuts{}", false), 2 => ("B.Of{B.Coal{}}", false), 4 => ("B.Of{B.Sand{}}", false), 8 => ("B.Outs{}", false), _ => ("B.Ins{}", false) }; let _ = sw;
-            o.push_str(&format!("B.Gap{{{j}n, {}, {q}, ", R4[*d])); self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') } } }
+    /// Tests of a tree as text for LastSort.Tree; `bs`: the boxes.
+    fn b_tree(&self, t: &Tree, s: &St, bs: &[St], o: &mut String) { match t {
+        Tree::Leaf(Leaf::Named(Name::Tap)) => { let (j, x) = self.tap_place(s); o.push_str(&format!("S.Tap{{{j}n, {}}}", R4[x])) }
+        Tree::Leaf(Leaf::Named(_)) => o.push_str(&format!("S.Rest{{{}n}}", bs.iter().position(|b| inside(s, b)).expect("box"))),
+        Tree::Leaf(Leaf::Unfed(i, q)) => o.push_str(&format!("S.Starve{{{}, {q}n}}", IT[*i])), Tree::Leaf(Leaf::Stuck(q)) => o.push_str(&format!("S.Starve{{B.Sil{{}}, {q}n}}")),
+        Tree::Leaf(Leaf::Twice(i)) => { let v: Vec<(usize, usize)> = (0..6).flat_map(|j| (0..4).map(move |d| (j, d))).filter(|&(j, d)| s.p[j][d] == 2 << i).collect(); o.push_str(&format!("S.Twice{{{}, {}n, {}, {}n, {}}}", IT[*i], v[0].0, R4[v[0].1], v[1].0, R4[v[1].1])) }
+        Tree::Leaf(Leaf::Far(q)) => o.push_str(&format!("S.Far{{{q}n}}")), Tree::Leaf(Leaf::Held(..)) | Tree::Left => panic!(),
+        Tree::Cut(j, t, a, b) => { let (mut x, mut y) = (*s, *s); x.c[*j] &= self.t[*j].cut[*t]; y.c[*j] &= !self.t[*j].cut[*t];
+            o.push_str(&format!("S.Cut{{{j}n, {}, ", self.b_test(self.tests[*t]))); self.b_tree(a, &x, bs, o); o.push_str(", "); self.b_tree(b, &y, bs, o); o.push('}') }
+        Tree::Port(j, d, m, a, b) => { let (mut x, mut y) = (*s, *s); x.p[*j][*d] &= m; y.p[*j][*d] &= !m; let q = match m { 1 => "B.Shuts{}", 2 => "B.Of{B.Coal{}}", 4 => "B.Of{B.Sand{}}", 8 => "B.Outs{}", _ => "B.Ins{}" };
+            o.push_str(&format!("S.Gap{{{j}n, {}, {q}, ", R4[*d])); self.b_tree(a, &x, bs, o); o.push_str(", "); self.b_tree(b, &y, bs, o); o.push('}') } } }
     fn b_foot(&self) -> String { let v: Vec<String> = self.f.side.iter().map(|s| format!("B.Sides{{{}}}", s.iter().map(|x| match x { S::Out => "B.Rim{}".to_string(), S::Oven(q) => format!("B.Fire{{{q}n}}"), S::Cell(a) => format!("B.By{{{a}n}}") }).collect::<Vec<_>>().join(", "))).collect(); format!("[{}]", v.join(",\n    ")) }
 }
 fn count(t: &Tree, n: &mut [u64; 6]) { match t { Tree::Leaf(l) => n[match l { Leaf::Named(..) => 0, Leaf::Unfed(..) => 1, Leaf::Stuck(_) => 2, _ => 3 }] += 1, Tree::Left => n[4] += 1, Tree::Cut(_, _, a, b) | Tree::Port(_, _, _, a, b) => { n[5] += 1; count(a, n); count(b, n) } } }
@@ -258,6 +270,9 @@ fn main() {
     for (x, s) in &names { if *x == Name::Tap { continue }
         if let Some(y) = shapes.iter_mut().find(|y| y.0 == *x && inside(s, &y.1)) { y.2 += 1; continue }
         let w = e.widen(*x, *s, &st); shapes.push((*x, w, 1)) }
+    if a.len() > 2 && a[2] != "-" { let bs: Vec<St> = shapes.iter().map(|x| x.1).collect(); let mut o = String::new(); e.b_tree(&t, &st, &bs, &mut o);
+        let rs: Vec<String> = (0..6).map(|j| format!("[{}]", (0..4).filter(|&q| reaches(&e.f, j, q)).map(|q| format!("{q}n")).collect::<Vec<_>>().join(", "))).collect();
+        std::fs::write(&a[2], format!("FOOT\n{}\nREACH\n[{}]\nFULL\n{}\nTREE\n{o}\n{}", e.b_foot(), rs.join(", "), e.b_mask(&st), bs.iter().map(|b| format!("BOX\n{}\n", e.b_mask(b))).collect::<String>())).unwrap() }
     for (x, s, n) in &shapes { println!("SHAPE {x:?} {n} {}", (0..6).map(|j| if s.c[j] == st.c[j] && s.p[j] == st.p[j] { "*".to_string() } else { format!("{} {:?}", if s.c[j] == st.c[j] { "*".to_string() } else { format!("{:?}", e.kinds(j, s.c[j])) }, (0..4).filter(|&d| e.f.side[j][d] == S::Out).map(|d| s.p[j][d]).collect::<Vec<_>>()) }).collect::<Vec<_>>().join(" | ")) }
 }
 fn inside(s: &St, b: &St) -> bool { (0..6).all(|j| s.c[j] & !b.c[j] == 0 && (0..4).all(|d| s.p[j][d] & !b.p[j][d] == 0)) }
