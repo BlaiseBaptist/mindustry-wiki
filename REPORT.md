@@ -46,4 +46,4 @@ tests/model/lastcolumns.bend: the laws said again in full.
 2. `CrossedBuilt` (rest).
 
 ## Copied unchanged
-model/LastAnyBuild.bend from claude/bend2-rest 1225286. ChainLoad, Served, Tap*, OneInlet, NodeCell, Reach*, Tray* and RestJoin from claude/bend2-rest 399987f.
+t3/finish-bend-proof 4c045fc is merged. Not on it yet: ChainLoad, Served, Tap*, OneInlet, NodeCell, Reach*, Tray* and RestJoin from claude/bend2-rest 399987f.

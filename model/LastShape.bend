@@ -23,7 +23,7 @@ import ./Ports.bend as P
 import ./SharedSize.bend as S
 
 # A listed print of 22 tiles has one of the ten shapes: its box is 11 by 2 or 2 by 11, and its smelters stand as in
-# the frame of the shape. With that, all that LastTrail needs of a print.
+# the frame of the shape. With that, all that LastStrip needs of a print.
 
 type Ten is Data:
   ASwap{}

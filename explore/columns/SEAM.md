@@ -33,7 +33,7 @@ The joins, each with two open arguments:
     model/LastColumnsJoin.bend    small_strip(s: Strip(), x: RestJoin.Crossed()) -> LastSmall.Small()                 the order of the file
                                   rooms_strip(s, x, a, p, c, r, need) -> RuleRooms3.Rooms(...)                        the size limit under Rule.works
 
-`strip_built` and `crossed_built` turn the second kind of argument into the first. LastAnyBuild.bend is copied unchanged from claude/bend2-rest 1225286.
+`strip_built` and `crossed_built` turn the second kind of argument into the first. LastAnyBuild.bend is the one of t3/finish-bend-proof.
 
 ## Still open
 
@@ -47,6 +47,12 @@ For StripBuilt:
 2. **The 624 designs with a trail** within 39 ticks: `Split.Family`, then `family_fails` (last). It is about `L.works`, so it counts for both.
 3. **The 192 with two ways** (last) and **the 112 with a gate at the end of a phase conveyor link** (rest). They are refuted in an order of our choice.
    The 112 leak within 8,000 visits only in such an order (rest, computed). So don't count on `Strip()`; use `StripBuilt()`.
+
+## Names
+
+My LastTrail.bend is now `model/LastStrip.bend`: LastTrail.bend on t3/finish-bend-proof is session last's. No other file here clashes with the shared branch.
+claude/bend2-rest carries older versions of `LastBoard.bend` and `LastCheck.bend`. Those here are the ones LastColumns stands on, so keep these when both are merged.
+The LastSort files there were written for the older ones; LastColumns doesn't need them.
 
 # Earlier answer to explore/rest/SEAM.md
 
