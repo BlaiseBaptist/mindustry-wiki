@@ -3,7 +3,7 @@ import ./AnyRuns.bend as Runs
 import ./AnyUp.bend as Up
 import ./Arith.bend as A
 import ./Blocks.bend as B
-import ./Certain.bend as C
+import ./RowPick.bend as C
 import ./Final.bend as F
 import ./Game.bend as Game
 import ./KeepUp.bend as K
@@ -185,6 +185,13 @@ def in_copies(+k: Nat, -n: Nat, +q: R.Request, e: {X.copies(k, q) == n : Nat}, h
   %e : BestIn(q, k, _)
   h
 
+# Over any q: see RuleCertain.bend.
+def named_one_any(+q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q), +e: {F.ceil(F.units(q), 29n) == 1n : Nat}, rooms: Old.Rooms(q)) -> Best(q, X.design(1n, q, 1n), 8n, 1n):
+  +u = {F.units(q) : Nat}
+  in_copies(1n, 1n, q, one_enough(u, 29n, F.units_pos(q, want), C.upto(1n, u, e)),
+    at_row(X.place(Old.best_row(X.prints(), F.units(q))), 1n, q, C.row_one(u, e, C.upto(1n, u, e)),
+      best_row(q, want, fit, Certain.run_one_any(q, e), Top.rooms_over(q, rooms))))
+
 # For every request that needs one smelter: Table.design(1n, q, 1n).
 law named_one:
   for +a: Nat
@@ -196,12 +203,14 @@ law named_one:
   Best(F.ask(a, p, c, s), X.design(1n, F.ask(a, p, c, s), 1n), 8n, 1n)
 
 def named_one(a, p, c, s, fit, need):
-  +q = {F.ask(a, p, c, s) : R.Request}
+  named_one_any(F.ask(a, p, c, s), {==}, fit, C.units_are(a, p, c, s, 1n, need), Old.rooms_one(a, p, c, s, need))
+
+# Over any q: see RuleCertain.bend.
+def named_two_any(+q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q), +e: {F.ceil(F.units(q), 29n) == 2n : Nat}, rooms: Old.Rooms(q)) -> Best(q, X.design(2n, q, 1n), 12n, 1n):
   +u = {F.units(q) : Nat}
-  +e = {C.units_are(a, p, c, s, 1n, need) : {F.ceil(F.units(F.ask(a, p, c, s)), 29n) == 1n : Nat}}
-  in_copies(1n, 1n, q, one_enough(u, 29n, F.units_pos(q, {==}), C.upto(1n, u, e)),
-    at_row(X.place(Old.best_row(X.prints(), F.units(q))), 1n, q, C.row_one(u, e, C.upto(1n, u, e)),
-      best_row(q, {==}, fit, Certain.run_one(a, p, c, s, need), Top.rooms_over(q, Old.rooms_one(a, p, c, s, need)))))
+  in_copies(2n, 1n, q, one_enough(u, 59n, F.units_pos(q, want), C.upto(2n, u, e)),
+    at_row(X.place(Old.best_row(X.prints(), F.units(q))), 2n, q, C.row_two(u, e, C.upto(2n, u, e)),
+      best_row(q, want, fit, Certain.run_two_any(q, e), Top.rooms_over(q, rooms))))
 
 # For every request that needs two: Table.design(2n, q, 1n).
 law named_two:
@@ -214,12 +223,7 @@ law named_two:
   Best(F.ask(a, p, c, s), X.design(2n, F.ask(a, p, c, s), 1n), 12n, 1n)
 
 def named_two(a, p, c, s, fit, need):
-  +q = {F.ask(a, p, c, s) : R.Request}
-  +u = {F.units(q) : Nat}
-  +e = {C.units_are(a, p, c, s, 2n, need) : {F.ceil(F.units(F.ask(a, p, c, s)), 29n) == 2n : Nat}}
-  in_copies(2n, 1n, q, one_enough(u, 59n, F.units_pos(q, {==}), C.upto(2n, u, e)),
-    at_row(X.place(Old.best_row(X.prints(), F.units(q))), 2n, q, C.row_two(u, e, C.upto(2n, u, e)),
-      best_row(q, {==}, fit, Certain.run_two(a, p, c, s, need), Top.rooms_over(q, Old.rooms_two(a, p, c, s, need)))))
+  named_two_any(F.ask(a, p, c, s), {==}, fit, C.units_are(a, p, c, s, 2n, need), Old.rooms_two(a, p, c, s, need))
 
 # ---- From silicon a second to smelters ----
 

@@ -1,9 +1,9 @@
 import Base
-import ../../../model/Arith.bend as A
-import ../../../model/Final.bend as F
-import ../../../model/Rate.bend as R
-import ../../../model/Table.bend as X
-import ../../../model/Top.bend as Top
+import ./Arith.bend as A
+import ./Final.bend as F
+import ./Rate.bend as R
+import ./Table.bend as X
+import ./Top.bend as Top
 
 # The part of model/Certain.bend that the later files use, word for word: which
 # row the table picks for one and for two smelters. Certain.bend also imports

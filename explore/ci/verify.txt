@@ -1,8 +1,8 @@
-explore/ci/faster/RowPick.bend
-explore/ci/faster/RuleCertain.bend
-explore/ci/faster/RuleBest.bend
-explore/ci/faster/RuleNamed.bend
-explore/ci/faster/RuleStep.bend
-explore/ci/faster/RuleCertain3.bend
-explore/ci/faster/RuleCertain4.bend
-explore/ci/faster/RuleCertain5.bend
+model/RowPick.bend
+model/RuleCertain.bend
+model/RuleBest.bend
+model/RuleNamed.bend
+model/RuleStep.bend
+model/RuleCertain3.bend
+model/RuleCertain4.bend
+model/RuleCertain5.bend

@@ -1,22 +1,22 @@
 import Base
-import ../../../model/AnyRuns.bend as Runs
-import ../../../model/AnyUp.bend as Up
-import ../../../model/Arith.bend as A
-import ../../../model/Blocks.bend as B
-import ../../../model/Final.bend as F
-import ../../../model/Game.bend as Game
-import ../../../model/Law.bend as L
-import ../../../model/Machine.bend as M
-import ../../../model/Ports.bend as P
-import ../../../model/Rate.bend as R
-import ../../../model/Rule.bend as Rule
-import ../../../model/RuleTop.bend as Top
-import ../../../model/Slope.bend as Sl
-import ../../../model/Supply.bend as Supply
-import ../../../model/Table.bend as X
-import ../../../model/Timing.bend as T
-import ../../../model/Top.bend as Old
-import ../../../model/Yield.bend as Y
+import ./AnyRuns.bend as Runs
+import ./AnyUp.bend as Up
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Final.bend as F
+import ./Game.bend as Game
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Rate.bend as R
+import ./Rule.bend as Rule
+import ./RuleTop.bend as Top
+import ./Slope.bend as Sl
+import ./Supply.bend as Supply
+import ./Table.bend as X
+import ./Timing.bend as T
+import ./Top.bend as Old
+import ./Yield.bend as Y
 
 # The half of RuleNamed.bend that knows no print: what best means and the lemmas
 # that RuleStep and RuleCertain3 to 5 use, word for word. RuleNamed itself needs

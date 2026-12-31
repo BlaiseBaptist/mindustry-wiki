@@ -1,0 +1,7 @@
+{
+ "other": {
+  "at": "442955f5",
+  "mine": true,
+  "text": "Take the branch's version of FiveSand* and PentaPrint: it has reworked the sand invariant since 25b286fc, and on the shared branch only their own test imports them. Checked with that version."
+ }
+}

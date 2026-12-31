@@ -249,7 +249,9 @@ export async function runAll(jobs, { jobs: places = 4, memory = defaultMemory(),
         : running.size === 0 ? 0 : waiting.findIndex(j => used + j.estimate <= memory);
       if (at >= 0 && waiting.length) {
         const [job] = waiting.splice(at, 1);
-        if (!skip(job)) start(job);
+        const other = skip(job); // true: leave it out; a list: these instead
+        if (Array.isArray(other)) waiting.push(...other);
+        else if (!other) start(job);
         continue;
       }
       await new Promise(r => { wake = r; });

@@ -2,13 +2,13 @@ import Base
 import ./AnyRuns.bend as Runs
 import ./AnyUp.bend as Up
 import ./Arith.bend as A
-import ./Certain.bend as C
+import ./RowPick.bend as C
 import ./Final.bend as F
 import ./KeepUp.bend as K
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./Rate.bend as R
-import ./RuleNamed.bend as N
+import ./RuleBest.bend as N
 import ./RuleTop.bend as Top
 import ./Supply.bend as Supply
 import ./Table.bend as X

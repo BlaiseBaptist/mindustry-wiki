@@ -17,7 +17,7 @@
 // itself, so it is kept and counted apart, and a normal run doesn't accept it.
 import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { defaultMemory, inputs, PASS, Reader, runAll, Store, toolchain } from './helpers/proofs.mjs';
@@ -199,8 +199,16 @@ const settle = (job, result) => {
     passed.push(job.file);
     return say('ok', job.file, took(result));
   }
-  if (result.kind === 'memory' && job.roots?.length > 1) {
-    // Too much for one run: two halves, each with files that share most.
+  // One wrong file in a group: name it, and check the others without it.
+  const at = job.covers && result.kind === 'fail' && [...result.text.matchAll(/--> (.+\.bend):\d+/g)].map(m => resolve(root, m[1])).find(f => job.of.files.includes(f) && f !== resolve(root, job.file));
+  if (at) {
+    if (!wrong.has(at)) failed.push([relative(root, at), result.text]);
+    wrong.add(at);
+    say('FAIL', relative(root, at), `in ${job.file}, ${took(result)}`);
+    return without(job);
+  }
+  if (job.roots?.length > 1) {
+    // Too much for one run, or no word on which file is wrong: two halves, each with files that share most.
     say('SPLIT', job.file, took(result));
     const half = Math.ceil(job.roots.length / 2);
     return [job.roots.slice(0, half), job.roots.slice(half)].map(runOf);
@@ -213,9 +221,23 @@ const settle = (job, result) => {
 };
 // What imports a file that Bend rejected can't pass: its verdict covers the import.
 const blocked = job => !job.expected && job.of.files.find(f => wrong.has(f));
+const skipped = (job, by) => {
+  if (failed.some(([f]) => f === job.file)) return;
+  failed.push([job.file, `not checked: it imports ${relative(root, by)}, which failed`]);
+  say('SKIP', job.file);
+};
+// A group without the files that import a wrong one.
+function without(job) {
+  const good = job.covers.filter(j => !blocked(j) && !together.has(j.file));
+  for (const j of job.covers) if (blocked(j)) skipped(j, blocked(j));
+  const under = new Set(good.flatMap(j => j.of.files.filter(f => f !== join(root, j.file))));
+  const roots = good.filter(j => !under.has(join(root, j.file)));
+  return roots.length ? [runOf(roots)] : [];
+}
 await runAll(plan, { ...limits, bend: tools.bend, done: settle, skip: job => {
   const by = blocked(job);
-  if (by) { failed.push([job.file, `not checked: it imports ${relative(root, by)}, which failed`]); say('SKIP', job.file); }
+  if (by && job.covers) return without(job);
+  if (by) skipped(job, by);
   return Boolean(by);
 } });
 rmSync('build/negative', { recursive: true, force: true });

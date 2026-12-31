@@ -4,7 +4,7 @@
 
 Four causes, the first of them a surprise.
 
-The files in `faster/` are trial copies. `same.mjs` shows that their laws are word for word those of the originals. All passed `--verdict` (at 2fedf1b, each by itself).
+The files in `model/` were trial copies; they now stand under model/ in place of the originals. `same.mjs` shows that their laws are word for word those of the originals. All passed `--verdict` (at 2fedf1b, each by itself).
 
 What the remedies below gain for a whole `--verdict` (one run each):
 
@@ -14,7 +14,7 @@ What the remedies below gain for a whole `--verdict` (one run each):
 | RuleCertain3 (its older text) | 235 s, 8.8 GB | 171 s, 5.6 GB | 127 s, 5.4 GB |
 | RuleClosed (bend2-core4) | 317 s, 11.3 GB | 283 s, 9.4 GB | |
 
-For RuleClosed the copies were put in place of the originals in all branches together, and RuleStep and RuleCertain3 to 5 were pointed at RuleBest and RowPick (`faster/renew.mjs` does that for the files as they are now); nothing else had to change, and it passed. What is left on top there is real work: SharedSize.shared_five 7 s, Flow.spare_5_shut 5 s, RuleTop.picked_file 5 s (cause 1 again), Tight.tight_5 4 s.
+For RuleClosed the copies were put in place of the originals in all branches together, and RuleStep and RuleCertain3 to 5 were pointed at RuleBest and RowPick; nothing else had to change, and it passed. What is left on top there is real work: SharedSize.shared_five 7 s, Flow.spare_5_shut 5 s, RuleTop.picked_file 5 s (cause 1 again), Tight.tight_5 4 s.
 
 ## 1. Arguments that are functions, at a large value
 
@@ -22,7 +22,7 @@ Slow: RuleCertain, RuleNamed, RuleCertain3 and everything above them.
 
 The translator looks through the whole type of each argument that is itself a function ("for all designs, …"), and does so with all values filled in. In RuleCertain the request is `F.ask(a, p, c, s)`, whose written-out type is huge. 37% of the time went into writing types out as text, and the texts are kept, which is what takes the gigabytes. A definition that returns such a type pays too.
 
-**Remedy:** prove the lemma once for a variable `q`, and fill `F.ask(a, p, c, s)` in only at the very end, where all other arguments are plain values. `faster/RuleCertain.bend` and `faster/RuleNamed.bend` do so. The whole verdict on RuleNamed takes 105 s and 5.8 GB, against 133 s and 8.4 GB for the original (one run each).
+**Remedy:** prove the lemma once for a variable `q`, and fill `F.ask(a, p, c, s)` in only at the very end, where all other arguments are plain values. `model/RuleCertain.bend` and `model/RuleNamed.bend` do so. The whole verdict on RuleNamed takes 105 s and 5.8 GB, against 133 s and 8.4 GB for the original (one run each).
 
 ## 2. Leaves that are plain computation
 
@@ -52,7 +52,7 @@ The record of passes holds the kernel's hash, so a pass from one kernel never co
 
 RuleStep and RuleCertain3, 4 and 5 use only general facts from RuleNamed (what "best" means and a few lemmas), but RuleNamed brings the runs of the 4x2 and 2x6 with it: TwoRuns, FourRuns, RowRuns, OneAny and TwoAny, 1.8 MB.
 
-**Remedy:** `faster/RuleBest.bend` holds those facts alone, and `faster/RowPick.bend` the ones about the table's rows from Certain, both word for word. KB of source checked with each file:
+**Remedy:** `model/RuleBest.bend` holds those facts alone, and `model/RowPick.bend` the ones about the table's rows from Certain, both word for word. KB of source checked with each file:
 
 | file | before | after |
 | --- | ---: | ---: |

@@ -34,7 +34,8 @@ const eat = [...all.matchAll(/EAT (\\d+)/g)].reduce((n, m) => n + Number(m[1]), 
 const held = Buffer.alloc(eat * 1048576, 1);
 setTimeout(() => {
   if (all.includes('SILENT')) process.exit(0);
-  if (all.includes('WRONG')) { console.error('SOME PROOFS FAIL\\nLocation: wrong'); process.exit(1); }
+  const bad = [...seen].find(f => fs.readFileSync(f, 'utf8').includes('WRONG'));
+  if (bad) { console.error('SOME PROOFS FAIL\\nLocation: wrong\\n' + (all.includes('NOWHERE') ? '' : '--> ' + bad + ':1:1')); process.exit(1); }
   console.log('ALL PROOFS CHECK'); process.exit(held.length < 0 ? 1 : 0);
 }, ms);
 `;
@@ -177,7 +178,31 @@ test('checking together is kept apart from verdicts on single files', () => {
   assert.ok(got.ran.includes('lib/A.bend'), got.out);
 });
 
+test('a wrong file in a group is named, and the others are still checked', () => {
+  const s = setup();
+  s.spoil('lib/B.bend');
+  const r = s.run(s.all, ['--joint', '--jobs', '1']);
+  assert.equal(r.code, 1);
+  assert.match(r.out, / 2 only together with others, 2 failed/, r.out);
+  assert.match(r.out, /- lib\/B\.bend\n +SOME PROOFS FAIL/);
+  assert.match(r.out, /- C\.bend\n +not checked: it imports lib\/B\.bend, which failed/);
+  assert.match(r.out, /Not passed: .*C\.bend/);
+  const t = setup();
+  t.spoil('lib/A.bend');
+  t.spoil('D.bend');
+  assert.match(t.run(t.all, ['--joint', '--jobs', '1']).out, / 0 only together with others, 4 failed/);
+});
+
 if (!real) {
+  test('a wrong file that bend does not name: the group is split until it is found', () => {
+    const s = setup();
+    for (const f of ['E', 'F', 'G']) s.write(`${f}.bend`, `# ${f}\n`);
+    s.write('F.bend', '# F WRONG NOWHERE\n');
+    const r = s.run(['E.bend', 'F.bend', 'G.bend'], ['--joint', '--jobs', '1']);
+    assert.match(r.out, / 2 only together with others, 1 failed/, r.out);
+    assert.match(r.out, /Not passed: F\.bend\n/);
+  });
+
   test('other tools: everything is checked again', () => {
     const s = setup();
     passed(s);

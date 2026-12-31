@@ -2,7 +2,7 @@ import Base
 import ./AnyUp.bend as Up
 import ./Arith.bend as A
 import ./Blocks.bend as B
-import ./Certain.bend as C
+import ./RowPick.bend as C
 import ./Final.bend as F
 import ./Game.bend as Game
 import ./KeepUp.bend as K
@@ -10,7 +10,7 @@ import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Rooms3.bend as Rooms
-import ./RuleNamed.bend as N
+import ./RuleBest.bend as N
 import ./RuleStep.bend as S
 import ./RuleTop.bend as Top
 import ./Supply.bend as Supply
