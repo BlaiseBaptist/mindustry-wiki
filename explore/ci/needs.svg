@@ -2,88 +2,114 @@
 <title>How the main laws rest on each other</title>
 <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#667"/></marker></defs>
 <rect width="100%" height="100%" fill="#fff"/>
+<path d="M448.0 90C448.0 111 396.0 111 396.0 132" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M448.0 90C448.0 112 805.0 112 805.0 134V208C805.0 229 806.6 229 806.6 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M316.0 916C316.0 937 580.0 937 580.0 958" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 916C580.0 937 580.0 937 580.0 958" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M448.0 1270C448.0 1291 580.0 1291 580.0 1312" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 90C580.0 112 290.0 112 290.0 134V208C290.0 230 26.0 230 26.0 252V326C26.0 347 102.5 347 102.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 90C580.0 112 870.0 112 870.0 134V208C870.0 229 1015.0 229 1015.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 90C580.0 111 435.0 111 435.0 132" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 90C580.0 112 844.0 112 844.0 134V208C844.0 229 751.0 229 751.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M435.0 208C435.0 229 435.0 229 435.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M435.0 208C435.0 230 580.0 230 580.0 252V326C580.0 347 484.5 347 484.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M435.0 208C435.0 229 171.0 229 171.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M699.0 208C699.0 229 435.0 229 435.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M699.0 208C699.0 230 606.0 230 606.0 252V326C606.0 347 484.5 347 484.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M1015.0 326C1015.0 347 866.5 347 866.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M435.0 326C435.0 347 293.5 347 293.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M171.0 326C171.0 347 293.5 347 293.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M675.5 444C675.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M751.0 326C751.0 347 675.5 347 675.5 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M102.5 444C102.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M448.0 562C448.0 583 580.0 583 580.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M293.5 444C293.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M113.8 326C113.8 348 20.0 348 20.0 370V444C20.0 466 316.0 466 316.0 488V562C316.0 583 448.0 583 448.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M113.8 326C113.8 347 103.0 347 103.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M448.0 680C448.0 701 580.0 701 580.0 722" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 90C712.0 112 857.0 112 857.0 134V208C857.0 230 926.4 230 926.4 252V326C926.4 347 663.0 347 663.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 90C712.0 112 883.0 112 883.0 134V208C883.0 229 1046.2 229 1046.2 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 90C712.0 111 396.0 111 396.0 132" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 90C712.0 112 831.0 112 831.0 134V208C831.0 229 806.6 229 806.6 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M396.0 208C396.0 229 541.0 229 541.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M396.0 208C396.0 230 660.8 230 660.8 252V326C660.8 347 383.0 347 383.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M396.0 208C396.0 229 327.4 229 327.4 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M660.0 208C660.0 229 541.0 229 541.0 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M660.0 208C660.0 230 686.8 230 686.8 252V326C686.8 347 383.0 347 383.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M803.0 444C803.0 465 725.0 465 725.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M1046.2 326C1046.2 347 1083.0 347 1083.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M541.0 326C541.0 347 103.0 347 103.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M327.4 326C327.4 347 103.0 347 103.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M523.0 444C523.0 465 461.0 465 461.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M806.6 326C806.6 347 523.0 347 523.0 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M243.0 444C243.0 465 461.0 465 461.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M663.0 444C663.0 465 461.0 465 461.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M461.0 562C461.0 583 712.0 583 712.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M103.0 444C103.0 465 461.0 465 461.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 798C580.0 819 844.0 819 844.0 840" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M712.0 562C712.0 583 580.0 583 580.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M866.5 444C866.5 465 712.0 465 712.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M1057.5 444C1057.5 465 712.0 465 712.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M484.5 444C484.5 465 448.0 465 448.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M580.0 680C580.0 701 580.0 701 580.0 722" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M725.0 562C725.0 583 712.0 583 712.0 604" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M1083.0 444C1083.0 465 725.0 465 725.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M943.0 444C943.0 465 725.0 465 725.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M383.0 444C383.0 465 461.0 465 461.0 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M712.0 680C712.0 701 580.0 701 580.0 722" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M844.0 916C844.0 937 580.0 937 580.0 958" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 1034C580.0 1055 580.0 1055 580.0 1076" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M712.0 1270C712.0 1291 580.0 1291 580.0 1312" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 1152C580.0 1173 712.0 1173 712.0 1194" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<g><title>RuleAnswers, RuleCertain3, RuleCertain4, RuleCertain5, RuleClosed, RuleStep</title><rect x="455.0" y="16" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="580.0" y="40" text-anchor="middle" font-weight="600" fill="#1b2333">Up to 7.5 a second</text>
-<text x="580.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">6 files, 63 KB</text></g>
-<g><title>RuleCertain, RuleNamed</title><rect x="310.0" y="134" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="435.0" y="158" text-anchor="middle" font-weight="600" fill="#1b2333">Best print up to 3 a second</text>
-<text x="435.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">2 files, 18 KB</text></g>
-<g><title>RuleFiles, RuleGenerate, RuleLaw</title><rect x="574.0" y="134" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="699.0" y="158" text-anchor="middle" font-weight="600" fill="#1b2333">Blueprint files that are best</text>
-<text x="699.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">3 files, 78 KB</text></g>
-<g><title>NoTight, RuleLeak, RuleRooms35</title><rect x="890.0" y="252" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="1015.0" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 3 and 5, nothing</text>
-<text x="1015.0" y="293" text-anchor="middle" font-weight="600" fill="#1b2333">open</text>
-<text x="1015.0" y="315" text-anchor="middle" font-size="11.5" fill="#556">3 files, 5 KB</text></g>
-<g><title>OneAny</title><rect x="310.0" y="252" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="435.0" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">The 4x2 keeps up</text>
-<text x="435.0" y="315" text-anchor="middle" font-size="11.5" fill="#556">1 file, 113 KB</text></g>
-<g><title>TwoAny</title><rect x="46.0" y="252" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="171.0" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">The 2x6 keeps up</text>
-<text x="171.0" y="315" text-anchor="middle" font-size="11.5" fill="#556">1 file, 64 KB</text></g>
-<g><title>FourBelt, FourBoard, FourBooks, FourCook, FourCookA, FourCookAt, FourCookC, FourCookD, FourCookE, FourDawn, FourDusk, FourEnds, FourFacts, FourFeed, FourLinks, FourMoves, FourNight, FourOrder, FourPour, FourPrint, FourRide, FourRoll, FourRun, FourSmelters, FourStart, FourSums, FourTick</title><rect x="626.0" y="252" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="751.0" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">The 6x4 keeps up</text>
-<text x="751.0" y="315" text-anchor="middle" font-size="11.5" fill="#556">27 files, 2649 KB</text></g>
-<g><title>ThreeAny, ThreeDawn, ThreeDebt, ThreeDusk, ThreeFeed, ThreeGood, ThreeIn, ThreePour, ThreeRide, ThreeRuns, ThreeTick</title><rect x="587.0" y="370" width="177.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="675.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The 6x3 keeps up</text>
-<text x="675.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">11 files, 1009 KB</text></g>
-<g><title>FiveBelt</title><rect x="14.0" y="370" width="177.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="102.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The 7x4 print (runs:</text>
-<text x="102.5" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">open)</text>
-<text x="102.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">1 file, 3 KB</text></g>
-<g><title>Certain, FourRuns, RowRuns, TwoRuns</title><rect x="205.0" y="370" width="177.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="293.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The older law's answers</text>
-<text x="293.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">4 files, 1582 KB</text></g>
-<g><title>LeakAges, LeakCook, LeakDay, LeakFeeds, LeakGiven, LeakGroup, LeakHollow, LeakLift, LeakLists, LeakMate, LeakMates, LeakMouth, LeakNear, LeakNight, LeakOut, LeakPair, LeakParts, LeakPick, LeakPlace, LeakPour, LeakQuiet, LeakRing, LeakRun, LeakSeats, LeakSelf, LeakSetup, LeakSpot, LeakSpots, LeakStart, LeakStep, LeakStill, LeakStop, LeakTurn, LeakTurns, LeakVisit, LeakWhole</title><rect x="778.0" y="370" width="177.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="866.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">No leaking unloader</text>
-<text x="866.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">36 files, 843 KB</text></g>
-<g><title>Last, LastFrame</title><rect x="969.0" y="370" width="177.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="1057.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">Four smelters in 11x2</text>
-<text x="1057.5" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">(open)</text>
-<text x="1057.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">2 files, 235 KB</text></g>
-<g><title>RuleHome, RuleTop</title><rect x="396.0" y="370" width="177.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="484.5" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The main theorem: which</text>
-<text x="484.5" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">print wins</text>
-<text x="484.5" y="433" text-anchor="middle" font-size="11.5" fill="#556">2 files, 42 KB</text></g>
-<g><title>AnyRuns, AnyUp, Arrive, Behind, Craft, Drift, Enter, KeepUp, Luck, Moves, Order, Oven, PhaseEnd, PhaseLink, Stock</title><rect x="323.0" y="488" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="448.0" y="512" text-anchor="middle" font-weight="600" fill="#1b2333">From one print's run to the law</text>
-<text x="448.0" y="551" text-anchor="middle" font-size="11.5" fill="#556">15 files, 352 KB</text></g>
-<g><title>Beside, Chain, Crossed, Flow, NoCross, Rooms3, RuleRooms3, SharedSize, Tight</title><rect x="587.0" y="488" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
-<text x="712.0" y="512" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 3 to 5 smelters</text>
-<text x="712.0" y="551" text-anchor="middle" font-size="11.5" fill="#556">9 files, 1644 KB</text></g>
-<g><title>Files, Home, Table, Top</title><rect x="455.0" y="606" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
-<text x="580.0" y="630" text-anchor="middle" font-weight="600" fill="#1b2333">The table of prints</text>
-<text x="580.0" y="669" text-anchor="middle" font-size="11.5" fill="#556">4 files, 478 KB</text></g>
+<g><title>Built, BuiltBig, BuiltFour, BuiltNamed, BuiltOne, BuiltSmall, BuiltThree, BuiltTwo, BuiltUp</title><rect x="323.0" y="16" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="448.0" y="40" text-anchor="middle" font-weight="600" fill="#1b2333">Any order of building</text>
+<text x="448.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">9 files, 75 KB</text></g>
+<g><title>RuleAnswers, RuleCertain3, RuleCertain4, RuleCertain5, RuleClosed, RuleStep</title><rect x="587.0" y="16" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="712.0" y="40" text-anchor="middle" font-weight="600" fill="#1b2333">Up to 7.5 a second</text>
+<text x="712.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">6 files, 63 KB</text></g>
+<g><title>RuleCertain, RuleNamed</title><rect x="271.0" y="134" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="396.0" y="158" text-anchor="middle" font-weight="600" fill="#1b2333">Best print up to 3 a second</text>
+<text x="396.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">2 files, 18 KB</text></g>
+<g><title>RuleFiles, RuleGenerate, RuleLaw</title><rect x="535.0" y="134" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="660.0" y="158" text-anchor="middle" font-weight="600" fill="#1b2333">Blueprint files that are best</text>
+<text x="660.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">3 files, 78 KB</text></g>
+<g><title>GenKiln, KilnAny, KilnBest, KilnClock, KilnLine, KilnRuns, KilnSize, KilnTick</title><rect x="14.0" y="252" width="199.6" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="113.8" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">Best metaglass print</text>
+<text x="113.8" y="315" text-anchor="middle" font-size="11.5" fill="#556">8 files, 627 KB</text></g>
+<g><title>NoTight, RuleLeak, RuleRooms35</title><rect x="946.4" y="252" width="199.6" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="1046.2" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 3 and 5,</text>
+<text x="1046.2" y="293" text-anchor="middle" font-weight="600" fill="#1b2333">nothing open</text>
+<text x="1046.2" y="315" text-anchor="middle" font-size="11.5" fill="#556">3 files, 5 KB</text></g>
+<g><title>OneAny</title><rect x="441.2" y="252" width="199.6" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="541.0" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">The 4x2 keeps up</text>
+<text x="541.0" y="315" text-anchor="middle" font-size="11.5" fill="#556">1 file, 113 KB</text></g>
+<g><title>TwoAny</title><rect x="227.6" y="252" width="199.6" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="327.4" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">The 2x6 keeps up</text>
+<text x="327.4" y="315" text-anchor="middle" font-size="11.5" fill="#556">1 file, 64 KB</text></g>
+<g><title>FourBelt, FourBoard, FourBooks, FourCook, FourCookA, FourCookAt, FourCookC, FourCookD, FourCookE, FourDawn, FourDusk, FourEnds, FourFacts, FourFeed, FourLinks, FourMoves, FourNight, FourOrder, FourPour, FourPrint, FourRide, FourRoll, FourRun, FourSmelters, FourStart, FourSums, FourTick</title><rect x="706.8" y="252" width="199.6" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="806.6" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">The 6x4 keeps up</text>
+<text x="806.6" y="315" text-anchor="middle" font-size="11.5" fill="#556">27 files, 2649 KB</text></g>
+<g><title>Cheapest, Choked, Cramped, Edges, Loads, LoadsClosed</title><rect x="740.0" y="370" width="126.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="803.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The cheapest</text>
+<text x="803.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">print</text>
+<text x="803.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">6 files, 517 KB</text></g>
+<g><title>ThreeAny, ThreeDawn, ThreeDebt, ThreeDusk, ThreeFeed, ThreeGood, ThreeIn, ThreePour, ThreeRide, ThreeRuns, ThreeTick</title><rect x="460.0" y="370" width="126.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="523.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The 6x3 keeps up</text>
+<text x="523.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">11 files, 1009 KB</text></g>
+<g><title>FiveSand, FiveSandEight, FiveSandEnd, FiveSandIdle, FiveSandSix, FiveSandTick</title><rect x="180.0" y="370" width="126.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="243.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">Sand for the 7x4</text>
+<text x="243.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">(half of a</text>
+<text x="243.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">6 files, 2794 KB</text></g>
+<g><title>FiveBelt</title><rect x="600.0" y="370" width="126.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="663.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The 7x4 print</text>
+<text x="663.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">(runs: open)</text>
+<text x="663.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">1 file, 3 KB</text></g>
+<g><title>Certain, FourRuns, RowRuns, TwoRuns</title><rect x="40.0" y="370" width="126.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="103.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The older law's</text>
+<text x="103.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">answers</text>
+<text x="103.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">4 files, 1582 KB</text></g>
+<g><title>LeakAges, LeakCook, LeakDay, LeakFeeds, LeakGiven, LeakGroup, LeakHollow, LeakLift, LeakLists, LeakMate, LeakMates, LeakMouth, LeakNear, LeakNight, LeakOut, LeakPair, LeakParts, LeakPick, LeakPlace, LeakPour, LeakQuiet, LeakRing, LeakRun, LeakSeats, LeakSelf, LeakSetup, LeakSpot, LeakSpots, LeakStart, LeakStep, LeakStill, LeakStop, LeakTurn, LeakTurns, LeakVisit, LeakWhole</title><rect x="1020.0" y="370" width="126.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="1083.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">No leaking</text>
+<text x="1083.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">unloader</text>
+<text x="1083.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">36 files, 843 KB</text></g>
+<g><title>Last, LastFrame</title><rect x="880.0" y="370" width="126.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="943.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">Four smelters in</text>
+<text x="943.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">11x2 (open)</text>
+<text x="943.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">2 files, 235 KB</text></g>
+<g><title>RuleHome, RuleTop</title><rect x="320.0" y="370" width="126.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="383.0" y="394" text-anchor="middle" font-weight="600" fill="#1b2333">The main</text>
+<text x="383.0" y="411" text-anchor="middle" font-weight="600" fill="#1b2333">theorem: which</text>
+<text x="383.0" y="433" text-anchor="middle" font-size="11.5" fill="#556">2 files, 42 KB</text></g>
+<g><title>AnyRuns, AnyUp, Arrive, Behind, Craft, Drift, Enter, KeepUp, Luck, Moves, Order, Oven, PhaseEnd, PhaseLink, Stock</title><rect x="336.0" y="488" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="461.0" y="512" text-anchor="middle" font-weight="600" fill="#1b2333">From one print's run to the law</text>
+<text x="461.0" y="551" text-anchor="middle" font-size="11.5" fill="#556">15 files, 352 KB</text></g>
+<g><title>Beside, Chain, Crossed, Flow, NoCross, Rooms3, RuleRooms3, SharedSize, Tight</title><rect x="600.0" y="488" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="725.0" y="512" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 3 to 5 smelters</text>
+<text x="725.0" y="551" text-anchor="middle" font-size="11.5" fill="#556">9 files, 1644 KB</text></g>
+<g><title>GenBest, GenBlocks, GenCopies, GenEvery, GenEveryPour, GenEveryWet, GenFile, GenFiles, GenGenerate, GenLaw, GenLiquids, GenPasted, GenPlace, GenPour, GenRecipes, GenSame, GenSameBlocks, GenSprings, GenUp, GenWet, GenWetRecipes</title><rect x="323.0" y="606" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<text x="448.0" y="630" text-anchor="middle" font-weight="600" fill="#1b2333">Any recipe</text>
+<text x="448.0" y="669" text-anchor="middle" font-size="11.5" fill="#556">21 files, 993 KB</text></g>
+<g><title>Files, Home, Table, Top</title><rect x="587.0" y="606" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
+<text x="712.0" y="630" text-anchor="middle" font-weight="600" fill="#1b2333">The table of prints</text>
+<text x="712.0" y="669" text-anchor="middle" font-size="11.5" fill="#556">4 files, 478 KB</text></g>
 <g><title>Final, Slope</title><rect x="455.0" y="724" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="580.0" y="748" text-anchor="middle" font-weight="600" fill="#1b2333">What "best" means</text>
 <text x="580.0" y="787" text-anchor="middle" font-size="11.5" fill="#556">2 files, 663 KB</text></g>

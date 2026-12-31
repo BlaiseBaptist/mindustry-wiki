@@ -13,9 +13,11 @@
   { "name": "Bytes, cost, copies, build orders, links", "files": [
     {"file": "model/WiringFiles.bend", "laws": ["best_file_4x2", "best_file_2x6", "best_file_6x3"]},
     {"file": "model/WiringFile4.bend", "laws": ["file_6x4_serves", "best_file_6x4"]},
-    {"file": "model/Cheapest.bend", "laws": ["least_cost", "cheapest_one"]},
+    {"file": "model/Cheapest.bend", "laws": ["least_cost", "cheapest_one", "best_one"]},
+    {"file": "model/Edges.bend", "laws": ["coal_low", "sand_all", "coal_high"]},
     {"file": "model/ManyCopies.bend", "laws": ["sixfours", "sixthrees", "two_sixfours"]},
     {"file": "model/BuiltBig.bend", "laws": ["three_any_order", "four_any_order"]},
+    {"file": "model/BuiltNamed.bend", "laws": ["best_one_built", "best_two_built"]},
     {"file": "model/BuiltSmall.bend", "laws": ["one_any_order", "two_any_order"]},
     {"file": "model/PasteLinks.bend", "laws": ["all_lit", "more_links"]} ] },
   { "name": "Units and power", "files": [
@@ -38,6 +40,25 @@
     {"file": "model/FourSmelters.bend", "laws": ["four_any"]},
     {"file": "model/Last.bend", "laws": []} ] },
   { "name": "Any recipe", "files": [
+    {"file": "model/KilnBest.bend", "laws": ["one_kiln"]},
+    {"file": "model/GenKiln.bend", "laws": ["kiln_file"]},
+    {"file": "model/GenBest.bend", "laws": ["best_print", "best_for"]},
+    {"file": "model/GenGenerate.bend", "laws": ["verdict", "served_or_never"]},
+    {"file": "model/GenEvery.bend", "laws": ["best_of_all"]},
+    {"file": "model/GenEveryWet.bend", "laws": ["best_of_all"]},
+    {"file": "model/GenEveryPour.bend", "laws": ["best_of_all"]},
+    {"file": "model/GenFiles.bend", "laws": ["best_file", "generate"]},
+    {"file": "model/GenPasted.bend", "laws": ["floor_pasted"]},
+    {"file": "model/GenSprings.bend", "laws": ["floor", "copies_work", "pour_copies_work"]},
     {"file": "model/GenCopies.bend", "laws": ["copies_work"]},
-    {"file": "model/GenSameBlocks.bend", "laws": []} ] }
+    {"file": "model/GenSame.bend", "laws": []},
+    {"file": "model/GenSameBlocks.bend", "laws": []} ] },
+  { "name": "Under way", "files": [
+    {"file": "model/FiveSand.bend", "laws": []},
+    {"file": "model/FiveSandEnd.bend", "laws": []},
+    {"file": "model/FiveSandTick.bend", "laws": []},
+    {"file": "model/FiveSandIdle.bend", "laws": []},
+    {"file": "model/FiveSandSix.bend", "laws": []},
+    {"file": "model/FiveSandEight.bend", "laws": []},
+    {"file": "model/GenWetRecipes.bend", "laws": []} ] }
 ] }

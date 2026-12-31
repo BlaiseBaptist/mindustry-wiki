@@ -1,20 +1,31 @@
-NOT FINISHED: the tools, lists and PROVED.md are there; the kernel check of all files together is not done.
+NOT FINISHED: all is written; the kernel check of the 66 files merged last (4bacee4e) and of the renewed faster copies is still running.
 
 # Keeping it all checked, and readable (branch claude/bend2-ci)
 
 ## Done
-- `tests/general-proofs.mjs`: checks only what changed, several files at once within a memory limit, list of failures, `--full` and `--joint`. The record is tested with spoilt copies (`tests/proof-cache.test.mjs`, 13 of 13; 7 of 7 with the real bend on an earlier text of the helper).
-- `explore/ci/unneeded.md`: 11 of 151 files under model/ are needed by no main law, with who imports them. `unneeded-all.md`: the same for all branches together; many of those are unfinished work, not dead files.
-- `explore/ci/PROVED.md` with a picture made from the imports (`graph.mjs`, `gather.mjs`). A draft until the checks below are in.
-- `explore/ci/SLOW.md`: why files are slow. `explore/ci/kernel`: bend's kernel over 4 threads, proved in Lean to pass exactly what bend's own passes. `explore/ci/faster`: trial copies, laws word for word the same.
+- **The check.** `tests/general-proofs.mjs` checks only files whose text, imports or tools changed, several at once within a memory limit (`--jobs`, `--memory`), and lists what failed or didn't pass. `--full` checks everything, `--joint` checks files in groups and splits a group that needs too much memory. `tests/proof-cache.test.mjs` spoils copies to see that nothing unchecked passes: 14 of 14 with a stand-in for bend.
+- **The page for everybody.** `explore/ci/PROVED.md`, with a picture drawn from the imports by `graph.mjs`. `gather.mjs` puts all branches together in one folder.
+- **Files no main law needs.** `explore/ci/unneeded.md`: 12 of 244, with who imports them. Nothing deleted. The main laws are listed in `main-laws.json`.
+- **Slow files.** `explore/ci/SLOW.md`; `faster/` has trial copies with the same laws word for word; `kernel/` is bend's kernel over 4 threads, proved in Lean to pass exactly what bend's own passes.
 
-## Not checked yet
-- No complete run over all files. The first joint run was killed partway.
+## Proved (by the other sessions; I checked the verdicts)
+- `RuleClosed.answers_free`: the best silicon print up to 4.5 a second. No open argument.
+- `RuleClosed.best_6x4` (4.5 to 6): open argument `last : Flow.Last`. `RuleRooms4.rooms_four` (claude/bend2-rest) shows that `LastSmall.Small`, at most 23 tiles, is enough.
+- `RuleClosed.best_7x4` (6 to 7.5): open argument `claim`, that the 7x4 keeps up (`AnyUp` of `FiveBelt.five`).
+- The rest, with the names of the files, is in the second table of PROVED.md.
+My own new Bend files prove nothing new; they are the faster copies.
 
-## Verdicts seen with bend's own kernel (ALL PROOFS CHECK)
-model/Rate, model/Arith, model/Law; model/RuleNamed, model/RuleCertain3 (this branch's); explore/ci/faster/RowPick, RuleCertain, RuleNamed, RuleCertain3 (which covers RuleBest).
+## Only computed
+Bad supply (`explore/ci/prints/search.txt`): 240 searches on the five prints, lumps and pauses, each inlet by itself, built in the file's, the reversed and six random orders, three rates: no failure. For the 7x4 only 100 of its 6912 free choices a search. The same search at short settings misses the known jam of the ten-smelter print, so this is no proof.
 
-From claude/bend2-core4 4b4cc28: model/RuleClosed (the main result, with its 161 files), model/RuleLeak, model/RuleCertain5.
+## Verdicts I saw (ALL PROOFS CHECK, bend's own kernel; details in explore/ci/CHECKED.md)
+- All 281 proof files of the shared branch at 2fedf1b, in groups.
+- From branches, each by itself: BuiltSmall, BuiltBig, PasteLinks, Cheapest, ManyCopies, GenCopies, GenSameBlocks, RuleRooms4, WiringFiles and WiringFile4 (22a1818).
 
-## What I was doing, and the next step
-A queue of checks was running (`explore/ci/scratch/measure.sh`, `after.sh`, `third.sh`), results in `explore/ci/scratch/*.txt`. Next: finish that queue; put the verdicts in CHECKED.md and PROVED.md; run `node explore/ci/gather.mjs build/all`, then `node tests/general-proofs.mjs --root build/all --joint` alone on the machine; write explore/ci/verify.txt; make the final call.
+## Good to know
+- Template laws (`~`): bend 2.0.41 gives them to the kernel in a general form even when nothing uses them, or refuses the verdict by name. Evidence in CHECKED.md.
+- `ChainRule.silicon_best` compares the chain only with itself; don't read it as "best chain print".
+- RuleClosed needs 11.3 GB. On 16 GB use `--jobs 1` for it.
+
+## Next
+After each merge: `npm run test:proofs -- --joint`, then `node explore/ci/graph.mjs`, and add new main laws to `main-laws.json`.

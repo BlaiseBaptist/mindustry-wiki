@@ -1,6 +1,6 @@
 # What was checked again for PROVED.md
 
-Not finished. Only a file listed here with ALL PROOFS CHECK was seen to pass `bend FILE --verdict` in this session.
+Only a file listed here with ALL PROOFS CHECK was seen to pass `bend FILE --verdict` in this session.
 
 - model/Rate.bend, model/Arith.bend, model/Law.bend: ALL PROOFS CHECK
 - explore/ci/faster/RowPick.bend, RuleCertain.bend, RuleNamed.bend, and RuleCertain3.bend in its older text (the new copies of RuleStep and RuleCertain3 to 5 are still to be checked): ALL PROOFS CHECK (each covers all it imports, so RuleCertain3 covers RuleBest.bend)
@@ -20,7 +20,11 @@ Results still only in branches, in a folder with all branches together (`gather.
 WiringFiles of claude/bend2-wiring dbf8324 failed there: its WiringSix used a law that the shared branch has moved from RuleCertain3 to RuleStep.
 The branch has put that right since. WiringFiles and WiringFile4 of 22a1818: ALL PROOFS CHECK.
 
-The whole shared branch (281 files at 2fedf1b): a run is under way. 185 of 268 files passed before the last merge; of the 281, 137 passes still hold and 144 files are to be checked. No file was refused so far.
+## The whole shared branch
+
+At 2fedf1b (31 December 2026): all 281 proof files pass with bend's own kernel, none failed. `node tests/general-proofs.mjs --joint` checked them in groups: a new file that imports a group gets one verdict, which covers all of them. So these passes are "together with others", not one by one. Between the first and the last run only the files whose text or imports changed were checked again.
+
+At 4bacee4e, 66 files more: the run is under way.
 
 ## Template laws (arguments with ~)
 

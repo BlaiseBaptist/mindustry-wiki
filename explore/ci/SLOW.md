@@ -11,10 +11,10 @@ What the remedies below gain for a whole `--verdict` (one run each):
 | file | as it is | faster copy | copy and 4 threads |
 | --- | --- | --- | --- |
 | RuleNamed | 133 s, 8.4 GB | 105 s, 5.8 GB | |
-| RuleCertain3 | 235 s, 8.8 GB | 171 s, 5.6 GB | 127 s, 5.4 GB |
+| RuleCertain3 (its older text) | 235 s, 8.8 GB | 171 s, 5.6 GB | 127 s, 5.4 GB |
 | RuleClosed (bend2-core4) | 317 s, 11.3 GB | 283 s, 9.4 GB | |
 
-For RuleClosed the copies were put in place of the originals in all branches together, and RuleStep and RuleCertain3 to 5 were pointed at RuleBest and RowPick; nothing else had to change, and it passed. What is left on top there is real work: SharedSize.shared_five 7 s, Flow.spare_5_shut 5 s, RuleTop.picked_file 5 s (cause 1 again), Tight.tight_5 4 s.
+For RuleClosed the copies were put in place of the originals in all branches together, and RuleStep and RuleCertain3 to 5 were pointed at RuleBest and RowPick (`faster/renew.mjs` does that for the files as they are now); nothing else had to change, and it passed. What is left on top there is real work: SharedSize.shared_five 7 s, Flow.spare_5_shut 5 s, RuleTop.picked_file 5 s (cause 1 again), Tight.tight_5 4 s.
 
 ## 1. Arguments that are functions, at a large value
 
