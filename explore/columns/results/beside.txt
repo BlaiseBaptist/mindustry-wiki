@@ -1,0 +1,12 @@
+A end 4 in 5 side 0 item 0: 65 starved, 6 mute, 16 dark, 86 cuts, 0 open, work 291516
+A end 4 in 5 side 0 item 1: 65 starved, 6 mute, 16 dark, 86 cuts, 0 open, work 291516
+A end 5 in 4 side 0 item 0: 68 starved, 6 mute, 16 dark, 89 cuts, 0 open, work 295015
+A end 5 in 4 side 0 item 1: 68 starved, 6 mute, 16 dark, 89 cuts, 0 open, work 295015
+B end 2 in 4 side 3 item 0: 20 starved, 6 mute, 14 dark, 39 cuts, 0 open, work 170356
+B end 2 in 4 side 3 item 1: 20 starved, 6 mute, 14 dark, 39 cuts, 0 open, work 170356
+B end 4 in 2 side 3 item 0: 25 starved, 1 mute, 15 dark, 40 cuts, 0 open, work 222538
+B end 4 in 2 side 3 item 1: 25 starved, 1 mute, 15 dark, 40 cuts, 0 open, work 222538
+B end 3 in 5 side 1 item 0: 9 starved, 6 mute, 14 dark, 28 cuts, 0 open, work 21760
+B end 3 in 5 side 1 item 1: 9 starved, 6 mute, 14 dark, 28 cuts, 0 open, work 21760
+B end 5 in 3 side 1 item 0: 25 starved, 1 mute, 15 dark, 40 cuts, 0 open, work 220891
+B end 5 in 3 side 1 item 1: 25 starved, 1 mute, 15 dark, 40 cuts, 0 open, work 220891

@@ -15,6 +15,14 @@ a port of the neighbouring tile `c` on the same side. With one inlet for coal an
 `c` may be any block here. rest's program reads `a` as linked to `c` and lets only a bridge stand at `c`; it finds none either. Neither the tap law nor a building order is needed, so
 I aim at the stronger `RestJoin.Crossed` (it gives `CrossedBuilt` by `crossed_built`).
 
+**Done so far (real checks seen unless said):**
+- `LastCrossTrees`: for the six places of the crossed inlet beside the other inlet (A 4-5, 5-4; B 2-4, 4-2, 3-5, 5-3; none in C) a case tree each for coal and
+  for sand. One raw item is enough: with the phase conveyor closed and that item coming in only beside it, some smelter gets none, or keeps its silicon, or has no node.
+  `LastCrossBoard.sound` says what such a tree is worth.
+- `LastCrossSite`, `LastCrossLone` (written by explore/columns/lift.py): `view_fits`, `lone_no`, `in_good`, `raw_step` and the rest with `Chain.World` instead of `Chain.All`,
+  so also for a crossed print. (LastCrossLone: quick check, the real one is running.)
+- Next: the walk of the other item from its inlet, and that the crossed inlet's phase conveyor stands beside it.
+
 # What search gives for Small
 
 The goal is `LastSmall.Small` (at most 23 tiles), or `LastAnyBuild.SmallBuilt`. Nothing here is joined to `Flow.Last`.
