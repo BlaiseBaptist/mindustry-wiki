@@ -1,0 +1,57 @@
+graphite-k1-3x2-hardy1.00.json float: Float at 0.6666666666666666/s: no failure found: 16 beams, 31608145 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118], [11
+graphite-k1-3x2-hardy1.00.json nominal: Nominal at 0.6666666666666666/s: no failure found: 16 beams, 21705001 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118], [
+graphite-k2-5x2-hardy2.00.json float: Float at 1.3333333333333333/s: no failure found: 16 beams, 37160851 ticks, all of 4 orders; lost at most 182, after tick 6000 0; one after the other [[182], [18
+graphite-k2-5x2-hardy2.00.json nominal: Nominal at 1.3333333333333333/s: no failure found: 16 beams, 27971803 ticks, all of 4 orders; lost at most 182, after tick 6000 0; one after the other [[182], [
+graphite-k3-4x4-hardy3.00.json float: Float at 2/s: no failure found: 16 beams, 32237999 ticks, 16 random ones of 288 orders; lost at most 635, after tick 6000 19; one after the other [[300], [300],
+graphite-k3-4x4-hardy3.00.json nominal: Nominal at 2/s: no failure found: 16 beams, 22904339 ticks, 16 random ones of 288 orders; lost at most 635, after tick 6000 19; one after the other [[300], [300
+graphite-k3-8x2-hardy3.00.json float: Float at 2/s: no failure found: 16 beams, 91625402 ticks, 16 random ones of 288 orders; lost at most 652, after tick 6000 10; one after the other [[614], [614],
+graphite-k3-8x2-hardy3.00.json nominal: Nominal at 2/s: no failure found: 16 beams, 26242963 ticks, 16 random ones of 288 orders; lost at most 650, after tick 6000 8; one after the other [[552], [544]
+graphite-k4-5x4-hardy4.00.json float: Float at 2.6666666666666665/s: no failure found: 16 beams, 30460588 ticks, 16 random ones of 2304 orders; lost at most 1082, after tick 6000 6; one after the ot
+graphite-k4-5x4-hardy4.00.json nominal: Nominal at 2.6666666666666665/s: no failure found: 16 beams, 20776500 ticks, 16 random ones of 2304 orders; lost at most 1082, after tick 6000 6; one after the 
+graphite-k5-6x4-hardy5.00.json float: Float at 3.333333333333333/s: no failure found: 16 beams, 26474915 ticks, 16 random ones of 144 orders; lost at most 1392, after tick 6000 10; one after the oth
+graphite-k5-6x4-hardy5.00.json nominal: Nominal at 3.333333333333333/s: no failure found: 16 beams, 16205706 ticks, 16 random ones of 144 orders; lost at most 1392, after tick 6000 6; one after the ot
+graphite-k6-6x5-hardy6.00.json float: Float at 4/s: no failure found: 16 beams, 43044651 ticks, 16 random ones of 384 orders; lost at most 2020, after tick 6000 0; one after the other [[680], [655],
+graphite-k6-6x5-hardy6.00.json nominal: Nominal at 4/s: no failure found: 16 beams, 21574887 ticks, 16 random ones of 384 orders; lost at most 2020, after tick 6000 0; one after the other [[680], [655
+metaglass-k1-4x2-hardy1.00.json float: Float at 2/s: no failure found: 16 beams, 35997748 ticks, all of 1 orders; lost at most 73, after tick 6000 0; one after the other [[73], [73], [73]]
+metaglass-k1-4x2-hardy1.00.json nominal: Nominal at 2/s: no failure found: 16 beams, 15716207 ticks, all of 1 orders; lost at most 73, after tick 6000 0; one after the other [[73], [73], [73]]
+metaglass-k2-4x3-hardy2.00.json float: Float at 4/s: no failure found: 16 beams, 34210360 ticks, all of 4 orders; lost at most 517, after tick 6000 0; one after the other [[226], [226], [226]]
+metaglass-k2-4x3-hardy2.00.json nominal: Nominal at 4/s: no failure found: 16 beams, 13425927 ticks, all of 4 orders; lost at most 517, after tick 6000 0; one after the other [[226], [226], [226]]
+metaglass-k2-6x2-hardy2.00.json float: Float at 4/s: no failure found: 16 beams, 34183698 ticks, all of 2 orders; lost at most 69, after tick 6000 0; one after the other [[69], [69], [69]]
+metaglass-k2-6x2-hardy2.00.json nominal: Nominal at 4/s: no failure found: 16 beams, 13581512 ticks, all of 2 orders; lost at most 69, after tick 6000 0; one after the other [[69], [69], [69]]
+metaglass-k3-6x3-hardy3.00.json float: Float at 6/s: no failure found: 16 beams, 44198278 ticks, 16 random ones of 24 orders; lost at most 636, after tick 6000 0; one after the other [[474], [474], [
+metaglass-k3-6x3-hardy3.00.json nominal: Nominal at 6/s: no failure found: 16 beams, 24362307 ticks, 16 random ones of 24 orders; lost at most 636, after tick 6000 0; one after the other [[474], [474],
+metaglass-k3-9x2-hardy3.00.json float: Float at 6/s: no failure found: 16 beams, 42476126 ticks, 16 random ones of 96 orders; lost at most 607, after tick 6000 148; one after the other [[383], [383],
+metaglass-k3-9x2-hardy3.00.json nominal: Nominal at 6/s: no failure found: 16 beams, 21966483 ticks, 16 random ones of 96 orders; lost at most 616, after tick 6000 0; one after the other [[396], [396],
+phase-k1-4x2-hardy1.00.json float: Float at 0.5/s: no failure found: 16 beams, 35918806 ticks, all of 1 orders; lost at most 173, after tick 6000 0; one after the other [[173], [173], [173]]
+phase-k1-4x2-hardy1.00.json nominal: Nominal at 0.5/s: no failure found: 16 beams, 24211131 ticks, all of 1 orders; lost at most 173, after tick 6000 0; one after the other [[173], [173], [173]]
+phase-k2-4x3-hardy2.00.json float: Float at 1/s: no failure found: 16 beams, 34203007 ticks, all of 4 orders; lost at most 1147, after tick 6000 0; one after the other [[236], [236], [236]]
+phase-k2-4x3-hardy2.00.json nominal: Nominal at 1/s: no failure found: 16 beams, 15132661 ticks, all of 4 orders; lost at most 1147, after tick 6000 0; one after the other [[236], [236], [236]]
+phase-k2-6x2-hardy2.00.json float: Float at 1/s: no failure found: 16 beams, 34189756 ticks, all of 2 orders; lost at most 258, after tick 6000 0; one after the other [[223], [223], [223]]
+phase-k2-6x2-hardy2.00.json nominal: Nominal at 1/s: no failure found: 16 beams, 16459744 ticks, all of 2 orders; lost at most 258, after tick 6000 0; one after the other [[223], [223], [223]]
+phase-k3-6x3-hardy3.00.json float: Float at 1.5/s: no failure found: 16 beams, 44119875 ticks, 16 random ones of 96 orders; lost at most 1235, after tick 6000 0; one after the other [[849], [849]
+phase-k3-6x3-hardy3.00.json nominal: Nominal at 1.5/s: no failure found: 16 beams, 27607477 ticks, 16 random ones of 96 orders; lost at most 1227, after tick 6000 0; one after the other [[863], [86
+phase-k3-9x2-hardy3.00.json float: Float at 1.5/s: no failure found: 16 beams, 32513737 ticks, 16 random ones of 96 orders; lost at most 1132, after tick 6000 0; one after the other [[930], [864]
+phase-k3-9x2-hardy3.00.json nominal: Nominal at 1.5/s: no failure found: 16 beams, 16666193 ticks, 16 random ones of 96 orders; lost at most 1133, after tick 6000 0; one after the other [[932], [86
+pyratite-k1-4x2-hardy1.00.json float: Float at 0.75/s: no failure found: 16 beams, 57544628 ticks, all of 1 orders; lost at most 123, after tick 6000 0; one after the other [[122], [122], [122]]
+pyratite-k1-4x2-hardy1.00.json nominal: Nominal at 0.75/s: no failure found: 16 beams, 20118059 ticks, all of 1 orders; lost at most 123, after tick 6000 0; one after the other [[122], [122], [122]]
+pyratite-k2-4x3-hardy2.00.json float: Float at 1.5/s: no failure found: 16 beams, 57551520 ticks, all of 12 orders; lost at most 504, after tick 6000 0; one after the other [[477], [477], [477]]
+pyratite-k2-4x3-hardy2.00.json nominal: Nominal at 1.5/s: no failure found: 16 beams, 20092551 ticks, all of 12 orders; lost at most 504, after tick 6000 0; one after the other [[477], [477], [477]]
+pyratite-k3-6x3-hardy3.00.json float: Float at 2.25/s: no failure found: 16 beams, 53917861 ticks, 16 random ones of 576 orders; lost at most 1015, after tick 6000 14; one after the other [[801], [8
+pyratite-k3-6x3-hardy3.00.json nominal: Nominal at 2.25/s: no failure found: 16 beams, 19295422 ticks, 16 random ones of 576 orders; lost at most 1029, after tick 6000 79; one after the other [[776], 
+pyratite-k3-9x2-hardy3.00.json float: Float at 2.25/s: no failure found: 16 beams, 78711364 ticks, 16 random ones of 192 orders; lost at most 851, after tick 6000 2; one after the other [[829], [829
+pyratite-k3-9x2-hardy3.00.json nominal: Nominal at 2.25/s: no failure found: 16 beams, 27496256 ticks, 16 random ones of 192 orders; lost at most 833, after tick 6000 71; one after the other [[796], [
+silicon-k1-4x2-hardy1.00.json float: Float at 1.5/s: no failure found: 16 beams, 35950380 ticks, all of 1 orders; lost at most 83, after tick 6000 0; one after the other [[83], [83], [83]]
+silicon-k1-4x2-hardy1.00.json nominal: Nominal at 1.5/s: no failure found: 16 beams, 16204028 ticks, all of 1 orders; lost at most 83, after tick 6000 0; one after the other [[83], [83], [83]]
+silicon-k2-4x3-hardy2.00.json float: Float at 3/s: no failure found: 16 beams, 34215629 ticks, all of 4 orders; lost at most 641, after tick 6000 0; one after the other [[211], [211], [211]]
+silicon-k2-4x3-hardy2.00.json nominal: Nominal at 3/s: no failure found: 16 beams, 13818249 ticks, all of 4 orders; lost at most 641, after tick 6000 0; one after the other [[211], [211], [211]]
+silicon-k2-6x2-hardy2.00.json float: Float at 3/s: no failure found: 16 beams, 34201839 ticks, all of 2 orders; lost at most 94, after tick 6000 0; one after the other [[94], [94], [94]]
+silicon-k2-6x2-hardy2.00.json nominal: Nominal at 3/s: no failure found: 16 beams, 14576790 ticks, all of 2 orders; lost at most 94, after tick 6000 0; one after the other [[94], [94], [94]]
+silicon-k3-6x3-hardy3.00.json float: Float at 4.5/s: no failure found: 16 beams, 44116105 ticks, 16 random ones of 24 orders; lost at most 807, after tick 6000 0; one after the other [[603], [603],
+silicon-k3-6x3-hardy3.00.json nominal: Nominal at 4.5/s: no failure found: 16 beams, 24946159 ticks, 16 random ones of 24 orders; lost at most 823, after tick 6000 0; one after the other [[594], [594
+silicon-k3-9x2-hardy3.00.json float: Float at 4.5/s: no failure found: 16 beams, 40560066 ticks, 16 random ones of 96 orders; lost at most 530, after tick 6000 4; one after the other [[406], [406],
+silicon-k3-9x2-hardy3.00.json nominal: Nominal at 4.5/s: no failure found: 16 beams, 21926842 ticks, 16 random ones of 96 orders; lost at most 532, after tick 6000 9; one after the other [[376], [376
+surge-k1-5x3-hardy1.00.json float: Float at 0.8/s: no failure found: 16 beams, 106360043 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118], [118], [118]]
+surge-k1-5x3-hardy1.00.json nominal: Nominal at 0.8/s: no failure found: 16 beams, 34431449 ticks, all of 1 orders; lost at most 118, after tick 6000 0; one after the other [[118], [118], [118]]
+surge-k2-6x4-hardy2.00.json float: 
+surge-k2-6x4-hardy2.00.json nominal: Nominal at 1.6/s: no failure found: 16 beams, 24385134 ticks, 16 random ones of 216 orders; lost at most 826, after tick 6000 0; one after the other [[820], [82
+surge-k2-8x3-hardy2.00.json nominal: 
