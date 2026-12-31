@@ -149,7 +149,9 @@ def each(m):
     return out
 
 
-src = re.sub(r'^#for (.*)\n(.*?)^#end\n', each, src, flags=re.M | re.S)
+loops = len(re.findall(r'^#for ', src, re.M))
+src, done = re.subn(r'^#for ([^\n]*)\n(.*?)^#end\n', each, src, flags=re.M | re.S)
+assert done == loops and not re.search(r'^#(for |end)', src, re.M), 'a #for without its #end'
 for n, t in re.findall(r'^#: (\w+) = (.*)$', src, re.M):
     names[n] = t
 src = re.sub(r'^#: .*\n', '', src, flags=re.M)
@@ -161,5 +163,7 @@ uses = re.findall(r'^#use (\w+): (.*)$', src, re.M)
 src = re.sub(r'^#use .*\n', '', src, flags=re.M)
 for mod, ws in uses:
     for w in ws.split():
-        src = re.sub(rf'(?<![\w.]){w}' + (r'\b' if w[0].isupper() else r'(?=[({])'), f'{mod}.{w}', src)
+        pat = rf'(?<![\w.]){w}' + (r'\b' if w[0].isupper() else r'(?=[({])')
+        src = re.sub(pat, f'{mod}.{w}', src)
+        names = {n: re.sub(pat, f'{mod}.{w}', t) for n, t in names.items()}
 sys.stdout.write(expand(src))
