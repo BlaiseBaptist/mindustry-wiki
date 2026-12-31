@@ -62,13 +62,15 @@ type Rule is Data:
   Bin{}
   Mixer{}
   Same{c: G.Cell}
+  Dead{c: G.Cell}
+  Wall{d: Maybe<&2, Game.Rot>, c: G.Cell}
   Fresh{p: U32, n: Nat, a: Bool, b: Bool}
 
 # What was sold, and who has been updated, so far.
 type Tally is Data:
   Tally{sold: Nat, done: +List<Nat>}
 
-# rs: the rules of the places, in order; places after the last have Any. goal: what
+# rs: the rules of the places, in order, one a place. goal: what
 # all machines make. m: the kind of machine a Fresh one is. held: if given, nothing
 # is sold from here on.
 type Env is Data:
@@ -147,6 +149,10 @@ def allows(+e: Env, r: Rule, item: Nat) -> Bool:
       False{}
     case Same{c}:
       False{}
+    case Dead{c}:
+      True{}
+    case Wall{c, wc}:
+      False{}
     case Fresh{p, n, a, b}:
       True{}
 
@@ -173,6 +179,10 @@ def may(r: Rule, q: Rule) -> Bool:
       False{}
     case Same{c}:
       False{}
+    case Dead{c}:
+      True{}
+    case Wall{c, wc}:
+      False{}
     case Fresh{p, n, a, b}:
       True{}
 
@@ -189,6 +199,31 @@ def shut(p: Maybe<&2, G.Part>) -> Bool:
 def safe(p: Maybe<&2, G.Part>, +e: Env, q: Rule, item: Nat) -> Bool:
   Bool.or(shut(p), allows(e, q, item))
 
+def no_way(to: Maybe<&2, B.Way>) -> Bool:
+  match to:
+    case None{}:
+      True{}
+    case Some{w}:
+      False{}
+
+# Parts that take nothing which an ordinary block hands on in direction dir: a belt
+# that comes head-on, a bridge without a link, and those that take nothing at all.
+def refuses(p: Maybe<&2, G.Part>, +dir: Game.Rot) -> Bool:
+  match p:
+    case Some{G.Track{speed, armored, rot, front, aligned}}:
+      P.same_rot(B.back(dir), rot)
+    case Some{G.Span{phase, powered, to, open, near}}:
+      no_way(to)
+    case Some{G.Lifter{item, kinds, grain, unit, full}}:
+      True{}
+    case Some{G.Fixed{}}:
+      True{}
+    case o:
+      False{}
+
+def way_safe(+p: Maybe<&2, G.Part>, +dir: Game.Rot, +e: Env, q: Rule, item: Nat) -> Bool:
+  Bool.or(refuses(p, dir), safe(p, e, q, item))
+
 def clear(+parts: +List<G.Part>, +e: Env, r: Rule, +me: Maybe<&2, Nat>) -> Bool:
   Bool.or(shut(G.part_at(parts, me)), may(r, rule_at(e, me)))
 
@@ -204,8 +239,8 @@ def safe_ways(ws: +List<B.Way>, +parts: +List<G.Part>, $E, +item: Nat) -> Bool:
   match ws:
     case Nil{}:
       True{}
-    case Con{B.Way{+to, dir}, q}:
-      Bool.and(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item), safe_ways(q, parts, e, item))
+    case Con{B.Way{+to, +dir}, q}:
+      Bool.and(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item), safe_ways(q, parts, e, item))
 
 def clear_four(f: B.Four, +parts: +List<G.Part>, $V) -> Bool:
   match f:
@@ -257,18 +292,54 @@ def minds(p: G.Part, +parts: +List<G.Part>, $V) -> Bool:
       True{}
 
 # Nobody watches what these places do themselves.
-def skips(r: Rule) -> Bool:
+def is_wall(r: Rule) -> Bool:
   match r:
-    case Same{c}:
+    case Wall{d, wd}:
+      True{}
+    case Dead{c}:
       True{}
     case Fresh{p, n, a, b}:
       True{}
     case o:
       False{}
 
+# A block that takes nothing at all, or a belt turned to rot.
+def wall_part(d: Maybe<&2, Game.Rot>, p: G.Part) -> Bool:
+  match d p:
+    case None{} G.Fixed{}:
+      True{}
+    case Some{+rot} G.Track{speed, armored, rot2, front, aligned}:
+      P.same_rot(rot, rot2)
+    case d p:
+      False{}
+
+def is_oven(p: G.Part) -> Bool:
+  match p:
+    case G.Oven{powered, late, gain, full, near}:
+      True{}
+    case o:
+      False{}
+
+def skips(r: Rule, p: G.Part) -> Bool:
+  match r:
+    case Same{c}:
+      True{}
+    case Dead{c}:
+      is_oven(p)
+    case Wall{d, wd}:
+      wall_part(d, p)
+    case Fresh{q, n, a, b}:
+      is_oven(p)
+    case o:
+      False{}
+
 def is_same(r: Rule) -> Bool:
   match r:
     case Same{c}:
+      True{}
+    case Dead{c}:
+      False{}
+    case Wall{c, wc}:
       True{}
     case o:
       False{}
@@ -283,9 +354,9 @@ def loose(h: Maybe<&2, Tally>) -> Bool:
 def mind(p: G.Part, +parts: +List<G.Part>, $V) -> Bool:
   match p:
     case G.Sink{goal}:
-      Bool.or(loose(tally(e)), is_same(r))
+      Bool.and(Bool.not(is_wall(r)), Bool.or(loose(tally(e)), is_same(r)))
     case @part!Sink:
-      Bool.or(skips(r), minds(@o, parts, e, r))
+      Bool.or(skips(r, @o), Bool.and(Bool.not(is_wall(r)), minds(@o, parts, e, r)))
 
 def tidy_from(ps: +List<G.Part>, +j: Nat, +parts: +List<G.Part>, $E) -> Bool:
   match ps:
@@ -326,6 +397,14 @@ def pure_one(m: Maybe<&2, Nat>, $V) -> Bool:
 
 # None of g in the store, if r says so.
 # The stock list has a place g, and nothing in it.
+# Unloaders take nothing out of a cell that isn't a machine's (but for a plastanium conveyor's).
+def is_dull(c: G.Cell) -> Bool:
+  match c:
+    case G.Craft{m, held, p, turn}:
+      False{}
+    case o:
+      True{}
+
 def zero_at(held: +List<Nat>, g: Nat) -> Bool:
   match held g:
     case Nil{} g:
@@ -414,15 +493,32 @@ def pal(r: Rule, q: Rule) -> Bool:
       False{}
     case Same{c}:
       False{}
+    case Dead{c}:
+      is_mixer(r)
+    case Wall{c, wc}:
+      False{}
     case Fresh{p, n, a, b}:
       Bool.and(is_mixer(r), Bool.and(Bool.not(a), Bool.not(b)))
+
+# A partner that takes and gives nothing on that side.
+def off_side(q: Rule, +dir: Game.Rot) -> Bool:
+  match q:
+    case Wall{None{}, +w}:
+      is_dull(w)
+    case Wall{Some{+rot}, +w}:
+      Bool.and(is_dull(w), P.same_rot(B.back(dir), rot))
+    case o:
+      False{}
+
+def pal_to(r: Rule, +q: Rule, +dir: Game.Rot) -> Bool:
+  Bool.or(off_side(q, dir), pal(r, q))
 
 def pals(ps: +List<B.Partner>, $V) -> Bool:
   match ps:
     case Nil{}:
       True{}
-    case Con{B.Partner{to, dir, used}, q}:
-      Bool.and(pal(r, rule_at(e, Some{to})), pals(q, e, r))
+    case Con{B.Partner{to, +dir, used}, q}:
+      Bool.and(pal_to(r, rule_at(e, Some{to}), dir), pals(q, e, r))
 
 def maker(e: Env) -> G.Maker:
   match e:
@@ -501,6 +597,10 @@ def Fits(q: Rule, +c: G.Cell, $E) -> Data:
       Yes(pure(c, e, Mixer{}))
     case Same{d}:
       {c == d : G.Cell}
+    case Dead{d}:
+      Two({c == d : G.Cell}, Yes(is_dull(d)))
+    case Wall{d, wd}:
+      {c == wd : G.Cell}
     case Fresh{p, n, a, b}:
       Yes(fresh(c, e, p, n, a, b))
 
@@ -513,10 +613,12 @@ def FitsAt(q: Rule, c: Maybe<&2, G.Cell>, $E) -> Data:
 
 def Holds(cs: +List<G.Cell>, qs: +List<Rule>, $E) -> Data:
   match cs qs:
-    case Nil{} qs:
+    case Nil{} Nil{}:
       Unit
-    case Con{+c, r} Nil{}:
-      Two(Yes(pure(c, e, Any{})), Holds(r, Nil{}, e))
+    case Nil{} Con{q, s}:
+      Yes(False{})
+    case Con{c, r} Nil{}:
+      Yes(False{})
     case Con{+c, r} Con{q, s}:
       Two(Fits(q, c, e), Holds(r, s, e))
 
@@ -539,10 +641,8 @@ def get_ok(cs: +List<G.Cell>, qs: +List<Rule>, j: Nat, $E, y: Holds(cs, qs, e)) 
   match cs qs j:
     case Nil{} qs j:
       Unit{}
-    case Con{+c, +r} Nil{} 0n:
-      fst(Yes(pure(c, e, Any{})), Holds(r, Nil{}, e), y)
-    case Con{+c, +r} Nil{} 1n+p:
-      get_ok(r, Nil{}, p, e, snd(Yes(pure(c, e, Any{})), Holds(r, Nil{}, e), y))
+    case Con{+c, +r} Nil{} +j:
+      Empty.absurd(FitsAt(Any{}, List.get(&2, G.Cell, c <> r, j), e), M.clash(y))
     case Con{+c, +r} Con{+q, +s} 0n:
       fst(Fits(q, c, e), Holds(r, s, e), y)
     case Con{+c, +r} Con{+q, +s} 1n+p:
@@ -551,12 +651,9 @@ def get_ok(cs: +List<G.Cell>, qs: +List<Rule>, j: Nat, $E, y: Holds(cs, qs, e)) 
 def set_ok(cs: +List<G.Cell>, qs: +List<Rule>, j: Nat, +c: G.Cell, $E, y: Holds(cs, qs, e), f: Fits(nth(qs, j), c, e)) -> Holds(List.set(&2, G.Cell, cs, j, c), qs, e):
   match cs qs j:
     case Nil{} qs j:
-      Unit{}
-    case Con{+d, +r} Nil{} 0n:
-      (f, snd(Yes(pure(d, e, Any{})), Holds(r, Nil{}, e), y))
-    case Con{+d, +r} Nil{} 1n++p:
-      (+a, +b) = y
-      (a, set_ok(r, Nil{}, p, c, e, b, f))
+      y
+    case Con{+d, +r} Nil{} +j:
+      Empty.absurd(Holds(List.set(&2, G.Cell, d <> r, j, c), Nil{}, e), M.clash(y))
     case Con{+d, +r} Con{+q, +s} 0n:
       (f, snd(Fits(q, d, e), Holds(r, s, e), y))
     case Con{+d, +r} Con{+q, +s} 1n++p:
@@ -616,6 +713,10 @@ def may_allow(+r: Rule, q: Rule, +item: Nat, $E, +y: Yes(may(r, q)), +s: Yes(sen
       Empty.absurd(Yes(False{}), M.clash(y))
     case Same{c}:
       Empty.absurd(Yes(False{}), M.clash(y))
+    case Dead{c}:
+      {==}
+    case Wall{c, wc}:
+      Empty.absurd(Yes(False{}), M.clash(y))
     case Any{}:
       {==}
     case Den{}:
@@ -630,6 +731,13 @@ def may_allow(+r: Rule, q: Rule, +item: Nat, $E, +y: Yes(may(r, q)), +s: Yes(sen
       {==}
     case Fresh{p, n, a, b}:
       {==}
+
+def is_dead(r: Rule) -> Bool:
+  match r:
+    case Dead{c}:
+      True{}
+    case o:
+      False{}
 
 def clear_safe(+parts: +List<G.Part>, $V, +me: Maybe<&2, Nat>, +item: Nat, +y: Yes(clear(parts, e, r, me)), +s: Yes(sends(e, r, item))) -> Yes(safe(G.part_at(parts, me), e, rule_at(e, me), item)):
   +a = {shut(G.part_at(parts, me)) : Bool}
@@ -658,6 +766,10 @@ def allow_sends(q: Rule, +item: Nat, $E, y: Yes(allows(e, q, item))) -> Yes(send
     case Mixer{}:
       {==}
     case Same{c}:
+      {==}
+    case Dead{c}:
+      {==}
+    case Wall{c, wc}:
       {==}
     case Fresh{p, n, a, b}:
       {==}
@@ -1018,6 +1130,10 @@ def calm(r: Rule) -> Bool:
       False{}
     case Same{c}:
       False{}
+    case Dead{c}:
+      False{}
+    case Wall{c, wc}:
+      False{}
     case Fresh{p, n, a, b}:
       False{}
     case o:
@@ -1045,6 +1161,10 @@ def to_fits(q: Rule, +c: G.Cell, $E, +k: Yes(calm(q)), y: Yes(pure(c, e, q))) ->
       Empty.absurd(Yes(is_still(c)), M.clash(k))
     case Same{d}:
       Empty.absurd({c == d : G.Cell}, M.clash(k))
+    case Dead{d}:
+      Empty.absurd(Two({c == d : G.Cell}, Yes(is_dull(d))), M.clash(k))
+    case Wall{d, wd}:
+      Empty.absurd({c == wd : G.Cell}, M.clash(k))
     case Fresh{p, n, a, b}:
       Empty.absurd(Yes(fresh(c, e, p, n, a, b)), M.clash(k))
 
@@ -1070,6 +1190,10 @@ def of_fits(q: Rule, +c: G.Cell, $E, +k: Yes(calm(q)), y: Fits(q, c, e)) -> Yes(
       Empty.absurd(Yes(pure(c, e, Bin{})), M.clash(k))
     case Same{+d}:
       Empty.absurd(Yes(pure(c, e, Same{d})), M.clash(k))
+    case Dead{+d}:
+      Empty.absurd(Yes(pure(c, e, Dead{d})), M.clash(k))
+    case Wall{+d, +wd}:
+      Empty.absurd(Yes(pure(c, e, Wall{d, wd})), M.clash(k))
     case Fresh{+p, +n, +a, +b}:
       Empty.absurd(Yes(pure(c, e, Fresh{p, n, a, b})), M.clash(k))
 
@@ -1114,7 +1238,34 @@ def of_least(c: Maybe<&2, G.Cell>, $E, +hk: FF.Orb, +hv: Nat, h: H.AtLeast(hk, h
     case Some{+d}:
       h
 
-def take_ok(q: Rule, +part: Maybe<&2, G.Part>, +cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, $E, +h: FitsAt(q, cell, e), +s: Yes(safe(part, e, q, item))) -> FitsAt(q, G.take(part, cell, dir, f, item, tock), e):
+def oven_none(p: G.Part, c: G.Cell, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, h: Yes(is_dull(c)), z: Yes(is_oven(p))) -> {G.take(Some{p}, Some{c}, dir, f, item, tock) == None{} : Maybe<&2, G.Cell>}:
+  match p:
+    case G.Oven{powered, late, gain, full, near}:
+      match c:
+        case G.Craft{+k, +held, +q, +turn}:
+          Empty.absurd({G.oven_take(k, held, q, turn, item) == None{} : Maybe<&2, G.Cell>}, M.clash(h))
+        case @cell!Craft:
+          {==}
+    case @part!Oven:
+      Empty.absurd({G.take(Some{@o}, Some{c}, dir, f, item, tock) == None{} : Maybe<&2, G.Cell>}, M.clash(z))
+
+def dull_oven(c: G.Cell, d: G.Cell, +o: G.Part, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, y: Two({c == d : G.Cell}, Yes(is_dull(d))), z: Yes(is_oven(o))) -> {G.take(Some{o}, Some{c}, dir, f, item, tock) == None{} : Maybe<&2, G.Cell>}:
+  (e, h) = y
+  oven_none(o, c, dir, f, item, tock, (%Equal.sym(G.Cell, c, d, e) : Yes(is_dull(_)); h), z)
+
+def dead_take(part: Maybe<&2, G.Part>, cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, +d: G.Cell, +parts: +List<G.Part>, $E, h: FitsAt(Dead{d}, cell, e), m: Yes(mind_at(part, parts, e, Dead{d}))) -> FitsAt(Dead{d}, G.take(part, cell, dir, f, item, tock), e):
+  match part cell:
+    case None{} cell:
+      Unit{}
+    case Some{G.Sink{g}} cell:
+      Empty.absurd(FitsAt(Dead{d}, G.take(Some{G.Sink{g}}, cell, dir, f, item, tock), e), M.clash(m))
+    case Some{@part!Sink } None{}:
+      Unit{}
+    case Some{@part!Sink } Some{+c}:
+      %Equal.sym(Maybe<&2, G.Cell>, G.take(Some{@o}, Some{c}, dir, f, item, tock), None{}, dull_oven(c, d, @o, dir, f, item, tock, h, or_false(is_oven(@o), m))) : FitsAt(Dead{d}, _, e)
+      Unit{}
+
+def take_ok(q: Rule, +part: Maybe<&2, G.Part>, +cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, +parts: +List<G.Part>, $E, +h: FitsAt(q, cell, e), +m: Yes(mind_at(part, parts, e, q)), +s: Yes(safe(part, e, q, item))) -> FitsAt(q, G.take(part, cell, dir, f, item, tock), e):
   match q:
     case Any{}:
       pure_at(Any{}, G.take(part, cell, dir, f, item, tock), e, {==}, take_pure(part, cell, dir, f, item, tock, e, Any{}, at_pure(Any{}, cell, e, {==}, h), {==}))
@@ -1137,6 +1288,10 @@ def take_ok(q: Rule, +part: Maybe<&2, G.Part>, +cell: Maybe<&2, G.Cell>, +dir: G
       shut_take(part, cell, dir, f, item, tock, Mixer{}, e, or_false(shut(part), s))
     case Same{+c}:
       shut_take(part, cell, dir, f, item, tock, Same{c}, e, or_false(shut(part), s))
+    case Dead{+c}:
+      dead_take(part, cell, dir, f, item, tock, c, parts, e, h, m)
+    case Wall{+c, +wc}:
+      shut_take(part, cell, dir, f, item, tock, Wall{c, wc}, e, or_false(shut(part), s))
     case Fresh{+p, +n, +a, +b}:
       take_fresh(cell, part, dir, f, item, tock, e, p, n, a, b, h)
 
@@ -1166,7 +1321,7 @@ def target_safe(+near: B.Four, p: B.Pick, +parts: +List<G.Part>, $V, +item: Nat,
     case B.Go{+turn, flip}:
       clear_safe(parts, e, r, B.pick4(near, turn), item, pick_clear(near, turn, parts, e, r, y), s)
 
-def toggle_fits(q: Rule, f: B.Sides, d: Game.Rot, +a: Bool, +b: Bool, +c: Bool, +g: Bool, $E, +item: Nat, h: Fits(q, G.Flips{a, b, c, g}, e), s: Yes(allows(e, q, item))) -> Fits(q, G.toggle(f, d), e):
+def toggle_fits(q: Rule, f: B.Sides, d: Game.Rot, +a: Bool, +b: Bool, +c: Bool, +g: Bool, $E, +item: Nat, h: Fits(q, G.Flips{a, b, c, g}, e), s: Yes(allows(e, q, item)), l: Yes(Bool.not(is_dead(q)))) -> Fits(q, G.toggle(f, d), e):
   match q f d:
     case Any{} B.Sides{x, y, z, w} Game.East{}:
       {==}
@@ -1224,21 +1379,54 @@ def toggle_fits(q: Rule, f: B.Sides, d: Game.Rot, +a: Bool, +b: Bool, +c: Bool, 
       Empty.absurd(Fits(Mixer{}, G.toggle(f, d), e), M.clash(s))
     case Same{+k} f d:
       Empty.absurd(Fits(Same{k}, G.toggle(f, d), e), M.clash(s))
+    case Dead{+k} f d:
+      Empty.absurd(Fits(Dead{k}, G.toggle(f, d), e), M.clash(l))
+    case Wall{+k, +wk} f d:
+      Empty.absurd(Fits(Wall{k, wk}, G.toggle(f, d), e), M.clash(s))
     case Fresh{+k, +l, +n, +m} f d:
       Empty.absurd(Fits(Fresh{k, l, n, m}, G.toggle(f, d), e), M.clash(h))
 
-def flip_ok(+me: Maybe<&2, Nat>, p: B.Pick, +a: Bool, +b: Bool, +c: Bool, +g: Bool, +w: G.Work, $E, +item: Nat, +h: Fits(rule_at(e, me), G.Flips{a, b, c, g}, e), +s: Yes(allows(e, rule_at(e, me), item)), +y: Good(w, e)) ->
+def gate_live(q: Rule, +p: G.Part, +m: Bool, +no: Yes(Bool.not(is_oven(p))), y: Yes(Bool.or(skips(q, p), Bool.and(Bool.not(is_wall(q)), m)))) -> Yes(Bool.not(is_dead(q))):
+  match q:
+    case Dead{+c}:
+      Empty.absurd(Yes(False{}), R.not_both(is_oven(p), or_false(is_oven(p), y), no))
+    case Any{}:
+      {==}
+    case Lacks{}:
+      {==}
+    case Picks{}:
+      {==}
+    case Den{}:
+      {==}
+    case Free{}:
+      {==}
+    case Near{}:
+      {==}
+    case Heavy{+hk, +hv}:
+      {==}
+    case Bin{}:
+      {==}
+    case Mixer{}:
+      {==}
+    case Same{+c}:
+      {==}
+    case Wall{+d, +c}:
+      {==}
+    case Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+
+def flip_ok(+me: Maybe<&2, Nat>, p: B.Pick, +a: Bool, +b: Bool, +c: Bool, +g: Bool, +w: G.Work, $E, +item: Nat, +h: Fits(rule_at(e, me), G.Flips{a, b, c, g}, e), +s: Yes(allows(e, rule_at(e, me), item)), +l: Yes(Bool.not(is_dead(rule_at(e, me)))), +y: Good(w, e)) ->
     Good(G.flip(me, p, B.Sides{a, b, c, g}, w), e):
   match p:
     case B.Go{turn, Some{+d}}:
-      stored_ok(Some{G.toggle(B.Sides{a, b, c, g}, d)}, False{}, me, w, e, y, toggle_fits(rule_at(e, me), B.Sides{a, b, c, g}, d, a, b, c, g, e, item, h, s))
+      stored_ok(Some{G.toggle(B.Sides{a, b, c, g}, d)}, False{}, me, w, e, y, toggle_fits(rule_at(e, me), B.Sides{a, b, c, g}, d, a, b, c, g, e, item, h, s, l))
     case B.Go{turn, None{}}:
       y
     case B.Stay{}:
       y
 
 # What is handed on is handed on by the rules.
-def not_skipped(q: Rule, +m: Bool, +a: Bool, +b: Bool, +c: Bool, +g: Bool, +item: Nat, $E, h: Fits(q, G.Flips{a, b, c, g}, e), s: Yes(allows(e, q, item)), y: Yes(Bool.or(skips(q), m))) -> Yes(m):
+def not_skipped(q: Rule, +pt: G.Part, +m: Bool, +a: Bool, +b: Bool, +c: Bool, +g: Bool, +item: Nat, $E, h: Fits(q, G.Flips{a, b, c, g}, e), s: Yes(allows(e, q, item)), +no: Yes(Bool.not(is_oven(pt))), y: Yes(Bool.or(skips(q, pt), Bool.and(Bool.not(is_wall(q)), m)))) -> Yes(m):
   match q:
     case Any{}:
       y
@@ -1260,12 +1448,20 @@ def not_skipped(q: Rule, +m: Bool, +a: Bool, +b: Bool, +c: Bool, +g: Bool, +item
       y
     case Same{k}:
       Empty.absurd(Yes(m), M.clash(s))
+    case Dead{k}:
+      Empty.absurd(Yes(m), R.not_both(is_oven(pt), or_false(is_oven(pt), y), no))
+    case Wall{k, wk}:
+      Empty.absurd(Yes(m), M.clash(s))
     case Fresh{k, l, n, o}:
       Empty.absurd(Yes(m), M.clash(h))
 
 def not_same(q: Rule, +l: Bool, +item: Nat, $E, s: Yes(allows(e, q, item)), y: Yes(Bool.or(l, is_same(q)))) -> Yes(l):
   match q:
     case Same{k}:
+      Empty.absurd(Yes(l), M.clash(s))
+    case Dead{k}:
+      or_false(l, y)
+    case Wall{k, wk}:
       Empty.absurd(Yes(l), M.clash(s))
     case Any{}:
       or_false(l, y)
@@ -1307,15 +1503,15 @@ def hand_ok(fuel: Nat, $PT, +me: Maybe<&2, Nat>, part: Maybe<&2, G.Part>, +cell:
                 B.Sides{a1, b1, c1, d1}) : B.Pick}
               +v = {G.flip(me, pick, B.Sides{a1, b1, c1, d1}, w) : G.Work}
               +to = {B.target(near, pick) : Maybe<&2, Nat>}
-              +z = {flip_ok(me, pick, a1, b1, c1, d1, w, e, item, h, s, y) : Good(v, e)}
+              +z = {flip_ok(me, pick, a1, b1, c1, d1, w, e, item, h, s, gate_live(rule_at(e, me), G.Gate{kind, set, near}, clear_four(near, parts, e, rule_at(e, me)), {==}, a), y) : Good(v, e)}
               hand_ok(p, parts, t, to, G.part_at(parts, to), G.cell_at(G.cells_of(v), to), B.heading(pick, dir), on, item, v, e, lo,
-                tidy_at(parts, to, e, lo), seen_w(v, to, e, z), target_safe(near, pick, parts, e, rule_at(e, me), item, not_skipped(rule_at(e, me), clear_four(near, parts, e, rule_at(e, me)), a1, b1, c1, d1, item, e, h, s, a), allow_sends(rule_at(e, me), item, e, s)), z)
+                tidy_at(parts, to, e, lo), seen_w(v, to, e, z), target_safe(near, pick, parts, e, rule_at(e, me), item, not_skipped(rule_at(e, me), G.Gate{kind, set, near}, clear_four(near, parts, e, rule_at(e, me)), a1, b1, c1, d1, item, e, h, s, {==}, a), allow_sends(rule_at(e, me), item, e, s)), z)
             case @cell?!Flips:
               lose_ok(w, e, y)
         case Some{G.Sink{goal}}:
-          ship_ok(Nat.is_eq(item, goal), w, e, not_same(rule_at(e, me), loose(tally(e)), item, e, s, a), y)
+          ship_ok(Nat.is_eq(item, goal), w, e, not_same(rule_at(e, me), loose(tally(e)), item, e, s, R.and_r(Bool.not(is_wall(rule_at(e, me))), Bool.or(loose(tally(e)), is_same(rule_at(e, me))), a)), y)
         case @part?!Gate,Sink:
-          stored_ok(G.take(@o, cell, dir, f, item, B.tock_of(t)), G.asleep(cell), me, w, e, y, take_ok(rule_at(e, me), @o, cell, dir, f, item, B.tock_of(t), e, h, s))
+          stored_ok(G.take(@o, cell, dir, f, item, B.tock_of(t)), G.asleep(cell), me, w, e, y, take_ok(rule_at(e, me), @o, cell, dir, f, item, B.tock_of(t), parts, e, h, a, s))
 
 # ---- What an update gives back ----
 
@@ -1342,8 +1538,8 @@ def ok_found(x: Maybe<&2, G.Found>, +parts: +List<G.Part>, $E) -> Bool:
   match x:
     case None{}:
       True{}
-    case Some{G.Found{n, +to, dir, item}}:
-      safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item)
+    case Some{G.Found{n, +to, +dir, item}}:
+      way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item)
 
 # x: what the update of a block with rule r gives.
 def Ok(x: G.Moved, $V) -> Data:
@@ -1432,86 +1628,91 @@ def offers_ok(items: +List<Nat>, +ws: +List<B.Way>, +parts: +List<G.Part>, $E) -
       Bool.and(safe_ways(ws, parts, e, i), offers_ok(q, ws, parts, e))
 
 # One neighbour may be handed any of the items.
-def all_to(items: +List<Nat>, +to: Nat, +parts: +List<G.Part>, $E) -> Bool:
+def all_to(items: +List<Nat>, +to: Nat, +dir: Game.Rot, +parts: +List<G.Part>, $E) -> Bool:
   match items:
     case Nil{}:
       True{}
     case Con{i, q}:
-      Bool.and(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), i), all_to(q, to, parts, e))
+      Bool.and(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), i), all_to(q, to, dir, parts, e))
 
-def got_safe(m: Maybe<&2, Nat>, +to: Nat, +parts: +List<G.Part>, $E) -> Bool:
+def got_safe(m: Maybe<&2, Nat>, +to: Nat, +dir: Game.Rot, +parts: +List<G.Part>, $E) -> Bool:
   match m:
     case None{}:
       True{}
     case Some{i}:
-      safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), i)
+      way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), i)
+
+def dir_of(way: B.Way) -> Game.Rot:
+  match way:
+    case B.Way{to, dir}:
+      dir
 
 def to_of(w: B.Way) -> Nat:
   match w:
     case B.Way{to, dir}:
       to
 
-def first_to(yes: Bool, +item: Nat, rest: Unit -> Maybe<&2, Nat>, +to: Nat, +parts: +List<G.Part>, $E, a: Yes(got_safe(Some{item}, to, parts, e)), b: Yes(got_safe(rest(Unit{}), to, parts, e))) ->
-    Yes(got_safe(G.first_taken(yes, item, rest), to, parts, e)):
+def first_to(yes: Bool, +item: Nat, rest: Unit -> Maybe<&2, Nat>, +to: Nat, +dir: Game.Rot, +parts: +List<G.Part>, $E, a: Yes(got_safe(Some{item}, to, dir, parts, e)), b: Yes(got_safe(rest(Unit{}), to, dir, parts, e))) ->
+    Yes(got_safe(G.first_taken(yes, item, rest), to, dir, parts, e)):
   match yes:
     case True{}:
       a
     case False{}:
       b
 
-def wanted_to(items: +List<Nat>, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +to: Nat, +dir: Game.Rot, $E, +y: Yes(all_to(items, to, parts, e))) -> Yes(got_safe(G.wanted_one(items, parts, cells, f, to, dir), to, parts, e)):
+def wanted_to(items: +List<Nat>, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +to: Nat, +dir: Game.Rot, $E, +y: Yes(all_to(items, to, dir, parts, e))) -> Yes(got_safe(G.wanted_one(items, parts, cells, f, to, dir), to, dir, parts, e)):
   match items:
     case Nil{}:
       {==}
     case Con{+i, +q}:
-      +a = {got_safe(Some{i}, to, parts, e) : Bool}
-      first_to(G.accepts(3n, parts, cells, Some{to}, List.get(&2, G.Part, parts, to), List.get(&2, G.Cell, cells, to), dir, f, i), i, u => G.wanted_one(q, parts, cells, f, to, dir), to, parts, e,
-        R.and_l(a, all_to(q, to, parts, e), y), wanted_to(q, parts, cells, f, to, dir, e, R.and_r(a, all_to(q, to, parts, e), y)))
+      +a = {got_safe(Some{i}, to, dir, parts, e) : Bool}
+      first_to(G.accepts(3n, parts, cells, Some{to}, List.get(&2, G.Part, parts, to), List.get(&2, G.Cell, cells, to), dir, f, i), i, u => G.wanted_one(q, parts, cells, f, to, dir), to, dir, parts, e,
+        R.and_l(a, all_to(q, to, dir, parts, e), y), wanted_to(q, parts, cells, f, to, dir, e, R.and_r(a, all_to(q, to, dir, parts, e), y)))
 
-def wants_if_to(yes: Bool, +items: +List<Nat>, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +to: Nat, +dir: Game.Rot, $E, +y: Yes(all_to(items, to, parts, e))) -> Yes(got_safe(G.wants_if(yes, items, parts, cells, f, to, dir), to, parts, e)):
+def wants_if_to(yes: Bool, +items: +List<Nat>, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +to: Nat, +dir: Game.Rot, $E, +y: Yes(all_to(items, to, dir, parts, e))) -> Yes(got_safe(G.wants_if(yes, items, parts, cells, f, to, dir), to, dir, parts, e)):
   match yes:
     case True{}:
       wanted_to(items, parts, cells, f, to, dir, e, y)
     case False{}:
       {==}
 
-def wants_to(+parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, o: G.Offer, way: B.Way, $E, +y: Yes(all_to(F.items_of(o), to_of(way), parts, e))) -> Yes(got_safe(G.wants(parts, cells, f, o, way), to_of(way), parts, e)):
+def wants_to(+parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, o: G.Offer, way: B.Way, $E, +y: Yes(all_to(F.items_of(o), to_of(way), dir_of(way), parts, e))) -> Yes(got_safe(G.wants(parts, cells, f, o, way), to_of(way), dir_of(way), parts, e)):
   match o way:
     case G.Offer{+items, +open, +skip} B.Way{+to, +dir}:
       wants_if_to(Bool.and(B.bit(open, dir), Bool.not(B.skipped(skip, to))), items, parts, cells, f, to, dir, e, y)
 
-def due_to(now: Bool, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +o: G.Offer, +way: B.Way, $E, +y: Yes(all_to(F.items_of(o), to_of(way), parts, e))) -> Yes(got_safe(G.due(now, parts, cells, f, o, way), to_of(way), parts, e)):
+def due_to(now: Bool, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +o: G.Offer, +way: B.Way, $E, +y: Yes(all_to(F.items_of(o), to_of(way), dir_of(way), parts, e))) -> Yes(got_safe(G.due(now, parts, cells, f, o, way), to_of(way), dir_of(way), parts, e)):
   match now:
     case True{}:
       wants_to(parts, cells, f, o, way, e, y)
     case False{}:
       {==}
 
-def found_to(item: Maybe<&2, Nat>, way: B.Way, +n: Nat, rest: Unit -> Maybe<&2, G.Found>, +parts: +List<G.Part>, $E, y: Yes(got_safe(item, to_of(way), parts, e)), z: Yes(ok_found(rest(Unit{}), parts, e))) -> Yes(ok_found(G.found(item, way, n, rest), parts, e)):
+def found_to(item: Maybe<&2, Nat>, way: B.Way, +n: Nat, rest: Unit -> Maybe<&2, G.Found>, +parts: +List<G.Part>, $E, y: Yes(got_safe(item, to_of(way), dir_of(way), parts, e)), z: Yes(ok_found(rest(Unit{}), parts, e))) -> Yes(ok_found(G.found(item, way, n, rest), parts, e)):
   match item way:
-    case Some{+i} B.Way{+to, dir}:
+    case Some{+i} B.Way{+to, +dir}:
       y
     case None{} way:
       z
 
-def way_first(way: B.Way, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +item: Nat, +y: Yes(safe_ways(way <> ws, parts, e, item))) -> Yes(safe(G.part_at(parts, Some{to_of(way)}), e, rule_at(e, Some{to_of(way)}), item)):
+def way_first(way: B.Way, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +item: Nat, +y: Yes(safe_ways(way <> ws, parts, e, item))) -> Yes(way_safe(G.part_at(parts, Some{to_of(way)}), dir_of(way), e, rule_at(e, Some{to_of(way)}), item)):
   match way:
-    case B.Way{+to, dir}:
-      R.and_l(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item), safe_ways(ws, parts, e, item), y)
+    case B.Way{+to, +dir}:
+      R.and_l(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item), safe_ways(ws, parts, e, item), y)
 
 def way_rest(way: B.Way, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +item: Nat, +y: Yes(safe_ways(way <> ws, parts, e, item))) -> Yes(safe_ways(ws, parts, e, item)):
   match way:
-    case B.Way{+to, dir}:
-      R.and_r(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item), safe_ways(ws, parts, e, item), y)
+    case B.Way{+to, +dir}:
+      R.and_r(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item), safe_ways(ws, parts, e, item), y)
 
-def offer_first(items: +List<Nat>, +way: B.Way, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +y: Yes(offers_ok(items, way <> ws, parts, e))) -> Yes(all_to(items, to_of(way), parts, e)):
+def offer_first(items: +List<Nat>, +way: B.Way, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +y: Yes(offers_ok(items, way <> ws, parts, e))) -> Yes(all_to(items, to_of(way), dir_of(way), parts, e)):
   match items:
     case Nil{}:
       {==}
     case Con{+i, +q}:
       +a = {safe_ways(way <> ws, parts, e, i) : Bool}
       +b = {offers_ok(q, way <> ws, parts, e) : Bool}
-      R.and_i(safe(G.part_at(parts, Some{to_of(way)}), e, rule_at(e, Some{to_of(way)}), i), all_to(q, to_of(way), parts, e), way_first(way, ws, parts, e, i, R.and_l(a, b, y)), offer_first(q, way, ws, parts, e, R.and_r(a, b, y)))
+      R.and_i(way_safe(G.part_at(parts, Some{to_of(way)}), dir_of(way), e, rule_at(e, Some{to_of(way)}), i), all_to(q, to_of(way), dir_of(way), parts, e), way_first(way, ws, parts, e, i, R.and_l(a, b, y)), offer_first(q, way, ws, parts, e, R.and_r(a, b, y)))
 
 def offer_rest(items: +List<Nat>, +way: B.Way, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +y: Yes(offers_ok(items, way <> ws, parts, e))) -> Yes(offers_ok(items, ws, parts, e)):
   match items:
@@ -1542,28 +1743,110 @@ def early_ok(got: Maybe<&2, G.Found>, +ws: +List<B.Way>, +turn: Nat, +parts: +Li
 def scan_ok(+ws: +List<B.Way>, +turn: Nat, +parts: +List<G.Part>, +cells: +List<G.Cell>, +f: B.From, +o: G.Offer, $E, +y: Yes(offers_ok(F.items_of(o), ws, parts, e))) -> Yes(ok_found(G.scan(ws, turn, parts, cells, f, o), parts, e)):
   early_ok(G.seek(ws, 0n, turn, True{}, parts, cells, f, o), ws, turn, parts, cells, f, o, e, y, seek_ok(ws, 0n, turn, True{}, parts, cells, f, o, e, y))
 
-def to_found($PT, +to: Nat, +dir: Game.Rot, +f: B.From, +item: Nat, +w: G.Work, $E, $LO, +s: Yes(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item)), +y: Good(w, e)) ->
-    Good(G.hand(3n, parts, t, Some{to}, List.get(&2, G.Part, parts, to), List.get(&2, G.Cell, G.cells_of(w), to), dir, f, item, w), e):
-  hand_ok(3n, parts, t, Some{to}, List.get(&2, G.Part, parts, to), List.get(&2, G.Cell, G.cells_of(w), to), dir, f, item, w, e, lo, tidy_at(parts, Some{to}, e, lo), seen_w(w, Some{to}, e, y), s, y)
+def head_none(dir: Game.Rot, rot: Game.Rot, +armored: Bool, +belt: Bool, +load: G.Load, +item: Nat, +low: U32, y: Yes(P.same_rot(B.back(dir), rot))) -> {G.belt_take(M.meet(0n, dir, rot), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}:
+  match dir rot:
+    case Game.East{} Game.East{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.East{}, Game.East{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.East{} Game.North{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.East{}, Game.North{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.East{} Game.West{}:
+      {==}
+    case Game.East{} Game.South{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.East{}, Game.South{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.North{} Game.East{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.North{}, Game.East{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.North{} Game.North{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.North{}, Game.North{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.North{} Game.West{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.North{}, Game.West{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.North{} Game.South{}:
+      {==}
+    case Game.West{} Game.East{}:
+      {==}
+    case Game.West{} Game.North{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.West{}, Game.North{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.West{} Game.West{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.West{}, Game.West{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.West{} Game.South{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.West{}, Game.South{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.South{} Game.East{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.South{}, Game.East{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.South{} Game.North{}:
+      {==}
+    case Game.South{} Game.West{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.South{}, Game.West{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case Game.South{} Game.South{}:
+      Empty.absurd({G.belt_take(M.meet(0n, Game.South{}, Game.South{}), armored, belt, load, item, low) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
 
-def emit_ok(got: Maybe<&2, G.Found>, $PT, +f: B.From, +w: G.Work, $E, $LO, +y: Good(w, e), +z: Yes(ok_found(got, parts, e))) -> OkSent(G.emit(got, parts, t, f, w), e):
+def no_link_none(to: Maybe<&2, B.Way>, a: Bool, link: Bool, +dir: Game.Rot, +c: G.Cell, y: Yes(no_way(to)), n: Yes(Bool.not(link))) -> {G.guard(Bool.and(a, Bool.or(link, B.not_ahead(to, dir))), c) == None{} : Maybe<&2, G.Cell>}:
+  match to a link:
+    case Some{way} a link:
+      Empty.absurd({G.guard(Bool.and(a, Bool.or(link, B.not_ahead(Some{way}, dir))), c) == None{} : Maybe<&2, G.Cell>}, M.clash(y))
+    case None{} False{} link:
+      {==}
+    case None{} True{} True{}:
+      Empty.absurd({Some{c} == None{} : Maybe<&2, G.Cell>}, M.clash(n))
+    case None{} True{} False{}:
+      {==}
+
+def refused_take(part: Maybe<&2, G.Part>, cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +f: B.From, +item: Nat, +tock: Bool, +pf: Yes(Bool.not(B.link_of(f))), +z: Yes(refuses(part, dir))) -> {G.take(part, cell, dir, f, item, tock) == None{} : Maybe<&2, G.Cell>}:
+  match part:
+    case Some{G.Track{speed, +armored, +rot, front, aligned}}:
+      match cell:
+        case Some{G.Belt{+load, +low, nap}}:
+          head_none(dir, rot, armored, B.belt_of(f), load, item, low, z)
+        case @cell?!Belt:
+          {==}
+    case Some{G.Span{phase, powered, +to, open, near}}:
+      match cell:
+        case Some{G.Stock{+held, +take, +turn, +buffer, +count, +had}}:
+          no_link_none(to, Nat.is_lt(G.sum(held), 10n), B.link_of(f), dir, G.Stock{G.more_at(held, item), take, turn, buffer, count, had}, z, pf)
+        case @cell?!Stock:
+          {==}
+    case Some{G.Lifter{a, b, c, d, g}}:
+      {==}
+    case Some{G.Fixed{}}:
+      {==}
+    case @part?!Track,Span,Lifter,Fixed:
+      Empty.absurd({G.take(@o, cell, dir, f, item, tock) == None{} : Maybe<&2, G.Cell>}, M.clash(z))
+
+def refused(part: Maybe<&2, G.Part>, +p: Nat, $PT, +me: Maybe<&2, Nat>, +cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +f: B.From, +item: Nat, +w: G.Work, $E, +pf: Yes(Bool.not(B.link_of(f))), +z: Yes(refuses(part, dir)), +y: Good(w, e)) ->
+    Good(G.hand(1n+p, parts, t, me, part, cell, dir, f, item, w), e):
+  match part:
+    case Some{G.Gate{k, a, b}}:
+      Empty.absurd(Good(G.hand(1n+p, parts, t, me, Some{G.Gate{k, a, b}}, cell, dir, f, item, w), e), M.clash(z))
+    case Some{G.Sink{g}}:
+      Empty.absurd(Good(G.hand(1n+p, parts, t, me, Some{G.Sink{g}}, cell, dir, f, item, w), e), M.clash(z))
+    case @part?!Gate,Sink:
+      %Equal.sym(Maybe<&2, G.Cell>, G.take(@o, cell, dir, f, item, B.tock_of(t)), None{}, refused_take(@o, cell, dir, f, item, B.tock_of(t), pf, z)) : Good(G.stored(_, G.asleep(cell), me, w), e)
+      lose_ok(w, e, y)
+
+def to_found($PT, +to: Nat, +dir: Game.Rot, +f: B.From, +item: Nat, +w: G.Work, $E, $LO, +pf: Yes(Bool.not(B.link_of(f))), +s: Yes(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item)), +y: Good(w, e)) ->
+    Good(G.hand(3n, parts, t, Some{to}, List.get(&2, G.Part, parts, to), List.get(&2, G.Cell, G.cells_of(w), to), dir, f, item, w), e):
+  +p = {List.get(&2, G.Part, parts, to) : Maybe<&2, G.Part>}
+  +c = {List.get(&2, G.Cell, G.cells_of(w), to) : Maybe<&2, G.Cell>}
+  T.either(refuses(p, dir), safe(p, e, rule_at(e, Some{to}), item), Good(G.hand(3n, parts, t, Some{to}, p, c, dir, f, item, w), e), s,
+    z => refused(p, 2n, parts, t, Some{to}, c, dir, f, item, w, e, pf, z, y),
+    z => hand_ok(3n, parts, t, Some{to}, p, c, dir, f, item, w, e, lo, tidy_at(parts, Some{to}, e, lo), seen_w(w, Some{to}, e, y), z, y))
+
+def emit_ok(got: Maybe<&2, G.Found>, $PT, +f: B.From, +w: G.Work, $E, $LO, +pf: Yes(Bool.not(B.link_of(f))), +y: Good(w, e), +z: Yes(ok_found(got, parts, e))) -> OkSent(G.emit(got, parts, t, f, w), e):
   match got:
     case None{}:
       Unit{}
     case Some{G.Found{n, +to, +dir, +item}}:
-      to_found(parts, t, to, dir, f, item, w, e, lo, z, y)
+      to_found(parts, t, to, dir, f, item, w, e, lo, pf, z, y)
 
 def unload_ok($PT, +me: Nat, +near: +List<B.Way>, +turn: Nat, +o: G.Offer, +w: G.Work, $E, $LO, +y: Good(w, e), +z: Yes(offers_ok(F.items_of(o), near, parts, e))) -> OkSent(G.unload(parts, t, me, near, turn, o, w), e):
-  emit_ok(G.scan(near, turn, parts, G.cells_of(w), B.plain(me), o), parts, t, B.plain(me), w, e, lo, y, scan_ok(near, turn, parts, G.cells_of(w), B.plain(me), o, e, z))
+  emit_ok(G.scan(near, turn, parts, G.cells_of(w), B.plain(me), o), parts, t, B.plain(me), w, e, lo, {==}, y, scan_ok(near, turn, parts, G.cells_of(w), B.plain(me), o, e, z))
 
 # What a block may hand on, it may offer to all around.
 def ways_send(ws: +List<B.Way>, +parts: +List<G.Part>, $V, +item: Nat, +y: Yes(clear_ways(ws, parts, e, r)), +s: Yes(sends(e, r, item))) -> Yes(safe_ways(ws, parts, e, item)):
   match ws:
     case Nil{}:
       {==}
-    case Con{B.Way{+to, dir}, +q}:
+    case Con{B.Way{+to, +dir}, +q}:
       +a = {clear(parts, e, r, Some{to}) : Bool}
-      R.and_i(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item), safe_ways(q, parts, e, item), clear_safe(parts, e, r, Some{to}, item, R.and_l(a, clear_ways(q, parts, e, r), y), s),
+      R.and_i(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item), safe_ways(q, parts, e, item), T.or_r(refuses(G.part_at(parts, Some{to}), dir), safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item), clear_safe(parts, e, r, Some{to}, item, R.and_l(a, clear_ways(q, parts, e, r), y), s)),
         ways_send(q, parts, e, r, item, R.and_r(a, clear_ways(q, parts, e, r), y), s))
 
 def all_send(items: +List<Nat>, $V) -> Bool:
@@ -1728,11 +2011,11 @@ def goal_sends($V, +parts: +List<G.Part>, $LO) -> Yes(sends(e, r, goal(e))):
 
 # ---- Routers and distributors ----
 
-def hub_send_ok(go: Bool, $PT, +i: Nat, +item: Nat, +from: Nat, +gate: Bool, +age: Nat, +turns: +List<Nat>, +j: Nat, +to: Nat, +dir: Game.Rot, +w: G.Work, $V, $LO, +z: Yes(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item)),
+def hub_send_ok(go: Bool, $PT, +i: Nat, +item: Nat, +from: Nat, +gate: Bool, +age: Nat, +turns: +List<Nat>, +j: Nat, +to: Nat, +dir: Game.Rot, +w: G.Work, $V, $LO, +z: Yes(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item)),
     +s: Yes(sends(e, r, item)), +y: Good(w, e)) -> Ok(G.hub_send(go, parts, t, i, item, from, gate, age, turns, j, to, dir, w), e, r):
   match go:
     case True{}:
-      (to_found(parts, t, to, dir, B.plain(i), item, w, e, lo, z, y), {==})
+      (to_found(parts, t, to, dir, B.plain(i), item, w, e, lo, {==}, z, y), {==})
     case False{}:
       (y, s)
 
@@ -1749,14 +2032,14 @@ def found_at(x: Maybe<&2, G.Found>, +parts: +List<G.Part>, $E, +item: Nat) -> Bo
   match x:
     case None{}:
       True{}
-    case Some{G.Found{n, +to, dir, i}}:
-      safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item)
+    case Some{G.Found{n, +to, +dir, i}}:
+      way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item)
 
 def at_found(got: Maybe<&2, Nat>, way: B.Way, +n: Nat, rest: Unit -> Maybe<&2, G.Found>, +ws: +List<B.Way>, +parts: +List<G.Part>, $E, +item: Nat, +y: Yes(safe_ways(way <> ws, parts, e, item)), z: Yes(found_at(rest(Unit{}), parts, e, item))) ->
     Yes(found_at(G.found(got, way, n, rest), parts, e, item)):
   match got way:
-    case Some{i} B.Way{+to, dir}:
-      R.and_l(safe(G.part_at(parts, Some{to}), e, rule_at(e, Some{to}), item), safe_ways(ws, parts, e, item), y)
+    case Some{i} B.Way{+to, +dir}:
+      R.and_l(way_safe(G.part_at(parts, Some{to}), dir, e, rule_at(e, Some{to}), item), safe_ways(ws, parts, e, item), y)
     case None{} way:
       z
 
@@ -2077,7 +2360,7 @@ def hand_out_ok(+held: +List<Nat>, +take: Nat, +turn: Nat, +buffer: +List<G.Parc
   +of = {G.Offer{G.held_items(held, 0n), open, None{}} : G.Offer}
   +got = {G.scan(near, turn, parts, G.cells_of(w), B.plain(i), of) : Maybe<&2, G.Found>}
   out_go_ok(G.emit(got, parts, t, B.plain(i), w), held, take, turn, buffer, count, w, e, r, n, h, y,
-    emit_ok(got, parts, t, B.plain(i), w, e, lo, y, scan_ok(near, turn, parts, G.cells_of(w), B.plain(i), of, e, offers_send(G.held_items(held, 0n), near, parts, e, r, a, held_items_ok(held, 0n, held, e, r, {==}, n)))))
+    emit_ok(got, parts, t, B.plain(i), w, e, lo, {==}, y, scan_ok(near, turn, parts, G.cells_of(w), B.plain(i), of, e, offers_send(G.held_items(held, 0n), near, parts, e, r, a, held_items_ok(held, 0n, held, e, r, {==}, n)))))
 
 def span_ok(to: Maybe<&2, B.Way>, phase: Bool, +powered: Bool, +open: B.Sides, +near: +List<B.Way>, +held: +List<Nat>, +take: Nat, +turn: Nat, +buffer: +List<G.Parcel>, +count: Nat, +had: Bool, $PT, +i: Nat, +w: G.Work, $V, $LO,
     +a: Yes(clear_link(to, near, parts, e, r)), +n: Yes(none_of(held, e, r)), +h: Yes(pure_queue(buffer, e, r)), +y: Good(w, e)) -> Ok(G.span(to, phase, powered, open, near, held, take, turn, buffer, count, had, parts, t, i, w), e, r):
@@ -2096,6 +2379,8 @@ def not_bin(r: Rule) -> Bool:
   match r:
     case Bin{}:
       False{}
+    case Dead{c}:
+      False{}
     case o:
       True{}
 
@@ -2106,8 +2391,8 @@ def heeds($E, r: Rule, item: Nat) -> Bool:
 # A block that gives an item has one the unloader may move.
 def st_ok(s: B.Stat, +item: Nat, $V) -> Bool:
   match s:
-    case B.Stat{+to, dir, used, load, gives, takes}:
-      Bool.and(pal(r, rule_at(e, Some{to})), Bool.and(Bool.or(Bool.not(gives), Bool.and(sends(e, r, item), not_bin(rule_at(e, Some{to})))), Bool.or(Bool.not(takes), heeds(e, r, item))))
+    case B.Stat{+to, +dir, used, load, gives, takes}:
+      Bool.and(pal_to(r, rule_at(e, Some{to}), dir), Bool.and(Bool.or(Bool.not(gives), Bool.and(pal(r, rule_at(e, Some{to})), Bool.and(sends(e, r, item), not_bin(rule_at(e, Some{to}))))), Bool.or(Bool.not(takes), Bool.and(pal(r, rule_at(e, Some{to})), heeds(e, r, item)))))
 
 def sts_ok(ss: +List<B.Stat>, +item: Nat, $V) -> Bool:
   match ss:
@@ -2194,6 +2479,10 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
       {==}
     case Any{} Same{+c1}:
       {==}
+    case Any{} Dead{+c1}:
+      {==}
+    case Any{} Wall{+c1, +wc1}:
+      {==}
     case Any{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Lacks{} Any{}:
@@ -2216,6 +2505,10 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
       {==}
     case Lacks{} Same{+c1}:
       {==}
+    case Lacks{} Dead{+c1}:
+      {==}
+    case Lacks{} Wall{+c1, +wc1}:
+      {==}
     case Lacks{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Picks{} Any{}:
@@ -2237,6 +2530,10 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
     case Picks{} Bin{}:
       {==}
     case Picks{} Same{+c1}:
+      {==}
+    case Picks{} Dead{+c1}:
+      {==}
+    case Picks{} Wall{+c1, +wc1}:
       {==}
     case Picks{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
@@ -2314,11 +2611,27 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
       {==}
     case Den{} Same{+c1}:
       {==}
+    case Den{} Dead{+c1}:
+      {==}
+    case Den{} Wall{+c1, +wc1}:
+      {==}
     case Free{} Same{+c1}:
+      {==}
+    case Free{} Dead{+c1}:
+      {==}
+    case Free{} Wall{+c1, +wc1}:
       {==}
     case Near{} Same{+c1}:
       {==}
+    case Near{} Dead{+c1}:
+      {==}
+    case Near{} Wall{+c1, +wc1}:
+      {==}
     case Heavy{+hk, +hv} Same{+c1}:
+      {==}
+    case Heavy{+hk, +hv} Dead{+c1}:
+      {==}
+    case Heavy{+hk, +hv} Wall{+c1, +wc1}:
       {==}
     case Den{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
@@ -2348,6 +2661,10 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
       {==}
     case Mixer{} Same{+c1}:
       {==}
+    case Mixer{} Dead{+c1}:
+      {==}
+    case Mixer{} Wall{+c1, +wc1}:
+      {==}
     case Mixer{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Bin{} Any{}:
@@ -2370,29 +2687,89 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
       {==}
     case Bin{} Same{+c1}:
       {==}
+    case Bin{} Dead{+c1}:
+      {==}
+    case Bin{} Wall{+c1, +wc1}:
+      {==}
     case Bin{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Same{+c} Any{}:
       {==}
+    case Dead{+c} Any{}:
+      {==}
+    case Wall{+c, +wc} Any{}:
+      {==}
     case Same{+c} Lacks{}:
+      Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
+    case Dead{+c} Lacks{}:
+      Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
+    case Wall{+c, +wc} Lacks{}:
       Empty.absurd(Yes(sends(e, Lacks{}, item)), M.clash(y))
     case Same{+c} Picks{}:
       k
+    case Dead{+c} Picks{}:
+      k
+    case Wall{+c, +wc} Picks{}:
+      k
     case Same{+c} Den{}:
+      {==}
+    case Dead{+c} Den{}:
+      {==}
+    case Wall{+c, +wc} Den{}:
       {==}
     case Same{+c} Free{}:
       {==}
+    case Dead{+c} Free{}:
+      {==}
+    case Wall{+c, +wc} Free{}:
+      {==}
     case Same{+c} Near{}:
+      {==}
+    case Dead{+c} Near{}:
+      {==}
+    case Wall{+c, +wc} Near{}:
       {==}
     case Same{+c} Heavy{+hk, +hv}:
       {==}
+    case Dead{+c} Heavy{+hk, +hv}:
+      {==}
+    case Wall{+c, +wc} Heavy{+hk, +hv}:
+      {==}
     case Same{+c} Mixer{}:
+      {==}
+    case Dead{+c} Mixer{}:
+      {==}
+    case Wall{+c, +wc} Mixer{}:
       {==}
     case Same{+c} Bin{}:
       {==}
+    case Dead{+c} Bin{}:
+      {==}
+    case Wall{+c, +wc} Bin{}:
+      {==}
     case Same{+c} Same{+c1}:
       {==}
+    case Dead{+c} Same{+c1}:
+      {==}
+    case Same{+c} Dead{+c1}:
+      {==}
+    case Dead{+c} Dead{+c1}:
+      {==}
+    case Wall{+c, +wc} Same{+c1}:
+      {==}
+    case Wall{+c, +wc} Dead{+c1}:
+      {==}
+    case Same{+c} Wall{+c1, +wc1}:
+      {==}
+    case Dead{+c} Wall{+c1, +wc1}:
+      {==}
+    case Wall{+c, +wc} Wall{+c1, +wc1}:
+      {==}
     case Same{+c} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Dead{+c} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Wall{+c, +wc} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Fresh{+p, +n, +a, +b} Any{}:
       {==}
@@ -2413,6 +2790,10 @@ def pal_sends(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), k: Yes(picks_
     case Fresh{+p, +n, +a, +b} Bin{}:
       {==}
     case Fresh{+p, +n, +a, +b} Same{+c1}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Dead{+c1}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Wall{+c1, +wc1}:
       {==}
     case Fresh{+p, +n, +a, +b} Fresh{+p1, +n1, +a1, +b1}:
       {==}
@@ -2440,6 +2821,10 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
       {==}
     case Any{} Same{+c1}:
       {==}
+    case Any{} Dead{+c1}:
+      {==}
+    case Any{} Wall{+c1, +wc1}:
+      {==}
     case Any{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Lacks{} Any{}:
@@ -2462,6 +2847,10 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
       Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
     case Lacks{} Same{+c1}:
       Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
+    case Lacks{} Dead{+c1}:
+      Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
+    case Lacks{} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
     case Lacks{} Fresh{+p1, +n1, +a1, +b1}:
       Empty.absurd(Yes(allows(e, Lacks{}, item)), M.clash(y))
     case Picks{} Any{}:
@@ -2483,6 +2872,10 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
     case Picks{} Bin{}:
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
     case Picks{} Same{+c1}:
+      Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
+    case Picks{} Dead{+c1}:
+      Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
+    case Picks{} Wall{+c1, +wc1}:
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
     case Picks{} Fresh{+p1, +n1, +a1, +b1}:
       Empty.absurd(Yes(allows(e, Picks{}, item)), M.clash(y))
@@ -2560,11 +2953,27 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
       {==}
     case Den{} Same{+c1}:
       {==}
+    case Den{} Dead{+c1}:
+      {==}
+    case Den{} Wall{+c1, +wc1}:
+      {==}
     case Free{} Same{+c1}:
+      {==}
+    case Free{} Dead{+c1}:
+      {==}
+    case Free{} Wall{+c1, +wc1}:
       {==}
     case Near{} Same{+c1}:
       {==}
+    case Near{} Dead{+c1}:
+      {==}
+    case Near{} Wall{+c1, +wc1}:
+      {==}
     case Heavy{+hk, +hv} Same{+c1}:
+      {==}
+    case Heavy{+hk, +hv} Dead{+c1}:
+      {==}
+    case Heavy{+hk, +hv} Wall{+c1, +wc1}:
       {==}
     case Den{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
@@ -2594,6 +3003,10 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
     case Mixer{} Same{+c1}:
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
+    case Mixer{} Dead{+c1}:
+      Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
+    case Mixer{} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
     case Mixer{} Fresh{+p1, +n1, +a1, +b1}:
       Empty.absurd(Yes(allows(e, Mixer{}, item)), M.clash(y))
     case Bin{} Any{}:
@@ -2616,30 +3029,90 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
       {==}
     case Bin{} Same{+c1}:
       {==}
+    case Bin{} Dead{+c1}:
+      {==}
+    case Bin{} Wall{+c1, +wc1}:
+      {==}
     case Bin{} Fresh{+p1, +n1, +a1, +b1}:
       {==}
     case Same{+c} Any{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Any{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Any{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Lacks{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Lacks{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Lacks{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Picks{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Picks{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Picks{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Den{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Den{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Den{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Free{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Free{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Free{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Near{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Near{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Near{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Heavy{+hk, +hv}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Mixer{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Mixer{}:
+      {==}
+    case Wall{+c, +wc} Mixer{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Bin{}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Bin{}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Bin{}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Same{+c1}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Same{+c1}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Same{+c} Dead{+c1}:
+      Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Dead{+c1}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Same{+c1}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
+    case Wall{+c, +wc} Dead{+c1}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
+    case Same{+c} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(allows(e, Dead{c}, item)), M.clash(y))
+    case Wall{+c, +wc} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Same{+c} Fresh{+p1, +n1, +a1, +b1}:
       Empty.absurd(Yes(allows(e, Same{c}, item)), M.clash(y))
+    case Dead{+c} Fresh{+p1, +n1, +a1, +b1}:
+      {==}
+    case Wall{+c, +wc} Fresh{+p1, +n1, +a1, +b1}:
+      Empty.absurd(Yes(allows(e, Wall{c, wc}, item)), M.clash(y))
     case Fresh{+p, +n, +a, +b} Any{}:
       {==}
     case Fresh{+p, +n, +a, +b} Lacks{}:
@@ -2660,6 +3133,10 @@ def pal_allows(q: Rule, r: Rule, +item: Nat, $E, y: Yes(pal(r, q)), s: Yes(sends
       {==}
     case Fresh{+p, +n, +a, +b} Same{+c1}:
       {==}
+    case Fresh{+p, +n, +a, +b} Dead{+c1}:
+      {==}
+    case Fresh{+p, +n, +a, +b} Wall{+c1, +wc1}:
+      {==}
     case Fresh{+p, +n, +a, +b} Fresh{+p1, +n1, +a1, +b1}:
       {==}
 
@@ -2677,7 +3154,44 @@ def bin_none(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, $E, h
       M.clash(h)
 
 # A machine that gives raw items: not the lacking one, if there is one.
-def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Part>, +item: Nat, $E, +a: Yes(pal(r, q)), +pk: Yes(picks_ok(r, item, e)), +h: FitsAt(q, cell, e), +y: Yes(G.gives_at(part, cell, item))) ->
+def dull_gives(c: G.Cell, +item: Nat, h: Yes(is_dull(c))) -> {G.gives(Some{c}, item) == False{} : Bool}:
+  match c:
+    case G.Craft{+a, +held, +b, +turn}:
+      Empty.absurd({Bool.not(Nat.is_eq(G.nth0(held, item), 0n)) == False{} : Bool}, M.clash(h))
+    case @cell!Craft:
+      {==}
+
+def lone_gives(c: G.Cell, +item: Nat, h: Yes(is_dull(c)), y: Yes(G.gives_at(None{}, Some{c}, item))) -> Empty:
+  match c:
+    case G.Craft{a, held, b, turn}:
+      M.clash(h)
+    case @cell!Craft:
+      M.clash(y)
+
+def none_gives(part: Maybe<&2, G.Part>, +item: Nat, y: Yes(G.gives_at(part, None{}, item))) -> Empty:
+  match part:
+    case @part?:
+      M.clash(y)
+
+def dead_dull(c: G.Cell, d: G.Cell, y: Two({c == d : G.Cell}, Yes(is_dull(d)))) -> Yes(is_dull(c)):
+  (e, h) = y
+  %Equal.sym(G.Cell, c, d, e) : Yes(is_dull(_))
+  h
+
+def dead_gives(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, +d: G.Cell, +parts: +List<G.Part>, $E, h: FitsAt(Dead{d}, cell, e), m: Yes(mind_at(part, parts, e, Dead{d})), y: Yes(G.gives_at(part, cell, item))) -> Empty:
+  match cell part:
+    case None{} part:
+      none_gives(part, item, y)
+    case Some{+c} None{}:
+      lone_gives(c, item, dead_dull(c, d, h), y)
+    case Some{+c} Some{G.Sink{+g}}:
+      M.clash(m)
+    case Some{+c} Some{G.Oven{+a1, +a2, +a3, +a4, +a5}}:
+      M.clash((%dull_gives(c, item, dead_dull(c, d, h)) : Yes(_); y))
+    case Some{+c} Some{@part!Sink,Oven }:
+      M.clash(m)
+
+def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Part>, +item: Nat, +parts: +List<G.Part>, $E, +a: Yes(pal(r, q)), +pk: Yes(picks_ok(r, item, e)), +h: FitsAt(q, cell, e), +m: Yes(mind_at(part, parts, e, q)), +y: Yes(G.gives_at(part, cell, item))) ->
     Yes(Bool.and(sends(e, r, item), not_bin(q))):
   match q r:
     case Any{} +r:
@@ -2700,25 +3214,81 @@ def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Pa
       Empty.absurd(Yes(Bool.and(sends(e, r, item), False{})), bin_none(cell, part, item, e, h, y))
     case Same{+c} Any{}:
       Empty.absurd(Yes(Bool.and(sends(e, Any{}, item), True{})), M.clash(a))
+    case Dead{+c} Any{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Any{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Any{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Any{}, item), True{})), M.clash(a))
     case Same{+c} Lacks{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Lacks{}, item), True{})), M.clash(a))
+    case Dead{+c} Lacks{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Lacks{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Lacks{}:
       Empty.absurd(Yes(Bool.and(sends(e, Lacks{}, item), True{})), M.clash(a))
     case Same{+c} Picks{}:
       Empty.absurd(Yes(Bool.and(sends(e, Picks{}, item), True{})), M.clash(a))
+    case Dead{+c} Picks{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Picks{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Picks{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Picks{}, item), True{})), M.clash(a))
     case Same{+c} Den{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Den{}, item), True{})), M.clash(a))
+    case Dead{+c} Den{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Den{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Den{}:
       Empty.absurd(Yes(Bool.and(sends(e, Den{}, item), True{})), M.clash(a))
     case Same{+c} Free{}:
       Empty.absurd(Yes(Bool.and(sends(e, Free{}, item), True{})), M.clash(a))
+    case Dead{+c} Free{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Free{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Free{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Free{}, item), True{})), M.clash(a))
     case Same{+c} Near{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Near{}, item), True{})), M.clash(a))
+    case Dead{+c} Near{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Near{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Near{}:
       Empty.absurd(Yes(Bool.and(sends(e, Near{}, item), True{})), M.clash(a))
     case Same{+c} Heavy{+hk, +hv}:
       Empty.absurd(Yes(Bool.and(sends(e, Heavy{hk, hv}, item), True{})), M.clash(a))
+    case Dead{+c} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(Bool.and(sends(e, Heavy{hk, hv}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Heavy{+hk, +hv}:
+      Empty.absurd(Yes(Bool.and(sends(e, Heavy{hk, hv}, item), True{})), M.clash(a))
     case Same{+c} Mixer{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Mixer{}, item), True{})), M.clash(a))
+    case Dead{+c} Mixer{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Mixer{}, item), False{})), dead_gives(cell, part, item, c, parts, e, h, m, y))
+    case Wall{+c, +wc} Mixer{}:
       Empty.absurd(Yes(Bool.and(sends(e, Mixer{}, item), True{})), M.clash(a))
     case Same{+c} Bin{}:
       Empty.absurd(Yes(Bool.and(sends(e, Bin{}, item), True{})), M.clash(a))
+    case Dead{+c} Bin{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Bin{}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Bin{}:
+      Empty.absurd(Yes(Bool.and(sends(e, Bin{}, item), True{})), M.clash(a))
     case Same{+c} Same{+c1}:
       Empty.absurd(Yes(Bool.and(sends(e, Same{c1}, item), True{})), M.clash(a))
+    case Dead{+c} Same{+c1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Same{c1}, item), False{})), M.clash(a))
+    case Same{+c} Dead{+c1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Dead{c1}, item), True{})), M.clash(a))
+    case Dead{+c} Dead{+c1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Dead{c1}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Same{+c1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Same{c1}, item), True{})), M.clash(a))
+    case Wall{+c, +wc} Dead{+c1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Dead{c1}, item), True{})), M.clash(a))
+    case Same{+c} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Wall{c1, wc1}, item), True{})), M.clash(a))
+    case Dead{+c} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Wall{c1, wc1}, item), False{})), M.clash(a))
+    case Wall{+c, +wc} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Wall{c1, wc1}, item), True{})), M.clash(a))
     case Same{+c} Fresh{+p1, +n1, +a1, +b1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Fresh{p1, n1, a1, b1}, item), True{})), M.clash(a))
+    case Dead{+c} Fresh{+p1, +n1, +a1, +b1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Fresh{p1, n1, a1, b1}, item), False{})), dead_gives(cell, part, item, c, parts, e, h, m, y))
+    case Wall{+c, +wc} Fresh{+p1, +n1, +a1, +b1}:
       Empty.absurd(Yes(Bool.and(sends(e, Fresh{p1, n1, a1, b1}, item), True{})), M.clash(a))
     case Fresh{+p, +n, +u, +v} Any{}:
       Empty.absurd(Yes(Bool.and(sends(e, Any{}, item), True{})), M.clash(a))
@@ -2740,6 +3310,10 @@ def seen_sends(q: Rule, r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Pa
       Empty.absurd(Yes(Bool.and(sends(e, Bin{}, item), True{})), M.clash(a))
     case Fresh{+p, +n, +u, +v} Same{+c1}:
       Empty.absurd(Yes(Bool.and(sends(e, Same{c1}, item), True{})), M.clash(a))
+    case Fresh{+p, +n, +u, +v} Dead{+c1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Dead{c1}, item), True{})), M.clash(a))
+    case Fresh{+p, +n, +u, +v} Wall{+c1, +wc1}:
+      Empty.absurd(Yes(Bool.and(sends(e, Wall{c1, wc1}, item), True{})), M.clash(a))
     case Fresh{+p, +n, +u, +v} Fresh{+p1, +n1, +a1, +b1}:
       Empty.absurd(Yes(Bool.and(sends(e, Fresh{p1, n1, a1, b1}, item), True{})), M.clash(a))
 
@@ -2775,6 +3349,10 @@ def open_calm(r: Rule, y: Yes(open_to(r))) -> Yes(Bool.not(is_mixer(r))):
       {==}
     case Same{c}:
       {==}
+    case Dead{c}:
+      {==}
+    case Wall{c, wc}:
+      {==}
     case Fresh{p, n, a, b}:
       {==}
 
@@ -2799,6 +3377,10 @@ def strict_calm(r: Rule, y: Yes(strict(r))) -> Yes(Bool.not(is_mixer(r))):
     case Bin{}:
       {==}
     case Same{c}:
+      {==}
+    case Dead{c}:
+      {==}
+    case Wall{c, wc}:
       {==}
     case Fresh{p, n, a, b}:
       {==}
@@ -2825,6 +3407,10 @@ def den_calm(r: Rule, y: Yes(is_den(r))) -> Yes(Bool.not(is_mixer(r))):
       {==}
     case Same{c}:
       {==}
+    case Dead{c}:
+      {==}
+    case Wall{c, wc}:
+      {==}
     case Fresh{p, n, a, b}:
       {==}
 
@@ -2847,13 +3433,13 @@ def craft_takes(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, +p
     case None{}:
       match part:
         case Some{G.Sink{gl}}:
-          Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), R.not_both(loose(tally(e)), or_false(loose(tally(e)), m), tl))
+          Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(m))
         case @part?!Sink:
           Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Some{G.Craft{+k, +held, +q, +turn}}:
       match part:
         case Some{G.Sink{gl}}:
-          Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), R.not_both(loose(tally(e)), or_false(loose(tally(e)), m), tl))
+          Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(m))
         case Some{G.Oven{powered, late, gain, full, near}}:
           +c = {Nat.is_lt(G.nth0(held, item), G.cap_of(k)) : Bool}
           needs_other(k, item, goal(e), c, taken_guard(Bool.and(G.needed(G.nth0(G.needs_of(k), item)), c), G.Craft{k, G.more_at(held, item), q, turn}, y), fresh_needs(k, held, q, turn, e, p, n, a, b, h))
@@ -2861,6 +3447,23 @@ def craft_takes(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, +p
           Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Some{@cell!Craft }:
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(h))
+
+def dead_takes(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, +d: G.Cell, +parts: +List<G.Part>, +cells: +List<G.Cell>, +me: Nat, +to: Nat, +dir: Game.Rot, $E, h: FitsAt(Dead{d}, cell, e), m: Yes(mind_at(part, parts, e, Dead{d})), y: Yes(G.accepts(3n, parts, cells, Some{to}, part, cell, dir, B.plain(me), item))) -> Empty:
+  match cell part:
+    case None{} None{}:
+      M.clash(y)
+    case None{} Some{G.Sink{+g}}:
+      M.clash(m)
+    case None{} Some{@part!Sink }:
+      M.clash(y)
+    case Some{+c} None{}:
+      M.clash(y)
+    case Some{+c} Some{G.Sink{+g}}:
+      M.clash(m)
+    case Some{+c} Some{G.Oven{+a1, +a2, +a3, +a4, +a5}}:
+      M.clash((%dull_oven(c, d, G.Oven{a1, a2, a3, a4, a5}, dir, B.plain(me), item, False{}, h, {==}) : Yes(G.taken(_)); y))
+    case Some{+c} Some{@part!Sink,Oven }:
+      M.clash(m)
 
 def takes_heeds(q: Rule, +r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Part>, +item: Nat, +parts: +List<G.Part>, +cells: +List<G.Cell>, +me: Nat, +to: Nat, +dir: Game.Rot, $E, +a: Yes(pal(r, q)), $TL, +h: FitsAt(q, cell, e),
     +m: Yes(mind_at(part, parts, e, q)), +y: Yes(G.accepts(3n, parts, cells, Some{to}, part, cell, dir, B.plain(me), item))) -> Yes(heeds(e, r, item)):
@@ -2885,9 +3488,177 @@ def takes_heeds(q: Rule, +r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.
       Empty.absurd(Yes(heeds(e, r, item)), M.clash(a))
     case Same{c}:
       Empty.absurd(Yes(heeds(e, r, item)), M.clash(a))
+    case Dead{+c}:
+      Empty.absurd(Yes(heeds(e, r, item)), dead_takes(cell, part, item, c, parts, cells, me, to, dir, e, h, m, y))
+    case Wall{c, wc}:
+      Empty.absurd(Yes(heeds(e, r, item)), M.clash(a))
     case Fresh{+p, +n, +u, +v}:
       T.either(Bool.not(is_mixer(r)), Bool.not(loose(tally(e))), Yes(heeds(e, r, item)), tl, z => T.or_l(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), z),
         z => T.or_r(Bool.not(is_mixer(r)), Bool.not(Nat.is_eq(item, goal(e))), craft_takes(cell, part, item, parts, cells, me, to, dir, e, p, n, u, v, z, h, m, y)))
+
+# A side that is off gives nothing and takes nothing.
+def fixed_none(d: Maybe<&2, Game.Rot>, p: G.Part, +c: G.Cell, +item: Nat, g: {G.gives(Some{c}, item) == False{} : Bool}, m: Yes(wall_part(d, p)), y: Yes(G.gives_at(Some{p}, Some{c}, item))) -> Empty:
+  match d p:
+    case None{} G.Fixed{}:
+      M.clash((%g : Yes(_); y))
+    case None{} @part!Fixed:
+      M.clash(m)
+    case Some{rot} G.Track{speed, armored, rot2, front, aligned}:
+      M.clash((%g : Yes(_); y))
+    case Some{rot} @part!Track:
+      M.clash(m)
+
+def dull_none(+c: G.Cell, d: Maybe<&2, Game.Rot>, p: G.Part, +item: Nat, h: Yes(is_dull(c)), m: Yes(wall_part(d, p)), y: Yes(G.gives_at(Some{p}, Some{c}, item))) -> Empty:
+  fixed_none(d, p, c, item, dull_gives(c, item, h), m, y)
+
+def off_dull(d: Maybe<&2, Game.Rot>, +w: G.Cell, +dir: Game.Rot, o: Yes(off_side(Wall{d, w}, dir))) -> Yes(is_dull(w)):
+  match d:
+    case None{}:
+      o
+    case Some{+rot}:
+      R.and_l(is_dull(w), P.same_rot(B.back(dir), rot), o)
+
+def off_turn(+rot: Game.Rot, +w: G.Cell, +dir: Game.Rot, o: Yes(off_side(Wall{Some{rot}, w}, dir))) -> Yes(P.same_rot(B.back(dir), rot)):
+  R.and_r(is_dull(w), P.same_rot(B.back(dir), rot), o)
+
+def dull_at(cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, +d: Maybe<&2, Game.Rot>, +w: G.Cell, +dir: Game.Rot, +parts: +List<G.Part>, $E, +o: Yes(off_side(Wall{d, w}, dir)), h: FitsAt(Wall{d, w}, cell, e), m: Yes(mind_at(part, parts, e, Wall{d, w})), y: Yes(G.gives_at(part, cell, item))) -> Empty:
+  match cell part:
+    case None{} part:
+      none_gives(part, item, y)
+    case Some{+c} None{}:
+      lone_gives(c, item, (%Equal.sym(G.Cell, c, w, h) : Yes(is_dull(_)); off_dull(d, w, dir, o)), y)
+    case Some{+c} Some{G.Sink{+g}}:
+      M.clash(m)
+    case Some{+c} Some{@part!Sink }:
+      dull_none(c, d, @o, item, (%Equal.sym(G.Cell, c, w, h) : Yes(is_dull(_)); off_dull(d, w, dir, o)), or_false(wall_part(d, @o), m), y)
+
+def rot_same(a: Game.Rot, b: Game.Rot, y: Yes(P.same_rot(a, b))) -> {a == b : Game.Rot}:
+  match a b:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, M.clash(y))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, M.clash(y))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, M.clash(y))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, M.clash(y))
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, M.clash(y))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, M.clash(y))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, M.clash(y))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, M.clash(y))
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, M.clash(y))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, M.clash(y))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, M.clash(y))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, M.clash(y))
+    case Game.South{} Game.South{}:
+      {==}
+
+def off_gives(q: Rule, +dir: Game.Rot, cell: Maybe<&2, G.Cell>, part: Maybe<&2, G.Part>, +item: Nat, +parts: +List<G.Part>, $E, +o: Yes(off_side(q, dir)), h: FitsAt(q, cell, e), m: Yes(mind_at(part, parts, e, q)), y: Yes(G.gives_at(part, cell, item))) -> Empty:
+  match q:
+    case Wall{+d, +wd}:
+      dull_at(cell, part, item, d, wd, dir, parts, e, o, h, m, y)
+    case Any{}:
+      M.clash(o)
+    case Lacks{}:
+      M.clash(o)
+    case Picks{}:
+      M.clash(o)
+    case Den{}:
+      M.clash(o)
+    case Free{}:
+      M.clash(o)
+    case Near{}:
+      M.clash(o)
+    case Heavy{hk, hv}:
+      M.clash(o)
+    case Bin{}:
+      M.clash(o)
+    case Mixer{}:
+      M.clash(o)
+    case Same{c}:
+      M.clash(o)
+    case Dead{c}:
+      M.clash(o)
+    case Fresh{p, n, a, b}:
+      M.clash(o)
+
+def wall_takes(d: Maybe<&2, Game.Rot>, +p: G.Part, +wd: G.Cell, +dir: Game.Rot, o: Yes(off_side(Wall{d, wd}, dir)), m: Yes(wall_part(d, p))) -> Yes(refuses(Some{p}, dir)):
+  match d p:
+    case None{} G.Fixed{}:
+      {==}
+    case None{} @part!Fixed:
+      Empty.absurd(Yes(refuses(Some{@o}, dir)), M.clash(m))
+    case Some{+rot} G.Track{speed, armored, +rot2, front, aligned}:
+      %rot_same(rot, rot2, m) : Yes(P.same_rot(B.back(dir), _))
+      off_turn(rot, wd, dir, o)
+    case Some{+rot} @part!Track:
+      Empty.absurd(Yes(refuses(Some{@o}, dir)), M.clash(m))
+
+def wall_off(part: Maybe<&2, G.Part>, +d: Maybe<&2, Game.Rot>, +wd: G.Cell, +cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +parts: +List<G.Part>, +cells: +List<G.Cell>, +me: Nat, +to: Nat, +item: Nat, $E, +o: Yes(off_side(Wall{d, wd}, dir)), +m: Yes(mind_at(part, parts, e, Wall{d, wd})),
+    +y: Yes(G.accepts(3n, parts, cells, Some{to}, part, cell, dir, B.plain(me), item))) -> Empty:
+  match part:
+    case None{}:
+      M.clash(y)
+    case Some{G.Gate{+k, +a, +b}}:
+      M.clash(wall_takes(d, G.Gate{k, a, b}, wd, dir, o, or_false(wall_part(d, G.Gate{k, a, b}), m)))
+    case Some{G.Sink{+g}}:
+      M.clash(m)
+    case Some{@part!Gate,Sink }:
+      +rf = {wall_takes(d, @o, wd, dir, o, or_false(wall_part(d, @o), m)) : Yes(refuses(Some{@o}, dir))}
+      M.clash((%refused_take(Some{@o}, cell, dir, B.plain(me), item, False{}, {==}, rf) : Yes(G.taken(_)); y))
+
+def off_takes(part: Maybe<&2, G.Part>, q: Rule, +cell: Maybe<&2, G.Cell>, +dir: Game.Rot, +parts: +List<G.Part>, +cells: +List<G.Cell>, +me: Nat, +to: Nat, +item: Nat, $E, +o: Yes(off_side(q, dir)), +m: Yes(mind_at(part, parts, e, q)),
+    +y: Yes(G.accepts(3n, parts, cells, Some{to}, part, cell, dir, B.plain(me), item))) -> Empty:
+  match q:
+    case Wall{+d, +wd}:
+      wall_off(part, d, wd, cell, dir, parts, cells, me, to, item, e, o, m, y)
+    case Any{}:
+      M.clash(o)
+    case Lacks{}:
+      M.clash(o)
+    case Picks{}:
+      M.clash(o)
+    case Den{}:
+      M.clash(o)
+    case Free{}:
+      M.clash(o)
+    case Near{}:
+      M.clash(o)
+    case Heavy{hk, hv}:
+      M.clash(o)
+    case Bin{}:
+      M.clash(o)
+    case Mixer{}:
+      M.clash(o)
+    case Same{c}:
+      M.clash(o)
+    case Dead{c}:
+      M.clash(o)
+    case Fresh{p, n, a, b}:
+      M.clash(o)
+def seen_gives(+q: Rule, +r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Part>, +item: Nat, +dir: Game.Rot, +parts: +List<G.Part>, $E, +a: Yes(pal_to(r, q, dir)), +pk: Yes(picks_ok(r, item, e)), +h: FitsAt(q, cell, e), +m: Yes(mind_at(part, parts, e, q)), +y: Yes(G.gives_at(part, cell, item))) ->
+    Yes(Bool.and(pal(r, q), Bool.and(sends(e, r, item), not_bin(q)))):
+  T.either(off_side(q, dir), pal(r, q), Yes(Bool.and(pal(r, q), Bool.and(sends(e, r, item), not_bin(q)))), a, z => Empty.absurd(Yes(Bool.and(pal(r, q), Bool.and(sends(e, r, item), not_bin(q)))), off_gives(q, dir, cell, part, item, parts, e, z, h, m, y)),
+    +z => R.and_i(pal(r, q), Bool.and(sends(e, r, item), not_bin(q)), z, seen_sends(q, r, cell, part, item, parts, e, z, pk, h, m, y)))
+
+def seen_takes(+q: Rule, +r: Rule, +cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Part>, +item: Nat, +parts: +List<G.Part>, +cells: +List<G.Cell>, +me: Nat, +to: Nat, +dir: Game.Rot, $E, +a: Yes(pal_to(r, q, dir)), $TL, +h: FitsAt(q, cell, e),
+    +m: Yes(mind_at(part, parts, e, q)), +y: Yes(G.accepts(3n, parts, cells, Some{to}, part, cell, dir, B.plain(me), item))) -> Yes(Bool.and(pal(r, q), heeds(e, r, item))):
+  T.either(off_side(q, dir), pal(r, q), Yes(Bool.and(pal(r, q), heeds(e, r, item))), a, z => Empty.absurd(Yes(Bool.and(pal(r, q), heeds(e, r, item))), off_takes(part, q, cell, dir, parts, cells, me, to, item, e, z, m, y)),
+    +z => R.and_i(pal(r, q), heeds(e, r, item), z, takes_heeds(q, r, cell, part, item, parts, cells, me, to, dir, e, z, tl, h, m, y)))
 
 def stats_ok(ps: +List<B.Partner>, +parts: +List<G.Part>, +cells: +List<G.Cell>, +me: Nat, +item: Nat, +gr: G.Grain, $V, $PK, +y: Yes(pals(ps, e, r)), +g: Holds(cells, rules(e), e), $LO, $TL) -> Yes(sts_ok(G.stats(ps, parts, cells, me, item, gr), item, e, r)):
   match ps:
@@ -2895,17 +3666,18 @@ def stats_ok(ps: +List<B.Partner>, +parts: +List<G.Part>, +cells: +List<G.Cell>,
       {==}
     case Con{B.Partner{+to, +dir, used}, +q}:
       +qr = {rule_at(e, Some{to}) : Rule}
-      +pa = {pal(r, qr) : Bool}
+      +pa = {pal_to(r, qr, dir) : Bool}
       +a = {R.and_l(pa, pals(q, e, r), y) : Yes(pa)}
       +pt = {List.get(&2, G.Part, parts, to) : Maybe<&2, G.Part>}
       +ce = {List.get(&2, G.Cell, cells, to) : Maybe<&2, G.Cell>}
       +gv = {G.gives_at(pt, ce, item) : Bool}
       +tk = {G.accepts(3n, parts, cells, Some{to}, pt, ce, dir, B.plain(me), item) : Bool}
-      +se = {Bool.and(sends(e, r, item), not_bin(qr)) : Bool}
+      +se = {Bool.and(pal(r, qr), Bool.and(sends(e, r, item), not_bin(qr))) : Bool}
+      +hd = {Bool.and(pal(r, qr), heeds(e, r, item)) : Bool}
       +hs = {seen(cells, Some{to}, e, g) : FitsAt(qr, ce, e)}
-      R.and_i(Bool.and(pa, Bool.and(Bool.or(Bool.not(gv), se), Bool.or(Bool.not(tk), heeds(e, r, item)))), sts_ok(G.stats(q, parts, cells, me, item, gr), item, e, r),
-        R.and_i(pa, Bool.and(Bool.or(Bool.not(gv), se), Bool.or(Bool.not(tk), heeds(e, r, item))), a, R.and_i(Bool.or(Bool.not(gv), se), Bool.or(Bool.not(tk), heeds(e, r, item)), or_if(gv, se, z => seen_sends(qr, r, ce, pt, item, e, a, pk, hs, z)),
-          or_if(tk, heeds(e, r, item), z => takes_heeds(qr, r, ce, pt, item, parts, cells, me, to, dir, e, a, tl, hs, tidy_at(parts, Some{to}, e, lo), z)))),
+      R.and_i(Bool.and(pa, Bool.and(Bool.or(Bool.not(gv), se), Bool.or(Bool.not(tk), hd))), sts_ok(G.stats(q, parts, cells, me, item, gr), item, e, r),
+        R.and_i(pa, Bool.and(Bool.or(Bool.not(gv), se), Bool.or(Bool.not(tk), hd)), a, R.and_i(Bool.or(Bool.not(gv), se), Bool.or(Bool.not(tk), hd), or_if(gv, se, z => seen_gives(qr, r, ce, pt, item, dir, parts, e, a, pk, hs, tidy_at(parts, Some{to}, e, lo), z)),
+          or_if(tk, hd, z => seen_takes(qr, r, ce, pt, item, parts, cells, me, to, dir, e, a, tl, hs, tidy_at(parts, Some{to}, e, lo), z)))),
         stats_ok(q, parts, cells, me, item, gr, e, r, pk, R.and_r(pa, pals(q, e, r), y), g, lo, tl))
 
 def ok_chosen(c: Maybe<&2, G.Chosen>, $V) -> Bool:
@@ -2951,8 +3723,8 @@ def choose_ok(set: Maybe<&2, Nat>, +last: Nat, +kinds: Nat, $CH, $CG, +o: Yes(Bo
     case None{}:
       seek_item_ok(kinds, G.wrapped(last, kinds), kinds, ps, parts, cells, me, gr, e, r, y, g, lo, tl, or_false(Bool.not(is_picks(r)), o))
 
-#define SD Bool.or(Bool.not(gives), Bool.and(sends(e, r, item), not_bin(rule_at(e, Some{to}))))
-#define SE Bool.or(Bool.not(takes), heeds(e, r, item))
+#define SD Bool.or(Bool.not(gives), Bool.and(pal(r, rule_at(e, Some{to})), Bool.and(sends(e, r, item), not_bin(rule_at(e, Some{to})))))
+#define SE Bool.or(Bool.not(takes), Bool.and(pal(r, rule_at(e, Some{to})), heeds(e, r, item)))
 
 def bump_ok(ss: +List<B.Stat>, +item: Nat, $V, +y: Yes(sts_ok(ss, item, e, r))) -> Yes(sts_ok(B.bump(ss), item, e, r)):
   match ss:
@@ -3010,9 +3782,9 @@ def or_have(+a: Bool, +b: Bool, y: Yes(Bool.or(Bool.not(a), b)), +g: Yes(a)) -> 
 
 def st_takes(s: B.Stat, +item: Nat, $V, +y: Yes(st_ok(s, item, e, r)), +g: Yes(B.takes_of(s))) -> Yes(tk_ok(s, item, e, r)):
   match s:
-    case B.Stat{+to, dir, used, load, +gives, +takes}:
-      +a = {pal(r, rule_at(e, Some{to})) : Bool}
-      R.and_i(a, heeds(e, r, item), R.and_l(a, Bool.and($SD, $SE), y), or_have(takes, heeds(e, r, item), R.and_r($SD, $SE, R.and_r(a, Bool.and($SD, $SE), y)), g))
+    case B.Stat{+to, +dir, used, load, +gives, +takes}:
+      +a = {pal_to(r, rule_at(e, Some{to}), dir) : Bool}
+      or_have(takes, Bool.and(pal(r, rule_at(e, Some{to})), heeds(e, r, item)), R.and_r($SD, $SE, R.and_r(a, Bool.and($SD, $SE), y)), g)
 
 def taker_ok(ss: +List<B.Stat>, +item: Nat, $V, +y: Yes(sts_ok(ss, item, e, r))) -> Yes(tk_maybe(B.first_taker(ss), item, e, r)):
   match ss:
@@ -3045,10 +3817,10 @@ def last_ok(later: Maybe<&2, B.Stat>, yes: Bool, +s: B.Stat, +item: Nat, $V, x: 
 
 def st_gives(s: B.Stat, +item: Nat, $V, +y: Yes(st_ok(s, item, e, r)), +g: Yes(B.gives_of(s))) -> Yes(gv_ok(s, item, e, r)):
   match s:
-    case B.Stat{+to, dir, used, load, +gives, +takes}:
-      +a = {pal(r, rule_at(e, Some{to})) : Bool}
+    case B.Stat{+to, +dir, used, load, +gives, +takes}:
+      +a = {pal_to(r, rule_at(e, Some{to}), dir) : Bool}
       +b = {Bool.and(sends(e, r, item), not_bin(rule_at(e, Some{to}))) : Bool}
-      R.and_i(a, b, R.and_l(a, Bool.and($SD, $SE), y), or_have(gives, b, R.and_l($SD, $SE, R.and_r(a, Bool.and($SD, $SE), y)), g))
+      or_have(gives, Bool.and(pal(r, rule_at(e, Some{to})), b), R.and_l($SD, $SE, R.and_r(a, Bool.and($SD, $SE), y)), g)
 
 def giver_ok(ss: +List<B.Stat>, +item: Nat, $V, +y: Yes(sts_ok(ss, item, e, r))) -> Yes(gv_maybe(B.last_giver(ss), item, e, r)):
   match ss:
@@ -3061,8 +3833,8 @@ def kept_ok(ss: +List<B.Stat>, +a: Maybe<&2, Nat>, +b: Maybe<&2, Nat>, +item: Na
   match ss:
     case Nil{}:
       {==}
-    case Con{B.Stat{+to, dir, used, load, +gives, +takes}, +q}:
-      +u = {pal(r, rule_at(e, Some{to})) : Bool}
+    case Con{B.Stat{+to, +dir, used, load, +gives, +takes}, +q}:
+      +u = {pal_to(r, rule_at(e, Some{to}), dir) : Bool}
       +v = {Bool.and($SD, $SE) : Bool}
       R.and_i(u, pals(B.kept(q, a, b), e, r), R.and_l(u, v, R.and_l(Bool.and(u, v), sts_ok(q, item, e, r), y)), kept_ok(q, a, b, item, e, r, R.and_r(Bool.and(u, v), sts_ok(q, item, e, r), y)))
 
@@ -3070,8 +3842,8 @@ def ranks_go_ok(ps: +List<B.Partner>, +all: +List<B.Partner>, $V, +y: Yes(pals(p
   match ps:
     case Nil{}:
       {==}
-    case Con{B.Partner{+to, dir, used}, +q}:
-      +u = {pal(r, rule_at(e, Some{to})) : Bool}
+    case Con{B.Partner{+to, +dir, used}, +q}:
+      +u = {pal_to(r, rule_at(e, Some{to}), dir) : Bool}
       R.and_i(u, pals(B.ranks.go(q, all), e, r), R.and_l(u, pals(q, e, r), y), ranks_go_ok(q, all, e, r, R.and_r(u, pals(q, e, r), y)))
 
 def left_ok(+ss: +List<B.Stat>, +a: Maybe<&2, Nat>, +b: Maybe<&2, Nat>, +item: Nat, $V, +y: Yes(sts_ok(ss, item, e, r))) -> Yes(pals(B.ranks(B.kept(ss, a, b)), e, r)):
@@ -3141,6 +3913,10 @@ def mixer_heeds(r: Rule, $E, +item: Nat, y: Yes(is_mixer(r)), h: Yes(heeds(e, r,
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Same{c}:
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
+    case Dead{c}:
+      Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
+    case Wall{c, wc}:
+      Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
     case Fresh{p, n, a, b}:
       Empty.absurd(Yes(Bool.not(Nat.is_eq(item, goal(e)))), M.clash(y))
 
@@ -3176,6 +3952,10 @@ def gave_ok(q: Rule, +c: Maybe<&2, G.Cell>, +item: Nat, $V, +a: Yes(pal(r, q)), 
       Empty.absurd(FitsAt(Bin{}, G.less_one(c, item), e), M.clash(nb))
     case Same{+d}:
       Empty.absurd(FitsAt(Same{d}, G.less_one(c, item), e), M.clash(a))
+    case Dead{+d}:
+      Empty.absurd(FitsAt(Dead{d}, G.less_one(c, item), e), M.clash(nb))
+    case Wall{+d, +wd}:
+      Empty.absurd(FitsAt(Wall{d, wd}, G.less_one(c, item), e), M.clash(a))
     case Fresh{+p, +n, +u, +v}:
       +k = {R.and_r(is_mixer(r), Bool.and(Bool.not(u), Bool.not(v)), a) : Yes(Bool.and(Bool.not(u), Bool.not(v)))}
       fresh_gives(c, item, e, p, n, u, v, R.and_l(Bool.not(u), Bool.not(v), k), R.and_r(Bool.not(u), Bool.not(v), k), mixer_heeds(r, e, item, R.and_l(is_mixer(r), Bool.and(Bool.not(u), Bool.not(v)), a), hd), h)
@@ -3269,7 +4049,7 @@ def pour_out_ok(fuel: Nat, +last: Maybe<&2, Nat>, +count: Nat, +turn: Nat, $PT, 
         +j => +v => +z => pour_out_ok(p, last, Nat.sub(count, 1n), j, parts, t, i, near, v, e, r, lo, a, h, z))
 
 # The stack goes to a conveyor that may have it.
-def tray_put(q: Rule, last: Maybe<&2, Nat>, +l2: Maybe<&2, Nat>, +c2: Nat, +cool: Nat, +warm: Nat, +t2: Nat, +c3: Nat, $V, +m: Yes(may(r, q)), +h: Yes(pure_one(last, e, r)), g: Fits(q, G.Tray{l2, c2, False{}, cool, warm, t2}, e)) ->
+def tray_put(q: Rule, last: Maybe<&2, Nat>, +l2: Maybe<&2, Nat>, +c2: Nat, +cool: Nat, +warm: Nat, +t2: Nat, +c3: Nat, $V, +m: Yes(may(r, q)), +h: Yes(pure_one(last, e, r)), +l: Yes(Bool.not(is_dead(q))), g: Fits(q, G.Tray{l2, c2, False{}, cool, warm, t2}, e)) ->
     Fits(q, G.Tray{last, c3, True{}, 16n, 0n, t2}, e):
   match q last:
     case Any{} None{}:
@@ -3304,35 +4084,39 @@ def tray_put(q: Rule, last: Maybe<&2, Nat>, +l2: Maybe<&2, Nat>, +c2: Nat, +cool
       Empty.absurd(Yes(False{}), M.clash(g))
     case Same{+c} +last:
       Empty.absurd({G.Tray{last, c3, True{}, 16n, 0n, t2} == c : G.Cell}, M.clash(m))
+    case Dead{+c} +last:
+      Empty.absurd(Two({G.Tray{last, c3, True{}, 16n, 0n, t2} == c : G.Cell}, Yes(is_dull(c))), M.clash(l))
+    case Wall{+c, +wc} +last:
+      Empty.absurd({G.Tray{last, c3, True{}, 16n, 0n, t2} == wc : G.Cell}, M.clash(m))
     case Fresh{+p, +n, +a, +b} +last:
       Empty.absurd(Yes(fresh(G.Tray{last, c3, True{}, 16n, 0n, t2}, e, p, n, a, b)), M.clash(g))
 
-def pass_to_ok(front: Maybe<&2, Nat>, part: Maybe<&2, G.Part>, cell: Maybe<&2, G.Cell>, +last: Maybe<&2, Nat>, +count: Nat, +warm: Nat, +turn: Nat, +w: G.Work, $V, +a: Yes(Bool.or(shut(part), may(r, rule_at(e, front)))), +h: Yes(pure_one(last, e, r)),
-    +g: FitsAt(rule_at(e, front), cell, e), +y: Good(w, e)) -> Ok(G.pass_to(front, part, cell, last, count, warm, turn, w), e, r):
+def pass_to_ok(front: Maybe<&2, Nat>, part: Maybe<&2, G.Part>, cell: Maybe<&2, G.Cell>, +last: Maybe<&2, Nat>, +count: Nat, +warm: Nat, +turn: Nat, +w: G.Work, +parts: +List<G.Part>, $V, +a: Yes(Bool.or(shut(part), may(r, rule_at(e, front)))), +h: Yes(pure_one(last, e, r)),
+    +mt: Yes(mind_at(part, parts, e, rule_at(e, front))), +g: FitsAt(rule_at(e, front), cell, e), +y: Good(w, e)) -> Ok(G.pass_to(front, part, cell, last, count, warm, turn, w), e, r):
   match front:
     case None{}:
       (y, h)
     case Some{+j}:
       match part:
-        case Some{G.Stack{d2, f2, n2}}:
+        case Some{G.Stack{+d2, +f2, +n2}}:
           match cell:
             case Some{G.Tray{l2, +c2, True{}, cool2, warm2, +t2}}:
               (y, h)
             case Some{G.Tray{+l2, +c2, False{}, +cool2, +warm2, +t2}}:
               +c = {G.Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2} : G.Cell}
-              (put_ok(j, c, False{}, w, e, y, tray_put(nth(rules(e), j), last, l2, c2, cool2, warm2, t2, Nat.add(c2, count), e, r, a, h, g)), h)
+              (put_ok(j, c, False{}, w, e, y, tray_put(nth(rules(e), j), last, l2, c2, cool2, warm2, t2, Nat.add(c2, count), e, r, a, h, gate_live(nth(rules(e), j), G.Stack{d2, f2, n2}, minds(G.Stack{d2, f2, n2}, parts, e, nth(rules(e), j)), {==}, mt), g)), h)
             case @cell?!Tray:
               (y, h)
         case @part?!Stack:
           (y, h)
 
-def pass_on_ok(go: Bool, +front: Maybe<&2, Nat>, +last: Maybe<&2, Nat>, +count: Nat, +warm: Nat, +turn: Nat, +parts: +List<G.Part>, +w: G.Work, $V, +a: Yes(clear(parts, e, r, front)), +h: Yes(pure_one(last, e, r)), +y: Good(w, e)) ->
+def pass_on_ok(go: Bool, +front: Maybe<&2, Nat>, +last: Maybe<&2, Nat>, +count: Nat, +warm: Nat, +turn: Nat, +parts: +List<G.Part>, +w: G.Work, $V, $LO, +a: Yes(clear(parts, e, r, front)), +h: Yes(pure_one(last, e, r)), +y: Good(w, e)) ->
     Ok(G.pass_on(go, front, last, count, warm, turn, parts, w), e, r):
   match go:
     case False{}:
       (y, h)
     case True{}:
-      pass_to_ok(front, G.part_at(parts, front), G.cell_at(G.cells_of(w), front), last, count, warm, turn, w, e, r, a, h, seen_w(w, front, e, y), y)
+      pass_to_ok(front, G.part_at(parts, front), G.cell_at(G.cells_of(w), front), last, count, warm, turn, w, parts, e, r, a, h, tidy_at(parts, front, e, lo), seen_w(w, front, e, y), y)
 
 def hauling_ok(go: Bool, dock: B.Dock, +front: Maybe<&2, Nat>, +near: +List<B.Way>, +last: Maybe<&2, Nat>, +count: Nat, +full: Bool, +cool: Nat, +warm: Nat, +turn: Nat, $PT, +i: Nat, +w: G.Work, $V, $LO,
     +a: Yes(clear(parts, e, r, front)), +b: Yes(clear_ways(near, parts, e, r)), +h: Yes(pure_one(last, e, r)), +y: Good(w, e)) -> Ok(G.hauling(go, dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w), e, r):
@@ -3342,9 +4126,9 @@ def hauling_ok(go: Bool, dock: B.Dock, +front: Maybe<&2, Nat>, +near: +List<B.Wa
     case True{} B.Unloads{}:
       pour_out_ok(count, last, count, turn, parts, t, i, near, w, e, r, lo, b, h, y)
     case True{} B.Loads{}:
-      pass_on_ok(Nat.is_lt(9n, count), front, last, count, warm, turn, parts, w, e, r, a, h, y)
+      pass_on_ok(Nat.is_lt(9n, count), front, last, count, warm, turn, parts, w, e, r, lo, a, h, y)
     case True{} B.Hauls{}:
-      pass_on_ok(True{}, front, last, count, warm, turn, parts, w, e, r, a, h, y)
+      pass_on_ok(True{}, front, last, count, warm, turn, parts, w, e, r, lo, a, h, y)
 
 # ---- One update of any block ----
 
@@ -3430,7 +4214,7 @@ def quiet_loose(h: Maybe<&2, Tally>, +w: G.Work, y: Yes(loose(h))) -> Quiet(h, w
 def good_of(+w: G.Work, $E, $LN, y: Holds(G.cells_of(w), rules(e), e)) -> Good(w, e):
   (y, quiet_loose(tally(e), w, ln))
 
-def calm_minds(r: Rule, +m: Bool, y: Yes(Bool.or(skips(r), m)), k: Yes(calm(r))) -> Yes(m):
+def calm_minds(r: Rule, +p: G.Part, +m: Bool, y: Yes(Bool.or(skips(r, p), Bool.and(Bool.not(is_wall(r)), m))), k: Yes(calm(r))) -> Yes(m):
   match r:
     case Any{}:
       y
@@ -3452,6 +4236,10 @@ def calm_minds(r: Rule, +m: Bool, y: Yes(Bool.or(skips(r), m)), k: Yes(calm(r)))
       Empty.absurd(Yes(m), M.clash(k))
     case Same{c}:
       Empty.absurd(Yes(m), M.clash(k))
+    case Dead{c}:
+      Empty.absurd(Yes(m), M.clash(k))
+    case Wall{c, wc}:
+      Empty.absurd(Yes(m), M.clash(k))
     case Fresh{p, n, a, b}:
       Empty.absurd(Yes(m), M.clash(k))
 
@@ -3462,7 +4250,7 @@ def mind_minds(part: Maybe<&2, G.Part>, +parts: +List<G.Part>, $V, +k: Yes(calm(
     case Some{G.Sink{gl}}:
       {==}
     case Some{@part!Sink }:
-      calm_minds(r, minds(@o, parts, e, r), y, k)
+      calm_minds(r, @o, minds(@o, parts, e, r), y, k)
 
 # THE UPDATE OF A BLOCK WHOSE RULE SAYS WHAT IT HOLDS keeps all rules.
 def visit_ok(cell: Maybe<&2, G.Cell>, +part: Maybe<&2, G.Part>, $PT, +i: Nat, w: G.Work, $E, $LO, +tl: Yes(Bool.or(Bool.not(is_mixer(nth(rules(e), i))), Bool.not(loose(tally(e))))), +k: Yes(calm(nth(rules(e), i))),

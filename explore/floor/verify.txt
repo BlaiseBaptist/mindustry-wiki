@@ -52,5 +52,6 @@ tests/model/floorreached.bend
 tests/model/floorgraphite.bend
 model/FloorHeft.bend
 model/FloorStir.bend
+model/FloorShape.bend
 model/FloorLess.bend
 model/FloorFence.bend

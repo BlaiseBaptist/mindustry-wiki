@@ -81,6 +81,10 @@ def lacks_is(r: ST.Rule, y: Yes(is_lacks(r))) -> {ST.Lacks{} == r : ST.Rule}:
       Empty.absurd({ST.Lacks{} == ST.Mixer{} : ST.Rule}, M.clash(y))
     case ST.Same{+c}:
       Empty.absurd({ST.Lacks{} == ST.Same{c} : ST.Rule}, M.clash(y))
+    case ST.Wall{+d, +w}:
+      Empty.absurd({ST.Lacks{} == ST.Wall{d, w} : ST.Rule}, M.clash(y))
+    case ST.Dead{+c}:
+      Empty.absurd({ST.Lacks{} == ST.Dead{c} : ST.Rule}, M.clash(y))
     case ST.Fresh{+p, +n, +a, +b}:
       Empty.absurd({ST.Lacks{} == ST.Fresh{p, n, a, b} : ST.Rule}, M.clash(y))
 
