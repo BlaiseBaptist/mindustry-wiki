@@ -1,4 +1,4 @@
-NOT FINISHED. `family_fails`, my part (b), is proved. Flow.Last itself looks false: a larger print breaks it in every run tried. Its form for 23 tiles, `Small`, has one open argument, `Covered_small`.
+NOT FINISHED. `family_fails` (624 designs with a trail) is proved. For the 192 with two ways the goal is now `SmallBuilt`: all fail in an order of our choice (computed), the proofs by running are begun (LastCanon). See SEAM.md.
 
 Session last (branch claude/bend2-last). New: model/Last*.bend, tests/model/last*.bend, explore/last/. No existing file changed, no file copied from another branch. No @unsafe, hole or assumed lemma.
 
