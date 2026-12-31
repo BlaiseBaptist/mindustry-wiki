@@ -34,7 +34,7 @@ def one(a):
       out.append('%s: '%k+' '.join('%s=%s'%(v,ev(S0[v])) for v in V if v[0]!='f' or v=='f')+' unv:'+''.join(f[1] for f in F if ev(S0[f]).as_long()==0)+' vals '+' '.join('%s=%s>%s'%(w,ev(parts(S0)[w]),ev(parts(t)[w])) for w in('v','vq','pi','lag')))
     elif z==unknown: out.append(k+' unknown')
     s.pop()
-  return n,mode,'\n      '.join(out)
+  return n,mode,'\n      '.join(out) or 'kept'
 if __name__=='__main__':
   import os;LEN=int(os.environ.get('LEN','40'));want=sys.argv[1:];SKIP=os.environ.get('SKIP','').split();jobs=[(n,m) for n in EV for m in('op','full') if not want or any(n.startswith(w) for w in want)];t0=time.time();bad=0
   with Pool(4) as p:

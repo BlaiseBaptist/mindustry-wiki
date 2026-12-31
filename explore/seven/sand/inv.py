@@ -1,6 +1,8 @@
 # First form of the invariant for the sand of two(); see INVARIANT.md. All constants in K.
 from model import *
-import zeta,os,stock_table
+import os
+for k_,v_ in dict(FORM='1',SHIFT='60',CAP='22',FL='114 276 86 265',SKIP='>AD >BE').items(): os.environ.setdefault(k_,v_) # the form that holds; see NOTES.md
+import zeta,stock_table
 N2=[int(x) for x in os.environ.get('N2','345 1650 20 2').split()] # X0, constant of the stock line, its cap, L counted up to
 FT=int(os.environ.get('FT','900'))
 zN=stock_table.z5(3,N2[3],N2[2],0)

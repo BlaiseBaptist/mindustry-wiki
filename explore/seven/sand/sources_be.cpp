@@ -33,6 +33,7 @@ int main(){
         }}
       if(b[z][0]<30||b[z][1]<30){printf("X0 %d fails at step %d\n",X0,it);return 0;}
     }}
+  if(FILE*o=fopen("be_table.txt","w")){for(int z=0;z<Z;z++)if(in[z]){fprintf(o,"%d",z);for(int w=0;w<NW;w++)fprintf(o," %d",b[z][w]);fputs("\n",o);}fclose(o);}
   int f1=999,f2=999,f3=999;for(int z=0;z<Z;z++)if(in[z]){f1=min(f1,b[z][0]);f2=min(f2,b[z][1]);f3=min(f3,b[z][2]);}printf("floor %d %d %d; ",f1,f2,f3);int cnt=0;for(int z=0;z<Z;z++)cnt+=in[z];
   printf("X0 %d dirs %d: %d steps, %d phases; with H=0: least %d items, %d steps; any H: least %d items, fullest at least %d\n",X0,NW,it,cnt,m1,mb,m2,ms);
 }
