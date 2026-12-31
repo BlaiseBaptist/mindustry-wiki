@@ -7,7 +7,7 @@ width x height x copies x 1.2^(copies - 1).
 | presses | graphite/s | print | tiles | cost | calculator: score | calculator: cost | is a smaller one possible? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 2/3 | k1-3x2 | 6 | 107 | 6 (3x2) | 107 | no: proved (model/PressBest.bend, best_one) |
-| 2 | 4/3 | k2-5x2 | 10 | 215 | 14.4 (3x2, 2 copies) | 214 | no print of 9 tiles holds 2 presses and a free tile |
+| 2 | 4/3 | k2-5x2 | 10 | 215 | 14.4 (3x2, 2 copies) | 214 | no: proved (model/PressBest2.bend, best_two) |
 | 3 | 2 | k3-8x2 | 16 | 379 | 25.92 (3x2, 3 copies) | 321 | smaller boxes don't fit 3 presses that all touch another block |
 | 4 | 8/3 | k4-5x4 | 20 | 431 | 28 (4x7) | 624 | the same |
 | 5 | 10/3 | k5-6x4 | 24 | 594 | 36 (4x9) | 796 | the same |
@@ -19,8 +19,9 @@ count of places by computer, not a proof.
 ## Cost
 
 Searched through all fillings of the box (press-search): 3x2 107, 5x2 215, 8x2 379 and 4x4 for three presses (none up
-to 64 besides the presses), 5x4 431, 6x4 594, 5x6 650. Not searched: 10x2 for four, 12x2 and 8x3 for five, 15x2 and
-10x3 for six, so a cheaper print of the same size may exist there.
+to 64 besides the presses), 5x4 431, 6x4 594, 5x6 650. The finder
+(claude/bend2-finder a7fe78f, explore/finder/results/SUMMARY.md), written apart from this search, went through these and
+all other boxes up to the same size and gives the same six costs; 10x2, 12x2, 8x3, 15x2 and 10x3 hold no print at all.
 
 ## Tests
 
