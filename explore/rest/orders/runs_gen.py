@@ -9,7 +9,7 @@ The clang in PATH must be the system's, not the one that comes with Lean.
 """
 import os, re, subprocess, sys, tempfile
 STEP = 8
-MODS = {'Blocks': 'B', 'Cycle': 'C', 'Game': 'Game', 'LastCanon': 'Canon', 'Machine': 'M', 'Ports': 'P', 'Rate': 'Rate'}
+MODS = {'Blocks': 'B', 'Cycle': 'C', 'Game': 'Game', 'LastCanon': 'Canon', 'LastQuick': 'Quick', 'Machine': 'M', 'Ports': 'P', 'Rate': 'Rate'}
 HEAD = 'import Base\n' + ''.join(f'import ./{m}.bend as {a}\n' for m, a in MODS.items()) + '\n'
 KIND = {'Phase': 'Phase', 'Over': 'Overflow', 'Under': 'Underflow', 'Router': 'Router', 'Inv': 'Inverted', 'Unl': 'Unloader'}
 SIDE = ['East', 'North', 'West', 'South']
@@ -127,9 +127,12 @@ def law(c, box):
         def put(cell, e=e, m=m, known=known, val=val):
             a = inside(cell); return 'B.Flips{%s, %s, %s}' % (e if 'e' not in known else a[0], m if 'n' not in known else a[1], ', '.join(a[2:]))
         bits[j] = put; hy.append((f'h{j}', f'{{B.flips_of(s{j}) == B.Flips{{{e}, {m}, False{{}}, False{{}}}} : B.Cell}}', j, e, m))
+    ps = split(parts[1:-1]); iv = [(f'i{j}', 'Maybe<&2, M.Item>') for j in sorted(bits)]  # the item a gate stores, never used
+    for j in bits: a = inside(ps[j]); ps[j] = f'B.Gate{{{a[0]}, i{j}, {a[2]}}}'
+    parts = '[' + ', '.join(ps) + ']'
     st = [cells(x[1], c, bits) for x in xs]; par = lambda vs: ', '.join(f'+{a}: {t}' for a, t in vs); arg = lambda vs: ', '.join(a for a, t in vs)
     raw = cells(xs[0][1], c, {j: (lambda cell, j=j: f'c{j}') for j in bits}); cv = [(f'c{j}', 'B.Cell') for j in bits]
-    pl = f'B.Plant{{{k}_parts(), {k}_feeds()}}'; op = c.opens(); at = lambda j: f'B.Live{{{pl}, {k}_at{j*STEP}({arg(bv)})}}'
+    pl = f'B.Plant{{{k}_parts({arg(iv)}), {k}_feeds()}}'; op = c.opens(); at = lambda j: f'B.Live{{{pl}, {k}_at{j*STEP}({arg(bv)})}}'
     m = (n-1)//STEP; left = lambda j: f'{n - m*STEP}n' if j == m else f'Nat.add({STEP}n, {left(j+1)})'
     o = f'''
 # ---- {c.name}: rotations {c.rot} of the gates {c.gates}, a leak after {n} ticks ----
@@ -140,7 +143,7 @@ def {k}_print({par(op)}) -> B.Design:
 def {k}_on({par(ov)}) -> +List<Bool>:
   [{", ".join(ons)}]
 
-def {k}_parts() -> +List<B.Part>:
+def {k}_parts({par(iv)}) -> +List<B.Part>:
   {parts}
 
 def {k}_feeds() -> +List<B.Feed>:
@@ -151,8 +154,8 @@ def {k}_start({par(cv)}) -> B.State:
 '''
     for j in range(m+1): o += f'\ndef {k}_at{j*STEP}({par(bv)}) -> B.State:\n  {st[j]}\n'
     for j in range(m, -1, -1):
-        o += f'\ndef {k}_from{j*STEP}({par(bv)}) -> M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, {left(j)}, {at(j)}))):\n  '
-        o += '{==}\n' if j == m else f'onward({STEP}n, {left(j+1)}, {at(j)}, {at(j+1)}, {{==}}, {k}_from{(j+1)*STEP}({arg(bv)}))\n'
+        o += f'\ndef {k}_from{j*STEP}({par(iv + bv)}) -> M.Yes(Canon.faulted(C.run(~B.Live, ~Quick.step, {left(j)}, {at(j)}))):\n  '
+        o += '{==}\n' if j == m else f'onward({STEP}n, {left(j+1)}, {at(j)}, {at(j+1)}, {{==}}, {k}_from{(j+1)*STEP}({arg(iv + bv)}))\n'
     d = f'{k}_print({arg(op)})'; onl = f'{k}_on({arg(ov)})'; lk = 'B.Luck{Nil{}, Nil{}}'; tot = left(0)
     flips = ', '.join(f'B.flips_of(s{j})' for j in bits); allv = op + ov + bv
     o += f'''
@@ -171,12 +174,15 @@ def {k}_leaks({", ".join([a for a, t in allv] + [h[0] for h in hy] + ["lit"])}):
     for i, (a, t, j, e, mm) in enumerate(hy):
         to = f'B.Flips{{{e}, {mm}, False{{}}, False{{}}}}'; hole = done[:]; hole[i] = '_'
         o += f'     %Equal.sym(B.Cell, B.flips_of(s{j}), {to}, {a}) : M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, {tot}, B.Live{{{pl}, {k}_start({", ".join(hole)})}})))\n'; done[i] = to
-    return o + f'     {k}_from0({arg(bv)})))\n'
+    zero = f'B.Live{{{pl}, {k}_at0({arg(bv)})}}'
+    return o + f'''     %Quick.steps_same({tot}, {zero}) : M.Yes(Canon.faulted(_))
+     {k}_from0({arg(iv + bv)})))
+'''
 
-ONWARD = '''def onward(+a: Nat, +b: Nat, +x: B.Live, +y: B.Live, e: {C.run(~B.Live, ~B.step, a, x) == y : B.Live}, f: M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, b, y)))) ->
-    M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, Nat.add(a, b), x))):
-  %Equal.sym(B.Live, C.run(~B.Live, ~B.step, Nat.add(a, b), x), C.run(~B.Live, ~B.step, b, C.run(~B.Live, ~B.step, a, x)), C.run_add(~B.Live, ~B.step, a, b, x)) : M.Yes(Canon.faulted(_))
-  %Equal.sym(B.Live, C.run(~B.Live, ~B.step, a, x), y, e) : M.Yes(Canon.faulted(C.run(~B.Live, ~B.step, b, _)))
+ONWARD = '''def onward(+a: Nat, +b: Nat, +x: B.Live, +y: B.Live, e: {C.run(~B.Live, ~Quick.step, a, x) == y : B.Live}, f: M.Yes(Canon.faulted(C.run(~B.Live, ~Quick.step, b, y)))) ->
+    M.Yes(Canon.faulted(C.run(~B.Live, ~Quick.step, Nat.add(a, b), x))):
+  %Equal.sym(B.Live, C.run(~B.Live, ~Quick.step, Nat.add(a, b), x), C.run(~B.Live, ~Quick.step, b, C.run(~B.Live, ~Quick.step, a, x)), C.run_add(~B.Live, ~Quick.step, a, b, x)) : M.Yes(Canon.faulted(_))
+  %Equal.sym(B.Live, C.run(~B.Live, ~Quick.step, a, x), y, e) : M.Yes(Canon.faulted(C.run(~B.Live, ~Quick.step, b, _)))
   f
 '''
 
