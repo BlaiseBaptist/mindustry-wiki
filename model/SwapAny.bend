@@ -380,6 +380,7 @@ def outs_same(d: B.Design, +us: +List<B.Tile>) -> {Lb.outlets(tiled(d, us)) == L
 
 # A print that works in every order in which it may be built does so with its tiles and
 # its outlets listed in any other order. us, os: the tiles and outlets in that order.
+# The inlets stay as they are: exchanging them is open but for the 6x4 (see the top of the file).
 law any_names:
   for +q: Rate.Request
   for +d: B.Design
