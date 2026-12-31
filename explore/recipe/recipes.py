@@ -105,6 +105,7 @@ def write():
     (ROOT / 'model/GenRecipes.bend').write_text('\n\n'.join(out) + '\n')
 
     write_wet()
+    write_gifts()
 
 
 def pour(fun, name):
@@ -151,6 +152,106 @@ def {fun}_drinks() -> +List<W.Drink>:
     for fun, name in POURS:
         out += pour(fun, name)
     (ROOT / 'model/GenWetRecipes.bend').write_text('\n\n'.join(out) + '\n')
+
+
+# One maker makes a liquid that another one drinks (GenGifts.bend). The first one makes the goal.
+GIFTS = [('coal_from_spores', ['coal-centrifuge', 'spore-press']), ('plastanium_from_spores', ['plastanium-compressor', 'spore-press']),
+         ('coal_from_water', ['coal-centrifuge', 'spore-press', 'cultivator']), ('plastanium_from_water', ['plastanium-compressor', 'spore-press', 'cultivator'])]
+
+
+def gift_recipe(fun, names):
+    ms = [MAKERS[n] for n in names]
+    made = {ITEMS[o['item']]: k for k, (_, b) in enumerate(ms) for o in b['outputItems']}
+    pours = {l['liquid']: k for k, (_, b) in enumerate(ms) for l in b['outputLiquids']}
+    ids = sorted(set(made) | {ITEMS[x['item']] for _, b in ms for x in b['inputItems']}) + [len(NAMES)]
+    crafts, uses, wet = [Fraction(0)] * len(ms), dict.fromkeys(ids, Fraction(0)), {}
+
+    def craft(k, c):
+        crafts[k] += c
+        b = ms[k][1]
+        for x in b['inputItems']:
+            want(ITEMS[x['item']], c * x['amount'])
+        for l in b['inputLiquids']:
+            n = c * Fraction(str(l['amountPerTick'])) * int(b['craftTimeTicks'])
+            per, who = wet.get(l['liquid'], (0, []))
+            wet[l['liquid']] = per + n, who + [k]
+            if l['liquid'] in pours:
+                craft(pours[l['liquid']], n / batch(pours[l['liquid']]))
+
+    def batch(k):
+        return Fraction(str(ms[k][1]['outputLiquids'][0]['amountPerTick'])) * int(ms[k][1]['craftTimeTicks'])
+
+    def want(i, n):
+        if i in made:
+            craft(made[i], n / ms[made[i]][1]['outputItems'][0]['amount'])
+        else:
+            uses[i] += n
+    want(ITEMS[ms[0][1]['outputItems'][0]['item']], Fraction(1))
+    full = math.lcm(3, 10, *(b['itemCapacity'] for _, b in ms))
+    ns = lambda xs: '[' + ', '.join(f'{x}n' for x in xs) + ']'
+    rate = lambda q: f'Rate.Rate{{{q.numerator}n, {q.denominator - 1}n}}'
+    out, defs, toils = [], [], []
+    for k, (n, (place, b)) in enumerate(zip(names, ms)):
+        ticks = int(b['craftTimeTicks'])
+        assert ticks == b['craftTimeTicks'] and crafts[k]
+        bits = 29
+        while (f32(1 / ticks) * 2 ** bits) % 1:
+            bits += 1
+        assert bits <= 30, n
+        needs = {ITEMS[x['item']]: x['amount'] for x in b['inputItems']}
+        item, count = (ITEMS[b['outputItems'][0]['item']], b['outputItems'][0]['amount']) if b['outputItems'] else (ids[-1], 0)
+        defs.append(n.replace('-', '_') + '_in_' + fun)
+        out.append(f'''# {n}: the items are {', '.join(NAMES[i] for i in ids[:-1])}, none.
+def {defs[-1]}() -> G.Maker:
+  G.Maker{{{place}n, {b['size']}n, {sum(b['buildCost'].values())}n, {'True' if b['powerPerTick'] > 0 else 'False'}{{}}, {ticks}n, {int(f32(1 / ticks) * 2 ** bits)}, {2 ** bits}, {b['itemCapacity']}n, {full // b['itemCapacity']}n,
+    {ns(needs.get(i, 0) for i in ids)}, {ids.index(item)}n, {count}n}}''')
+        if k not in pours.values() and not prompt(ticks):
+            toils.append(f'G.Toil{{{place}n, {rate(crafts[k] * ticks)}}}')
+    first = ids.index(0) if 0 in ids else len(ids) - 1
+    order = sorted(wet, key=LIQUIDS.index)
+    second = lambda k, side: rate(60 * Fraction(str(ms[k][1][side][0]['amountPerTick'])))
+    out.append(f'''def {fun}() -> G.Recipe:
+  G.Recipe{{{ns(ids)}, {ids.index(ITEMS[ms[0][1]['outputItems'][0]['item']])}n, {first}n, G.Grain{{{full}n, {full // 3}n, {full // 10}n}}, [{', '.join(d + '()' for d in defs)}],
+    [{', '.join(rate(uses[i]) for i in ids)}],
+    [{', '.join(toils)}]}}''')
+    assert all(len(who) == 1 for _, who in wet.values())
+    out.append(f'''# Units for one item of the goal: {', '.join(order)}.
+def {fun}_drinks() -> +List<W.Drink>:
+  [{', '.join(f"W.Drink{{{LIQUIDS.index(l)}n, {rate(wet[l][0])}, {ns(ms[k][0] for k in wet[l][1])}}}" for l in order)}]
+
+# What one maker drinks of each a second at full speed.
+def {fun}_full() -> +List<Rate.Rate>:
+  [{', '.join(second(wet[l][1][0], 'inputLiquids') for l in order)}]
+
+def {fun}_gifts() -> +List<Gf.Gift>:
+  [{', '.join(f"Gf.Gift{{{LIQUIDS.index(l)}n, {ms[k][0]}n, {second(k, 'outputLiquids')}, {rate(batch(k))}, {rate(crafts[k])}}}" for l, k in pours.items())}]''')
+    return out
+
+
+def write_gifts():
+    out = [GIVING]
+    for fun, names in GIFTS:
+        out += gift_recipe(fun, names)
+    (ROOT / 'model/GenGiftRecipes.bend').write_text('\n\n'.join(out) + '\n')
+
+
+GIVING = '''import Base
+import ./GenBlocks.bend as G
+import ./GenGifts.bend as Gf
+import ./GenLiquids.bend as W
+import ./Rate.bend as Rate
+
+# Recipes in which one maker makes a liquid for another (GenGifts.bend), in the
+# form of GenRecipes.bend. Written by explore/recipe/recipes.py from
+# explore/facts/facts.json (Mindustry v160.9). The place of a maker in facts.json
+# is its name. The last place of each list is no item (16 is no item's id): a maker
+# of a liquid makes 0 of it. What is counted of it are its crafts (gifts), so it has
+# no toil.
+#
+# These are all the pairs of such crafters whose goal is a sure item: the melter's
+# slag goes to the separator and the disassembler, which draw at random and aren't in
+# GenBlocks; no crafter drinks cryofluid, only reactors, a generator and turrets.
+# No crafter needs a crafter's liquid to make a liquid.'''
 
 
 HEAD = '''import Base

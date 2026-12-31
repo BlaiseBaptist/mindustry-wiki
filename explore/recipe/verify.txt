@@ -13,6 +13,8 @@ model/GenWetRecipes.bend
 model/GenWet.bend
 model/GenPour.bend
 model/GenSprings.bend
+model/GenGifts.bend
+model/GenGiftRecipes.bend
 model/GenEveryWet.bend
 model/GenEveryPour.bend
 model/GenPlace.bend
@@ -36,3 +38,4 @@ tests/model/gen-pour.bend
 tests/model/gen-every.bend
 tests/model/gen-files.bend
 tests/model/gen-springs.bend
+tests/model/gen-gifts.bend
