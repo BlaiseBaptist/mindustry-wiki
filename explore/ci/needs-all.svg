@@ -45,7 +45,7 @@
 <text x="580.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">3 files, 18 KB</text></g>
 <g><title>RuleAnswers, RuleCertain3, RuleCertain4, RuleCertain5, RuleClosed, RuleStep</title><rect x="442.0" y="134" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
 <text x="567.0" y="158" text-anchor="middle" font-weight="600" fill="#1b2333">Up to 7.5 a second</text>
-<text x="567.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">6 files, 63 KB</text></g>
+<text x="567.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">6 files, 66 KB</text></g>
 <g><title>Built, BuiltBig, BuiltFour, BuiltOne, BuiltSmall, BuiltThree, BuiltTwo, BuiltUp</title><rect x="310.0" y="252" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
 <text x="435.0" y="276" text-anchor="middle" font-weight="600" fill="#1b2333">Any order of building</text>
 <text x="435.0" y="315" text-anchor="middle" font-size="11.5" fill="#556">8 files, 71 KB</text></g>
@@ -114,7 +114,7 @@
 <text x="580.0" y="905" text-anchor="middle" font-size="11.5" fill="#556">2 files, 663 KB</text></g>
 <g><title>GenBlocks, GenCopies, GenLaw, GenRecipes, GenSameBlocks, GenUp</title><rect x="323.0" y="960" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
 <text x="448.0" y="984" text-anchor="middle" font-weight="600" fill="#1b2333">Any recipe</text>
-<text x="448.0" y="1023" text-anchor="middle" font-size="11.5" fill="#556">6 files, 552 KB</text></g>
+<text x="448.0" y="1023" text-anchor="middle" font-size="11.5" fill="#556">6 files, 558 KB</text></g>
 <g><title>FloorTight, PortFacts, Supply, Yield</title><rect x="587.0" y="960" width="250.0" height="74" rx="7" fill="#f1f3f8" stroke="#8a93a8" stroke-width="1"/>
 <text x="712.0" y="984" text-anchor="middle" font-weight="600" fill="#1b2333">Size limits for 1 and 2 smelters</text>
 <text x="712.0" y="1023" text-anchor="middle" font-size="11.5" fill="#556">4 files, 627 KB</text></g>

@@ -126,7 +126,10 @@ function jointly() {
   const roots = rest.filter(j => !imported.has(join(root, j.file))).sort((a, b) => b.of.bytes - a.of.bytes);
   const size = f => reader.file(f).size;
   const all = new Set(roots.flatMap(r => r.of.files));
-  const cap = Math.max(roots[0]?.of.bytes || 0, [...all].reduce((n, f) => n + size(f), 0) / limits.jobs) * 1.15;
+  // No group may need more than the memory limit; a file that does alone gets a group to itself.
+  let room = 1e6;
+  while (store.estimate('', room + 1e5) <= memory) room += 1e5;
+  const cap = Math.min(room, Math.max(roots[0]?.of.bytes || 0, [...all].reduce((n, f) => n + size(f), 0) / limits.jobs) * 1.15);
   const groups = [];
   for (const r of roots) {
     const cost = g => [...left.get(r)].reduce((n, f) => n + (g.files.has(f) ? 0 : size(f)), 0);
