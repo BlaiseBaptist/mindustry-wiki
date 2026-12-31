@@ -1,0 +1,18 @@
+{
+  "name": "phase-k3-9x2-hardy3.00",
+  "tiles": [
+    {"block":"phase-weaver","x":0,"y":0,"rot":0},
+    {"block":"phase-weaver","x":3,"y":0,"rot":0},
+    {"block":"phase-weaver","x":7,"y":0,"rot":0},
+    {"block":"sorter","x":2,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":5,"y":0,"rot":0,"item":"phase-fabric"},
+    {"block":"sorter","x":6,"y":0,"rot":0,"item":"phase-fabric"},
+    {"block":"unloader","x":2,"y":1,"rot":0},
+    {"block":"power-node","x":5,"y":1,"rot":0,"links":[[0,0],[7,0]]},
+    {"block":"phase-conveyor","x":6,"y":1,"rot":0,"to":null}
+  ],
+  "inlets": [{"item":"thorium","x":6,"y":0,"from":"south","rate":6.000000}, {"item":"sand","x":6,"y":1,"from":"north","rate":15.000000}],
+  "outlets": [{"x":2,"y":0,"side":"south"}, {"x":5,"y":0,"side":"south"}],
+  "nodes": [[5,1]],
+  "want": 1.5
+}

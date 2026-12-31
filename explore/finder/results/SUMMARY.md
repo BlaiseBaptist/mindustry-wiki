@@ -90,6 +90,17 @@ Seconds are for all searches of the box, on 4 cores.
 | 6x2 | 12 | completely | 667 | 667 | 667 | 667 | 667 | 667 | 667 | 667 | 667 | 4.9 |
 | 4x3 | 12 | completely | 668 | 668 | 666 | 668 | 666 | 668 | 668 | 668 | 668 | 10.5 |
 
+## phase, 3 machines
+
+| box | tiles | searched | hardy 3.00 | to 3.00 | at 3.00 | to 2.75 | at 2.75 | to 2.50 | at 2.50 | to 2.25 | at 2.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7x2 | 14 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 5x3 | 15 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 8x2 | 16 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 4x4 | 16 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 9x2 | 18 | completely | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 1082 | 116.2 |
+| 6x3 | 18 | completely | 1077 | 1077 | 1077 | 1077 | 1077 | 1077 | 1077 | 1077 | 1077 | 225.9 |
+
 ## pyratite, 1 machine
 
 | box | tiles | searched | hardy 1.00 | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
