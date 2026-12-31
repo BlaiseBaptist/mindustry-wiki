@@ -23,7 +23,7 @@ Score: width x height x copies x 1.2^(copies - 1). "Calculator" is what the site
 | disassembler 4 | 16 | 6x4, 2 copies | 57.6 | 1536 | 6x4, 2 copies | 57.6 | 1528 | 7x4, 4 copies | 193.5 | 1648 |
 
 So ours are smaller for every number of machines. Bold: no print of any size scores lower. Proved in Bend (REPORT.md has the exact laws and what is
-still running or open):
+open):
 
 - size: a print with separators has 8 tiles or more, one with two separators or more has 12 or more, one with disassemblers 12 or more
   (model/RandSize.bend, model/RandTwoSize.bend). A request that takes two separators can't be served for a lower score than 12 (model/RandBestTwo.bend);

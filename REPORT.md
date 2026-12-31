@@ -21,7 +21,9 @@ No open arguments. Large and small power nodes, any pipes, any goal and sorting 
 - RandPairAny.pair_any, pair_best: the mixed 6x2 (two separators) in n copies serves every request up to n x 24/7 with 8 slag a second a copy, and it is the best
   answer for every request above 12/7 and up to 24/7.
 - No sequence of draws jams these prints: from every state they get into, the machines work on in the next tick, whatever is drawn (the tables behind these laws).
-Verdicts seen, with time and peak memory: @@VERDICTS@@
+Verdicts seen, with time and peak memory (each also checks its imports, so all files of verify.txt are covered): RandSortedAny0 1779 s, 1 1825 s,
+2 1830 s, 3 1857 s, RandPairAny 1795 s, 3.3 GB each; RandMixedAny 239 s, RandBestTwo 254 s, RandMean 31 s, RandTwoSize 43 s, RandWork 44 s, RandPeek 82 s,
+tests/model/random.bend 232 s, 2.5 GB or less. Run them one after another, or three at a time with 15 GB.
 
 ## Taken for granted
 As in GenLiquids: a machine that a source reaches always has its liquid. The game's float amounts of slag are not in the model (tested in the game instead).
