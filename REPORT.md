@@ -7,7 +7,11 @@ Everything here is computed or tested. Nothing is proved, and no Bend file was a
 - `explore/finder/results/SUMMARY.md`: one row a box, for the recipe sessions.
 - `explore/finder/results/RECIPE-kK.tsv`: the tables, with whether each box was searched completely and the seconds; `results/prints`: the winners as JSON.
 
-## Checks so far
+## Under way (31 December)
+- All tables are being made again with stricter tests: an earlier graphite print (6x4, cost 591) starved a press for good in rare building orders. New: a sweep over hundreds of orders, `hardy` rows (lumps with long pauses too), and two joined small nodes or a large one where one small node doesn't reach. Files in results/ come from this run; a count without a file is still to come.
+- Then: every winner through tools/hard.sh (explore/overdrive), tools/independent.sh and tools/game.sh (the real game).
+
+## Checks before that
 - Simulator: the same as explore/sim2 for 3000 random silicon prints, both timings, on this version.
 - Self-check (VERIFY=10), no mismatch: on this version silicon 6x2 and surge 4x3 whole and a fifth of pyratite 4x2; before the adversary was added silicon 4x2 whole and parts of silicon 4x4, graphite 6x2 and metaglass 3x3.
 - Silicon agrees with what is proved: none below 8, 12 and 18 tiles for one, two and three smelters; 66 for the 4x2, 127 for the 6x2.
@@ -16,6 +20,5 @@ Everything here is computed or tested. Nothing is proved, and no Bend file was a
 ## Not done
 - Being run now: three smelters in 6x3; graphite from 4, metaglass and pyratite from 3, phase from 2, surge from 2 machines.
 - Rows with a number under `open` have prints that no run decided: a cheaper one could be among them (silicon 9x2 so far).
-- The large power node isn't tried (README.md says why that costs nothing in small boxes; not shown for large ones).
 
-Next step: `cd explore/finder && cargo build --release && LIMIT=120 ./tables.sh silicon 3 13 18 graphite 4 17 20 metaglass 3 13 18 pyratite 3 13 18 phase 2 9 12`.
+Next step: wait for the tables (list of runs: tools/batch.sh), then the three checks above.

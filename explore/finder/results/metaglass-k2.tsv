@@ -1,0 +1,4 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+metaglass	2	3x3	9	2	any	2.0000	0	0	0	0	0	0	0	0	-	none	0.0
+metaglass	2	5x2	10	2	any	2.0000	2	0	0	0	0	0	0	0	-	none	0.0
+metaglass	2	6x2	12	2	any	2.0000	4	32	18443	1273	194	0	0	0	-	some pass the flood	0.1
