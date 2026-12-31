@@ -93,6 +93,7 @@ model/SurgePairNext.bend
 model/SurgePairRuns.bend
 model/SurgePairStart.bend
 model/SurgePairClose.bend
+model/SurgePairRise.bend
 model/SurgePairSoft.bend
 model/SurgePairAny.bend
 model/SurgePairBest.bend

@@ -192,9 +192,6 @@ if __name__ == '__main__':
 # as long as they keep the guarantee, and for every neighbour order: under Nominal timing
 # it delivers the alloy, under Float the smelters do the work for it.
 # Written by explore/surge/gen/gen_pairany.py and fill.py.''', '''# The rows of the slow table never move on by more than the way out allows.
-def slow_rises() -> M.Yes(Ex.rises(Sl.slow(), Sl.slow())):
-  {==}
-
 def slow_is() -> {On.slow() == 18790482 : U32}:
   {==}
 
@@ -216,5 +213,5 @@ law surge_pair_any:
 
 def surge_pair_any():
   +r => +some => +le => +rs => +h => +gs => +g => +fit => +l =>
-    Pc.held(Bq.ins(), Sl.slow(), ins_ok(), slow_ok(), slow_rises(), {==}, {==}, {==}, {==}, Ps.ins_soft(), rs, gs, r, l, le, h, g)
-''', extra={'Pc': 'SurgePairClose', 'Ps': 'SurgePairSoft', 'Bq': 'PyraBelt'})
+    Pc.held(Bq.ins(), Sl.slow(), ins_ok(), slow_ok(), Ri.slow_rises(), {==}, {==}, {==}, {==}, Ps.ins_soft(), rs, gs, r, l, le, h, g)
+''', extra={'Pc': 'SurgePairClose', 'Ps': 'SurgePairSoft', 'Bq': 'PyraBelt', 'Ri': 'SurgePairRise'})

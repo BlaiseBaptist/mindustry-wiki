@@ -9,7 +9,7 @@ import ./Rate.bend as R
 import ./SurgeOne.bend as On
 import ./SurgePair.bend as Pa
 import ./SurgePairClose.bend as Pc
-import ./SurgePairExit.bend as Ex
+import ./SurgePairRise.bend as Ri
 import ./SurgePairSoft.bend as Ps
 
 # THE 6x4 FOR TWO SURGE SMELTERS (24 tiles, cost 491) KEEPS UP AT EVERY RATE UP TO
@@ -19,9 +19,6 @@ import ./SurgePairSoft.bend as Ps
 # Written by explore/surge/gen/gen_pairany.py and fill.py.
 
 # The rows of the slow table never move on by more than the way out allows.
-def slow_rises() -> M.Yes(Ex.rises(Sl.slow(), Sl.slow())):
-  {==}
-
 def slow_is() -> {On.slow() == 18790482 : U32}:
   {==}
 
@@ -43,4 +40,4 @@ law surge_pair_any:
 
 def surge_pair_any():
   +r => +some => +le => +rs => +h => +gs => +g => +fit => +l =>
-    Pc.held(Bq.ins(), Sl.slow(), ins_ok(), slow_ok(), slow_rises(), {==}, {==}, {==}, {==}, Ps.ins_soft(), rs, gs, r, l, le, h, g)
+    Pc.held(Bq.ins(), Sl.slow(), ins_ok(), slow_ok(), Ri.slow_rises(), {==}, {==}, {==}, {==}, Ps.ins_soft(), rs, gs, r, l, le, h, g)
