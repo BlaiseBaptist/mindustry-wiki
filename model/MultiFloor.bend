@@ -11,6 +11,8 @@ import ./GenBlocks.bend as G
 import ./GenLaw.bend as L
 import ./GenLiquids.bend as W
 import ./GenUp.bend as Up
+import ./FloorDoors.bend as Dr
+import ./FloorLimit.bend as Li
 import ./GenWet.bend as Wet
 import ./GenWetRecipes.bend as Ws
 import ./Machine.bend as M
@@ -791,11 +793,30 @@ def table() -> {[limit(1n), limit(2n), limit(3n), limit(4n), limit(5n), limit(6n
 def least(m: Nat) -> Yes(Nat.is_le(limit(1n), limit(1n+m))):
   Rows.rises(m, [12n, 21n, 33n, 42n, 54n, 63n], 2n, True{}, {==})
 
+# The facts of FloorTable.size one by one, so that the kernel never compares two scans.
+def single_ok() -> Yes(X.single(Ws.graphite_with_water(), kind())):
+  {==}
+
+def even_ok() -> Yes(O.even(kind())):
+  {==}
+
+def clock_ok() -> Yes(FF.clock(kind())):
+  {==}
+
+def items_ok() -> Yes(Dr.inputs([1n], Ws.graphite_with_water())):
+  {==}
+
+def alike_ok() -> Yes(Li.alike(G.makers_of(Ws.graphite_with_water()), 3n, True{})):
+  {==}
+
+def inlets() -> {2n == 1n+Dr.len_of([1n]) : Nat}:
+  {==}
+
 law dry_size:
   Best.Size(Ws.graphite_with_water(), Ta.speed(kind()), m => limit(m))
 
 def dry_size():
-  Ta.size(Ws.graphite_with_water(), kind(), [12n, 21n, 33n, 42n, 54n, 63n], [1n], {==}, 2n, True{}, {==}, {==}, {==}, {==}, {==}, {==}, from_1())
+  Ta.size_ports(Ws.graphite_with_water(), kind(), [12n, 21n, 33n, 42n, 54n, 63n], [1n], items_ok(), 2n, inlets(), 2n, True{}, single_ok(), {==}, even_ok(), clock_ok(), {==}, alike_ok(), from_1())
 
 # THE LEAST SCORE of any answer to a request for w graphite a second, over all
 # numbers of copies, pipes and all.

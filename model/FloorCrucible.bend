@@ -38,7 +38,7 @@ law crucible_silicon_size:
   Best.Size(Re.crucible_silicon(), Ta.speed(crucible_silicon_kind()), m => Rows.crucible_limit(m))
 
 def crucible_silicon_size():
-  Ta.size(Re.crucible_silicon(), crucible_silicon_kind(), [12n, 24n, 33n, 42n, 54n], [0n, 1n, 3n], {==}, 2n, True{}, crucible_silicon_single(), {==}, crucible_silicon_even(), crucible_silicon_clock(), {==}, {==}, Rows.crucible_from_1())
+  Ta.size_ports(Re.crucible_silicon(), crucible_silicon_kind(), [12n, 24n, 33n, 42n, 54n], [0n, 1n, 3n], {==}, 4n, {==}, 2n, True{}, crucible_silicon_single(), {==}, crucible_silicon_even(), crucible_silicon_clock(), {==}, {==}, Rows.crucible_from_1())
 
 law crucible_silicon_floor:
   for +w: Rate.Rate
