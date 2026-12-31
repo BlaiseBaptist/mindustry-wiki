@@ -4,20 +4,21 @@
 
 **model/LastAnyBuild.bend** (ALL PROOFS CHECK), to import:
 
-- `rearranged(ts, us) : Bool`: us are the tiles ts, each as often, in any order. `tile_true`: tiles it takes for the same are equal.
-- `laid(d, us)`: d with the tiles us, in the same box, with the same ports and grid. `Built(q, d, n)`: `L.works(q, laid(d, us), n)` for every such us.
+- `rearranged(ts, us)`, `inlets_mixed(a, b)`, `outlets_mixed(a, b)`, each a Bool: the same entries, each as often, in any order. An inlet moves whole, with item and rate.
+  `tile_true`: tiles it takes for the same are equal.
+- `laid(d, us, vs, os)`: d with these tiles, inlets and outlets, in the same box and with the same grid. `Built(q, d, n)`: `L.works` for every such design.
 - `SmallBuilt()`: `LastSmall.Small` with `Built` in place of `L.works`. `small_built : Small() -> SmallBuilt()`, `built_works : Built(q, d, n) -> L.works(q, d, n)`:
   what is proved against `L.works` counts here. `rule_built` gives `Built` from `Rule.works` in every order.
-- `one_order_fails(q, d, n, us, same, no, b)`: to refute d it is enough that one order us of d's own tiles fails. A listed shape carries over like this: d has the
-  tiles of the shape in some order ts; `rearranged(ts, us)` with us the order written out for the shape; then only that written-out design has to fail.
+- `one_order_fails(q, d, n, us, vs, os, same, ins, outs, no, b)`: to refute d it is enough that one order of its own tiles, inlets and outlets fails, chosen for d.
 - `all_lit(parts)`: a refutation has to leave every smelter lit in its order (an order can take power away where two nodes are linked from one end only).
   `Built` doesn't ask for that itself, so show it with each refutation.
 
-In words: no print of at most 23 tiles works in whatever order it is built. SmallBuilt is not proved yet.
+In words: no print of at most 23 tiles works in whatever order its blocks and the belts outside are built. SmallBuilt is not proved yet.
 
-My 112: a run at full supply for each, in stages (explore/rest/orders/built_gen.py, on `Last.run_off`). In the best order tried each leaks by tick 439 (computed).
+**My 112**, by running each at full supply in an order of our choice, on last's `LastCanon` with all that a run doesn't ask for left open. `Blocks.flips_of` sets only the bits for items
+that move east and north, so 182 runs cover every stored rotation of their gates (explore/rest/orders/turns.txt): the longest leaks at tick 439 (computed).
+last takes the step from a view to a written-out design, for B with the frame as an argument. I don't do that a second time; I will hand over one law a run about the design with its open arguments.
 For a run in stages write the ticks left as a sum (`Nat.add(8n, ...)`); from a plain number the kernel unfolds the whole run and gives up.
-Still to do for them: from a print whose view is one of the 112 to one of the written-out tile lists (rotations, the node's links, the box, mirror images).
 
 LastSort's trees (mine) aren't needed beside search's LastTreesA, B and C, which are checked and end in `Leaky`.
 

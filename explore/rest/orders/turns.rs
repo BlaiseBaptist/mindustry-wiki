@@ -22,7 +22,7 @@ fn load(l: &str) -> (String, Print) {
     (p[0].to_string(), q)
 }
 // turns CASES N: like pick, for every start of the gates that can matter. A gate's rotation sets its bit for items
-// moving east (rotation 2, 3) and north (rotation 1, 3). Two rotations that never change the time of the leak in the N orders tried
+// moving east (rotation 1, 3) and north (rotation 2, 3). Two rotations that never change the time of the leak in the N orders tried
 // share a run. Prints one line a run: case, rotation of each gate, tick, order.
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect(); let n: u64 = a[1].parse().unwrap(); let mut total = 0;
@@ -42,7 +42,7 @@ fn main() {
         let mut bits: Vec<Vec<usize>> = vec![];
         for g in 0..gates.len() {
             let same = |r: usize| (0..24u64).all(|h| (0..4usize).all(|o| { let mut x = vec![o; gates.len()]; x[g] = 0; let mut y = x.clone(); y[g] = r; run(&x, h).0 == run(&y, h).0 }));
-            let (north, east) = (!same(1), !same(2)); bits.push(match (east, north) { (false, false) => vec![0], (true, false) => vec![0, 2], (false, true) => vec![0, 1], _ => vec![0, 1, 2, 3] });
+            let (east, north) = (!same(1), !same(2)); bits.push(match (north, east) { (false, false) => vec![0], (true, false) => vec![0, 2], (false, true) => vec![0, 1], _ => vec![0, 1, 2, 3] });
         }
         let mut all: Vec<Vec<usize>> = vec![vec![]];
         for b in &bits { all = all.iter().flat_map(|x| b.iter().map(move |r| { let mut y = x.clone(); y.push(*r); y })).collect() }

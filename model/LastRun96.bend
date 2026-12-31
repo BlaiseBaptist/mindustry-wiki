@@ -25,9 +25,15 @@ def tiles() -> +List<B.Tile>:
     B.Tile{B.Phase{}, 2n, 0n, Game.East{}, None{}, None{}, []},
     B.Tile{B.Unloader{}, 8n, 1n, Game.East{}, None{}, None{}, []}]
 
-# Its tiles in the order ts, with any rates of its own.
-def print(+ts: +List<B.Tile>, +a: Rate.Rate, +b: Rate.Rate) -> B.Design:
-  B.Design{B.Layout{11n, 2n, ts}, [P.Inlet{2n, 0n, Game.South{}, M.Coal{}, a}, P.Inlet{8n, 0n, Game.South{}, M.Sand{}, b}], [P.Outlet{2n, 1n, Game.North{}}], [Game.Link{5n, 0n}]}
+# Its ports, with any rates of its own.
+def inlets(a: Rate.Rate, b: Rate.Rate) -> +List<P.Inlet>:
+  [P.Inlet{2n, 0n, Game.South{}, M.Coal{}, a}, P.Inlet{8n, 0n, Game.South{}, M.Sand{}, b}]
+
+def outlets() -> +List<P.Outlet>:
+  [P.Outlet{2n, 1n, Game.North{}}]
+
+def print(ts: +List<B.Tile>, vs: +List<P.Inlet>, ws: +List<P.Outlet>) -> B.Design:
+  B.Design{B.Layout{11n, 2n, ts}, vs, ws, [Game.Link{5n, 0n}]}
 
 def luck() -> B.Luck:
   B.Luck{Nil{}, Nil{}}
@@ -47,7 +53,7 @@ def feeds() -> +List<B.Feed>:
 def state() -> B.State:
   B.State{[B.Still{}, B.Flips{False{}, False{}, False{}, False{}}, B.Smelt{0n, 0n, 0n, 0, 0n}, B.Smelt{0n, 0n, 0n, 0, 0n}, B.Smelt{0n, 0n, 0n, 0, 0n}, B.Lift{0, M.Silicon{}, [B.Partner{0n, Game.South{}, 0n}, B.Partner{3n, Game.East{}, 0n}, B.Partner{6n, Game.West{}, 0n}]}, B.Smelt{0n, 0n, 0n, 0, 0n}, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, [], 0n, False{}}, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, [], 0n, False{}}, B.Lift{0, M.Silicon{}, [B.Partner{2n, Game.East{}, 0n}, B.Partner{3n, Game.West{}, 0n}, B.Partner{7n, Game.South{}, 0n}]}, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, [], 0n, False{}}, B.Stock{0n, 0n, 0n, M.Sand{}, 0n, [], 0n, False{}}, B.Belt{M.Empty{}, 536870912, 0n}, B.Belt{M.Empty{}, 536870912, 0n}, B.Belt{M.Empty{}, 536870912, 0n}, B.Still{}], [2n, 3n, 4n, 5n, 6n, 7n, 8n, 9n, 10n, 11n, 12n, 13n, 14n, 15n], [0n, 0n], 0n, False{}, False{}}
 
-def at_full(+a: Rate.Rate, +b: Rate.Rate) -> {Last.filled(print(tiles(), a, b)) == full() : B.Design}:
+def at_full(+a: Rate.Rate, +b: Rate.Rate) -> {Last.filled(print(tiles(), inlets(a, b), outlets())) == full() : B.Design}:
   {==}
 
 def begun() -> {B.init(B.Job{full(), M.Nominal{}, luck()}) == B.Live{B.Plant{parts(), feeds()}, state()} : B.Live}:
@@ -115,20 +121,24 @@ def powered() -> M.Yes(X.all_lit(parts())):
   {==}
 
 # In this order it serves no request that needs four smelters.
-def fails(+q: Rate.Request, +n: Nat, +a: Rate.Rate, +b: Rate.Rate, +four: Last.Needs_four(q, n), w: L.works(q, print(tiles(), a, b), n)) -> Empty:
-  Last.run_off(q, print(tiles(), a, b), n, four, luck(), full(), B.Live{B.Plant{parts(), feeds()}, state()}, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n))))))))), at_full(a, b), begun(), from0(), w)
+def fails(+q: Rate.Request, +n: Nat, +a: Rate.Rate, +b: Rate.Rate, +four: Last.Needs_four(q, n), w: L.works(q, print(tiles(), inlets(a, b), outlets()), n)) -> Empty:
+  Last.run_off(q, print(tiles(), inlets(a, b), outlets()), n, four, luck(), full(), B.Live{B.Plant{parts(), feeds()}, state()}, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n))))))))), at_full(a, b), begun(), from0(), w)
 
-# So in no order ts of its tiles does it work in whatever order it is built.
+# So whatever the order of its tiles, inlets and outlets: it doesn't work in every order its blocks and the belts outside may be built in.
 law never_built:
   for +q: Rate.Request
   for +n: Nat
   for +ts: +List<B.Tile>
+  for +vs: +List<P.Inlet>
+  for +ws: +List<P.Outlet>
   for +a: Rate.Rate
   for +b: Rate.Rate
   for +same: M.Yes(X.rearranged(ts, tiles()))
+  for +ins: M.Yes(X.inlets_mixed(vs, inlets(a, b)))
+  for +outs: M.Yes(X.outlets_mixed(ws, outlets()))
   for +four: Last.Needs_four(q, n)
-  for w: X.Built(q, print(ts, a, b), n)
+  for w: X.Built(q, print(ts, vs, ws), n)
   Empty
 
-def never_built(q, n, ts, a, b, same, four, w):
-  X.one_order_fails(q, print(ts, a, b), n, tiles(), same, v => fails(q, n, a, b, four, v), w)
+def never_built(q, n, ts, vs, ws, a, b, same, ins, outs, four, w):
+  X.one_order_fails(q, print(ts, vs, ws), n, tiles(), inlets(a, b), outlets(), same, ins, outs, v => fails(q, n, a, b, four, v), w)
