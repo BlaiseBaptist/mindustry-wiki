@@ -37,6 +37,8 @@ Full `--verdict` said ALL PROOFS CHECK for all of these:
 - AutoDoze (head_dozes, drain_dozes, idle_dozes): the update of an empty belt.
 - AutoStow (stows_is), AutoOpen (open_is), AutoBooks (burns): a smelter's silicon
   lands on its outlet, a refusal means the outlet isn't due yet, the books of one update.
+- AutoMelt, AutoMeal, AutoCooks (cooks_is), AutoRolls, AutoCaps, AutoTall, AutoGauge, AutoScene,
+  AutoLevel: the whole update of a smelter and of a line's head, and what they do to the counts.
 
 ## Only a quick check so far (`--check-only`), verdict still to be seen
 - AutoSold (pass_sold): what was sold stays sold, wherever an item lands.
