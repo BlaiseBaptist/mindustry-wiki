@@ -189,22 +189,25 @@ def poised_is(d, on, l, ok, lit):
 
 # ---- A run that ends with coal or sand on a belt that faces the outside's sink ----
 
-# A conveyor whose first item is coal or sand. It is awake or about to be updated: it stands in the order.
+# The first item is coal or sand and has gone one step: every item an outlet gets from behind is seen so at the end of its first tick.
+def raw_here(a: M.Item, p: U32) -> Bool:
+  B.is_input(a) && U32.is_eq(p, 18790482)
+
 def raw_first(l: M.Load) -> Bool:
   match l:
     case M.Empty{}:
       False{}
     case M.One{a, p}:
-      B.is_input(a)
+      raw_here(a, p)
     case M.Two{a, p, b, q}:
-      B.is_input(a)
+      raw_here(a, p)
     case M.Three{a, p, b, q, c, r}:
-      B.is_input(a)
+      raw_here(a, p)
 
 def raw_cell(c: Maybe<&2, B.Cell>) -> Bool:
   match c:
     case Some{B.Belt{load, low, nap}}:
-      raw_first(load)
+      Nat.is_eq(nap, 0n) && raw_first(load)
     case o:
       False{}
 

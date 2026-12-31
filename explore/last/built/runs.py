@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Bend files that run designs with two ways until coal or sand lies on the belt behind an outlet, in the tile order of plan.txt, with all that
+"""Writes Bend files that run designs with two ways until coal or sand lies on the belt behind an outlet, in the tile order of plan0.txt to plan3.txt (one for each frame), with all that
 doesn't matter left open: stored rotations, stored items and links of blocks that don't use them, the node's links, the grid, turn bits that no run reads.
 
 usage: BEND=.../bend runs.py FRAME OUT LINE...   (from the top of the repository; LINE counts from 0; FRAME: 0 as listed, 1 left and right swapped, 2 x and y swapped, 3 both)
@@ -39,11 +39,11 @@ def placed(f):
     return at, way
 
 def design(i, f, ls, plan):
-    t, ports = parsed(ls[i]); at, way = placed(f); order = [tuple(map(int, p.split(','))) for p in plan[i][1].split()]; vs = []; ts = []; on = []; qs = []
+    t, ports = parsed(ls[i]); at, way = placed(f); t = {at(p, 2 if v[0] == 'Smelter' else 1): v for p, v in t.items()}; order = [tuple(map(int, p.split(','))) for p in plan[i][1].split()]; vs = []; ts = []; on = []; qs = []
     ty = dict(r='Game.Rot', i='Maybe<&2, M.Item>', t='Maybe<&2, Game.Link>', l='+List<Game.Link>', o='Bool', e='Bool', n='Bool')
     def var(k, j): vs.append((f'{k}{j}', ty[k])); return f'{k}{j}'
     for j, p in enumerate(order):
-        b, it, to = t[p]; x, y = at(p, 2 if b == 'Smelter' else 1)
+        b, it, to = t[p]; x, y = p
         item = var('i', j) if it is None else 'None{}' if it == 'None' else 'Some{M.%s{}}' % it
         link = var('t', j) if to is None else 'None{}' if to == 'None' else 'Some{Game.Link{%dn, %dn}}' % at(to)
         ts.append(f'B.Tile{{B.{b}{{}}, {x}n, {y}n, {var("r", j)}, {item}, {link}, {var("l", j)}}}')
@@ -76,7 +76,7 @@ def shape(i, f, ls, plan):
     return dict(text=text, dv=dv, lv=lv, qv=qv, on=on, qs=qs, order=order, nm=f'd{i}', every=dv + lv + qv)
 
 def asked_of(d, row): return [('en'[int(b)] + str(d['order'].index((int(x), int(y)))), 'Bool') for x, y, b in (s.split(',') for s in row[2].split())]
-def runs_of(row): return [tuple(map(int, r.split(','))) for r in row[3].split()]
+def runs_of(row): return [tuple(map(int, r.split(',')[:2])) for r in row[3].split()]
 def choice(asked, c): return {v: ['False{}', 'True{}'][c >> k & 1] for k, (v, _) in enumerate(asked)}
 
 def printed(ds, rows):
@@ -108,12 +108,12 @@ def laws(d, line, row, live):
         return f'B.State{{[{", ".join(cs)}], {", ".join(rest)}}}'
     fl = [v for v in qv if v[0] != 'qt']; plant = lambda: f'{nm}_plant({args(used)})'; state = lambda but: f'{nm}_start({args(fl, but)})'
     o = f'# {line}\ndef {nm}({sig(dv)}) -> B.Design:\n  {d["text"]}\n\ndef {nm}_lit({sig(lv)}) -> +List<Bool>:\n  {" <> ".join(d["on"] + ["os"])}\n\n'
-    o += f'def {nm}_bits({sig(qv)}) -> +List<W.Bits>:\n  {" <> ".join(["W.Bits{%s, %s}" % x for x in d["qs"]] + ["qt"])}\n\n'
     o += f'def {nm}_parts({sig(used)}) -> +List<B.Part>:\n  [{", ".join(ps)}]\n\ndef {nm}_feeds() -> +List<B.Feed>:\n  {feeds}\n\n'
     o += f'def {nm}_plant({sig(used)}) -> B.Plant:\n  B.Plant{{{nm}_parts({args(used)}), {nm}_feeds()}}\n\ndef {nm}_start({sig(fl)}) -> B.State:\n  {state_text(live[0][1], {})}\n\n'
     o += f'def {nm}_stands({sig(dv)}) -> M.Yes(K.stands({nm}({args(dv)}), {LUCK})):\n  {{==}}\n\n'
     o += f'def {nm}_wired({sig(dv + lv)}) -> {{K.wired(B.site({nm}({args(dv)})), {nm}_lit({args(lv)}), {LUCK}) == {plant()} : B.Plant}}:\n  {{==}}\n\n'
-    o += f'def {nm}_begins({sig(dv + qv)}) -> {{W.begin(B.site({nm}({args(dv)})), {nm}_bits({args(qv)}), {LUCK}) == {state({})} : B.State}}:\n  {{==}}\n\n'
+    turn = {v: ('W.lo' if v[0] == 'e' else 'W.hi') + f'(r{v[1:]})' for v, _ in fl}; D = f'{nm}({args(dv)})'
+    o += f'def {nm}_begins({sig(dv)}) -> {{W.begin(B.site({D}), W.site_bits(B.site({D})), {LUCK}) == {state(turn)} : B.State}}:\n  {{==}}\n\n'
     cases = []
     for c, (n, b) in enumerate(runs):
         but = choice(asked, c); fr = [v for v in fl if v[0] not in but]; vs = used + fr; at = f'{nm}_parts({args(used)}), {nm}_feeds()'
@@ -125,9 +125,14 @@ def laws(d, line, row, live):
     else:
         o += f'  match {" ".join(v for v, _ in asked)}:\n'
         for c, x in enumerate(cases): o += '    case ' + ' '.join(['False{}', 'True{}'][c >> k & 1] for k in range(len(asked))) + f':\n      {x}\n'
+    lit = f'{nm}_lit({args(lv)})'; init = f'B.init(B.Job{{{D}, M.Nominal{{}}, {LUCK}}})'; poised = f'W.poised({D}, {lit}, W.site_bits(B.site({D})), {LUCK})'; go = [args(vs, turn)] * bool(vs) + [turn[v] for v, _ in asked]
+    o += f'\ndef {nm}_soaks({sig(dv + lv)}, +on: {{K.lights(B.site({D})) == {lit} : +List<Bool>}}) -> W.Soaks({init}):\n'
+    o += f'  %Equal.sym(B.Live, {init}, {poised}, W.poised_is({D}, {lit}, {LUCK}, {nm}_stands({args(dv)}), on)) : W.Soaks(_)\n'
+    o += f'  %Equal.sym(B.Plant, K.wired(B.site({D}), {lit}, {LUCK}), {plant()}, {nm}_wired({args(dv + lv)})) : W.Soaks(B.Live{{_, W.begin(B.site({D}), W.site_bits(B.site({D})), {LUCK})}})\n'
+    o += f'  %Equal.sym(B.State, W.begin(B.site({D}), W.site_bits(B.site({D})), {LUCK}), {state(turn)}, {nm}_begins({args(dv)})) : W.Soaks(B.Live{{{plant()}, _}})\n  {nm}_runs({", ".join(go)})\n'
     return o
 
 if __name__ == '__main__':
-    f = int(sys.argv[1]); ls = open(f'{here}/designs.txt').read().splitlines(); plan = [l.rstrip('\n').split(';') for l in open(f'{here}/plan.txt')]
+    f = int(sys.argv[1]); ls = open(f'{here}/designs.txt').read().splitlines(); plan = [l.rstrip('\n').split(';') for l in open(f'{here}/plan{f}.txt')]
     ks = [int(i) for i in sys.argv[3:]]; ds = [shape(i, f, ls, plan) for i in ks]; rows = [plan[i] for i in ks]; ps = printed(ds, rows)
     open(sys.argv[2], 'w').write(HEAD + '\n# Designs of drawing B with two ways, each run until coal or sand lies on the belt behind an outlet. Written by explore/last/built/runs.py.\n\n' + '\n'.join(laws(d, ls[i], plan[i], p) for i, d, p in zip(ks, ds, ps)))
