@@ -1,6 +1,7 @@
 import sys,time
 from inv import *
 import inv,best
+from zeta import TH as V_TH
 from multiprocessing import Pool
 import os
 from fractions import Fraction
@@ -22,7 +23,7 @@ K.update(lines(best.P));SK=os.environ.get('SKIP','').split();S0=state();EV=event
 def one(a):
   n,mode=a;c,t=EV[n];J=inv(t);q=parts(t);s=Solver();s.set('timeout',30000);OP=And(list(I0['op'].values()));pre=OP if mode=='op' else And(Not(OP),*I0['full'].values())
   s.add(rng(S0)+[pre,I0['count'],*I0['main'].values(),c]);out=[]
-  goals={**{'>'+k:Or(And(list(J['op'].values())),f,q['pi']<40) for k,f in J['full'].items() if k!='pi'},'>pi':Or(And(list(J['op'].values())),J['full']['pi']),'count':J['count'],**J['always'],**J['main']}
+  goals={**{'>'+k:Or(And(list(J['op'].values())),f,q['pi']<V_TH) for k,f in J['full'].items() if k!='pi'},'>pi':Or(And(list(J['op'].values())),J['full']['pi']),**({k:Or(And(list(J['op'].values())),f) for k,f in J.get('enter',{}).items()} if mode=='op' else {}),'count':J['count'],**J['always'],**J['main']}
   s.push();s.add(Not(And(list(goals.values()))));z=s.check();s.pop()
   if z==unsat:return n,mode,'kept'
   for k,j in goals.items():

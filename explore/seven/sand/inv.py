@@ -1,6 +1,9 @@
 # First form of the invariant for the sand of two(); see INVARIANT.md. All constants in K.
 from model import *
-import zeta,os
+import zeta,os,stock_table
+N2=[int(x) for x in os.environ.get('N2','345 1650 20 2').split()] # X0, constant of the stock line, its cap, L counted up to
+FT=int(os.environ.get('FT','900'))
+zN=stock_table.z5(3,N2[3],N2[2],0)
 # the tables as decision trees with shared branches
 def grow(z):
   memo={}
@@ -19,7 +22,7 @@ def grow(z):
     _,c,ps=best;r=(c,tuple((a,go(sorted(p))) for a,p in sorted(ps.items())));memo[key]=r;return r
   return go(sorted(z.items())),memo
 TREE={}
-for z_ in (zeta.z1,zeta.z2,zeta.z3): TREE[id(z_)],m_=grow(z_)
+for z_ in (zeta.z1,zeta.z2,zeta.z3,zN): TREE[id(z_)],m_=grow(z_)
 def tree_expr(t,ks,memo=None):
   memo={} if memo is None else memo
   if type(t) is int: return IntVal(t)
@@ -52,11 +55,11 @@ def inv(s,K=K):
   low=lambda x,j:mn(IntVal(j),x)
   q_=If(g('Q')==10,If(And(g('b')==10,g('e')==10),2,1),0);u_=mn(IntVal(2),q['U']);r_=low(20-g('a')-g('d'),zeta.RM);l_=low(10-g('L'),2);p_=low(10-g('P'),2)
   table=lambda z,ks: tree_expr(TREE[id(z)],ks)
-  op={'op':If(pi<40,lag<=T+pi,lag<=T+table(zeta.z1,(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),2),g('bo'),g('fO'))))}
+  op={'op':If(pi<zeta.TH,lag<=T+pi,lag<=T+table(zeta.z1,(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),low(g('P'),4),g('bo'),g('fO'))))}
   down=mx(IntVal(0),K['LO']-lag)  # the lines of `full` may be lower while the lag is lower
   r['always']={'sb':Or(g('Q')==0,And(g('Q')==1,Or(And(g('bl')==0,g('fL')==1),And(g('fQ')==0,g('bl')==g('fL')))),y['b']+y['e']+4*mx(IntVal(0),mn(q['V'],q['kV']-6))>=K['SB']-If(g('fQ')==1,0,6))}
   full={}
-  full['pi']=pi>=40
+  full['pi']=pi>=zeta.TH
   full['AD']=3*(c['a']+c['d'])+2*v+If(t==0,40,If(t==1,20,0))-0+12*q['U']>=K['AD']-K['da']*down
   vq3=mn(vq,If(g('fQ')==1,20,30));full['BE']=c['b']+c['e']+vq3+4*q['V']>=K['BE']-K['db']*down
   full['W']=lag<=T+20*g('P')+q['phO']+K['X2']+table(zeta.z2,(u_,q_,g('fQ'),r_,l_,g('bl'),g('fL'),g('fP'),p_,g('bo'),g('fO')))
@@ -65,6 +68,16 @@ def inv(s,K=K):
   if 'LOW' in os.environ: # instead of the lines for the sources: each holds at least LOW
     full.pop('AD');full.pop('BE');l,m=[int(x) for x in os.environ['LOW'].split()]
     full['AD']=And(y['a']>=l,y['d']>=l,y['a']+y['d']>=m);full['BE']=And(y['b']>=l,y['e']>=l,y['b']+y['e']>=m)
+  if 'FORM' in os.environ: # the sources: promised at their unloader's turn only; see sources_ad.cpp and sources_be.cpp for the sets behind it
+    full.pop('N');nb,ne,na,nd=[g(x) for x in 'bead'];far=y['a']+y['d']+y['c']+y['f']+y['g']
+    fl=[int(x) for x in os.environ.get('FL','80 200 60 200').split()];full['AD']=And(y['a']>=fl[0],y['d']>=fl[0],y['a']+y['d']>=fl[1],Implies(q['U']==0,And(na>=7,nd>=7,na+nd>=15)))
+    full['BE']=And(y['b']>=fl[2],y['e']>=fl[2],y['b']+y['e']>=fl[3],Implies(q['V']==0,And(Or(nb>=8,ne>=8),nb>=5,ne>=5,Or(And(nb>=7,ne>=7),far>FT))))
+    tb=table(zN,(t,If(na==10,1,0),If(nd==10,1,0),low(10-g('L'),N2[3]),If(g('Q')==10,1,0),g('bl'),g('fL'),g('fP'),low(g('P'),3),g('bo'),g('fO')))
+    full['N2']=2*(y['b']+y['e']+20*(g('L')+g('Q')))+far+4*q['V']>=N2[1]-tb
+    okf=lambda e,u: Or(And(y['b']>=e,y['e']>=e),And(q['V']>=u,y['b']>=e-20,y['e']>=e-20,y['b']+y['e']>=2*e-20))
+    ok=If(g('fQ')==1,okf(160,5),okf(159,4)) # Q still full after its visit: b and e were full
+    r['always']['BF']=Implies(And(g('Q')==10,Or(And(g('bl')==1,g('fL')==0),And(g('fQ')==1,g('bl')==g('fL')))),ok)
+    r['enter']={'eAD':And(na+nd>=19,g('P')>=3),'eBE':And(g('Q')>=2,g('L')>=7,okf(159,4))}
   r['op']=op; r['full']=full
   main={'z0':lag<=K['z0']}
   for I,(w,al,be) in LINES.items(): main['m'+I]=40*lag-sum(wi*(y[x] if wi>=30 else mn(y[x],y['c']+K['h'],K['H'])) for wi,x in zip(w,'cfg') if wi)+al*q['kU']+be*q['kV']+wait(w,y,q)<=int(40*K[I])

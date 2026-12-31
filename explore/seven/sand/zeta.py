@@ -27,7 +27,7 @@ def give(r,l):
   if l: o.append((r,l-1))
   if l==2: o.append((r,2))
   return o
-def edges(kind,tick,gift,free):
+def edges(kind,tick,gift,free,pw=None,PC=2): # pw: L may also wait in the states pw; PC: P counts up to PC
   memo={}
   def f(s):
     if s in memo: return memo[s]
@@ -37,7 +37,7 @@ def edges(kind,tick,gift,free):
     if not fL:
       if bl and q==0:
         for k in (0,1,2): add(fL=1,bl=0,l=min(2,l+1),q=k)
-      if not bl or l==2 or (q and (r==RM or free)): add(fL=1,bl=1-bl)
+      if not bl or l==2 or (q and (r==RM or free or (pw and pw(s)))): add(fL=1,bl=1-bl)
     if r<RM: add(r=r+1)
     if r and u==0: add(u=2,r=r-1)
     if fL and fP and fO and fQ:
@@ -47,10 +47,10 @@ def edges(kind,tick,gift,free):
         if p==0 or (r==0 and l==0): add(fP=1)
         else:
           for r2,l2 in give(r,l):
-            for k in ({1,2} if p==2 else {p-1}): add(gift,fP=1,r=r2,l=l2,p=k)
+            for k in ({PC-1,PC} if p==PC else {p-1}): add(gift,fP=1,r=r2,l=l2,p=k)
       if not fO:
-        if bo: add(fO=1,bo=0,p=min(2,p+1))
-        if not bo or p==2: add(fO=1,bo=1-bo)
+        if bo: add(fO=1,bo=0,p=min(PC,p+1))
+        if not bo or p==PC: add(fO=1,bo=1-bo)
     else:                                    # p counts the places free in P
       if not fP:
         if r==0 and l==0: add(fP=1)
@@ -68,7 +68,9 @@ stuck2=lambda s:stuck(s) and s[8]<2             # and P full or one short: these
 A=lambda s:s[2] and s[6] and s[7] and s[10]
 INF=10**9
 # lag <= T + z1. It starts at 46 when pi passes 40 in a tick; before that lag <= T + pi.
-z1=run({s:46 if s[8]<2 and not(s[2] or s[6] or s[7] or s[10]) else -99 for s in S1},edges('P',7,-20,False),lambda s:INF)
+PC1=4;S4=list(itertools.product((0,1,2),(0,1,2),B,range(RM+1),(0,1,2),B,B,B,range(PC1+1),B,B))
+TH=int(os.environ.get('TH','60')) # `open` while the sand on the way (pi) is below TH
+z1=run({s:TH+6 if s[8]<TH//20 and not(s[2] or s[6] or s[7] or s[10]) else -99 for s in S4},edges('P',7,-20,False,lambda s:s[8]<3,PC1),lambda s:INF)
 # lag <= T + 20 P + ph + X2 + z2
 z2=run({s:0 for s in S1},edges('O',-3,0,True),lambda s:CAP+20*s[8]-ph(s[9],s[10]) if stuck2(s) else INF)
 # near stock (a, b, d, e, L, Q) + 2/5 far stock + 12/5 (rest of U and V) >= CN - z3: a tick costs 10, a gift brings 20

@@ -9,7 +9,7 @@ inline int id(int u,int q,int l,int fQ,int bl,int fL){return ((((u*QC+q)*LC+l)*2
 inline void put(int z,int a,int d,int h){h=max(0,min(100,h));nin[z]=1;for(int w=0;w<NW;w++){int v=WT[w][0]*a+WT[w][1]*d+WT[w][2]*h;if(v<nb[z][w])nb[z][w]=v;}}
 int main(){
   for(int z=0;z<Z;z++)for(int w=0;w<12;w++)b[z][w]=nb[z][w]=1e9;
-  for(int u=0;u<6;u++)for(int f=0;f<8;f++)for(int x=0;x<=40;x+=40)for(int y=0;y<=40;y+=40)put(id(u,2,LC-1,f&1,f/2&1,f/4),200-x,200-y,0);
+  for(int u=0;u<6;u++)for(int f=0;f<8;f++){int z=id(u,2,LC-1,f&1,f/2&1,f/4);put(z,159,159,0);if(u>=4){put(z,139,159,0);put(z,159,139,0);}}
   int it=0,m1=999,m2=99,mb=999,ms=999;
   for(;;){
     bool ch=0;for(int z=0;z<Z;z++){dirty[z]=0;if(nin[z]&&!in[z]){in[z]=1;dirty[z]=1;}for(int w=0;w<NW;w++)if(nb[z][w]<b[z][w]){b[z][w]=nb[z][w];dirty[z]=1;}ch|=dirty[z];}
@@ -33,6 +33,6 @@ int main(){
         }}
       if(b[z][0]<30||b[z][1]<30){printf("X0 %d fails at step %d\n",X0,it);return 0;}
     }}
-  int cnt=0;for(int z=0;z<Z;z++)cnt+=in[z];
+  int f1=999,f2=999,f3=999;for(int z=0;z<Z;z++)if(in[z]){f1=min(f1,b[z][0]);f2=min(f2,b[z][1]);f3=min(f3,b[z][2]);}printf("floor %d %d %d; ",f1,f2,f3);int cnt=0;for(int z=0;z<Z;z++)cnt+=in[z];
   printf("X0 %d dirs %d: %d steps, %d phases; with H=0: least %d items, %d steps; any H: least %d items, fullest at least %d\n",X0,NW,it,cnt,m1,mb,m2,ms);
 }
