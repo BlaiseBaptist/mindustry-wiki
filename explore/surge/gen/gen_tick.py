@@ -380,19 +380,31 @@ def next_with({ALL}, {WD}, pd: Poured({LA}), ow: Owed({TICK}, {GUA}, {CBA}, {GA}
 # ONE TICK OF THE 5x3 from a quiet state; every inlet owes at most gp afterwards.
 def next({ALL}, qu: Wh.Quiet(tm, {NUMA}, {EWA}, {GA}, {qa(**kwk(0))}),
   cold: Iv.Cold(Iv.power(late, {TK}), Nat.add(lag, N), top), ow: Owed({TICK}, {GUA}, {CBA}, {GA})) -> {GOAL(TICK)}:
-  (od, x0) = qu
-  (i1, x1) = x0
-  (i2, x2) = x1
-  (i3, x3) = x2
-  (i4, x4) = x3
-  (lf, x5) = x4
-  (o1, x6) = x5
-  (+lt, x7) = x6
-  (se, x8) = x7
-  (+e1, x9) = x8
-  (+e2, x10) = x9
-  (+e3, +e4) = x10
-''' + ''.join(f'  (+w{i}, m{i}) = i{i}\n  (+k{i}, n{i}_) = m{i}\n  (+it{i}, dr{i}) = n{i}_\n' for i in I) + f'''  next_with({ALLA}, {', '.join(L('w'))}, poured({', '.join(topnames(HD))}), ow, od, {KIA}, lf, o1, lt, cold, se, e1, e2, e3, e4)
+  (od, y_0) = qu
+  (i1, y_1) = y_0
+  (+w1, m1) = i1
+  (+k1, n1_) = m1
+  (+it1, dr1) = n1_
+  (i2, y_2) = y_1
+  (+w2, m2) = i2
+  (+k2, n2_) = m2
+  (+it2, dr2) = n2_
+  (i3, y_3) = y_2
+  (+w3, m3) = i3
+  (+k3, n3_) = m3
+  (+it3, dr3) = n3_
+  (i4, y_4) = y_3
+  (+w4, m4) = i4
+  (+k4, n4_) = m4
+  (+it4, dr4) = n4_
+  (lf, y_5) = y_4
+  (o1, y_6) = y_5
+  (+lt, y_7) = y_6
+  (se, y_8) = y_7
+  (e1, y_9) = y_8
+  (e2, y_10) = y_9
+  (e3, e4) = y_10
+''' + f'''  next_with({ALLA}, {', '.join(L('w'))}, poured({', '.join(topnames(HD))}), ow, od, {KIA}, lf, o1, lt, cold, se, e1, e2, e3, e4)
 '''
 s = s.replace('qu: Wh.Quiet', 'qu: Wh.Quiet')
 write('SurgeNext', s)

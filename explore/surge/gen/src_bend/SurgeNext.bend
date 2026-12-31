@@ -141,28 +141,28 @@ def next_with(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +clock: Nat, +warm
 # ONE TICK OF THE 5x3 from a quiet state; every inlet owes at most gp afterwards.
 def next(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +clock: Nat, +warm: Bool, +rs: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q1: Nat, +q2: Nat, +q3: Nat, +q4: Nat, +V: Nat, +top: Nat, +ew1: Nat, +ew2: Nat, +ew3: Nat, +ew4: Nat, +gn1: Nat, +gp1: Nat, +gn2: Nat, +gp2: Nat, +gn3: Nat, +gp3: Nat, +gn4: Nat, +gp4: Nat, +c1: Bool, +c2: Bool, +c3: Bool, +c4: Bool, +g1: Nat, +g2: Nat, +g3: Nat, +g4: Nat, +mI: Nat, +mO: Nat, +ok: M.Yes(Ta.pages_fine(rs, rs, On.slow(), mI, True{})), +okO: M.Yes(Ta.pages_fine(rsO, rsO, On.slow(), mO, False{})), +iI: M.Yes(Ta.at(rs, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +iO: M.Yes(Ta.at(rsO, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), +jI: {Ta.wait(rs, Ta.Ix{0n, 0n}) == 0n : Nat}, +jO: {Ta.wait(rsO, Ta.Ix{0n, 0n}) == 0n : Nat}, +fD: T.Le(N, D), +f51: T.Le(Nat.mul(mI, N), Nat.mul(5n, q1)), +f52: T.Le(Nat.mul(mI, N), Nat.mul(5n, q2)), +f53: T.Le(Nat.mul(mI, N), Nat.mul(5n, q3)), +f54: T.Le(Nat.mul(mI, N), Nat.mul(5n, q4)), +f41: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(26n, q1), 0n)), +f42: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(26n, q2), 0n)), +f43: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(26n, q3), 0n)), +f44: T.Le(Nat.add(top, Nat.add(N, Nat.mul(mI, N))), Nat.add(Nat.mul(26n, q4), 0n)), +f91: T.Le(Nat.add(Nat.mul(2n, q1), Nat.add(Nat.mul(8n, q1), Nat.add(Nat.mul(74n, D), 0n))), top), +f92: T.Le(Nat.add(Nat.mul(3n, q2), Nat.add(Nat.mul(8n, q2), Nat.add(Nat.mul(74n, D), 0n))), top), +f93: T.Le(Nat.add(Nat.mul(1n, q3), Nat.add(Nat.mul(8n, q3), Nat.add(Nat.mul(74n, D), 0n))), top), +f94: T.Le(Nat.add(Nat.mul(2n, q4), Nat.add(Nat.mul(8n, q4), Nat.add(Nat.mul(74n, D), 0n))), top), +fq1: T.Le(Nat.mul(3n, q1), Nat.mul(75n, D)), +fq2: T.Le(Nat.mul(4n, q2), Nat.mul(75n, D)), +fq3: T.Le(Nat.mul(2n, q3), Nat.mul(75n, D)), +fq4: T.Le(Nat.mul(3n, q4), Nat.mul(75n, D)), +fV: T.Le(Nat.mul(75n, D), V), +fO: T.Le(mO, 74n), +fa1: T.Le(q1, Nat.mul(1n+gp1, ew1)), +fb1: T.Le(Nat.mul(1n+gp1, ew1), q1), +fc1: T.Le(N, Nat.mul(gn1, ew1)), +fa2: T.Le(q2, Nat.mul(1n+gp2, ew2)), +fb2: T.Le(Nat.mul(1n+gp2, ew2), q2), +fc2: T.Le(N, Nat.mul(gn2, ew2)), +fa3: T.Le(q3, Nat.mul(1n+gp3, ew3)), +fb3: T.Le(Nat.mul(1n+gp3, ew3), q3), +fc3: T.Le(N, Nat.mul(gn3, ew3)), +fa4: T.Le(q4, Nat.mul(1n+gp4, ew4)), +fb4: T.Le(Nat.mul(1n+gp4, ew4), q4), +fc4: T.Le(N, Nat.mul(gn4, ew4)), +step: Nat, +sf: M.Yes(Sf.pages_soft(rs, rs, step)), +hN1: T.Le(N, q1), +hS1: T.Le(Nat.mul(step, N), q1), +hN2: T.Le(N, q2), +hS2: T.Le(Nat.mul(step, N), q2), +hN3: T.Le(N, q3), +hS3: T.Le(Nat.mul(step, N), q3), +hN4: T.Le(N, q4), +hS4: T.Le(Nat.mul(step, N), q4), +a1: Nat, +a2: Nat, +a3: Nat, +a4: Nat, +p: U32, +tn: Nat, +O: On.Bt, +b1: Li.Pos, +low1: U32, +n1: Nat, +b2: Li.Pos, +low2: U32, +n2: Nat, +b3: Li.Pos, +low3: U32, +n3: Nat, +b4: Li.Pos, +low4: U32, +n4: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +order: +List<Nat>, +l1: Nat, +l2: Nat, +l3: Nat, +l4: Nat, +r: Nat, +lag: Nat, +lagS: Nat, qu: Wh.Quiet(tm, rs, rsO, N, D, q1, q2, q3, q4, V, top, ew1, ew2, ew3, ew4, g1, g2, g3, g4, a1, a2, a3, a4, p, tn, On.Bt{b1, low1, n1}, On.Bt{b2, low2, n2}, On.Bt{b3, low3, n3}, On.Bt{b4, low4, n4}, O, x1, x2, x3, x4, order, r, lag, lagS, l1, l2, l3, l4),
   cold: Iv.Cold(Iv.power(late, B.tick_of(B.later(clock), warm)), Nat.add(lag, N), top), ow: Owed(G.tick(G.Plant{Se.parts(tm, late, codes), Tk.feeds(c1, c2, c3, c4), 0n}, G.State{On.cells(On.Mx{a1, a2, a3, a4, p, tn}, On.Bt{b1, low1, n1}, On.Bt{b2, low2, n2}, On.Bt{b3, low3, n3}, On.Bt{b4, low4, n4}, O, x1, x2, x3, x4), order, [l1, l2, l3, l4], clock, warm, False{}}), gn1, gp1, gn2, gp2, gn3, gp3, gn4, gp4, c1, c2, c3, c4, g1, g2, g3, g4)) -> On_it(tm, rs, rsO, N, D, q1, q2, q3, q4, V, top, ew1, ew2, ew3, ew4, gn1, gp1, gn2, gp2, gn3, gp3, gn4, gp4, c1, c2, c3, c4, g1, g2, g3, g4, B.later(clock), p, Nat.add(lagS, N), Nat.add(lag, N), G.tick(G.Plant{Se.parts(tm, late, codes), Tk.feeds(c1, c2, c3, c4), 0n}, G.State{On.cells(On.Mx{a1, a2, a3, a4, p, tn}, On.Bt{b1, low1, n1}, On.Bt{b2, low2, n2}, On.Bt{b3, low3, n3}, On.Bt{b4, low4, n4}, O, x1, x2, x3, x4), order, [l1, l2, l3, l4], clock, warm, False{}})):
-  (od, x0) = qu
-  (i1, x1) = x0
-  (i2, x2) = x1
-  (i3, x3) = x2
-  (i4, x4) = x3
-  (lf, x5) = x4
-  (o1, x6) = x5
-  (+lt, x7) = x6
-  (se, x8) = x7
-  (+e1, x9) = x8
-  (+e2, x10) = x9
-  (+e3, +e4) = x10
+  (od, y_0) = qu
+  (i1, y_1) = y_0
   (+w1, m1) = i1
   (+k1, n1_) = m1
   (+it1, dr1) = n1_
+  (i2, y_2) = y_1
   (+w2, m2) = i2
   (+k2, n2_) = m2
   (+it2, dr2) = n2_
+  (i3, y_3) = y_2
   (+w3, m3) = i3
   (+k3, n3_) = m3
   (+it3, dr3) = n3_
+  (i4, y_4) = y_3
   (+w4, m4) = i4
   (+k4, n4_) = m4
   (+it4, dr4) = n4_
+  (lf, y_5) = y_4
+  (o1, y_6) = y_5
+  (+lt, y_7) = y_6
+  (se, y_8) = y_7
+  (e1, y_9) = y_8
+  (e2, y_10) = y_9
+  (e3, e4) = y_10
   next_with(tm, late, codes, clock, warm, rs, rsO, N, D, q1, q2, q3, q4, V, top, ew1, ew2, ew3, ew4, gn1, gp1, gn2, gp2, gn3, gp3, gn4, gp4, c1, c2, c3, c4, g1, g2, g3, g4, mI, mO, ok, okO, iI, iO, jI, jO, fD, f51, f52, f53, f54, f41, f42, f43, f44, f91, f92, f93, f94, fq1, fq2, fq3, fq4, fV, fO, fa1, fb1, fc1, fa2, fb2, fc2, fa3, fb3, fc3, fa4, fb4, fc4, step, sf, hN1, hS1, hN2, hS2, hN3, hS3, hN4, hS4, a1, a2, a3, a4, p, tn, O, b1, low1, n1, b2, low2, n2, b3, low3, n3, b4, low4, n4, x1, x2, x3, x4, order, l1, l2, l3, l4, r, lag, lagS, w1, w2, w3, w4, poured(tm, late, codes, clock, warm, rs, mI, step, c1, c2, c3, c4, a1, a2, a3, a4, p, tn, O, b1, low1, n1, b2, low2, n2, b3, low3, n3, b4, low4, n4, x1, x2, x3, x4, order, l1, l2, l3, l4, w1, w2, w3, w4, ok, sf, k1, k2, k3, k4), ow, od, k1, it1, dr1, k2, it2, dr2, k3, it3, dr3, k4, it4, dr4, lf, o1, lt, cold, se, e1, e2, e3, e4)
