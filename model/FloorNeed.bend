@@ -13,10 +13,9 @@ import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Rate.bend as Rate
 
-# What GenLaw.works asks of the number of machines: a print that keeps a request
-# has enough machines that something hands to (needs). The way: let every inlet
-# bring an item every tick. That is a fair supply, since no inlet guarantees
-# more, and then the work done is at most a tick's for each such machine.
+# Parts for FloorFlood, which shows that a print that keeps a request has enough
+# machines that something hands to. The way: let every inlet bring an item every
+# tick. That is a fair supply, since no inlet guarantees more (fair, asked_slow).
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
@@ -367,10 +366,6 @@ def any_gauge(xs: +List<G.Cell>, +parts: +List<G.Part>, +feeds: +List<G.Feed>, +
       Equal.cong(Nat, Nat, z => Nat.add(W.one(W.mark(G.Plant{parts, feeds, a}, cs, k, g)), z), W.busy(r, G.Plant{parts, feeds, a}, cs, 1n+k, g), W.busy(r, G.Plant{parts, feeds, 0n}, cs, 1n+k, g),
         any_gauge(r, parts, feeds, a, cs, 1n+k, g))
 
-# r a tick, for n copies with u machines each.
-def Fits(+r: Rate.Rate, +n: Nat, +u: Nat) -> Data:
-  Yes(Nat.is_le(Rate.num(r), Nat.mul(Rate.den(r), Nat.mul(n, u))))
-
 def over(+x: Nat, +c: Nat) -> Yes(Nat.is_lt(Nat.add(x, c), Nat.add(1n+c, x))):
   %A.add_comm(c, x) : Yes(Nat.is_lt(_, 1n+Nat.add(c, x)))
   A.lt_succ(Nat.add(c, x))
@@ -393,81 +388,8 @@ def swap3(+d: Nat, +n: Nat, +t: Nat, +u: Nat) -> {Nat.mul(d, Nat.mul(n, Nat.mul(
   %A.mul_assoc(n, u, t) : {Nat.mul(d, _) == Nat.mul(Nat.mul(d, Nat.mul(n, u)), t) : Nat}
   Equal.sym(Nat, Nat.mul(Nat.mul(d, Nat.mul(n, u)), t), Nat.mul(d, Nat.mul(Nat.mul(n, u), t)), A.mul_assoc(d, Nat.mul(n, u), t))
 
-# num T <= den n gained + c with gained <= T u and T = 1 + c.
-def fits_at(+rt: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +parts: +List<G.Part>, +feeds: +List<G.Feed>, +name: Nat, +s: G.State, +g: Nat, +c: Nat,
-  y: I.covers(Nat.mul(Rate.num(rt), S.ticks(flood(1n+c, ones(gs)))), Nat.add(Nat.mul(Rate.den(rt), Nat.mul(n, L.gained(~(y => L.work(y)), flood(1n+c, ones(gs)), G.Plant{parts, feeds, name}, s))), c))) ->
-    Fits(rt, n, busy_of(G.Live{G.Plant{parts, feeds, name}, s}, g)):
-  +w = {flood(1n+c, ones(gs)) : +List<S.Haul>}
-  +m = {G.Plant{parts, feeds, name} : G.Plant}
-  +v = {L.gained(~(y => L.work(y)), w, m, s) : Nat}
-  +cs = {W.cells_of(s) : +List<G.Cell>}
-  +u = {W.busy(cs, m, cs, 0n, g) : Nat}
-  +de = {Rate.den(rt) : Nat}
-  +t = {flood_ticks(1n+c, ones(gs)) : {S.ticks(w) == 1n+c : Nat}}
-  +a = {A.le_of_covers(Nat.mul(Rate.num(rt), S.ticks(w)), Nat.add(Nat.mul(de, Nat.mul(n, v)), c), y) : Yes(Nat.is_le(Nat.mul(Rate.num(rt), S.ticks(w)), Nat.add(Nat.mul(de, Nat.mul(n, v)), c)))}
-  +b = {A.mul_le_mul_l(de, Nat.mul(n, v), Nat.mul(n, Nat.mul(S.ticks(w), u)), A.mul_le_mul_l(n, v, Nat.mul(S.ticks(w), u), W.only_busy(w, m, s, g))) :
-    Yes(Nat.is_le(Nat.mul(de, Nat.mul(n, v)), Nat.mul(de, Nat.mul(n, Nat.mul(S.ticks(w), u)))))}
-  +z = {A.le_trans(Nat.mul(Rate.num(rt), S.ticks(w)), Nat.add(Nat.mul(de, Nat.mul(n, v)), c), Nat.add(Nat.mul(de, Nat.mul(n, Nat.mul(S.ticks(w), u))), c), a,
-    A.add_le_add_r(Nat.mul(de, Nat.mul(n, v)), Nat.mul(de, Nat.mul(n, Nat.mul(S.ticks(w), u))), c, b)) : Yes(Nat.is_le(Nat.mul(Rate.num(rt), S.ticks(w)), Nat.add(Nat.mul(de, Nat.mul(n, Nat.mul(S.ticks(w), u))), c)))}
-  +z2 = {(%t : Yes(Nat.is_le(Nat.mul(Rate.num(rt), _), Nat.add(Nat.mul(de, Nat.mul(n, Nat.mul(_, u))), c))); z) : Yes(Nat.is_le(Nat.mul(Rate.num(rt), 1n+c), Nat.add(Nat.mul(de, Nat.mul(n, Nat.mul(1n+c, u))), c)))}
-  %any_gauge(cs, parts, feeds, name, cs, 0n, g) : Yes(Nat.is_le(Rate.num(rt), Nat.mul(de, Nat.mul(n, _))))
-  steady_le(Rate.num(rt), Nat.mul(de, Nat.mul(n, u)), c,
-    (%swap3(de, n, 1n+c, u) : Yes(Nat.is_le(Nat.mul(Rate.num(rt), 1n+c), Nat.add(_, c))); z2))
-
-def fits_go(+rt: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +parts: +List<G.Part>, +feeds: +List<G.Feed>, +name: Nat, +s: G.State, +g: Nat, +sl: Yes(all_slow(gs)), h: L.sure(~(y => L.work(y)), rt, n, gs, G.Plant{parts, feeds, name}, s)) ->
-    Fits(rt, n, busy_of(G.Live{G.Plant{parts, feeds, name}, s}, g)):
-  (+c, f) = h
-  fits_at(rt, n, gs, parts, feeds, name, s, g, c, f(flood(1n+c, ones(gs)), fair(1n+c, gs, G.Plant{parts, feeds, name}, s, sl)))
-
-def fits_live(+rt: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, x: G.Live, +name: Nat, +g: Nat, +sl: Yes(all_slow(gs)), h: L.sure_from(~(y => L.work(y)), rt, n, gs, G.aim(name, x))) -> Fits(rt, n, busy_of(x, g)):
-  match x:
-    case G.Live{G.Plant{+parts, +feeds, gauge}, +s}:
-      fits_go(rt, n, gs, parts, feeds, name, s, g, sl, h)
-
-# Every kind of machine's share of the work, as in GenLaw.Works.
-def Needs(ts: +List<G.Toil>, +w: Rate.Rate, +n: Nat, +u: Nat) -> Data:
-  match ts:
-    case Nil{}:
-      Unit
-    case Con{G.Toil{name, +ticks}, rest}:
-      M.Both(Fits(Rate.per_tick(L.times(ticks, w)), n, u), Needs(rest, w, n, u))
-
-def needs_all(ts: +List<G.Toil>, +w: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +x: G.Live, +g: Nat, +sl: Yes(all_slow(gs)), h: L.Works(ts, w, n, gs, x)) -> Needs(ts, w, n, busy_of(x, g)):
-  match ts:
-    case Nil{}:
-      Unit{}
-    case Con{G.Toil{+name, +ticks}, +rest}:
-      (a, b) = h
-      (fits_live(Rate.per_tick(L.times(ticks, w)), n, gs, x, name, g, sl, a), needs_all(rest, w, n, gs, x, g, sl, b))
-
-def second(-A: Type, -B: Type, h: A & B) -> B:
-  (a, b) = h
-  b
-
 def kept(+q: L.Request, +d: G.Design, +n: Nat, +l: B.Luck, k: L.keeps_any(q, d, n)) -> L.holds(q, n, d, L.asked(d), l):
   +e = {supplied_none(d) : {L.supplied(d, Nil{}) == d : G.Design}}
   %e : L.holds(q, n, _, L.asked(_), l)
   k(Nil{}, Nil{}, offer_none(L.inlets(d), Nil{}, G.tiles_of(d), L.split(q, Nat.sub(n, 1n))), offer_none(L.inlets(d), Nil{}, G.tiles_of(d), L.split(q, Nat.sub(n, 1n))),
     suits_self(L.inlets(L.supplied(d, Nil{}))), l)
-
-# The start of design d under Float timing.
-def begin(+q: L.Request, +d: G.Design, +l: B.Luck) -> G.Live:
-  L.start(G.Job{L.recipe_of(q), d, M.Float{}, l})
-
-# ENOUGH MACHINES THAT GET SOMETHING. q: a request for any recipe; n copies of
-# the design d keep it; l: any luck; g: an item that the machines don't need.
-# Then a tick's work for what is wanted is at most n times the machines of d that
-# may work.
-law needs:
-  for +q: L.Request
-  for +d: G.Design
-  for +n: Nat
-  for +l: B.Luck
-  for +g: Nat
-  for h: L.works(q, d, n)
-  Needs(G.toils_of(L.recipe_of(q)), L.wanted_of(q), n, busy_of(begin(q, d, l), g))
-
-def needs(q, d, n, l, g, h):
-  (+le, k) = h
-  needs_all(G.toils_of(L.recipe_of(q)), L.wanted_of(q), n, L.asked(d), begin(q, d, l), g, asked_slow(d, legal_calm(d, L.split(q, Nat.sub(n, 1n)), le)),
-    second(L.sure_from(~G.report, Rate.per_tick(L.wanted_of(q)), n, L.asked(d), L.start(G.Job{L.recipe_of(q), d, M.Nominal{}, l})), L.Works(G.toils_of(L.recipe_of(q)), L.wanted_of(q), n, L.asked(d), begin(q, d, l)), kept(q, d, n, l, k)))
