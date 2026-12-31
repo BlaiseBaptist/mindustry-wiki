@@ -36,6 +36,10 @@ def cap(k: Sp.Spot, +item: M.Item) -> Nat:
       0n
     case Sp.Idle{fresh}:
       0n
+    case Sp.Link{fresh, it, n, odd, had, far}:
+      Ta.when(M.same_item(it, item), Nat.mul(10n, Sp.worth(item)))
+    case Sp.Tail{fresh, it, n, r, h, from}:
+      Ta.when(M.same_item(it, item), Nat.mul(15n, Sp.worth(item)))
     case Sp.Rest{}:
       0n
 
@@ -108,6 +112,63 @@ def head_cap(it: M.Item, item: M.Item, +fresh: Bool, +quick: Bool, +due: Dr.Due,
     case M.Silicon{} M.Silicon{}:
       head_eight(m, Sp.worth(M.Silicon{}), Dr.many(due), g, three(due), h)
 
+def link_most(+q: Nat, +n: Nat, +a: T.Le(n, 10n)) -> T.Le(Nat.mul(q, n), Nat.mul(10n, q)):
+  %A.mul_comm(q, 10n) : T.Le(Nat.mul(q, n), _)
+  A.mul_le_mul_l(q, n, 10n, a)
+
+def link_ten(+m: Nat, +w: Nat, +n: Nat, +a: T.Le(n, 10n)) -> T.Le(Nat.mul(Nat.mul(m, w), n), Nat.mul(m, Nat.mul(10n, w))):
+  %eight(10n, m, w) : T.Le(Nat.mul(Nat.mul(m, w), n), _)
+  link_most(Nat.mul(m, w), n, a)
+
+def tail_most(+q: Nat, +n: Nat, +g: Nat, +a: T.Le(n, 10n), +b: T.Le(g, Nat.mul(5n, q))) -> T.Le(Nat.add(Nat.mul(q, n), g), Nat.mul(15n, q)):
+  T.lin(T.Claim{T.Plus{T.V{1n}, T.V{2n}}, T.Times{15n, T.V{0n}}}, [T.Claim{T.V{1n}, T.Times{10n, T.V{0n}}}, T.Claim{T.V{2n}, T.Times{5n, T.V{0n}}}], [q, Nat.mul(q, n), g], (link_most(q, n, a), (b, Unit{})), {==})
+
+def tail_ten(+m: Nat, +w: Nat, +n: Nat, +g: Nat, +a: T.Le(n, 10n), +b: T.Le(g, Nat.mul(5n, Nat.mul(m, w)))) -> T.Le(Nat.add(Nat.mul(Nat.mul(m, w), n), g), Nat.mul(m, Nat.mul(15n, w))):
+  %eight(15n, m, w) : T.Le(Nat.add(Nat.mul(Nat.mul(m, w), n), g), _)
+  tail_most(Nat.mul(m, w), n, g, a, b)
+
+def link_cap(it: M.Item, item: M.Item, +fresh: Bool, +n: Nat, +odd: Bool, +had: Bool, +far: Nat, +m: Nat, +h: T.Le(n, 10n)) -> T.Le(Ta.val(Ta.InLine{item, m}, Sp.Link{fresh, it, n, odd, had, far}), Nat.mul(m, cap(Sp.Link{fresh, it, n, odd, had, far}, item))):
+  match it item:
+    case M.Coal{} M.Coal{}:
+      link_ten(m, Sp.worth(M.Coal{}), n, h)
+    case M.Coal{} M.Sand{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Coal{} M.Silicon{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Sand{} M.Coal{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Sand{} M.Sand{}:
+      link_ten(m, Sp.worth(M.Sand{}), n, h)
+    case M.Sand{} M.Silicon{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Silicon{} M.Coal{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Silicon{} M.Sand{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Silicon{} M.Silicon{}:
+      link_ten(m, Sp.worth(M.Silicon{}), n, h)
+
+def tail_cap(it: M.Item, item: M.Item, +fresh: Bool, +n: Nat, +r: Nat, +g: Nat, +from: Nat, +m: Nat, +h: T.Le(n, 10n), +b: T.Le(g, Nat.mul(5n, Nat.mul(m, Sp.worth(it))))) -> T.Le(Ta.val(Ta.InLine{item, m}, Sp.Tail{fresh, it, n, r, g, from}), Nat.mul(m, cap(Sp.Tail{fresh, it, n, r, g, from}, item))):
+  match it item:
+    case M.Coal{} M.Coal{}:
+      tail_ten(m, Sp.worth(M.Coal{}), n, g, h, b)
+    case M.Coal{} M.Sand{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Coal{} M.Silicon{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Sand{} M.Coal{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Sand{} M.Sand{}:
+      tail_ten(m, Sp.worth(M.Sand{}), n, g, h, b)
+    case M.Sand{} M.Silicon{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Silicon{} M.Coal{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Silicon{} M.Sand{}:
+      A.zero_le(Nat.mul(m, 0n))
+    case M.Silicon{} M.Silicon{}:
+      tail_ten(m, Sp.worth(M.Silicon{}), n, g, h, b)
+
 # n: how much of the item it has at most.
 def melt_cap(+t: M.Timing, +m: Nat, +item: M.Item, +fresh: Bool, +did: Bool, +o: Nat, +g: Nat, +coal: Nat, +sand: Nat, +made: Nat, +steps: Nat, +rest: Nat, +n: Nat, +ck: U32, +h: T.Le(Ta.amount(item, coal, sand), n), +cr: Cr.Craft(t, rest, ck)) ->
     T.Le(Ta.val(Ta.InLine{item, m}, Sp.Melt{fresh, did, o, g, coal, sand, made, steps, rest}), Nat.mul(m, Nat.add(Nat.mul(n, Sp.worth(item)), 40n))):
@@ -128,6 +189,20 @@ def head_ten(+r: Sp.Rule, +item: M.Item, +p: B.Part, +c: B.Cell, +c0: B.Cell, +f
   (b, calm) = h1
   head_cap(it, item, fresh, quick, due, Sp.r_m(r), g, calm_five(g, Sp.r_owed(r), Nat.mul(Sp.r_m(r), Sp.worth(it)), Sp.room(quick, False{}), Sp.togo(fresh, Dr.rear(due)), calm))
 
+def link_fit(+r: Sp.Rule, +item: M.Item, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fresh: Bool, +it: M.Item, +n: Nat, +odd: Bool, +had: Bool, +far: Nat, h: Sp.Fit(r, p, Sp.Link{fresh, it, n, odd, had, far}, c, c0)) ->
+    T.Le(Ta.val(Ta.InLine{item, Sp.r_m(r)}, Sp.Link{fresh, it, n, odd, had, far}), Nat.mul(Sp.r_m(r), cap(Sp.Link{fresh, it, n, odd, had, far}, item))):
+  (a, h1) = h
+  (b, h2) = h1
+  (t, k) = h2
+  link_cap(it, item, fresh, n, odd, had, far, Sp.r_m(r), t)
+
+def tail_fit(+r: Sp.Rule, +item: M.Item, +p: B.Part, +c: B.Cell, +c0: B.Cell, +fresh: Bool, +it: M.Item, +n: Nat, +k: Nat, +g: Nat, +from: Nat, h: Sp.Fit(r, p, Sp.Tail{fresh, it, n, k, g, from}, c, c0)) ->
+    T.Le(Ta.val(Ta.InLine{item, Sp.r_m(r)}, Sp.Tail{fresh, it, n, k, g, from}), Nat.mul(Sp.r_m(r), cap(Sp.Tail{fresh, it, n, k, g, from}, item))):
+  (a, h1) = h
+  (b, h2) = h1
+  (t, u) = h2
+  tail_cap(it, item, fresh, n, k, g, from, Sp.r_m(r), t, A.le_trans(g, Nat.add(g, Nat.mul(k, Sp.r_owed(r))), Nat.mul(5n, Nat.mul(Sp.r_m(r), Sp.worth(it))), A.le_add_r(g, Nat.mul(k, Sp.r_owed(r))), u))
+
 def nothing(item: M.Item, +m: Nat, +n: Nat) -> T.Le(0n, Nat.mul(m, n)):
   A.zero_le(Nat.mul(m, n))
 
@@ -141,6 +216,10 @@ def val_cap(x: Sp.Spot, +r: Sp.Rule, +item: M.Item, +p: B.Part, +c: B.Cell, +c0:
       A.zero_le(Nat.mul(Sp.r_m(r), 0n))
     case Sp.Idle{+fresh}:
       A.zero_le(Nat.mul(Sp.r_m(r), 0n))
+    case Sp.Link{+fresh, +it, +n, +odd, +had, +far}:
+      link_fit(r, item, p, c, c0, fresh, it, n, odd, had, far, h)
+    case Sp.Tail{+fresh, +it, +n, +k, +g, +from}:
+      tail_fit(r, item, p, c, c0, fresh, it, n, k, g, from, h)
     case Sp.Rest{}:
       A.zero_le(Nat.mul(Sp.r_m(r), 0n))
 
@@ -240,6 +319,12 @@ def part_least(x: Sp.Spot, +item: M.Item, +m: Nat, +h: Fl.full_at(x, item)) -> T
     case Sp.Idle{+fresh}:
       (%Equal.sym(Nat, Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), 0n), 0n)), 0n, none_of(m, Nat.mul(10n, Sp.worth(item)))) : T.Le(_, Ta.val(Ta.InLine{item, m}, Sp.Idle{fresh}))
         A.zero_le(Ta.val(Ta.InLine{item, m}, Sp.Idle{fresh})))
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      (%Equal.sym(Nat, Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), 0n), 0n)), 0n, none_of(m, Nat.mul(10n, Sp.worth(item)))) : T.Le(_, Ta.val(Ta.InLine{item, m}, Sp.Link{fresh, lit, lk, odd, had, far}))
+        A.zero_le(Ta.val(Ta.InLine{item, m}, Sp.Link{fresh, lit, lk, odd, had, far})))
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      (%Equal.sym(Nat, Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), 0n), 0n)), 0n, none_of(m, Nat.mul(10n, Sp.worth(item)))) : T.Le(_, Ta.val(Ta.InLine{item, m}, Sp.Tail{fresh, lit, lk, lr, lh, from}))
+        A.zero_le(Ta.val(Ta.InLine{item, m}, Sp.Tail{fresh, lit, lk, lr, lh, from})))
     case Sp.Rest{}:
       (%Equal.sym(Nat, Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), 0n), 0n)), 0n, none_of(m, Nat.mul(10n, Sp.worth(item)))) : T.Le(_, Ta.val(Ta.InLine{item, m}, Sp.Rest{}))
         A.zero_le(Ta.val(Ta.InLine{item, m}, Sp.Rest{})))
@@ -271,16 +356,22 @@ def full_sum(xs: +List<Sp.Spot>, +item: M.Item, +m: Nat, +h: Fl.Full(xs, item)) 
       full_there(Ta.val(Ta.InLine{item, m}, x), Ta.sum(xr, Ta.InLine{item, m}), Nat.mul(m, part_of(x, item)), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), melts(Pl.kinds_of(xr))), Ta.sum(xr, Ta.Yet{}))), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), Nat.add(M.ones(Pl.is_melt(Some{Pl.kind(x)})), melts(Pl.kinds_of(xr)))), Nat.add(Ta.val(Ta.Yet{}, x), Ta.sum(xr, Ta.Yet{})))), 0n,
         split(m, Nat.mul(10n, Sp.worth(item)), M.ones(Pl.is_melt(Some{Pl.kind(x)})), melts(Pl.kinds_of(xr)), Ta.val(Ta.Yet{}, x), Ta.sum(xr, Ta.Yet{})), part_least(x, item, m, a), full_sum(xr, item, m, b))
 
-# What the head has comes on top.
-def full_head(xs: +List<Sp.Spot>, j: Nat, +item: M.Item, +m: Nat, +fresh: Bool, +it: M.Item, +quick: Bool, +due: Dr.Due, +g: Nat, +e: {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Head{fresh, it, quick, due, g}} : Maybe<&2, Sp.Spot>}, +h: Fl.Full(xs, item)) -> Fills(m, item, xs, Ta.val(Ta.InLine{item, m}, Sp.Head{fresh, it, quick, due, g})):
+# What a spot has comes on top, if it is no smelter.
+def full_one(xs: +List<Sp.Spot>, j: Nat, +item: M.Item, +m: Nat, +y: Sp.Spot, +ny: M.No(Pl.is_melt(Some{Pl.kind(y)})), +vy: {Ta.val(Ta.Yet{}, y) == 0n : Nat}, +e: {List.get(&2, Sp.Spot, xs, j) == Some{y} : Maybe<&2, Sp.Spot>}, +h: Fl.Full(xs, item)) -> Fills(m, item, xs, Ta.val(Ta.InLine{item, m}, y)):
   match xs j:
     case Nil{} +j:
-      Empty.absurd(Fills(m, item, Nil{}, Ta.val(Ta.InLine{item, m}, Sp.Head{fresh, it, quick, due, g})), Su.none_no(~Sp.Spot, Sp.Head{fresh, it, quick, due, g}, e))
+      Empty.absurd(Fills(m, item, Nil{}, Ta.val(Ta.InLine{item, m}, y)), Su.none_no(~Sp.Spot, y, e))
     case Con{+x, +xr} 0n:
       (a, b) = h
-      %Equal.sym(Sp.Spot, x, Sp.Head{fresh, it, quick, due, g}, Su.some_is(~Sp.Spot, x, Sp.Head{fresh, it, quick, due, g}, e)) : Fills(m, item, _ <> xr, Ta.val(Ta.InLine{item, m}, Sp.Head{fresh, it, quick, due, g}))
-      full_here(Ta.val(Ta.InLine{item, m}, Sp.Head{fresh, it, quick, due, g}), Ta.sum(xr, Ta.InLine{item, m}), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), melts(Pl.kinds_of(xr))), Ta.sum(xr, Ta.Yet{}))), full_sum(xr, item, m, b))
+      %Equal.sym(Sp.Spot, x, y, Su.some_is(~Sp.Spot, x, y, e)) : Fills(m, item, _ <> xr, Ta.val(Ta.InLine{item, m}, y))
+      %Equal.sym(Bool, Pl.is_melt(Some{Pl.kind(y)}), False{}, ny) : T.Le(Nat.add(Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), Nat.add(M.ones(_), melts(Pl.kinds_of(xr)))), Nat.add(Ta.val(Ta.Yet{}, y), Ta.sum(xr, Ta.Yet{})))), Ta.val(Ta.InLine{item, m}, y)), Nat.add(Ta.val(Ta.InLine{item, m}, y), Ta.sum(xr, Ta.InLine{item, m})))
+      %Equal.sym(Nat, Ta.val(Ta.Yet{}, y), 0n, vy) : T.Le(Nat.add(Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), melts(Pl.kinds_of(xr))), Nat.add(_, Ta.sum(xr, Ta.Yet{})))), Ta.val(Ta.InLine{item, m}, y)), Nat.add(Ta.val(Ta.InLine{item, m}, y), Ta.sum(xr, Ta.InLine{item, m})))
+      full_here(Ta.val(Ta.InLine{item, m}, y), Ta.sum(xr, Ta.InLine{item, m}), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), melts(Pl.kinds_of(xr))), Ta.sum(xr, Ta.Yet{}))), full_sum(xr, item, m, b))
     case Con{+x, +xr} 1n++i:
       (a, b) = h
-      full_there(Ta.val(Ta.InLine{item, m}, x), Ta.sum(xr, Ta.InLine{item, m}), Nat.mul(m, part_of(x, item)), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), melts(Pl.kinds_of(xr))), Ta.sum(xr, Ta.Yet{}))), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), Nat.add(M.ones(Pl.is_melt(Some{Pl.kind(x)})), melts(Pl.kinds_of(xr)))), Nat.add(Ta.val(Ta.Yet{}, x), Ta.sum(xr, Ta.Yet{})))), Ta.val(Ta.InLine{item, m}, Sp.Head{fresh, it, quick, due, g}),
-        split(m, Nat.mul(10n, Sp.worth(item)), M.ones(Pl.is_melt(Some{Pl.kind(x)})), melts(Pl.kinds_of(xr)), Ta.val(Ta.Yet{}, x), Ta.sum(xr, Ta.Yet{})), part_least(x, item, m, a), full_head(xr, i, item, m, fresh, it, quick, due, g, e, b))
+      full_there(Ta.val(Ta.InLine{item, m}, x), Ta.sum(xr, Ta.InLine{item, m}), Nat.mul(m, part_of(x, item)), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), melts(Pl.kinds_of(xr))), Ta.sum(xr, Ta.Yet{}))), Nat.mul(m, Nat.add(Nat.mul(Nat.mul(10n, Sp.worth(item)), Nat.add(M.ones(Pl.is_melt(Some{Pl.kind(x)})), melts(Pl.kinds_of(xr)))), Nat.add(Ta.val(Ta.Yet{}, x), Ta.sum(xr, Ta.Yet{})))), Ta.val(Ta.InLine{item, m}, y),
+        split(m, Nat.mul(10n, Sp.worth(item)), M.ones(Pl.is_melt(Some{Pl.kind(x)})), melts(Pl.kinds_of(xr)), Ta.val(Ta.Yet{}, x), Ta.sum(xr, Ta.Yet{})), part_least(x, item, m, a), full_one(xr, i, item, m, y, ny, vy, e, b))
+
+# What the head has.
+def full_head(+xs: +List<Sp.Spot>, +j: Nat, +item: M.Item, +m: Nat, +fresh: Bool, +it: M.Item, +quick: Bool, +due: Dr.Due, +g: Nat, +e: {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Head{fresh, it, quick, due, g}} : Maybe<&2, Sp.Spot>}, +h: Fl.Full(xs, item)) -> Fills(m, item, xs, Ta.val(Ta.InLine{item, m}, Sp.Head{fresh, it, quick, due, g})):
+  full_one(xs, j, item, m, Sp.Head{fresh, it, quick, due, g}, {==}, {==}, e, h)

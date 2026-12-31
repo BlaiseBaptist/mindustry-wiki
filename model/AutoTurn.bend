@@ -48,7 +48,15 @@ def visit_kind(x: Sp.Spot, +e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Sc.Eve, +to
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
     case Sp.Idle{True{}}:
       Vi.visit_idle(e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, gp, go, si, fit)
+    case Sp.Link{True{}, +lit, +lk, +odd, +had, +far}:
+      Vi.visit_idle(e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, gp, go, si, fit)
+    case Sp.Tail{True{}, +lit, +lk, +lr, +lh, +from}:
+      Vi.visit_idle(e, t, z, v, top, n, xs, w, i, p, c, c0, fi, st, ou, fu, le, get, gp, go, si, fit)
     case Sp.Idle{False{}}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
+    case Sp.Link{False{}, +lit, +lk, +odd, +had, +far}:
+      Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
+    case Sp.Tail{False{}, +lit, +lk, +lr, +lh, +from}:
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))
     case Sp.Rest{}:
       Empty.absurd(Sc.After(e, B.warm_of(t), v, 2n+n, top, B.settle(i, B.update(Some{p}, c, S.h_parts(e), t, i, w))), M.clash(fr))

@@ -96,7 +96,7 @@ def behind(w: Maybe<&2, Bool>) -> Bool:
 
 # Melts: only into smelters. Drops: only on the outlet `out`. Feeds: only on the
 # belt j, from behind. Sells: only into the sink. Opens: into belt j where it has
-# room first. Mouth: into the smelter j. All but the last three allow dead ends.
+# room first. Mouth: into the smelter j. Into: the same for a given item. All but the last three allow dead ends.
 type Test is Data:
   Melts{xs: +List<Sp.Spot>, item: M.Item}
   Drops{out: Nat, g: Nat, quick: Bool, side: Bool}
@@ -104,6 +104,7 @@ type Test is Data:
   Sells{}
   Opens{j: Nat, side: Bool}
   Mouth{j: Nat}
+  Into{j: Nat, item: M.Item}
 
 def passes(q: Test, +e: Mo.Door) -> Bool:
   match q:
@@ -118,6 +119,8 @@ def passes(q: Test, +e: Mo.Door) -> Bool:
     case Opens{j, side}:
       B.is_place(door_to(e), j) && ready(side, door_way(e))
     case Mouth{j}:
+      B.is_place(door_to(e), j) && is_oven(part_in(e))
+    case Into{j, item}:
       B.is_place(door_to(e), j) && is_oven(part_in(e))
 
 def every(+q: Test, es: +List<Mo.Door>) -> Bool:
@@ -264,6 +267,9 @@ def pass_bare(q: Test, e: Mo.Door) -> {passes(q, D.bare_door(e)) == passes(q, e)
       {==}
     case Mouth{+j} Mo.Door{+to, +dir, +f, +p}:
       %Equal.sym(Bool, is_oven(D.bare_may(p)), is_oven(p), oven_bare(p)) : {B.is_place(to, j) && _ == passes(Mouth{j}, Mo.Door{to, dir, f, p}) : Bool}
+      {==}
+    case Into{+j, +item} Mo.Door{+to, +dir, +f, +p}:
+      %Equal.sym(Bool, is_oven(D.bare_may(p)), is_oven(p), oven_bare(p)) : {B.is_place(to, j) && _ == passes(Into{j, item}, Mo.Door{to, dir, f, p}) : Bool}
       {==}
 
 def every_bare(+q: Test, es: +List<Mo.Door>) -> {every(q, D.bare_doors(es)) == every(q, es) : Bool}:
@@ -419,6 +425,10 @@ def kind(x: Sp.Spot) -> Sp.Spot:
       Sp.Head{False{}, item, quick, Dr.D0{}, 0n}
     case Sp.Drain{fresh, quick, side, due, s}:
       Sp.Drain{False{}, quick, side, Dr.D0{}, 0n}
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      Sp.Link{False{}, item, 0n, False{}, False{}, far}
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      Sp.Tail{False{}, item, 0n, 0n, 0n, from}
     case Sp.Idle{fresh}:
       Sp.Idle{False{}}
     case Sp.Rest{}:
@@ -438,25 +448,37 @@ def ways_of(w: Maybe<&2, Ways>) -> +List<B.Way>:
     case Some{Ways{ws}}:
       ws
 
-# Where the silicon of the smelter i ends that it offers to a neighbour.
-def beyond(+ps: +List<B.Part>, +i: Nat, w: B.Way) -> +List<Mo.Door>:
+# The item a test is about, silicon if it names none.
+def about(q: Test) -> M.Item:
+  match q:
+    case Melts{xs, item}:
+      item
+    case Feeds{j, item}:
+      item
+    case Into{j, item}:
+      item
+    case o:
+      M.Silicon{}
+
+# Where an item of the block i ends that it offers to a neighbour.
+def beyond(+ps: +List<B.Part>, +i: Nat, item: M.Item, w: B.Way) -> +List<Mo.Door>:
   match w:
     case B.Way{to, +dir}:
-      D.ends(ps, Some{to}, dir, B.plain(i), M.Silicon{})
+      D.ends(ps, Some{to}, dir, B.plain(i), item)
 
 def all_ways(ws: +List<B.Way>, +q: Test, +ps: +List<B.Part>, +i: Nat) -> Bool:
   match ws:
     case Nil{}:
       True{}
     case Con{w, r}:
-      every(q, beyond(ps, i, w)) && all_ways(r, q, ps, i)
+      every(q, beyond(ps, i, about(q), w)) && all_ways(r, q, ps, i)
 
 def some_way(ws: +List<B.Way>, +q: Test, +ps: +List<B.Part>, +i: Nat) -> Bool:
   match ws:
     case Nil{}:
       False{}
     case Con{w, r}:
-      some(q, beyond(ps, i, w)) || some_way(r, q, ps, i)
+      some(q, beyond(ps, i, about(q), w)) || some_way(r, q, ps, i)
 
 def on_belt(i: Nat) -> B.From:
   B.From{i, True{}, False{}, False{}, False{}, False{}}
@@ -505,10 +527,37 @@ def reaches(xs: +List<Sp.Spot>, +k: Nat, +es: +List<Mo.Door>) -> Bool:
     case Con{x, r}:
       (Bool.not(is_melt(Some{x})) || some(Mouth{k}, es)) && reaches(r, 1n+k, es)
 
+# The same beyond the neighbours of the block i.
+def reaches_by(xs: +List<Sp.Spot>, +k: Nat, +ws: +List<B.Way>, +ps: +List<B.Part>, +i: Nat, +item: M.Item) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{x, r}:
+      (Bool.not(is_melt(Some{x})) || some_way(ws, Into{k, item}, ps, i)) && reaches_by(r, 1n+k, ws, ps, i, item)
+
+def is_link(x: Maybe<&2, Sp.Spot>) -> Bool:
+  match x:
+    case Some{Sp.Link{fresh, item, n, odd, had, far}}:
+      True{}
+    case o:
+      False{}
+
+# Whether the item comes in through a phase conveyor.
+def by_link(+p: Plan, +item: M.Item) -> Bool:
+  is_link(List.get(&2, Sp.Spot, p_kinds(p), g_head(p_gate(p, item))))
+
+# How many items a line holds with the credit.
+def room_for(link: Bool) -> Nat:
+  match link:
+    case True{}:
+      25n
+    case False{}:
+      8n
+
 # The least a line and the smelters hold of an item when no smelter lacks it, in steps.
-def brim(+k: Nat, +item: M.Item) -> Nat:
+def brim(+k: Nat, +item: M.Item, +link: Bool) -> Nat:
   +w = {Sp.worth(item) : Nat}
-  1n+Nat.add(Nat.mul(Nat.sub(k, 1n), Nat.add(Nat.mul(10n, w), 40n)), Nat.add(Nat.add(Nat.mul(Nat.sub(Sp.need(item), 1n), w), 40n), Nat.mul(8n, w)))
+  1n+Nat.add(Nat.mul(Nat.sub(k, 1n), Nat.add(Nat.mul(10n, w), 40n)), Nat.add(Nat.add(Nat.mul(Nat.sub(Sp.need(item), 1n), w), 40n), Nat.mul(room_for(link), w)))
 
 # The numbers of a line whose head is a belt.
 def line_ok(+k: Nat, +item: M.Item, +quick: Bool) -> Bool:
@@ -518,8 +567,13 @@ def line_ok(+k: Nat, +item: M.Item, +quick: Bool) -> Bool:
   +z = {Sp.room(quick, False{}) : Nat}
   (Nat.is_le(Nat.mul(c, k), Nat.mul(1n, w)) && Nat.is_le(Nat.mul(Nat.sub(1n+j, z), k), Nat.mul(1n, w))) &&
     (Nat.is_le(Nat.mul(Nat.sub(1n+Nat.add(Nat.add(j, c), c), z), k), Nat.mul(4n, w)) &&
-      (Nat.is_le(Nat.add(brim(k, item), Nat.mul(Nat.sub(j, z), k)), Nat.add(Nat.mul(Nat.mul(10n, w), k), Nat.mul(7n, w))) &&
-        Nat.is_le(Nat.add(brim(k, item), Nat.mul(Nat.sub(Nat.add(j, c), z), k)), Nat.add(Nat.mul(Nat.mul(10n, w), k), Nat.mul(8n, w)))))
+      (Nat.is_le(Nat.add(brim(k, item, False{}), Nat.mul(Nat.sub(j, z), k)), Nat.add(Nat.mul(Nat.mul(10n, w), k), Nat.mul(7n, w))) &&
+        Nat.is_le(Nat.add(brim(k, item, False{}), Nat.mul(Nat.sub(Nat.add(j, c), z), k)), Nat.add(Nat.mul(Nat.mul(10n, w), k), Nat.mul(8n, w)))))
+
+# The numbers of a line whose head is a phase conveyor.
+def link_ok(+k: Nat, +item: M.Item) -> Bool:
+  +w = {Sp.worth(item) : Nat}
+  Nat.is_le(Nat.mul(4n, k), w) && Nat.is_le(Nat.add(brim(k, item, True{}), Nat.mul(3n, k)), Nat.add(Nat.mul(Nat.mul(10n, w), k), Nat.mul(25n, w)))
 
 def is_belt(p: B.Part, +quick: Bool) -> Bool:
   match p:
@@ -542,34 +596,18 @@ def is_con(es: +List<Mo.Door>) -> Bool:
     case Con{e, r}:
       True{}
 
-def is_gate(+i: Nat, +quick: Bool, g: Gate) -> Bool:
-  match g:
-    case Gate{entry, dir, back, head, q}:
-      Nat.is_eq(head, i) && Bool.not(Bool.xor(q, quick))
-
-def is_head(+i: Nat, +p: Plan, +quick: Bool, item: M.Item) -> Bool:
-  match item:
-    case M.Silicon{}:
+# An unlinked phase conveyor that a link reaches from the south.
+def is_exit(b: B.Part) -> Bool:
+  match b:
+    case B.Span{True{}, powered, None{}, B.Sides{True{}, True{}, True{}, False{}}, near}:
+      True{}
+    case o:
       False{}
-    case M.Coal{}:
-      is_gate(i, quick, p_gate(p, M.Coal{}))
-    case M.Sand{}:
-      is_gate(i, quick, p_gate(p, M.Sand{}))
 
-# What is checked of the block i, whose bare part is b, that is there for x.
-def ok_at(+p: Plan, +i: Nat, +b: B.Part, x: Sp.Spot) -> Bool:
-  match x:
-    case Sp.Melt{fresh, did, +out, +g, coal, sand, made, steps, rest}:
-      +d = {List.get(&2, Sp.Spot, p_kinds(p), out) : Maybe<&2, Sp.Spot>}
-      +ws = {ways_of(List.get(&2, Ways, p_near(p), i)) : +List<B.Way>}
-      (is_run(b) && (is_drain(d) && (B.has_nat(p_outs(p), out) && Nat.is_le(1n, g)))) &&
-        (all_ways(ws, Drops{out, g, quick_at(d), side_at(d)}, p_bare(p), i) && some_way(ws, Opens{out, side_at(d)}, p_bare(p), i))
-    case Sp.Head{fresh, +item, +quick, due, h}:
-      (is_belt(b, quick) && (is_head(i, p, quick, item) && line_ok(p_k(p), item, quick))) &&
-        (every(Melts{p_kinds(p), item}, leaves(p_bare(p), i, b, item)) && reaches(p_kinds(p), 0n, leaves(p_bare(p), i, b, item)))
-    case Sp.Drain{fresh, +quick, side, due, s}:
-      is_belt(b, quick) && (is_con(leaves(p_bare(p), i, b, M.Silicon{})) && every(Sells{}, leaves(p_bare(p), i, b, M.Silicon{})))
-    case Sp.Idle{fresh}:
-      Sp.is_track(b) || Sp.is_end(b)
-    case Sp.Rest{}:
-      Bool.not(is_run(b)) && Bool.not(Sp.is_track(b))
+# A powered phase conveyor that is linked to the block far.
+def is_link_to(b: B.Part, far: Nat) -> Bool:
+  match b:
+    case B.Span{True{}, True{}, Some{B.Way{to, dir}}, open, near}:
+      Nat.is_eq(to, far)
+    case o:
+      False{}

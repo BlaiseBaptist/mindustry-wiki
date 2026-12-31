@@ -3,6 +3,7 @@ import ./Arith.bend as A
 import ./AutoSpot.bend as Sp
 import ./AutoSums.bend as Su
 import ./AutoTally.bend as Ta
+import ./AutoTies.bend as Tz
 import ./Drift.bend as Dr
 import ./Machine.bend as M
 import ./Stock.bend as St
@@ -76,7 +77,7 @@ def outlet_on(q: Bool, +b: Nat, +xs: +List<Sp.Spot>, +ys: +List<Sp.Spot>, +j: Na
         u), h)
 
 # An outlet's spot changes and it owes a more ticks.
-law outlets_on:
+law owes_on:
   for bs: +List<Nat>
   for +xs: +List<Sp.Spot>
   for +j: Nat
@@ -93,10 +94,10 @@ law outlets_on:
   for +due2: Dr.Due
   for +e: {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Drain{fresh, quick, side, due, s}} : Maybe<&2, Sp.Spot>}
   for +some: T.Le(1n, a)
-  for +h: Ta.Outlets(bs, xs, j, x)
-  Ta.Outlets(bs, List.set(&2, Sp.Spot, xs, j, Sp.Drain{fresh2, quick2, side2, due2, Nat.add(s, a)}), j, Nat.add(Nat.mul(40n, a), x))
+  for +h: Ta.Owes(bs, xs, j, x)
+  Ta.Owes(bs, List.set(&2, Sp.Spot, xs, j, Sp.Drain{fresh2, quick2, side2, due2, Nat.add(s, a)}), j, Nat.add(Nat.mul(40n, a), x))
 
-def outlets_on(bs, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side2, due2, e, some, h):
+def owes_on(bs, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side2, due2, e, some, h):
   match bs:
     case Nil{}:
       Unit{}
@@ -110,7 +111,31 @@ def outlets_on(bs, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side
           ne => Ta.open_other(xs, j, b, y, ne),
           Equal.trans(Nat, Ta.open_in(List.set(&2, Sp.Spot, xs, j, y), j), Nat.add(s, a), Nat.add(Ta.open_in(xs, j), a), Ta.open_at(xs, j, Sp.Drain{fresh, quick, side, due, s}, y, e),
             Equal.cong(Maybe<&2, Sp.Spot>, Nat, z => Nat.add(Ta.s_of(z), a), Some{Sp.Drain{fresh, quick, side, due, s}}, List.get(&2, Sp.Spot, xs, j), Equal.sym(Maybe<&2, Sp.Spot>, List.get(&2, Sp.Spot, xs, j), Some{Sp.Drain{fresh, quick, side, due, s}}, e))), o),
-        outlets_on(r, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side2, due2, e, some, c))
+        owes_on(r, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side2, due2, e, some, c))
+
+law outlets_on:
+  for +bs: +List<Nat>
+  for +xs: +List<Sp.Spot>
+  for +j: Nat
+  for +a: Nat
+  for +x: Nat
+  for +fresh: Bool
+  for +quick: Bool
+  for +side: Bool
+  for +due: Dr.Due
+  for +s: Nat
+  for +fresh2: Bool
+  for +quick2: Bool
+  for +side2: Bool
+  for +due2: Dr.Due
+  for +e: {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Drain{fresh, quick, side, due, s}} : Maybe<&2, Sp.Spot>}
+  for +some: T.Le(1n, a)
+  for h: Ta.Outlets(bs, xs, j, x)
+  Ta.Outlets(bs, List.set(&2, Sp.Spot, xs, j, Sp.Drain{fresh2, quick2, side2, due2, Nat.add(s, a)}), j, Nat.add(Nat.mul(40n, a), x))
+
+def outlets_on(bs, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side2, due2, e, some, h):
+  (u, c) = h
+  (owes_on(bs, xs, j, a, x, fresh, quick, side, due, s, fresh2, quick2, side2, due2, e, some, u), Tz.ties_same(xs, j, Sp.Drain{fresh, quick, side, due, s}, Sp.Drain{fresh2, quick2, side2, due2, Nat.add(s, a)}, e, {==}, c))
 
 # ---- A smelter's update ends ----
 
@@ -183,7 +208,7 @@ def quiet_at(q: Bool, +out: Nat, +b: Nat, +made: Nat, +xs: +List<Sp.Spot>, +is0:
       Inr{(%A.eq_of_is_eq(out, b, is0) : T.Le(1n, Ta.open_in(xs, _))
         e)}
 
-law outlets_end:
+law owes_end:
   for bs: +List<Nat>
   for +xs: +List<Sp.Spot>
   for +i: Nat
@@ -205,10 +230,10 @@ law outlets_end:
   for +e: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Melt{True{}, did0, out, g, coal, sand, made, steps, rest}} : Maybe<&2, Sp.Spot>}
   for +pay: T.Le(Nat.add(Nat.add(Nat.mul(40n, made2), steps2), Nat.mul(40n, n)), 1n+Nat.add(Nat.mul(40n, made), steps))
   for +now: Quiet(made2, Ta.open_in(xs, out))
-  for +h: Ta.Outlets(bs, xs, out, given(g, n))
-  Ta.Outlets(bs, List.set(&2, Sp.Spot, xs, i, Sp.Melt{False{}, did, out, g, coal2, sand2, made2, steps2, rest2}), 0n, 0n)
+  for +h: Ta.Owes(bs, xs, out, given(g, n))
+  Ta.Owes(bs, List.set(&2, Sp.Spot, xs, i, Sp.Melt{False{}, did, out, g, coal2, sand2, made2, steps2, rest2}), 0n, 0n)
 
-def outlets_end(bs, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, coal2, sand2, made2, steps2, rest2, e, pay, now, h):
+def owes_end(bs, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, coal2, sand2, made2, steps2, rest2, e, pay, now, h):
   match bs:
     case Nil{}:
       Unit{}
@@ -220,4 +245,33 @@ def outlets_end(bs, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, 
           outlet_end(Nat.is_eq(out, b), xs, List.set(&2, Sp.Spot, xs, i, y), b, given(g, n), Ta.pot(g, made, steps), Ta.pot(g, made2, steps2), Nat.mul(5n, g), made2, paid(g, made, steps, made2, steps2, n, pay),
             Ta.sum_up(xs, i, Ta.Pot{b}, x, y, e), Ta.sum_up(xs, i, Ta.Adds{b}, x, y, e), Ta.sum_set(xs, i, Ta.Waits{b}, x, y, e),
             Ta.open_same(Nat.is_eq(i, b), xs, i, b, x, y, e, {==}, {==}), quiet_at(Nat.is_eq(out, b), out, b, made2, xs, {==}, now), o)),
-        outlets_end(r, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, coal2, sand2, made2, steps2, rest2, e, pay, now, c))
+        owes_end(r, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, coal2, sand2, made2, steps2, rest2, e, pay, now, c))
+
+law outlets_end:
+  for +bs: +List<Nat>
+  for +xs: +List<Sp.Spot>
+  for +i: Nat
+  for +n: Nat
+  for +did0: Bool
+  for +did: Bool
+  for +out: Nat
+  for +g: Nat
+  for +coal: Nat
+  for +sand: Nat
+  for +made: Nat
+  for +steps: Nat
+  for +rest: Nat
+  for +coal2: Nat
+  for +sand2: Nat
+  for +made2: Nat
+  for +steps2: Nat
+  for +rest2: Nat
+  for +e: {List.get(&2, Sp.Spot, xs, i) == Some{Sp.Melt{True{}, did0, out, g, coal, sand, made, steps, rest}} : Maybe<&2, Sp.Spot>}
+  for +pay: T.Le(Nat.add(Nat.add(Nat.mul(40n, made2), steps2), Nat.mul(40n, n)), 1n+Nat.add(Nat.mul(40n, made), steps))
+  for +now: Quiet(made2, Ta.open_in(xs, out))
+  for h: Ta.Outlets(bs, xs, out, given(g, n))
+  Ta.Outlets(bs, List.set(&2, Sp.Spot, xs, i, Sp.Melt{False{}, did, out, g, coal2, sand2, made2, steps2, rest2}), 0n, 0n)
+
+def outlets_end(bs, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, coal2, sand2, made2, steps2, rest2, e, pay, now, h):
+  (u, c) = h
+  (owes_end(bs, xs, i, n, did0, did, out, g, coal, sand, made, steps, rest, coal2, sand2, made2, steps2, rest2, e, pay, now, u), Tz.ties_same(xs, i, Sp.Melt{True{}, did0, out, g, coal, sand, made, steps, rest}, Sp.Melt{False{}, did, out, g, coal2, sand2, made2, steps2, rest2}, e, {==}, c))

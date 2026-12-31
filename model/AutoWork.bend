@@ -180,6 +180,12 @@ def block(x: Sp.Spot, +r: Sp.Rule, +p: B.Part, +c0: B.Cell, +os: +List<B.Cell>, 
     case Sp.Idle{+fresh}:
       (nm, h1) = fit
       skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      (nm, h1) = fit
+      skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      (nm, h1) = fit
+      skip(Sp.r_t(r), did, c0, os, c, cs, nm, lazy_other(p, c, h1), h)
     case Sp.Rest{}:
       (nm, h1) = fit
       (nc, e) = h1

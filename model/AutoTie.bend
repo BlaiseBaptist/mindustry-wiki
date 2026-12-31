@@ -25,6 +25,8 @@ def Held(+a: Sp.Caps, x: Sp.Spot) -> Data:
   match x:
     case Sp.Head{fresh, +item, quick, due, +h}:
       Sp.Under(a, item, h)
+    case Sp.Tail{fresh, +item, n, r, +h, from}:
+      Sp.Under(a, item, h)
     case o:
       Unit
 
@@ -44,6 +46,10 @@ def held_free(x: Sp.Spot) -> Held(Sp.Free{}, x):
     case Sp.Drain{+fresh, +quick, +side, +due, +s}:
       Unit{}
     case Sp.Idle{+fresh}:
+      Unit{}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      Unit{}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
       Unit{}
     case Sp.Rest{}:
       Unit{}
@@ -67,6 +73,12 @@ def fit_cap(x: Sp.Spot, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m:
       h
     case Sp.Idle{+fresh}:
       h
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      h
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      (a, h1) = h
+      (nm, w) = a
+      ((nm, u), h1)
     case Sp.Rest{}:
       h
 
@@ -141,6 +153,8 @@ def lone(x: Sp.Spot, +item: M.Item) -> Bool:
   match x:
     case Sp.Head{fresh, it, quick, due, h}:
       Bool.not(M.same_item(it, item))
+    case Sp.Tail{fresh, it, n, r, h, from}:
+      Bool.not(M.same_item(it, item))
     case o:
       True{}
 
@@ -173,6 +187,8 @@ def Lim(it: M.Item, item: M.Item, +c: Nat, +h: Nat) -> Data:
 def Limit(+item: M.Item, +c: Nat, x: Sp.Spot) -> Data:
   match x:
     case Sp.Head{fresh, +it, quick, due, +h}:
+      Lim(it, item, c, h)
+    case Sp.Tail{fresh, +it, n, r, +h, from}:
       Lim(it, item, c, h)
     case o:
       Unit
@@ -224,6 +240,10 @@ def limit_lone(x: Sp.Spot, +item: M.Item, +c: Nat, +no: M.Yes(lone(Pl.kind(x), i
       Unit{}
     case Sp.Idle{+fresh}:
       Unit{}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      Unit{}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      lim_other(lit, item, c, lh, no)
     case Sp.Rest{}:
       Unit{}
 
@@ -234,15 +254,15 @@ def limits_none(xs: +List<Sp.Spot>, +item: M.Item, +c: Nat, +no: M.Yes(no_more(P
     case Con{+x, +r}:
       (limit_lone(x, item, c, M.left(lone(Pl.kind(x), item), no_more(Pl.kinds_of(r), item), no)), limits_none(r, item, c, M.right(lone(Pl.kind(x), item), no_more(Pl.kinds_of(r), item), no)))
 
-def limits_solo(xs: +List<Sp.Spot>, j: Nat, +item: M.Item, +c: Nat, +fresh: Bool, +quick: Bool, +due: Dr.Due, +h: Nat, +no: M.Yes(solo(Pl.kinds_of(xs), j, item)), +get: {List.get(&2, Sp.Spot, xs, j) == Some{Sp.Head{fresh, item, quick, due, h}} : Maybe<&2, Sp.Spot>}, +le: T.Le(h, c)) -> Limits(item, c, xs):
+def limits_solo(xs: +List<Sp.Spot>, j: Nat, +item: M.Item, +c: Nat, +y: Sp.Spot, +no: M.Yes(solo(Pl.kinds_of(xs), j, item)), +get: {List.get(&2, Sp.Spot, xs, j) == Some{y} : Maybe<&2, Sp.Spot>}, +own: Limit(item, c, y)) -> Limits(item, c, xs):
   match xs j:
     case Nil{} i:
       Unit{}
     case Con{+x, +r} 0n:
-      ((%Equal.sym(Sp.Spot, x, Sp.Head{fresh, item, quick, due, h}, Su.some_is(~Sp.Spot, x, Sp.Head{fresh, item, quick, due, h}, get)) : Limit(item, c, _)
-        lim_own(item, c, h, le)), limits_none(r, item, c, no))
+      ((%Equal.sym(Sp.Spot, x, y, Su.some_is(~Sp.Spot, x, y, get)) : Limit(item, c, _)
+        own), limits_none(r, item, c, no))
     case Con{+x, +r} 1n++i:
-      (limit_lone(x, item, c, M.left(lone(Pl.kind(x), item), solo(Pl.kinds_of(r), i, item), no)), limits_solo(r, i, item, c, fresh, quick, due, h, M.right(lone(Pl.kind(x), item), solo(Pl.kinds_of(r), i, item), no), get, le))
+      (limit_lone(x, item, c, M.left(lone(Pl.kind(x), item), solo(Pl.kinds_of(r), i, item), no)), limits_solo(r, i, item, c, y, M.right(lone(Pl.kind(x), item), solo(Pl.kinds_of(r), i, item), no), get, own))
 
 def under_two(it: M.Item, +c: Nat, +s: Nat, +h: Nat, +a: Lim(it, M.Coal{}, c, h), +b: Lim(it, M.Sand{}, s, h)) -> Sp.Under(Sp.Tied{c, s}, it, h):
   match it:
@@ -263,6 +283,10 @@ def held_two(x: Sp.Spot, +c: Nat, +s: Nat, +a: Limit(M.Coal{}, c, x), +b: Limit(
       Unit{}
     case Sp.Idle{+fresh}:
       Unit{}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      Unit{}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      under_two(lit, c, s, lh, a, b)
     case Sp.Rest{}:
       Unit{}
 
@@ -314,6 +338,10 @@ def item_of(x: Sp.Spot) -> M.Item:
   match x:
     case Sp.Head{fresh, item, quick, due, h}:
       item
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      item
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      item
     case o:
       M.Silicon{}
 
@@ -363,6 +391,10 @@ def head_kind(x: Sp.Spot, +xs: +List<Sp.Spot>, +j: Nat, +item: M.Item, +quick: B
       Empty.absurd(Lead(xs, j, item, quick), M.clash(Equal.cong(Sp.Spot, Bool, y => is_head(y), Pl.kind(Sp.Drain{fresh, qu, side, due, s}), Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, e)))
     case Sp.Idle{+fresh}:
       Empty.absurd(Lead(xs, j, item, quick), M.clash(Equal.cong(Sp.Spot, Bool, y => is_head(y), Pl.kind(Sp.Idle{fresh}), Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, e)))
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      Empty.absurd(Lead(xs, j, item, quick), M.clash(Equal.cong(Sp.Spot, Bool, y => is_head(y), Pl.kind(Sp.Link{fresh, lit, lk, odd, had, far}), Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, e)))
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      Empty.absurd(Lead(xs, j, item, quick), M.clash(Equal.cong(Sp.Spot, Bool, y => is_head(y), Pl.kind(Sp.Tail{fresh, lit, lk, lr, lh, from}), Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, e)))
     case Sp.Rest{}:
       Empty.absurd(Lead(xs, j, item, quick), M.clash(Equal.cong(Sp.Spot, Bool, y => is_head(y), Pl.kind(Sp.Rest{}), Sp.Head{False{}, item, quick, Dr.D0{}, 0n}, e)))
 

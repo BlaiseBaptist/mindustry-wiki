@@ -38,6 +38,10 @@ def site_hall(x: Sp.Spot, +p: Pl.Plan, +parts: +List<B.Part>, +ts: M.Timing, +o:
       h
     case Sp.Idle{+fresh}:
       Unit{}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      h
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
+      h
     case Sp.Rest{}:
       Unit{}
 
@@ -68,14 +72,15 @@ law firm_now:
   for +now: Nat
   for +cap: Sp.Caps
   for +warm: Bool
+  for +lit: Sc.Lit(warm, olds)
   for h: Fixed(p, parts, ts, o, g, vq, vs, m, owed, z)
   Sc.Firm(S.Hall{p, parts, olds, Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}}, B.tick_of(now, warm), z)
 
-def firm_now(p, parts, ts, o, g, vq, vs, m, owed, z, olds, now, cap, warm, h):
+def firm_now(p, parts, ts, o, g, vq, vs, m, owed, z, olds, now, cap, warm, lit, h):
   (a, b) = h
   (ge, fi) = a
   (nu, si) = b
-  ((ge, {==}), (nu, sites_hall(parts, Pl.p_kinds(p), p, parts, ts, o, g, vq, vs, m, owed, Nil{}, olds, 0n, now, Sp.Free{}, cap, 0n, si)))
+  ((ge, ({==}, lit)), (nu, sites_hall(parts, Pl.p_kinds(p), p, parts, ts, o, g, vq, vs, m, owed, Nil{}, olds, 0n, now, Sp.Free{}, cap, 0n, si)))
 
 # ---- The head of a line, between two ticks ----
 

@@ -32,7 +32,7 @@ def known(b: B.Block) -> Bool:
     case B.Bridge{}:
       False{}
     case B.Phase{}:
-      False{}
+      True{}
     case B.Sorter{}:
       True{}
     case B.Inverted{}:
@@ -61,6 +61,8 @@ def single(b: B.Block, +ws: +List<B.Way>) -> Bool:
       True{}
     case B.Void{}:
       True{}
+    case B.Phase{}:
+      True{}
     case o:
       Lu.spread(ws)
 
@@ -75,7 +77,7 @@ def dress(b: B.Part, +t: M.Timing, +ws: +List<B.Way>) -> B.Part:
     case B.Cross{+y0}:
       B.Cross{y0}
     case B.Span{+y0, +y1, +y2, +y3, +y4}:
-      B.Span{y0, y1, y2, y3, y4}
+      B.Span{y0, y1, y2, y3, ws}
     case B.Gate{+y0, +y1, +y2}:
       B.Gate{y0, y1, y2}
     case B.Lifter{+y0, +y1, +y2}:
@@ -154,7 +156,7 @@ def part_dress(b: B.Block, +rot: Game.Rot, +it: Maybe<&2, M.Item>, +tl: B.Tile, 
     case B.Bridge{}:
       Empty.absurd({B.part_of(B.Bridge{}, rot, it, tl, t, places, i, on, B.permute(cs, ws)) == dress(D.bare(B.part_of(B.Bridge{}, rot, it, tl, M.Nominal{}, places, i, on, ws)), t, B.permute(cs, ws)) : B.Part}, M.clash(kn))
     case B.Phase{}:
-      Empty.absurd({B.part_of(B.Phase{}, rot, it, tl, t, places, i, on, B.permute(cs, ws)) == dress(D.bare(B.part_of(B.Phase{}, rot, it, tl, M.Nominal{}, places, i, on, ws)), t, B.permute(cs, ws)) : B.Part}, M.clash(kn))
+      {==}
     case B.Sorter{}:
       %Equal.sym(B.Four, B.four(B.permute(cs, ws)), B.four(ws), Lu.sides_same(cs, ws, sp)) : {B.Gate{B.Sort{}, it, _} == dress(D.bare(B.part_of(B.Sorter{}, rot, it, tl, M.Nominal{}, places, i, on, ws)), t, B.permute(cs, ws)) : B.Part}
       {==}
@@ -323,36 +325,36 @@ def all_opt(w: Maybe<&2, B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat) -> Bo
     case None{}:
       True{}
     case Some{x}:
-      Pl.every(q, Pl.beyond(ps, i, x))
+      Pl.every(q, Pl.beyond(ps, i, Pl.about(q), x))
 
 def some_opt(w: Maybe<&2, B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat) -> Bool:
   match w:
     case None{}:
       False{}
     case Some{x}:
-      Pl.some(q, Pl.beyond(ps, i, x))
+      Pl.some(q, Pl.beyond(ps, i, Pl.about(q), x))
 
-def all_keep(+ys: +List<B.Way>, +k: Nat, +w: B.Way, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +a: M.Yes(Pl.every(q, Pl.beyond(ps, i, w))), h: M.Both(M.Yes(all_opt(B.nth(ys, k), q, ps, i)), M.Yes(Pl.all_ways(B.drop(ys, k), q, ps, i)))) -> M.Both(M.Yes(all_opt(B.nth(ys, k), q, ps, i)), M.Yes(Pl.all_ways(w <> B.drop(ys, k), q, ps, i))):
+def all_keep(+ys: +List<B.Way>, +k: Nat, +w: B.Way, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +a: M.Yes(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w))), h: M.Both(M.Yes(all_opt(B.nth(ys, k), q, ps, i)), M.Yes(Pl.all_ways(B.drop(ys, k), q, ps, i)))) -> M.Both(M.Yes(all_opt(B.nth(ys, k), q, ps, i)), M.Yes(Pl.all_ways(w <> B.drop(ys, k), q, ps, i))):
   (x, y) = h
-  (x, M.joined(Pl.every(q, Pl.beyond(ps, i, w)), Pl.all_ways(B.drop(ys, k), q, ps, i), a, y))
+  (x, M.joined(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w)), Pl.all_ways(B.drop(ys, k), q, ps, i), a, y))
 
 def all_pick(ws: +List<B.Way>, n: Nat, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +h: M.Yes(Pl.all_ways(ws, q, ps, i))) -> M.Both(M.Yes(all_opt(B.nth(ws, n), q, ps, i)), M.Yes(Pl.all_ways(B.drop(ws, n), q, ps, i))):
   match ws n:
     case Nil{} +k:
       ({==}, {==})
     case Con{+w, Nil{}} +k:
-      (M.left(Pl.every(q, Pl.beyond(ps, i, w)), True{}, h), {==})
+      (M.left(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w)), True{}, h), {==})
     case Con{+w, Con{+x, +r}} 0n:
-      (M.left(Pl.every(q, Pl.beyond(ps, i, w)), Pl.all_ways(x <> r, q, ps, i), h), M.right(Pl.every(q, Pl.beyond(ps, i, w)), Pl.all_ways(x <> r, q, ps, i), h))
+      (M.left(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w)), Pl.all_ways(x <> r, q, ps, i), h), M.right(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w)), Pl.all_ways(x <> r, q, ps, i), h))
     case Con{+w, Con{+x, +r}} 1n++k:
-      all_keep(x <> r, k, w, q, ps, i, M.left(Pl.every(q, Pl.beyond(ps, i, w)), Pl.all_ways(x <> r, q, ps, i), h), all_pick(x <> r, k, q, ps, i, M.right(Pl.every(q, Pl.beyond(ps, i, w)), Pl.all_ways(x <> r, q, ps, i), h)))
+      all_keep(x <> r, k, w, q, ps, i, M.left(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w)), Pl.all_ways(x <> r, q, ps, i), h), all_pick(x <> r, k, q, ps, i, M.right(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), w)), Pl.all_ways(x <> r, q, ps, i), h)))
 
 def all_cons(w: Maybe<&2, B.Way>, +rs: +List<B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +a: M.Yes(all_opt(w, q, ps, i)), +b: M.Yes(Pl.all_ways(rs, q, ps, i))) -> M.Yes(Pl.all_ways(B.cons_way(w, rs), q, ps, i)):
   match w:
     case None{}:
       b
     case Some{+x}:
-      M.joined(Pl.every(q, Pl.beyond(ps, i, x)), Pl.all_ways(rs, q, ps, i), a, b)
+      M.joined(Pl.every(q, Pl.beyond(ps, i, Pl.about(q), x)), Pl.all_ways(rs, q, ps, i), a, b)
 
 def all_perm(cs: +List<Nat>, +ws: +List<B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +h: M.Yes(Pl.all_ways(ws, q, ps, i))) -> M.Yes(Pl.all_ways(B.permute(cs, ws), q, ps, i)):
   match cs:
@@ -393,7 +395,7 @@ def some_pick(ws: +List<B.Way>, n: Nat, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat
     case Con{+w, Con{+x, +r}} 0n:
       h
     case Con{+w, Con{+x, +r}} 1n++k:
-      or_in(Pl.some(q, Pl.beyond(ps, i, w)), some_opt(B.nth(x <> r, k), q, ps, i), Pl.some_way(B.drop(x <> r, k), q, ps, i), Pl.some_way(x <> r, q, ps, i), h, z => some_pick(x <> r, k, q, ps, i, z))
+      or_in(Pl.some(q, Pl.beyond(ps, i, Pl.about(q), w)), some_opt(B.nth(x <> r, k), q, ps, i), Pl.some_way(B.drop(x <> r, k), q, ps, i), Pl.some_way(x <> r, q, ps, i), h, z => some_pick(x <> r, k, q, ps, i, z))
 
 def some_cons(w: Maybe<&2, B.Way>, +rs: +List<B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +i: Nat, +a: M.Yes(some_opt(w, q, ps, i) || Pl.some_way(rs, q, ps, i))) -> M.Yes(Pl.some_way(B.cons_way(w, rs), q, ps, i)):
   match w:
@@ -414,16 +416,43 @@ def all_to(ws: +List<B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +bs: +List<B.Part>
     case Nil{}:
       {==}
     case Con{B.Way{+k, +d}, +r}:
-      M.joined(Pl.every(q, D.ends(ps, Some{k}, d, B.plain(i), M.Silicon{})), Pl.all_ways(r, q, ps, i), every_to(q, ps, bs, eb, Some{k}, d, B.plain(i), M.Silicon{}, M.left(Pl.every(q, D.ends(bs, Some{k}, d, B.plain(i), M.Silicon{})), Pl.all_ways(r, q, bs, i), h)),
-        all_to(r, q, ps, bs, eb, i, M.right(Pl.every(q, D.ends(bs, Some{k}, d, B.plain(i), M.Silicon{})), Pl.all_ways(r, q, bs, i), h)))
+      M.joined(Pl.every(q, D.ends(ps, Some{k}, d, B.plain(i), Pl.about(q))), Pl.all_ways(r, q, ps, i), every_to(q, ps, bs, eb, Some{k}, d, B.plain(i), Pl.about(q), M.left(Pl.every(q, D.ends(bs, Some{k}, d, B.plain(i), Pl.about(q))), Pl.all_ways(r, q, bs, i), h)),
+        all_to(r, q, ps, bs, eb, i, M.right(Pl.every(q, D.ends(bs, Some{k}, d, B.plain(i), Pl.about(q))), Pl.all_ways(r, q, bs, i), h)))
 
 def some_way_bare(ws: +List<B.Way>, +q: Pl.Test, +ps: +List<B.Part>, +bs: +List<B.Part>, +eb: {D.bare_all(ps) == bs : +List<B.Part>}, +i: Nat) -> {Pl.some_way(ws, q, bs, i) == Pl.some_way(ws, q, ps, i) : Bool}:
   match ws:
     case Nil{}:
       {==}
     case Con{B.Way{+k, +d}, +r}:
-      %some_way_bare(r, q, ps, bs, eb, i) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), M.Silicon{})) || Pl.some_way(r, q, bs, i) == Pl.some(q, D.ends(ps, Some{k}, d, B.plain(i), M.Silicon{})) || _ : Bool}
-      %Pl.some_bare(q, D.ends(ps, Some{k}, d, B.plain(i), M.Silicon{})) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), M.Silicon{})) || Pl.some_way(r, q, bs, i) == _ || Pl.some_way(r, q, bs, i) : Bool}
-      %Equal.sym(+List<Mo.Door>, D.bare_doors(D.ends(ps, Some{k}, d, B.plain(i), M.Silicon{})), D.ends(D.bare_all(ps), Some{k}, d, B.plain(i), M.Silicon{}), D.ends_bare(ps, Some{k}, d, B.plain(i), M.Silicon{})) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), M.Silicon{})) || Pl.some_way(r, q, bs, i) == Pl.some(q, _) || Pl.some_way(r, q, bs, i) : Bool}
-      %Equal.sym(+List<B.Part>, D.bare_all(ps), bs, eb) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), M.Silicon{})) || Pl.some_way(r, q, bs, i) == Pl.some(q, D.ends(_, Some{k}, d, B.plain(i), M.Silicon{})) || Pl.some_way(r, q, bs, i) : Bool}
+      %some_way_bare(r, q, ps, bs, eb, i) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), Pl.about(q))) || Pl.some_way(r, q, bs, i) == Pl.some(q, D.ends(ps, Some{k}, d, B.plain(i), Pl.about(q))) || _ : Bool}
+      %Pl.some_bare(q, D.ends(ps, Some{k}, d, B.plain(i), Pl.about(q))) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), Pl.about(q))) || Pl.some_way(r, q, bs, i) == _ || Pl.some_way(r, q, bs, i) : Bool}
+      %Equal.sym(+List<Mo.Door>, D.bare_doors(D.ends(ps, Some{k}, d, B.plain(i), Pl.about(q))), D.ends(D.bare_all(ps), Some{k}, d, B.plain(i), Pl.about(q)), D.ends_bare(ps, Some{k}, d, B.plain(i), Pl.about(q))) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), Pl.about(q))) || Pl.some_way(r, q, bs, i) == Pl.some(q, _) || Pl.some_way(r, q, bs, i) : Bool}
+      %Equal.sym(+List<B.Part>, D.bare_all(ps), bs, eb) : {Pl.some(q, D.ends(bs, Some{k}, d, B.plain(i), Pl.about(q))) || Pl.some_way(r, q, bs, i) == Pl.some(q, D.ends(_, Some{k}, d, B.plain(i), Pl.about(q))) || Pl.some_way(r, q, bs, i) : Bool}
       {==}
+
+# Every smelter is reached beyond the neighbours, in any order.
+def by_step(b: Bool, +x: Bool, +y: Bool, h: M.Yes(b || x), k: M.Yes(x) -> M.Yes(y)) -> M.Yes(b || y):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      k(h)
+
+def by_perm(xs: +List<Sp.Spot>, +k: Nat, +cs: +List<Nat>, +ws: +List<B.Way>, +ps: +List<B.Part>, +i: Nat, +item: M.Item, +h: M.Yes(Pl.reaches_by(xs, k, ws, ps, i, item))) -> M.Yes(Pl.reaches_by(xs, k, B.permute(cs, ws), ps, i, item)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      M.joined(Bool.not(Pl.is_melt(Some{x})) || Pl.some_way(B.permute(cs, ws), Pl.Into{k, item}, ps, i), Pl.reaches_by(r, 1n+k, B.permute(cs, ws), ps, i, item),
+        by_step(Bool.not(Pl.is_melt(Some{x})), Pl.some_way(ws, Pl.Into{k, item}, ps, i), Pl.some_way(B.permute(cs, ws), Pl.Into{k, item}, ps, i), M.left(Bool.not(Pl.is_melt(Some{x})) || Pl.some_way(ws, Pl.Into{k, item}, ps, i), Pl.reaches_by(r, 1n+k, ws, ps, i, item), h), z => some_perm(cs, ws, Pl.Into{k, item}, ps, i, z)),
+        by_perm(r, 1n+k, cs, ws, ps, i, item, M.right(Bool.not(Pl.is_melt(Some{x})) || Pl.some_way(ws, Pl.Into{k, item}, ps, i), Pl.reaches_by(r, 1n+k, ws, ps, i, item), h)))
+
+def by_to(xs: +List<Sp.Spot>, +k: Nat, +ws: +List<B.Way>, +ps: +List<B.Part>, +bs: +List<B.Part>, +eb: {D.bare_all(ps) == bs : +List<B.Part>}, +i: Nat, +item: M.Item, +h: M.Yes(Pl.reaches_by(xs, k, ws, bs, i, item))) -> M.Yes(Pl.reaches_by(xs, k, ws, ps, i, item)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      M.joined(Bool.not(Pl.is_melt(Some{x})) || Pl.some_way(ws, Pl.Into{k, item}, ps, i), Pl.reaches_by(r, 1n+k, ws, ps, i, item),
+        (%some_way_bare(ws, Pl.Into{k, item}, ps, bs, eb, i) : M.Yes(Bool.not(Pl.is_melt(Some{x})) || _)
+          M.left(Bool.not(Pl.is_melt(Some{x})) || Pl.some_way(ws, Pl.Into{k, item}, bs, i), Pl.reaches_by(r, 1n+k, ws, bs, i, item), h)),
+        by_to(r, 1n+k, ws, ps, bs, eb, i, item, M.right(Bool.not(Pl.is_melt(Some{x})) || Pl.some_way(ws, Pl.Into{k, item}, bs, i), Pl.reaches_by(r, 1n+k, ws, bs, i, item), h)))

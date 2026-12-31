@@ -8,6 +8,7 @@ import ./Drift.bend as Dr
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./Stock.bend as St
+import ./PhaseEnd.bend as En
 import ./Timing.bend as T
 
 # From one tick to the next: every block that is awake is due again, and an
@@ -31,6 +32,10 @@ def wake_spot(x: Sp.Spot, nap: Bool) -> Sp.Spot:
       Sp.Drain{Bool.not(nap), quick, side, due, lag(s)}
     case Sp.Idle{fresh}:
       Sp.Idle{Bool.not(nap)}
+    case Sp.Link{fresh, item, n, odd, had, far}:
+      Sp.Link{True{}, item, n, odd, had, far}
+    case Sp.Tail{fresh, item, n, r, h, from}:
+      Sp.Tail{True{}, item, n, r, h, from}
     case Sp.Rest{}:
       Sp.Rest{}
 
@@ -360,6 +365,60 @@ def melt_all(+k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: N
   (+aw, me) = h
   (me, melt_turn(k, c, done, due, same, q, aw))
 
+def stock_is(item: M.Item, +n: Nat, +t: M.Item, +u: Nat, +k: Nat, +had: Bool) -> M.Both({B.cell_asleep(En.stock(Sp.ore(item), n, t, u, k, had)) == False{} : Bool}, M.Both({Sp.is_melt(En.stock(Sp.ore(item), n, t, u, k, had)) == False{} : Bool}, {Sp.had_of(En.stock(Sp.ore(item), n, t, u, k, had)) == had : Bool})):
+  match item:
+    case M.Coal{}:
+      ({==}, ({==}, {==}))
+    case M.Sand{}:
+      ({==}, ({==}, {==}))
+    case M.Silicon{}:
+      ({==}, ({==}, {==}))
+
+def Stocked(+c: B.Cell, +had: Bool) -> Data:
+  M.Both({B.cell_asleep(c) == False{} : Bool}, M.Both({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == had : Bool}))
+
+# The cell of a phase conveyor or its end.
+def stocked(+c: B.Cell, +item: M.Item, +n: Nat, +k: Nat, +had: Bool, +e: {c == Sp.stock_cell(item, n, k, had, c) : B.Cell}) -> Stocked(c, had):
+  %Equal.sym(B.Cell, c, Sp.stock_cell(item, n, k, had, c), e) : Stocked(_, had)
+  stock_is(item, n, Sp.take_of(c), Sp.scan_of(c), k, had)
+
+def link_was(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +item: M.Item, +n: Nat, +odd: Bool, +had: Bool, +far: Nat, h: Sp.Fit(r, p, Sp.Link{False{}, item, n, odd, had, far}, c, c0)) -> Stocked(c, had):
+  (a, h1) = h
+  (h2, h3) = h1
+  (b, e) = h2
+  stocked(c, item, n, M.ones(odd), had, e)
+
+def tail_was(+r: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +item: M.Item, +n: Nat, +k: Nat, +g: Nat, +from: Nat, h: Sp.Fit(r, p, Sp.Tail{False{}, item, n, k, g, from}, c, c0)) -> Stocked(c, Sp.had_of(c)):
+  (a, h1) = h
+  (h2, h3) = h1
+  (b, e) = h2
+  stocked(c, item, n, Sp.count_of(c), Sp.had_of(c), e)
+
+def link_new(+r: Sp.Rule, +r2: Sp.Rule, +p: B.Part, +c: B.Cell, +c0: B.Cell, +item: M.Item, +n: Nat, +odd: Bool, +had: Bool, +far: Nat, h: Sp.Fit(r, p, Sp.Link{False{}, item, n, odd, had, far}, c, c0), +w: Stocked(c, had)) -> Sp.Fit(r2, p, Sp.Link{True{}, item, n, odd, had, far}, c, c):
+  (a, h1) = h
+  (h2, h3) = h1
+  (t, k) = h3
+  (M.fst({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == had : Bool}, M.snd({B.cell_asleep(c) == False{} : Bool}, M.Both({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == had : Bool}), w)), (h2, (t,
+    Equal.sym(Bool, Sp.had_of(c), had, M.snd({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == had : Bool}, M.snd({B.cell_asleep(c) == False{} : Bool}, M.Both({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == had : Bool}), w))))))
+
+def tail_new(+ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +now: Nat, +cap: Sp.Caps, +p: B.Part, +c: B.Cell, +c0: B.Cell, +item: M.Item, +n: Nat, +k: Nat, +gg: Nat, +from: Nat, h: Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, p, Sp.Tail{False{}, item, n, k, gg, from}, c, c0), +w: Stocked(c, Sp.had_of(c))) ->
+    Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, B.later(now), cap}, p, Sp.Tail{True{}, item, n, k, gg, from}, c, c):
+  (a, h1) = h
+  (b, u) = a
+  ((M.fst({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == Sp.had_of(c) : Bool}, M.snd({B.cell_asleep(c) == False{} : Bool}, M.Both({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == Sp.had_of(c) : Bool}), w)), u), h1)
+
+def link_all(+k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +now: Nat, +cap: Sp.Caps, +due: +List<Nat>, +done: +List<Nat>, +p: B.Part, +c: B.Cell, +c0: B.Cell, +item: M.Item, +n: Nat, +odd: Bool, +had: Bool, +far: Nat, +same: {L.count(due, k) == L.count(done, k) : Nat}, +q: {L.count(done, k) == M.ones(Bool.not(B.cell_asleep(c))) : Nat},
+  +h: Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, p, Sp.Link{False{}, item, n, odd, had, far}, c, c0)) -> Turns(k, Sp.Link{False{}, item, n, odd, had, far}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due):
+  +w = {link_was(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, p, c, c0, item, n, odd, had, far, h) : Stocked(c, had)}
+  (link_new(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, Sp.Rule{ts, o, g, vq, vs, m, owed, B.later(now), cap}, p, c, c0, item, n, odd, had, far, h, w),
+    melt_turn(k, c, done, due, same, q, M.fst({B.cell_asleep(c) == False{} : Bool}, M.Both({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == had : Bool}), w)))
+
+def tail_all(+k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +now: Nat, +cap: Sp.Caps, +due: +List<Nat>, +done: +List<Nat>, +p: B.Part, +c: B.Cell, +c0: B.Cell, +item: M.Item, +n: Nat, +r: Nat, +gg: Nat, +from: Nat, +same: {L.count(due, k) == L.count(done, k) : Nat}, +q: {L.count(done, k) == M.ones(Bool.not(B.cell_asleep(c))) : Nat},
+  +h: Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, p, Sp.Tail{False{}, item, n, r, gg, from}, c, c0)) -> Turns(k, Sp.Tail{False{}, item, n, r, gg, from}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due):
+  +w = {tail_was(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, p, c, c0, item, n, r, gg, from, h) : Stocked(c, Sp.had_of(c))}
+  (tail_new(ts, o, g, vq, vs, m, owed, now, cap, p, c, c0, item, n, r, gg, from, h, w),
+    melt_turn(k, c, done, due, same, q, M.fst({B.cell_asleep(c) == False{} : Bool}, M.Both({Sp.is_melt(c) == False{} : Bool}, {Sp.had_of(c) == Sp.had_of(c) : Bool}), w)))
+
 def turns_go(x: Sp.Spot, +k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs: Nat, +m: Nat, +owed: Nat, +now: Nat, +cap: Sp.Caps, +top: T.Le(now, 19n), +p: B.Part, +c: B.Cell, +c0: B.Cell, +done: +List<Nat>, +due: +List<Nat>, +same: {L.count(due, k) == L.count(done, k) : Nat}, +fr: {Sp.fresh_of(x) == False{} : Bool},
   +q: {L.count(done, k) == M.ones(Sp.live(x) && (Bool.not(Sp.fresh_of(x)) && Bool.not(B.cell_asleep(c)))) : Nat}, +fit: Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, now, cap}, p, x, c, c0)) -> Turns(k, x, p, c, ts, o, g, vq, vs, m, owed, now, cap, due):
   match x:
@@ -371,6 +430,10 @@ def turns_go(x: Sp.Spot, +k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs
       Empty.absurd(Turns(k, Sp.Drain{True{}, quick, side, du, s}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due), A.true_false(fr))
     case Sp.Idle{True{}}:
       Empty.absurd(Turns(k, Sp.Idle{True{}}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due), A.true_false(fr))
+    case Sp.Link{True{}, +lit, +lk, +odd, +had, +far}:
+      Empty.absurd(Turns(k, Sp.Link{True{}, lit, lk, odd, had, far}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due), A.true_false(fr))
+    case Sp.Tail{True{}, +lit, +lk, +lr, +lh, +from}:
+      Empty.absurd(Turns(k, Sp.Tail{True{}, lit, lk, lr, lh, from}, p, c, ts, o, g, vq, vs, m, owed, now, cap, due), A.true_false(fr))
     case Sp.Melt{False{}, +did, +out, +gg, +coal, +sand, +made, +steps, +rest}:
       melt_all(k, ts, o, g, vq, vs, m, owed, now, cap, due, done, p, c, did, out, gg, coal, sand, made, steps, rest, same, q, melt_new(ts, o, g, vq, vs, m, owed, now, cap, p, c, c0, did, coal, sand, made, steps, rest, fit))
     case Sp.Head{False{}, +item, +quick, +du, +hh}:
@@ -379,6 +442,10 @@ def turns_go(x: Sp.Spot, +k: Nat, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, +vs
       (drain_new(ts, o, g, vq, vs, m, owed, now, cap, top, p, c, c0, quick, side, du, s, fit), queue_new(B.cell_asleep(c), k, done, due, same, q))
     case Sp.Idle{False{}}:
       (idle_new(p, c, c0, fit), queue_new(B.cell_asleep(c), k, done, due, same, q))
+    case Sp.Link{False{}, +lit, +lk, +odd, +had, +far}:
+      link_all(k, ts, o, g, vq, vs, m, owed, now, cap, due, done, p, c, c0, lit, lk, odd, had, far, same, q, fit)
+    case Sp.Tail{False{}, +lit, +lk, +lr, +lh, +from}:
+      tail_all(k, ts, o, g, vq, vs, m, owed, now, cap, due, done, p, c, c0, lit, lk, lr, lh, from, same, q, fit)
     case Sp.Rest{}:
       (a, h1) = fit
       (+b, d) = h1

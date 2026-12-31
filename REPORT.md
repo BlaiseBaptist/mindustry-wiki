@@ -1,5 +1,7 @@
 NOT FINISHED: `sound` is proved and gives the 4x2, 2x6 and both 6x3; a print with four or more smelters (step 4) is still missing.
 
+The head of this branch is work in progress on the phase conveyor link and does not compile as a whole; the finished, checked version is commit 3ce3e8d5. New in work: AutoTies, AutoPhase and AutoHop (an item enters a link, and a link's own update: law `hop_is`), with PhaseEnd and PhaseLink copied from d1bc99ce; quick check only so far.
+
 # Auto: one proved check that a print keeps up
 
 ## Proved, nothing open

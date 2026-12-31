@@ -361,6 +361,10 @@ def stir(x: Sp.Spot) -> Sp.Spot:
       Sp.Drain{True{}, quick, side, Dr.D0{}, 4n}
     case Sp.Idle{fresh}:
       Sp.Idle{True{}}
+    case Sp.Link{fresh, lit, lk, odd, had, far}:
+      Sp.Idle{True{}}
+    case Sp.Tail{fresh, lit, lk, lr, lh, from}:
+      Sp.Idle{True{}}
     case Sp.Rest{}:
       Sp.Rest{}
 
@@ -380,6 +384,10 @@ def stir_kind(x: Sp.Spot) -> {Pl.kind(stir(x)) == Pl.kind(x) : Sp.Spot}:
     case Sp.Drain{+fresh, +quick, +side, +due, +s}:
       {==}
     case Sp.Idle{+fresh}:
+      {==}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      {==}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
       {==}
     case Sp.Rest{}:
       {==}
@@ -402,6 +410,10 @@ def kind_twice(x: Sp.Spot) -> {Pl.kind(Pl.kind(x)) == Pl.kind(x) : Sp.Spot}:
     case Sp.Drain{+fresh, +quick, +side, +due, +s}:
       {==}
     case Sp.Idle{+fresh}:
+      {==}
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      {==}
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
       {==}
     case Sp.Rest{}:
       {==}
@@ -437,6 +449,10 @@ def born_at(+bl: B.Block, +b: B.Part, x: Sp.Spot, +order: +List<Nat>, +i: Nat) -
     case Sp.Drain{+fresh, +quick, +side, +due, +s}:
       belted(bl) && Nat.is_eq(L.count(order, i), 1n)
     case Sp.Idle{+fresh}:
+      ((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))) && Nat.is_eq(L.count(order, i), 1n)
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      ((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))) && Nat.is_eq(L.count(order, i), 1n)
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
       ((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))) && Nat.is_eq(L.count(order, i), 1n)
     case Sp.Rest{}:
       quiet(bl) && Nat.is_eq(L.count(order, i), 0n)
@@ -695,6 +711,14 @@ def one_new(x: Sp.Spot, +p: Pl.Plan, +ts: M.Timing, +o: U32, +g: U32, +vq: Nat, 
       %Equal.sym(B.Cell, B.fresh(bl, rot, ws, us), B.Belt{M.Empty{}, M.one(), 0n}, belt_new(bl, rot, ws, us, M.left(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb))) : M.Both(Sp.Fit(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, q, Sp.Drain{True{}, quick, side, Dr.D0{}, 4n}, _, _), Sp.Queue(i, Sp.Drain{True{}, quick, side, Dr.D0{}, 4n}, _, order, Nil{}))
       (({==}, (Dz.empty_runs(Sp.Rule{ts, o, g, vq, vs, m, owed, 1n, Sp.Free{}}, M.Silicon{}, quick, q, M.Empty{}, M.one(), 0n, belt_q(q, b, ts, zs, quick, hq, M.left(Pl.is_belt(b, quick), Pl.is_con(D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), M.Silicon{})) && (Pl.every(Pl.Sells{}, D.ends(Pl.p_bare(p), Sp.front_of(b), Sp.rot_of(b), Pl.on_belt(i), M.Silicon{}))), hf)), {==}, Unit{}), (A.le_add_l(Nat.add(Sp.room(quick, side), 4n), 1n), {==}))), (due_once(order, i, 1n, M.right(belted(bl), Nat.is_eq(L.count(order, i), 1n), hb)), ({==}, {==})))
     case Sp.Idle{+fresh}:
+      +lz = {(%Equal.sym(B.Part, q, Ds.dress(b, ts, zs), hq) : Sp.Lazy(_, B.fresh(bl, rot, ws, us))
+        lazy_new(bl, b, rot, ws, us, ts, zs, split_or((belted(bl) && Sp.is_track(b)), (dull(bl) && Sp.is_end(b)), M.left(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)))) : Sp.Lazy(q, B.fresh(bl, rot, ws, us))}
+      idle_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lz, due_once(order, i, 1n, M.right(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)), lazy_calm(q, B.fresh(bl, rot, ws, us), fresh_nap(bl, rot, ws, us), lz))
+    case Sp.Link{+fresh, +lit, +lk, +odd, +had, +far}:
+      +lz = {(%Equal.sym(B.Part, q, Ds.dress(b, ts, zs), hq) : Sp.Lazy(_, B.fresh(bl, rot, ws, us))
+        lazy_new(bl, b, rot, ws, us, ts, zs, split_or((belted(bl) && Sp.is_track(b)), (dull(bl) && Sp.is_end(b)), M.left(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)))) : Sp.Lazy(q, B.fresh(bl, rot, ws, us))}
+      idle_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lz, due_once(order, i, 1n, M.right(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)), lazy_calm(q, B.fresh(bl, rot, ws, us), fresh_nap(bl, rot, ws, us), lz))
+    case Sp.Tail{+fresh, +lit, +lk, +lr, +lh, +from}:
       +lz = {(%Equal.sym(B.Part, q, Ds.dress(b, ts, zs), hq) : Sp.Lazy(_, B.fresh(bl, rot, ws, us))
         lazy_new(bl, b, rot, ws, us, ts, zs, split_or((belted(bl) && Sp.is_track(b)), (dull(bl) && Sp.is_end(b)), M.left(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)))) : Sp.Lazy(q, B.fresh(bl, rot, ws, us))}
       idle_new(q, B.fresh(bl, rot, ws, us), i, order, ts, o, g, vq, vs, m, owed, lz, due_once(order, i, 1n, M.right(((belted(bl) && Sp.is_track(b)) || (dull(bl) && Sp.is_end(b))), Nat.is_eq(L.count(order, i), 1n), hb)), lazy_calm(q, B.fresh(bl, rot, ws, us), fresh_nap(bl, rot, ws, us), lz))
