@@ -1,60 +1,40 @@
-NOT FINISHED: the second task (five smelters) is in work. The first task, three smelters, is FINISHED; its report follows below.
+NOT FINISHED: for five smelters all is proved but the coal half and the sand half of the invariant, which are open arguments of the last law.
 
-## Five smelters, FiveBelt.five(), 7x4, cost 440 (in work)
-- Aim: AnyUp.AnyUp(FiveBelt.five(), Tb.rate(150n)) in model/FiveAny.bend. Not there yet, and neither is model/FiveLines.bend of claude/bend2-five.
-- ALL PROOFS CHECK seen: print and start (FiveBelt, FiveBoard, FiveStart), turns of 6 and 8 (FiveTurns), silicon on numbers (FiveSilicon), and what one
-  visit does for every block, each as a law on the state of FiveState: smelters (FiveOven), silicon belts (FiveShip), coal belt (FiveKay), phase end
-  (FiveEnd), outside conveyor (FiveLink), unloaders 6 and 8 (FiveHoist; its parts are FivePull, FiveLift, FiveSix, FiveSixOre, FiveSixGo, FiveSixSi,
-  FiveEight, FiveEightGo), empty belts and outlets (FiveQuiet).
-  The belt right of the node always takes R's silicon at once, so R never holds any (FiveBehind, FiveOpen, FiveKept).
-- Next: the gear's numbers for both timings; each visit as a step of FiveSilicon; the order of a tick, the feeds and the end of a tick; then the join
-  with FiveLines. Details in explore/three/FIVE.md.
-- Tools: explore/three/tools (v.sh prints a verdict, bis.py and bis2.py find the law that fails); their paths are those of the machine used.
+# Five smelters: FiveBelt.five(), 7x4, 28 tiles, cost 440 (second task)
 
-# Three smelters
+## The last law
+model/FiveAny.bend, five_from(~Coal, ~Sand, ~Fine, ~cs, ~ss, ~cv, ~sv, ~ct, ~st, lim, lo, bd, bd2) : AnyUp.AnyUp(FiveBelt.five(), Tb.rate(150n)).
+So: up to 7.5 silicon a second, any pair of rates, any luck, any arrival pattern that keeps the guarantee, given these OPEN arguments:
+- Coal, Sand, Fine: predicates on FiveSeam.Spot (the print at one moment, and how far the smelters are behind).
+- cs, ss : Starts, ct, st : Turns, cv : CoalVisits, sv : SandVisits (FiveSeam): both hold at the start, over the turn of a tick and over each visit.
+- bd, bd2 : FiveFar.Bounds(~Sand, lim), the same twice: with Sand the smelters are at most lim ticks behind; lim is any number from 195 up.
+Session one makes the sand half (claude/bend2-other, FiveSandGlue*), session five the coal half (claude/bend2-five). SEAM.md says how they fit.
 
-FINISHED: the 18-tile print with three smelters keeps up at every rate up to 4.5 silicon a second, for every arrival pattern, with no open argument.
+## Proved (ALL PROOFS CHECK seen on the final text of every file)
+- Print, start, order: FiveBelt (Good, Core, TwoPorts), FiveBoard, FiveStart, FiveNew, FiveOrder.
+- One visit of each block: FiveOven, FiveCook, FiveShip, FiveKay, FiveEnd, FiveLink, FiveHoist, FiveQuiet with their parts; turns of 6 and 8: FiveTurns.
+- Silicon: no smelter ever stands still because it is full of silicon (FiveSilicon, FiveSilica, FiveSilicaMore, FiveCooks). R never holds any.
+- A whole tick with any items at the inlets: FiveTick.day (from FiveRun, FiveIn, FiveSandIn, FivePour, FiveDusk). It gives the list of visits.
+- The join: FiveWalk (both halves through the visits of a tick, the lag, the dials), FiveBook and FiveWork (work against silicon), FiveDays, FiveBooks and
+  FiveOpened (one tick with its supply, debt included), FiveRide (all ticks), FiveFar (at any time at most lim ticks behind; at most 857 steps of
+  work are in silicon that is still in the print), FiveAny (the claim).
 
-Branch claude/bend2-three, from t3/finish-bend-proof bbeffe1. The print is ThreeGood.three(): the 6x3 of cost 192 of claude/bend-three
-6d2e02e. It can take row 3 of the table; the row there now (cost 185) has no proof. No file that was there before is changed.
+## About the check of laws with ~ arguments
+The kernel looks at them only where they are used. So the join is used once with halves that say nothing (FiveRide.plain, FiveAny.five_plain). Then only
+the bound is left to ask for, which is false for them: five_plain proves nothing about the print, it only shows the join to the kernel.
 
-## Proved in Bend (each verdict seen on the final text: ALL PROOFS CHECK)
-- model/ThreeAny.bend, law three_any: AnyUp.AnyUp(ThreeGood.three(), Tb.rate(90n)). For every rate r up to 90/20 = 4.5 a second,
-  every pair of connected rates and of guaranteed rates that hold what r uses, every luck: silicon under Nominal and the smelters'
-  work under Float are never behind by more than a fixed amount, for every arrival pattern that keeps the guarantee.
-  No argument is open and nothing is assumed.
-- model/ThreeGood.bend: good() : Tb.Good(3n, three()), core() : Tb.Core(90n, 3n, three()), ports() : KeepUp.TwoPorts(three()).
-- tests/model/threeany.bend, tests/model/threegood.bend: the laws in use, at exactly 4.5 a second and at their edges.
+## Only tested, not proved
+- Silicon and the belt c on random runs before their proofs; supply in lumps with long pauses, and other building orders, in sim2: no failure
+  (explore/three/FIVE.md).
 
-## How the proof is built, in the order of the files
-- ThreeFeed: the two belt speeds satisfy Drift.Speed and Drift.Wide, and 7 steps of the fast belt and a gap fit on it.
-- ThreeIn: what the coal feed and the sand feed leave (coal_fills, sand_fills), for any number of waiting items.
-- ThreeDebt.credit_on: the new law's supply as an Arrive.Arrival: one item or none comes, and the debt (AnySupply.owed) stays
-  below one item. Waiting items and debt together cover the credit that the steady invariant counts with. Independent of the print.
-- ThreeDawn: the state between two ticks (Dawn), and from it ThreeRuns' invariant after the feeds (fed_facts, gear_dawn).
-- ThreePour: the machine's own tick (Blocks.tick) is these feeds, ThreeRuns.loop_is and the end of the tick.
-- ThreeDusk: after the last update the print is again in Dawn (dusk_dawn), and the tick's books: line_coal, line_sand, reason_end,
-  work_shown, work_nom, work_paid.
-- ThreeTick.day: one tick with any arrivals, with all of this. ThreeRide.ride: the same as a step of a run with its arrivals.
-- ThreeAny: all ticks (Behind.counted_by, sells_by), the start, and the law. At most 9 silicon are in the print between two ticks.
-Session core's BehindAny.bend was not needed.
+## What is missing, and where to pick it up
+- The two halves. Then one law of no arguments: five_from with them put in. Predicates by name with a plain argument (`def Coal(x: Se.Spot) -> Data`).
+- `bend model/FiveAny.bend --verdict` takes three minutes and 6 GB; run it alone.
+- The generators are in explore/three/gen (ride5.py, far5.py, work5.py and others). The .bend files are what counts.
+- For the game: the phase end (4,3) must be stored as "linked to nowhere".
 
-## Taken from other branches
-- Unchanged from claude/bend-three 6d2e02e: model/Arrive, Craft, Drift, Enter, Luck, Moves, Order, Oven, Stock, ThreeRuns.bend and
-  explore/three/ (INVARIANT.md, sim, the first generators). Their verdicts were seen again on this branch.
-- Ride, made_gained, come_owes, both_settled, silicon_least, labour_least follow model/TwoAny.bend of claude/bend2-two f83dfab.
+# Three smelters (first task)
 
-## Only computed, not used in any proof
-- The exact search of claude/bend-three that says this print holds for every arrival pattern (see its REPORT.md). It was not run
-  again here; the proof now says the same.
-
-## Not done here
-- The table still has the 6x3 of cost 185 in row 3. Putting three() there means a change to model/Table.bend, which was off limits.
-  What the row then needs is in ThreeGood (good, core, ports) and ThreeAny (three_any).
-- Nothing is said here about smaller or cheaper prints for this rate.
-
-## For who changes these files
-- Large parts of ThreeIn, ThreeDusk, ThreeDawn, ThreePour, ThreeTick and ThreeRide were written with scripts in explore/three/gen.
-  The .bend files are what counts.
-- `bend FILE --verdict` takes 20 to 75 seconds for each file.
-- Speeds must stay variables until the last step (ThreeAny.three_by): the kernel overflows when it compares them as numbers.
+FINISHED, nothing open. model/ThreeAny.bend, law three_any: AnyUp.AnyUp(ThreeGood.three(), Tb.rate(90n)): the 6x3 of 18 tiles and cost 192 keeps up at
+every rate up to 4.5 silicon a second, for every arrival pattern. ThreeGood: good (Tb.Good(3n)), core (Tb.Core(90n, 3n)), ports (KeepUp.TwoPorts).
+The full report is in commit c57c2e7 of t3/finish-bend-proof. The table still has the 6x3 of cost 185 in row 3; model/Table.bend was off limits.
