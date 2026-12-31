@@ -1,0 +1,112 @@
+0 B End-GateUnder-Inert-Hub-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+1 B End-GateUnder-Inert-Hub-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+2 B End-GateUnder-Inert-Hub-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+3 B End-GateUnder-Inert-Hub-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+4 B End-GateUnder-Inert-Hub-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+4 B End-GateUnder-Inert-Hub-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+5 B End-GateUnder-Inert-Hub-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+5 B End-GateUnder-Inert-Hub-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+6 B End-GateUnder-Inert-Hub-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+6 B End-GateUnder-Inert-Hub-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+7 B End-GateUnder-Inert-Hub-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+7 B End-GateUnder-Inert-Hub-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Router 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+8 B End-GateUnder-Inert-GateOver-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+8 B End-GateUnder-Inert-GateUnder-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+9 B End-GateUnder-Inert-GateOver-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+9 B End-GateUnder-Inert-GateUnder-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+10 B End-GateUnder-Inert-GateOver-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+10 B End-GateUnder-Inert-GateUnder-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+11 B End-GateUnder-Inert-GateOver-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+11 B End-GateUnder-Inert-GateUnder-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+12 B End-GateUnder-Inert-GateOver-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+12 B End-GateUnder-Inert-GateOver-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+12 B End-GateUnder-Inert-GateUnder-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+12 B End-GateUnder-Inert-GateUnder-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+13 B End-GateUnder-Inert-GateOver-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+13 B End-GateUnder-Inert-GateOver-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+13 B End-GateUnder-Inert-GateUnder-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+13 B End-GateUnder-Inert-GateUnder-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+14 B End-GateUnder-Inert-GateOver-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+14 B End-GateUnder-Inert-GateOver-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+14 B End-GateUnder-Inert-GateUnder-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+14 B End-GateUnder-Inert-GateUnder-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+15 B End-GateUnder-Inert-GateOver-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+15 B End-GateUnder-Inert-GateOver-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Over 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+15 B End-GateUnder-Inert-GateUnder-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+15 B End-GateUnder-Inert-GateUnder-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Under 7 1 9 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+16 B End-GateUnder-Inert-Sort5-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 1 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+17 B End-GateUnder-Inert-Sort5-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 1 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+18 B End-GateUnder-Inert-Sort5-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 1 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+18 B End-GateUnder-Inert-Sort5-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 1 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1
+19 B End-GateUnder-Inert-Sort5-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 1 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+19 B End-GateUnder-Inert-Sort5-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 1 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;1 7 1 1 0 8 1 1;2 1 1 8 0 3
+20 B End-GateUnder-Inert-Sort6-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 0 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+21 B End-GateUnder-Inert-Sort6-Link-Hub;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 0 -1 -1 Phase 8 0 9 2 0 Router 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+22 B End-GateUnder-Inert-Sort6-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 0 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+22 B End-GateUnder-Inert-Sort6-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 0 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1
+23 B End-GateUnder-Inert-Sort6-Link-GateOver;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 0 -1 -1 Phase 8 0 9 2 0 Over 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+23 B End-GateUnder-Inert-Sort6-Link-GateUnder;0 3 5 9;7 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Inv 7 1 0 -1 -1 Phase 8 0 9 2 0 Under 8 1 9 -1 -1;0 7 1 1 1 8 1 1;2 1 1 8 0 3
+24 B GateUnder-End-Hub-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+25 B GateUnder-End-Hub-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+26 B GateUnder-End-Hub-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+27 B GateUnder-End-Hub-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+28 B GateUnder-End-Hub-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+28 B GateUnder-End-Hub-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+29 B GateUnder-End-Hub-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+29 B GateUnder-End-Hub-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+30 B GateUnder-End-Hub-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+30 B GateUnder-End-Hub-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+31 B GateUnder-End-Hub-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+31 B GateUnder-End-Hub-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Router 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+32 B GateUnder-End-GateOver-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+32 B GateUnder-End-GateUnder-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+33 B GateUnder-End-GateOver-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+33 B GateUnder-End-GateUnder-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+34 B GateUnder-End-GateOver-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+34 B GateUnder-End-GateUnder-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+35 B GateUnder-End-GateOver-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+35 B GateUnder-End-GateUnder-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+36 B GateUnder-End-GateOver-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+36 B GateUnder-End-GateOver-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+36 B GateUnder-End-GateUnder-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+36 B GateUnder-End-GateUnder-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+37 B GateUnder-End-GateOver-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+37 B GateUnder-End-GateOver-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+37 B GateUnder-End-GateUnder-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+37 B GateUnder-End-GateUnder-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+38 B GateUnder-End-GateOver-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+38 B GateUnder-End-GateOver-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+38 B GateUnder-End-GateUnder-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+38 B GateUnder-End-GateUnder-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+39 B GateUnder-End-GateOver-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+39 B GateUnder-End-GateOver-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Over 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+39 B GateUnder-End-GateUnder-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+39 B GateUnder-End-GateUnder-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Under 7 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+40 B GateUnder-End-Sort5-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 1 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+41 B GateUnder-End-Sort5-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 1 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+42 B GateUnder-End-Sort5-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 1 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+42 B GateUnder-End-Sort5-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 1 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3
+43 B GateUnder-End-Sort5-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 1 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+43 B GateUnder-End-Sort5-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 1 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;1 7 0 3 0 8 0 3;2 0 3 8 1 1
+44 B GateUnder-End-Sort6-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 0 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+45 B GateUnder-End-Sort6-Inert-Hub-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 0 -1 -1 Router 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+46 B GateUnder-End-Sort6-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 0 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+46 B GateUnder-End-Sort6-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 0 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3
+47 B GateUnder-End-Sort6-Inert-GateOver-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 0 -1 -1 Over 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+47 B GateUnder-End-Sort6-Inert-GateUnder-Link;0 3 5 9;7 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Inv 7 0 0 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 2 1;0 7 0 3 1 8 0 3;2 0 3 8 1 1
+48 C End-GateUnder-Inert-Unl-Link-Unl;0 3 6 9;5 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Unl 5 1 9 -1 -1 Phase 8 0 9 2 0 Unl 8 1 9 -1 -1;0 2 0 3 1 8 0 3;2 1 1
+49 C End-GateUnder-Inert-Unl-Link-Unl;0 3 6 9;5 0;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Unl 5 1 9 -1 -1 Phase 8 0 9 2 0 Unl 8 1 9 -1 -1;1 2 0 3 0 8 0 3;2 1 1
+50 C End-GateUnder-Unl-Inert-Link-Unl;0 3 6 9;5 1;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Unl 5 0 9 -1 -1 Phase 8 0 9 2 0 Unl 8 1 9 -1 -1;0 2 0 3 1 8 0 3;2 1 1
+51 C End-GateUnder-Unl-Inert-Link-Unl;0 3 6 9;5 1;Phase 2 0 9 -1 -1 Under 2 1 9 -1 -1 Unl 5 0 9 -1 -1 Phase 8 0 9 2 0 Unl 8 1 9 -1 -1;1 2 0 3 0 8 0 3;2 1 1
+52 C GateUnder-End-Inert-Unl-Unl-Link;0 3 6 9;5 0;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Unl 5 1 9 -1 -1 Unl 8 0 9 -1 -1 Phase 8 1 9 2 1;0 2 1 1 1 8 1 1;2 0 3
+53 C GateUnder-End-Inert-Unl-Unl-Link;0 3 6 9;5 0;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Unl 5 1 9 -1 -1 Unl 8 0 9 -1 -1 Phase 8 1 9 2 1;1 2 1 1 0 8 1 1;2 0 3
+54 C GateUnder-End-Unl-Inert-Unl-Link;0 3 6 9;5 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Unl 5 0 9 -1 -1 Unl 8 0 9 -1 -1 Phase 8 1 9 2 1;0 2 1 1 1 8 1 1;2 0 3
+55 C GateUnder-End-Unl-Inert-Unl-Link;0 3 6 9;5 1;Under 2 0 9 -1 -1 Phase 2 1 9 -1 -1 Unl 5 0 9 -1 -1 Unl 8 0 9 -1 -1 Phase 8 1 9 2 1;1 2 1 1 0 8 1 1;2 0 3
+56 C Link-Unl-Inert-Unl-End-GateUnder;0 3 6 9;5 0;Phase 2 0 9 8 0 Unl 2 1 9 -1 -1 Unl 5 1 9 -1 -1 Phase 8 0 9 -1 -1 Under 8 1 9 -1 -1;0 2 0 3 1 8 0 3;8 1 1
+57 C Link-Unl-Inert-Unl-End-GateUnder;0 3 6 9;5 0;Phase 2 0 9 8 0 Unl 2 1 9 -1 -1 Unl 5 1 9 -1 -1 Phase 8 0 9 -1 -1 Under 8 1 9 -1 -1;1 2 0 3 0 8 0 3;8 1 1
+58 C Link-Unl-Unl-Inert-End-GateUnder;0 3 6 9;5 1;Phase 2 0 9 8 0 Unl 2 1 9 -1 -1 Unl 5 0 9 -1 -1 Phase 8 0 9 -1 -1 Under 8 1 9 -1 -1;0 2 0 3 1 8 0 3;8 1 1
+59 C Link-Unl-Unl-Inert-End-GateUnder;0 3 6 9;5 1;Phase 2 0 9 8 0 Unl 2 1 9 -1 -1 Unl 5 0 9 -1 -1 Phase 8 0 9 -1 -1 Under 8 1 9 -1 -1;1 2 0 3 0 8 0 3;8 1 1
+60 C Unl-Link-Inert-Unl-GateUnder-End;0 3 6 9;5 0;Unl 2 0 9 -1 -1 Phase 2 1 9 8 1 Unl 5 1 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 -1 -1;0 2 1 1 1 8 1 1;8 0 3
+61 C Unl-Link-Inert-Unl-GateUnder-End;0 3 6 9;5 0;Unl 2 0 9 -1 -1 Phase 2 1 9 8 1 Unl 5 1 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 -1 -1;1 2 1 1 0 8 1 1;8 0 3
+62 C Unl-Link-Unl-Inert-GateUnder-End;0 3 6 9;5 1;Unl 2 0 9 -1 -1 Phase 2 1 9 8 1 Unl 5 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 -1 -1;0 2 1 1 1 8 1 1;8 0 3
+63 C Unl-Link-Unl-Inert-GateUnder-End;0 3 6 9;5 1;Unl 2 0 9 -1 -1 Phase 2 1 9 8 1 Unl 5 0 9 -1 -1 Under 8 0 9 -1 -1 Phase 8 1 9 -1 -1;1 2 1 1 0 8 1 1;8 0 3

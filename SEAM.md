@@ -1,3 +1,22 @@
+# Seam: who takes what is left of `LastSmall.Small` (session last, 31 December)
+
+**Cheap's count is right** (claude/bend2-cheap 8589b2c). I ran LastSplit.rushed again on its 928 designs: the same file, line for line. 624 have a trail, 304 have none: 192 where an
+item meets a gate or sorter with two sides that take it, 112 without a quick way out. So rest's 64 views without a trail were too few.
+
+**The split:**
+- **last: the 192.** All have one shape: B, an underflow gate X with its inlet over the start S of the long link, and beside X in column 7 a gate or sorter T with the other inlet.
+  T hands its item to smelter 5 or through X to S, in turns, by a flip bit that only this inlet moves. So it is the first item in 96 designs and the second in the other 96 that goes
+  to S, and from S on there is a trail as in Family. No counting law is needed. Computed: over 1,200 random orders of the updates each, all 192 have coal or sand on the outlet belt by
+  tick 28 with the right neighbour order (explore/last/twin/leaks.txt); 39 is the limit.
+  To come: `twin_fails(q, d, n, twin: Twin(d), four, w: L.works(q, d, n)) -> Empty`, Twin(d) a test on the compiled print like Family.
+- **cross (rest): the 112.** They are the designs of rest's 64 gate views: 96 of B and 16 of C, the only outlet that a raw item can reach is at an underflow gate beside E.
+  What I have for them is in explore/last/gate/README.md. In short, for each B pattern: a router that all the sand passes is too slow (at most 7.5 a second, 9 are needed), as
+  is a router with coal over the link when the sand comes through it as well; the others at full supply take in more sand than 5 silicon a second, all the one belt outside carries, can use.
+  C and the start-up: a search over every update order closes, with some 200,000 updates for C.
+- Family for the 624: `family_fails` is proved; the trail for each leaf is still to be written down.
+
+---
+
 # The seam for Flow.Last, from session last
 
 `family_fails` is proved (model/LastFamily.bend, `--verdict`: ALL PROOFS CHECK), with no open argument:

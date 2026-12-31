@@ -14,7 +14,11 @@ last_joined(c: Covered()) -> Last() is the same for boxes of any size.
 ## Computed: a counterexample to Last() (= Flow.Last), so `last_holds` can't be expected to hold
 It says nothing of the size of the box. explore/last/wide_print.py runs an 11 x 5 print with a listed drawing and belts above the smelters. It is
 legal at 4.55 silicon a second, needs all four smelters, and makes 4.55 at the least supply and 6 at full supply. No fault: 4 supplies
-with 4 neighbour orders each over 30,000 ticks, more over 6,000. Not proved: that it runs for ever. Not run: uneven supply. Prove Small instead.
+with 4 neighbour orders each over 30,000 ticks, more over 6,000. Not proved: that it runs for ever.
+Uneven supply (explore/last/wide_json.py, sim2 of t3/finish-bend-proof): `adversary`, supply that never falls behind its rate, asked for 4.55: no failure
+in 9.6 million (Nominal) and 15.8 million ticks (Float), nor with tiles reversed and in three random orders (5.7 million each). So Flow.Last looks false under
+the official law as well. But don't build this print: after long pauses of coal alone it stays at 4.45 a second for good (`lumps`: 6 of 8 building orders at 6 coal and
+11 sand, 3 of 8 at 4.55 and 9.1). With overflow gates 8 of 8 fail. Prove Small instead.
 
 ## Proved (model/Last.bend; S = SharedSize, F = Final, L = Law, Y = Yield)
     Last() = @q @d @n -> Y.Wants(q) -> 0 < n -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
@@ -45,6 +49,10 @@ tests/model/last.bend, last_run.bend: six shuffled, mirrored or turned designs, 
 - 2,100 random designs with smelters at x = 0, 3, 5, 8, where the search has no candidate: 1,695 may be built, all are starved.
 - The table's prints with four and five smelters are let through, as they must be.
 So no listed design of at most 23 tiles is known that the test lets through. That is no proof.
+
+## In progress: 192 of the 304 designs without a trail (SEAM.md has the split with cross)
+Confirmed: claude/bend2-cheap's count of 304. In the 192 an inlet's first or second item goes into the long link, by a flip bit. Computed: all leak by tick 28 in every
+order tried. The law for it (`twin_fails`) isn't written yet: a trail law with the bit and the inlet belt's exact state up to its second item.
 
 ## Missing, and where to pick it up
 1. `Covered_small` in LastJoin.bend, the one open argument of `small_joined`. SEAM.md says how other laws plug in. Its parts:
