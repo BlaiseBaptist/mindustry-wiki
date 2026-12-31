@@ -37,6 +37,7 @@ def general(s, own=()):
     return s
 
 def imports(s, more=''):
+    more = ''.join(l + '\n' for l in more.splitlines() if l + '\n' not in s)
     s = s.replace('import ./GenAutoSpot.bend as Sp\n', 'import ./GenAutoSpot.bend as Sp\n' + more, 1)
     body = re.sub(r'(?m)^import .*\n', '', s)
     for m in re.findall(r'(?m)^import \./\w+\.bend as (\w+)\n', s):
