@@ -15,12 +15,26 @@
 
 In words: no print of at most 23 tiles works in whatever order its blocks and the belts outside are built. SmallBuilt is not proved yet.
 
-**My 112**, by running each at full supply in an order of our choice, on last's `LastCanon` with all that a run doesn't ask for left open. `Blocks.flips_of` sets only the bits for items
-that move east and north, so 182 runs cover every stored rotation of their gates (explore/rest/orders/turns.txt): the longest leaks at tick 439 (computed).
-last takes the step from a view to a written-out design, for B with the frame as an argument. I don't do that a second time; I will hand over one law a run about the design with its open arguments.
-For a run in stages write the ticks left as a sum (`Nat.add(8n, ...)`); from a plain number the kernel unfolds the whole run and gives up.
+**My 112, being checked now: model/LastRuns00.bend to LastRuns69.bend**, 1,152 runs for the 208 prints of explore/rest/orders/prints.txt (frame 0 and 1 of B, frame 0 of C), one for each start of the
+turn bits that can matter, all in an order of our choice, at full supply, with smelters and phase conveyors lit; the longest leaks at tick 435. The groups are in groups.txt, the orders in starts.txt.
+Each run gives two laws, for the print (`f0k16a_01_leaks`) and for its quarter turn (`f3k16a_01_leaks`: frame 0 -> 3, 1 -> 2), so all ten drawings are covered:
 
-LastSort's trees (mine) aren't needed beside search's LastTreesA, B and C, which are checked and end in `Leaky`.
+    f0k16a_01_leaks(w, h, e0, e1, ..., o, h1, ..., lit) -> Yes(Canon.faulted(C.run(~Live, ~step, ticks, init(Job{f0k16a_print(w, h, e0, ...), Nominal{}, Luck{Nil{}, Nil{}}}))))
+        e0, ...: LastOpen.Rest, one a tile: stored rotation, item, link, links, each used only where the block doesn't use it itself
+        h1, ...: for each gate and sorter, Open.half(rotation) == the bit of this run (OpenT.half in the turned law)
+        lit:     Canon.lights(site(print)) == f0k16a_on(o); o: the power of blocks that need none
+
+`LastRunOff.leak_built` turns such a leak into a refutation of `Built`. The laws below it are for anyone who runs prints:
+
+- `LastBlank.forget_run`, `LastBlankN.forget_run`: one of the two turn bits can be forgotten where each gate and sorter has a closed neighbour to the north or south (east or west). Drawings along x need only the
+  bit for ways between east and west, those along y only the other.
+- `LastTurn.turn_run`: a print without junctions runs the same after a quarter turn. **last: your 192 have none either, so half of your frames would do.**
+- `LastQuick.step`: about 0.11 s a tick in the kernel. Write the ticks left as a sum (`Nat.add(45n, ...)`); 45 ticks a law are safe, with 60 the kernel gave up at tick 300.
+
+**From `OnStrip` to a list of views: I take this now** (last's open step 1). LastSort's tree, on search's board of today: a view that is `good` and serves all smelters is one of 336 of drawing B or 48 of
+drawing C, none of A. These are the 928 designs of cheap and nothing else, found again without their list; an outlet on an empty tile is allowed in each. So nobody needs to start from `Leaky`.
+The law will be `LastViews.listed_view(t, ...premises of LastLeaky.leaky...) -> &n: Nat -> V.Fits(view, box(t, n))`, a box having one kind on each tile. It needs one thing that search's walks don't say: a
+bridge end hands nothing back to the side its link comes from (`Chain.gives` has it, `open_sides`). From a view to the written-out design stays with last.
 
 Sixth version, after bend2-last 3a4b6ce and bend2-columns 94a0063. The goal is `LastSmall.Small` (at most 23 tiles), not `Flow.Last`: last found a print of 11 x 5 that seems to keep up.
 The older text follows below the line; where it differs, this part counts.
