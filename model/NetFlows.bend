@@ -86,13 +86,13 @@ def free_same(+s: Nat, +s1: Nat, +z: {s == 0n : Nat}, +hs: T.Le(s1, Nat.add(s, 0
   T.lin(T.Claim{T.V{1n}, T.K{0n}}, [T.Claim{T.V{1n}, T.Plus{T.V{0n}, T.K{0n}}}, T.Claim{T.V{0n}, T.K{0n}}], [s, s1], (hs, (A.le_of_eq(s, 0n, z), Unit{})), {==})
 
 def baked_free(+vs: +List<Su.Small>, +ws: +List<Su.Small>, +ph: Nat, +ms: +List<Nat>, +belt: Nat, arm: Maybe<&2, Nat>, n: Nat, +na: St.OneOf({n == 0n : Nat}, {is_arm(arm) == False{} : Bool}),
-  z: @+a:{ph == 0n : Nat} -> @+b:{Su.s_of(Su.at(vs, belt)) == 0n : Nat} -> @+c:M.Yes(Su.idle(vs, ms)) -> @+d:{n == 0n : Nat} -> M.Yes(Su.idle(ws, ms)),
+  z: @+a:{ph == 0n : Nat} -> @+b:{Su.s_of(Su.at(vs, belt)) == 0n : Nat} -> @+c:M.Yes(Su.idle(vs, ms)) -> @+d:{n == 0n : Nat} -> @+o:{is_arm(arm) == False{} : Bool} -> M.Yes(Su.idle(ws, ms)),
   b: Baked(vs, ws, ms, belt, arm, n), h: Su.Fresh(vs, ph, ms, belt, arm)) -> Su.Flows(ws, ph, Su.Group{ms, belt, arm}):
   match arm n na:
     case None{} 0n any:
       (+f, (+ea, (+hs, hv))) = b
       (+s0, (+re, ho)) = h
-      Inr{(zero_of(Su.s_of(Su.at(ws, belt)), free_same(Su.s_of(Su.at(vs, belt)), Su.s_of(Su.at(ws, belt)), s0, hs)), ((M.fst({ph == 0n : Nat}, M.Yes(Su.idle(vs, ms)), re), z(M.fst({ph == 0n : Nat}, M.Yes(Su.idle(vs, ms)), re), s0, M.snd({ph == 0n : Nat}, M.Yes(Su.idle(vs, ms)), re), {==})),
+      Inr{(zero_of(Su.s_of(Su.at(ws, belt)), free_same(Su.s_of(Su.at(vs, belt)), Su.s_of(Su.at(ws, belt)), s0, hs)), ((M.fst({ph == 0n : Nat}, M.Yes(Su.idle(vs, ms)), re), z(M.fst({ph == 0n : Nat}, M.Yes(Su.idle(vs, ms)), re), s0, M.snd({ph == 0n : Nat}, M.Yes(Su.idle(vs, ms)), re), {==}, {==})),
         sum_free(Su.owed(ws, ms), Su.owed(vs, ms), Su.lefts(ws, ms), Su.lefts(vs, ms), M.len(ms), f, ho)))}
     case None{} 1n++m any:
       (+f, (+ea, (+hs, hv))) = b
@@ -121,7 +121,7 @@ law bakes:
   for +arm: Maybe<&2, Nat>
   for +n: Nat
   for +na: St.OneOf({n == 0n : Nat}, {is_arm(arm) == False{} : Bool})
-  for z: @+a:{ph == 0n : Nat} -> @+b:{Su.s_of(Su.at(vs, belt)) == 0n : Nat} -> @+c:M.Yes(Su.idle(vs, ms)) -> @+d:{n == 0n : Nat} -> M.Yes(Su.idle(ws, ms))
+  for z: @+a:{ph == 0n : Nat} -> @+b:{Su.s_of(Su.at(vs, belt)) == 0n : Nat} -> @+c:M.Yes(Su.idle(vs, ms)) -> @+d:{n == 0n : Nat} -> @+o:{is_arm(arm) == False{} : Bool} -> M.Yes(Su.idle(ws, ms))
   for +b: Baked(vs, ws, ms, belt, arm, n)
   for h: Su.Flows(vs, ph, Su.Group{ms, belt, arm})
   Su.Flows(ws, ph, Su.Group{ms, belt, arm})
