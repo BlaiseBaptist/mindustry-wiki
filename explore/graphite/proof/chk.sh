@@ -24,6 +24,7 @@ python3 $P/sums3.py bend
 
 python3 $P/size.py > model/PressSize.bend
 python3 $P/aim.py > model/PressAim.bend
-for p in $P/*.src; do b=$(basename $p .src); [ $b = share_laws ] && continue; python3 $P/pre.py $p > /tmp/pre.out && { cmp -s /tmp/pre.out model/Press${b^}.bend || cp /tmp/pre.out model/Press${b^}.bend; }; done
+for p in $P/*.src; do b=$(basename $p .src); [ $b = share_laws ] && continue; python3 $P/pre.py $p > /tmp/pre.out && { cmp -s /tmp/pre.out model/Press${b^}.bend || cp /tmp/pre.out model/Press${b^}.bend; } || { echo "NOT WRITTEN: Press${b^}.bend is older than its source"; bad=1; }; done
+[ -n "$bad" ] && exit 1
 [ "$1" = gen ] && exit
 s=$(date +%s); timeout ${T:-900} bend model/$1.bend ${2:---verdict} 2>&1 | cut -c1-${W:-900} | tail -${N:-32}; echo "$(( $(date +%s)-s ))s"

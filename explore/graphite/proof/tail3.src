@@ -130,12 +130,12 @@ def ends($All0, $Same, $Now2T, +over: M.No(U32.is_lt($On, C.full(t)))) -> $Put2 
 
 # ---- The whole turn ----
 
-def heats(b3: Bool, $All0, $Same, $Now2T, +is: {U32.is_lt($On, C.full(t)) == b3 : Bool}) -> $Put2 $CookT))):
+def heats(b3: Bool, $All0, $Same, $Now2T, +so: {U32.is_lt($On, C.full(t)) == b3 : Bool}) -> $Put2 $CookT))):
   match b3:
     case True{}:
-      works(left2, $env, $sup, $fields, left0, wait0, left1, wait1, wait2, $owed, $way, $turns, $lot, $same, $now2, is)
+      works(left2, $env, $sup, $fields, left0, wait0, left1, wait1, wait2, $owed, $way, $turns, $lot, $same, $now2, so)
     case False{}:
-      ends($all0, $same, $now2, is)
+      ends($all0, $same, $now2, so)
 
 #= All0A = $Env, $Sup, $PressA, $PressB, +m2: Nat, +p2: U32, +t2: Nat, $Mid, +b2: Bool, $Lift4, $Ends, +sold: Nat, $Ghosts, $Lot
 #= all_ = $env, $sup, $pressA, $pressB, m2, p2, t2, $mid, b2, $lift4, $ends, sold, $ghosts, $lot
@@ -155,8 +155,8 @@ def acts(a2: Nat, $All0A, $Same, $Now2) -> $Put2 $Cook2))):
 #= Visit2 = G.visit(Some{oven($pressC)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), ways2(xc)}}, $Px, tk, 2n, $Wx)
 def seated($All0, got: M.Both({f2 == 1n : Nat}, $SeatC), rest_: $Rest3, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, Nat.add(f1, f6))), mm)) -> $Goal $Visit2):
   (one_, seats_) = got
-  +one = {one_ : {f2 == 1n : Nat}}
   (sum_, (held_, (space_, ((ca_, (cb_, cc_)), (debt_, (rides_, score_)))))) = rest_
+  +one = {one_ : {f2 == 1n : Nat}}
   acts(a2, $all_, seats_, space_, ca_, cb_, rides_, few,
     (%one : Z.Sums(a0, a1, a2, P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un, left0, left1, left2, yy, vv, f0, f1, _, f7, f6); sum_),
     (%one : Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, _, f6, f8); held_), cc_, debt_, score_)
