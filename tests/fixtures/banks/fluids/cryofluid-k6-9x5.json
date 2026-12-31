@@ -1,0 +1,32 @@
+{
+  "name": "cryofluid-k6-9x5",
+  "tiles": [
+    {"block":"cryofluid-mixer","x":0,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":3,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":6,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":0,"y":3,"rot":0},
+    {"block":"cryofluid-mixer","x":3,"y":3,"rot":0},
+    {"block":"cryofluid-mixer","x":6,"y":3,"rot":0},
+    {"block":"bridge-conduit","x":0,"y":2,"rot":0},
+    {"block":"bridge-conduit","x":2,"y":2,"rot":0,"to":[0,2]},
+    {"block":"bridge-conduit","x":3,"y":2,"rot":0},
+    {"block":"bridge-conduit","x":5,"y":2,"rot":0,"to":[3,2]},
+    {"block":"bridge-conduit","x":6,"y":2,"rot":0},
+    {"block":"bridge-conduit","x":8,"y":2,"rot":0,"to":[6,2]},
+    {"block":"bridge-conduit","x":2,"y":0,"rot":0},
+    {"block":"bridge-conduit","x":2,"y":1,"rot":0,"to":[5,1]},
+    {"block":"bridge-conduit","x":5,"y":1,"rot":0,"to":[5,3]},
+    {"block":"bridge-conduit","x":2,"y":3,"rot":0,"to":[2,0]},
+    {"block":"bridge-conduit","x":5,"y":3,"rot":0,"to":[2,3]},
+    {"block":"unloader","x":5,"y":0,"rot":0},
+    {"block":"unloader","x":1,"y":2,"rot":0},
+    {"block":"unloader","x":7,"y":2,"rot":0},
+    {"block":"unloader","x":2,"y":4,"rot":0},
+    {"block":"router","x":5,"y":4,"rot":0},
+    {"block":"power-node","x":4,"y":2,"rot":0,"links":[[0,0],[3,0],[6,0],[0,3],[3,3],[6,3]]}
+  ],
+  "inlets": [{"item":"water","x":8,"y":2,"from":"east","rate":79.2}, {"item":"titanium","x":5,"y":4,"from":"north","rate":3}],
+  "outlets": [{"x":2,"y":0,"side":"south"}],
+  "nodes": [[4,2]],
+  "want": 72
+}

@@ -17,4 +17,4 @@ conduits, armored conveyors, large power nodes (they cover 4 tiles where the sma
 item, a machine that hands its product on through another one, and belts that go a longer way than they must (the shorter net is in the list).
 
 Settings (environment): `THREADS`; `MOST`, `KEEP` how many nets and prints are kept; `SLACK=n` looks only at joints up to n tiles over the least, which is quick but
-**not complete**: its "none" proves nothing. `DEBUG=1` says more. `../batch.sh` runs several scans, `../test.sh` tests the prints.
+**not complete**: its "none" proves nothing. `AT="0,0 3,0"` looks at one place for the machines only; its "none" says nothing about the box. `DEBUG=1` says more. `../batch.sh` runs several scans, `../test.sh` tests the prints.

@@ -180,7 +180,11 @@ fn hardy(p: &Print, effort: u64) -> bool {
 /// The cheapest print of the box. Second: how many joints there were, tested, and cut lists.
 fn search(k: &Kind, n: usize, w: i32, h: i32) -> (Option<Found>, String) {
     let s = k.block.size();
-    let all = places(w, h, n, s);
+    // AT="0,0 3,0" looks at one place for the machines only.
+    let all = match std::env::var("AT") {
+        Ok(v) => vec![v.split(' ').map(|p| p.split_once(',').unwrap()).map(|(x, y)| (x.parse().unwrap(), y.parse().unwrap())).collect()],
+        _ => places(w, h, n, s),
+    };
     let next = AtomicUsize::new(0);
     let best: Mutex<Option<Found>> = Mutex::new(None);
     let low = AtomicU32::new(u32::MAX);
