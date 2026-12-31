@@ -1,11 +1,11 @@
 #!/bin/sh
-# Runs prints in the real game, tick by tick beside the simulator: exact, over and uneven supply, items handed
+# Runs prints in the real game, tick by tick beside the simulator: exact, over, uneven and lumpy supply, items handed
 # in or from a belt, and two orders of the tiles and the neighbours.
 #   sh game/prints.sh design.json...
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(mktemp -d)
 i=0
-for feed in "--supply 1 --feed exact" "--supply 1.03 --feed exact" "--supply 1.3 --feed exact" "--feed 1" "--feed 2" "--feed 3" "--feed 4"; do
+for feed in "--supply 1 --feed exact" "--supply 1.03 --feed exact" "--supply 1.3 --feed exact" "--feed 1" "--feed 2" "--feed 3" "--feed 4" "--feed 1099511627776" "--feed 1099511627779" "--feed 2199023255552" "--feed 2199023255555"; do
   for via in direct belt; do
     for order in placed 7 8; do
       i=$((i + 1))

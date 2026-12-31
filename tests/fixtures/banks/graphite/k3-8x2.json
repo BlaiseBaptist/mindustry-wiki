@@ -23,7 +23,7 @@
    "block": "conveyor",
    "x": 2,
    "y": 0,
-   "rot": 1
+   "rot": 3
   },
   {
    "block": "inverted-sorter",
@@ -33,10 +33,11 @@
    "item": "coal"
   },
   {
-   "block": "sorter",
+   "block": "inverted-sorter",
    "x": 2,
    "y": 1,
-   "rot": 0
+   "rot": 0,
+   "item": "coal"
   },
   {
    "block": "unloader",
@@ -49,16 +50,16 @@
   {
    "item": "coal",
    "x": 2,
-   "y": 0,
-   "from": "south",
+   "y": 1,
+   "from": "north",
    "rate": 4
   }
  ],
  "outlets": [
   {
    "x": 2,
-   "y": 1,
-   "side": "north"
+   "y": 0,
+   "side": "south"
   },
   {
    "x": 5,

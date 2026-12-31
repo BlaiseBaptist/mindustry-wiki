@@ -39,7 +39,7 @@
    "item": "graphite"
   },
   {
-   "block": "router",
+   "block": "overflow-gate",
    "x": 3,
    "y": 0,
    "rot": 0
