@@ -1,12 +1,12 @@
 // What the main laws rest on, from the imports.
 //
 //   node explore/ci/graph.mjs            what each main law's file needs; writes needs.svg and unneeded.md
-//   node explore/ci/graph.mjs --root DIR for another checkout (gather.mjs makes one of all branches),
+//   node explore/ci/graph.mjs --root DIR for another checkout,
 //                                        --suffix=-all for needs-all.svg and unneeded-all.md
 //
 // The main laws are in main-laws.json: file, laws, what they say. A file is needed
 // if one of those files imports it, directly or not. The proof that the others
-// aren't is the list of who imports them, which unneeded.md gives.
+// aren't is the list of who imports them.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -65,7 +65,7 @@ const rows = spare.map(f => {
   return { f, kb: kb(f), files: list, tests: up.filter(inTests).map(name), other: up.filter(u => u.startsWith('explore/')) };
 }).sort((a, b) => a.files.length - b.files.length || b.kb - a.kb);
 const md = [`# Files under model/ that no main law needs`, '',
-  opt.suffix ? 'All branches together (gather.mjs).' : 'This branch.', '', 'Made by `node explore/ci/graph.mjs`. The main laws are those in main-laws.json.', '',
+  opt.suffix ? 'All branches together.' : 'This branch.', '', 'Made by `node explore/ci/graph.mjs`. The main laws are those in main-laws.json.', '',
   `${model.length} files under model/, ${total(model)} KB. Needed: ${model.length - spare.length}. Not needed: ${spare.length}, ${total(spare)} KB.`, '',
   'The proof: the columns name every file that imports the file, directly or through others, and none of them is a main law\'s.',
   'A file with an empty second column is imported by no other model file. If a file goes, its tests and everything in its second column go too.', '',
