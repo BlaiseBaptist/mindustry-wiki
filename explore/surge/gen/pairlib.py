@@ -36,7 +36,7 @@ BELTS = [(X, BLK[X], ITEM.get(X, 4), speed(X), FRONT[X], ROT[X]) for X in LET + 
 MOD = dict(A='Arith', B='Blocks', Game='Game', G='GenBlocks', L='GenLaw', Rs='GenRecipes', M='Machine', T='Timing', R='Rate', S='AnySupply', Lu='Luck', P='Ports', U='GenUp', I='Invariant',
   Li='PyraLine', Ta='PyraTable', Su='PyraSums', In='PyraIn', Tu='PyraTurns', Cr='PyraCredit', Or='PyraOrder', Ou='PyraOut', Ga='PyraGate', Sl='PyraSlow', Tl='PyraLast',
   Be='SurgeBeat', On='SurgeOne', Se='SurgeSteps', Sf='SurgeSoft', Io='SurgeInv', Sx='SurgeExit', Co='SurgeCook', Ov='SurgeOver', Lp='SurgeLoop', Fe='SurgeFeed', Fi='SurgeFill', Tk='SurgeTick', Wh='SurgeWhole', Ne='SurgeNext', Ru='SurgeRuns', Cl='SurgeClose',
-  Pa='SurgePair', Pt='SurgePairTake', St='SurgePairSteps', Od='SurgePairOrder', Ex='SurgePairExit', Iv='SurgePairInv', Dl='SurgePairDump', La='SurgePairLaws', Ot='SurgePairOut')
+  Pa='SurgePair', Pt='SurgePairTake', St='SurgePairSteps', Od='SurgePairOrder', Ex='SurgePairExit', Iv='SurgePairInv', Du='SurgePairDump', La='SurgePairLaws', Ot='SurgePairOut')
 import re
 def imports(text, own=(), extra=None):
     """The import lines a text needs, by the prefixes it uses."""
