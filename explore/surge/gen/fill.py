@@ -27,4 +27,4 @@ def fill(t):
     return re.sub(r'@lin\{\{(.*?)\}\}', one, t, flags=re.S)
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        open(f'{HERE}/../../model/{n}.bend', 'w').write(fill(open(f'{HERE}/src_bend/{n}.bend').read()))
+        open(f'{HERE}/../../../model/{n}.bend', 'w').write(fill(open(f'{HERE}/src_bend/{n}.bend').read()))
