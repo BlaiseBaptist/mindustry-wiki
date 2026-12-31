@@ -14,6 +14,13 @@ gate (472 before).** The list is explore/rest/results/one_inlet.txt. For search:
 **Plastanium conveyors that face a smelter (search's open point 3).** With ChainLoad's `takes` (it takes only if it loads) nothing is left over: I added the step you describe, silicon into the smelter and
 on from there, and the counts are the same as without it, all with a way out. So take the lists from `ChainLoad` / `Served` in place of `Chain`, and that hypothesis can go.
 
+**The split of what `rushed` leaves (31 December).** cheap's count (claude/bend2-cheap 8589b2c) is right. I repeated it with a program of my own (runs/no_way.py, results/no_way.txt): of the 928
+designs behind one_inlet.txt 624 have a trail, 192 (112 views, all B) have one only if a gate or sorter with two sides that take may send to either, 112 (48 views of B, 16 of C) have no quick way out.
+My 64 views were those last ones; I had missed that `way` refuses the 192.
+- **last takes the 192 (TWIN below), rest takes the 112 (GATE below).**
+- The 112 are all one shape: a phase conveyor link of 5 or 6 tiles to an end E between two smelters; above or below E an underflow gate; the outlet straight ahead behind the gate; no other outlet at
+  E. None is starved, none has a tap. The gate lets an item out only when both smelters refuse it, so this needs a count of coal over a longer time and no trail.
+
 **The trees again: rest takes this.** On search's board (LastBoard, LastCheck unchanged) I print new trees that use three facts more: one coal and one sand inlet, a node in reach of each smelter (columns
 from tests/model/node_cell.bend), no `Tray`. A leaf no longer says "it leaks" but names the box the view is in: a tap, a trail, or the underflow gate. New files LastSort*.bend. Statement as planned:
 
