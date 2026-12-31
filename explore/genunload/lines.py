@@ -70,14 +70,14 @@ def gated(M, i, m, only=None):
     return out - {m}
 
 def turns_before(M, i, H, m, full=()):
-    """how many items the belt gives to others before m gets one, when only those in full have no room, as a form in the flips (0 if it isn't one)"""
+    """how many items the belt gives to others before one of m gets one, when only those in full have no room, as a form in the flips (0 if it isn't one)"""
     k, d = M.front(H)[0]; zs = list(M.flips); rows = []
     for v in itertools.product((0, 1), repeat=len(zs)):
         f = dict(zip(zs, v)); n = 0
         while n < 9:
             r = M.route(i, k, d, list(full), f)
             if r is None: return E()
-            if r[0] == m: break
+            if r[0] in m: break
             n += 1; f = {**f, **{z: 1 - f[z] for z in r[1]}}
         rows.append((v, n))
     if all(n == 0 for _, n in rows) or any(n == 9 for _, n in rows): return E()
@@ -103,7 +103,7 @@ def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None, shift=0., de=.1, ri
         def fed(m, w, ab, name, kind):                    # weights w; the head pays for the turns until m gets something
             w = {x: w.get(x, 0) for x in M.M}; tot = mu * sum(w.values())
             if tot * (H['J'] if belt else 1) > q * 1.6 * max(1, sum(v for v in w.values() if v == 1)): return
-            a = -sum((w[x] * y[x] for x in M.M), E()) + (tot * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, m, ab)) if belt else -tot * h); key = (m, ab if belt else (), tuple(sorted(w.items())))
+            a = -sum((w[x] * y[x] for x in M.M), E()) + (tot * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, {m}, ab)) if belt else -tot * h); key = (m, ab if belt else (), tuple(sorted(w.items())))
             if key in had: return
             had.add(key); R.append(Line(name + tag, L + a, kind=kind)); parts.append((i, name, a, 0, 0, (m,)))
         had = set()
@@ -127,6 +127,28 @@ def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None, shift=0., de=.1, ri
                                 w = {z: 1 if z in S else ep if z in xs else 0 for z in M.M}; tot = mu * sum(w.values()); turns = E()
                                 for last in range(len(F)): turns = turns + V(v('P%d_' % last)) * sum(1 for d in range(1, len(F)) for z in [(last + d) % len(F)] if d < ((x0_ - last) % len(F) or len(F)) and z in rest and z not in X)
                                 a = -sum((w[z] * y[z] for z in M.M), E()) + tot * (2 * turns + wait - h); R.append(Line('R %s%s/%s' % (''.join(S), tag, ''.join(sorted(xs))), L + a, kind='R')); parts.append((i, 'R ' + m, a, 0, 0, (m,)))
+        if rich > 1:                                      # every set S: the head pays for what it reaches, the clocks of the unloaders for the rest
+            serve = {u: {x for vv in M.N['U'][u]['give'][M.I[i]].values() for x in vv} for u, _, r in M.U if i in r}; oth = {u: r[i] for u, _, r in M.U if i in r}; beside = {m: {u for u, b, r in M.U if i in r and m in M.partners(i, b)[0]} for m in M.M}
+            F = None if belt else M.fronts(H); to = None if belt else [{c[2][0] for c in M.cases(i, *f) if c[2]} for f in F]; wait = E() if belt else V(v('t')) - (V(v('j')) + V('p%d' % i)); done = set()
+            for S in subsets(M.M):
+                ds = [m for m in S if m in D]; us = [m for m in S if m not in D]
+                if not ds or few and few < len(S) < k - 1: continue
+                near = [m for m in us if any(m in serve[u] for d in ds for u in beside[d])]
+                for paid in {tuple(near), ()}:            # those among S that live on what a maker of S gets, and so on the head
+                    for ep in (0, .1, .2) if belt else (0, .2, .4):
+                        w = {x: 1 if x in S else ep for x in M.M}; tb = mu * (len(ds) + len(paid) + ep * (k - len(S)))
+                        if tb * (H['J'] if belt else 1) > 1.3 * q * len(ds): continue
+                        if belt: ab = set.intersection(*[set(above(M, i, H, m)) for m in ds]) - set(S); head = tb * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, set(ds), tuple(sorted(ab))))
+                        else:
+                            own = [z for z in range(len(F)) if to[z] & set(ds)]; n = len(F); turns = E()
+                            for last in range(n):
+                                t_ = next(d for d in range(1, n + 1) if (last + d) % n in own) - 1; turns = turns + V(v('P%d_' % last)) * t_
+                            head = tb * (2 * turns + wait - h)
+                        rest = [m for m in us if m not in paid]
+                        for who in itertools.product(*[[u for u in serve if m in serve[u]] for m in rest]):
+                            a = -sum((w[m] * y[m] for m in M.M), E()) + head
+                            for u in set(who): a = a + who.count(u) * mu * (clock[u] + (60 / 11) * V('r%d_%d' % (u, i)) + (60 / 11) * (1 + oth[u]) * wrong_way(M, i, S, u))
+                            R.append(Line('M %s%s%s %.3g' % (''.join(S), '/' + ''.join(rest) if rest else '', tag, ep), L + a, kind='M'))
         tops.append(k * (full + mu * T) - full + (base + q + 2 * H['J'] * mu if belt else near0 + 2 * one))
         serve = {u: {x for vv in M.N['U'][u]['give'][M.I[i]].values() for x in vv} for u, _, r in M.U if i in r}; oth = {u: r[i] for u, _, r in M.U if i in r}
         for S in subsets(only):
@@ -138,7 +160,7 @@ def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None, shift=0., de=.1, ri
                     c = (k - len(S)) * full * (1 - ep) + jam + gap * q * (len(only) - len(S)) + shift * q
                     n = ''.join(S) + tag + (' by ' + ''.join(map(str, who)) if len(serve) > 1 else ''); R.append(Line('S ' + n + (' +%.3g' % ep if ep else ''), L + a, c=c, kind='S'))
                     if not ep: parts.append((i, 'S ' + n, a, c, ep, S))
-    R[0].c = max(tops)
+    R[0].c = max(tops); seen = set(); R = [l for l in R if not ((z := (tuple(sorted((a, round(b, 5)) for a, b in l.form.items() if a)), l.l, len(l.guard) and l.name)) in seen or seen.add(z))]
     if joint and len(M.I) > 1:
         for r in range(2, len(M.I) + 1):
             for its in itertools.combinations(range(len(M.I)), r):
@@ -156,7 +178,7 @@ class Solver:
             for k, v in (l.slack(M.big) - l.form).items():
                 if k: A[r, at[k]] = v
                 else: s.off[r] = v
-        s.LA = A; s.setups = [s.setup(st) for st in M.steps]
+        s.LA = A; s.setups = [s.setup(st) for st in M.steps]; s.never = {}
     def row(s, f, n, at):
         r = np.zeros(n)
         for k, v in f.items():
@@ -188,7 +210,7 @@ class Solver:
     def best(s, i, js, c):
         """for each line j of js: j, the greatest value of j after step i, given all lines with the constants c; a state that has it; the lines that
         the bound rests on (None: any)"""
-        st = s.M.steps[i]; at, n, lo, hi, whole, A, b = s.setups[i]; lp = s.model(i, c); mip = None; idx = np.arange(n, dtype=np.int32); isint = [highspy.HighsVarType.kInteger if w else highspy.HighsVarType.kContinuous for w in whole]; out = []; S = highspy.HighsModelStatus; m = len(s.lines) + len(b)
+        st = s.M.steps[i]; at, n, lo, hi, whole, A, b = s.setups[i]; lp = s.model(i, c); mip = free = None; idx = np.arange(n, dtype=np.int32); isint = [highspy.HighsVarType.kInteger if w else highspy.HighsVarType.kContinuous for w in whole]; out = []; S = highspy.HighsModelStatus; m = len(s.lines) + len(b)
         def ask(h, o, g):
             h.changeColsCost(n, idx, o)
             for r, x in g: nz = np.nonzero(r)[0].astype(np.int32); h.addRow(x - 1e-7, highspy.kHighsInf, len(nz), nz, r[nz])
@@ -199,7 +221,11 @@ class Solver:
             ln = s.lines[j] if j >= 0 else s.facts[-1 - j]; obj = s.after(st, ln.form); goal = c[j] if j >= 0 else 0.
             o, cc = s.row(obj, n, at); cc = -cc; g = [s.row(s.after(st, f), n, at) for f in ln.after()]
             status, x, dual = ask(lp, o, g)
-            if status == S.kInfeasible: out.append((j, -np.inf, None, None)); continue
+            if status == S.kInfeasible:                   # for good, if it stays so when no line says anything
+                if j not in s.never.setdefault(i, {}):
+                    if free is None: free = s.model(i, np.full(len(s.lines), 1.2 * s.M.big))
+                    s.never[i][j] = ask(free, o, g)[0] == S.kInfeasible
+                out.append((j, -np.inf, None, [] if s.never[i][j] else None)); continue
             soft = o @ x + cc if status == S.kOptimal else np.inf
             if soft <= goal + 1e-5: out.append((j, soft, None, [int(r) for r in np.nonzero(np.abs(dual[:len(s.lines)]) > 1e-9)[0]])); continue
             if status == S.kOptimal and s.fits(i, c, x, g): out.append((j, soft, x, None)); continue        # whole numbers already

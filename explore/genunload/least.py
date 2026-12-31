@@ -35,11 +35,14 @@ def holds(l, x): return all(abs(value(g, x)) < 1e-6 for g in l.guard) and (not l
 def least(M, lines, pool=None, seconds=60, verbose=False, cap=None, hop=.5):
     t = time.time(); x0 = M.start(); R = Rise(M, lines); S = R.S; n = len(lines); low = -1.2 * M.k * (M.C + 6) * max(M.q); cap = cap or 1.7 * M.k * (M.C + 8) * max(M.q)
     S.lines[0].c = cap; floor = np.array([value(l.form, x0) if holds(l, x0) else low for l in lines], float); c = floor.copy(); push = {}; done = soft = r = 0; note = ''
-    every = {(i, j) for i, st in enumerate(M.steps) for j, l in enumerate(lines) if (set(l.form) | {k for w in l.after() for k in w}) & set(st.post)}; todo = set(every); rests = {}; ran = []
+    every = {(i, j) for i, st in enumerate(M.steps) for j, l in enumerate(lines) if (set(l.form) | {k for w in l.after() for k in w}) & set(st.post)}; todo = set(every); rests = {}; ran = []; at = 0; ns = len(M.steps); part = max(8, ns // 8)
     while True:
         by = {}; found = {}
+        wait = {}
         for i, j in todo:
-            if c[j] < cap - 1: by.setdefault(i, []).append(j)            # a line that ran away says nothing any more
+            if c[j] < cap - 1: wait.setdefault(i, []).append(j)
+        now = sorted(wait, key=lambda i: (i - at) % ns)[:part]; at = now[-1] + 1 if now else 0; by = {i: wait[i] for i in now}
+        todo = {z for z in todo if z[0] not in by}            # a line that ran away says nothing any more
         jobs = [(i, js[a:a + 40], c) for i, js in by.items() for a in range(0, len(js), 40)]; late = False
         for rs in (pool.map(_job_, jobs) if pool else map(lambda a: [(a[0],) + z for z in S.best(*a)], jobs)):
             for i, j, v, arg, on in rs:
@@ -57,6 +60,7 @@ def least(M, lines, pool=None, seconds=60, verbose=False, cap=None, hop=.5):
                 z = search(M, lines, pool=pool, seconds=left * .6, limit=cap - 2, work=(_job_, S), skip={j for j in range(1, n) if c[j] >= cap - 1})
                 if z['ok']: return dict(ok=True, note='(least values: at least top %.1f)' % c[0], **{**out, 'c': z['c'], 'jobs': done + z['jobs'], 'seconds': time.time() - t})
             return dict(ok=None, note='time is up', **out)
+        if not found and todo: continue
         if not found:
             if r == 0: return dict(ok=None, note='the start is forbidden: a mistake', **out)
             fs = [z for a in range(len(M.steps)) for z in [(M.steps[a].name, dict(S.facts[-1 - j].form)) for j, v, _, _ in S.best(a, [-1 - f for f in range(len(S.facts))], c) if v > 1e-3]]
@@ -76,7 +80,7 @@ def least(M, lines, pool=None, seconds=60, verbose=False, cap=None, hop=.5):
         up = {j for j in range(n) if new[j] > c[j] + 1e-6}; c = new; ran = [j for j in range(n) if c[j] >= cap - 1]
         for j in ran: push.pop(j, None); floor[j] = cap
         if 0 in ran: return dict(ok=False, note='no constants', **{**out, 'c': c, 'ran': ran, 'why': {j: (M.steps[i].name, a) for j, (i, a) in push.items()}})
-        todo = {z for z in every if rests.get(z) is None or set(rests[z]) & up}
+        todo |= {z for z in every if (rests[z] is None if z in rests else False) or set(rests.get(z) or ()) & up}
 
 _S = None
 def _init_(M, lines):

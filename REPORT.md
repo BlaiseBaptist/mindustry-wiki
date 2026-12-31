@@ -1,3 +1,13 @@
+NOT FINISHED, PAUSED. Session pyratite, branch claude/bend2-genunload: lines for prints with unloaders (explore/genunload). Recipe's report follows.
+- Proved here: nothing. (Pyratite with one and two mixers is proved on claude/bend2-pyratite, see the report there.)
+- Computed in floating point: least.py finds the least constants of a set of lines, each item alone. KEPT for 17 systems, listed in
+  explore/genunload/single-items.txt (e.g. graphite k3, pulverizer k3, slag k3 and k4, all three items of both pyratite k3 prints).
+- That the model's steps cover the real print is not tested yet (trace.py is planned), nor are several items of a print together.
+- NOT KEPT there means: no constants for those lines, not that the print fails. ERR/OPEN: stopped, out of time, or a head not modelled.
+- Was running, now stopped: that sweep (slag k5, graphite k5, pyratite k4 and more fail), and a wider set of lines, one for every set of
+  makers (RICH=2 in lines.py). The last edit of lines.py and least.py (skip impossible steps for good) has not been run.
+- Next: run that edit, RICH=2 on the failures, then items together, trace.py, the table of the 45 prints; then report. Bend after that.
+
 NOT FINISHED: the check `ok`, the certificate and the invariant are there as definitions; the law GenAuto.sound is not proved yet.
 
 Session recipe, branch claude/bend2-genauto, from t3/finish-bend-proof 9bb36629. Goal: GenAuto.sound, one law that proves "keeps up" for

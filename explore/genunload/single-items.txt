@@ -1,0 +1,66 @@
+blast_k5-7x4-pyratite                      67 steps, 42 lines     OPEN time is up after 28 rounds, 6859 jobs, 38s top 3677.8
+blast_k5-7x4-spore-pod                     79 steps, 44 lines     OPEN time is up after 24 rounds, 10915 jobs, 38s top 3928.0
+blast_k6-7x5-pyratite                      62 steps, 68 lines     OPEN time is up after 9 rounds, 4083 jobs, 56s top 4555.0
+blast_k6-7x5-spore-pod                     57 steps, 50 lines     OPEN time is up after 20 rounds, 7184 jobs, 38s top 4716.0
+fluids_cryofluid-k3-6x4-titanium                                  ERR ValueError: line through router 
+fluids_cryofluid-k3-8x3-titanium           50 steps, 14 lines     KEPT  after 7 rounds, 3517 jobs, 4s top 2906.0
+fluids_cryofluid-k4-6x5-titanium                                  ERR ValueError: line through router 
+fluids_oil-k3-6x3-spore-pod                                       ERR ValueError: line through router 
+fluids_slag-k3-4x2-scrap                   33 steps, 20 lines     KEPT  after 9 rounds, 3365 jobs, 5s top 264.4
+fluids_slag-k4-4x3-scrap                   41 steps, 32 lines     KEPT  after 9 rounds, 8793 jobs, 9s top 375.6
+fluids_slag-k4-6x2-scrap                   41 steps, 32 lines     KEPT  after 10 rounds, 9930 jobs, 10s top 375.6
+fluids_slag-k5-7x2-scrap                   50 steps, 42 lines     NOT KEPT no constants after 6 rounds, 10551 jobs, 12s top 1529.9
+graphite_k3-8x2-coal                       75 steps, 15 lines     KEPT  after 9 rounds, 7722 jobs, 8s top 1282.0
+graphite_k5-6x4-coal                       72 steps, 37 lines     NOT KEPT no constants after 10 rounds, 22548 jobs, 34s top 6885.0
+metaglass_k5-7x4-lead                      79 steps, 44 lines     ERR   round 3 10s, 2514 jobs: 37 lines pushed D E+C 0.2 31.2->770.5 (U0 C-gate-B), S ABD by 001 99.6->572.3 (U0 A- 
+metaglass_k5-7x4-sand                      67 steps, 42 lines     ERR   round 10 27s, 1550 jobs: 2 lines pushed S AB by 10 +0.2 1049.5->1053.8 (U1 C-D), S AB by 10 1214.5->1216.9 ( 
+metaglass_k6-7x5-lead                      62 steps, 68 lines     OPEN time is up after 4 rounds, 14594 jobs, 40s top 1711.6
+metaglass_k6-7x5-sand                      57 steps, 50 lines     ERR   round 7 29s, 2033 jobs: 34 lines pushed D F 0.4 1020.7->1394.1 (B idle), R F/E 1653.6->1953.6 (phase sends), 
+phase_k3-6x3-sand                                                 ERR ValueError: line through junction 
+phase_k3-6x3-thorium                                              ERR ValueError: line through junction 
+phase_k5-7x4-sand                          67 steps, 42 lines     NOT KEPT no constants after 5 rounds, 10424 jobs, 15s top 3876.0
+phase_k5-7x4-thorium                       79 steps, 44 lines     ERR   round 3 6s, 2524 jobs: 36 lines pushed S ABD by 001 +0.2 46.1->744.8 (U1 D-C), S ABD by 101 +0.2 39.9->699.0 
+phase_k6-7x5-sand                          57 steps, 50 lines     NOT KEPT no constants after 5 rounds, 12553 jobs, 20s top 4651.2
+phase_k6-7x5-thorium                       62 steps, 68 lines     OPEN time is up after 12 rounds, 41218 jobs, 39s top 1135.3
+plast_k5-6x5-titanium                                             ERR ValueError: line through junction 
+pulver_k10-5x4-scrap                       351 steps, 64 lines    OPEN time is up after 1 rounds, 39069 jobs, 39s top 45.5
+pulver_k11-7x3-scrap                       135 steps, 409 lines   OPEN time is up after 0 rounds, 3468 jobs, 40s top 0.0
+pulver_k12-8x3-scrap                       133 steps, 428 lines   OPEN time is up after 2 rounds, 8189 jobs, 41s top 0.0
+pulver_k3-7x1-scrap                        53 steps, 15 lines     KEPT  after 14 rounds, 7790 jobs, 12s top 982.0
+pulver_k6-4x3-scrap                        75 steps, 34 lines     ERR   round 5 26s, 2092 jobs: 31 lines pushed D C+AEBDF 0 232.0->266.0 (belt gives A A0 E0 z01 2), D C+AE 0.2 1152 
+pulver_k6-6x2-scrap                        78 steps, 31 lines     ERR   round 3 6s, 2053 jobs: 24 lines pushed S D +0.2 386.1->1627.8 (U0 D-E), S D 677.5->2008.5 (U0 D-A), D F 0.2  
+pulver_k7-7x2-scrap                        93 steps, 48 lines     OPEN time is up after 3 rounds, 15239 jobs, 38s top 2025.3
+pulver_k8-4x4-scrap                        102 steps, 94 lines    OPEN time is up after 3 rounds, 27947 jobs, 40s top 882.1
+pulver_k9-6x3-scrap                        108 steps, 78 lines    OPEN time is up after 3 rounds, 20202 jobs, 63s top 2204.4
+pyratite_k3-6x3-coal                       54 steps, 17 lines     KEPT  after 10 rounds, 6218 jobs, 5s top 1930.0
+pyratite_k3-6x3-cost298-coal               54 steps, 17 lines     KEPT  after 10 rounds, 6218 jobs, 5s top 1930.0
+pyratite_k3-6x3-cost298-lead               54 steps, 17 lines     KEPT  after 10 rounds, 6017 jobs, 4s top 1130.0
+pyratite_k3-6x3-cost298-sand               54 steps, 17 lines     KEPT  after 10 rounds, 6017 jobs, 4s top 1130.0
+pyratite_k3-6x3-lead                       54 steps, 17 lines     KEPT  after 10 rounds, 6017 jobs, 4s top 1130.0
+pyratite_k3-6x3-sand                       54 steps, 17 lines     KEPT  after 10 rounds, 6017 jobs, 4s top 1130.0
+pyratite_k4-6x4-coal                       60 steps, 26 lines     KEPT  after 7 rounds, 7073 jobs, 5s top 2809.0
+pyratite_k4-6x4-lead                       66 steps, 22 lines     NOT KEPT no constants after 10 rounds, 12249 jobs, 17s top 4896.0
+pyratite_k4-6x4-sand                       60 steps, 28 lines     NOT KEPT no constants after 9 rounds, 12407 jobs, 16s top 4896.0
+pyratite_k5-7x4-coal                       79 steps, 36 lines     NOT KEPT no constants after 6 rounds, 13601 jobs, 22s top 12240.0
+pyratite_k5-7x4-lead                       85 steps, 30 lines     NOT KEPT no constants after 6 rounds, 12576 jobs, 16s top 6120.0
+pyratite_k5-7x4-sand                       79 steps, 36 lines     NOT KEPT no constants after 6 rounds, 13763 jobs, 21s top 6120.0
+pyratite_k6-7x5-coal                       124 steps, 68 lines    OPEN time is up after 3 rounds, 20194 jobs, 47s top 2839.1
+pyratite_k6-7x5-lead                       139 steps, 49 lines    ERR   round 3 12s, 5113 jobs: 44 lines pushed D C+AEF 0 96.0->1052.0 (belt gives C B0 C0 z00 last), D D+C 0.1 57.6 
+pyratite_k6-7x5-sand                       133 steps, 43 lines    ERR   round 4 20s, 4237 jobs: 40 lines pushed D C+BDE 0.1 952.6->1016.8 (U0 C-A), D C 0 1747.5->2033.7 (U0 C-A), D 
+surge_k2-8x3-copper                                               ERR ValueError: line through junction 
+surge_k2-8x3-lead                                                 ERR ValueError: line through junction 
+surge_k2-8x3-silicon                       47 steps, 10 lines     KEPT  after 12 rounds, 1511 jobs, 1s top 736.0
+surge_k2-8x3-titanium                                             ERR ValueError: line through conveyor 
+surge_k3-6x6-copper                        63 steps, 17 lines     NOT KEPT no constants after 22 rounds, 2913 jobs, 4s top 3570.0
+surge_k3-6x6-lead                          63 steps, 17 lines     NOT KEPT no constants after 13 rounds, 1682 jobs, 2s top 10710.0
+surge_k3-6x6-silicon                                              ERR ValueError: line through junction 
+surge_k3-6x6-titanium                      63 steps, 17 lines     KEPT  after 25 rounds, 3758 jobs, 5s top 3646.0
+tricks_k3-9x2-coal                         75 steps, 15 lines     KEPT  after 23 rounds, 4763 jobs, 9s top 982.0
+tricks_k3-9x2-sand                         75 steps, 15 lines     NOT KEPT no constants after 5 rounds, 1061 jobs, 1s top 1836.0
+tricks_k4-6x4-coal                         60 steps, 28 lines     KEPT  after 34 rounds, 10563 jobs, 21s top 1613.0
+tricks_k4-6x4-sand                                                ERR ValueError: line through titanium-conveyor 
+tricks_k5-7x4-coal                         79 steps, 44 lines     ERR   round 31 29s, 1807 jobs: 7 lines pushed S BD by 01 1421.8->1433.5 (U1 A-C), S D by 1 1791.9->1810.4 (U1 A-C) 
+tricks_k5-7x4-sand                         67 steps, 42 lines     ERR   round 18 30s, 1266 jobs: 4 lines pushed S B by 0 1210.4->1216.4 (D idle), R C/D 1162.3->1183.0 (D idle), R E 
+tricks_k6-7x5-coal                         124 steps, 37 lines    ERR   round 14 10s, 2091 jobs: 11 lines pushed S AE by 11 +0.2 1369.3->1399.3 (U1 E-A), S AE by 11 1678.1->1696.6  
+tricks_k6-7x5-sand                                                ERR ValueError: line through junction 
+tricks_k6-8x4-eight-top-coal               136 steps, 56 lines    ERR   round 2 1s, 4386 jobs: 22 lines pushed D B 0.1 -22.5->17.5 (belt empty), D B+ACDEF 0 -90.0->-10.0 (belt give 
