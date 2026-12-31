@@ -1,0 +1,27 @@
+#= J = +t: M.Timing, +z: Z.Brew, +o: Fo.Three, +ws: +List<B.Way>, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +fz: Maybe<&2, Nat>, +az: Bool, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +wb: Nat, +p0: U32, +o2: U32, +gq: U32, +v2: Nat, +k2: Nat, +E: Nat, +h: Nat
+#= j = t, z, o, ws, s, f3, al, fz, az, fi, be, tt, w, o1, gp, v, k, wb, p0, o2, gq, v2, k2, E, h
+#= Tk = B.Tick{fi, be, tt, w}
+#= Sa = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sa = g, l, base, was
+#= Sb = +g2: Nat, +l2: Nat, +base2: Nat, +was2: Nat, +p2: U32
+#= sb = g2, l2, base2, was2, p2
+#= Parts = K.parts(t, z, o, ws, s, f3, al, fz, az)
+#= Xp = P0.St{+a, +p, +turn, +r, +low1, +n1, +u, +low2, +n2, +n3, +sold}
+#= Yp = P0.Gh{+left, +wait, +d, +e, +eo, +f0, +f1, +f2}
+#= Qp = Q0.St{+qa, +qp, +qt, +qr, +ql, +m1, +m3}
+#= Cp = Q0.Gh{+cl, +cd, +cw, +g0, +g1, +cn}
+#= X = P0.St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}
+#= Y = P0.Gh{left, wait, d, e, eo, f0, f1, f2}
+#= Q = Q0.St{qa, qp, qt, qr, ql, m1, m3}
+#= C = Q0.Gh{cl, cd, cw, g0, g1, cn}
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: P0.Ride, +low1: U32, +n1: Nat, +u: P0.Out, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= fields = a, p, turn, r, low1, n1, u, low2, n2, n3, sold
+#= Ghosts = +left: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f0: Nat, +f1: Nat, +f2: Nat
+#= ghosts = left, wait, d, e, eo, f0, f1, f2
+#= Fieldz = +qa: Nat, +qp: U32, +qt: Nat, +qr: Q0.Ride, +ql: U32, +m1: Nat, +m3: Nat
+#= fieldz = qa, qp, qt, qr, ql, m1, m3
+#= Ghostz = +cl: Nat, +cd: Nat, +cw: S.Row, +g0: Nat, +g1: Nat, +cn: Nat
+#= ghostz = cl, cd, cw, g0, g1, cn
+#= Four = +x: P0.St, +y: P0.Gh, +q: Q0.St, +c: Q0.Gh
+#= GoodA = Ma.Good(q, Q0.f0_of(c), g1_of(c), t, o1, v, k, w, wb, p0, $sa, x, y,
+#= GoodB = Po.Good(x, P0.f0_of(y), f1_of(y), f2_of(y), z, w, o2, v2, k2, E, h, $sb, q, c,

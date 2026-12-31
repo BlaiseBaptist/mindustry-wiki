@@ -1,0 +1,195 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./FluidGear.bend as Gr
+import ./FluidOne.bend as Q0
+import ./FluidSums.bend as S
+import ./FourRuns.bend as Fo
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PlastClock.bend as Pc
+import ./PlastOilCells.bend as K
+import ./PlastOilClock.bend as Z
+import ./PlastOilMetal.bend as Ma
+import ./PlastOilMetalOut.bend as Mo
+import ./PlastOilMetalTurns.bend as Mt
+import ./PlastOilPods.bend as Po
+import ./PlastOilPodsTurns.bend as Pt
+import ./PlastOilTurns.bend as V
+import ./PlastOne.bend as P0
+import ./Timing.bend as T
+
+# The update loop of a tick for the 4x3 of plastanium with its own oil: the turns of the
+# compressor's half and of the press's half in any order, each beside the other.
+# Written by explore/plastoil/join/loop.py and pre.py from loop.top.
+
+#include words.txt
+
+def g1_of(c: Q0.Gh) -> Nat:
+  match c:
+    case Q0.Gh{cl, cd, cw, g0, g1, cn}:
+      g1
+
+def f1_of(y: P0.Gh) -> Nat:
+  match y:
+    case P0.Gh{left, wait, d, e, eo, f0, f1, f2}:
+      f1
+
+def f2_of(y: P0.Gh) -> Nat:
+  match y:
+    case P0.Gh{left, wait, d, e, eo, f0, f1, f2}:
+      f2
+
+# Both halves are good, beside each other.
+def Duo($J, $Sa, $Sb, $Four, +todo: +List<Nat>, +done: +List<Nat>) -> Data:
+  M.Both($GoodA todo, done), $GoodB todo, done))
+
+# The same blocks, as the two halves see them.
+def same_work(x: P0.St, q: Q0.St, +z: Z.Brew, +todo: +List<Nat>, +done: +List<Nat>) -> {Po.work(x, z, q, todo, done) == Ma.work(z, q, x, todo, done) : G.Work}:
+  match x q:
+    case $Xp $Qp:
+      {==}
+
+# After a turn of one half the other is as good as before.
+def with_pods(x: P0.St, y: P0.Gh, q: Q0.St, c: Q0.Gh, $J, $Sa, $Sb, +todo: +List<Nat>, +done: +List<Nat>, +xo: P0.St, +h0: Nat, +h1: Nat, +h2: Nat, +todo0: +List<Nat>, +done0: +List<Nat>,
+  +ga: $GoodA todo, done), gb: Po.Good(xo, h0, h1, h2, z, w, o2, v2, k2, E, h, $sb, q, c, todo0, done0)) -> Duo($j, $sa, $sb, x, y, q, c, todo, done):
+  match x y q c:
+    case $Xp $Yp $Qp $Cp:
+      (five, ra) = ga
+      (three, rb) = gb
+      (ga, (five, rb))
+
+def with_metal(x: P0.St, y: P0.Gh, q: Q0.St, c: Q0.Gh, $J, $Sa, $Sb, +todo: +List<Nat>, +done: +List<Nat>, +qo: Q0.St, +h0: Nat, +h1: Nat, +todo0: +List<Nat>, +done0: +List<Nat>,
+  ga: Ma.Good(qo, h0, h1, t, o1, v, k, w, wb, p0, $sa, x, y, todo0, done0), +gb: $GoodB todo, done)) -> Duo($j, $sa, $sb, x, y, q, c, todo, done):
+  match x y q c:
+    case $Xp $Yp $Qp $Cp:
+      (five, ra) = ga
+      (three, rb) = gb
+      ((three, ra), gb)
+
+# m turns are enough: one each, and one more for each maker that may wake the belt after it.
+def Few(+m: Nat, y: P0.Gh, c: Q0.Gh, +todo: +List<Nat>) -> Data:
+  T.Le(Nat.add(M.len(todo), Nat.add(P0.f0_of(y), Q0.f0_of(c))), m)
+
+#: s = Nat.sub(m, g)
+def back(+m: Nat, +g: Nat, +h: T.Le(g, m)) -> @le{m <= g + s}:
+  A.le_of_eq(m, Nat.add(g, Nat.sub(m, g)), Equal.sym(Nat, Nat.add(g, Nat.sub(m, g)), m, A.add_sub_of_le(g, m, h)))
+
+def there(+m: Nat, +g: Nat, +h: T.Le(g, m)) -> @le{g + s <= m}:
+  A.le_of_eq(Nat.add(g, Nat.sub(m, g)), m, A.add_sub_of_le(g, m, h))
+
+def rest_a(+n: Nat, +f: Nat, +g: Nat, +m: Nat, +h: @le{(1 + n) + (f + g) <= 1 + m}) -> T.Le(g, m):
+  @lin{g <= m | (1 + n) + (f + g) <= 1 + m : h}
+
+def rest_b(+n: Nat, +f: Nat, +g: Nat, +m: Nat, +h: @le{(1 + n) + (g + f) <= 1 + m}) -> T.Le(g, m):
+  @lin{g <= m | (1 + n) + (g + f) <= 1 + m : h}
+
+def few_a(+n: Nat, +f: Nat, +g: Nat, +m: Nat, +h: @le{(1 + n) + (f + g) <= 1 + m}) -> @le{(1 + n) + f <= 1 + s}:
+  @lin{(1 + n) + f <= 1 + s | (1 + n) + (f + g) <= 1 + m : h | m <= g + s : back(m, g, rest_a(n, f, g, m, h))}
+
+def few_b(+n: Nat, +f: Nat, +g: Nat, +m: Nat, +h: @le{(1 + n) + (g + f) <= 1 + m}) -> @le{(1 + n) + f <= 1 + s}:
+  @lin{(1 + n) + f <= 1 + s | (1 + n) + (g + f) <= 1 + m : h | m <= g + s : back(m, g, rest_b(n, f, g, m, h))}
+
+def few_a_on(+n: Nat, +f: Nat, +g: Nat, +m: Nat, +le: T.Le(g, m), +h: @le{n + f <= s}) -> @le{n + (f + g) <= m}:
+  @lin{n + (f + g) <= m | n + f <= s : h | g + s <= m : there(m, g, le)}
+
+def few_b_on(+n: Nat, +f: Nat, +g: Nat, +m: Nat, +le: T.Le(g, m), +h: @le{n + f <= s}) -> @le{n + (g + f) <= m}:
+  @lin{n + (g + f) <= m | n + f <= s : h | g + s <= m : there(m, g, le)}
+
+# Every block had its turn.
+def Ended($J, $Sa, $Sb, +jw: G.Work) -> Type:
+  &x:P0.St -> &y:P0.Gh -> &q:Q0.St -> &c:Q0.Gh -> &done:+List<Nat> -> {jw == Ma.work(z, q, x, Nil{}, done) : G.Work} & Duo($j, $sa, $sb, x, y, q, c, Nil{}, done)
+
+#= Then = @+x:P0.St -> @+y:P0.Gh -> @+q:Q0.St -> @+c:Q0.Gh -> @+todo:+List<Nat> -> @+done:+List<Nat> -> @+good:Duo($j, $sa, $sb, x, y, q, c, todo, done) -> @+few:Few(m, y, c, todo) -> Ended($j, $sa, $sb, G.run(m, $Parts, $Tk, Ma.work(z, q, x, todo, done)))
+#= Old = +todo0: +List<Nat>, +done0: +List<Nat>
+
+def turn_a($J, $Sa, $Sb, +m: Nat, +jw: G.Work, +q: Q0.St, +c: Q0.Gh, +xo: P0.St, +h0: Nat, +h1: Nat, +h2: Nat, $Old, +gb: Po.Good(xo, h0, h1, h2, z, w, o2, v2, k2, E, h, $sb, q, c, todo0, done0), +le: T.Le(Q0.f0_of(c), m),
+  fine: Ma.Fine(z, ws, fz, az, q, Q0.f0_of(c), g1_of(c), t, o, $Tk, s, f3, al, o1, gp, v, k, wb, p0, $sa, Nat.sub(m, Q0.f0_of(c)), jw), then: $Then) -> Ended($j, $sa, $sb, G.run(m, $Parts, $Tk, jw)):
+  (+x, more1) = fine
+  (+y, more2) = more1
+  (+todo, more3) = more2
+  (+done, more4) = more3
+  (its, both) = more4
+  (good_, few_) = both
+  +ga = {good_ : $GoodA todo, done)}
+  %Equal.sym(G.Work, jw, Ma.work(z, q, x, todo, done), its) : Ended($j, $sa, $sb, G.run(m, $Parts, $Tk, _))
+  then(x, y, q, c, todo, done, with_pods(x, y, q, c, $j, $sa, $sb, todo, done, xo, h0, h1, h2, todo0, done0, ga, gb), few_a_on(M.len(todo), P0.f0_of(y), Q0.f0_of(c), m, le, few_))
+
+def turn_b($J, $Sa, $Sb, +m: Nat, +jw: G.Work, +x: P0.St, +y: P0.Gh, +qo: Q0.St, +h0: Nat, +h1: Nat, $Old, +ga: Ma.Good(qo, h0, h1, t, o1, v, k, w, wb, p0, $sa, x, y, todo0, done0), +le: T.Le(P0.f0_of(y), m),
+  fine: Po.Fine(t, o, f3, al, x, P0.f0_of(y), f1_of(y), f2_of(y), z, ws, fi, be, tt, w, s, fz, az, o2, gq, v2, k2, E, h, $sb, Nat.sub(m, P0.f0_of(y)), jw), then: $Then) -> Ended($j, $sa, $sb, G.run(m, $Parts, $Tk, jw)):
+  (+q, more1) = fine
+  (+c, more2) = more1
+  (+todo, more3) = more2
+  (+done, more4) = more3
+  (its, both) = more4
+  (good_, few_) = both
+  +gb = {good_ : $GoodB todo, done)}
+  %Equal.sym(G.Work, jw, Ma.work(z, q, x, todo, done), Equal.trans(G.Work, jw, Po.work(x, z, q, todo, done), Ma.work(z, q, x, todo, done), its, same_work(x, q, z, todo, done))) : Ended($j, $sa, $sb, G.run(m, $Parts, $Tk, _))
+  then(x, y, q, c, todo, done, with_metal(x, y, q, c, $j, $sa, $sb, todo, done, qo, h0, h1, todo0, done0, ga, gb), few_b_on(M.len(todo), Q0.f0_of(c), P0.f0_of(y), m, le, few_))
+
+#= Five = V.Five($Q, g0, g1, i <> rest, done, P0.nap1(r, n1), P0.nap2(u, n2), n3, f0, f1, f2)
+def listed(+i: Nat, +rest: +List<Nat>, +done: +List<Nat>, $J, $Sa, $Fields, $Ghosts, $Fieldz, $Ghostz, good: Ma.Good($Q, g0, g1, t, o1, v, k, w, wb, p0, $sa, $X, $Y, i <> rest, done)) -> M.Yes(V.small(i)):
+  (five, others) = good
+  V.not_listed(i, rest, done, P0.nap1(r, n1), P0.nap2(u, n2), n3, f0, f1, f2, Q0.nap1(qr, m1), m3, g0, g1, five)
+
+#= Ja = z, ws, fz, az, $Q, g0, g1, t, o, $Tk, s, f3, al, o1, gp, v, k, wb, p0, $sa
+#= Jb = t, o, f3, al, $X, f0, f1, f2, z, ws, fi, be, tt, w, s, fz, az, o2, gq, v2, k2, E, h, $sb
+#= Wa = G.Work{K.cells(z, $Q, a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
+#= Wb = G.Work{K.cellz($X, z, qa, qp, qt, qr, ql, m1, m3), done, rest, sold, False{}, False{}}
+#= Fa = few_a(M.len(rest), f0, g0, m, few)
+#= Fb = few_b(M.len(rest), g0, f0, m, few)
+#= Ga = T.first(Ma.Good($Q, g0, g1, t, o1, v, k, w, wb, p0, $sa, $X, $Y, $Todo, done), Po.Good($X, f0, f1, f2, z, w, o2, v2, k2, E, h, $sb, $Q, $C, $Todo, done), good)
+#= Gb = T.second(Ma.Good($Q, g0, g1, t, o1, v, k, w, wb, p0, $sa, $X, $Y, $Todo, done), Po.Good($X, f0, f1, f2, z, w, o2, v2, k2, E, h, $sb, $Q, $C, $Todo, done), good)
+#= OnA = $Q, $C, $X, f0, f1, f2, $Todo, done, $Gb, rest_a(M.len(rest), f0, g0, m, few)
+#= OnB = $X, $Y, $Q, g0, g1, $Todo, done, $Ga, rest_b(M.len(rest), g0, f0, m, few)
+#= Onward = (+x3 => +y3 => +q3 => +c3 => +todo3 => +done3 => +good3 => +few3 => loop(m, todo3, x3, y3, q3, c3, $j, $sa, $sb, done3, gear, geaz, sz, good3, few3))
+#= Gears = +gear: P0.Gear(s, o1, gp, v), +geaz: Q0.Gear(s, o2, gq, v2, E, h), +sz: S.Sizes(k2, Z.span(z), E, h)
+def loop(fuel: Nat, todo: +List<Nat>, x: P0.St, y: P0.Gh, q: Q0.St, c: Q0.Gh, $J, $Sa, $Sb, +done: +List<Nat>, $Gears, +good: Duo($j, $sa, $sb, x, y, q, c, todo, done), +few: Few(fuel, y, c, todo)) ->
+    Ended($j, $sa, $sb, G.run(fuel, $Parts, $Tk, Ma.work(z, q, x, todo, done))):
+  match fuel todo x y q c:
+    case 0n Nil{} $Xp $Yp $Qp $Cp:
+      ($X, ($Y, ($Q, ($C, (done, ({==}, good))))))
+    case 0n Con{+i, +rest} $Xp $Yp $Qp $Cp:
+      Empty.absurd(Ended($j, $sa, $sb, G.run(0n, $Parts, $Tk, Ma.work(z, $Q, $X, Con{i, rest}, done))), M.clash(few))
+    case 1n++m Nil{} $Xp $Yp $Qp $Cp:
+      ($X, ($Y, ($Q, ($C, (done, ({==}, good))))))
+#= Todo = 0n <> rest
+    case 1n++m Con{0n, +rest} $Xp $Yp $Qp $Cp:
+      turn_a($j, $sa, $sb, m, G.visit(Some{G.Craft{K.press(), [a, 0n, 0n, 0n], p, turn}}, Some{G.Oven{True{}, True{}, Pc.gain(t), Pc.full(t), K.sides(o)}}, $Parts, $Tk, 0n, $Wa), $OnA,
+        Mt.press_at($Ja, $fields, $ghosts, rest, done, Nat.sub(m, g0), gear, $Ga, $Fa), $Onward)
+#= Todo = 1n <> rest
+    case 1n++m Con{1n, +rest} $Xp $Yp $Qp $Cp:
+      turn_a($j, $sa, $sb, m, G.visit(Some{P0.belt1(r, low1, n1)}, Some{G.Track{s, False{}, Game.South{}, Some{0n}, False{}}}, $Parts, $Tk, 1n, $Wa), $OnA,
+        Mt.in_turn($Ja, $fields, $ghosts, rest, done, Nat.sub(m, g0), gear, $Ga, $Fa), $Onward)
+#= Todo = 2n <> rest
+    case 1n++m Con{2n, +rest} $Xp $Yp $Qp $Cp:
+      turn_a($j, $sa, $sb, m, G.visit(Some{P0.belt2(u, low2, n2)}, Some{G.Track{s, False{}, Game.East{}, Some{8n}, False{}}}, $Parts, $Tk, 2n, $Wa), $OnA,
+        Mo.out_turn(u, $Ja, a, p, turn, r, low1, n1, low2, n2, n3, sold, $ghosts, rest, done, Nat.sub(m, g0), gear, $Ga, $Fa), $Onward)
+#= Todo = 3n <> rest
+#= Todo = 4n <> rest
+    case 1n++m Con{4n, +rest} $Xp $Yp $Qp $Cp:
+      turn_b($j, $sa, $sb, m, G.visit(Some{G.Craft{K.maker(z), [0n, 0n, qa, 0n], qp, qt}}, Some{G.Oven{True{}, True{}, Z.gain(z), Z.full(z), ws}}, $Parts, $Tk, 4n, $Wb), $OnB,
+        Pt.maker_at($Jb, $fieldz, $ghostz, rest, done, Nat.sub(m, f0), geaz, sz, $Gb, $Fb), $Onward)
+#= Todo = 5n <> rest
+    case 1n++m Con{5n, +rest} $Xp $Yp $Qp $Cp:
+      turn_b($j, $sa, $sb, m, G.visit(Some{K.pods(qr, ql, m1)}, Some{G.Track{s, False{}, Game.South{}, Some{4n}, False{}}}, $Parts, $Tk, 5n, $Wb), $OnB,
+        Pt.belt_at($Jb, $fieldz, $ghostz, rest, done, Nat.sub(m, f0), geaz, sz, $Gb, $Fb), $Onward)
+#= Todo = 6n <> rest
+    case 1n++m Con{6n, +rest} $Xp $Yp $Qp $Cp:
+      turn_a($j, $sa, $sb, m, G.visit(Some{G.Belt{G.Empty{}, M.one(), n3}}, Some{G.Track{s, False{}, Game.South{}, f3, al}}, $Parts, $Tk, 6n, $Wa), $OnA,
+        Mo.far_turn($Ja, $fields, $ghosts, rest, done, Nat.sub(m, g0), $Ga, $Fa), $Onward)
+#= Todo = 7n <> rest
+    case 1n++m Con{7n, +rest} $Xp $Yp $Qp $Cp:
+      turn_b($j, $sa, $sb, m, G.visit(Some{G.Belt{G.Empty{}, M.one(), m3}}, Some{G.Track{s, False{}, Game.South{}, fz, az}}, $Parts, $Tk, 7n, $Wb), $OnB,
+        Pt.far_at($Jb, $fieldz, $ghostz, rest, done, Nat.sub(m, f0), $Gb, $Fb), $Onward)
+#= Todo = 8n <> rest
+    case 1n++m Con{8n, +rest} $Xp $Yp $Qp $Cp:
+      turn_a($j, $sa, $sb, m, G.visit(Some{G.Still{}}, Some{G.Sink{1n}}, $Parts, $Tk, 8n, $Wa), $OnA,
+        Mo.sink_turn($Ja, $fields, $ghosts, rest, done, Nat.sub(m, g0), $Ga, $Fa), $Onward)
+#= Todo = Con{3n, rest}
+    case 1n++m Con{3n, +rest} $Xp $Yp $Qp $Cp:
+      Empty.absurd(Ended($j, $sa, $sb, G.run(1n+m, $Parts, $Tk, Ma.work(z, $Q, $X, Con{3n, rest}, done))), A.false_true(listed(3n, rest, done, $j, $sa, $fields, $ghosts, $fieldz, $ghostz, $Ga)))
+#= Todo = Con{9n+i, rest}
+    case 1n++m Con{9n++i, +rest} $Xp $Yp $Qp $Cp:
+      Empty.absurd(Ended($j, $sa, $sb, G.run(1n+m, $Parts, $Tk, Ma.work(z, $Q, $X, Con{9n+i, rest}, done))), V.not_small(i, listed(9n+i, rest, done, $j, $sa, $fields, $ghosts, $fieldz, $ghostz, $Ga)))

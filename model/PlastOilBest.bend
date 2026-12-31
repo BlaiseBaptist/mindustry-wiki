@@ -36,11 +36,11 @@ def deal(+w: R.Rate, +bs: +List<R.Rate>, +there: +List<R.Rate>) -> Gf.Deal:
 def four_three() -> G.Design:
   G.Design{G.Layout{4n, 3n, [
       G.Tile{G.Factory{Rs.plastanium_compressor_in_plastanium_from_spores()}, 2n, 0n, Game.East{}, None{}, None{}, []},
-      G.Tile{G.Factory{Rs.spore_press_in_plastanium_from_spores()}, 0n, 0n, Game.East{}, None{}, None{}, []},
       G.Tile{G.Conveyor{}, 2n, 2n, Game.South{}, None{}, None{}, []},
       G.Tile{G.Conveyor{}, 3n, 2n, Game.East{}, None{}, None{}, []},
-      G.Tile{G.Conveyor{}, 0n, 2n, Game.South{}, None{}, None{}, []},
-      G.Tile{G.Node{}, 1n, 2n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{2n, 0n}]}]},
+      G.Tile{G.Node{}, 1n, 2n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{2n, 0n}]},
+      G.Tile{G.Factory{Rs.spore_press_in_plastanium_from_spores()}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      G.Tile{G.Conveyor{}, 0n, 2n, Game.South{}, None{}, None{}, []}]},
     [G.Inlet{2n, 2n, Game.North{}, 0n, R.Rate{2n, 0n}},
      G.Inlet{0n, 2n, Game.North{}, 2n, R.Rate{5n, 1n}}],
     [P.Outlet{3n, 2n, Game.East{}}],
