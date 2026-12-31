@@ -1,0 +1,14 @@
+# The coal of two(): work in progress, nothing here is proved
+
+What is needed: no smelter lacks coal once the lag is above 1400. The sand half (../sand) then holds for any coal stalls (check.py with LC=1400: 0 of 136 open;
+at 1440 its line S3 breaks). In return sand may stop any smelter at any time while the lag is at most 1630.
+
+The model (coal.py): coal comes in at the gate, C first, then A and B by turns; U and V bring one coal at least every 11 visits, from the fullest to the emptiest.
+Coal waits outside only while C, A and B are full, at most five.
+
+- attack.cpp, a hostile search from the empty print: the largest lag at which someone lacks coal is 784, for full and for lower rates. A search can miss worse runs.
+- coal.py, straight lines for groups of smelters: the lines for the big groups close (A, C, D, F at 740 + 4 times their stock), those for one or two smelters don't:
+  each step to a smaller group costs one coal at the weight of the line, and the sum passes 1400.
+- starve.cpp, exact: if C always has coal, A, D and F lose at most 711 more of lag until they never lack coal again (two of them 222, one 70).
+- levels.cpp: the largest lag for each state of A, D, F, C and U's clock, with a safe guess for what V does. Must run to its end (tens of minutes) to count.
+  Its first version ran out of time and showed 905. That number means nothing.
