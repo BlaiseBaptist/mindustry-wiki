@@ -453,3 +453,24 @@ law one_order_fails:
 
 def one_order_fails(q, d, n, us, same, no, b):
   no(b(us, same))
+
+# ---- With power ----
+# In a print with two or more nodes the order of the tiles can take a smelter's power away: a node's configuration drops
+# links that other nodes made to it, if they are named from one end only. An order for a refutation is to leave all smelters
+# lit, so a print isn't refuted for that alone. Built doesn't say so itself: each refutation shows all_lit for its order.
+
+def has_power(p: B.Part) -> Bool:
+  match p:
+    case B.Oven{powered, gain, full, near}:
+      powered
+    case B.Span{phase, powered, to, open, near}:
+      Bool.not(phase) || powered
+    case o:
+      True{}
+
+def all_lit(ps: +List<B.Part>) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{p, r}:
+      has_power(p) && all_lit(r)
