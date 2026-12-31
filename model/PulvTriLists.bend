@@ -14,6 +14,14 @@ def join(xs: +List<Ta.Row>, +ys: +List<Ta.Row>, +sp: U32, +h: M.Yes(Fr.all_lead(
     case Con{+r, +t}:
       Ta.both(Fr.leads(r, sp), Fr.all_lead(List.append(&2, Ta.Row, t, ys), sp), M.left(Fr.leads(r, sp), Fr.all_lead(t, sp), h), join(t, ys, sp, M.right(Fr.leads(r, sp), Fr.all_lead(t, sp), h), i))
 
+def page3(+c0: +List<Ta.Row>, +c1: +List<Ta.Row>, +c2: +List<Ta.Row>, +p: Ta.Page, +sp: U32, +e: {Ta.Page{List.append(&2, Ta.Row, c0, List.append(&2, Ta.Row, c1, c2))} == p : Ta.Page}, +h0: M.Yes(Fr.all_lead(c0, sp)), +h1: M.Yes(Fr.all_lead(c1, sp)), +h2: M.Yes(Fr.all_lead(c2, sp))) -> M.Yes(Fr.page_leads(p, sp)):
+  %e : M.Yes(Fr.page_leads(_, sp))
+  join(c0, List.append(&2, Ta.Row, c1, c2), sp, h0, join(c1, c2, sp, h1, h2))
+
+def page5(+c0: +List<Ta.Row>, +c1: +List<Ta.Row>, +c2: +List<Ta.Row>, +c3: +List<Ta.Row>, +c4: +List<Ta.Row>, +p: Ta.Page, +sp: U32, +e: {Ta.Page{List.append(&2, Ta.Row, c0, List.append(&2, Ta.Row, c1, List.append(&2, Ta.Row, c2, List.append(&2, Ta.Row, c3, c4))))} == p : Ta.Page}, +h0: M.Yes(Fr.all_lead(c0, sp)), +h1: M.Yes(Fr.all_lead(c1, sp)), +h2: M.Yes(Fr.all_lead(c2, sp)), +h3: M.Yes(Fr.all_lead(c3, sp)), +h4: M.Yes(Fr.all_lead(c4, sp))) -> M.Yes(Fr.page_leads(p, sp)):
+  %e : M.Yes(Fr.page_leads(_, sp))
+  join(c0, List.append(&2, Ta.Row, c1, List.append(&2, Ta.Row, c2, List.append(&2, Ta.Row, c3, c4))), sp, h0, join(c1, List.append(&2, Ta.Row, c2, List.append(&2, Ta.Row, c3, c4)), sp, h1, join(c2, List.append(&2, Ta.Row, c3, c4), sp, h2, join(c3, c4, sp, h3, h4))))
+
 def ok_0_0() -> M.Yes(Fr.all_lead(Be.ins_0_0(), 43003360)):
   {==}
 
@@ -30,7 +38,7 @@ def ok_0_4() -> M.Yes(Fr.all_lead(Be.ins_0_4(), 43003360)):
   {==}
 
 def ok_0() -> M.Yes(Fr.page_leads(Be.ins_0(), 43003360)):
-  join(Be.ins_0_0(), List.append(&2, Ta.Row, Be.ins_0_1(), List.append(&2, Ta.Row, Be.ins_0_2(), List.append(&2, Ta.Row, Be.ins_0_3(), Be.ins_0_4()))), 43003360, ok_0_0(), join(Be.ins_0_1(), List.append(&2, Ta.Row, Be.ins_0_2(), List.append(&2, Ta.Row, Be.ins_0_3(), Be.ins_0_4())), 43003360, ok_0_1(), join(Be.ins_0_2(), List.append(&2, Ta.Row, Be.ins_0_3(), Be.ins_0_4()), 43003360, ok_0_2(), join(Be.ins_0_3(), Be.ins_0_4(), 43003360, ok_0_3(), ok_0_4()))))
+  page5(Be.ins_0_0(), Be.ins_0_1(), Be.ins_0_2(), Be.ins_0_3(), Be.ins_0_4(), Be.ins_0(), 43003360, {==}, ok_0_0(), ok_0_1(), ok_0_2(), ok_0_3(), ok_0_4())
 
 def ok_1_0() -> M.Yes(Fr.all_lead(Be.ins_1_0(), 43003360)):
   {==}
@@ -48,7 +56,7 @@ def ok_1_4() -> M.Yes(Fr.all_lead(Be.ins_1_4(), 43003360)):
   {==}
 
 def ok_1() -> M.Yes(Fr.page_leads(Be.ins_1(), 43003360)):
-  join(Be.ins_1_0(), List.append(&2, Ta.Row, Be.ins_1_1(), List.append(&2, Ta.Row, Be.ins_1_2(), List.append(&2, Ta.Row, Be.ins_1_3(), Be.ins_1_4()))), 43003360, ok_1_0(), join(Be.ins_1_1(), List.append(&2, Ta.Row, Be.ins_1_2(), List.append(&2, Ta.Row, Be.ins_1_3(), Be.ins_1_4())), 43003360, ok_1_1(), join(Be.ins_1_2(), List.append(&2, Ta.Row, Be.ins_1_3(), Be.ins_1_4()), 43003360, ok_1_2(), join(Be.ins_1_3(), Be.ins_1_4(), 43003360, ok_1_3(), ok_1_4()))))
+  page5(Be.ins_1_0(), Be.ins_1_1(), Be.ins_1_2(), Be.ins_1_3(), Be.ins_1_4(), Be.ins_1(), 43003360, {==}, ok_1_0(), ok_1_1(), ok_1_2(), ok_1_3(), ok_1_4())
 
 def ok_2_0() -> M.Yes(Fr.all_lead(Be.ins_2_0(), 43003360)):
   {==}
@@ -66,7 +74,7 @@ def ok_2_4() -> M.Yes(Fr.all_lead(Be.ins_2_4(), 43003360)):
   {==}
 
 def ok_2() -> M.Yes(Fr.page_leads(Be.ins_2(), 43003360)):
-  join(Be.ins_2_0(), List.append(&2, Ta.Row, Be.ins_2_1(), List.append(&2, Ta.Row, Be.ins_2_2(), List.append(&2, Ta.Row, Be.ins_2_3(), Be.ins_2_4()))), 43003360, ok_2_0(), join(Be.ins_2_1(), List.append(&2, Ta.Row, Be.ins_2_2(), List.append(&2, Ta.Row, Be.ins_2_3(), Be.ins_2_4())), 43003360, ok_2_1(), join(Be.ins_2_2(), List.append(&2, Ta.Row, Be.ins_2_3(), Be.ins_2_4()), 43003360, ok_2_2(), join(Be.ins_2_3(), Be.ins_2_4(), 43003360, ok_2_3(), ok_2_4()))))
+  page5(Be.ins_2_0(), Be.ins_2_1(), Be.ins_2_2(), Be.ins_2_3(), Be.ins_2_4(), Be.ins_2(), 43003360, {==}, ok_2_0(), ok_2_1(), ok_2_2(), ok_2_3(), ok_2_4())
 
 def ok_3_0() -> M.Yes(Fr.all_lead(Be.ins_3_0(), 43003360)):
   {==}
@@ -84,7 +92,7 @@ def ok_3_4() -> M.Yes(Fr.all_lead(Be.ins_3_4(), 43003360)):
   {==}
 
 def ok_3() -> M.Yes(Fr.page_leads(Be.ins_3(), 43003360)):
-  join(Be.ins_3_0(), List.append(&2, Ta.Row, Be.ins_3_1(), List.append(&2, Ta.Row, Be.ins_3_2(), List.append(&2, Ta.Row, Be.ins_3_3(), Be.ins_3_4()))), 43003360, ok_3_0(), join(Be.ins_3_1(), List.append(&2, Ta.Row, Be.ins_3_2(), List.append(&2, Ta.Row, Be.ins_3_3(), Be.ins_3_4())), 43003360, ok_3_1(), join(Be.ins_3_2(), List.append(&2, Ta.Row, Be.ins_3_3(), Be.ins_3_4()), 43003360, ok_3_2(), join(Be.ins_3_3(), Be.ins_3_4(), 43003360, ok_3_3(), ok_3_4()))))
+  page5(Be.ins_3_0(), Be.ins_3_1(), Be.ins_3_2(), Be.ins_3_3(), Be.ins_3_4(), Be.ins_3(), 43003360, {==}, ok_3_0(), ok_3_1(), ok_3_2(), ok_3_3(), ok_3_4())
 
 def ok_4_0() -> M.Yes(Fr.all_lead(Be.ins_4_0(), 43003360)):
   {==}
@@ -102,7 +110,7 @@ def ok_4_4() -> M.Yes(Fr.all_lead(Be.ins_4_4(), 43003360)):
   {==}
 
 def ok_4() -> M.Yes(Fr.page_leads(Be.ins_4(), 43003360)):
-  join(Be.ins_4_0(), List.append(&2, Ta.Row, Be.ins_4_1(), List.append(&2, Ta.Row, Be.ins_4_2(), List.append(&2, Ta.Row, Be.ins_4_3(), Be.ins_4_4()))), 43003360, ok_4_0(), join(Be.ins_4_1(), List.append(&2, Ta.Row, Be.ins_4_2(), List.append(&2, Ta.Row, Be.ins_4_3(), Be.ins_4_4())), 43003360, ok_4_1(), join(Be.ins_4_2(), List.append(&2, Ta.Row, Be.ins_4_3(), Be.ins_4_4()), 43003360, ok_4_2(), join(Be.ins_4_3(), Be.ins_4_4(), 43003360, ok_4_3(), ok_4_4()))))
+  page5(Be.ins_4_0(), Be.ins_4_1(), Be.ins_4_2(), Be.ins_4_3(), Be.ins_4_4(), Be.ins_4(), 43003360, {==}, ok_4_0(), ok_4_1(), ok_4_2(), ok_4_3(), ok_4_4())
 
 def ok_5_0() -> M.Yes(Fr.all_lead(Be.ins_5_0(), 43003360)):
   {==}
@@ -120,7 +128,7 @@ def ok_5_4() -> M.Yes(Fr.all_lead(Be.ins_5_4(), 43003360)):
   {==}
 
 def ok_5() -> M.Yes(Fr.page_leads(Be.ins_5(), 43003360)):
-  join(Be.ins_5_0(), List.append(&2, Ta.Row, Be.ins_5_1(), List.append(&2, Ta.Row, Be.ins_5_2(), List.append(&2, Ta.Row, Be.ins_5_3(), Be.ins_5_4()))), 43003360, ok_5_0(), join(Be.ins_5_1(), List.append(&2, Ta.Row, Be.ins_5_2(), List.append(&2, Ta.Row, Be.ins_5_3(), Be.ins_5_4())), 43003360, ok_5_1(), join(Be.ins_5_2(), List.append(&2, Ta.Row, Be.ins_5_3(), Be.ins_5_4()), 43003360, ok_5_2(), join(Be.ins_5_3(), Be.ins_5_4(), 43003360, ok_5_3(), ok_5_4()))))
+  page5(Be.ins_5_0(), Be.ins_5_1(), Be.ins_5_2(), Be.ins_5_3(), Be.ins_5_4(), Be.ins_5(), 43003360, {==}, ok_5_0(), ok_5_1(), ok_5_2(), ok_5_3(), ok_5_4())
 
 def ok_6_0() -> M.Yes(Fr.all_lead(Be.ins_6_0(), 43003360)):
   {==}
@@ -138,7 +146,7 @@ def ok_6_4() -> M.Yes(Fr.all_lead(Be.ins_6_4(), 43003360)):
   {==}
 
 def ok_6() -> M.Yes(Fr.page_leads(Be.ins_6(), 43003360)):
-  join(Be.ins_6_0(), List.append(&2, Ta.Row, Be.ins_6_1(), List.append(&2, Ta.Row, Be.ins_6_2(), List.append(&2, Ta.Row, Be.ins_6_3(), Be.ins_6_4()))), 43003360, ok_6_0(), join(Be.ins_6_1(), List.append(&2, Ta.Row, Be.ins_6_2(), List.append(&2, Ta.Row, Be.ins_6_3(), Be.ins_6_4())), 43003360, ok_6_1(), join(Be.ins_6_2(), List.append(&2, Ta.Row, Be.ins_6_3(), Be.ins_6_4()), 43003360, ok_6_2(), join(Be.ins_6_3(), Be.ins_6_4(), 43003360, ok_6_3(), ok_6_4()))))
+  page5(Be.ins_6_0(), Be.ins_6_1(), Be.ins_6_2(), Be.ins_6_3(), Be.ins_6_4(), Be.ins_6(), 43003360, {==}, ok_6_0(), ok_6_1(), ok_6_2(), ok_6_3(), ok_6_4())
 
 def ok_7_0() -> M.Yes(Fr.all_lead(Be.ins_7_0(), 43003360)):
   {==}
@@ -156,7 +164,7 @@ def ok_7_4() -> M.Yes(Fr.all_lead(Be.ins_7_4(), 43003360)):
   {==}
 
 def ok_7() -> M.Yes(Fr.page_leads(Be.ins_7(), 43003360)):
-  join(Be.ins_7_0(), List.append(&2, Ta.Row, Be.ins_7_1(), List.append(&2, Ta.Row, Be.ins_7_2(), List.append(&2, Ta.Row, Be.ins_7_3(), Be.ins_7_4()))), 43003360, ok_7_0(), join(Be.ins_7_1(), List.append(&2, Ta.Row, Be.ins_7_2(), List.append(&2, Ta.Row, Be.ins_7_3(), Be.ins_7_4())), 43003360, ok_7_1(), join(Be.ins_7_2(), List.append(&2, Ta.Row, Be.ins_7_3(), Be.ins_7_4()), 43003360, ok_7_2(), join(Be.ins_7_3(), Be.ins_7_4(), 43003360, ok_7_3(), ok_7_4()))))
+  page5(Be.ins_7_0(), Be.ins_7_1(), Be.ins_7_2(), Be.ins_7_3(), Be.ins_7_4(), Be.ins_7(), 43003360, {==}, ok_7_0(), ok_7_1(), ok_7_2(), ok_7_3(), ok_7_4())
 
 def ok_8_0() -> M.Yes(Fr.all_lead(Be.ins_8_0(), 43003360)):
   {==}
@@ -174,7 +182,7 @@ def ok_8_4() -> M.Yes(Fr.all_lead(Be.ins_8_4(), 43003360)):
   {==}
 
 def ok_8() -> M.Yes(Fr.page_leads(Be.ins_8(), 43003360)):
-  join(Be.ins_8_0(), List.append(&2, Ta.Row, Be.ins_8_1(), List.append(&2, Ta.Row, Be.ins_8_2(), List.append(&2, Ta.Row, Be.ins_8_3(), Be.ins_8_4()))), 43003360, ok_8_0(), join(Be.ins_8_1(), List.append(&2, Ta.Row, Be.ins_8_2(), List.append(&2, Ta.Row, Be.ins_8_3(), Be.ins_8_4())), 43003360, ok_8_1(), join(Be.ins_8_2(), List.append(&2, Ta.Row, Be.ins_8_3(), Be.ins_8_4()), 43003360, ok_8_2(), join(Be.ins_8_3(), Be.ins_8_4(), 43003360, ok_8_3(), ok_8_4()))))
+  page5(Be.ins_8_0(), Be.ins_8_1(), Be.ins_8_2(), Be.ins_8_3(), Be.ins_8_4(), Be.ins_8(), 43003360, {==}, ok_8_0(), ok_8_1(), ok_8_2(), ok_8_3(), ok_8_4())
 
 def ok_9_0() -> M.Yes(Fr.all_lead(Be.ins_9_0(), 43003360)):
   {==}
@@ -186,7 +194,7 @@ def ok_9_2() -> M.Yes(Fr.all_lead(Be.ins_9_2(), 43003360)):
   {==}
 
 def ok_9() -> M.Yes(Fr.page_leads(Be.ins_9(), 43003360)):
-  join(Be.ins_9_0(), List.append(&2, Ta.Row, Be.ins_9_1(), Be.ins_9_2()), 43003360, ok_9_0(), join(Be.ins_9_1(), Be.ins_9_2(), 43003360, ok_9_1(), ok_9_2()))
+  page3(Be.ins_9_0(), Be.ins_9_1(), Be.ins_9_2(), Be.ins_9(), 43003360, {==}, ok_9_0(), ok_9_1(), ok_9_2())
 
 def all(+rs: +List<Ta.Page>, +sp: U32, +p0: Ta.Page, +p1: Ta.Page, +p2: Ta.Page, +p3: Ta.Page, +p4: Ta.Page, +p5: Ta.Page, +p6: Ta.Page, +p7: Ta.Page, +p8: Ta.Page, +p9: Ta.Page, +e: {[p0, p1, p2, p3, p4, p5, p6, p7, p8, p9] == rs : +List<Ta.Page>}, +h0: M.Yes(Fr.page_leads(p0, sp)), +h1: M.Yes(Fr.page_leads(p1, sp)), +h2: M.Yes(Fr.page_leads(p2, sp)), +h3: M.Yes(Fr.page_leads(p3, sp)), +h4: M.Yes(Fr.page_leads(p4, sp)), +h5: M.Yes(Fr.page_leads(p5, sp)), +h6: M.Yes(Fr.page_leads(p6, sp)), +h7: M.Yes(Fr.page_leads(p7, sp)), +h8: M.Yes(Fr.page_leads(p8, sp)), +h9: M.Yes(Fr.page_leads(p9, sp))) -> M.Yes(Fr.book_leads(rs, sp)):
   %e : M.Yes(Fr.book_leads(_, sp))

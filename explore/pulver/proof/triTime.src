@@ -1,0 +1,124 @@
+import Base
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./PulvClock.bend as C
+import ./PulvTri.bend as F
+import ./Timing.bend as T
+#include tri0.inc
+
+# When the unloader of PulvTri is due: every 6th turn at least.
+# Written by explore/pulver/proof/lift.py and pre.py.
+
+# The least the timer shows when it is due in v turns at most.
+def marks(t: M.Timing) -> +List<U32>:
+  match t:
+    case M.Float{}:
+      [11439011, 9341859, 7244707, 5147555, 3050403, 953251, 0]
+    case M.Nominal{}:
+      [60, 49, 38, 27, 16, 5, 0]
+
+def mark(+t: M.Timing, +v: Nat) -> U32:
+  C.at(marks(t), v)
+
+def Timed(+t: M.Timing, +v: Nat, +timer: U32) -> Data:
+  M.Both(T.Below(mark(t, v), timer), T.Below(timer, due(t)))
+
+def climbs(t: M.Timing, j: Nat, +le: T.Le(1n+j, 6n)) -> T.Below(mark(t, j), (mark(t, 1n+j) + unit(t) : U32)):
+  match t j:
+    case M.Float{} 0n:
+      {==}
+    case M.Float{} 1n:
+      {==}
+    case M.Float{} 2n:
+      {==}
+    case M.Float{} 3n:
+      {==}
+    case M.Float{} 4n:
+      {==}
+    case M.Float{} 5n:
+      {==}
+    case M.Nominal{} 0n:
+      {==}
+    case M.Nominal{} 1n:
+      {==}
+    case M.Nominal{} 2n:
+      {==}
+    case M.Nominal{} 3n:
+      {==}
+    case M.Nominal{} 4n:
+      {==}
+    case M.Nominal{} 5n:
+      {==}
+    case +t 6n+j:
+      Empty.absurd(T.Below(mark(t, 6n+j), (mark(t, 7n+j) + unit(t) : U32)), M.clash(le))
+
+def due_short(t: M.Timing) -> M.No(T.tall32(due(t))):
+  match t:
+    case M.Float{}:
+      {==}
+    case M.Nominal{}:
+      {==}
+
+def unit_short(t: M.Timing) -> M.No(T.tall32(unit(t))):
+  match t:
+    case M.Float{}:
+      {==}
+    case M.Nominal{}:
+      {==}
+
+def wide(t: M.Timing) -> T.Below((due(t) + unit(t) : U32), (due(t) + due(t) : U32)):
+  match t:
+    case M.Float{}:
+      {==}
+    case M.Nominal{}:
+      {==}
+
+#= Now = (timer + unit(t) : U32)
+def nearer(+t: M.Timing, +j: Nat, +timer: U32, +le: T.Le(1n+j, 6n), h: Timed(t, 1n+j, timer)) -> T.Below(mark(t, j), $Now):
+  (a, +b) = h
+  T.below_trans(mark(t, j), (mark(t, 1n+j) + unit(t) : U32), $Now, climbs(t, j, le), T.shift_le(mark(t, 1n+j), timer, unit(t), T.small(timer, due(t), b, due_short(t)), unit_short(t), a))
+
+def first_mark(t: M.Timing) -> {due(t) == mark(t, 0n) : U32}:
+  match t:
+    case M.Float{}:
+      {==}
+    case M.Nominal{}:
+      {==}
+
+# It isn't due yet, so it is due in j turns, and j isn't 0.
+def not_yet(j: Nat, +t: M.Timing, +timer: U32, +le: T.Le(1n+j, 6n), h: Timed(t, 1n+j, timer), +now: {U32.is_lt($Now, due(t)) == True{} : Bool}) -> M.Both(T.Le(1n, j), Timed(t, j, $Now)):
+  match j:
+    case 0n:
+      Empty.absurd(M.Both(T.Le(1n, 0n), Timed(t, 0n, $Now)), M.clash(Equal.trans(Bool, False{}, U32.is_lt($Now, due(t)), True{},
+        Equal.sym(Bool, U32.is_lt($Now, due(t)), False{}, C.not_under($Now, due(t), (%Equal.sym(U32, due(t), mark(t, 0n), first_mark(t)) : T.Below(_, $Now); nearer(t, 0n, timer, le, h)), U32.is_lt($Now, due(t)), {==})), now)))
+    case 1n++i:
+      (A.zero_le(i), (nearer(t, 1n+i, timer, le, h), T.lt_le($Now, due(t), now)))
+
+def six(t: M.Timing, +timer: U32) -> T.Below(mark(t, 6n), timer):
+  match t:
+    case M.Float{}:
+      C.zero_least(timer)
+    case M.Nominal{}:
+      C.zero_least(timer)
+
+# What is left on the timer once it was due.
+def over_low(+t: M.Timing, +timer: U32, +b: T.Below(timer, due(t)), +now: {U32.is_lt($Now, due(t)) == False{} : Bool}) -> Timed(t, 6n, ($Now - due(t) : U32)):
+  (six(t, ($Now - due(t) : U32)), T.drop_le($Now, due(t), due(t), due_short(t), due_short(t), T.below_trans($Now, (due(t) + unit(t) : U32), (due(t) + due(t) : U32), T.shift_le(timer, due(t), unit(t), due_short(t), unit_short(t), b), wide(t)), now))
+
+def self_le(+x: U32) -> T.Below(x, x):
+  T.val_le(x, x, A.le_refl(T.val(x)))
+
+def lower_at(c: Bool, +x: U32, +y: U32, +e: {U32.is_lt(y, x) == c : Bool}) -> T.Below(M.pick(c, y, x), y):
+  match c:
+    case True{}:
+      self_le(y)
+    case False{}:
+      T.val_le(x, y, T.nlt_val(y, x, e))
+
+def held_low(+t: M.Timing, +timer: U32) -> Timed(t, 6n, M.lower($Now, due(t))):
+  (six(t, M.lower($Now, due(t))), lower_at(U32.is_lt(due(t), $Now), $Now, due(t), {==}))
+
+def timer_of(x: Lift) -> U32:
+  match x:
+    case Lift{timer, west, u, v}:
+      timer

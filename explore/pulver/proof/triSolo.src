@@ -23,16 +23,16 @@ def oven(+a: Nat, +p: U32, +turn: Nat) -> G.Cell:
   Co.oven(Pa.Free{True{}}, a, p, turn)
 
 # The sand leaves only if the craft could end.
-def Left(gone: Bool, +w: Nat, +mk: Nat) -> Data:
+def Left(gone: Bool, +w: Nat, +mk: Nat, +w2: Nat) -> Data:
   match gone:
     case True{}:
-      M.Both({w == 0n : Nat}, {mk == 1n : Nat})
+      M.Both({w == 0n : Nat}, M.Both({mk == 1n : Nat}, {w2 == 39n : Nat}))
     case False{}:
-      {mk == 0n : Nat}
+      M.Both({mk == 0n : Nat}, @le{w <= w2 + 1})
 
 def Cooked($Env, $Own, +r: G.Moved) -> Type:
   &j:Nat -> &gone:Bool -> &a2:Nat -> &p2:U32 -> &w2:Nat -> &left2:Nat -> &y:Nat -> &mk:Nat ->
-    {r == G.Moved{oven(a2, p2, j), Co.after(gone, w0, v0)} : G.Moved} & M.Both(Left(gone, w, mk),
+    {r == G.Moved{oven(a2, p2, j), Co.after(gone, w0, v0)} : G.Moved} & M.Both(Left(gone, w, mk, w2),
       M.Both(C.Wound(t, left2, w2, p2), M.Both(Co.Tally(t, Nat.add(y, had), left2, Nat.add(mk, made)), M.Both(Co.Pace(t, y, p, p2), Co.Did(y, mk, B.warm_of(tk), a, w, a2, w2)))))
 
 #= Offer = G.unload(parts, tk, me, near, turn, G.only(0n, None{}), w0)
@@ -45,7 +45,7 @@ def none($Env, +a: Nat, +p: U32, +turn: Nat, +w: G.Work) -> {$Dump G.Moved{oven(
   Co.dump_none(B.fire_of(tk), $env, True{}, True{}, a, p, turn, w)
 
 def rests($Env, $Own, +turn: Nat, +left: Nat, +rest: Co.Rested(B.warm_of(tk), a), +wound: C.Wound(t, left, w, p), +tal: Co.Tally(t, had, left, made)) -> Cooked($env, $own, $Dump G.Moved{oven(a, p, turn), w0})):
-  (turn, (False{}, (a, (p, (w, (left, (0n, (0n, (none($env, a, p, turn, w0), ({==}, (wound, (tal, (Unit{}, ({==}, ({==}, rest)))))))))))))))
+  (turn, (False{}, (a, (p, (w, (left, (0n, (0n, (none($env, a, p, turn, w0), (({==}, @lin{w <= w + 1}), (wound, (tal, (Unit{}, ({==}, ({==}, rest)))))))))))))))
 
 #= OwnB = +bq: Nat, +w: Nat, +had: Nat, +made: Nat, +p: U32
 #= ownb = 1n+bq, w, had, made, p
@@ -54,14 +54,14 @@ def goes_on(left: Nat, $Env, $OwnB, +turn: Nat, +on: M.Yes(U32.is_lt(C.stepped(t
     case 0n:
       Empty.absurd(Cooked($env, $ownb, $Dump G.Moved{oven(1n+bq, $Went, turn), w0})), M.clash(Co.some_left(0n, t, w, p, wound)))
     case 1n++c:
-      (turn, (False{}, (1n+bq, ($Went, (A.pred(w), (c, (1n, (0n, (none($env, 1n+bq, $Went, turn, w0), ({==}, (T.second(T.Le(1n, c), C.Wound(t, c, A.pred(w), $Went), C.wound_on(t, c, w, p, wound, on)),
+      (turn, (False{}, (1n+bq, ($Went, (A.pred(w), (c, (1n, (0n, (none($env, 1n+bq, $Went, turn, w0), (({==}, Pa.down(w)), (T.second(T.Le(1n, c), C.Wound(t, c, A.pred(w), $Went), C.wound_on(t, c, w, p, wound, on)),
         (Co.tally_work(t, had, c, made, tal), (Co.paced_at(t, p, True{}, on), Co.did_step(bq, w, B.warm_of(tk), warm))))))))))))))
 
 def craft_out($Env, +bq: Nat, +had: Nat, +made: Nat, +p: U32, +turn: Nat, +left: Nat, +ends: M.No(U32.is_lt(C.stepped(t, p), C.full(t))), +wound: C.Wound(t, left, 0n, p), +warm: M.Yes(B.warm_of(tk)), +tal: Co.Tally(t, had, left, made), ask: Co.Sends(True{}, v0, $Offer)) ->
     Cooked($env, 1n+bq, 0n, had, made, p, $Dump G.crafted($Offer, Rs.pulverizer(), [0n, bq], $Fresh, turn, w0))):
   (+j, e) = ask
   %Equal.sym(Maybe<&2, G.Sent>, $Offer, Some{G.Sent{j, 0n, v0}}, e) : Cooked($env, 1n+bq, 0n, had, made, p, $Dump G.crafted(_, Rs.pulverizer(), [0n, bq], $Fresh, turn, w0)))
-  (j, (True{}, (bq, ($Fresh, (39n, (C.ticks(t), (1n, (1n, (none($env, bq, $Fresh, j, v0), (({==}, {==}), (C.wound_over(t, left, 0n, p, wound, ends),
+  (j, (True{}, (bq, ($Fresh, (39n, (C.ticks(t), (1n, (1n, (none($env, bq, $Fresh, j, v0), (({==}, ({==}, {==})), (C.wound_over(t, left, 0n, p, wound, ends),
     (Co.tally_over(t, had, left, made, Co.some_left(left, t, 0n, p, wound), tal), (Co.paced_at(t, p, False{}, ends), Co.did_over(bq, B.warm_of(tk), warm))))))))))))))
 
 def craft_over(w: Nat, $Env, +bq: Nat, +had: Nat, +made: Nat, +p: U32, +turn: Nat, +left: Nat, +ends: M.No(U32.is_lt(C.stepped(t, p), C.full(t))), +wound: C.Wound(t, left, w, p), +warm: M.Yes(B.warm_of(tk)), +tal: Co.Tally(t, had, left, made), exits: @h:{w == 0n : Nat} -> @+turn:Nat -> Co.Sends(True{}, v0, $Offer)) ->
