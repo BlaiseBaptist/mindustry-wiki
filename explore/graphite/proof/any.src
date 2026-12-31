@@ -141,7 +141,7 @@ def Sells(+k: Nat, +x: Nat, +base: Nat, +ticks: Nat, +sold: Nat) -> Data:
   T.Le(Nat.add(base, Nat.mul(ticks, x)), Nat.add(Nat.mul(90n, Nat.mul(sold, k)), Nat.mul(360n, k)))
 
 def Bound($Con3, +b: Bool, +rest: +List<Any.Haul>, +base: Nat, +q: Nat, +re: G.After) -> Data:
-  Sells(k, x, base, 1n+Any.ticks(rest), Nat.add(Nat.add(G.report_of(re), GL.gained(~(y => G.report(y)), rest, $Plant, $Live2)), q))
+  Sells(k, x, base, 1n+Any.ticks(rest), Nat.add(Nat.add(G.report_of(re), GL.gained(~G.report, rest, $Plant, $Live2)), q))
 
 def sums(+s2: Nat, +g: Nat, +q: Nat) -> @le{g + (s2 + q) <= (s2 + g) + q}:
   @lin{g + (s2 + q) <= (s2 + g) + q}
@@ -152,7 +152,7 @@ def sums(+s2: Nat, +g: Nat, +q: Nat) -> @le{g + (s2 + q) <= (s2 + g) + q}:
 def sells_on(+k: Nat, +x: Nat, +base: Nat, +ticks: Nat, +g: Nat, +s2: Nat, +q: Nat, h: Sells(k, x, Nat.add(base, x), ticks, Nat.add(g, Nat.add(s2, q)))) -> Sells(k, x, base, 1n+ticks, Nat.add(Nat.add(s2, g), q)):
   @lin{base + (x + ta) <= 90xb + 360k | (base + x) + ta <= 90xa + 360k : h | 90xa <= 90xb : A.mul_le_mul_l(90n, Nat.mul(Nat.add(g, Nat.add(s2, q)), k), Nat.mul(Nat.add(Nat.add(s2, g), q), k), A.mul_le_mul_r(Nat.add(g, Nat.add(s2, q)), Nat.add(Nat.add(s2, g), q), k, sums(s2, g, q)))}
 
-#= Rec = @+x2:St -> @+y2:Gh -> @+l:Nat -> @+clock:Nat -> @+done:+List<Nat> -> @+gg:Nat -> @+base:Nat -> @+was:Nat -> @+low:T.Le(gg, p1) -> @+good:Good(t, o1, v, k, Nat.mul(c, gg), l, base, was, x2, y2, Nil{}, done) -> @+hs:M.Yes(Any.settles(GL.seen(rest, 0n, $Plant, state(x2, done, l, clock, True{})), R.Rate{n, p1}, gg)) -> Sells(k, x, base, Any.ticks(rest), Nat.add(GL.gained(~(y => G.report(y)), rest, $Plant, state(x2, done, l, clock, True{})), Nat.add(Tk.sold_of(x2), was)))
+#= Rec = @+x2:St -> @+y2:Gh -> @+l:Nat -> @+clock:Nat -> @+done:+List<Nat> -> @+gg:Nat -> @+base:Nat -> @+was:Nat -> @+low:T.Le(gg, p1) -> @+good:Good(t, o1, v, k, Nat.mul(c, gg), l, base, was, x2, y2, Nil{}, done) -> @+hs:M.Yes(Any.settles(GL.seen(rest, 0n, $Plant, state(x2, done, l, clock, True{})), R.Rate{n, p1}, gg)) -> Sells(k, x, base, Any.ticks(rest), Nat.add(GL.gained(~G.report, rest, $Plant, state(x2, done, l, clock, True{})), Nat.add(Tk.sold_of(x2), was)))
 
 #= OwedL = Any.owed(Nat.is_le(5n, lv), R.Rate{n, p1}, b, gg)
 def morning(x2: St, y2: Gh, $Con3, +b: Bool, +gg: Nat, +rest: +List<Any.Haul>, +base: Nat, +q: Nat, +lv: Nat, +done: +List<Nat>, +now: Nat,
@@ -160,7 +160,7 @@ def morning(x2: St, y2: Gh, $Con3, +b: Bool, +gg: Nat, +rest: +List<Any.Haul>, +
   +hs: Settled($con3, b, gg, rest, G.After{Tk.state_of(x2, done, lv, now), Tk.sold_of(x2)}), then: $Rec) -> Bound($con3, b, rest, base, q, G.After{Tk.state_of(x2, done, lv, now), Tk.sold_of(x2)}):
   match x2 y2:
     case $Xp $Yp:
-      sells_on(k, x, base, Any.ticks(rest), GL.gained(~(y => G.report(y)), rest, $Plant, state($X, done, lv, now, True{})), sold, q,
+      sells_on(k, x, base, Any.ticks(rest), GL.gained(~G.report, rest, $Plant, state($X, done, lv, now, True{})), sold, q,
         then($X, $Y, lv, now, done, $OwedL, Nat.add(base, x), q,
           M.left(Nat.is_le($OwedL, p1), Any.settles(GL.seen(rest, 0n, $Plant, state($X, done, lv, now, True{})), R.Rate{n, p1}, $OwedL), hs),
           (%kept_owed(Nat.is_le(5n, lv), c, n, p1, b, gg) : Good(t, o1, v, k, _, lv, Nat.add(base, x), q, $X, $Y, Nil{}, done)
@@ -202,7 +202,7 @@ def stop($Con3, $Sup, $Fields, $Ghosts, +done: +List<Nat>, good: Good(t, o1, v, 
 # For all arrivals: whatever comes, as long as less than one coal is owed.
 def runs(w: +List<Any.Haul>, x2: St, y2: Gh, $Con3, +l: Nat, +clock: Nat, +warm: Bool, +done: +List<Nat>, +gg: Nat, +base: Nat, +was: Nat, +gear: Gear(s, o1, gp, v), +fits: Fits(k, c, n, p1, x), +low: T.Le(gg, p1),
   +good: Good(t, o1, v, k, Nat.mul(c, gg), l, base, was, x2, y2, Nil{}, done), +hs: M.Yes(Any.settles(GL.seen(w, 0n, $Plant, state(x2, done, l, clock, warm)), R.Rate{n, p1}, gg))) ->
-    Sells(k, x, base, Any.ticks(w), Nat.add(GL.gained(~(y => G.report(y)), w, $Plant, state(x2, done, l, clock, warm)), Nat.add(Tk.sold_of(x2), was))):
+    Sells(k, x, base, Any.ticks(w), Nat.add(GL.gained(~G.report, w, $Plant, state(x2, done, l, clock, warm)), Nat.add(Tk.sold_of(x2), was))):
   match w x2 y2:
     case Nil{} $Xp $Yp:
       stop($con3, Nat.mul(c, gg), l, base, was, $fields, $ghosts, done, good)

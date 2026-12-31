@@ -17,19 +17,19 @@ import ./Timing.bend as T
 # explore/graphite/proof/pre.py from first.src.
 
 #use P: Order2 parts
-#= Sure = GL.sure_from(~(y => G.report(y)), R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], _)
+#= Sure = GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], _)
 #= Asks = +n: Nat, +d: Nat, +rn: Nat, +rp: Nat, +gn: Nat, +gd: Nat
 #= asks = n, d, rn, rp, gn, gd
 #= Known = +top: T.Le(Nat.mul(rn, 3n), Nat.mul(2n, 1n+rp)), +en: T.Le(Nat.mul(Nat.mul(2n, rn), 1n+gd), Nat.mul(gn, 1n+rp))
 #= Begin = Up.begin(Rs.graphite(), Md.print(), [R.Rate{n, d}], t, l)
 
 def from_ready(+t: M.Timing, +l: B.Luck, $Asks, $Known, p: &o:Order2 -> {Md.ready(t, o, n, d) == $Begin : G.Live}) ->
-    GL.sure_from(~(y => G.report(y)), R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], $Begin):
+    GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], $Begin):
   (+o, e) = p
   %e : $Sure
   Pu.keeps_up(t, o, 18790482, M.one(), M.gap(), T.val(18790450), n, d, rn, rp, gn, gd, Pu.gear_of(M.one(), M.gap(), T.val(18790450), 18790482, Fe.slow_belt()), top, en)
 
-def steady(+t: M.Timing, +l: B.Luck, $Asks, $Known) -> GL.sure_from(~(y => G.report(y)), R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], $Begin):
+def steady(+t: M.Timing, +l: B.Luck, $Asks, $Known) -> GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [R.per_tick(R.Rate{gn, gd})], $Begin):
   from_ready(t, l, $asks, top, en, Md.begins_ready(t, l, n, d))
 
 #= Of = Up.Enough(GL.inlets(Up.base_of(Md.print())),
