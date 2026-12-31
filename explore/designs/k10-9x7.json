@@ -1,5 +1,5 @@
 {
-  "name": "anneal",
+  "name": "k10-9x7",
   "tiles": [
     {"block":"silicon-smelter","x":0,"y":0,"rot":0},
     {"block":"silicon-smelter","x":0,"y":3,"rot":0},
@@ -35,8 +35,8 @@
     {"block":"power-node","x":0,"y":6,"rot":0,"links":[[0,0],[0,3],[5,2],[2,1],[5,5],[3,4]]},
     {"block":"power-node","x":6,"y":4,"rot":0,"links":[[7,1],[5,0]]}
   ],
-  "inlets": [{"item":"sand","x":2,"y":0,"from":"south","rate":30}, {"item":"coal","x":3,"y":6,"from":"north","rate":15}],
+  "inlets": [{"item":"sand","x":2,"y":0,"from":"south","rate":29.4}, {"item":"coal","x":3,"y":6,"from":"north","rate":14.7}],
   "outlets": [{"x":3,"y":0,"side":"south"}, {"x":0,"y":2,"side":"west"}, {"x":8,"y":3,"side":"east"}, {"x":0,"y":5,"side":"west"}, {"x":4,"y":6,"side":"north"}, {"x":7,"y":6,"side":"north"}],
   "nodes": [[0,6]],
-  "want": 15
+  "want": 14.7
 }
