@@ -1,0 +1,25 @@
+Copied unchanged from claude/bend2-blast a4dbc9a1:
+PyraBeat
+PyraBelt
+PyraClock
+PyraCredit
+PyraFeed
+PyraFill
+PyraGate
+PyraIn
+PyraLast
+PyraLine
+PyraLoop
+PyraNext
+PyraOne
+PyraOrder
+PyraOut
+PyraRuns
+PyraSteps
+PyraSums
+PyraTable
+PyraTick
+PyraTurns
+PyraWhole
+Copied unchanged from claude/bend2-genauto f686e02e:
+GenAutoRound
