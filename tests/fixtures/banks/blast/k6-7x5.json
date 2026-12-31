@@ -1,0 +1,34 @@
+{
+  "name": "k6-7x5",
+  "tiles": [
+    {"block": "blast-mixer", "x": 0, "y": 0, "rot": 0},
+    {"block": "phase-conveyor", "x": 2, "y": 0, "rot": 0, "nowhere": true},
+    {"block": "blast-mixer", "x": 3, "y": 0, "rot": 0},
+    {"block": "underflow-gate", "x": 5, "y": 0, "rot": 0},
+    {"block": "unloader", "x": 2, "y": 1, "rot": 0, "item": "spore-pod"},
+    {"block": "blast-mixer", "x": 5, "y": 1, "rot": 0},
+    {"block": "unloader", "x": 0, "y": 2, "rot": 0, "item": "blast-compound"},
+    {"block": "unloader", "x": 1, "y": 2, "rot": 0, "item": "pyratite"},
+    {"block": "blast-mixer", "x": 2, "y": 2, "rot": 0},
+    {"block": "unloader", "x": 4, "y": 2, "rot": 0, "item": "pyratite"},
+    {"block": "blast-mixer", "x": 0, "y": 3, "rot": 0},
+    {"block": "blast-mixer", "x": 4, "y": 3, "rot": 0},
+    {"block": "unloader", "x": 6, "y": 3, "rot": 0, "item": "spore-pod"},
+    {"block": "inverted-sorter", "x": 2, "y": 4, "rot": 0, "item": "pyratite"},
+    {"block": "phase-conveyor", "x": 3, "y": 4, "rot": 0, "nowhere": true},
+    {"block": "unloader", "x": 6, "y": 4, "rot": 0, "item": "blast-compound"},
+    {"block": "power-node", "x": 6, "y": 0, "rot": 0, "links": [[0, 0], [3, 0], [2, 2], [0, 3], [4, 3]]}
+  ],
+  "inlets": [
+    {"item": "pyratite", "x": 2, "y": 0, "from": "south", "rate": 4.5},
+    {"item": "spore-pod", "x": 3, "y": 4, "from": "north", "rate": 4.5}
+  ],
+  "outlets": [
+    {"x": 5, "y": 0, "side": "south"},
+    {"x": 0, "y": 2, "side": "west"},
+    {"x": 2, "y": 4, "side": "north"},
+    {"x": 6, "y": 4, "side": "north"}
+  ],
+  "nodes": [[6, 0]],
+  "want": 4.5
+}
