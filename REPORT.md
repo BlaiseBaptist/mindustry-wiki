@@ -37,9 +37,12 @@ allows. The patterns are in explore/graphite/sim/cases.
 1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. Begun in Bend: PressLift.lifter_turn says, for every order of
    neighbours, all that the unloader can do in one turn and when (steps: PressRank, PressPick, PressTrio, PressDrop, PressTries, PressHoist).
    Computed: with up to 200 of cost besides the presses, every 16-tile print without an unloader jams (8 in 4x4, none in 8x2), so the unloader is needed. The three presses' lag must be counted together:
-   below full speed press A works ahead. The sums are done: the laws of PressSums3Tick, Press, Belt, Lift and Held say that each of 59 steps (supply, a
-   press, the coal belt with its sorter, the unloader) keeps the 52 bounds of PressSums3, so the lag stays under 1403 ticks of work
+   below full speed press A works ahead. The sums are done: the laws of PressSums3Tick, Press, Belt, Lift and Held say that each of 69 steps (supply, a
+   press, the coal belt with its sorter, the unloader) keeps the 56 bounds of PressSums3, so the lag stays under 1403 ticks of work
    (explore/graphite/proof/sums3.py finds the certificates, PressSift.keeps proves the check right; both work for any such system).
+   The first list of steps lacked ticks in which two coal enter the belt at once (BLOCKS.md, belts: minitem is stale). Now trial3_ghost.py follows
+   random runs of a Python model turn by turn: in 120000 ticks every turn was one of the steps. That model wasn't compared with the simulator.
+   PressState3's Coming needs one more clause for those ticks (coal waits: the first is at most a visit past the gap; w up to 11).
    What each turn of the three belts does is proved too, whatever the state (PressDrain.turn4 and turn8, PressFlow.turn7 with the first sorter),
    and how a press hands out graphite for every order of its neighbours (PressOffers.laid_i, refused_i). PressState3 only states the whole
    invariant; nothing is proved about it yet. Missing: the presses' turns, that every turn keeps that invariant, graphite never piles

@@ -11,7 +11,7 @@ def bounds() -> +List<+List<T.Claim>>:
     [T.Claim{T.V{2n}, T.K{10n}}],
     [T.Claim{T.V{3n}, T.K{3n}}],
     [T.Claim{T.V{4n}, T.K{5n}}],
-    [T.Claim{T.V{5n}, T.K{6n}}],
+    [T.Claim{T.V{5n}, T.K{11n}}],
     [T.Claim{T.K{1n}, T.V{6n}}],
     [T.Claim{T.V{6n}, T.K{13n}}],
     [T.Claim{T.K{1n}, T.V{10n}}],
@@ -30,11 +30,13 @@ def bounds() -> +List<+List<T.Claim>>:
     [T.Claim{T.V{18n}, T.K{1n}}],
     [T.Claim{T.V{19n}, T.K{1n}}],
     [T.Claim{T.V{20n}, T.K{1n}}],
+    [T.Claim{T.V{5n}, T.K{6n}}, T.Claim{T.K{3n}, T.V{3n}}],
+    [T.Claim{T.V{5n}, T.K{6n}}, T.Claim{T.V{5n}, T.Plus{T.K{4n}, T.V{6n}}}],
     [T.Claim{T.V{3n}, T.K{2n}}, T.Claim{T.Plus{T.K{3n}, T.V{6n}}, T.V{5n}}],
     [T.Claim{T.V{3n}, T.K{1n}}, T.Claim{T.V{6n}, T.Plus{T.K{2n}, T.V{5n}}}],
     [T.Claim{T.V{3n}, T.K{0n}}, T.Claim{T.V{6n}, T.Plus{T.K{7n}, T.V{5n}}}],
     [T.Claim{T.K{1n}, T.V{3n}}, T.Claim{T.V{5n}, T.K{0n}}],
-    [T.Claim{T.K{1n}, T.V{3n}}, T.Claim{T.V{19n}, T.K{0n}}, T.Claim{T.V{4n}, T.K{0n}}],
+    [T.Claim{T.K{1n}, T.V{3n}}, T.Claim{T.V{4n}, T.K{0n}}],
     [T.Claim{T.V{19n}, T.K{0n}}, T.Claim{T.V{4n}, T.K{0n}}, T.Claim{T.K{3n}, T.V{3n}}, T.Claim{T.K{1n}, T.V{5n}}],
     [T.Claim{T.K{2n}, T.V{0n}}, T.Claim{T.K{90n}, T.V{11n}}],
     [T.Claim{T.V{14n}, T.Plus{T.K{1400n}, T.Plus{T.V{16n}, T.Plus{T.V{17n}, T.V{18n}}}}}],
@@ -46,6 +48,8 @@ def bounds() -> +List<+List<T.Claim>>:
     [T.Claim{T.V{4n}, T.K{4n}}, T.Claim{T.K{10n}, T.V{1n}}, T.Claim{T.Plus{T.V{14n}, T.Times{3n, T.V{5n}}}, T.Plus{T.K{38n}, T.Plus{T.Times{45n, T.V{0n}}, T.Plus{T.Times{45n, T.V{1n}}, T.Plus{T.Times{45n, T.V{2n}}, T.Plus{T.Times{45n, T.V{3n}}, T.Plus{T.Times{45n, T.V{4n}}, T.Plus{T.V{11n}, T.Plus{T.V{12n}, T.Plus{T.V{13n}, T.Times{3n, T.V{19n}}}}}}}}}}}}],
     [T.Claim{T.V{4n}, T.K{3n}}, T.Claim{T.K{5n}, T.V{4n}}, T.Claim{T.K{3n}, T.V{3n}}, T.Claim{T.Plus{T.V{14n}, T.Times{3n, T.V{5n}}}, T.Plus{T.K{83n}, T.Plus{T.Times{45n, T.V{0n}}, T.Plus{T.Times{45n, T.V{1n}}, T.Plus{T.Times{45n, T.V{2n}}, T.Plus{T.Times{45n, T.V{3n}}, T.Plus{T.Times{45n, T.V{4n}}, T.Plus{T.V{11n}, T.Plus{T.V{12n}, T.Plus{T.V{13n}, T.Times{3n, T.V{19n}}}}}}}}}}}}],
     [T.Claim{T.V{4n}, T.K{4n}}, T.Claim{T.K{3n}, T.V{3n}}, T.Claim{T.Plus{T.V{14n}, T.Times{3n, T.V{5n}}}, T.Plus{T.K{38n}, T.Plus{T.Times{45n, T.V{0n}}, T.Plus{T.Times{45n, T.V{1n}}, T.Plus{T.Times{45n, T.V{2n}}, T.Plus{T.Times{45n, T.V{3n}}, T.Plus{T.Times{45n, T.V{4n}}, T.Plus{T.V{11n}, T.Plus{T.V{12n}, T.Plus{T.V{13n}, T.Times{3n, T.V{19n}}}}}}}}}}}}],
+    [T.Claim{T.V{4n}, T.K{3n}}, T.Claim{T.K{5n}, T.V{4n}}, T.Claim{T.V{5n}, T.K{6n}}, T.Claim{T.Plus{T.V{14n}, T.Times{3n, T.V{5n}}}, T.Plus{T.K{83n}, T.Plus{T.Times{45n, T.V{0n}}, T.Plus{T.Times{45n, T.V{1n}}, T.Plus{T.Times{45n, T.V{2n}}, T.Plus{T.Times{45n, T.V{3n}}, T.Plus{T.Times{45n, T.V{4n}}, T.Plus{T.V{11n}, T.Plus{T.V{12n}, T.Plus{T.V{13n}, T.Times{3n, T.V{19n}}}}}}}}}}}}],
+    [T.Claim{T.V{4n}, T.K{4n}}, T.Claim{T.V{5n}, T.K{6n}}, T.Claim{T.Plus{T.V{14n}, T.Times{3n, T.V{5n}}}, T.Plus{T.K{38n}, T.Plus{T.Times{45n, T.V{0n}}, T.Plus{T.Times{45n, T.V{1n}}, T.Plus{T.Times{45n, T.V{2n}}, T.Plus{T.Times{45n, T.V{3n}}, T.Plus{T.Times{45n, T.V{4n}}, T.Plus{T.V{11n}, T.Plus{T.V{12n}, T.Plus{T.V{13n}, T.Times{3n, T.V{19n}}}}}}}}}}}}],
     [T.Claim{T.V{3n}, T.K{0n}}, T.Claim{T.K{2n}, T.V{0n}}, T.Claim{T.Plus{T.V{14n}, T.V{6n}}, T.Plus{T.K{1361n}, T.Plus{T.V{17n}, T.Plus{T.V{18n}, T.Plus{T.V{19n}, T.Plus{T.Times{13n, T.V{7n}}, T.Times{26n, T.V{0n}}}}}}}}],
     [T.Claim{T.V{3n}, T.K{0n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.K{4n}, T.V{0n}}, T.Claim{T.Plus{T.V{14n}, T.V{6n}}, T.Plus{T.K{1309n}, T.Plus{T.V{17n}, T.Plus{T.V{18n}, T.Plus{T.V{19n}, T.Plus{T.V{11n}, T.Plus{T.Times{13n, T.V{7n}}, T.Times{26n, T.V{0n}}}}}}}}}],
     [T.Claim{T.V{4n}, T.K{0n}}, T.Claim{T.K{2n}, T.V{0n}}, T.Claim{T.Plus{T.V{14n}, T.V{6n}}, T.Plus{T.K{1361n}, T.Plus{T.V{17n}, T.Plus{T.V{18n}, T.Plus{T.V{19n}, T.Plus{T.Times{13n, T.V{7n}}, T.Times{26n, T.V{0n}}}}}}}}],
@@ -59,7 +63,7 @@ def bounds() -> +List<+List<T.Claim>>:
     [T.Claim{T.V{2n}, T.V{1n}}, T.Claim{T.Plus{T.V{1n}, T.V{2n}}, T.K{5n}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.K{4n}, T.V{1n}}, T.Claim{T.Plus{T.V{14n}, T.Plus{T.V{10n}, T.Plus{T.Times{12n, T.V{8n}}, T.Times{6n, T.V{9n}}}}}, T.Plus{T.K{1328n}, T.Plus{T.V{16n}, T.Plus{T.V{18n}, T.Plus{T.V{20n}, T.Plus{T.V{12n}, T.Times{24n, T.V{1n}}}}}}}}],
     [T.Claim{T.V{1n}, T.K{2n}}, T.Claim{T.V{2n}, T.K{1n}}, T.Claim{T.K{3n}, T.V{2n}}, T.Claim{T.Plus{T.K{43n}, T.Plus{T.V{10n}, T.Plus{T.Times{6n, T.V{9n}}, T.V{18n}}}}, T.Plus{T.V{13n}, T.Plus{T.V{20n}, T.Times{12n, T.V{8n}}}}}, T.Claim{T.V{14n}, T.Plus{T.K{1340n}, T.Plus{T.V{16n}, T.Plus{T.V{17n}, T.V{18n}}}}}]]
 
-# a top, b top, c top, n top, l top, w top, e low, e top, u low, u top, LA low, LA top, LB low, LB top, LC low, LC top, y bit, z bit, s bit, fa bit, fb bit, fc bit, f4 bit, f6 bit, e3, e2, e1, w0, l0, wet, LA whole, cap, yv, line, line4a, line5a, line4b, line5b, line4n, line5n, A1n, A2n, A1l, A2l, C1, C0, C3, C2, B1, B3, B2, C4.
+# a top, b top, c top, n top, l top, w top, e low, e top, u low, u top, LA low, LA top, LB low, LB top, LC low, LC top, y bit, z bit, s bit, fa bit, fb bit, fc bit, f4 bit, f6 bit, two n, two e, e3, e2, e1, w0, l0, wet, LA whole, cap, yv, line, line4a, line5a, line4b, line5b, line4n, line5n, line4t, line5t, A1n, A2n, A1l, A2l, C1, C0, C3, C2, B1, B3, B2, C4.
 def Sums(+a: Nat, +b: Nat, +c: Nat, +n: Nat, +l: Nat, +w: Nat, +e: Nat, +y: Nat, +z: Nat, +s: Nat, +u: Nat, +la: Nat, +lb: Nat, +lc: Nat, +yy: Nat, +vv: Nat, +fa: Nat, +fb: Nat, +fc: Nat, +f4: Nat, +f6: Nat) -> Data:
   S.Each(bounds(), [a, b, c, n, l, w, e, y, z, s, u, la, lb, lc, yy, vv, fa, fb, fc, f4, f6])
 

@@ -56,18 +56,20 @@ def inv(x):
         r[k + ' top'] = [le(x[k], 10)]
     r['n top'] = [le(n, 3)]
     r['l top'] = [le(l, 5)]
-    r['w top'] = [le(w, 6)]
+    r['w top'] = [le(w, 11)]
     r['e low'], r['e top'] = [le(1, e)], [le(e, 13)]
     r['u low'], r['u top'] = [le(1, u)], [le(u, PER)]
     for k in ('LA', 'LB', 'LC'):
         r[k + ' low'], r[k + ' top'] = [le(1, x[k])], [le(x[k], 90)]
     for k in 'y z s fa fb fc f4 f6'.split():
         r[k + ' bit'] = [le(x[k], 1)]
+    # after two coal in one tick (n = 3) the last waits behind the second
+    r['two n'], r['two e'] = [le(w, 6), le(3, n)], [le(w, 6), le(w, e + 4)]
     r['e3'] = [le(n, 2), le(e + 3, w)]
     r['e2'] = [le(n, 1), le(e, w + 2)]
     r['e1'] = [le(n, 0), le(e, w + 7)]
     r['w0'] = [le(1, n), le(w, 0)]
-    r['l0'] = [le(1, n), le(f4, 0), le(l, 0)]
+    r['l0'] = [le(1, n), le(l, 0)]
     r['wet'] = [le(f4, 0), le(l, 0), le(3, n), le(1, w)]
     r['LA whole'] = [le(2, a), le(90, LA)]
     base = 45 * (a + b + c + n + l) + LA + LB + LC
@@ -80,6 +82,8 @@ def inv(x):
         no = {'a': le(10, a), 'b': le(10, b), 'n': le(3, n)}[k]
         r['line4' + k] = [le(l, 3), le(5, l), no, le(Y + K0 + 3 * w, B + base + 45 + 3 * f4)]
         r['line5' + k] = [le(l, 4), no, le(Y + K0 + 3 * w, B + base + 3 * f4)]
+    r['line4t'] = [le(l, 3), le(5, l), le(w, 6), le(Y + K0 + 3 * w, B + base + 45 + 3 * f4)]
+    r['line5t'] = [le(l, 4), le(w, 6), le(Y + K0 + 3 * w, B + base + 3 * f4)]
     q = 1 - y
     for k, some in (('n', le(n, 0)), ('l', le(l, 0))):
         r['A1' + k] = [some, le(2, a), le(Y + e + 13 * q + 26 * (1 - a), B + fb + fc + f4)]
@@ -163,24 +167,28 @@ def sum_steps():
     zero = dict(fa=0, fb=0, fc=0, f4=0, f6=0)
     ones = dict.fromkeys(zero, 1)
     for came in (0, 1):
-        for fed in (0, 1):
+        for fed in (0, 1, 2):         # minitem is stale within a tick: a second coal may follow at once, from behind the first
             for hi in (0, 1):
                 l1 = v['l'] + came
-                cs = [[le(1, l1)], [le(v['n'], 2)], [le(v['w'], 1)]] if fed else [[le(l1, 0), le(3, v['n']), le(1, v['w'])]]
+                cs = [[le(fed, l1)], [le(v['n'], 3 - fed)], [le(v['w'], 1)]] if fed else [[le(l1, 0), le(3, v['n']), le(1, v['w'])]]
                 cs += [[le(5, l1 - fed)]] if hi else [[le(l1 - fed, 4)]]
-                new = dict(ones, n=v['n'] + fed, l=5 if hi else var('l2'), w=6 if fed else v['w'], Y=Y2)
+                new = dict(ones, n=v['n'] + fed, l=5 if hi else var('l2'), w=1 + 5 * fed if fed else v['w'], Y=Y2)
                 cs += [[le(Y2, v['Y'] + 3)]]
                 if hi:
                     new['V'] = Y2
                 else:
                     new['V'] = V2
                     cs += [[le(var('l2') + fed, l1)], [le(l1, var('l2') + fed)], [le(Y2, V2 + 45)], [le(5, v['l']), le(V2, v['V'] + 45 * came)], [le(v['l'], 4), le(V2, v['Y'] + 45 * came)]]
-                step(f'tick_{"came" if came else "none"}_{"fed" if fed else "kept"}_{"high" if hi else "low"}', zero, new, cs)
+                if fed == 2: cs += [[le(1, v['l'])], [le(7, v['e'])]]
+                step(f'tick_{"came" if came else "none"}_{("kept", "fed", "two")[fed]}_{"high" if hi else "low"}', zero, new, cs)
     for p in 'abc':
         f, T = 'f' + p, 'L' + p.upper()
         step(f'{p}_idle', {f: 1}, {f: 0}, [[le(v[p], 1)]])
         step(f'{p}_works', {f: 1, p: 2 + v[p], T: 1 + v[T]}, {f: 0, T: v[T], 'Y': Y2, 'V': V2}, [[le(1, v[T])], *pred(v['Y'], Y2), *pred(v['V'], V2)])
         step(f'{p}_ends', {f: 1, p: 2 + v[p]}, {f: 0, p: v[p], T: 90, 'Y': Y2, 'V': V2}, [*pred(v['Y'], Y2, v[T]), *pred(v['V'], V2, v[T])])
+    # the belt has room now, whatever was counted: w and the first coal's e can be put lower
+    for n, far in ((1, 8), (2, 3)):
+        step(f'belt_ready{n}', dict(zero, n=n), dict(w=w2, e=e2), [[le(w2, 1)], [le(w2, v['w'])], [le(1, w2), le(v['w'], 0)], [le(1, e2)], [le(e2, far)], [le(e2, v['e'])]])
     step('belt_empty', dict(f4=1, n=0), dict(f4=0))
     step('belt_moves', dict(f4=1, e=1 + v['e']), dict(f4=0, e=v['e'], w=w2), [[le(1, v['n'])], [le(1, v['e'])], *pred(v['w'], w2)])
     stuck = [[le(10, v['a'])], [le(10, v['b'])]]
@@ -196,7 +204,9 @@ def sum_steps():
                 old = {'f4': 1, 'n': k}
                 if both:
                     old['y'], new['y'] = (1, 0) if to == 'a' else (0, 1)
-                step(f'belt_{to}_{k}_{"both" if both else "only"}', old, new, cs)
+                late = [[le(v['w'], 6)]] if k == 3 else [[le(v['l'], 0)]] if k == 1 else []
+                step(f'belt_{to}_{k}_{"both" if both else "only"}', old, new, cs + late)
+                if k == 3: step(f'belt_{to}_two_{"both" if both else "only"}', old, {**new, 'w': 5, 'e': 6}, cs + [[le(7, v['w'])]])
     step('lift_waits', dict(f6=1, u=1 + v['u']), dict(f6=0, u=v['u']), [[le(1, v['u'])]])
     b, c = v['b'], v['c']
     nocoal = [[le(10, b), le(b, 0)], [le(10, b), le(c, 0)], [le(10, c), le(b, 0)], [le(10, c), le(c, 0)]]
