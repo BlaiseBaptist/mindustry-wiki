@@ -1,4 +1,4 @@
-NOT FINISHED: one mixer is proved; two mixers are proved except that the kernel run of the last two files is still going; three to six mixers are only tested.
+NOT FINISHED: one and two mixers are proved the best answer (score and copies); three to six mixers are only tested, their proof is left to the general law.
 
 # Pyratite in the pyratite mixer (session bend2-pyratite)
 
@@ -8,16 +8,14 @@ NOT FINISHED: one mixer is proved; two mixers are proved except that the kernel 
   the work for it, never behind by more than one constant.
 - `PyraBest.one_mixer : GenBest.Best`: up to 3/4 a second one copy of the 4x2 scores lowest of all answers, in any number of copies.
 - `PyraSize.eight`: no legal print that makes pyratite has fewer than 8 tiles (small and large power nodes).
-- `PyraPairClose.held`: the same claim as pyra_any for the 4x3 with two mixers (12 tiles, cost 174) up to 3/2 a second, for any belt tables that
-  pass the check of PyraTable. The tables of PyraBelt and PyraSlow pass it. Under Float the work of both mixers is counted together.
 - `tests/model/pyra.bend`: both prints keep the rules (GenLaw.legal) for these rates, not with less supply; sizes and costs.
 
-## Only the quick check (`--check-only`) seen so far, kernel run going
-- `PyraPairAny.pyra_pair_any : AnyUp(pyratite, 4x3, 3/2 a second)`: PyraPairClose.held with the tables put in.
-- `PyraPairBest.two_mixers : GenBest.Best`: over 3/4 and up to 3/2 a second one copy of the 4x3 scores lowest. The size limit is
-  `FloorPyratite.pyratite_size` (copied unchanged from claude/bend2-floor 16ff6b50).
+- `PyraPairAny.pyra_pair_any : AnyUp(pyratite, 4x3 of 12 tiles and cost 174, 3/2 a second)`: the same with two mixers. Under Float the work of
+  both is counted together.
+- `PyraPairBest.two_mixers : GenBest.Best`: for every rate that needs two mixers (over 3/4) and up to 3/2 a second one copy of the 4x3
+  scores lowest. The size limit is `FloorPyratite.pyratite_size` (copied unchanged from claude/bend2-floor 16ff6b50).
 - `PyraFile.one_file`, `two_file : GenFiles.BestFile`: the same two answers as blueprint files.
-- Least cost is not proved for either: a 4x3 of cost 169 passed every test but has no proof.
+- Least cost is not proved for either: a 4x3 of cost 169 passed every test but has no proof (left to GenAuto.sound).
 
 ## Tested or computed (explore/pyratite/PRINTS.md)
 Files in tests/fixtures/banks/pyratite. All passed: supply in lumps with long pauses with 42 to 62 building orders, neighbour orders, a search for bad
@@ -27,7 +25,7 @@ supply under both timings, and 13 cases of 6000 ticks in the real game.
 | --- | --- | --- | --- | --- | --- |
 | 1 | 4x2 | 8 | 89 | 8 | 9 |
 | 2 | 4x3 | 12 | 174 (169 tested) | 12 | 21.6 |
-| 3 | 6x3 | 18 | 300 | 16 | 40 |
+| 3 | 6x3 | 18 | 298 | 16 | 40 |
 | 4 | 6x4 | 24 | 380 | 20 | 40 |
 | 5 | 7x4 | 28 | 563 | 26 | 40 |
 | 6 | 7x5 | 35 | 592 | 30 | 40 |
@@ -35,8 +33,8 @@ supply under both timings, and 13 cases of 6000 ticks in the real game.
 The finder of claude/bend2-finder went through all smaller boxes with small nodes and found nothing (for six: 8x4 only by random search).
 
 ## Missing, and where to pick it up
-- Three mixers and more have no proof that they keep up. The 6x3 has an unloader, which feeds one mixer from another; the proofs for one and two
-  mixers have gates and belts only. `pyratite find W H K --plain` looks for prints without unloaders.
+- Three mixers and more have no proof that they keep up. Their prints have unloaders, which feed one mixer from another: class 3 of
+  explore/genauto/TABLE.md. The search for a law that covers them goes on in claude/bend2-genunload.
 - Sizes between the limit and the best print for three to six.
 
 ## How the proof goes
@@ -45,7 +43,8 @@ and PyraSums give the invariant of an inlet belt: how far the mixers are behind 
 PyraPairExit: the way out is free again before the mixers offer the next time. PyraPairInv is the invariant for two mixers; one file for each
 kind of visit, PyraPairLoop puts them together, then PyraPairNext (one tick), PyraPairRuns (all ticks), PyraPairStart (it is the official model).
 Text is written by explore/pyratite/gen_*.py and fill.py. A trap: with a big table put in, the kernel must not compare `On.slow()` with its
-number inside the table check, or it runs the whole check; PyraAny.slow_ok exchanges them by an equation.
+number inside the table check, or it runs the whole check; PyraAny.slow_ok exchanges them by an equation. PyraRise scans the slow table in pieces, since
+the scan in one piece runs out of fuel. Kernel times: PyraAny and PyraBest 21 minutes each, PyraPairAny 26, PyraPairBest and PyraFile 35.
 
 Copied unchanged: GenLaw, GenRecipes, GenUp, GenBlocks, GenBest, GenCopies from claude/bend2-recipe 272aa5a; Floor*, KilnSize from claude/bend2-floor
 16ff6b50; GenFile, GenFiles, GenPlace, GenGenerate from t3/finish-bend-proof 4bacee4e; explore/sim2 from t3/finish-bend-proof 2fedf1b.
