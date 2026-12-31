@@ -1,0 +1,24 @@
+{
+  "name": "k6-7x5",
+  "tiles": [
+    {"block":"pyratite-mixer","x":2,"y":0,"rot":0},
+    {"block":"pyratite-mixer","x":5,"y":3,"rot":0},
+    {"block":"pyratite-mixer","x":3,"y":2,"rot":0},
+    {"block":"pyratite-mixer","x":1,"y":3,"rot":0},
+    {"block":"pyratite-mixer","x":5,"y":0,"rot":0},
+    {"block":"pyratite-mixer","x":0,"y":1,"rot":0},
+    {"block":"conveyor","x":1,"y":0,"rot":3},
+    {"block":"unloader","x":2,"y":2,"rot":0},
+    {"block":"unloader","x":5,"y":2,"rot":0},
+    {"block":"sorter","x":6,"y":2,"rot":0,"item":"pyratite"},
+    {"block":"overflow-gate","x":0,"y":3,"rot":0},
+    {"block":"junction","x":0,"y":4,"rot":0},
+    {"block":"underflow-gate","x":3,"y":4,"rot":0},
+    {"block":"sorter","x":4,"y":4,"rot":0,"item":"sand"},
+    {"block":"power-node","x":0,"y":0,"rot":0,"links":[[2,0],[5,3],[3,2],[1,3],[5,0]]}
+  ],
+  "inlets": [{"item":"lead","x":4,"y":4,"from":"north","rate":9}, {"item":"sand","x":3,"y":4,"from":"north","rate":9}, {"item":"coal","x":0,"y":3,"from":"west","rate":4.5}],
+  "outlets": [{"x":6,"y":2,"side":"east"}, {"x":0,"y":4,"side":"west"}, {"x":1,"y":0,"side":"south"}],
+  "nodes": [[0,0]],
+  "want": 4.5
+}

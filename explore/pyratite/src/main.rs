@@ -1,5 +1,6 @@
 //! Looks for prints of pyratite mixers in a given box.
-//!   pyratite find WIDTH HEIGHT MIXERS [--seconds N] [--seed N] [--large]
+//!   pyratite find WIDTH HEIGHT MIXERS [--seconds N] [--seed N] [--large] [--plain]
+//! --plain: only belts, gates and junctions beside the mixers and the node.
 //! Simulated annealing on every core: change a block, a setting, a port or a mixer's place, run the print for a while
 //! in sim2, and keep what makes more. What it finds is only a candidate: it is run again with uneven supply, other
 //! orders and both timings before it is printed. Finding nothing proves nothing.
@@ -31,6 +32,8 @@ impl Dice {
         v[self.below(v.len())]
     }
 }
+
+static PLAIN: AtomicBool = AtomicBool::new(false);
 
 /// A side of an edge tile that looks out of the box.
 type Face = (i32, i32, usize);
@@ -82,10 +85,10 @@ impl Plan {
     }
     fn block(&self, d: &mut Dice, x: i32, y: i32) -> Option<Place> {
         use Block::*;
-        let block = d.pick(&[
+        let block = if PLAIN.load(Relaxed) { d.pick(&[Sorter, Sorter, InvertedSorter, InvertedSorter, Overflow, Overflow, Underflow, Conveyor, Titanium, Junction, Node]) } else { d.pick(&[
             Sorter, Sorter, Sorter, InvertedSorter, InvertedSorter, InvertedSorter, Overflow, Overflow, Overflow, Underflow, Underflow,
             Conveyor, Titanium, Titanium, Armored, Router, Junction, Unloader, Unloader, Unloader, Bridge, Bridge, Plastanium, Phase, Node,
-        ]);
+        ]) };
         let mut p = Place::new(block, x, y, 0);
         match block {
             Node => return None,
@@ -552,7 +555,7 @@ fn main() {
     let num = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok()).unwrap_or_else(|| { eprintln!("see the top of src/main.rs"); std::process::exit(2) });
     let opt = |k: &str, or: u64| args.iter().position(|a| a == k).map_or(or, |i| num(i + 1));
     match args.first().map(String::as_str) {
-        Some("find") => find(num(1) as i32, num(2) as i32, num(3) as usize, opt("--seconds", 60), opt("--seed", 1), args.iter().any(|a| a == "--large")),
+        Some("find") => { PLAIN.store(args.iter().any(|a| a == "--plain"), Relaxed); find(num(1) as i32, num(2) as i32, num(3) as usize, opt("--seconds", 60), opt("--seed", 1), args.iter().any(|a| a == "--large")) }
         Some("lumps") => lump_cases(&args[1], num(2), num(3)),
         _ => { num(99); }
     }
