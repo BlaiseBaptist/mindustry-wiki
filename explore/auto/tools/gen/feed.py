@@ -267,7 +267,7 @@ def enter_at(d: Dock) -> Unit -> Unit:
     case o:
       u => u
 
-def enter(d: Dock, +k: Nat, +w: B.Work, h: Fed(d, k, w)) -> Fl.Took(~Dock, ~(d => k => w => Fed(d, k, w)), ~(d => site(d)), d, k, B.give(Dr.parts_of(site(d)), Dr.tick_of(site(d)), Dr.front_of(site(d)), Dr.rot_of(site(d)), Dr.giver(site(d)), Dr.item_of(site(d)), w)):
+def enter_in(d: Dock, +k: Nat, +w: B.Work, h: Fed(d, k, w)) -> Fl.Took(~Dock, ~(d => k => w => Fed(d, k, w)), ~(d => site(d)), d, k, B.give(Dr.parts_of(site(d)), Dr.tick_of(site(d)), Dr.front_of(site(d)), Dr.rot_of(site(d)), Dr.giver(site(d)), Dr.item_of(site(d)), w)):
   match d:
     case {PD}:
       (+set, h1) = h
@@ -278,6 +278,22 @@ def enter(d: Dock, +k: Nat, +w: B.Work, h: Fed(d, k, w)) -> Fl.Took(~Dock, ~(d =
       (+ma, h6) = h5
       (+dn, fu) = h6
       enter_set({NM}, k, w, set, due, fresh, st, ca, ma, dn, fu)
+
+def enter(+d: Dock, +k: Nat, +w: B.Work, +h: Fed(d, k, w)) -> M.Both(T.Le(k, 3n), Fl.Took(~Dock, ~(d => k => w => Fed(d, k, w)), ~(d => site(d)), d, k, B.give(Dr.parts_of(site(d)), Dr.tick_of(site(d)), Dr.front_of(site(d)), Dr.rot_of(site(d)), Dr.giver(site(d)), Dr.item_of(site(d)), w))):
+  (fed_few(d, k, w, h), enter_in(d, k, w, h))
+
+# All that an inlet gives in one tick, level units waiting.
+law feed_is:
+  for +d: Dock
+  for +unit: Nat
+  for +level: Nat
+  for +w: B.Work
+  for +h: Fed(d, 0n, w)
+  Fl.Filled(~Dock, ~(d => k => w => Fed(d, k, w)), ~(d => site(d)), d, unit, level,
+    B.fill.go(6n, Dr.parts_of(site(d)), Dr.tick_of(site(d)), Dr.front_of(site(d)), Dr.rot_of(site(d)), Dr.me_of(site(d)), unit, Dr.item_of(site(d)), B.Fill{{level, 0n, w}}))
+
+def feed_is(d, unit, level, w, h):
+  Fl.fill_is(~Dock, ~(d => k => w => Fed(d, k, w)), ~(d => site(d)), ~enter, 6n, d, unit, level, level, 0n, w, h, A.add_zero(level), {{==}})
 '''
 H=H.replace('''def enter_at(d: Dock) -> Unit -> Unit:
   match d:

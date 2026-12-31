@@ -46,8 +46,7 @@ law fill_is:
   for ~E: Data
   for ~P: E -> Nat -> B.Work -> Data
   for ~at: E -> Dr.Site
-  for ~few: @+e:E -> @+k:Nat -> @+w:B.Work -> @+h:P(e, k, w) -> T.Le(k, 3n)
-  for ~enter: @+e:E -> @+k:Nat -> @+w:B.Work -> @+h:P(e, k, w) -> Took(~E, ~P, ~at, e, k, B.give(Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.giver(at(e)), Dr.item_of(at(e)), w))
+  for ~enter: @+e:E -> @+k:Nat -> @+w:B.Work -> @+h:P(e, k, w) -> M.Both(T.Le(k, 3n), Took(~E, ~P, ~at, e, k, B.give(Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.giver(at(e)), Dr.item_of(at(e)), w)))
   for n: Nat
   for +e: E
   for +unit: Nat
@@ -60,12 +59,12 @@ law fill_is:
   for +more: T.Le(4n, Nat.add(n, k))
   Filled(~E, ~P, ~at, e, unit, total, B.fill.go(n, Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.me_of(at(e)), unit, Dr.item_of(at(e)), B.Fill{level, k, w}))
 
-def fill_is(E, P, at, few, enter, n, e, unit, total, level, k, w, i, sum, more):
+def fill_is(E, P, at, enter, n, e, unit, total, level, k, w, i, sum, more):
   match n:
     case 0n:
-      Empty.absurd(Filled(~E, ~P, ~at, e, unit, total, B.fill.go(0n, Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.me_of(at(e)), unit, Dr.item_of(at(e)), B.Fill{level, k, w})), A.false_true(A.le_trans(4n, k, 3n, more, few(e, k, w, i))))
+      Empty.absurd(Filled(~E, ~P, ~at, e, unit, total, B.fill.go(0n, Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.me_of(at(e)), unit, Dr.item_of(at(e)), B.Fill{level, k, w})), A.false_true(A.le_trans(4n, k, 3n, more, M.fst(T.Le(k, 3n), Took(~E, ~P, ~at, e, k, B.give(Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.giver(at(e)), Dr.item_of(at(e)), w)), enter(e, k, w, i)))))
     case 1n++m:
-      round(~E, ~P, ~at, m, e, unit, total, level, k, w, i, sum, Nat.is_le(unit, level), {==}, enter(e, k, w, i),
-        +lv => +v => +i2 => +s2 => fill_is(~E, ~P, ~at, ~few, ~enter, m, e, unit, total, lv, 1n+k, v, i2, s2,
+      round(~E, ~P, ~at, m, e, unit, total, level, k, w, i, sum, Nat.is_le(unit, level), {==}, M.snd(T.Le(k, 3n), Took(~E, ~P, ~at, e, k, B.give(Dr.parts_of(at(e)), Dr.tick_of(at(e)), Dr.front_of(at(e)), Dr.rot_of(at(e)), Dr.giver(at(e)), Dr.item_of(at(e)), w)), enter(e, k, w, i)),
+        +lv => +v => +i2 => +s2 => fill_is(~E, ~P, ~at, ~enter, m, e, unit, total, lv, 1n+k, v, i2, s2,
           (%Equal.sym(Nat, Nat.add(m, 1n+k), 1n+Nat.add(m, k), A.add_succ(m, k)) : T.Le(4n, _)
             more)))
