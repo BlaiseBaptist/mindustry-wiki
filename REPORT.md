@@ -1,30 +1,49 @@
-NOT FINISHED: `covered` is proved on the strip (the six free tiles as kinds), not yet for real designs. Work in progress.
+FINISHED: search's part (a) is proved for real designs. A listed print of at most 23 tiles that needs its four smelters and has no crossed inlet never works, or it is an 11 x 2 in which coal or sand has a way from its inlet to an outlet.
 
-Task: every listed design of four needed smelters in 11 x 2 is starved, leaky or in the family that session last refutes.
+Session search, branch claude/bend2-columns. The last case itself (LastSmall.Small) is not proved: it has two open arguments, named below, which are last's and rest's.
+No @unsafe, no holes, no assumed lemma. The exact statements and who does what: explore/columns/SEAM.md.
 
-## Proved (each file printed ALL PROOFS CHECK under --verdict)
-- `LastTreesAAll/BAll/CAll.closed(vs, fit, node, w1, w2, w3) : C.Leaky(T.foot(), vs)`: for each of the three strips, six tiles of
-  listed kinds that serve their smelters, with one idle tile (the node), leak coal or sand to an outlet. Any links in line.
-  Open arguments: none on the strip. They speak of kinds and views, not of designs.
-- `LastSmall.from_four(leak: NoLeak, last: Small()) : From(91n, 24n)`: the size limit of four needs the last case only for areas up to 23.
-  Open arguments: `leak`, `last`.
+## Proved (each file printed ALL PROOFS CHECK under --verdict, seen on the final text)
+model/LastColumns.bend, no open argument:
 
-- `LastPlace`, `LastFrames` (the ten drawings turned onto the three strips), `LastView` (reads the strip off a design),
-  `LastGive.gives_ok` and `LastTake.takes_ok, enters_ok` (what a block gives and takes, its kind gives and takes; the taking half for
-  blocks that are no void), `LastSeat.seats_meet, seat_fires, fire_seats` (neighbours in the design are neighbours on the strip).
+    columns(q, d, n, Wants(q), 0 < n, All_needed(q, d, n), listed, area(d) <= 23, OneInlet.single(d), not C.crossed(d), {TapGiven.tapped(d) == False},
+            ChainLoad.Worked(q, d, n), Ample(q, d, n)) -> Tight.Tighten(d) | OnStrip(d)
+    refuted(the same without Ample, claim: Type, to: claim -> L.works(q, d, n), no: OnStrip(d) -> claim -> Empty, c: claim) -> Empty
 
+- `Tighten(d)`: a tight pair of tiles. Such a print never works (NoTight). All listed prints of 19, 20, 21 and 23 tiles are of this kind.
+- `OnStrip(d)`: the box is 11 x 2 or 2 x 11 with its smelters as in one of the ten drawings, and coal or sand has a trail over the six free tiles from its
+  inlet to an outlet (LastCheck.Leaky). The six tiles are read off by place, so any order of tiles, inlets and outlets is covered. Mirror images and turns come
+  from three case trees (LastTreesAAll, BAll, CAll).
+- `refuted` takes a refutation of L.works, or of more than that, such as "works in every building order".
 
-## A finding on the statement
-`Flow.Last` does not bound the box, so it also speaks of larger prints with the same smelter places. It is very likely false as stated;
-no counterexample has been computed. `LastSmall.Small` adds area <= 23. See explore/columns/SEAM.md.
+The joins:
+
+    LastColumnsBuilt.small_built(s: StripBuilt(), x: CrossedBuilt()) -> LastAnyBuild.SmallBuilt()      OPEN ARGUMENTS: s, x
+    LastColumnsJoin.small_strip(s: Strip(), x: RestJoin.Crossed()) -> LastSmall.Small()                OPEN ARGUMENTS: s, x
+    LastColumnsJoin.rooms_strip(s, x, ...) -> RuleRooms3.Rooms(...)   the size limit under Rule.works   OPEN ARGUMENTS: s, x
+
+- `StripBuilt`: no print as in OnStrip works in every building order. `Strip`: none works in the order of its file.
+- `CrossedBuilt`, `Crossed`: the same for an inlet of more than 11 a second on a linked phase conveyor.
+
+The steps, all without open arguments: LastView (six tiles off a design), LastPlaced and LastHeld (each block has a seat, each tile its block), LastHop, LastFire, LastPorts, LastRim, LastTrail
+(a trail of the print is a walk on the strip), LastWorks (every smelter has its three walks), LastBoarded (kinds the trees know), LastTap, LastLone, LastBright, LastInlets, LastGood
+(no tap, no lone unloader, a node in reach, one inlet each), LastLeaky (the trees apply).
+
+## Tests
+tests/model/lastgood.bend: one real print with shuffled tiles, and the same with a second coal inlet, which is refused.
+tests/model/lastcolumns.bend: the laws said again in full.
 
 ## Computed only
-`explore/columns/src/bin/board.rs`: nothing left over. A 3,483 cuts and 804,861 tests, B 4,361 and 1,626,596, C 7,422 and 2,270,772.
-The outputs are in explore/columns/results.
+- explore/columns: every way to fill the six tiles that feeds the smelters lets coal or sand out. results/ has the counts.
+- Which designs are left for StripBuilt: 624 with a quick trail, 192 with two ways, 112 with a gate (rest and last, on their branches).
 
-## Next steps
-1. Verdicts of LastCarry, LastStand, LastStep.
-2. LastStep.bend: a step of a chain in the design is a walk on the strip (touching, link, stack, the bridge outside an inlet).
-3. The view of a listed design fits `full`; one tile is idle (node); each smelter is served (Flow.all_makers, Chain.chained).
-4. A leak on the strip is a leak in the design.
-5. `covered` in model/LastColumns.bend, tests in tests/model/, then the join with last and rest.
+## Finding
+`Flow.Last` says nothing of the size of the box and is probably false: last's print of 11 x 5 keeps up (computed). Nothing here is joined to it.
+
+## Missing, and where to pick up
+1. `StripBuilt`: from the six tiles to the written-out blocks, then `family_fails` for the 624 (last), runs in a chosen order for the 192 (last) and the 112 (rest).
+   The 112 leak within 8,000 visits only in a chosen order (rest, computed), so aim for `StripBuilt` and `SmallBuilt`, not for `Strip`.
+2. `CrossedBuilt` (rest).
+
+## Copied unchanged
+model/LastAnyBuild.bend from claude/bend2-rest 1225286. ChainLoad, Served, Tap*, OneInlet, NodeCell, Reach*, Tray* and RestJoin from claude/bend2-rest 399987f.

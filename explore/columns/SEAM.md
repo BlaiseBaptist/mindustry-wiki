@@ -1,27 +1,52 @@
 # What search gives for Small
 
-The goal is `LastSmall.Small` (at most 23 tiles). Nothing here is to be joined to `Flow.Last`: a print of 11 x 5 with a listed drawing keeps up
-(computed, explore/last/wide_print.py on claude/bend2-last).
+The goal is `LastSmall.Small` (at most 23 tiles), or `LastAnyBuild.SmallBuilt`. Nothing here is joined to `Flow.Last`.
 
-## The law I hand over (NOT PROVED YET, statement as planned)
+## The law I hand over: model/LastColumns.bend (no open argument)
 
-`model/LastColumns.bend`, `covered`: for a listed design d of at most 23 tiles that needs all its smelters and works (`L.works(q, d, n)`), and in which
-no plastanium conveyor of the print faces a smelter: `Escape(d)`. That is an item, coal or sand, and a list of stops that `Chain.route` accepts on `Chain.places(d)`,
-whose last stop is on an outlet and whose first is at an inlet for the item, or is an unloader that draws it from a smelter.
+    columns(q, d, n, Wants(q), 0 < n, All_needed(q, d, n), listed, area <= 23, OneInlet.single(d), not C.crossed(d), {TapGiven.tapped(d) == False},
+            ChainLoad.Worked(q, d, n), Ample(q, d, n)) -> Tight.Tighten(d) | OnStrip(d)
+    Ample = H.ample(per_tick(wanted q), n, C.makers(d)): Chain.worked gives it from L.works. `refuted` below does that for you.
 
-It is no `Family` and no `Covered_small` by itself. To get `LastJoin.Covered_small` from it, these stay open:
-1. **From a route to `Family`**, for a route that starts at an inlet: the time (39 ticks) and that each block is one that `rushed` accepts. Routes through an underflow gate,
-   a linked plain bridge, a plastanium conveyor or a sorter with an item set are not in `Family` as it is.
-2. **A route that starts at an unloader**: `Tap.no_tap` (claude/bend2-rest) for an unset unloader at the outlet; any other is open.
-3. **A plastanium conveyor that faces a smelter.** `Chain` lets it hand its stack over, silicon too, and the strip has no such step. With that step added, the
-   program leaves cases over in all three strips (computed), so the trees don't cover it.
+All premises are data about the print. A tight print never works (`NoTight`), so what is left is the strip:
 
-## What is there
+    OnStrip(d) = &t: LastShape.Ten -> Shaped(t, tiles) & C.All(tiles, ins, outs) & Fits(view, full(t)) & V.good(foot(t), lamps(t), view) & V.Leaky(foot(t), view)
+    view = E.view(N.env(t, tiles, ins, outs))
 
-Proved (`--verdict`: ALL PROOFS CHECK): the theorem about the six tiles, `closed` in LastTreesAAll, BAll and CAll; and that each step of a trail between two blocks of the print, into a
-smelter and out of one is a walk on the strip (LastHop `hop_own`, LastFire `hop_into` and `hop_out`).
-Open in the bridge from a design to the strip: inlets, outlets and the bridges outside (LastPorts, LastRim), the walk along a whole trail, that every block of a listed design has a seat,
-and the way back from a leak on the strip to a route.
+- `t`: which of the ten drawings. `Shaped`: the box is 11 x 2 or 2 x 11, and the smelters stand at the corners of drawing t.
+- `view`: for each of the six free tiles what stands there (kind with stack and link) and what comes in or goes out at each side. It is read off by place, so the
+  order of tiles, inlets and outlets in the file doesn't matter.
+- `Fits`: each is one of the kinds the trees know. `good`: no tap, no lone unloader, a node in reach of each smelter, one inlet for coal and one for sand.
+- `Leaky`: an item (coal or sand) and a list of stops on the strip from its inlet to an outlet.
+- That each smelter has its three walks isn't in it, but `LastWorks.works` gives it from `Shaped`, `All` and `Asked` (the premises above in one tuple).
+
+**The join takes either kind of refutation**, one for `L.works` or one for a stronger claim:
+
+    refuted(..., claim: Type, to: claim -> L.works(q, d, n), no: OnStrip(d) -> claim -> Empty, c: claim) -> Empty
+
+For `LastAnyBuild`: claim = `Built(q, d, n)`, to = `built_works(q, d, n)`. For the other: claim = `L.works(q, d, n)`, to = the identity.
+A single `no` may use both: `built_works` turns one into the other.
+
+The joins, each with two open arguments:
+
+    model/LastColumnsBuilt.bend   small_built(s: StripBuilt(), x: CrossedBuilt()) -> LastAnyBuild.SmallBuilt()      a print that works in every building order
+    model/LastColumnsJoin.bend    small_strip(s: Strip(), x: RestJoin.Crossed()) -> LastSmall.Small()                 the order of the file
+                                  rooms_strip(s, x, a, p, c, r, need) -> RuleRooms3.Rooms(...)                        the size limit under Rule.works
+
+`strip_built` and `crossed_built` turn the second kind of argument into the first. LastAnyBuild.bend is copied unchanged from claude/bend2-rest 1225286.
+
+## Still open
+
+    StripBuilt(): q, d, n, Wants, 0 < n, All_needed, OneInlet.single(d), {tapped(d) == False}, Worked, OnStrip(d), Built(q, d, n) -> Empty
+    Strip():      the same with L.works(q, d, n) in place of Built(q, d, n)
+    CrossedBuilt(), RestJoin.Crossed(): the same two for a crossed inlet (rest)
+
+For StripBuilt:
+1. **From the view to the blocks** (last, by the split in explore/rest/SEAM.md). Helpers here: `LastHeld.held` (the block that a cell of the view was read from),
+   `LastPlaced.own_found` (each block has its seat), `LastStand` (`Sits`: a block's place from its seat).
+2. **The 624 designs with a trail** within 39 ticks: `Split.Family`, then `family_fails` (last). It is about `L.works`, so it counts for both.
+3. **The 192 with two ways** (last) and **the 112 with a gate at the end of a phase conveyor link** (rest). They are refuted in an order of our choice.
+   The 112 leak within 8,000 visits only in such an order (rest, computed). So don't count on `Strip()`; use `StripBuilt()`.
 
 # Earlier answer to explore/rest/SEAM.md
 

@@ -21,4 +21,4 @@ smelter (it draws the item out of the smelter). Walks from an inlet are, at the 
 plastanium conveyor or bridge end at the inlet, then linked bridges, then an end without a link that stands on the outlet or hands to one
 router or gate that does. The search of explore/shared left the unloaders out by assumption: they are Flow.Leaking (NoLeak).
 
-This is computed, not proved.
+This table is computed. What is proved about designs is in model/LastColumns.bend; SEAM.md has the statement and what is open.
