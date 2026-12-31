@@ -26,11 +26,16 @@ pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
     }
 }
 
-pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64) -> String {
+pub fn write_world(name: &str, site: &Site, w: World, o: &Options, ticks: u64) -> String {
+    write_fed(name, site, w, o, ticks, &[])
+}
+
+/// With `FeedCount::Pattern`: `arrivals` are the ticks in which each feed brings an item.
+pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64, arrivals: &[Vec<u64>]) -> String {
     assert_eq!(o.timing, Timing::Float, "the game has float timing");
     let every = stride(ticks);
     let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
-        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
+        match o.feed { FeedCount::Float => "float", FeedCount::Exact => "exact", FeedCount::Pattern => "pattern" }, o.clock, if o.power_first { "first" } else { "last" });
     for p in &site.places {
         let point = |(x, y): (i32, i32)| format!("{x}:{y}");
         let links = match &p.links {
@@ -55,9 +60,14 @@ pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u6
     for f in &site.feeds {
         writeln!(s, "F\t{}\t{}\t{}\t{}", f.entry, f.back, sim2::print::item_name(f.item), o.rate(f.item, f.rate)).unwrap();
     }
+    for (k, a) in arrivals.iter().enumerate() {
+        writeln!(s, "P\t{k}\t{}", a.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+    }
+    let mut due: Vec<_> = arrivals.iter().map(|a| a.iter().peekable()).collect();
     s += "H\t";
     let (mut h, mut state) = (0x811c9dc5, vec![]);
     for t in 1..=ticks {
+        due.iter_mut().enumerate().for_each(|(k, a)| w.bring(k, a.next_if(|&&x| x == t).is_some()));
         w.tick();
         w.state(&mut state);
         h = fold(h, &state);
@@ -74,6 +84,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut o = Options::default();
     let mut near: Vec<Vec<usize>> = vec![];
     let mut used = vec![];
+    let mut arrivals: Vec<Vec<u64>> = vec![];
     let mut mine = false;
     for line in text.lines() {
         let f: Vec<&str> = line.split('\t').collect();
@@ -81,6 +92,9 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             mine = f[1] == name;
             if mine && f[4] == "float" {
                 o.feed = FeedCount::Float;
+            }
+            if mine && f[4] == "pattern" {
+                o.feed = FeedCount::Pattern;
             }
             if mine {
                 (o.clock, o.power_first) = (f[5].parse().unwrap(), f[6] == "first");
@@ -101,6 +115,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             }
             "N" => near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
             "U" => used.push((int(f[1]) as usize, f[2].split(',').filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())),
+            "P" => arrivals.push(f[2].split(',').filter_map(|n| n.parse().ok()).collect()),
             "G" => site.grid.push(int(f[1]) as usize),
             "F" => site.feeds.push(Feed {
                 entry: int(f[1]) as usize,
@@ -113,7 +128,10 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     }
     let mut w = World::with_neighbors(&site, &o, near).unwrap();
     used.iter().for_each(|(b, u)| w.set_used(*b, u));
-    (0..t).for_each(|_| w.tick());
+    for t in 1..=t {
+        arrivals.iter().enumerate().for_each(|(k, a)| w.bring(k, a.binary_search(&t).is_ok()));
+        w.tick();
+    }
     let mut out = format!("tick {t}\n");
     for (i, g) in w.state_groups().iter().enumerate() {
         let what = site.places.get(i).map_or("order and feeds".into(), |p| format!("{} {},{} r{}", p.block.name(), p.x, p.y, p.rot));

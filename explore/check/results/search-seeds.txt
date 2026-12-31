@@ -1,0 +1,2 @@
+explore/check/prints/k10-10x6.json: Nominal at 15/s: no failure found: 400 beams, 985209475 ticks, 400 random ones of 4057816381784064 orders; lost at most 4373, after tick 6000 0; one after the other [[3617], [4139], [3728]]
+explore/check/prints/k10-10x6.json: Nominal at 15/s: no failure found: 400 beams, 1002767627 ticks, 400 random ones of 4057816381784064 orders; lost at most 4541, after tick 6000 0; one after the other [[3862], [3565], [3728]]

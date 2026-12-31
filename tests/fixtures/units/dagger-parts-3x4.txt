@@ -1,0 +1,9 @@
+PRINT dagger-parts-3x4 3 4 dagger 3.91
+B ground-factory 0 1 0 unit:dagger
+B bridge-conveyor 0 0 0
+B bridge-conveyor 1 0 0
+B power-node 2 0 0
+I lead 0 0 1 10
+I silicon 1 0 1 10
+G 2 0
+END

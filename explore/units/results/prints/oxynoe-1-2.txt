@@ -1,0 +1,99 @@
+PRINT oxynoe-5x8-1.636-1 5 8 oxynoe 1.636
+B naval-factory 0 5 3 unit:retusa
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B bridge-conveyor 4 6 0
+B conveyor 3 7 2
+B conveyor 4 7 2
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+I titanium 4 6 2 20
+G 4 0
+END
+PRINT oxynoe-5x8-1.636-3 5 8 oxynoe 1.636
+B naval-factory 0 5 3 unit:retusa
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0
+B bridge-conveyor 4 3 0
+B unloader 3 6 0 item:titanium
+B bridge-conveyor 4 6 0
+B conveyor 3 7 2
+B conveyor 4 7 2
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+I titanium 4 6 2 20
+G 4 0
+END
+PRINT oxynoe-5x8-1.636-4 5 8 oxynoe 1.636
+B naval-factory 0 5 3 unit:retusa
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0 item:coal
+B bridge-conveyor 4 3 0
+B bridge-conveyor 4 6 0
+B conveyor 3 7 2
+B conveyor 4 7 2
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+I titanium 4 6 2 20
+G 4 0
+END
+PRINT oxynoe-5x8-1.636-6 5 8 oxynoe 1.636
+B naval-factory 0 5 3 unit:retusa
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 1 0 0
+B graphite-press 3 1 0
+B bridge-conveyor 0 0 0
+B unloader 3 0 0
+B unloader 3 3 0 item:coal
+B bridge-conveyor 4 3 0
+B unloader 3 6 0 item:titanium
+B bridge-conveyor 4 6 0
+B conveyor 3 7 2
+B conveyor 4 7 2
+B power-node 4 0 0 node:-3,6,-3,3,-1,4
+I coal 0 0 1 135
+I sand 4 3 2 110
+I titanium 4 6 2 20
+G 4 0
+END
+PRINT oxynoe-5x8-1.636-7 5 8 oxynoe 1.636
+B naval-factory 0 5 3 unit:retusa
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 4 0
+B graphite-press 0 0 0
+B graphite-press 3 0 0
+B bridge-conveyor 2 0 0
+B unloader 2 1 0
+B unloader 3 2 0 item:coal
+B bridge-conveyor 4 2 0
+B conveyor 3 3 1
+B conveyor 4 3 1
+B bridge-conveyor 4 6 0
+B conveyor 3 7 2
+B conveyor 4 7 2
+B power-node 3 6 0 node:-2,-3
+I coal 2 0 1 135
+I sand 4 2 2 110
+I titanium 4 6 2 20
+G 3 6
+END

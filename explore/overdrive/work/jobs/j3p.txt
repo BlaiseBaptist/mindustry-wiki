@@ -1,0 +1,2 @@
+pyratite:3 40 -,-,- 6x3 5x4 7x3 6x4
+pyratite:4 40 =pyratite:3,=pyratite:3,- 8x3 5x5 9x3 7x4 6x5

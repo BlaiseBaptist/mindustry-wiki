@@ -1,0 +1,17 @@
+{
+  "name": "gen:combustion-generator:3:coal",
+  "width": 3, "height": 2, "cost": 189,
+  "tiles": [
+    {"block":"combustion-generator","x":2,"y":0,"rot":0},
+    {"block":"combustion-generator","x":1,"y":1,"rot":0},
+    {"block":"combustion-generator","x":0,"y":0,"rot":0},
+    {"block":"power-node","x":1,"y":0,"rot":0},
+    {"block":"unloader","x":0,"y":1,"rot":0,"item":"coal"},
+    {"block":"overflow-gate","x":2,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":1,"from":"north","rate":1.5}],
+  "outlets": [],
+  "nodes": [[1,0]],
+  "want": -0,
+  "power": 180
+}

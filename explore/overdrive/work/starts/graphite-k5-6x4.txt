@@ -1,0 +1,13 @@
+P k5-6x4 6 4 0
+T graphite-press 0 0 0 - - - -
+T graphite-press 4 0 0 - - - -
+T graphite-press 2 1 0 - - - -
+T graphite-press 0 2 0 - - - -
+T graphite-press 4 2 0 - - - -
+T inverted-sorter 2 0 0 graphite - - -
+T router 3 0 0 - - - -
+T inverted-sorter 2 3 0 graphite - - -
+T unloader 3 3 0 - - - -
+I coal 0 3 0 south 6.666666666666667
+O graphite 0 2 0 south 1.6666666661666667
+O graphite 0 2 3 north 1.6666666661666667

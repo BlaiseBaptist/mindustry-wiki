@@ -1,0 +1,16 @@
+{
+  "name": "gen:steam-generator:1:coal",
+  "width": 4, "height": 2, "cost": 182,
+  "tiles": [
+    {"block":"steam-generator","x":1,"y":0,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0},
+    {"block":"overflow-gate","x":3,"y":0,"rot":0},
+    {"block":"phase-conveyor","x":0,"y":1,"rot":0},
+    {"block":"liquid-router","x":3,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":0,"from":"south","rate":0.666667}, {"liquid":"water","x":3,"y":1,"from":"north","rate":6}],
+  "outlets": [],
+  "nodes": [[0,0]],
+  "want": -0,
+  "power": 330
+}
