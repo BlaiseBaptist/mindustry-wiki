@@ -1,3 +1,12 @@
+PAUSED, NOT FINISHED: CrossedBuilt (LastColumnsBuilt.bend), the task after part (a). The report on part (a) follows below and still holds.
+Proved, --verdict seen on the final text: LastCrossSite, Lone, Board, Trees, Way, Beside, Walk, Spot, Rim, Pair, Empty (all model/LastCross*.bend).
+Only the quick check (--check-only) passed: LastCrossShut (the trees refute each of the six places) and LastCrossFed (no_cross: no such print of the ten shapes).
+Was running when paused, stopped without a result: the verdicts of LastCrossShut and LastCrossFed, and the first quick check of LastCrossIn.
+LastCrossIn.bend is unchecked: which inlet is crossed, the size, and crossed() -> RestJoin.Crossed(). Known gap: Flow.makers_pf and Tight.left_for
+speak of Chain.makers, the file gives them ChainLoad.makers; take the Chain count for the size and the ChainLoad count for the strip.
+Next: verdicts of Shut and Fed, repair LastCrossIn, then crossed_built and small_built with one argument less, a test in tests/model/, SEAM.md and this report.
+No crossed print that works was found.
+
 FINISHED: search's part (a) is proved for real designs. A listed print of at most 23 tiles that needs its four smelters and has no crossed inlet never works, or it is an 11 x 2 in which coal or sand has a way from its inlet to an outlet.
 
 Session search, branch claude/bend2-columns. The last case itself (LastSmall.Small) is not proved: it has two open arguments, named below, which are last's and rest's.
