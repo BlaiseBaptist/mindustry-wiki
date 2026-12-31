@@ -1,0 +1,19 @@
+tiles 3: [0, 251, 56, 2, 5, 338, 25], 5 left over; 1.349138395s
+    (2, 16) [End] [8] | [Link(0, 3)] [9]
+    (16, 2) [Link(1, 1)] [9] | [End] [8]
+    (8, 2) [Hub, Gate, Belt(3), Arm(3), Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8] | [End] [9]
+    (2, 8) [End] [9] | [Hub, Gate, Belt(1), Arm(1), Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8]
+tiles 12: [22, 457, 187, 46, 34, 770, 25], 34 left over; 3.042760904s
+    (4, 8) [Unl(7)] [9] | [Hub, Cross, Gate, Tray, Belt(1), Arm(1), Sort(0), Sort(1), Sort(2), Sort(3), Sort(4), Sort(5), Sort(6), Sort(7)] [9]
+    (8, 4) [Cross, Tray, Sort(4), Sort(5), Sort(6), Sort(7)] [9] | [Unl(7)] [9]
+    (4, 1) [Unl(7)] [1] | [Link(1, 2), Link(5, 0)] [15]
+    (2, 16) [End] [8] | [Link(2, 3)] [9]
+    (2, 8) [End] [15] | [Hub, Gate, Belt(1), Arm(1), Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8]
+    (2, 1) [End] [15] | [Link(5, 0)] [15]
+    (16, 2) [Link(3, 1)] [9] | [End] [8]
+    (1, 4) [Link(0, 2), Link(4, 0)] [15] | [Unl(7)] [1]
+    (1, 2) [Link(4, 0)] [15] | [End] [15]
+    (8, 2) [Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8] | [End] [4]
+    (9, 2) [Sort(0), Sort(1), Sort(2), Sort(3), Unl(4), Link(4, 0)] [8] | [End] [2]
+    (13, 14) [Hub, Gate, Belt(3), Arm(3), Sort(0), Sort(1), Sort(2), Sort(3), Unl(1), Unl(2), Unl(4), Unl(7), Link(4, 0)] [9] | [End, Unl(1), Unl(2), Unl(4), Unl(7)] [9]
+both: [0, 0, 0, 0, 0, 0, 48] of 48 starts; in all [22, 708, 243, 48, 39, 1108, 98] (trail, unfed, stuck, tap, left, cuts, dark), 1595919 tests [336781, 1257218]; 3.044164889s

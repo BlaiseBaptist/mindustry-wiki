@@ -154,12 +154,17 @@ impl Env {
         for q in 0..4 { for i in 0..2 { if self.unfed(s, i, q) { return Some(Leaf::Unfed(i, q)) } } if self.stuck(s, q) { return Some(Leaf::Stuck(q)) } }
         None
     }
+    /// There is one inlet for coal and one for sand: with one of them here, there is none at the other sides.
+    fn sole(&self, s: &mut St, j: usize, d: usize, a: u8, m: u8) {
+        if m == 2 || m == 4 { for k in 0..6 { for e in 0..4 { if (k, e) != (j, d) { s.p[k][e] &= !m } } } }
+        s.p[j][d] = a;
+    }
     fn cuts(&self, s: &St, on: u8) -> Vec<(Cut, St, St)> {
         let mut v = vec![];
         for j in (0..6).filter(|j| on >> j & 1 == 1) { let mut got: Vec<u64> = vec![];
             for (n, &m) in self.t[j].cut.iter().enumerate() { let (a, b) = (s.c[j] & m, s.c[j] & !m); if a == 0 || b == 0 || got.contains(&a) || got.contains(&b) { continue } got.push(a);
                 let (mut x, mut y) = (*s, *s); x.c[j] = a; y.c[j] = b; v.push((Cut::Kind(j, n), x, y)) }
-            for d in 0..4 { if self.f.side[j][d] == S::Out { for m in [1u8, 2, 4, 8, 6] { let (a, b) = (s.p[j][d] & m, s.p[j][d] & !m); if a != 0 && b != 0 { let (mut x, mut y) = (*s, *s); x.p[j][d] = a; y.p[j][d] = b; v.push((Cut::Port(j, d, m), x, y)) } } } } }
+            for d in 0..4 { if self.f.side[j][d] == S::Out { for m in [1u8, 2, 4, 8, 6] { let (a, b) = (s.p[j][d] & m, s.p[j][d] & !m); if a != 0 && b != 0 { let (mut x, mut y) = (*s, *s); self.sole(&mut x, j, d, a, m); y.p[j][d] = b; v.push((Cut::Port(j, d, m), x, y)) } } } } }
         v
     }
     /// Cuts with one side shut at once; then the cut whose sides have the most such cuts. `on`: which tiles may be cut.
@@ -183,7 +188,7 @@ impl Env {
         Tree::Leaf(l) => { let w = WORK.load(Relaxed); match l { Leaf::Out(_, p) => return 40 * p.len() as u64, Leaf::Unfed(i, q) => { self.unfed(s, *i, *q); } Leaf::Stuck(q) => { self.stuck(s, *q); } Leaf::Tap(_) | Leaf::Dark(_) | Leaf::Lone(_) => return 40 } WORK.load(Relaxed) - w }
         Tree::Left => 0,
         Tree::Cut(j, t, a, b) => { let (mut x, mut y) = (*s, *s); x.c[*j] &= self.t[*j].cut[*t]; y.c[*j] &= !self.t[*j].cut[*t]; s.c[*j].count_ones() as u64 + self.work(a, &x) + self.work(b, &y) }
-        Tree::Port(j, d, m, a, b) => { let (mut x, mut y) = (*s, *s); x.p[*j][*d] &= m; y.p[*j][*d] &= !m; 4 + self.work(a, &x) + self.work(b, &y) } } }
+        Tree::Port(j, d, m, a, b) => { let (mut x, mut y) = (*s, *s); let here = s.p[*j][*d] & m; self.sole(&mut x, *j, *d, here, *m); y.p[*j][*d] &= !m; 4 + self.work(a, &x) + self.work(b, &y) } } }
 }
 #[derive(Clone, Copy)]
 enum Cut { Kind(usize, usize), Port(usize, usize, u8) }
@@ -206,7 +211,7 @@ impl Env {
         Tree::Left => o.push_str(&format!("B.Rest{{{}n}}", rest.next().unwrap())),
         Tree::Cut(j, t, a, b) => { o.push_str(&format!("B.Cut{{{j}n, {}, ", self.b_test(self.tests[*t]))); self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') }
         Tree::Port(j, d, m, a, b) => { let (q, sw) = match m { 1 => ("B.Shuts{}", false), 2 => ("B.Of{B.Coal{}}", false), 4 => ("B.Of{B.Sand{}}", false), 8 => ("B.Outs{}", false), _ => ("B.Ins{}", false) }; let _ = sw;
-            o.push_str(&format!("B.Gap{{{j}n, {}, {q}, ", R4[*d])); self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') } } }
+            if *m == 2 || *m == 4 { o.push_str(&format!("B.Sole{{{j}n, {}, {}, ", R4[*d], IT[*m as usize / 4])) } else { o.push_str(&format!("B.Gap{{{j}n, {}, {q}, ", R4[*d])) } self.b_tree(a, rest, o); o.push_str(", "); self.b_tree(b, rest, o); o.push('}') } } }
     fn b_foot(&self) -> String { let v: Vec<String> = self.f.side.iter().map(|s| format!("B.Sides{{{}}}", s.iter().map(|x| match x { S::Out => "B.Rim{}".to_string(), S::Oven(q) => format!("B.Fire{{{q}n}}"), S::Cell(a) => format!("B.By{{{a}n}}") }).collect::<Vec<_>>().join(", "))).collect(); format!("[{}]", v.join(",\n    ")) }
 }
 fn count(t: &Tree, n: &mut [u64; 7]) { match t { Tree::Leaf(l) => n[match l { Leaf::Out(..) => 0, Leaf::Unfed(..) => 1, Leaf::Stuck(_) => 2, Leaf::Tap(_) => 3, Leaf::Dark(_) | Leaf::Lone(_) => 6 }] += 1, Tree::Left => n[4] += 1, Tree::Cut(_, _, a, b) | Tree::Port(_, _, _, a, b) => { n[5] += 1; count(a, n); count(b, n) } } }

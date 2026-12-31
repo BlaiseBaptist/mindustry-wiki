@@ -1,0 +1,6 @@
+tiles 3: [0, 251, 56, 2, 5, 338, 25], 5 left over; 1.342850789s
+    (2, 16) [End] [8] | [Link(0, 3)] [9]
+    (16, 2) [Link(1, 1)] [9] | [End] [8]
+    (8, 2) [Hub, Gate, Belt(3), Arm(3), Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8] | [End] [9]
+    (2, 8) [End] [9] | [Hub, Gate, Belt(1), Arm(1), Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8]
+both: [60, 366, 40, 0, 0, 540, 78] of 4 starts; in all [60, 617, 96, 2, 5, 878, 103] (trail, unfed, stuck, tap, left, cuts, dark), 1049187 tests [488333]; 7.059707477s
