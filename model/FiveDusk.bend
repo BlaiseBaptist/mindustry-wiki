@@ -44,7 +44,7 @@ def f_d(x: Fix) -> Co.Gear:
       d
 
 def Firm(+f: Fix) -> Data:
-  M.Both(Fl.Fit(f_q(f)), M.Both(Op.Room(f_q(f)), Co.Fit(f_d(f))))
+  M.Both(Fl.Fit(f_q(f)), M.Both(Op.Room(f_q(f)), M.Both(Co.Fit(f_d(f)), T.Le(Nat.add(Nat.mul(7n, Co.d_v(f_d(f))), T.val(Co.d_g(f_d(f)))), T.val(Co.d_o(f_d(f)))))))
 
 # The tick after the one with number c.
 def env(+f: Fix, +b: F.Beat, +c: Nat) -> Ff.Env:
@@ -52,7 +52,8 @@ def env(+f: Fix, +b: F.Beat, +c: Nat) -> Ff.Env:
 
 def gear(+f: Fix, +b: F.Beat, +c: Nat, fm: Firm(f), +h: T.Le(c, 19n)) -> Ff.Gear(env(f, b, c)):
   (fq, r) = fm
-  (ro, fd) = r
+  (ro, r2) = r
+  (fd, seven) = r2
   (fq, (ro, (fd, (M.fst({B.fire_of(B.tick_of(B.later(c), F.had_of(b))) == Sm.fire_next(Tn.phi_of(c)) : Bool}, M.Both({Sm.phi_next(Tn.phi_of(c)) == Tn.phi_of(B.later(c)) : Nat}, T.Le(B.later(c), 19n)), Tn.clock_on(c, F.had_of(b), h)), {==}))))
 
 # The print at the start of a tick.

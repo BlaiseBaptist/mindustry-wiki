@@ -6,6 +6,7 @@ import ./FiveBoard.bend as P
 import ./FiveState.bend as F
 import ./Game.bend as Game
 import ./Machine.bend as M
+import ./Stock.bend as St
 import ./Timing.bend as T
 
 # The sand feed of the print with five smelters: the phase conveyor outside takes
@@ -19,10 +20,14 @@ def fat(+k: Nat, +s: F.Tank) -> F.Tank:
 def grow(+k: Nat, +z: F.Z) -> F.Z:
   F.set_link(fat(k, F.z_y(z)), z)
 
+# Nothing went in, or it fits.
+def Kept(+k: Nat, +n: Nat) -> Data:
+  St.OneOf({k == 0n : Nat}, T.Le(Nat.add(k, n), 10n))
+
 # What a feed leaves: r items wait, k went in.
 def Grown(+b: F.Beat, +z: F.Z, +todo: +List<Nat>, +tot: Nat, +f: B.Fill) -> Type:
   &r:Nat -> &k:Nat -> ({f == B.Fill{r, k, F.work_at(b, grow(k, z), todo)} : B.Fill} &
-    ({Nat.add(r, k) == tot : Nat} & (T.Le(Nat.add(k, F.k_n(F.z_y(z))), 10n) & (T.Le(1n+r, 1n) | T.Le(10n, Nat.add(k, F.k_n(F.z_y(z))))))))
+    ({Nat.add(r, k) == tot : Nat} & (Kept(k, F.k_n(F.z_y(z))) & (T.Le(1n+r, 1n) | T.Le(10n, Nat.add(k, F.k_n(F.z_y(z))))))))
 
 def go(+n: Nat, +t: M.Timing, +l: B.Luck, +k: B.Tick, +f: B.Fill) -> B.Fill:
   B.fill.go(n, P.parts(t, l), k, Some{14n}, Game.South{}, 18n, 1n, M.Sand{}, f)
@@ -100,13 +105,13 @@ def grown_as(+b: F.Beat, +z: F.Z, +todo: +List<Nat>, +tot: Nat, +tot2: Nat, +f: 
   %s : Grown(b, z, todo, _, f)
   h
 
-def round(ok: Bool, +m: Nat, +t: M.Timing, +l: B.Luck, +k: B.Tick, +b: F.Beat, +z: F.Z, +todo: +List<Nat>, +q: Nat, +j: Nat, +cap: T.Le(Nat.add(j, F.k_n(F.z_y(z))), 10n), +is0: {Nat.is_lt(Nat.add(j, F.k_n(F.z_y(z))), 10n) == ok : Bool},
-  +e: {offer(t, l, k, F.work_at(b, grow(j, z), todo)) == answer(ok, b, grow(j, z), todo) : Maybe<&2, B.Work>}, then: @+c1:T.Le(Nat.add(1n+j, F.k_n(F.z_y(z))), 10n) -> Then(m, t, l, k, b, z, todo, q, j)) ->
+def round(ok: Bool, +m: Nat, +t: M.Timing, +l: B.Luck, +k: B.Tick, +b: F.Beat, +z: F.Z, +todo: +List<Nat>, +q: Nat, +j: Nat, +cap: Kept(j, F.k_n(F.z_y(z))), +is0: {Nat.is_lt(Nat.add(j, F.k_n(F.z_y(z))), 10n) == ok : Bool},
+  +e: {offer(t, l, k, F.work_at(b, grow(j, z), todo)) == answer(ok, b, grow(j, z), todo) : Maybe<&2, B.Work>}, then: @+c1:Kept(1n+j, F.k_n(F.z_y(z))) -> Then(m, t, l, k, b, z, todo, q, j)) ->
     Grown(b, z, todo, Nat.add(1n+q, j), go(1n+m, t, l, k, B.Fill{1n+q, j, F.work_at(b, grow(j, z), todo)})):
   match ok:
     case True{}:
       grown_as(b, z, todo, Nat.add(q, 1n+j), Nat.add(1n+q, j), go(m, t, l, k, B.Fill{q, 1n+j, F.work_at(b, grow(1n+j, z), todo)}), go(1n+m, t, l, k, B.Fill{1n+q, j, F.work_at(b, grow(j, z), todo)}),
-        go_in(m, t, l, k, q, j, F.work_at(b, grow(j, z), todo), F.work_at(b, grow(1n+j, z), todo), e), A.add_succ(q, j), then(A.succ_le_of_lt(Nat.add(j, F.k_n(F.z_y(z))), 10n, is0)))
+        go_in(m, t, l, k, q, j, F.work_at(b, grow(j, z), todo), F.work_at(b, grow(1n+j, z), todo), e), A.add_succ(q, j), then(Inr{A.succ_le_of_lt(Nat.add(j, F.k_n(F.z_y(z))), 10n, is0)}))
     case False{}:
       (1n+q, (j, (go_full(1n+m, t, l, k, q, j, F.work_at(b, grow(j, z), todo), e), ({==}, (cap, Inr{A.le_of_lt_false(Nat.add(j, F.k_n(F.z_y(z))), 10n, is0)})))))
 
@@ -122,7 +127,7 @@ law grown:
   for q: Nat
   for +j: Nat
   for +le: T.Le(q, n)
-  for +cap: T.Le(Nat.add(j, F.k_n(F.z_y(z))), 10n)
+  for +cap: Kept(j, F.k_n(F.z_y(z)))
   Grown(b, z, todo, Nat.add(q, j), go(n, t, l, k, B.Fill{q, j, F.work_at(b, grow(j, z), todo)}))
 
 def grown(n, t, l, k, b, z, todo, q, j, le, cap):
