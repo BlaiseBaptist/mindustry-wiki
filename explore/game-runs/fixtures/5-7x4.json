@@ -1,6 +1,6 @@
 {
   "name": "5-7x4",
-  "source": "FiveBelt.five() in origin/claude/bend2-three:model/FiveBelt.bend",
+  "source": "FiveBelt.five() in model/FiveBelt.bend",
   "width": 7,
   "height": 4,
   "maxRate": 7.5,

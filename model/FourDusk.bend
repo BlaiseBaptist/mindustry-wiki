@@ -19,7 +19,7 @@ import ./Timing.bend as T
 
 # The end of a tick of the 24-tile print: what the updates leave is ready for the
 # next tick, and the books of the tick. Some general lemmas are those of
-# model/ThreeDusk.bend of claude/bend2-three 5a1cb2b.
+# model/ThreeDusk.bend.
 
 def dusk(+x: Da.Past, +z: F.Z, +hc: Nat, +hs: Nat) -> Da.Past:
   Da.Past{z, F.after(Da.p_b(x)), List.reverse.go(&2, Nat, F.z_done(z), Nil{}), hc, hs, Nat.sub(Nat.add(Da.p_h0(x), Ff.dids(z)), Nat.mul(40n, F.z_sold(z))), B.later(Da.p_clock(x))}

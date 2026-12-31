@@ -1,0 +1,1 @@
+{"cost":246,"width":3,"height":3,"ports":{"items":{"scrap":[{"at":[2,1],"rate":2.0,"from":"east","block":"sorter"}],"lead":[{"at":[0,0],"rate":2.0,"from":"south","block":"inverted-sorter"}]},"liquids":{},"products":{"metaglass":{"at":[0,0],"mark":[0,0],"side":"west","kind":"item","rate":2.0}},"node":[1,0],"excess":null,"byproducts":[],"seeds":[]}}

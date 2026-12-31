@@ -18,8 +18,7 @@ import ./Timing.bend as T
 
 # A whole tick of the 24-tile print, from the state between two ticks to the next one,
 # for one item or none at each inlet: the feeds (FourFeed), the updates (FourRun)
-# and the end of the tick (FourDusk). After model/ThreePour.bend of
-# claude/bend2-three 5a1cb2b.
+# and the end of the tick (FourDusk). After model/ThreePour.bend.
 
 def fill8(+f: Da.Fix, +x: Da.Past, +a: Nat) -> B.Fill:
   Fe.go(6n, En.Coal{}, Da.f_t(f), Da.f_l(f), Da.tick(x), B.Fill{a, 0n, F.work_at(Da.p_b(x), Da.dawn(x), Da.p_todo(x))})

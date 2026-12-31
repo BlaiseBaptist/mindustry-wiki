@@ -26,7 +26,7 @@ import ./Timing.bend as T
 # A visit of a belt, of a conveyor outside that stays empty, or of a sink keeps the
 # facts of FourFacts.bend.
 
-# From model/ThreeRuns.bend of claude/bend2-three.
+# From model/ThreeRuns.bend.
 def bare_row(+o: U32, +v: Nat, +c: Nat, +it: M.Item, d: Dr.Due, load: M.Load, r: Dr.Row(o, v, c, it, d, load), +none: {Dr.many(d) == 0n : Nat}) -> {load == M.Empty{} : M.Load}:
   match d load:
     case Dr.D0{} M.Empty{}:

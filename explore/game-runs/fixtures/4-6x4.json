@@ -1,6 +1,6 @@
 {
   "name": "4-6x4",
-  "source": "FourPrint.four() in origin/claude/bend2-four:model/FourPrint.bend",
+  "source": "FourPrint.four() in model/FourPrint.bend",
   "width": 6,
   "height": 4,
   "maxRate": 6.0,
