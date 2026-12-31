@@ -22,6 +22,14 @@ import java.util.*;
  *  the rest is lost (RunPrint: 1; model/Blocks.bend, sim2 and dumper/Sim.java: 5), a column for what the inlets took,
  *  -Dlaw=true: the outside belts and phase conveyors of model/Blocks.bend (entry_of) in place of RunPrint's own,
  *  and only the rates and supplies of -Drates=7.95 and -Dsupplies=exact,plenty.
+ *  -Dsupplies=lumps: some inlets stop for up to 4000 ticks and bring items as fast as they go in between: each inlet by itself,
+ *  then all but one, then all, with the others at their rate or with plenty; then 20000 ticks to get going again at
+ *  the rate named, and 20000 more in which the print must make all of it (at most 1 in 500 less).
+ *  -Dsupplies=flood: as lumps, but afterwards every inlet is always full: what the print can make at most.
+ *  -Dsupplies=jitter: the rate named, but in random lumps of 1 to 5 items, for the whole time. This brings less than
+ *  model/AnySupply.bend guarantees: what comes while five items wait is lost, and nothing makes up for it.
+ *  -Dsupplies=lawful: random supply that keeps the guarantee of model/AnySupply.bend, as in explore/sim2/src/adversary.rs:
+ *  at most one item a tick, and one at the latest when the rate asks for it, counted anew after an early item or a full inlet.
  *  Runs silicon print fixtures in the real Mindustry v160.9 headless server.
  *  args: fixture.json...
  *  System properties:
@@ -103,8 +111,18 @@ public class RunSix implements ApplicationListener {
                 for (double rate : rates) {
                     for (String supply : supplies) {
                         double scale = supply.equals("plenty") ? 2.0 : 1.0;
+                        if (supply.equals("lumps") || supply.equals("flood")) {
+                            int n = spec.get("inlets").size;
+                            List<Integer> victims = new ArrayList<>();
+                            for (int j = 0; j < n; j++) victims.add(1 << j);
+                            if (n > 2) for (int j = 0; j < n; j++) victims.add(((1 << n) - 1) ^ (1 << j));
+                            if (n > 1) victims.add((1 << n) - 1);
+                            for (String order : orders) for (int v : victims) for (int o = 0; o < 2; o++)
+                                runOne(spec, name, rate, supply, 1.0, order.trim(), 0, 0, v, o == 1);
+                            continue;
+                        }
                         for (String order : orders) {
-                            runOne(spec, name, rate, supply, scale, order.trim(), warmup, measure);
+                            runOne(spec, name, rate, supply, scale, order.trim(), warmup, measure, 0, false);
                         }
                     }
                 }
@@ -117,7 +135,7 @@ public class RunSix implements ApplicationListener {
     }
 
     void runOne(JsonValue spec, String name, double rate, String supply, double scale,
-                String order, int warmup, int measure) {
+                String order, int warmup, int measure, int victims, boolean rich) {
         Groups.clear();
         Vars.state.teams = new Teams();
         Groups.bullet.clear();
@@ -254,8 +272,27 @@ public class RunSix implements ApplicationListener {
             backs[j] = back.build;
         }
 
+        Random rng = new Random(order.hashCode() * 31L + victims * 2 + (rich ? 1 : 0) + Integer.getInteger("seed", 0) * 1000003L);
+        boolean plenty = supply.equals("flood"), lumps = plenty || supply.equals("lumps"), jitter = supply.equals("jitter"), lawful = supply.equals("lawful");
+        int[] habit = new int[nIn]; int legEnd = 0, legStart = 0;
+        List<int[]> plan = new ArrayList<>();
+        int stopsEnd = 0, start = lumps && rng.nextBoolean() ? 3000 : 0;
+        if (lumps) {
+            int n = 3 + rng.nextInt(6), at = start;
+            for (int k = 0; k < n; k++) {
+                int lump = 1 + rng.nextInt(60), pause = 1 + rng.nextInt(new int[]{40, 400, 4000}[rng.nextInt(3)]);
+                plan.add(new int[]{at, at + lump, at + lump + pause});
+                at += lump + pause;
+            }
+            stopsEnd = at;
+            warmup = 0;
+        }
+        double[] due = new double[nIn]; int[] lumpOf = new int[nIn];
+        for (int j = 0; j < nIn; j++) lumpOf[j] = 1 + rng.nextInt(5);
+
         int warmupTicks = warmup * 60;
         int measureTicks = measure * 60;
+        if (lumps) { warmupTicks = stopsEnd + 20000; measureTicks = 20000; }
         int totalTicks = warmupTicks + measureTicks;
         long silAtStart = 0, silAtLastMin = 0;
         int lastMinStart = totalTicks - 3600;
@@ -263,14 +300,44 @@ public class RunSix implements ApplicationListener {
         for (int t = 1; t <= totalTicks; t++) {
             Time.update();
             Vars.state.tick += 1;
+            if (lawful && t > legEnd) {
+                legStart = t; legEnd = t + rng.nextInt(new int[]{20, 200, 2000}[rng.nextInt(3)]);
+                // 0: only what it must; -1: an item each tick; -n - 1: while fewer than n wait; n: one every n ticks.
+                for (int j = 0; j < nIn; j++) {
+                    int c = rng.nextInt(8);
+                    habit[j] = c < 4 ? 0 : c == 4 ? -1 : c == 5 ? -2 - rng.nextInt(4) : 2 + rng.nextInt(38);
+                }
+            }
             for (int j = 0; j < nIn; j++) {
-                acc[j] += want[j];
+                boolean flood = false, off = false;
+                if (lumps && t > start && t <= stopsEnd) {
+                    if ((victims >> j & 1) == 1) {
+                        for (int[] p : plan) if (t > p[0] && t <= p[2]) { flood = t <= p[1]; off = !flood; }
+                    }
+                    else flood = rich;
+                }
+                if (plenty && t > stopsEnd) flood = true;
+                if (off) { acc[j] = 0; continue; }
+                if (flood) acc[j] = 5;
+                else if (lawful) {
+                    int kind = habit[j];
+                    boolean early = kind == -1 || kind < -1 && acc[j] < -kind - 1 || kind > 0 && (t - legStart) % kind == 0;
+                    due[j] += want[j];
+                    if (due[j] >= 1 - 1e-9) { acc[j] += 1; due[j] -= 1; }
+                    else if (early) { acc[j] += 1; due[j] = 0; }
+                }
+                else if (jitter) {
+                    due[j] += want[j];
+                    if (due[j] >= lumpOf[j]) { acc[j] += lumpOf[j]; due[j] -= lumpOf[j]; lumpOf[j] = 1 + rng.nextInt(5); }
+                }
+                else acc[j] += want[j];
                 while (acc[j] >= 1.0 && entries[j].acceptItem(backs[j], items[j])) {
                     entries[j].handleItem(backs[j], items[j]);
                     acc[j] -= 1.0;
                     if (t > warmupTicks) took[j]++;
                 }
                 acc[j] = Math.min(acc[j], Integer.getInteger("waiting", 5));
+                if (lawful && acc[j] >= 5) due[j] = 0;
             }
             Groups.updatePooling();
             Groups.bullet.updatePhysics();
@@ -285,7 +352,7 @@ public class RunSix implements ApplicationListener {
             if (t == lastMinStart) silAtLastMin = curSilicon;
         }
 
-        double measuredRate = (curSilicon - silAtStart) / (double) measure;
+        double measuredRate = (curSilicon - silAtStart) / (measureTicks / 60.0);
         double lastMinRate = (curSilicon - silAtLastMin) / 60.0;
 
         int unpowered = 0, idleSmelters = 0;
@@ -301,13 +368,13 @@ public class RunSix implements ApplicationListener {
         String verdict;
         if (totalLeaks > 0) verdict = "FAIL(leak)";
         else if (unpowered > 0) verdict = "FAIL(unpowered)";
-        else if (measuredRate < rate * 0.99) verdict = "FAIL(low_rate)";
+        else if (lumps ? measuredRate < rate * 0.998 : measuredRate < rate * 0.99) verdict = "FAIL(low_rate)";
         else if (lastMinRate < rate * 0.95) verdict = "FAIL(jammed)";
         else verdict = "PASS";
 
         System.out.printf(Locale.ROOT, "%s\t%.2f\t%s\t%s\t%.4f\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s%n",
-            name, rate, supply, order, measuredRate, lastMinRate,
-            curLeakCoal, curLeakSand, unpowered, idleSmelters, rates(items, took, measure), verdict);
+            name, rate, lumps ? supply + ":" + Integer.toBinaryString(victims) + (rich ? "+" : "") : supply, order, measuredRate, lastMinRate,
+            curLeakCoal, curLeakSand, unpowered, idleSmelters, rates(items, took, measureTicks / 60), verdict);
     }
 
     static String rates(Item[] items, int[] took, int measure) {
