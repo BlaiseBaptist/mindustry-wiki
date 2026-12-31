@@ -60,3 +60,6 @@ model/FloorBan.bend
 model/FloorPick.bend
 model/FloorQueue.bend
 model/FloorMore.bend
+model/FloorMove.bend
+model/FloorLead.bend
+model/FloorDoom.bend

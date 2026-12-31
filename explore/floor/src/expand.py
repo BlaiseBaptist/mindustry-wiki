@@ -27,4 +27,19 @@ text=open(sys.argv[1]).read()
 # "#define NAME words": $NAME stands for the words
 defs=re.findall(r'^#define (\S+) (.*)\n',text,re.M); text=re.sub(r'^#define .*\n','',text,flags=re.M)
 for a,b in reversed(defs): text=re.sub(r'\$'+a+r'\b',lambda m:b,text)
-open(sys.argv[2],'w').write('\n'.join(expand(text.split('\n'))))
+def pushed(src):
+    # Bend wants a def's match first: statements before it go into each of its cases
+    out=[]; i=0
+    while i<len(src):
+        out.append(src[i])
+        if not (re.match(r'  \S',src[i]) and i>0 and re.match(r'(def |  .*\) ->$|    \S.*:$|  \S.*:$)',src[i-1])) or not re.match(r'  \+\w+ = ',src[i]): i+=1; continue
+        j=i
+        while re.match(r'  \+\w+ = ',src[j]): j+=1
+        if not src[j].startswith('  match '): i+=1; continue
+        lets=src[i:j]; out.pop(); out.append(src[j]); i=j+1
+        while i<len(src) and src[i].startswith('    '):
+            out.append(src[i])
+            if re.match(r'    case .*:$',src[i]): out+=['    '+l for l in lets]
+            i+=1
+    return out
+open(sys.argv[2],'w').write('\n'.join(pushed(expand(text.split('\n')))))
