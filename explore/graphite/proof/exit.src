@@ -1,0 +1,488 @@
+import Base
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./Timing.bend as T
+
+# Two presses that share one belt out: neither holds more than two graphite.
+# Written by explore/graphite/proof/pre.py from exit.src.
+#
+# n: graphite on the belt out, mx and my: graphite the presses hold, z: a number of
+# ticks after which all of it is out: 15 for each on the belt (eo for the first), 20
+# for each held, which gets out at the first fifth tick with the belt free.
+# wx, wy: ticks until the press can end its next craft, at least (40 after one ends).
+# ux, uy, f: 1 if the press or the belt still has its turn in this tick, else 0.
+# gx, gy: the same, for what the press holds. j: ticks until a press hands out again.
+
+#: ph = Phase(j, mx, gx, my, gy)
+#: ph2 = Phase(j2, mx, 1n, my, 1n)
+#: phx = Phase(j, 1n+a, gx, my, gy)
+#: phy = Phase(j, 0n, gx, 1n+b, gy)
+
+# The hand-out of this tick is over for a press that has had its turn.
+def Missed(m: Nat, g: Nat) -> Bool:
+  match m g:
+    case 0n g:
+      False{}
+    case 1n+a 0n:
+      True{}
+    case 1n+a 1n+b:
+      False{}
+
+def five_if(b: Bool) -> Nat:
+  match b:
+    case True{}:
+      5n
+    case False{}:
+      0n
+
+def Phase(j: Nat, +mx: Nat, +gx: Nat, +my: Nat, +gy: Nat) -> Nat:
+  match j:
+    case 0n:
+      five_if(Missed(mx, gx) || Missed(my, gy))
+    case 1n+i:
+      1n+i
+
+# Who made room: the first press (0), the second (1), or both.
+def Slack(tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +wy: Nat, +uy: Nat, +f: Nat) -> Data:
+  match tag:
+    case 0n:
+      @le{z + (20 + ux) <= wx + f}
+    case 1n:
+      @le{z + (20 + uy) <= wy + f}
+    case 2n+x:
+      M.Both(@le{z + ux <= wx + f}, @le{z + uy <= wy + f})
+
+def Room(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat) -> Data:
+  match n mx my:
+    case 0n 0n 0n:
+      Unit
+    case 0n 0n 1n++b:
+      M.Both(@le{15 + (20b + (f + phy)) <= z}, Slack(tag, z, wx, ux, wy, uy, f))
+    case 0n 1n++a +my:
+      M.Both(@le{15 + (20(a + my) + (f + phx)) <= z}, Slack(tag, z, wx, ux, wy, uy, f))
+    case 1n++c +mx +my:
+      M.Both(M.Both(T.Le(1n, eo), @le{eo + (15c + 20(mx + my)) <= z}), Slack(tag, z, wx, ux, wy, uy, f))
+
+# ---- The two presses change places ----
+
+def swap_tag(tag: Nat) -> Nat:
+  match tag:
+    case 0n:
+      1n
+    case 1n:
+      0n
+    case 2n+x:
+      2n
+
+def slack_swap(tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +wy: Nat, +uy: Nat, +f: Nat, h: Slack(tag, z, wx, ux, wy, uy, f)) -> Slack(swap_tag(tag), z, wy, uy, wx, ux, f):
+  match tag:
+    case 0n:
+      h
+    case 1n:
+      h
+    case 2n+x:
+      (a, b) = h
+      (b, a)
+
+def or_swap(a: Bool, b: Bool) -> {five_if(a || b) == five_if(b || a) : Nat}:
+  match a b:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def phase_swap(j: Nat, +mx: Nat, +gx: Nat, +my: Nat, +gy: Nat) -> {Phase(j, mx, gx, my, gy) == Phase(j, my, gy, mx, gx) : Nat}:
+  match j:
+    case 0n:
+      or_swap(Missed(mx, gx), Missed(my, gy))
+    case 1n+i:
+      {==}
+
+#: pyx = Phase(j, 1n+b, gy, 0n, gx)
+#: pxy = Phase(j, my, gy, 1n+a, gx)
+#: pab = Phase(j, 1n+a, gx, 1n+b, gy)
+#: pba = Phase(j, 1n+b, gy, 1n+a, gx)
+#: pa0 = Phase(j, 1n+a, gx, 0n, gy)
+#: p0a = Phase(j, 0n, gy, 1n+a, gx)
+def room_swap(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, h: Room(n, mx, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) ->
+    Room(n, my, mx, j, swap_tag(tag), z, eo, wy, uy, gy, wx, ux, gx, f):
+  match n mx my:
+    case 0n 0n 0n:
+      Unit{}
+    case 0n 0n 1n++b:
+      (x, y) = h
+      (@lin{15 + (20(b + 0) + (f + pyx)) <= z | 15 + (20b + (f + phy)) <= z : x | pyx <= phy : A.le_of_eq(Phase(j, 1n+b, gy, 0n, gx), Phase(j, 0n, gx, 1n+b, gy), phase_swap(j, 1n+b, gy, 0n, gx))}, slack_swap(tag, z, wx, ux, wy, uy, f, y))
+    case 0n 1n++a 0n:
+      (x, y) = h
+      (@lin{15 + (20a + (f + p0a)) <= z | 15 + (20(a + 0) + (f + pa0)) <= z : x | p0a <= pa0 : A.le_of_eq(Phase(j, 0n, gy, 1n+a, gx), Phase(j, 1n+a, gx, 0n, gy), phase_swap(j, 0n, gy, 1n+a, gx))}, slack_swap(tag, z, wx, ux, wy, uy, f, y))
+    case 0n 1n++a 1n++b:
+      (x, y) = h
+      (@lin{15 + (20(b + (1 + a)) + (f + pba)) <= z | 15 + (20(a + (1 + b)) + (f + pab)) <= z : x | pba <= pab : A.le_of_eq(Phase(j, 1n+b, gy, 1n+a, gx), Phase(j, 1n+a, gx, 1n+b, gy), phase_swap(j, 1n+b, gy, 1n+a, gx))}, slack_swap(tag, z, wx, ux, wy, uy, f, y))
+    case 1n++c +mx +my:
+      ((s, x), y) = h
+      ((s, @lin{eo + (15c + 20(my + mx)) <= z | eo + (15c + 20(mx + my)) <= z : x}), slack_swap(tag, z, wx, ux, wy, uy, f, y))
+
+# ---- The belt's turn ----
+
+def five_most(b: Bool) -> T.Le(five_if(b), 5n):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def phase_most(j: Nat, +mx: Nat, +gx: Nat, +my: Nat, +gy: Nat, +h: T.Le(j, 4n)) -> T.Le(Phase(j, mx, gx, my, gy), 5n):
+  match j:
+    case 0n:
+      five_most(Missed(mx, gx) || Missed(my, gy))
+    case 1n++i:
+      A.le_trans(1n+i, 4n, 5n, h, {==})
+
+#: y = Nat.add(1n, x)
+# A tick of z is over.
+def slack_on(tag: Nat, +x: Nat, +wx: Nat, +ux: Nat, +wy: Nat, +uy: Nat, h: Slack(tag, 1n+x, wx, ux, wy, uy, 1n)) -> Slack(tag, x, wx, ux, wy, uy, 0n):
+  match tag:
+    case 0n:
+      @lin{x + (20 + ux) <= wx + 0 | (1 + x) + (20 + ux) <= wx + 1 : h}
+    case 1n:
+      @lin{x + (20 + uy) <= wy + 0 | (1 + x) + (20 + uy) <= wy + 1 : h}
+    case 2n+t:
+      (a, b) = h
+      (@lin{x + ux <= wx + 0 | (1 + x) + ux <= wx + 1 : a}, @lin{x + uy <= wy + 0 | (1 + x) + uy <= wy + 1 : b})
+
+#= RoomT = +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat
+#= roomt = j, tag, z, eo, wx, ux, gx, wy, uy, gy
+#= roomp = j, tag, A.pred(z), eo, wx, ux, gx, wy, uy, gy
+
+# The belt is empty.
+def rests(mx: Nat, my: Nat, z: Nat, +j: Nat, +tag: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, h: Room(0n, mx, my, $roomt, 1n)) -> Room(0n, mx, my, $roomp, 0n):
+  match mx my z:
+    case 0n 0n z:
+      Unit{}
+    case 0n 1n++b 0n:
+      (x, y) = h
+      Empty.absurd(Room(0n, 0n, 1n+b, j, tag, 0n, eo, wx, ux, gx, wy, uy, gy, 0n), M.clash(@lin{1 <= 0 | 15 + (20b + (1 + phy)) <= 0 : x}))
+    case 0n 1n++b 1n++x:
+      (r, y) = h
+      (@lin{15 + (20b + (0 + phy)) <= x | 15 + (20b + (1 + phy)) <= 1 + x : r}, slack_on(tag, x, wx, ux, wy, uy, y))
+    case 1n++a +my 0n:
+      (x, y) = h
+      Empty.absurd(Room(0n, 1n+a, my, j, tag, 0n, eo, wx, ux, gx, wy, uy, gy, 0n), M.clash(@lin{1 <= 0 | 15 + (20(a + my) + (1 + phx)) <= 0 : x}))
+    case 1n++a +my 1n++x:
+      (r, y) = h
+      (@lin{15 + (20(a + my) + (0 + phx)) <= x | 15 + (20(a + my) + (1 + phx)) <= 1 + x : r}, slack_on(tag, x, wx, ux, wy, uy, y))
+
+# Its first graphite comes a step closer.
+def moves(z: Nat, eo: Nat, +c: Nat, +mx: Nat, +my: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +some: T.Le(1n, A.pred(eo)), h: Room(1n+c, mx, my, $roomt, 1n)) ->
+    Room(1n+c, mx, my, j, tag, A.pred(z), A.pred(eo), wx, ux, gx, wy, uy, gy, 0n):
+  match z eo:
+    case z 0n:
+      Empty.absurd(Room(1n+c, mx, my, j, tag, A.pred(z), A.pred(0n), wx, ux, gx, wy, uy, gy, 0n), M.clash(some))
+    case 0n 1n++i:
+      ((s, x), y) = h
+      Empty.absurd(Room(1n+c, mx, my, j, tag, 0n, i, wx, ux, gx, wy, uy, gy, 0n), M.clash(@lin{1 <= 0 | (1 + i) + (15c + 20(mx + my)) <= 0 : x}))
+    case 1n++q 1n++i:
+      ((s, x), y) = h
+      ((some, @lin{i + (15c + 20(mx + my)) <= q | (1 + i) + (15c + 20(mx + my)) <= 1 + q : x}), slack_on(tag, q, wx, ux, wy, uy, y))
+
+# It leaves, and nothing is behind it.
+def last_out(z: Nat, mx: Nat, my: Nat, +eo: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +few: T.Le(j, 4n), h: Room(1n, mx, my, $roomt, 1n)) -> Room(0n, mx, my, $roomp, 0n):
+  match z mx my:
+    case 0n +mx +my:
+      ((s, x), y) = h
+      Empty.absurd(Room(0n, mx, my, j, tag, 0n, eo, wx, ux, gx, wy, uy, gy, 0n), M.clash(@lin{1 <= 0 | 1 <= eo : s | eo + (15(0) + 20(mx + my)) <= 0 : x}))
+    case 1n++q 0n 0n:
+      Unit{}
+    case 1n++q 0n 1n++b:
+      ((s, x), y) = h
+      (@lin{15 + (20b + (0 + phy)) <= q | 1 <= eo : s | eo + (15(0) + 20(0 + (1 + b))) <= 1 + q : x | phy <= 5 : phase_most(j, 0n, gx, 1n+b, gy, few)}, slack_on(tag, q, wx, ux, wy, uy, y))
+    case 1n++q 1n++a +my:
+      ((s, x), y) = h
+      (@lin{15 + (20(a + my) + (0 + phx)) <= q | 1 <= eo : s | eo + (15(0) + 20((1 + a) + my)) <= 1 + q : x | phx <= 5 : phase_most(j, 1n+a, gx, my, gy, few)}, slack_on(tag, q, wx, ux, wy, uy, y))
+
+# It leaves, and the next has the whole way before it.
+def first_out(z: Nat, +c: Nat, +mx: Nat, +my: Nat, +eo: Nat, +j: Nat, +tag: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, h: Room(2n+c, mx, my, $roomt, 1n)) -> Room(1n+c, mx, my, j, tag, A.pred(z), 15n, wx, ux, gx, wy, uy, gy, 0n):
+  match z:
+    case 0n:
+      ((s, x), y) = h
+      Empty.absurd(Room(1n+c, mx, my, j, tag, 0n, 15n, wx, ux, gx, wy, uy, gy, 0n), M.clash(@lin{1 <= 0 | 1 <= eo : s | eo + (15(1 + c) + 20(mx + my)) <= 0 : x}))
+    case 1n++q:
+      ((s, x), y) = h
+      (({==}, @lin{15 + (15c + 20(mx + my)) <= q | 1 <= eo : s | eo + (15(1 + c) + 20(mx + my)) <= 1 + q : x}), slack_on(tag, q, wx, ux, wy, uy, y))
+
+# Two in one turn.
+def next_out(+c: Nat, +mx: Nat, +my: Nat, $RoomT, h: Room(2n+c, mx, my, $roomt, 0n)) -> Room(1n+c, mx, my, j, tag, z, 15n, wx, ux, gx, wy, uy, gy, 0n):
+  ((s, x), y) = h
+  (({==}, @lin{15 + (15c + 20(mx + my)) <= z | 1 <= eo : s | eo + (15(1 + c) + 20(mx + my)) <= z : x}), y)
+
+def then_last(mx: Nat, my: Nat, $RoomT, +few: T.Le(j, 4n), +long: T.Le(6n, eo), h: Room(1n, mx, my, $roomt, 0n)) -> Room(0n, mx, my, $roomt, 0n):
+  match mx my:
+    case 0n 0n:
+      Unit{}
+    case 0n 1n++b:
+      ((s, x), y) = h
+      (@lin{15 + (20b + (0 + phy)) <= z | 6 <= eo : long | eo + (15(0) + 20(0 + (1 + b))) <= z : x | phy <= 5 : phase_most(j, 0n, gx, 1n+b, gy, few)}, y)
+    case 1n++a +my:
+      ((s, x), y) = h
+      (@lin{15 + (20(a + my) + (0 + phx)) <= z | 6 <= eo : long | eo + (15(0) + 20((1 + a) + my)) <= z : x | phx <= 5 : phase_most(j, 1n+a, gx, my, gy, few)}, y)
+
+# ---- The first press's turn. The second's is the same after room_swap ----
+
+#: pw = A.pred(wx)
+# No craft ends.
+def slack_turn(tag: Nat, wx: Nat, +z: Nat, +wy: Nat, +uy: Nat, +f: Nat, +few: T.Le(f, 1n), +some: T.Le(1n, Nat.add(z, 0n)), h: Slack(tag, z, wx, 1n, wy, uy, f)) -> Slack(tag, z, A.pred(wx), 0n, wy, uy, f):
+  match tag wx:
+    case 0n 0n:
+      Empty.absurd(Slack(0n, z, 0n, 0n, wy, uy, f), M.clash(@lin{1 <= 0 | z + (20 + 1) <= 0 + f : h | f <= 1 : few}))
+    case 0n 1n++w:
+      @lin{z + (20 + 0) <= w + f | z + (20 + 1) <= (1 + w) + f : h}
+    case 1n +wx:
+      h
+    case 2n+t 0n:
+      (a, b) = h
+      Empty.absurd(Slack(2n+t, z, 0n, 0n, wy, uy, f), M.clash(@lin{1 <= 0 | z + 1 <= 0 + f : a | f <= 1 : few | 1 <= z + 0 : some}))
+    case 2n+t 1n++w:
+      (a, b) = h
+      (@lin{z + 0 <= w + f | z + 1 <= (1 + w) + f : a}, b)
+
+#= RoomS = +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat
+def turns(n: Nat, mx: Nat, my: Nat, $RoomS, +few: T.Le(f, 1n), h: Room(n, mx, my, j, tag, z, eo, wx, 1n, gx, wy, uy, gy, f)) -> Room(n, mx, my, j, tag, z, eo, A.pred(wx), 0n, gx, wy, uy, gy, f):
+  match n mx my:
+    case 0n 0n 0n:
+      Unit{}
+    case 0n 0n 1n++b:
+      (x_, y) = h
+      +x = {x_ : @le{15 + (20b + (f + phy)) <= z}}
+      (x, slack_turn(tag, wx, z, wy, uy, f, few, @lin{1 <= z + 0 | 15 + (20b + (f + phy)) <= z : x}, y))
+    case 0n 1n++a +my:
+      (x_, y) = h
+      +x = {x_ : @le{15 + (20(a + my) + (f + phx)) <= z}}
+      (x, slack_turn(tag, wx, z, wy, uy, f, few, @lin{1 <= z + 0 | 15 + (20(a + my) + (f + phx)) <= z : x}, y))
+    case 1n++c +mx +my:
+      ((s_, x_), y) = h
+      +s = {s_ : T.Le(1n, eo)}
+      +x = {x_ : @le{eo + (15c + 20(mx + my)) <= z}}
+      ((s, x), slack_turn(tag, wx, z, wy, uy, f, few, @lin{1 <= z + 0 | 1 <= eo : s | eo + (15c + 20(mx + my)) <= z : x}, y))
+
+# A craft ends, 40 ticks or more after the last: z grows by 20, and there is room for it.
+def slack_made(tag: Nat, +z: Nat, +wy: Nat, +uy: Nat, +f: Nat, +few: T.Le(f, 1n), +some: T.Le(1n, z), +top: T.Le(wy, 40n), h: Slack(tag, z, 0n, 1n, wy, uy, f)) -> Slack(2n, Nat.add(20n, z), 40n, 0n, wy, uy, f):
+  match tag:
+    case 0n:
+      Empty.absurd(Slack(2n, Nat.add(20n, z), 40n, 0n, wy, uy, f), M.clash(@lin{1 <= 0 | z + (20 + 1) <= 0 + f : h | f <= 1 : few}))
+    case 1n:
+      +k = h
+      (@lin{(20 + z) + 0 <= 40 + f | z + (20 + uy) <= wy + f : k | wy <= 40 : top}, @lin{(20 + z) + uy <= wy + f | z + (20 + uy) <= wy + f : k})
+    case 2n+t:
+      (a, b) = h
+      Empty.absurd(Slack(2n, Nat.add(20n, z), 40n, 0n, wy, uy, f), M.clash(@lin{1 <= 0 | z + 1 <= 0 + f : a | f <= 1 : few | 1 <= z : some}))
+
+#= MadeTo = &tag2:Nat -> &z2:Nat -> &e2:Nat ->
+#: my1 = Nat.add(1n, my)
+# The new graphite goes on the belt.
+def lays(n: Nat, mx: Nat, my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy, 40n), +long: T.Le(eo, 15n), h: Room(n, mx, my, j, tag, z, eo, 0n, 1n, gx, wy, uy, gy, f)) ->
+    $MadeTo M.Both(T.Le(e2, 15n), Room(1n+n, mx, my, j, tag2, z2, e2, 40n, 0n, gx, wy, uy, gy, f)):
+  match n mx my:
+    case 0n 0n 0n:
+      (0n, (20n, (15n, ({==}, (({==}, {==}), @lin{20 + (20 + 0) <= 40 + f})))))
+    case 0n 0n 1n++b:
+      (x_, y) = h
+      +x = {x_ : @le{15 + (20b + (f + phy)) <= z}}
+      (2n, (Nat.add(20n, z), (15n, ({==}, (({==}, @lin{15 + (15(0) + 20(0 + (1 + b))) <= 20 + z | 15 + (20b + (f + phy)) <= z : x}),
+        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 15 + (20b + (f + phy)) <= z : x}, top, y))))))
+    case 0n 1n++a +my:
+      (x_, y) = h
+      +x = {x_ : @le{15 + (20(a + my) + (f + phx)) <= z}}
+      (2n, (Nat.add(20n, z), (15n, ({==}, (({==}, @lin{15 + (15(0) + 20((1 + a) + my)) <= 20 + z | 15 + (20(a + my) + (f + phx)) <= z : x}),
+        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 15 + (20(a + my) + (f + phx)) <= z : x}, top, y))))))
+    case 1n++c +mx +my:
+      ((s_, x_), y) = h
+      +s = {s_ : T.Le(1n, eo)}
+      +x = {x_ : @le{eo + (15c + 20(mx + my)) <= z}}
+      (2n, (Nat.add(20n, z), (eo, (long, ((s, @lin{eo + (15(1 + c) + 20(mx + my)) <= 20 + z | eo + (15c + 20(mx + my)) <= z : x}),
+        slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 1 <= eo : s | eo + (15c + 20(mx + my)) <= z : x}, top, y))))))
+
+# The belt has no room, so it isn't empty: the press keeps it.
+def keeps(+c: Nat, +mx: Nat, +my: Nat, $RoomS, +few: T.Le(f, 1n), +top: T.Le(wy, 40n), h: Room(1n+c, mx, my, j, tag, z, eo, 0n, 1n, gx, wy, uy, gy, f)) ->
+    Room(1n+c, 1n+mx, my, j, 2n, Nat.add(20n, z), eo, 40n, 0n, gx, wy, uy, gy, f):
+  ((s_, x_), y) = h
+  +s = {s_ : T.Le(1n, eo)}
+  +x = {x_ : @le{eo + (15c + 20(mx + my)) <= z}}
+  ((s, @lin{eo + (15c + 20((1 + mx) + my)) <= 20 + z | eo + (15c + 20(mx + my)) <= z : x}), slack_made(tag, z, wy, uy, f, few, @lin{1 <= z | 1 <= eo : s | eo + (15c + 20(mx + my)) <= z : x}, top, y))
+
+# A held one goes on the belt.
+def hands(n: Nat, +a: Nat, +my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +g2: Nat, +long: T.Le(eo, 15n), h: Room(n, 1n+a, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) ->
+    &e2:Nat -> M.Both(T.Le(e2, 15n), Room(1n+n, a, my, j, tag, z, e2, wx, ux, g2, wy, uy, gy, f)):
+  match n:
+    case 0n:
+      (x, y) = h
+      (15n, ({==}, (({==}, @lin{15 + (15(0) + 20(a + my)) <= z | 15 + (20(a + my) + (f + phx)) <= z : x}), y)))
+    case 1n++c:
+      ((s, x), y) = h
+      (eo, (long, ((s, @lin{eo + (15(1 + c) + 20(a + my)) <= z | eo + (15c + 20((1 + a) + my)) <= z : x}), y)))
+
+# Nothing goes out: it holds nothing, or this is no such tick, or the belt is full.
+def Quiet(n: Nat, mx: Nat, j: Nat) -> Data:
+  match n mx j:
+    case 0n 0n j:
+      Unit
+    case 0n 1n+a 0n:
+      M.Yes(False{})
+    case 0n 1n+a 1n+i:
+      Unit
+    case 1n+c mx j:
+      Unit
+
+def quiet_phase(j: Nat, +a: Nat, +gx: Nat, +my: Nat, +gy: Nat, q: Quiet(0n, 1n+a, j)) -> {Phase(j, 1n+a, 0n, my, gy) == Phase(j, 1n+a, gx, my, gy) : Nat}:
+  match j:
+    case 0n:
+      Empty.absurd({Phase(0n, 1n+a, 0n, my, gy) == Phase(0n, 1n+a, gx, my, gy) : Nat}, M.clash(q))
+    case 1n+i:
+      {==}
+
+def nil_phase(j: Nat, +gx: Nat, +my: Nat, +gy: Nat) -> {Phase(j, 0n, 0n, my, gy) == Phase(j, 0n, gx, my, gy) : Nat}:
+  match j:
+    case 0n:
+      {==}
+    case 1n+i:
+      {==}
+
+#: px0 = Phase(j, 1n+a, 0n, my, gy)
+#: py0 = Phase(j, 0n, 0n, 1n+b, gy)
+def nothing_out(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +q: Quiet(n, mx, j), h: Room(n, mx, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) ->
+    Room(n, mx, my, j, tag, z, eo, wx, ux, 0n, wy, uy, gy, f):
+  match n mx my:
+    case 0n 0n 0n:
+      Unit{}
+    case 0n 0n 1n++b:
+      (x, y) = h
+      (@lin{15 + (20b + (f + py0)) <= z | 15 + (20b + (f + phy)) <= z : x | py0 <= phy : A.le_of_eq(Phase(j, 0n, 0n, 1n+b, gy), Phase(j, 0n, gx, 1n+b, gy), nil_phase(j, gx, 1n+b, gy))}, y)
+    case 0n 1n++a +my:
+      (x, y) = h
+      (@lin{15 + (20(a + my) + (f + px0)) <= z | 15 + (20(a + my) + (f + phx)) <= z : x | px0 <= phx : A.le_of_eq(Phase(j, 1n+a, 0n, my, gy), Phase(j, 1n+a, gx, my, gy), quiet_phase(j, a, gx, my, gy, q))}, y)
+    case 1n++c +mx +my:
+      h
+
+# ---- How much is held ----
+
+def slack_most(tag: Nat, +z: Nat, +wx: Nat, +ux: Nat, +wy: Nat, +uy: Nat, +f: Nat, +few: T.Le(f, 1n), +tx: T.Le(wx, 40n), +ty: T.Le(wy, 40n), h: Slack(tag, z, wx, ux, wy, uy, f)) -> T.Le(z, 41n):
+  match tag:
+    case 0n:
+      @lin{z <= 41 | z + (20 + ux) <= wx + f : h | wx <= 40 : tx | f <= 1 : few}
+    case 1n:
+      @lin{z <= 41 | z + (20 + uy) <= wy + f : h | wy <= 40 : ty | f <= 1 : few}
+    case 2n+t:
+      (a, b) = h
+      @lin{z <= 41 | z + ux <= wx + f : a | wx <= 40 : tx | f <= 1 : few}
+
+def third(m: Nat, +h: @le{20m <= 61}) -> T.Le(m, 3n):
+  match m:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n++x:
+      Empty.absurd(T.Le(4n+x, 3n), M.clash(@lin{1 <= 0 | 20(4 + x) <= 61 : h}))
+
+def holds_few(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +ux: Nat, +gx: Nat, +wy: Nat, +uy: Nat, +gy: Nat, +f: Nat, +few: T.Le(f, 1n), +tx: T.Le(wx, 40n), +ty: T.Le(wy, 40n), h: Room(n, mx, my, j, tag, z, eo, wx, ux, gx, wy, uy, gy, f)) ->
+    T.Le(Nat.add(mx, my), 3n):
+  match n mx my:
+    case 0n 0n 0n:
+      {==}
+    case 0n 0n 1n++b:
+      (x, y) = h
+      third(1n+b, @lin{20(1 + b) <= 61 | 15 + (20b + (f + phy)) <= z : x | z <= 41 : slack_most(tag, z, wx, ux, wy, uy, f, few, tx, ty, y)})
+    case 0n 1n++a +my:
+      (x, y) = h
+      third(Nat.add(1n+a, my), @lin{20((1 + a) + my) <= 61 | 15 + (20(a + my) + (f + phx)) <= z : x | z <= 41 : slack_most(tag, z, wx, ux, wy, uy, f, few, tx, ty, y)})
+    case 1n++c +mx +my:
+      ((s, x), y) = h
+      third(Nat.add(mx, my), @lin{20(mx + my) <= 61 | eo + (15c + 20(mx + my)) <= z : x | z <= 41 : slack_most(tag, z, wx, ux, wy, uy, f, few, tx, ty, y)})
+
+# At most three on the belt.
+def lies_few(c: Nat, +h: @le{15c <= 41}) -> T.Le(c, 2n):
+  match c:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n++x:
+      Empty.absurd(T.Le(3n+x, 2n), M.clash(@lin{1 <= 0 | 15(3 + x) <= 41 : h}))
+
+# ---- The next tick ----
+
+# j counts down to a tick in which the presses hand out, then starts again at 4.
+def later(j: Nat) -> Nat:
+  match j:
+    case 0n:
+      4n
+    case 1n+i:
+      i
+
+def slack_day(tag: Nat, +z: Nat, +wx: Nat, +wy: Nat, h: Slack(tag, z, wx, 0n, wy, 0n, 0n)) -> Slack(tag, z, wx, 1n, wy, 1n, 1n):
+  match tag:
+    case 0n:
+      @lin{z + (20 + 1) <= wx + 1 | z + (20 + 0) <= wx + 0 : h}
+    case 1n:
+      @lin{z + (20 + 1) <= wy + 1 | z + (20 + 0) <= wy + 0 : h}
+    case 2n+t:
+      (a, b) = h
+      (@lin{z + 1 <= wx + 1 | z + 0 <= wx + 0 : a}, @lin{z + 1 <= wy + 1 | z + 0 <= wy + 0 : b})
+
+def on_turn(m: Nat) -> {Missed(m, 1n) == False{} : Bool}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+a:
+      {==}
+
+def none_missed(+mx: Nat, +my: Nat) -> {Phase(0n, mx, 1n, my, 1n) == 0n : Nat}:
+  %Equal.sym(Bool, Missed(mx, 1n), False{}, on_turn(mx)) : {five_if(_ || Missed(my, 1n)) == 0n : Nat}
+  %Equal.sym(Bool, Missed(my, 1n), False{}, on_turn(my)) : {five_if(False{} || _) == 0n : Nat}
+  {==}
+
+def phase_day_x(j: Nat, +a: Nat, +my: Nat) -> T.Le(1n+Phase(later(j), 1n+a, 1n, my, 1n), Phase(j, 1n+a, 0n, my, 0n)):
+  match j:
+    case 0n:
+      {==}
+    case 1n:
+      %Equal.sym(Nat, Phase(0n, 1n+a, 1n, my, 1n), 0n, none_missed(1n+a, my)) : T.Le(1n+_, 1n)
+      {==}
+    case 2n++i:
+      A.le_refl(1n+i)
+
+def phase_day_y(j: Nat, +b: Nat) -> T.Le(1n+Phase(later(j), 0n, 1n, 1n+b, 1n), Phase(j, 0n, 0n, 1n+b, 0n)):
+  match j:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n++i:
+      A.le_refl(1n+i)
+
+#: nx = Phase(later(j), 1n+a, 1n, my, 1n)
+#: ox = Phase(j, 1n+a, 0n, my, 0n)
+#: ny = Phase(later(j), 0n, 1n, 1n+b, 1n)
+#: oy = Phase(j, 0n, 0n, 1n+b, 0n)
+def dawns(n: Nat, mx: Nat, my: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wx: Nat, +wy: Nat, h: Room(n, mx, my, j, tag, z, eo, wx, 0n, 0n, wy, 0n, 0n, 0n)) -> Room(n, mx, my, later(j), tag, z, eo, wx, 1n, 1n, wy, 1n, 1n, 1n):
+  match n mx my:
+    case 0n 0n 0n:
+      Unit{}
+    case 0n 0n 1n++b:
+      (x, y) = h
+      (@lin{15 + (20b + (1 + ny)) <= z | 15 + (20b + (0 + oy)) <= z : x | 1 + ny <= oy : phase_day_y(j, b)}, slack_day(tag, z, wx, wy, y))
+    case 0n 1n++a +my:
+      (x, y) = h
+      (@lin{15 + (20(a + my) + (1 + nx)) <= z | 15 + (20(a + my) + (0 + ox)) <= z : x | 1 + nx <= ox : phase_day_x(j, a, my)}, slack_day(tag, z, wx, wy, y))
+    case 1n++c +mx +my:
+      (x, y) = h
+      (x, slack_day(tag, z, wx, wy, y))
