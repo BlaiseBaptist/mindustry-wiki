@@ -1,3 +1,10 @@
+PAUSED, NOT FINISHED (three machines, and the sharper size limits for three and four). The report below is the older one, for one and two machines, which are finished.
+- Proved since then (full `--verdict`, ALL PROOFS CHECK): PulvDry, PulvDryFlood, PulvDryPart, PulvDryStart, PulvDryEnough (a design with a dry zone delivers only what its other machines make), PulvDryRow, PulvDryTable (rows of seven), PulvDryOut (outside tiles hand nothing back).
+- Quick pass only, full check not run: PulvDryGap (a row with a carrying block that nothing reaches has a dry zone, if no link leads to it).
+- Was running, stopped without a result: the full checks of PulvManyLists (copy from claude/bend2-pulver2 63105e07) and PulvTriFirst. So `three_pulverizers` (AnyUp for the 7x1) is NOT proved yet; an earlier version of PulvManyLists ran out of fuel.
+- Still open: no design of 7 tiles works with four machines (NoSeven), and none of 6 tiles with three. Outside searches found none; that is computed, not proved.
+- Next: full check of PulvDryGap, PulvManyLists and PulvTriFirst; then the case with a link to the unreached block, then PulvDryNone (joins it all to NoSeven); then 6 tiles, blueprint file and test for the 7x1, verify.txt.
+
 FINISHED: for sand from scrap the best prints for one and for two pulverizers are found, tested and proved to be the best; prints for 3 and 4 are tested, not proved.
 
 Prints and proofs for 5 machines and more, the comparison with the calculator and the proofs for 3 and 4 belong to session bend2-pulver2.
