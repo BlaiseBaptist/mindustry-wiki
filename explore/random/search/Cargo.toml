@@ -1,0 +1,14 @@
+[package]
+name = "random-search"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Prints for separators and disassemblers: every box, every placement"
+
+[dependencies]
+sim2 = { path = "../../sim2" }
+
+[profile.release]
+opt-level = 3
+
+[workspace]

@@ -1,0 +1,14 @@
+[package]
+name = "random-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Runs prints of separators and disassemblers with unlucky draws and uneven supply"
+
+[dependencies]
+sim2 = { path = "../../sim2" }
+
+[profile.release]
+opt-level = 3
+
+[workspace]
