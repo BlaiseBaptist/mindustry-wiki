@@ -83,6 +83,7 @@ model/PressSums3Held.bend
 model/PressState3.bend
 model/PressDebt.bend
 model/PressTail3.bend
+model/PressFront3.bend
 model/PressFirst.bend
 model/PressSize.bend
 model/PressBest.bend

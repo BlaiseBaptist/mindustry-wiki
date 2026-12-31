@@ -1,0 +1,555 @@
+#include state3.inc
+import ./PressBake.bend as Bk
+import ./PressDebt.bend as Db
+import ./PressOven.bend as Ov
+import ./PressSift.bend as Si
+import ./PressState3.bend as St
+import ./PressSums3Press.bend as ZP
+import ./PressSums3Held.bend as ZH
+#use St: Good Few Fine work bit Craft Paid3 Coming Going Ticking
+#use Ov: Spare Filled
+
+# The turns of press A and press B of PressTrio keep all that PressState3 says. Both lay graphite on the belt out.
+# Written by explore/graphite/proof/front3.py and pre.py.
+
+#= Nap = nap_of(u, n4)
+#= Wake = M.wake(Nat.is_eq($Nap, 60n), 4n, rest)
+#= Open = Q.lets_in(u, U32.is_lt(M.side_gap(), low4))
+#= All0 = $Env, $Sup, $Fields, $Ghosts, $Lot
+#= all0 = $env, $sup, $fields, $ghosts, $lot
+#= Coal3 = P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un
+#= Goal = Fine($env, $sup, mm,
+#= Outs = M.Both(Outward(o1, sv, u, eo), T.Le(eo, 15n))
+#= Sides = +gear: Slow(s, o1, gp, sv, mid), +cc: Craft(t, left2, wait2, p2), +rin: Coming(o1, gp, fv, r, low7, l, w, e, f7), +rgo: Going(o1, sv, v, low8, w8), +tim: Ticking(t, tm, un)
+#= sides = gear, cc, rin, rgo, tim
+#= New = +a: Nat, +m: Nat, +p: U32, +tn: Nat, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat
+#= new = a, m, p, tn, lc, wc, d3, c3, yy3, vv3
+#= fieldg = $pressA, $pressB, $pressC, $mid, b2, $lift4, $ends, sold
+#= Twelve = +n0: Nat, +n1: Nat, +n2: Nat, +n3: Nat, +n4: Nat, +n5: Nat, +n6: Nat, +n7: Nat, +n8: Nat, +n9: Nat, +n10: Nat, +n11: Nat, +g0: Nat, +g1: Nat, +g2: Nat, +g3: Nat, +g4: Nat, +g5: Nat, +g6: Nat, +g7: Nat, +g8: Nat, +g9: Nat, +g10: Nat, +g11: Nat
+#= Ns = [n0, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11]
+#= Gs = [g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11]
+
+# The belt out is woken: its turn is to come at least as often as before.
+def turn_up(+b: Bool, +todo: +List<Nat>, +done: +List<Nat>, $Twelve, h: U.All($Ns, $Gs, todo, done)) -> T.Le(g4, L.count(M.wake(b, 4n, todo), 4n)):
+  ((h0, (h1, (h2, (h3, ((one, its), more))))), low) = h
+  %its : T.Le(_, L.count(M.wake(b, 4n, todo), 4n))
+  U.count_woke(b, 4n, todo)
+
+def second_(-A: Data, -B: Data, h: M.Both(A, B)) -> B:
+  (a, b) = h
+  b
+
+def once4($Twelve, h: U.Once($Gs)) -> T.Le(g4, 1n):
+  (h0, (h1, (h2, (h3, (h4, more))))) = h
+  h4
+
+#= HeldArgs = +m1: Nat, +m2: Nat, +wait1: Nat, +wait2: Nat, +w8: Nat, +un: Nat, +last: Nat, +f1: Nat, +f2: Nat, +f6: Nat, +f8: Nat
+#= heldargs = m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8
+#= SumArgs = +a0: Nat, +a1: Nat, +a2: Nat, +n: Nat, +l: Nat, +w: Nat, +e: Nat, +y: Nat, +z2: Nat, +last: Nat, +un: Nat, +left0: Nat, +left1: Nat, +left2: Nat, +yy: Nat, +vv: Nat, +f0: Nat, +f1: Nat, +f2: Nat, +f7: Nat, +f6: Nat
+#: lr = M.len(rest)
+#: lw = M.len(M.wake(Nat.is_eq(n4, 60n), 4n, rest))
+def spare_woke(u: P.Ride, +n4: Nat, +rest: +List<Nat>, +f: Nat, +mm: Nat, +h: Spare(u, M.len(rest), f, mm)) -> T.Le(Nat.add(M.len($Wake), f), mm):
+  match u:
+    case P.R0{}:
+      @lin{lw + f <= mm | lr + (1 + f) <= mm : h | lw <= 1 + lr : O.len_woke(Nat.is_eq(n4, 60n), 4n, rest)}
+    case P.R1{x}:
+      h
+    case P.R2{x, y}:
+      h
+    case P.R3{x, y, z}:
+      h
+
+#: x0 = left0
+#: x1 = left1
+#: x2 = left2
+#: lu = P.len(u)
+#: lv = P.len(v)
+
+# ---- Press A ----
+
+# f: whose turns can still wake the belt out, or the one behind the second sorter.
+#= Rest0 = Nat.add(f1, f6)
+#= Naps0 = [0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n]
+#= Fs0 = [0n, f1, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11]
+#= Seats0 = U.All($Naps0, $Fs0, rest, 0n <> done)
+#= Sum0 = Z.Sums(a, a1, a2, $Coal3, lc, left1, left2, yy3, vv3, 0n, f1, f2, f7, f6)
+#= Held0 = Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8)
+#= Room0 = E.Room(P.len(u), m, m1, j, tag, z, eo, wc, 0n,
+#= RoomO0 = wait1, f1, f1, f4)
+#= Debt0 = Db.Debts(k, g, base, Nat.add(lc, Nat.add(left1, left2)), d3, c3, yy3, vv3)
+#= Score0 = T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m, Nat.add(m1, m2)), Nat.add(sold, was)))))
+#= Kept0 = +sum: $Sum0, +mine: Craft(t, lc, wc, p), +debt: $Debt0
+#= kept0 = sum, mine, debt
+#= Other0 = +co: Craft(t, left1, wait1, p1)
+#= Old0 = a0, m0, p0, t0
+#= At0 = $Px, tk, 0n, ways0(xa)
+
+# Its cell is written, its turn is over.
+def sits0($New, $All0, $Sides, $Other0, $Kept0, +seats: $Seats0, +held: $Held0, +outs: $Outs, room: $Room0 0n, $RoomO0, +score: $Score0, +few: T.Le(Nat.add(M.len(rest), $Rest0), mm)) ->
+    $Goal G.settle(0n, G.Moved{oven(a, m, p, tn), $Wx})):
+  (St.St{a, m, p, tn, $pressB, $pressC, $mid, b2, $lift4, $ends, sold},
+    (St.Gh{lc, wc, left1, wait1, left2, wait2, d3, c3, yy3, vv3, w, e, eo, z, tag, w8, un, 0n, f1, f2, f4, f6, f7, f8, h9, h10, h11},
+      (rest, (0n <> done, ({==}, ((seats, (sum, (held, (room, ((mine, (co, cc)), (debt, ((rin, (outs, (rgo, tim))), score))))))), few))))))
+
+# ---- The hand-out ----
+
+#= Room20 = E.Room(P.len(u), 1n+h, m1, j, tag, z, eo, wc, 0n, 1n, $RoomO0
+#= Hand0 = G.dump(True{}, $At0, G.Moved{oven(a, 1n+h, p, tn), $Wx})
+#= LaidX0 = G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $liftp, $ends), done, $Wake, sold, False{}, False{}}
+#= NewH = +a: Nat, +h: Nat, +p: U32, +tn: Nat, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat
+#= Start = E.start(P.len(u), eo)
+#= laid00 = $env, $sup, $pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lift4, $ends, sold, $lefts, $owed, w, e, $Start, z, tag, w8, un, f0, f1, f2, L.count($Wake, 4n), f6, f7, f8, h9, h10, h11, $Wake, done, mm
+#= GotH0 = E.Room(1n+P.len(u), h, m1, j, tag, z, $Start, wc, 0n, 0n, $RoomO0
+def hands0($NewH, $All0, $Sides, $Other0, $Kept0, +seats: $Seats0, +held: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), +outs: $Outs, room: $Room20, +score: T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(1n+h, Nat.add(m1, m2)), Nat.add(sold, was))))), +spare: Spare(u, M.len(rest), $Rest0, mm),
+  +open: {$Open == True{} : Bool}, got: &i:Nat -> {$Hand0 == G.Moved{oven(a, h, p, 1n+i), $LaidX0} : G.Moved}) -> $Goal G.settle(0n, $Hand0)):
+  (out, long) = outs
+  (+i, its) = got
+  +two = {E.hands(P.len(u), h, m1, j, tag, z, eo, wc, 0n, 1n, wait1, f1, f1, f4, 0n, long, room) : M.Both(T.Le($Start, 15n), $GotH0)}
+  +longer = {len_more(u, U32.is_lt(M.side_gap(), low4), M.middle(), open) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+  %Equal.sym(G.Moved, $Hand0, G.Moved{oven(a, h, p, 1n+i), $LaidX0}, its) : $Goal G.settle(0n, _))
+  sits0(a, h, p, 1n+i, lc, wc, d3, c3, yy3, vv3, $laid00, $sides, co, $kept0,
+    (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 0n, 60n, _, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n], [0n, f1, f2, 0n, L.count($Wake, 4n), 0n, f6, f7, f8, h9, h10, h11], $Wake, 0n <> done)
+      U.woke(4n, Nat.is_eq($Nap, 60n), $Naps0, $Fs0, rest, 0n <> done, {==}, {==}, seats)),
+    held,
+    (outward_more(u, M.middle(), {==}, s, o1, gp, sv, mid, eo, gear, out), T.first(T.Le($Start, 15n), $GotH0, two)),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, h, m1, j, tag, z, $Start, wc, 0n, 0n, wait1, f1, f1, L.count($Wake, 4n))
+      E.room_up(P.len(u), h, m1, j, tag, z, $Start, wc, 0n, 0n, wait1, f1, f1, f4, L.count($Wake, 4n),
+        turn_up(Nat.is_eq($Nap, 60n), rest, 0n <> done, 0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n, 0n, f1, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11, seats),
+        T.second(T.Le($Start, 15n), $GotH0, two))),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(c3, Nat.add(_, Nat.add(P.len(v), Nat.add(Nat.add(h, Nat.add(m1, m2)), Nat.add(sold, was)))))
+      @lin{c3 <= (1 + lu) + (lv + ((h + (m1 + m2)) + (sold + was))) | c3 <= lu + (lv + (((1 + h) + (m1 + m2)) + (sold + was))) : score}),
+    spare_woke(u, n4, rest, $Rest0, mm, spare))
+
+#= Dump0 = G.dump(fire, $At0, G.Moved{oven(a, m, p, tn), $Wx})
+#= After0 = $All0, $Sides, $Other0, $Kept0, +seats: $Seats0, +held: $Held0, +outs: $Outs, room: $Room0 1n, $RoomO0, +score: $Score0, +spare: Spare(u, M.len(rest), $Rest0, mm)
+#= after0 = $all0, $sides, co, $kept0, seats, held, outs, room, score, spare
+def refuses0($NewH, $All0, $Sides, $Other0, $Kept0, +seats: $Seats0, +held: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), +outs: $Outs, room: $Room20, +score: T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(1n+h, Nat.add(m1, m2)), Nat.add(sold, was))))), +spare: Spare(u, M.len(rest), $Rest0, mm), filled: Filled(u)) ->
+    $Goal G.settle(0n, G.Moved{oven(a, 1n+h, p, tn), $Wx})):
+  (+c4, its) = filled
+  sits0(a, 1n+h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept0, seats, held, outs,
+    E.nothing_out(P.len(u), 1n+h, m1, j, tag, z, eo, wc, 0n, 1n, wait1, f1, f1, f4, (%Equal.sym(Nat, P.len(u), 1n+c4, its) : E.Quiet(_, 1n+h, j); Unit{}), room), score, Ov.spare_end(u, M.len(rest), $Rest0, mm, spare))
+
+def offers0(c4: Bool, $NewH, $All0, $Sides, $Other0, $Kept0, +seats: $Seats0, +held: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), +outs: $Outs, room: $Room20, +score: T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(1n+h, Nat.add(m1, m2)), Nat.add(sold, was))))), +spare: Spare(u, M.len(rest), $Rest0, mm),
+  +so: {$Open == c4 : Bool}, +has: {has4(xa) == True{} : Bool}) -> $Goal G.settle(0n, $Hand0)):
+  match c4:
+    case True{}:
+      hands0(a, h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept0, seats, held, outs, room, score, spare, so,
+        Bk.hands0(tk, xa, $plantx, $cellx, rest, done, sold, a, h, p, tn, so, has))
+    case False{}:
+      %Equal.sym(G.Moved, $Hand0, G.Moved{oven(a, 1n+h, p, tn), $Wx}, Bk.holds0(tk, xa, $plantx, $cellx, rest, done, sold, a, h, p, tn, so)) : $Goal G.settle(0n, _))
+      refuses0(a, h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept0, seats, held, outs, room, score, spare, Ov.refused(u, U32.is_lt(M.side_gap(), low4), so))
+
+def fires0(m: Nat, fire: Bool, +a: Nat, +p: U32, +tn: Nat, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat, $After0, +fj: {fire == Nat.is_eq(j, 0n) : Bool}, +has: {has4(xa) == True{} : Bool}) ->
+    $Goal G.settle(0n, $Dump0)):
+  match m fire:
+    case 0n True{}:
+      sits0(a, 0n, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept0, seats, held, outs,
+        E.nothing_out(P.len(u), 0n, m1, j, tag, z, eo, wc, 0n, 1n, wait1, f1, f1, f4, Ov.quiet_none(P.len(u), j), room), score, Ov.spare_end(u, M.len(rest), $Rest0, mm, spare))
+    case +m False{}:
+      sits0(a, m, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept0, seats, held, outs,
+        E.nothing_out(P.len(u), m, m1, j, tag, z, eo, wc, 0n, 1n, wait1, f1, f1, f4, Ov.quiet_later(P.len(u), m, j, fj), room), score, Ov.spare_end(u, M.len(rest), $Rest0, mm, spare))
+    case 1n++h True{}:
+      offers0($Open, a, h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept0, seats, held, outs, room, score, spare, {==}, has)
+
+# ---- The craft ----
+
+#= fieldT0 = 2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lift4, $ends, sold
+#= Two0 = $env, $sup, $fieldT0, $ghosts, $lot
+#= cellT0 = 2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $liftp, $ends
+#= WT0 = G.Work{cells3($cellT0), done, rest, sold, False{}, False{}}
+#= Put0 = $Goal G.settle(0n, G.dump(B.fire_of(tk), $At0,
+#= Cook0 = G.cook(((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m0, 10n))) && (Nat.is_le(0n, m0) && (Nat.is_le(2n, a0) && True{}))), P.press(), [m0, a0], p0, t0, C.gain(t), C.full(t), $At0, $Wx)
+#= CookT0 = G.cook(((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m0, 10n))) && (Nat.is_le(0n, m0) && (Nat.is_le(2n, 2n+a0) && True{}))), P.press(), [m0, 2n+a0], p0, t0, C.gain(t), C.full(t), $At0, $WT0)
+#= On0 = C.stepped(t, p0)
+#= Cut0 = C.cut($On0)
+#= Fresh0 = C.cut((C.stepped(t, p0) - C.full(t) : U32))
+#= SumArgs0 = $Coal3, left0, left1, left2, yy, vv, f1, f2, f7, f6
+#= Before0 = $Coal3, left0, left1, left2, yy, vv, 1n, f1, f2, f7, f6)
+#= sumB0 = +sum: Z.Sums(a0, a1, a2, $Before0
+#= sumT0 = +sum: Z.Sums(2n+a0, a1, a2, $Before0
+#= HeldB0 = Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8)
+#= Base0 = $Sides, $Other0, +mine: Craft(t, left0, wait0, p0), +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(left1, left2)), d, c, yy, vv), +seats: $Seats0, +held: $HeldB0, +outs: $Outs, +room: E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, 1n, 1n, $RoomO0, +score: T.Le(c, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was))))), +few: T.Le(Nat.add(M.len(rest), 1n+$Rest0), mm), +f4few: T.Le(f4, 1n), +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}, +has: {has4(xa) == True{} : Bool}
+#= base0 = $sides, co, mine, debt, seats, held, outs, room, score, few, f4few, fj, has
+
+def few_held0(+n: Nat, +m0: Nat, +m1: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wait0: Nat, +wait1: Nat, +f1: Nat, +f4: Nat, +f4few: T.Le(f4, 1n), +w40: T.Le(wait0, 40n), +wo40: T.Le(wait1, 40n), room: E.Room(n, m0, m1, j, tag, z, eo, wait0, 1n, 1n, $RoomO0) -> T.Le(m0, 3n):
+  Ov.at_most(m0, m1, E.holds_few(n, m0, m1, j, tag, z, eo, wait0, 1n, 1n, wait1, f1, f1, f4, f4few, w40, wo40, room))
+#= Few30 = few_held0(P.len(u), m0, m1, j, tag, z, eo, wait0, wait1, f1, f4, f4few, second_(C.Wound(t, left0, wait0, p0), T.Le(wait0, 40n), mine), second_(C.Wound(t, left1, wait1, p1), T.Le(wait1, 40n), co), room)
+#= Wo400 = second_(C.Wound(t, left1, wait1, p1), T.Le(wait1, 40n), co)
+#= Spare00 = Ov.spare(u, M.len(rest), $Rest0, mm, few)
+
+def some_left0($SumArgs, h: Z.Sums(a0, a1, a2, n, l, w, e, y, z2, last, un, left0, left1, left2, yy, vv, 1n, f1, f2, f7, f6)) -> T.Le(1n, left0):
+  Db.unsure(Nat.is_le(1n, left0), Si.any_nth(Z.bounds(), 10n, [a0, a1, a2, n, l, w, e, y, z2, last, un, left0, left1, left2, yy, vv, 1n, f1, f2, f7, f6], h))
+
+# It rests.
+def rests0($All0, $sumB0, $Base0, +less: T.Le(a0, 1n)) -> $Put0 $Cook0))):
+  %Equal.sym(G.Moved, $Cook0, G.Moved{oven(a0, m0, p0, t0), $Wx}, Bk.rests0(tk, xa, $plantx, $cellx, rest, done, sold, $Few30, less)) : $Put0 _)))
+  fires0(m0, B.fire_of(tk), a0, p0, t0, left0, wait0, d, c, yy, vv, $all0, $sides, co,
+    ZP.a_idle(a0, a1, a2, $SumArgs0, sum, less), mine, debt, seats, held, outs,
+    E.idles(P.len(u), m0, m1, j, tag, z, eo, wait0, 1n, wait1, f1, f1, f4, room), score, $Spare00, fj, has)
+
+# It works.
+#= All0W0 = $Env, $Sup, $Fields, +wait0: Nat, +left1: Nat, +wait1: Nat, +left2: Nat, +wait2: Nat, $Owed, $Way, $Turns, $Lot
+#= allI0 = $env, $sup, $fieldT0, 1n+i, wait0, left1, wait1, left2, wait2, $owed, $way, $turns, $lot
+#= Both0 = T.Le(1n, i), C.Wound(t, i, A.pred(wait0), $Cut0)
+def works0(left0: Nat, $All0W0, $sumT0, $Base0, +on: M.Yes(U32.is_lt($On0, C.full(t)))) -> $Put0 $CookT0))):
+  match left0:
+    case 0n:
+      Empty.absurd($Put0 $CookT0))), M.clash(some_left0(2n+a0, a1, a2, $Coal3, 0n, left1, left2, yy, vv, f0, f1, f2, f7, f6, sum)))
+    case 1n++i:
+      (wound, w40) = mine
+      +both = {C.wound_on(t, i, wait0, p0, wound, on) : M.Both($Both0)}
+      %Equal.sym(G.Moved, $CookT0, G.Moved{oven(2n+a0, m0, $Cut0, t0), $WT0}, Bk.works0(tk, xa, $plantx, $cellx, rest, done, sold, few_held0(P.len(u), m0, m1, j, tag, z, eo, wait0, wait1, f1, f4, f4few, w40, $Wo400, room), on)) : $Put0 _)))
+      fires0(m0, B.fire_of(tk), 2n+a0, $Cut0, t0, i, A.pred(wait0), Nat.sub(d, Nat.mul(1n, k)), c, Nat.sub(yy, 1n), Nat.sub(vv, 1n), $allI0, $sides, co,
+        ZP.a_works(a0, a1, a2, $Coal3, i, left1, left2, yy, vv, f1, f2, f7, f6, Nat.sub(yy, 1n), Nat.sub(vv, 1n), sum,
+          T.first($Both0, both), Db.most_one(yy), Db.less_one(yy), Db.most_one(vv), Db.less_one(vv)),
+        (T.second($Both0, both), Ov.pred_40(wait0, w40)),
+        Db.works(k, g, base, Nat.add(1n+i, Nat.add(left1, left2)), Nat.add(i, Nat.add(left1, left2)), d, c, yy, vv, 1n, @lin{(i + (x1 + x2)) + 1 <= ((1 + i) + (x1 + x2)) | i <= i : A.le_refl(i)}, debt),
+        seats, held, outs, E.turns(P.len(u), m0, m1, j, tag, z, eo, wait0, 1n, wait1, f1, f1, f4, f4few, room), score, $Spare00, fj, has)
+
+# A craft ends. What it gives is on the belt out, or stays with the press.
+#= UnlT0 = G.unload($At0, t0, G.only(0n, None{}), $WT0)
+#= Over0 = G.crafted($UnlT0, P.press(), [m0, a0], $Fresh0, t0, $WT0)
+#= LaidT0 = G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $liftp, $ends), done, $Wake, sold, False{}, False{}}
+#= Mid20 = $sides, co, sum, mine, debt, seats
+#= After20 = $Sides, $Other0, +sum: Z.Sums(a0, a1, a2, $Coal3, 90n, left1, left2, Nat.sub(yy, left0), Nat.sub(vv, left0), 0n, f1, f2, f7, f6), +mine: Craft(t, 90n, 40n, $Fresh0), +debt: Db.Debts(k, g, base, Nat.add(90n, Nat.add(left1, left2)), Nat.sub(d, Nat.mul(left0, k)), 1n+c, Nat.sub(yy, left0), Nat.sub(vv, left0)), +seats: $Seats0
+#= Room00 = E.Room(P.len(u), m0, m1, j, tag, z, eo, 0n, 1n, 1n, $RoomO0
+#= Tail0 = +outs: $Outs, +room: $Room00, +score: T.Le(c, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was))))), +few: T.Le(Nat.add(M.len(rest), 1n+$Rest0), mm), +f4few: T.Le(f4, 1n), +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}, +has: {has4(xa) == True{} : Bool}
+#= tail0 = outs, room, score, few, f4few, fj, has
+#= Lays0 = &tag2:Nat -> &z2:Nat -> M.Both(T.Le($Start, 15n), E.Room(1n+P.len(u), m0, m1, j, tag2, z2, $Start, 40n, 0n, 1n, $RoomO0)
+
+def gives0($All0, $After20, +held: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), $Tail0, +open: {$Open == True{} : Bool}, made: $Lays0, got: &i:Nat -> {$Over0 == G.Moved{oven(a0, m0, $Fresh0, 1n+i), $LaidT0} : G.Moved}) -> $Put0 $Over0))):
+  (out, long) = outs
+  (+tag2, more1) = made
+  (+z2, more2) = more1
+  (long2, room2) = more2
+  (+i, its) = got
+  +longer = {len_more(u, U32.is_lt(M.side_gap(), low4), M.middle(), open) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+  %Equal.sym(G.Moved, $Over0, G.Moved{oven(a0, m0, $Fresh0, 1n+i), $LaidT0}, its) : $Put0 _)))
+  fires0(m0, B.fire_of(tk), a0, $Fresh0, 1n+i, 90n, 40n, Nat.sub(d, Nat.mul(left0, k)), 1n+c, Nat.sub(yy, left0), Nat.sub(vv, left0),
+    $env, $sup, 2n+a0, m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lift4, $ends, sold, $lefts, $owed, w, e, $Start, z2, tag2, w8, un, f0, f1, f2, L.count($Wake, 4n), f6, f7, f8, h9, h10, h11, $Wake, done, mm,
+    $sides, co, sum, mine, debt,
+    (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 0n, 60n, _, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n], [0n, f1, f2, 0n, L.count($Wake, 4n), 0n, f6, f7, f8, h9, h10, h11], $Wake, 0n <> done)
+      U.woke(4n, Nat.is_eq($Nap, 60n), $Naps0, $Fs0, rest, 0n <> done, {==}, {==}, seats)),
+    held, (outward_more(u, M.middle(), {==}, s, o1, gp, sv, mid, eo, gear, out), long2),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, m0, m1, j, tag2, z2, $Start, 40n, 0n, 1n, wait1, f1, f1, L.count($Wake, 4n))
+      E.room_up(P.len(u), m0, m1, j, tag2, z2, $Start, 40n, 0n, 1n, wait1, f1, f1, f4, L.count($Wake, 4n),
+        turn_up(Nat.is_eq($Nap, 60n), rest, 0n <> done, 0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n, 0n, f1, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11, seats), room2)),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(1n+c, Nat.add(_, Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was)))))
+      @lin{1 + c <= (1 + lu) + (lv + ((m0 + (m1 + m2)) + (sold + was))) | c <= lu + (lv + ((m0 + (m1 + m2)) + (sold + was))) : score}),
+    Ov.spare_more(u, M.middle(), M.len($Wake), $Rest0, mm, spare_woke(u, n4, rest, $Rest0, mm, $Spare00)), fj, has)
+
+def keeps0($All0, $After20, +held: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), $Tail0, +wo40: T.Le(wait1, 40n), +shut: {$Open == False{} : Bool}, filled: Filled(u)) -> $Put0 $Over0))):
+  (+c4, its_) = filled
+  +its = {its_ : {P.len(u) == 1n+c4 : Nat}}
+  %Equal.sym(G.Moved, $Over0, G.Moved{oven(a0, 1n+m0, $Fresh0, t0), $WT0}, Bk.keeps0(tk, xa, $plantx, $cellx, rest, done, sold, shut)) : $Put0 _)))
+  fires0(1n+m0, B.fire_of(tk), a0, $Fresh0, t0, 90n, 40n, Nat.sub(d, Nat.mul(left0, k)), 1n+c, Nat.sub(yy, left0), Nat.sub(vv, left0),
+    $env, $sup, 2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lift4, $ends, sold, $lefts, $owed, w, e, eo, Nat.add(20n, z), 2n, w8, un, $turns, $lot, $sides, co, sum, mine, debt, seats, held, outs,
+    (%Equal.sym(Nat, P.len(u), 1n+c4, its) : E.Room(_, 1n+m0, m1, j, 2n, Nat.add(20n, z), eo, 40n, 0n, 1n, wait1, f1, f1, f4)
+      E.keeps(c4, m0, m1, j, tag, z, eo, 0n, 1n, wait1, f1, f1, f4, f4few, wo40, (%its : E.Room(_, m0, m1, j, tag, z, eo, 0n, 1n, 1n, wait1, f1, f1, f4); room))),
+    @lin{1 + c <= lu + (lv + (((1 + m0) + (m1 + m2)) + (sold + was))) | c <= lu + (lv + ((m0 + (m1 + m2)) + (sold + was))) : score},
+    Ov.spare_kept(u, U32.is_lt(M.side_gap(), low4), shut, M.len(rest), $Rest0, mm, Ov.fewer(M.len(rest), $Rest0, mm, few)), fj, has)
+
+def given0(c4: Bool, $All0, $After20, +heldg: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), +heldk: Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8), $Tail0, +wo40: T.Le(wait1, 40n), +long: T.Le(eo, 15n), +so: {$Open == c4 : Bool}) -> $Put0 $Over0))):
+  match c4:
+    case True{}:
+      gives0($all0, $Mid20, heldg, $tail0, so, E.lays(P.len(u), m0, m1, j, tag, z, eo, 0n, 1n, wait1, f1, f1, f4, f4few, wo40, long, room),
+        Bk.gives0(tk, xa, $plantx, $cellx, rest, done, sold, so, has))
+    case False{}:
+      keeps0($all0, $Mid20, heldk, $tail0, wo40, so, Ov.refused(u, U32.is_lt(M.side_gap(), low4), so))
+
+#= Held00 = Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, f2, f6, f8)
+def ends0($All0, $sumT0, $Base0, +over: M.No(U32.is_lt($On0, C.full(t)))) -> $Put0 $CookT0))):
+  (wound, w40) = mine
+  +none = {Ov.no_wait(wait0, t, left0, p0, wound, over) : {wait0 == 0n : Nat}}
+  +held0 = {held : $Held00}
+  %Equal.sym(G.Moved, $CookT0, $Over0, Bk.ends0(tk, xa, $plantx, $cellx, rest, done, sold, few_held0(P.len(u), m0, m1, j, tag, z, eo, wait0, wait1, f1, f4, f4few, w40, $Wo400, room), over)) : $Put0 _)))
+  given0($Open, $all0, $sides, co,
+    ZP.a_ends(a0, a1, a2, $SumArgs0, Nat.sub(yy, left0), Nat.sub(vv, left0), sum, Db.most(yy, left0), Db.less(yy, left0), Db.most(vv, left0), Db.less(vv, left0)),
+    (C.wound_over(t, left0, wait0, p0, wound, over), {==}),
+    Db.ends(k, g, base, Nat.add(left0, Nat.add(left1, left2)), Nat.add(90n, Nat.add(left1, left2)), d, c, yy, vv, left0,
+      @lin{(90 + (x1 + x2)) <= (x0 + (x1 + x2)) + 90 | x0 <= x0 : A.le_refl(left0)}, @lin{(90 + (x1 + x2)) + x0 <= (x0 + (x1 + x2)) + 90 | x0 <= x0 : A.le_refl(left0)}, debt),
+    seats, held0, held0, outs, (%none : E.Room(P.len(u), m0, m1, j, tag, z, eo, _, 1n, 1n, wait1, f1, f1, f4); room), score, few, f4few, fj, has,
+    $Wo400, second_(Outward(o1, sv, u, eo), T.Le(eo, 15n), outs), {==})
+
+# ---- The whole turn ----
+
+def heats0(b3: Bool, $All0, $sumT0, $Base0, +so: {U32.is_lt($On0, C.full(t)) == b3 : Bool}) -> $Put0 $CookT0))):
+  match b3:
+    case True{}:
+      works0(left0, $env, $sup, $fields, wait0, left1, wait1, left2, wait2, $owed, $way, $turns, $lot, sum, $base0, so)
+    case False{}:
+      ends0($all0, sum, $base0, so)
+
+#= All0A0 = $Env, $Sup, +m0: Nat, +p0: U32, +t0: Nat, $PressB, $PressC, $Mid, +b2: Bool, $Lift4, $Ends, +sold: Nat, $Ghosts, $Lot
+def acts0(a0: Nat, $All0A0, $sumB0, $Base0) -> $Put0 $Cook0))):
+  match a0:
+    case 0n:
+      rests0($env, $sup, 0n, m0, p0, t0, $pressB, $pressC, $mid, b2, $lift4, $ends, sold, $ghosts, $lot, sum, $base0, {==})
+    case 1n:
+      rests0($env, $sup, 1n, m0, p0, t0, $pressB, $pressC, $mid, b2, $lift4, $ends, sold, $ghosts, $lot, sum, $base0, {==})
+    case 2n++a0:
+      heats0(U32.is_lt($On0, C.full(t)), $all0, sum, $base0, {==})
+
+#= Visit0 = G.visit(Some{oven($pressA)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), ways0(xa)}}, $Px, tk, 0n, $Wx)
+#= Gears = +gear: Slow(s, o1, gp, sv, mid), +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}
+def seated0($All0, $Gears, +has: {has4(xa) == True{} : Bool}, +f4few: T.Le(f4, 1n), got: M.Both({f0 == 1n : Nat}, $Seats0), rest_: $Rest3, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, Nat.add(f1, f6))), mm)) -> $Goal $Visit0):
+  (one_, seats_) = got
+  (sum_, (held_, (room_, ((ca_, (cb_, cc_)), (debt_, ((rin_, (outs_, (rgo_, tim_))), score_)))))) = rest_
+  +one = {one_ : {f0 == 1n : Nat}}
+  acts0(a0, $env, $sup, m0, p0, t0, $pressB, $pressC, $mid, b2, $lift4, $ends, sold, $lefts, $owed, w, e, eo, z, tag, w8, un, $turns, $lot,
+    (%one : Z.Sums(a0, a1, a2, $Coal3, left0, left1, left2, yy, vv, _, f1, f2, f7, f6); sum_),
+    gear, cc_, rin_, rgo_, tim_, cb_, ca_, debt_, seats_, held_, outs_,
+    (%one : E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, _, _, wait1, f1, f1, f4); room_), score_,
+    @lin{lr + (1 + (f1 + f6)) <= mm | lr + (f0 + (f1 + f6)) <= mm : few | 1 <= f0 : A.le_of_eq(1n, f0, Equal.sym(Nat, f0, 1n, one))}, f4few, fj, has)
+
+# PRESS A HAS ITS TURN, and all that PressState3 says is still true.
+def turn_a($All0, $Gears, +has: {has4(xa) == True{} : Bool}, good: Good(St.St{$fieldg}, St.Gh{$ghosts}, $known, 0n <> rest, done), +few: Few(1n+mm, St.Gh{$ghosts}, 0n <> rest)) -> $Goal $Visit0):
+  (seats_, more) = good
+  +seats = {seats_ : U.All($Naps, $Fs, 0n <> rest, done)}
+  seated0($all0, gear, fj, has, once4(0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n, f0, f1, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11, U.once($Naps, $Fs, 0n <> rest, done, Unit{}, seats)),
+    U.had(0n, $Naps, $Fs, rest, done, 0n, {==}, seats), more, few)
+
+# ---- Press B ----
+
+# f: whose turns can still wake the belt out, or the one behind the second sorter.
+#= Rest1 = Nat.add(f0, f6)
+#= Naps1 = [0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n]
+#= Fs1 = [f0, 0n, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11]
+#= Seats1 = U.All($Naps1, $Fs1, rest, 1n <> done)
+#= Sum1 = Z.Sums(a0, a, a2, $Coal3, left0, lc, left2, yy3, vv3, f0, 0n, f2, f7, f6)
+#= Held1 = Z.Held(m, m2, wc, wait2, w8, un, last, 0n, f2, f6, f8)
+#= Room1 = E.Room(P.len(u), m, m0, j, tag, z, eo, wc, 0n,
+#= RoomO1 = wait0, f0, f0, f4)
+#= Debt1 = Db.Debts(k, g, base, Nat.add(left0, Nat.add(lc, left2)), d3, c3, yy3, vv3)
+#= Score1 = T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m, m2)), Nat.add(sold, was)))))
+#= Kept1 = +sum: $Sum1, +mine: Craft(t, lc, wc, p), +debt: $Debt1
+#= kept1 = sum, mine, debt
+#= Other1 = +co: Craft(t, left0, wait0, p0)
+#= Old1 = a1, m1, p1, t1
+#= At1 = $Px, tk, 1n, ways1(xb)
+
+# Its cell is written, its turn is over.
+def sits1($New, $All0, $Sides, $Other1, $Kept1, +seats: $Seats1, +held: $Held1, +outs: $Outs, room: $Room1 0n, $RoomO1, +score: $Score1, +few: T.Le(Nat.add(M.len(rest), $Rest1), mm)) ->
+    $Goal G.settle(1n, G.Moved{oven(a, m, p, tn), $Wx})):
+  (St.St{$pressA, a, m, p, tn, $pressC, $mid, b2, $lift4, $ends, sold},
+    (St.Gh{left0, wait0, lc, wc, left2, wait2, d3, c3, yy3, vv3, w, e, eo, z, E.swap_tag(tag), w8, un, f0, 0n, f2, f4, f6, f7, f8, h9, h10, h11},
+      (rest, (1n <> done, ({==}, ((seats, (sum, (held, (E.room_swap(P.len(u), m, m0, j, tag, z, eo, wc, 0n, 0n, wait0, f0, f0, f4, room), ((co, (mine, cc)), (debt, ((rin, (outs, (rgo, tim))), score))))))), few))))))
+
+# ---- The hand-out ----
+
+#= Room21 = E.Room(P.len(u), 1n+h, m0, j, tag, z, eo, wc, 0n, 1n, $RoomO1
+#= Hand1 = G.dump(True{}, $At1, G.Moved{oven(a, 1n+h, p, tn), $Wx})
+#= LaidX1 = G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $liftp, $ends), done, $Wake, sold, False{}, False{}}
+#= NewH = +a: Nat, +h: Nat, +p: U32, +tn: Nat, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat
+#= Start = E.start(P.len(u), eo)
+#= laid01 = $env, $sup, $pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lift4, $ends, sold, $lefts, $owed, w, e, $Start, z, tag, w8, un, f0, f1, f2, L.count($Wake, 4n), f6, f7, f8, h9, h10, h11, $Wake, done, mm
+#= GotH1 = E.Room(1n+P.len(u), h, m0, j, tag, z, $Start, wc, 0n, 0n, $RoomO1
+def hands1($NewH, $All0, $Sides, $Other1, $Kept1, +seats: $Seats1, +held: Z.Held(1n+h, m2, wc, wait2, w8, un, last, 0n, f2, f6, f8), +outs: $Outs, room: $Room21, +score: T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(1n+h, m2)), Nat.add(sold, was))))), +spare: Spare(u, M.len(rest), $Rest1, mm),
+  +open: {$Open == True{} : Bool}, got: &i:Nat -> {$Hand1 == G.Moved{oven(a, h, p, 1n+i), $LaidX1} : G.Moved}) -> $Goal G.settle(1n, $Hand1)):
+  (out, long) = outs
+  (+i, its) = got
+  +two = {E.hands(P.len(u), h, m0, j, tag, z, eo, wc, 0n, 1n, wait0, f0, f0, f4, 0n, long, room) : M.Both(T.Le($Start, 15n), $GotH1)}
+  +longer = {len_more(u, U32.is_lt(M.side_gap(), low4), M.middle(), open) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+  %Equal.sym(G.Moved, $Hand1, G.Moved{oven(a, h, p, 1n+i), $LaidX1}, its) : $Goal G.settle(1n, _))
+  sits1(a, h, p, 1n+i, lc, wc, d3, c3, yy3, vv3, $laid01, $sides, co, $kept1,
+    (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 0n, 60n, _, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n], [f0, 0n, f2, 0n, L.count($Wake, 4n), 0n, f6, f7, f8, h9, h10, h11], $Wake, 1n <> done)
+      U.woke(4n, Nat.is_eq($Nap, 60n), $Naps1, $Fs1, rest, 1n <> done, {==}, {==}, seats)),
+    ZH.held_b_hands(h, m2, wc, wait2, w8, un, last, 0n, f2, f6, f8, held),
+    (outward_more(u, M.middle(), {==}, s, o1, gp, sv, mid, eo, gear, out), T.first(T.Le($Start, 15n), $GotH1, two)),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, h, m0, j, tag, z, $Start, wc, 0n, 0n, wait0, f0, f0, L.count($Wake, 4n))
+      E.room_up(P.len(u), h, m0, j, tag, z, $Start, wc, 0n, 0n, wait0, f0, f0, f4, L.count($Wake, 4n),
+        turn_up(Nat.is_eq($Nap, 60n), rest, 1n <> done, 0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n, f0, 0n, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11, seats),
+        T.second(T.Le($Start, 15n), $GotH1, two))),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(c3, Nat.add(_, Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(h, m2)), Nat.add(sold, was)))))
+      @lin{c3 <= (1 + lu) + (lv + ((m0 + (h + m2)) + (sold + was))) | c3 <= lu + (lv + ((m0 + ((1 + h) + m2)) + (sold + was))) : score}),
+    spare_woke(u, n4, rest, $Rest1, mm, spare))
+
+#= Dump1 = G.dump(fire, $At1, G.Moved{oven(a, m, p, tn), $Wx})
+#= After1 = $All0, $Sides, $Other1, $Kept1, +seats: $Seats1, +held: $Held1, +outs: $Outs, room: $Room1 1n, $RoomO1, +score: $Score1, +spare: Spare(u, M.len(rest), $Rest1, mm)
+#= after1 = $all0, $sides, co, $kept1, seats, held, outs, room, score, spare
+def refuses1($NewH, $All0, $Sides, $Other1, $Kept1, +seats: $Seats1, +held: Z.Held(1n+h, m2, wc, wait2, w8, un, last, 0n, f2, f6, f8), +outs: $Outs, room: $Room21, +score: T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(1n+h, m2)), Nat.add(sold, was))))), +spare: Spare(u, M.len(rest), $Rest1, mm), filled: Filled(u)) ->
+    $Goal G.settle(1n, G.Moved{oven(a, 1n+h, p, tn), $Wx})):
+  (+c4, its) = filled
+  sits1(a, 1n+h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept1, seats, held, outs,
+    E.nothing_out(P.len(u), 1n+h, m0, j, tag, z, eo, wc, 0n, 1n, wait0, f0, f0, f4, (%Equal.sym(Nat, P.len(u), 1n+c4, its) : E.Quiet(_, 1n+h, j); Unit{}), room), score, Ov.spare_end(u, M.len(rest), $Rest1, mm, spare))
+
+def offers1(c4: Bool, $NewH, $All0, $Sides, $Other1, $Kept1, +seats: $Seats1, +held: Z.Held(1n+h, m2, wc, wait2, w8, un, last, 0n, f2, f6, f8), +outs: $Outs, room: $Room21, +score: T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(1n+h, m2)), Nat.add(sold, was))))), +spare: Spare(u, M.len(rest), $Rest1, mm),
+  +so: {$Open == c4 : Bool}, +has: {has4(xb) == True{} : Bool}) -> $Goal G.settle(1n, $Hand1)):
+  match c4:
+    case True{}:
+      hands1(a, h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept1, seats, held, outs, room, score, spare, so,
+        Bk.hands1(tk, xb, $plantx, $cellx, rest, done, sold, a, h, p, tn, so, has))
+    case False{}:
+      %Equal.sym(G.Moved, $Hand1, G.Moved{oven(a, 1n+h, p, tn), $Wx}, Bk.holds1(tk, xb, $plantx, $cellx, rest, done, sold, a, h, p, tn, so)) : $Goal G.settle(1n, _))
+      refuses1(a, h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept1, seats, held, outs, room, score, spare, Ov.refused(u, U32.is_lt(M.side_gap(), low4), so))
+
+def fires1(m: Nat, fire: Bool, +a: Nat, +p: U32, +tn: Nat, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat, $After1, +fj: {fire == Nat.is_eq(j, 0n) : Bool}, +has: {has4(xb) == True{} : Bool}) ->
+    $Goal G.settle(1n, $Dump1)):
+  match m fire:
+    case 0n True{}:
+      sits1(a, 0n, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept1, seats, held, outs,
+        E.nothing_out(P.len(u), 0n, m0, j, tag, z, eo, wc, 0n, 1n, wait0, f0, f0, f4, Ov.quiet_none(P.len(u), j), room), score, Ov.spare_end(u, M.len(rest), $Rest1, mm, spare))
+    case +m False{}:
+      sits1(a, m, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept1, seats, held, outs,
+        E.nothing_out(P.len(u), m, m0, j, tag, z, eo, wc, 0n, 1n, wait0, f0, f0, f4, Ov.quiet_later(P.len(u), m, j, fj), room), score, Ov.spare_end(u, M.len(rest), $Rest1, mm, spare))
+    case 1n++h True{}:
+      offers1($Open, a, h, p, tn, lc, wc, d3, c3, yy3, vv3, $all0, $sides, co, $kept1, seats, held, outs, room, score, spare, {==}, has)
+
+# ---- The craft ----
+
+#= fieldT1 = $pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lift4, $ends, sold
+#= Two1 = $env, $sup, $fieldT1, $ghosts, $lot
+#= cellT1 = $pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $liftp, $ends
+#= WT1 = G.Work{cells3($cellT1), done, rest, sold, False{}, False{}}
+#= Put1 = $Goal G.settle(1n, G.dump(B.fire_of(tk), $At1,
+#= Cook1 = G.cook(((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m1, 10n))) && (Nat.is_le(0n, m1) && (Nat.is_le(2n, a1) && True{}))), P.press(), [m1, a1], p1, t1, C.gain(t), C.full(t), $At1, $Wx)
+#= CookT1 = G.cook(((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m1, 10n))) && (Nat.is_le(0n, m1) && (Nat.is_le(2n, 2n+a1) && True{}))), P.press(), [m1, 2n+a1], p1, t1, C.gain(t), C.full(t), $At1, $WT1)
+#= On1 = C.stepped(t, p1)
+#= Cut1 = C.cut($On1)
+#= Fresh1 = C.cut((C.stepped(t, p1) - C.full(t) : U32))
+#= SumArgs1 = $Coal3, left0, left1, left2, yy, vv, f0, f2, f7, f6
+#= Before1 = $Coal3, left0, left1, left2, yy, vv, f0, 1n, f2, f7, f6)
+#= sumB1 = +sum: Z.Sums(a0, a1, a2, $Before1
+#= sumT1 = +sum: Z.Sums(a0, 2n+a1, a2, $Before1
+#= HeldB1 = Z.Held(m1, m2, wait1, wait2, w8, un, last, 1n, f2, f6, f8)
+#= Base1 = $Sides, $Other1, +mine: Craft(t, left1, wait1, p1), +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(left1, left2)), d, c, yy, vv), +seats: $Seats1, +held: $HeldB1, +outs: $Outs, +room: E.Room(P.len(u), m1, m0, j, tag, z, eo, wait1, 1n, 1n, $RoomO1, +score: T.Le(c, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was))))), +few: T.Le(Nat.add(M.len(rest), 1n+$Rest1), mm), +f4few: T.Le(f4, 1n), +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}, +has: {has4(xb) == True{} : Bool}
+#= base1 = $sides, co, mine, debt, seats, held, outs, room, score, few, f4few, fj, has
+
+def few_held1(+n: Nat, +m1: Nat, +m0: Nat, +j: Nat, +tag: Nat, +z: Nat, +eo: Nat, +wait1: Nat, +wait0: Nat, +f0: Nat, +f4: Nat, +f4few: T.Le(f4, 1n), +w40: T.Le(wait1, 40n), +wo40: T.Le(wait0, 40n), room: E.Room(n, m1, m0, j, tag, z, eo, wait1, 1n, 1n, $RoomO1) -> T.Le(m1, 3n):
+  Ov.at_most(m1, m0, E.holds_few(n, m1, m0, j, tag, z, eo, wait1, 1n, 1n, wait0, f0, f0, f4, f4few, w40, wo40, room))
+#= Few31 = few_held1(P.len(u), m1, m0, j, tag, z, eo, wait1, wait0, f0, f4, f4few, second_(C.Wound(t, left1, wait1, p1), T.Le(wait1, 40n), mine), second_(C.Wound(t, left0, wait0, p0), T.Le(wait0, 40n), co), room)
+#= Wo401 = second_(C.Wound(t, left0, wait0, p0), T.Le(wait0, 40n), co)
+#= Spare01 = Ov.spare(u, M.len(rest), $Rest1, mm, few)
+
+def some_left1($SumArgs, h: Z.Sums(a0, a1, a2, n, l, w, e, y, z2, last, un, left0, left1, left2, yy, vv, f0, 1n, f2, f7, f6)) -> T.Le(1n, left1):
+  Db.unsure(Nat.is_le(1n, left1), Si.any_nth(Z.bounds(), 12n, [a0, a1, a2, n, l, w, e, y, z2, last, un, left0, left1, left2, yy, vv, f0, 1n, f2, f7, f6], h))
+
+# It rests.
+def rests1($All0, $sumB1, $Base1, +less: T.Le(a1, 1n)) -> $Put1 $Cook1))):
+  %Equal.sym(G.Moved, $Cook1, G.Moved{oven(a1, m1, p1, t1), $Wx}, Bk.rests1(tk, xb, $plantx, $cellx, rest, done, sold, $Few31, less)) : $Put1 _)))
+  fires1(m1, B.fire_of(tk), a1, p1, t1, left1, wait1, d, c, yy, vv, $all0, $sides, co,
+    ZP.b_idle(a0, a1, a2, $SumArgs1, sum, less), mine, debt, seats, ZH.held_b_rests(m1, m2, wait1, wait2, w8, un, last, f2, f6, f8, held), outs,
+    E.idles(P.len(u), m1, m0, j, tag, z, eo, wait1, 1n, wait0, f0, f0, f4, room), score, $Spare01, fj, has)
+
+# It works.
+#= All0W1 = $Env, $Sup, $Fields, +left0: Nat, +wait0: Nat, +wait1: Nat, +left2: Nat, +wait2: Nat, $Owed, $Way, $Turns, $Lot
+#= allI1 = $env, $sup, $fieldT1, left0, wait0, 1n+i, wait1, left2, wait2, $owed, $way, $turns, $lot
+#= Both1 = T.Le(1n, i), C.Wound(t, i, A.pred(wait1), $Cut1)
+def works1(left1: Nat, $All0W1, $sumT1, $Base1, +on: M.Yes(U32.is_lt($On1, C.full(t)))) -> $Put1 $CookT1))):
+  match left1:
+    case 0n:
+      Empty.absurd($Put1 $CookT1))), M.clash(some_left1(a0, 2n+a1, a2, $Coal3, left0, 0n, left2, yy, vv, f0, f1, f2, f7, f6, sum)))
+    case 1n++i:
+      (wound, w40) = mine
+      +both = {C.wound_on(t, i, wait1, p1, wound, on) : M.Both($Both1)}
+      %Equal.sym(G.Moved, $CookT1, G.Moved{oven(2n+a1, m1, $Cut1, t1), $WT1}, Bk.works1(tk, xb, $plantx, $cellx, rest, done, sold, few_held1(P.len(u), m1, m0, j, tag, z, eo, wait1, wait0, f0, f4, f4few, w40, $Wo401, room), on)) : $Put1 _)))
+      fires1(m1, B.fire_of(tk), 2n+a1, $Cut1, t1, i, A.pred(wait1), Nat.sub(d, Nat.mul(1n, k)), c, Nat.sub(yy, 1n), Nat.sub(vv, 1n), $allI1, $sides, co,
+        ZP.b_works(a0, a1, a2, $Coal3, left0, i, left2, yy, vv, f0, f2, f7, f6, Nat.sub(yy, 1n), Nat.sub(vv, 1n), sum,
+          T.first($Both1, both), Db.most_one(yy), Db.less_one(yy), Db.most_one(vv), Db.less_one(vv)),
+        (T.second($Both1, both), Ov.pred_40(wait1, w40)),
+        Db.works(k, g, base, Nat.add(left0, Nat.add(1n+i, left2)), Nat.add(left0, Nat.add(i, left2)), d, c, yy, vv, 1n, @lin{(x0 + (i + x2)) + 1 <= (x0 + ((1 + i) + x2)) | i <= i : A.le_refl(i)}, debt),
+        seats, ZH.held_b_works(m1, m2, wait1, wait2, w8, un, last, f2, f6, f8, A.pred(wait1), held, Db.pred_most(wait1), Db.pred_less(wait1)), outs, E.turns(P.len(u), m1, m0, j, tag, z, eo, wait1, 1n, wait0, f0, f0, f4, f4few, room), score, $Spare01, fj, has)
+
+# A craft ends. What it gives is on the belt out, or stays with the press.
+#= UnlT1 = G.unload($At1, t1, G.only(0n, None{}), $WT1)
+#= Over1 = G.crafted($UnlT1, P.press(), [m1, a1], $Fresh1, t1, $WT1)
+#= LaidT1 = G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $liftp, $ends), done, $Wake, sold, False{}, False{}}
+#= Mid21 = $sides, co, sum, mine, debt, seats
+#= After21 = $Sides, $Other1, +sum: Z.Sums(a0, a1, a2, $Coal3, left0, 90n, left2, Nat.sub(yy, left1), Nat.sub(vv, left1), f0, 0n, f2, f7, f6), +mine: Craft(t, 90n, 40n, $Fresh1), +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(90n, left2)), Nat.sub(d, Nat.mul(left1, k)), 1n+c, Nat.sub(yy, left1), Nat.sub(vv, left1)), +seats: $Seats1
+#= Room01 = E.Room(P.len(u), m1, m0, j, tag, z, eo, 0n, 1n, 1n, $RoomO1
+#= Tail1 = +outs: $Outs, +room: $Room01, +score: T.Le(c, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was))))), +few: T.Le(Nat.add(M.len(rest), 1n+$Rest1), mm), +f4few: T.Le(f4, 1n), +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}, +has: {has4(xb) == True{} : Bool}
+#= tail1 = outs, room, score, few, f4few, fj, has
+#= Lays1 = &tag2:Nat -> &z2:Nat -> M.Both(T.Le($Start, 15n), E.Room(1n+P.len(u), m1, m0, j, tag2, z2, $Start, 40n, 0n, 1n, $RoomO1)
+
+def gives1($All0, $After21, +held: Z.Held(m1, m2, 40n, wait2, w8, un, last, 0n, f2, f6, f8), $Tail1, +open: {$Open == True{} : Bool}, made: $Lays1, got: &i:Nat -> {$Over1 == G.Moved{oven(a1, m1, $Fresh1, 1n+i), $LaidT1} : G.Moved}) -> $Put1 $Over1))):
+  (out, long) = outs
+  (+tag2, more1) = made
+  (+z2, more2) = more1
+  (long2, room2) = more2
+  (+i, its) = got
+  +longer = {len_more(u, U32.is_lt(M.side_gap(), low4), M.middle(), open) : {P.len(more(u, M.middle())) == 1n+P.len(u) : Nat}}
+  %Equal.sym(G.Moved, $Over1, G.Moved{oven(a1, m1, $Fresh1, 1n+i), $LaidT1}, its) : $Put1 _)))
+  fires1(m1, B.fire_of(tk), a1, $Fresh1, 1n+i, 90n, 40n, Nat.sub(d, Nat.mul(left1, k)), 1n+c, Nat.sub(yy, left1), Nat.sub(vv, left1),
+    $env, $sup, $pressA, 2n+a1, m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lift4, $ends, sold, $lefts, $owed, w, e, $Start, z2, tag2, w8, un, f0, f1, f2, L.count($Wake, 4n), f6, f7, f8, h9, h10, h11, $Wake, done, mm,
+    $sides, co, sum, mine, debt,
+    (%Equal.sym(Nat, nap_of(more(u, M.middle()), 0n), 0n, nap_more(u, M.middle())) : U.All([0n, 0n, 0n, 60n, _, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n], [f0, 0n, f2, 0n, L.count($Wake, 4n), 0n, f6, f7, f8, h9, h10, h11], $Wake, 1n <> done)
+      U.woke(4n, Nat.is_eq($Nap, 60n), $Naps1, $Fs1, rest, 1n <> done, {==}, {==}, seats)),
+    held, (outward_more(u, M.middle(), {==}, s, o1, gp, sv, mid, eo, gear, out), long2),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : E.Room(_, m1, m0, j, tag2, z2, $Start, 40n, 0n, 1n, wait0, f0, f0, L.count($Wake, 4n))
+      E.room_up(P.len(u), m1, m0, j, tag2, z2, $Start, 40n, 0n, 1n, wait0, f0, f0, f4, L.count($Wake, 4n),
+        turn_up(Nat.is_eq($Nap, 60n), rest, 1n <> done, 0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n, f0, 0n, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11, seats), room2)),
+    (%Equal.sym(Nat, P.len(more(u, M.middle())), 1n+P.len(u), longer) : T.Le(1n+c, Nat.add(_, Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was)))))
+      @lin{1 + c <= (1 + lu) + (lv + ((m0 + (m1 + m2)) + (sold + was))) | c <= lu + (lv + ((m0 + (m1 + m2)) + (sold + was))) : score}),
+    Ov.spare_more(u, M.middle(), M.len($Wake), $Rest1, mm, spare_woke(u, n4, rest, $Rest1, mm, $Spare01)), fj, has)
+
+def keeps1($All0, $After21, +held: Z.Held(1n+m1, m2, 40n, wait2, w8, un, last, 0n, f2, f6, f8), $Tail1, +wo40: T.Le(wait0, 40n), +shut: {$Open == False{} : Bool}, filled: Filled(u)) -> $Put1 $Over1))):
+  (+c4, its_) = filled
+  +its = {its_ : {P.len(u) == 1n+c4 : Nat}}
+  %Equal.sym(G.Moved, $Over1, G.Moved{oven(a1, 1n+m1, $Fresh1, t1), $WT1}, Bk.keeps1(tk, xb, $plantx, $cellx, rest, done, sold, shut)) : $Put1 _)))
+  fires1(1n+m1, B.fire_of(tk), a1, $Fresh1, t1, 90n, 40n, Nat.sub(d, Nat.mul(left1, k)), 1n+c, Nat.sub(yy, left1), Nat.sub(vv, left1),
+    $env, $sup, $pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lift4, $ends, sold, $lefts, $owed, w, e, eo, Nat.add(20n, z), 2n, w8, un, $turns, $lot, $sides, co, sum, mine, debt, seats, held, outs,
+    (%Equal.sym(Nat, P.len(u), 1n+c4, its) : E.Room(_, 1n+m1, m0, j, 2n, Nat.add(20n, z), eo, 40n, 0n, 1n, wait0, f0, f0, f4)
+      E.keeps(c4, m1, m0, j, tag, z, eo, 0n, 1n, wait0, f0, f0, f4, f4few, wo40, (%its : E.Room(_, m1, m0, j, tag, z, eo, 0n, 1n, 1n, wait0, f0, f0, f4); room))),
+    @lin{1 + c <= lu + (lv + ((m0 + ((1 + m1) + m2)) + (sold + was))) | c <= lu + (lv + ((m0 + (m1 + m2)) + (sold + was))) : score},
+    Ov.spare_kept(u, U32.is_lt(M.side_gap(), low4), shut, M.len(rest), $Rest1, mm, Ov.fewer(M.len(rest), $Rest1, mm, few)), fj, has)
+
+def given1(c4: Bool, $All0, $After21, +heldg: Z.Held(m1, m2, 40n, wait2, w8, un, last, 0n, f2, f6, f8), +heldk: Z.Held(1n+m1, m2, 40n, wait2, w8, un, last, 0n, f2, f6, f8), $Tail1, +wo40: T.Le(wait0, 40n), +long: T.Le(eo, 15n), +so: {$Open == c4 : Bool}) -> $Put1 $Over1))):
+  match c4:
+    case True{}:
+      gives1($all0, $Mid21, heldg, $tail1, so, E.lays(P.len(u), m1, m0, j, tag, z, eo, 0n, 1n, wait0, f0, f0, f4, f4few, wo40, long, room),
+        Bk.gives1(tk, xb, $plantx, $cellx, rest, done, sold, so, has))
+    case False{}:
+      keeps1($all0, $Mid21, heldk, $tail1, wo40, so, Ov.refused(u, U32.is_lt(M.side_gap(), low4), so))
+
+#= Held01 = Z.Held(m1, m2, 0n, wait2, w8, un, last, 1n, f2, f6, f8)
+def ends1($All0, $sumT1, $Base1, +over: M.No(U32.is_lt($On1, C.full(t)))) -> $Put1 $CookT1))):
+  (wound, w40) = mine
+  +none = {Ov.no_wait(wait1, t, left1, p1, wound, over) : {wait1 == 0n : Nat}}
+  +held0 = {(%none : Z.Held(m1, m2, _, wait2, w8, un, last, 1n, f2, f6, f8); held) : $Held01}
+  %Equal.sym(G.Moved, $CookT1, $Over1, Bk.ends1(tk, xb, $plantx, $cellx, rest, done, sold, few_held1(P.len(u), m1, m0, j, tag, z, eo, wait1, wait0, f0, f4, f4few, w40, $Wo401, room), over)) : $Put1 _)))
+  given1($Open, $all0, $sides, co,
+    ZP.b_ends(a0, a1, a2, $SumArgs1, Nat.sub(yy, left1), Nat.sub(vv, left1), sum, Db.most(yy, left1), Db.less(yy, left1), Db.most(vv, left1), Db.less(vv, left1)),
+    (C.wound_over(t, left1, wait1, p1, wound, over), {==}),
+    Db.ends(k, g, base, Nat.add(left0, Nat.add(left1, left2)), Nat.add(left0, Nat.add(90n, left2)), d, c, yy, vv, left1,
+      @lin{(x0 + (90 + x2)) <= (x0 + (x1 + x2)) + 90 | x1 <= x1 : A.le_refl(left1)}, @lin{(x0 + (90 + x2)) + x1 <= (x0 + (x1 + x2)) + 90 | x1 <= x1 : A.le_refl(left1)}, debt),
+    seats, ZH.held_b_gives(m1, m2, wait2, w8, un, last, f2, f6, f8, held0), ZH.held_b_makes(m1, m2, wait2, w8, un, last, f2, f6, f8, held0), outs, (%none : E.Room(P.len(u), m1, m0, j, tag, z, eo, _, 1n, 1n, wait0, f0, f0, f4); room), score, few, f4few, fj, has,
+    $Wo401, second_(Outward(o1, sv, u, eo), T.Le(eo, 15n), outs), {==})
+
+# ---- The whole turn ----
+
+def heats1(b3: Bool, $All0, $sumT1, $Base1, +so: {U32.is_lt($On1, C.full(t)) == b3 : Bool}) -> $Put1 $CookT1))):
+  match b3:
+    case True{}:
+      works1(left1, $env, $sup, $fields, left0, wait0, wait1, left2, wait2, $owed, $way, $turns, $lot, sum, $base1, so)
+    case False{}:
+      ends1($all0, sum, $base1, so)
+
+#= All0A1 = $Env, $Sup, $PressA, +m1: Nat, +p1: U32, +t1: Nat, $PressC, $Mid, +b2: Bool, $Lift4, $Ends, +sold: Nat, $Ghosts, $Lot
+def acts1(a1: Nat, $All0A1, $sumB1, $Base1) -> $Put1 $Cook1))):
+  match a1:
+    case 0n:
+      rests1($env, $sup, $pressA, 0n, m1, p1, t1, $pressC, $mid, b2, $lift4, $ends, sold, $ghosts, $lot, sum, $base1, {==})
+    case 1n:
+      rests1($env, $sup, $pressA, 1n, m1, p1, t1, $pressC, $mid, b2, $lift4, $ends, sold, $ghosts, $lot, sum, $base1, {==})
+    case 2n++a1:
+      heats1(U32.is_lt($On1, C.full(t)), $all0, sum, $base1, {==})
+
+#= Visit1 = G.visit(Some{oven($pressB)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), ways1(xb)}}, $Px, tk, 1n, $Wx)
+#= Gears = +gear: Slow(s, o1, gp, sv, mid), +fj: {B.fire_of(tk) == Nat.is_eq(j, 0n) : Bool}
+def seated1($All0, $Gears, +has: {has4(xb) == True{} : Bool}, +f4few: T.Le(f4, 1n), got: M.Both({f1 == 1n : Nat}, $Seats1), rest_: $Rest3, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, Nat.add(f1, f6))), mm)) -> $Goal $Visit1):
+  (one_, seats_) = got
+  (sum_, (held_, (room_, ((ca_, (cb_, cc_)), (debt_, ((rin_, (outs_, (rgo_, tim_))), score_)))))) = rest_
+  +one = {one_ : {f1 == 1n : Nat}}
+  acts1(a1, $env, $sup, $pressA, m1, p1, t1, $pressC, $mid, b2, $lift4, $ends, sold, $lefts, $owed, w, e, eo, z, E.swap_tag(tag), w8, un, $turns, $lot,
+    (%one : Z.Sums(a0, a1, a2, $Coal3, left0, left1, left2, yy, vv, f0, _, f2, f7, f6); sum_),
+    gear, cc_, rin_, rgo_, tim_, ca_, cb_, debt_, seats_, (%one : Z.Held(m1, m2, wait1, wait2, w8, un, last, _, f2, f6, f8); held_), outs_,
+    (%one : E.Room(P.len(u), m1, m0, j, E.swap_tag(tag), z, eo, wait1, _, _, wait0, f0, f0, f4); E.room_swap(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f4, room_)), score_,
+    @lin{lr + (1 + (f0 + f6)) <= mm | lr + (f0 + (f1 + f6)) <= mm : few | 1 <= f1 : A.le_of_eq(1n, f1, Equal.sym(Nat, f1, 1n, one))}, f4few, fj, has)
+
+# PRESS B HAS ITS TURN, and all that PressState3 says is still true.
+def turn_b($All0, $Gears, +has: {has4(xb) == True{} : Bool}, good: Good(St.St{$fieldg}, St.Gh{$ghosts}, $known, 1n <> rest, done), +few: Few(1n+mm, St.Gh{$ghosts}, 1n <> rest)) -> $Goal $Visit1):
+  (seats_, more) = good
+  +seats = {seats_ : U.All($Naps, $Fs, 1n <> rest, done)}
+  seated1($all0, gear, fj, has, once4(0n, 0n, 0n, 60n, $Nap, 60n, 0n, nap_of(r, n7), nap_of(v, n8), n9, 0n, 0n, f0, f1, f2, 0n, f4, 0n, f6, f7, f8, h9, h10, h11, U.once($Naps, $Fs, 1n <> rest, done, Unit{}, seats)),
+    U.had(1n, $Naps, $Fs, rest, done, 0n, {==}, seats), more, few)
+

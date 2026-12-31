@@ -44,8 +44,9 @@ allows. The patterns are in explore/graphite/sim/cases.
    random runs of a Python model turn by turn: in 120000 ticks every turn was one of the steps. That model wasn't compared with the simulator.
    PressState3.Coming has clauses for those ticks; the same runs keep them.
    What each turn of the three belts does is proved too, whatever the state (PressDrain.turn4 and turn8, PressFlow.turn7 with the first sorter),
-   and how a press hands out graphite for every order of its neighbours (PressOffers.laid_i, refused_i), and all a press can do in its turn (PressBake). PressState3 states the whole
-   invariant, and PressTail3.turn_c proves that the turn of press C keeps it. Missing: the same for A, B, the belts and the unloader, that graphite never piles
+   and how a press hands out graphite for every order of its neighbours (PressOffers.laid0, laid1, refused0 to refused2), and all a press can do in its turn (PressBake). PressState3 states the whole
+   invariant, and PressFront3.turn_a, turn_b and PressTail3.turn_c prove that the turns of the three presses keep it. (Commit edd570b7 claimed turn_c, but its
+   file lacked it; put right in the next commit.) Missing: the same for the belts and the unloader, that graphite never piles
    up to 10, the tick, and that the compiled print is this plant. claude/bend2-auto's checked certificates would do all
    larger prints at once, but take silicon only and no unloader, junction or router. With AnyUp, best_for and graphite_size give
    the best answer at once, as in PressBest2.
