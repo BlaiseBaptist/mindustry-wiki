@@ -12,7 +12,7 @@ import ./Timing.bend as T
 #   a: scrap in all the pulverizers, n: scrap on the belt, l: scrap waiting at the inlet.
 #   w: for each pulverizer the ticks in which its craft surely doesn't end yet
 #     (39 without a craft), all added.
-#   e: visits of the belt until its entry has room, at most.
+#   e: visits of the belt until its entry has room, at most (15). An item from the inlet adds at most 5.
 #   d: how far the work is behind what is asked for.
 #   g: what the supply still owes.
 #   u: pulverizers that still have their turn in this tick. f: 1 if the belt has.
@@ -113,16 +113,17 @@ law many_stuck:
   for +e: Nat
   for +u: Nat
   for +f: Nat
-  for +few: T.Le(Nat.mul(45n, Nat.mul(m, k)), Nat.mul(240n, k))
+  for +v: Nat
+  for +few: T.Le(Nat.add(Nat.mul(v, Nat.mul(m, k)), Nat.mul(40n, Nat.mul(m, k))), Nat.mul(240n, k))
   for +um: T.Le(Nat.mul(u, k), Nat.mul(m, k))
   for +full: T.Le(Nat.mul(10n, Nat.mul(m, k)), Nat.mul(a, k))
   for s: Many(k, m, g, l, a, w, d, 1n+n, e, u, f)
-  Many(k, m, g, l, a, w, d, 1n+n, 5n, u, 0n)
+  Many(k, m, g, l, a, w, d, 1n+n, v, u, 0n)
 
-def many_stuck(k, m, g, l, a, w, d, n, e, u, f, few, um, full, s):
+def many_stuck(k, m, g, l, a, w, d, n, e, u, f, v, few, um, full, s):
   (line, (room, cap_)) = s
   +cap = {cap_ : Cap(k, m, d, u)}
-  (line, (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{5n, T.V{1n}}}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.Times{5n, T.V{3n}}}}}, T.Plus{T.V{5n}, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.Times{10n, T.V{1n}}}, T.V{6n}}}, T.Claim{T.V{6n}, T.V{1n}}, T.Claim{T.Times{45n, T.V{1n}}, T.Times{240n, T.V{3n}}}, T.Claim{T.Times{40n, T.Times{10n, T.V{1n}}}, T.Times{40n, T.V{2n}}}], [d, Nat.mul(m, k), Nat.mul(a, k), k, Nat.mul(n, k), Nat.mul(w, k), Nat.mul(u, k)], (cap, (um, (few, (A.mul_le_mul_l(40n, Nat.mul(10n, Nat.mul(m, k)), Nat.mul(a, k), full), Unit{})))), {==}), cap))
+  (line, (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Times{39n, T.V{2n}}}, T.Plus{T.Times{40n, T.Plus{T.V{3n}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.V{6n}, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.Times{10n, T.V{2n}}}, T.V{7n}}}, T.Claim{T.V{7n}, T.V{2n}}, T.Claim{T.Plus{T.V{1n}, T.Times{40n, T.V{2n}}}, T.Times{240n, T.V{4n}}}, T.Claim{T.Times{40n, T.Times{10n, T.V{2n}}}, T.Times{40n, T.V{3n}}}], [d, Nat.mul(v, Nat.mul(m, k)), Nat.mul(m, k), Nat.mul(a, k), k, Nat.mul(n, k), Nat.mul(w, k), Nat.mul(u, k)], (cap, (um, (few, (A.mul_le_mul_l(40n, Nat.mul(10n, Nat.mul(m, k)), Nat.mul(a, k), full), Unit{})))), {==}), cap))
 
 # ---- A pulverizer's turn ----
 
@@ -205,14 +206,13 @@ law many_work:
   for +z: Nat
   for +u: Nat
   for +f: Nat
-  for +few: T.Le(Nat.mul(5n, Nat.mul(m, k)), Nat.mul(200n, k))
-  for +e5: T.Le(Nat.mul(e, Nat.mul(m, k)), Nat.mul(5n, Nat.mul(m, k)))
+  for +few: T.Le(Nat.mul(e, Nat.mul(m, k)), Nat.mul(200n, k))
   for +step: T.Le(Nat.add(Nat.mul(40n, Nat.mul(a, k)), Nat.mul(w, k)), Nat.add(Nat.add(Nat.mul(40n, Nat.mul(b, k)), Nat.mul(z, k)), Nat.mul(1n, k)))
   for +some: Stocked(k, m, b, z)
   for s: Many(k, m, g, l, a, w, d, n, e, 1n+u, f)
   Worked(k, m, g, l, b, z, d, n, e, u, f)
 
-def many_work_at(+k: Nat, +m: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +b: Nat, +z: Nat, +u: Nat, +f: Nat, +few: T.Le(Nat.mul(5n, Nat.mul(m, k)), Nat.mul(200n, k)), +e5: T.Le(Nat.mul(e, Nat.mul(m, k)), Nat.mul(5n, Nat.mul(m, k))), +step: T.Le(Nat.add(Nat.mul(40n, Nat.mul(a, k)), Nat.mul(w, k)), Nat.add(Nat.add(Nat.mul(40n, Nat.mul(b, k)), Nat.mul(z, k)), Nat.mul(1n, k))), +some: Stocked(k, m, b, z),
+def many_work_at(+k: Nat, +m: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, +n: Nat, +e: Nat, +b: Nat, +z: Nat, +u: Nat, +f: Nat, +few: T.Le(Nat.mul(e, Nat.mul(m, k)), Nat.mul(200n, k)), +step: T.Le(Nat.add(Nat.mul(40n, Nat.mul(a, k)), Nat.mul(w, k)), Nat.add(Nat.add(Nat.mul(40n, Nat.mul(b, k)), Nat.mul(z, k)), Nat.mul(1n, k))), +some: Stocked(k, m, b, z),
   x: Lessened(d, Nat.mul(1n, k)), s: Many(k, m, g, l, a, w, d, n, e, 1n+u, f)) -> Worked(k, m, g, l, b, z, d, n, e, u, f):
   (+v, (less, or)) = x
   match or:
@@ -224,10 +224,10 @@ def many_work_at(+k: Nat, +m: Nat, +g: Nat, +l: Nat, +a: Nat, +w: Nat, +d: Nat, 
     case Inr{+o}:
       (0n, ((%o : T.Le(d, Nat.add(_, Nat.mul(1n, k)))
         less), (T.lin(T.Claim{T.Plus{T.K{0n}, T.Times{39n, T.V{0n}}}, T.Plus{T.Times{40n, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.Plus{T.V{4n}, T.V{5n}}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.Plus{T.Times{40n, T.V{1n}}, T.V{5n}}}], [Nat.mul(m, k), Nat.mul(b, k), Nat.mul(n, k), Nat.mul(l, k), g, Nat.mul(z, k)], (some, Unit{}), {==}),
-        (T.lin(T.Claim{T.Plus{T.Plus{T.K{0n}, T.V{0n}}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.V{5n}, T.V{6n}}}}, [T.Claim{T.Times{39n, T.V{1n}}, T.Plus{T.Times{40n, T.V{2n}}, T.V{5n}}}, T.Claim{T.V{0n}, T.Times{5n, T.V{1n}}}, T.Claim{T.Times{5n, T.V{1n}}, T.Times{200n, T.V{4n}}}], [Nat.mul(e, Nat.mul(m, k)), Nat.mul(m, k), Nat.mul(b, k), Nat.mul(n, k), k, Nat.mul(z, k), Nat.mul(f, Nat.mul(m, k))], (some, (e5, (few, Unit{}))), {==}), T.lin(T.Claim{T.K{0n}, T.Plus{T.Times{40n, T.Times{10n, T.V{0n}}}, T.V{1n}}}, [], [Nat.mul(m, k), Nat.mul(u, k)], Unit{}, {==})))))
+        (T.lin(T.Claim{T.Plus{T.Plus{T.K{0n}, T.V{0n}}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.V{5n}, T.V{6n}}}}, [T.Claim{T.Times{39n, T.V{1n}}, T.Plus{T.Times{40n, T.V{2n}}, T.V{5n}}}, T.Claim{T.V{0n}, T.Times{200n, T.V{4n}}}], [Nat.mul(e, Nat.mul(m, k)), Nat.mul(m, k), Nat.mul(b, k), Nat.mul(n, k), k, Nat.mul(z, k), Nat.mul(f, Nat.mul(m, k))], (some, (few, Unit{})), {==}), T.lin(T.Claim{T.K{0n}, T.Plus{T.Times{40n, T.Times{10n, T.V{0n}}}, T.V{1n}}}, [], [Nat.mul(m, k), Nat.mul(u, k)], Unit{}, {==})))))
 
-def many_work(k, m, g, l, a, w, d, n, e, b, z, u, f, few, e5, step, some, s):
-  many_work_at(k, m, g, l, a, w, d, n, e, b, z, u, f, few, e5, step, some, lessen(d, Nat.mul(1n, k)), s)
+def many_work(k, m, g, l, a, w, d, n, e, b, z, u, f, few, step, some, s):
+  many_work_at(k, m, g, l, a, w, d, n, e, b, z, u, f, few, step, some, lessen(d, Nat.mul(1n, k)), s)
 
 # ---- The start of a tick ----
 
@@ -244,14 +244,15 @@ law many_load:
   for +e: Nat
   for +u: Nat
   for +f: Nat
-  for +few: T.Le(Nat.mul(5n, Nat.mul(m, k)), Nat.mul(40n, k))
+  for +v: Nat
+  for +few: T.Le(Nat.mul(v, Nat.mul(m, k)), Nat.add(Nat.mul(e, Nat.mul(m, k)), Nat.mul(40n, k)))
   for s: Many(k, m, g, 1n+l, a, w, d, n, e, u, f)
-  Many(k, m, g, l, a, w, d, 1n+n, 5n, u, f)
+  Many(k, m, g, l, a, w, d, 1n+n, v, u, f)
 
-def many_load(k, m, g, l, a, w, d, n, e, u, f, few, s):
+def many_load(k, m, g, l, a, w, d, n, e, u, f, v, few, s):
   (line, (room, cap)) = s
   (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}}}, T.Plus{T.V{6n}, T.V{7n}}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.V{4n}, T.Plus{T.V{3n}, T.V{5n}}}}}, T.Plus{T.V{6n}, T.V{7n}}}}], [d, Nat.mul(m, k), Nat.mul(a, k), k, Nat.mul(n, k), Nat.mul(l, k), g, Nat.mul(w, k)], (line, Unit{}), {==}),
-    (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{5n, T.V{1n}}}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.Times{5n, T.V{3n}}}}}, T.Plus{T.V{5n}, T.V{6n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{7n}}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.V{4n}, T.Times{5n, T.V{3n}}}}}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Times{5n, T.V{1n}}, T.Times{40n, T.V{3n}}}], [d, Nat.mul(m, k), Nat.mul(a, k), k, Nat.mul(n, k), Nat.mul(w, k), Nat.mul(f, Nat.mul(m, k)), Nat.mul(e, Nat.mul(m, k))], (room, (few, Unit{})), {==}), cap))
+    (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Times{39n, T.V{2n}}}, T.Plus{T.Times{40n, T.Plus{T.V{3n}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.V{6n}, T.V{7n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{8n}}, T.Times{39n, T.V{2n}}}, T.Plus{T.Times{40n, T.Plus{T.V{3n}, T.Plus{T.V{5n}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.V{6n}, T.V{7n}}}}, T.Claim{T.V{1n}, T.Plus{T.V{8n}, T.Times{40n, T.V{4n}}}}], [d, Nat.mul(v, Nat.mul(m, k)), Nat.mul(m, k), Nat.mul(a, k), k, Nat.mul(n, k), Nat.mul(w, k), Nat.mul(f, Nat.mul(m, k)), Nat.mul(e, Nat.mul(m, k))], (room, (few, Unit{})), {==}), cap))
 
 # What the supply owes after b items came: x more is asked for.
 def Owing(+k: Nat, +x: Nat, +g: Nat, +h: Nat, +b: Nat) -> Data:
@@ -304,8 +305,8 @@ def many_full(k, m, g, l, a, w, d, n, e, u, s):
   (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.K{0n}, T.V{5n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{6n}}}, T.Times{39n, T.V{1n}}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Times{5n, T.V{4n}}}}}, T.Plus{T.V{5n}, T.Plus{T.V{1n}, T.K{0n}}}}}], [d, Nat.mul(m, k), Nat.mul(a, k), Nat.mul(n, k), k, Nat.mul(w, k), Nat.mul(e, Nat.mul(m, k))], (room, Unit{}), {==}), (room, cap))
 
 # Nothing done, nothing asked: no scrap, and no craft anywhere.
-def many_start(+k: Nat, +m: Nat, +few: T.Le(Nat.mul(5n, Nat.mul(m, k)), Nat.mul(200n, k)), +w: Nat, +all: T.Le(Nat.mul(39n, Nat.mul(m, k)), Nat.mul(w, k))) -> Many(k, m, 0n, 0n, 0n, w, 0n, 0n, 5n, 0n, 0n):
-  (T.lin(T.Claim{T.Plus{T.K{0n}, T.Times{39n, T.V{0n}}}, T.Plus{T.Times{40n, T.Plus{T.K{0n}, T.Plus{T.K{0n}, T.K{0n}}}}, T.Plus{T.K{0n}, T.V{1n}}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.V{1n}}], [Nat.mul(m, k), Nat.mul(w, k)], (all, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Plus{T.K{0n}, T.Times{5n, T.V{0n}}}, T.Times{39n, T.V{0n}}}, T.Plus{T.Times{40n, T.Plus{T.K{0n}, T.Plus{T.K{0n}, T.Times{5n, T.V{1n}}}}}, T.Plus{T.V{2n}, T.K{0n}}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.V{2n}}, T.Claim{T.Times{5n, T.V{0n}}, T.Times{200n, T.V{1n}}}], [Nat.mul(m, k), k, Nat.mul(w, k)], (all, (few, Unit{})), {==}), A.zero_le(Nat.add(Nat.mul(40n, Nat.mul(10n, Nat.mul(m, k))), 0n))))
+def many_start(+k: Nat, +m: Nat, +w: Nat, +all: T.Le(Nat.mul(39n, Nat.mul(m, k)), Nat.mul(w, k))) -> Many(k, m, 0n, 0n, 0n, w, 0n, 0n, 0n, 0n, 0n):
+  (T.lin(T.Claim{T.Plus{T.K{0n}, T.Times{39n, T.V{0n}}}, T.Plus{T.Times{40n, T.Plus{T.K{0n}, T.Plus{T.K{0n}, T.K{0n}}}}, T.Plus{T.K{0n}, T.V{1n}}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.V{1n}}], [Nat.mul(m, k), Nat.mul(w, k)], (all, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Plus{T.K{0n}, T.K{0n}}, T.Times{39n, T.V{0n}}}, T.Plus{T.Times{40n, T.Plus{T.K{0n}, T.Plus{T.K{0n}, T.Times{5n, T.V{1n}}}}}, T.Plus{T.V{2n}, T.K{0n}}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.V{2n}}], [Nat.mul(m, k), k, Nat.mul(w, k)], (all, Unit{}), {==}), A.zero_le(Nat.add(Nat.mul(40n, Nat.mul(10n, Nat.mul(m, k))), 0n))))
 
 # ---- What is done ----
 

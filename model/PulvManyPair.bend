@@ -11,7 +11,8 @@ import ./Timing.bend as T
 # long before the next craft ends, so no craft ends on a kept sand.
 #   w, x: ticks in which the craft of this machine and of the other surely doesn't end yet.
 #   f, h: 1 if this machine, the other still has its turn in this tick.
-#   q: visits of the belt until its entry has room, at most 12. b: 1 if the belt has its turn.
+#   q: visits of the belt until its entry has room, at most. b: 1 if the belt has its turn. Both may
+#     give a sand before the belt has its turn, so q grows by up to 12 each time (see PulvManyBelt).
 #   z: ticks to the next offer, 0 in the tick of it.
 # try_pair.py goes through all states these can reach.
 
@@ -20,7 +21,8 @@ def nope(+x: Nat, +e: {1n+x == 0n : Nat}) -> {False{} == True{} : Bool}:
 
 # The state of a pair.
 #   Free: neither keeps a sand. If the entry has no room, then one of them (this
-#     one if mine) gave the last sand, and its craft has 10 more ticks to go than that lasts.
+#     one if mine) gave the last sand, and its craft has 9 more ticks to go than that lasts.
+#     The craft of the other one doesn't end more than 13 ticks before the entry has room.
 #   Mine, Yours: this one, the other keeps a sand, which is gone in r more ticks
 #     at most. soon: the entry has room, so only the offer is waited for.
 type Kept is Data:
@@ -29,12 +31,27 @@ type Kept is Data:
   Yours{r: Nat, soon: Bool}
 
 
-def Lately(q: Nat, +w: Nat, +f: Nat, +b: Nat) -> Data:
+# n: 22 for the one that gave the last sand, 0 for the other.
+def Late(q: Nat, +n: Nat, +w: Nat, +f: Nat, +b: Nat) -> Data:
   match q:
     case 0n:
       Unit
     case 1n+c:
-      T.Le(Nat.add(Nat.add(1n, c), Nat.add(10n, f)), Nat.add(w, Nat.add(1n, b)))
+      T.Le(Nat.add(Nat.add(1n, c), Nat.add(n, f)), Nat.add(w, Nat.add(13n, b)))
+
+def last_of(mine: Bool) -> Nat:
+  match mine:
+    case True{}:
+      22n
+    case False{}:
+      0n
+
+def next_of(mine: Bool) -> Nat:
+  match mine:
+    case True{}:
+      0n
+    case False{}:
+      22n
 
 def Offers(z: Nat, +f: Nat) -> Data:
   match z:
@@ -64,12 +81,8 @@ def Waits(+soon: Bool, +r: Nat, +w: Nat, +x: Nat, +q: Nat, +f: Nat, +h: Nat, +b:
 
 def Duo(s: Kept, +w: Nat, +x: Nat, +q: Nat, +f: Nat, +h: Nat, +b: Nat, +z: Nat) -> Data:
   match s:
-    case Free{mine}:
-      match mine:
-        case True{}:
-          Lately(q, w, f, b)
-        case False{}:
-          Lately(q, x, h, b)
+    case Free{+mine}:
+      M.Both(Late(q, last_of(mine), w, f, b), Late(q, next_of(mine), x, h, b))
     case Mine{+r, +soon}:
       Waits(soon, r, w, x, q, f, h, b, z)
     case Yours{+r, +soon}:
@@ -100,9 +113,11 @@ def pair_flip(s: Kept, +w: Nat, +x: Nat, +q: Nat, +f: Nat, +h: Nat, +b: Nat, +z:
     case Free{m}:
       match m:
         case True{}:
-          p
+          (a, c) = p
+          (c, a)
         case False{}:
-          p
+          (a, c) = p
+          (c, a)
     case Mine{r, soon}:
       p
     case Yours{r, soon}:
@@ -117,19 +132,12 @@ def down(w: Nat) -> T.Le(w, Nat.add(A.pred(w), 1n)):
     case 1n++c:
       T.lin(T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [c], Unit{}, {==})
 
-def lately_work(q: Nat, +w: Nat, +b: Nat, h: Lately(q, w, 1n, b)) -> Lately(q, A.pred(w), 0n, b):
+def late_turn(q: Nat, +n: Nat, +w: Nat, +v: Nat, +b: Nat, +le: T.Le(w, Nat.add(v, 1n)), h: Late(q, n, w, 1n, b)) -> Late(q, n, v, 0n, b):
   match q:
     case 0n:
       Unit{}
     case 1n++c:
-      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{0n}}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{1n}}}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{2n}}}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.K{1n}}}], [c, A.pred(w), b, w], (h, (down(w), Unit{})), {==})
-
-def lately_idle(q: Nat, +w: Nat, +b: Nat, h: Lately(q, w, 1n, b)) -> Lately(q, w, 0n, b):
-  match q:
-    case 0n:
-      Unit{}
-    case 1n++c:
-      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{0n}}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{1n}}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}], [c, w, b], (h, Unit{}), {==})
+      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.V{3n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.K{1n}}}, T.Plus{T.V{4n}, T.Plus{T.K{13n}, T.V{3n}}}}, T.Claim{T.V{4n}, T.Plus{T.V{2n}, T.K{1n}}}], [c, n, v, b, w], (h, (le, Unit{})), {==})
 
 # No offer in this tick, so the turn is over without one.
 def gone_past(soon: Bool, z: Nat, +r: Nat, +q: Nat, +b: Nat, +no: T.Le(1n, z), h: Gone(soon, r, q, 1n, b, z)) -> Gone(soon, r, q, 0n, b, z):
@@ -157,12 +165,9 @@ law pair_work:
 
 def pair_work(s, w, x, q, h, b, z, no, p):
   match s:
-    case Free{m}:
-      match m:
-        case True{}:
-          lately_work(q, w, b, p)
-        case False{}:
-          p
+    case Free{+m}:
+      (a, c) = p
+      (late_turn(q, last_of(m), w, A.pred(w), b, down(w), a), c)
     case Mine{+r, +soon}:
       (g, (own, other)) = p
       (gone_past(soon, z, r, q, b, no, g), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{21n}, T.K{0n}}}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{21n}, T.K{1n}}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.K{1n}}}], [r, A.pred(w), w], (own, (down(w), Unit{})), {==}), other))
@@ -185,12 +190,9 @@ law pair_idle:
 
 def pair_idle(s, w, x, q, h, b, z, no, p):
   match s:
-    case Free{m}:
-      match m:
-        case True{}:
-          lately_idle(q, w, b, p)
-        case False{}:
-          p
+    case Free{+m}:
+      (a, c) = p
+      (late_turn(q, last_of(m), w, w, b, T.lin(T.Claim{T.V{0n}, T.Plus{T.V{0n}, T.K{1n}}}, [], [w], Unit{}, {==}), a), c)
     case Mine{+r, +soon}:
       (g, (own, other)) = p
       (gone_past(soon, z, r, q, b, no, g), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{21n}, T.K{0n}}}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{21n}, T.K{1n}}}, T.V{1n}}], [r, w], (own, Unit{}), {==}), other))
@@ -213,23 +215,40 @@ law pair_none:
   for p: Duo(s, w, x, q, 1n, h, b, z)
   Duo(s, v, x, q, 0n, h, b, z)
 
-def lately_turn(q: Nat, +w: Nat, +v: Nat, +b: Nat, +le: T.Le(w, Nat.add(v, 1n)), h: Lately(q, w, 1n, b)) -> Lately(q, v, 0n, b):
-  match q:
-    case 0n:
-      Unit{}
-    case 1n++c:
-      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{0n}}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{1n}}}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{2n}}}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.K{1n}}}], [c, v, b, w], (h, (le, Unit{})), {==})
-
 def pair_none(s, w, v, x, q, h, b, z, le, none, p):
   match s:
-    case Free{m}:
-      match m:
-        case True{}:
-          lately_turn(q, w, v, b, le, p)
-        case False{}:
-          p
+    case Free{+m}:
+      (a, c) = p
+      (late_turn(q, last_of(m), w, v, b, le, a), c)
     case Mine{+r, +soon}:
       Empty.absurd(Waits(soon, r, v, x, q, 0n, h, b, z), M.clash(nope(0n, none)))
+    case Yours{+r, +soon}:
+      (g, (own, other)) = p
+      (g, (own, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.K{1n}}}], [r, v, w], (other, (le, Unit{})), {==})))
+
+# Any turn in which no craft ends and nothing is offered: v is w or w - 1.
+law pair_past:
+  for s: Kept
+  for +w: Nat
+  for +v: Nat
+  for +x: Nat
+  for +q: Nat
+  for +h: Nat
+  for +b: Nat
+  for +z: Nat
+  for +le: T.Le(w, Nat.add(v, 1n))
+  for +no: T.Le(1n, z)
+  for p: Duo(s, w, x, q, 1n, h, b, z)
+  Duo(s, v, x, q, 0n, h, b, z)
+
+def pair_past(s, w, v, x, q, h, b, z, le, no, p):
+  match s:
+    case Free{+m}:
+      (a, c) = p
+      (late_turn(q, last_of(m), w, v, b, le, a), c)
+    case Mine{+r, +soon}:
+      (g, (own, other)) = p
+      (gone_past(soon, z, r, q, b, no, g), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{21n}, T.K{0n}}}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{21n}, T.K{1n}}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.K{1n}}}], [r, v, w], (own, (le, Unit{})), {==}), other))
     case Yours{+r, +soon}:
       (g, (own, other)) = p
       (g, (own, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.K{1n}}}], [r, v, w], (other, (le, Unit{})), {==})))
@@ -246,12 +265,34 @@ law pair_offer:
   for +b: Nat
   for +z: Nat
   for +le: T.Le(w, Nat.add(v, 1n))
+  for +t: Nat
+  for +more: T.Le(t, Nat.add(q, 12n))
   for p: Duo(Mine{r, soon}, w, x, q, 1n, h, b, z)
-  Duo(Free{True{}}, v, x, 12n, 0n, h, b, z)
+  Duo(Free{True{}}, v, x, t, 0n, h, b, z)
 
-def pair_offer(r, soon, w, v, x, q, h, b, z, le, p):
+# A kept sand is gone long after the entry has room.
+def slow_enough(soon: Bool, +r: Nat, +q: Nat, +f: Nat, +b: Nat, +z: Nat, g: Gone(soon, r, q, f, b, z)) -> T.Le(q, Nat.add(r, b)):
+  match soon:
+    case False{}:
+      (le, u) = g
+      T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.K{5n}}, T.Plus{T.V{1n}, T.V{2n}}}], [q, r, b], (le, Unit{}), {==})
+    case True{}:
+      (e, more) = g
+      %Equal.sym(Nat, q, 0n, e) : T.Le(_, Nat.add(r, b))
+      A.zero_le(Nat.add(r, b))
+
+def late_given(t: Nat, +n: Nat, +w: Nat, +f: Nat, +b: Nat, +le: T.Le(Nat.add(t, Nat.add(n, f)), Nat.add(w, Nat.add(13n, b)))) -> Late(t, n, w, f, b):
+  match t:
+    case 0n:
+      Unit{}
+    case 1n+c:
+      le
+
+def pair_offer(r, soon, w, v, x, q, h, b, z, le, t, more, p):
   (g, (own, other)) = p
-  T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.K{11n}}, T.Plus{T.K{10n}, T.K{0n}}}, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, [T.Claim{T.Plus{T.V{2n}, T.Plus{T.K{21n}, T.K{1n}}}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{0n}, T.K{1n}}}], [v, b, r, w], (own, (le, Unit{})), {==})
+  +so = {slow_enough(soon, r, q, 1n, b, z, g) : T.Le(q, Nat.add(r, b))}
+  (late_given(t, 22n, v, 0n, b, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{22n}, T.K{0n}}}, T.Plus{T.V{1n}, T.Plus{T.K{13n}, T.V{2n}}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.K{12n}}}, T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{2n}}}, T.Claim{T.Plus{T.V{4n}, T.Plus{T.K{21n}, T.K{1n}}}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.V{1n}, T.K{1n}}}], [t, v, b, q, r, w], (more, (so, (own, (le, Unit{})))), {==})),
+    late_given(t, 0n, x, h, b, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.V{3n}}}}, [T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.K{12n}}}, T.Claim{T.V{4n}, T.Plus{T.V{5n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{2n}}], [t, h, x, b, q, r], (more, (so, (other, Unit{}))), {==})))
 
 # It is offered and there is no room: then the entry isn't free yet.
 law pair_refused:
@@ -307,14 +348,53 @@ def no_end(s, x, q, h, b, z, p):
 
 # The sand gets onto the belt.
 law pair_out:
+  for m: Bool
   for +x: Nat
+  for q: Nat
   for +h: Nat
   for +b: Nat
   for +z: Nat
-  Duo(Free{True{}}, 39n, x, 12n, 0n, h, b, z)
+  for +t: Nat
+  for +h1: T.Le(h, 1n)
+  for +b1: T.Le(b, 1n)
+  for +more: T.Le(t, Nat.add(q, 12n))
+  for p: Duo(Free{m}, 0n, x, q, 1n, h, b, z)
+  Duo(Free{True{}}, 39n, x, t, 0n, h, b, z)
 
-def pair_out(x, h, b, z):
-  T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.K{11n}}, T.Plus{T.K{10n}, T.K{0n}}}, T.Plus{T.K{39n}, T.Plus{T.K{1n}, T.V{0n}}}}, [], [b], Unit{}, {==})
+def pair_out(m, x, q, h, b, z, t, h1, b1, more, p):
+  match m q:
+    case +m 0n:
+      (late_given(t, 22n, 39n, 0n, b, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{22n}, T.K{0n}}}, T.Plus{T.K{39n}, T.Plus{T.K{13n}, T.V{1n}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{0n}, T.K{12n}}}], [t, b], (more, Unit{}), {==})), late_given(t, 0n, x, h, b, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.V{3n}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{0n}, T.K{12n}}}, T.Claim{T.V{1n}, T.K{1n}}], [t, h, x, b], (more, (h1, Unit{})), {==})))
+    case True{} 1n++c:
+      (a, u) = p
+      Empty.absurd(Duo(Free{True{}}, 39n, x, t, 0n, h, b, z), M.clash(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{22n}, T.K{1n}}}, T.Plus{T.K{0n}, T.Plus{T.K{13n}, T.V{1n}}}}, T.Claim{T.V{1n}, T.K{1n}}], [c, b], (a, (b1, Unit{})), {==})))
+    case False{} 1n++c:
+      (a, u) = p
+      (late_given(t, 22n, 39n, 0n, b, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{22n}, T.K{0n}}}, T.Plus{T.K{39n}, T.Plus{T.K{13n}, T.V{1n}}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{12n}}}, T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.Plus{T.K{0n}, T.K{1n}}}, T.Plus{T.K{0n}, T.Plus{T.K{13n}, T.V{1n}}}}, T.Claim{T.V{1n}, T.K{1n}}], [t, b, c], (more, (a, (b1, Unit{}))), {==})),
+        late_given(t, 0n, x, h, b, T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.V{3n}}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{4n}}, T.K{12n}}}, T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{4n}}, T.Plus{T.K{22n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.V{3n}}}}], [t, h, x, b, c], (more, (u, Unit{})), {==})))
+
+# The belt was asleep and has its turn after all.
+law pair_wake:
+  for +m: Bool
+  for +w: Nat
+  for +x: Nat
+  for +q: Nat
+  for +f: Nat
+  for +h: Nat
+  for +z: Nat
+  for p: Duo(Free{m}, w, x, q, f, h, 0n, z)
+  Duo(Free{m}, w, x, q, f, h, 1n, z)
+
+def late_wake(q: Nat, +n: Nat, +w: Nat, +f: Nat, h: Late(q, n, w, f, 0n)) -> Late(q, n, w, f, 1n):
+  match q:
+    case 0n:
+      Unit{}
+    case 1n++c:
+      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.K{13n}, T.K{1n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.K{13n}, T.K{0n}}}}], [c, n, f, w], (h, Unit{}), {==})
+
+def pair_wake(m, w, x, q, f, h, z, p):
+  (a, c) = p
+  (late_wake(q, last_of(m), w, f, a), late_wake(q, next_of(m), x, h, c))
 
 # There is no room, so it is kept.
 def wait_of(b: Nat, +q: Nat) -> Nat:
@@ -332,34 +412,36 @@ law pair_keep:
   for +h: Nat
   for +z: Nat
   for +b1: T.Le(b, 1n)
-  for +q12: T.Le(q, 12n)
   for +shut: T.Le(1n, q)
   for p: Duo(Free{m}, 0n, x, q, 1n, h, b, z)
   Duo(Mine{wait_of(b, q), False{}}, 39n, x, q, 0n, h, b, z)
 
-def pair_keep(m, b, x, q, h, z, b1, q12, shut, p):
+def pair_keep(m, b, x, q, h, z, b1, shut, p):
   match m b q:
     case +m +b 0n:
       Empty.absurd(Duo(Mine{wait_of(b, 0n), False{}}, 39n, x, 0n, 0n, h, b, z), M.clash(shut))
     case True{} +b 1n++c:
-      Empty.absurd(Duo(Mine{wait_of(b, 1n+c), False{}}, 39n, x, 1n+c, 0n, h, b, z), M.clash(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{1n}}}, T.Plus{T.K{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.Claim{T.V{1n}, T.K{1n}}], [c, b], (p, (b1, Unit{})), {==})))
+      (a, u) = p
+      Empty.absurd(Duo(Mine{wait_of(b, 1n+c), False{}}, 39n, x, 1n+c, 0n, h, b, z), M.clash(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{22n}, T.K{1n}}}, T.Plus{T.K{0n}, T.Plus{T.K{13n}, T.V{1n}}}}, T.Claim{T.V{1n}, T.K{1n}}], [c, b], (a, (b1, Unit{})), {==})))
     case False{} 0n 1n++c:
-      ((T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.K{0n}}}, [], [c], Unit{}, {==}), Unit{}), (T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.Plus{T.K{21n}, T.K{0n}}}, T.K{39n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.K{12n}}], [c], (q12, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.K{0n}}}}], [c, h, x], (p, Unit{}), {==})))
+      (+a, +u) = p
+      ((T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.K{0n}}}, [], [c], Unit{}, {==}), Unit{}), (T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.Plus{T.K{21n}, T.K{0n}}}, T.K{39n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{0n}, T.K{1n}}}, T.Plus{T.K{0n}, T.Plus{T.K{13n}, T.K{0n}}}}], [c], (a, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{22n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.K{0n}}}}], [c, h, x], (u, Unit{}), {==})))
     case False{} 1n+0n 1n++c:
-      ((T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{4n}}, T.K{1n}}}, [], [c], Unit{}, {==}), A.zero_le(c)), (T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{4n}}, T.Plus{T.K{21n}, T.K{0n}}}, T.K{39n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.K{12n}}], [c], (q12, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{4n}}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.K{1n}}}}], [c, h, x], (p, Unit{}), {==})))
+      (+a, +u) = p
+      ((T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{5n}}, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{4n}}, T.K{1n}}}, [], [c], Unit{}, {==}), A.zero_le(c)), (T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{4n}}, T.Plus{T.K{21n}, T.K{0n}}}, T.K{39n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{0n}, T.K{1n}}}, T.Plus{T.K{0n}, T.Plus{T.K{13n}, T.K{1n}}}}], [c], (a, Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{4n}}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{22n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.K{1n}}}}], [c, h, x], (u, Unit{}), {==})))
     case False{} 2n++y 1n++c:
       Empty.absurd(Duo(Mine{wait_of(2n+y, 1n+c), False{}}, 39n, x, 1n+c, 0n, h, 2n+y, z), M.clash(b1))
 
 # ---- The belt's turn ----
 
-def lately_roll(q: Nat, +w: Nat, +f: Nat, h: Lately(q, w, f, 1n)) -> Lately(A.pred(q), w, f, 0n):
+def late_roll(q: Nat, +n: Nat, +w: Nat, +f: Nat, h: Late(q, n, w, f, 1n)) -> Late(A.pred(q), n, w, f, 0n):
   match q:
     case 0n:
       Unit{}
     case 1n+0n:
       Unit{}
     case 2n++c:
-      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.K{0n}}}}, [T.Claim{T.Plus{T.Plus{T.K{2n}, T.V{0n}}, T.Plus{T.K{10n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.K{1n}}}}], [c, f, w], (h, Unit{}), {==})
+      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.K{13n}, T.K{0n}}}}, [T.Claim{T.Plus{T.Plus{T.K{2n}, T.V{0n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.K{13n}, T.K{1n}}}}], [c, n, f, w], (h, Unit{}), {==})
 
 def gone_roll(soon: Bool, q: Nat, +r: Nat, +f: Nat, +z: Nat, h: Gone(soon, r, q, f, 1n, z)) -> Gone(soon, r, A.pred(q), f, 0n, z):
   match soon q:
@@ -388,12 +470,9 @@ law pair_roll:
 
 def pair_roll(s, w, x, q, f, h, z, p):
   match s:
-    case Free{m}:
-      match m:
-        case True{}:
-          lately_roll(q, w, f, p)
-        case False{}:
-          lately_roll(q, x, h, p)
+    case Free{+m}:
+      (a, c) = p
+      (late_roll(q, last_of(m), w, f, a), late_roll(q, next_of(m), x, h, c))
     case Mine{+r, +soon}:
       (g, more) = p
       (gone_roll(soon, q, r, f, z, g), more)
@@ -427,12 +506,12 @@ def day(s: Kept, +q: Nat) -> Kept:
     case Yours{r, soon}:
       Yours{A.pred(r), free_now(q, soon)}
 
-def lately_day(q: Nat, +w: Nat, h: Lately(q, w, 0n, 0n)) -> Lately(q, w, 1n, 1n):
+def late_day(q: Nat, +n: Nat, +w: Nat, h: Late(q, n, w, 0n, 0n)) -> Late(q, n, w, 1n, 1n):
   match q:
     case 0n:
       Unit{}
     case 1n++c:
-      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{1n}}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.K{1n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.K{10n}, T.K{0n}}}, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.K{0n}}}}], [c, w], (h, Unit{}), {==})
+      T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.K{1n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.K{1n}}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}, T.Plus{T.V{2n}, T.Plus{T.K{13n}, T.K{0n}}}}], [c, n, w], (h, Unit{}), {==})
 
 def offers_new(z: Nat) -> Offers(z, 1n):
   match z:
@@ -510,16 +589,13 @@ law pair_day:
 
 def pair_day(s, w, x, q, z, z4, p):
   match s:
-    case Free{m}:
-      match m:
-        case True{}:
-          lately_day(q, w, p)
-        case False{}:
-          lately_day(q, x, p)
+    case Free{+m}:
+      (a, c) = p
+      (late_day(q, last_of(m), w, a), late_day(q, next_of(m), x, c))
     case Mine{+r, +soon}:
       waits_day(soon, r, w, x, q, z, z4, p)
     case Yours{+r, +soon}:
       waits_day(soon, r, x, w, q, z, z4, p)
 
 def pair_start(+z: Nat) -> Duo(Free{True{}}, 39n, 39n, 0n, 0n, 0n, 0n, z):
-  Unit{}
+  (Unit{}, Unit{})
