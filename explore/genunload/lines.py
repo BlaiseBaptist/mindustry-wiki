@@ -1,189 +1,220 @@
-"""Looks for lines that every step of a Model keeps. usage: lines.py [-v] name [item]
+"""Looks for lines that every step of a Model keeps. usage: lines.py [-v] [-1] name [item...]     -1: each item by itself
 A line is   form <= c   where form is linear in the numbers of model.py; its direction comes from the net, its constant c is what this
-program finds: the least fixpoint, from the empty print on. For each step and line it takes the greatest value the form can have after the
-step, over all whole-number states that keep all lines so far, and raises c to it. Computed with HiGHS in floating point, not proved."""
+program finds: from the constants of guess() it goes up until every step keeps every line. For each step and line it takes the greatest
+value the form can have after the step, over all whole-number states that keep all lines so far, and raises c to it. Computed with HiGHS
+in floating point, not proved."""
 import sys, time, os, json
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
-from scipy.optimize import milp, LinearConstraint, Bounds
+import highspy
 from scipy.sparse import csr_matrix
 from model import *
+BIG = 6000
 
-BIG = 20000            # guards of a line (but for l) are forms that are never above 0: below 0 the line says nothing
-CELLS = [(0, 3), (4, 4), (5, 5)]
 class Line:
-    def __init__(s, name, form, when=(), l=(0, 5)): s.name, s.form, s.l = name, form, l; s.guard = tuple(when); s.when = tuple(when) + ((V('l') - l[0],) if l[0] else ()) + ((l[1] - V('l'),) if l[1] < 5 else ())     # when: forms >= 0, or it says nothing
-
-def shifted(M):
-    """the numbers as if everyone still to come in this tick had had an ordinary turn"""
-    y = {m: M.q * V('n' + m) + V('w' + m) - V('f' + m) for m in M.M}
-    return y, V('L') - sum((V('f' + m) for m in M.M), E()), {j: (V('k%d' % j) - 11 * V('u%d' % j)) * (1 / 11) + (60 / 11) * V('r%d' % j) for j, _, _ in M.U}
+    """form <= c when all of `when` (forms that are 0 at most) are 0. l = (item, a, b): only while a <= l_item <= b."""
+    def __init__(s, name, form, when=(), l=None, kind='', c=0): s.name, s.form, s.guard, s.l, s.kind, s.c = name, form, tuple(when), l, kind, c
+    def after(s):
+        r = list(s.guard)
+        if s.l: i, a, b = s.l; x = V('l%d' % i); r += ([x - a] if a else []) + ([b - x] if b < 5 else [])
+        return r
+    def slack(s):
+        """for the state before a step: what to add so that the line says nothing where it doesn't hold"""
+        r = sum((-BIG * g for g in s.guard), E())
+        if s.l: i, a, b = s.l; r = r + (BIG * (1 - V('_l%d_%d' % (i, a))) if a else 0) + (BIG * V('_l%d_%d' % (i, b + 1)) if b < 5 else 0)
+        return r
 
 def structure(M):
-    """what is always true of the head: (0/1 numbers that tell cases apart, forms >= 0 for the state before, the same as lines for the state after)"""
-    bits = {'_full': (0, 1, True), '_some': (0, 1, True)}; b, l = V('b'), V('l')
-    if M.kind == 'belt':
-        t, f, W = V('t'), V('fb'), M.W; full, some = V('_full'), V('_some')      # _full: only if b = 3. _some: 1 if l or b is above 0
-        bits['_wet'] = (0, 1, True); wet = V('_wet')
-        pre = [W * b - t, 5 * (b + 1 - f) - l, b - 3 * full, 5 * wet - l, t - f + full + 1 - wet, 3 * some - b, b - some, V('e') - 1 - (M.J - 1) * (1 - some), t + M.Z - M.G * (b - 1) - V('e') + 2 * M.J * (1 - some)]
-        post = [Line('dry', t - W * b), Line('in', l - 5 * (b + 1 - f)), Line('wet', 1 - t, (2 - b, l - 1, f - 1)), Line('first', V('e') - t - M.Z + M.G * (b - 1), (b - 1,)), Line('fresh', M.J - V('e'), (-b,))]
-        return bits, pre, post
-    o, f = V('o'), V('fo')
-    return {'_full': (0, 1, True)}, [o - 10 * V('_full'), 5 * (1 - f) + 5 * V('_full') - l], [Line('in', l, (9 - o, f - 1))]
+    """what is always true of the heads: (0/1 numbers that tell cases apart, forms >= 0 for the state before, the same as lines for the state after)"""
+    bits, pre, post = {}, [], []; one = [(V('x%d' % i) - M.k * M.mul * V('p%d' % i)) for i in range(len(M.I))] + [V('p%d' % (i - 1)) - V('p%d' % i) for i in range(1, len(M.I))]
+    one += [V(f) + V(M.last) - 1 for f in M.fs] + [V(H['v'](x)) + V('p%d' % H['i']) - 1 for H in M.H for x in (('h',) if H['kind'] == 'belt' else ('h', 'j'))]
+    pre += [-x for x in one]; post += [(x, ()) for x in one]          # turns begin when the supply is in
+    for H in M.H:
+        v = H['v']; i = H['i']; l, b, t, f = V(v('l')), V(v('b')), V(v('t')), V(v('h')); one = (0, 1, True)
+        for a in (4, 5): x = '_l%d_%d' % (i, a); bits[x] = one; pre += [l - a * V(x), a - 1 + (6 - a) * V(x) - l]
+        if H['kind'] == 'belt':
+            full, some, wet = V('_full%d' % i), V('_some%d' % i), V('_wet%d' % i); bits.update({k: one for x in (full, some, wet) for k in x}); W, Z, G, J, x = H['W'], H['Z'], H['G'], H['J'], V(v('e'))
+            pre += [W * b - t, 5 * (b + 1 - f) - l, b - 3 * full, 5 * wet - l, t - f + full + 1 - wet, 3 * some - b, b - some, x - 1 - (J - 1) * (1 - some), t + Z - G * (b - 1) - x + 2 * J * (1 - some)]
+            post += [(t - W * b, ()), (l - 5 * (b + 1 - f), ()), (1 - t, (2 - b, l - 1, f - 1)), (x - t - Z + G * (b - 1), (b - 1,)), (J - x, (-b,))]
+        else:
+            o, f = V(v('o')), V(v('j')); full = V('_full%d' % i); bits['_full%d' % i] = one
+            pre += [o - 10 * full, 5 * (1 - f) + 5 * full - l]; post += [(l, (9 - o, f - 1))]
+    return bits, pre, post
 
 def subsets(xs): return [c for r in range(1, len(xs) + 1) for c in itertools.combinations(xs, r)]
 
-def wrong_way(M, S, j):
+def wrong_way(M, i, S, j):
     """flips of the gates beside unloader j that send the next item to a maker outside S although one in S would take it: a form, 1 for each"""
-    b = [b for i, b, _ in M.U if i == j][0]; out = E()
+    b = [b for q, b, _ in M.U if q == j][0]; out = E()
     for x, dd in M.p.near[b]:
         if M.p.B[x].b not in GATES: continue
         for z in M.flips.values():
-            to = {v: {c[2][0] for c in M.cases(x, dd) if c[2] and c[1].get(z) == v} for v in (0, 1)}
+            to = {v: {c[2][0] for c in M.cases(i, x, dd) if c[2] and c[1].get(z) == v} for v in (0, 1)}
             for v in (0, 1):
                 if to[v] and to[1 - v] and not to[v] & set(S) and to[1 - v] & set(S): out = out + (V(z) if v else 1 - V(z))
     return out
 
-def turns_before(M, m, D):
+def turns_before(M, i, H, m):
     """how many items the belt gives to others before m gets one, when all behind it have room, as a form in the flips (0 if it isn't one)"""
-    d = M.p.B[M.head].rot; k = M.p.at(M.head, d); zs = list(M.flips); rows = []
+    k, d = M.front(H)[0]; zs = list(M.flips); rows = []
     for v in itertools.product((0, 1), repeat=len(zs)):
         f = dict(zip(zs, v)); n = 0
         while n < 9:
-            who, turn = M.route(k, d, [], f)
-            if who == m: break
-            n += 1; f = {**f, **{z: 1 - f[z] for z in turn}}
+            r = M.route(i, k, d, [], f)
+            if r is None: return E()
+            if r[0] == m: break
+            n += 1; f = {**f, **{z: 1 - f[z] for z in r[1]}}
         rows.append((v, n))
     if all(n == 0 for _, n in rows) or any(n == 9 for _, n in rows): return E()
     A = np.array([(1,) + v for v, _ in rows], float); x, *_ = np.linalg.lstsq(A, np.array([n for _, n in rows], float), rcond=None)
     if abs(A @ x - np.array([n for _, n in rows])).max() > 1e-6: return E()
     return sum((round(float(c), 6) * V(M.flips[z]) for z, c in zip(zs, x[1:])), e(round(float(x[0]), 6)))
 
-def template(M, eps=()):
-    y, L, clock = shifted(M); allm = sum(y.values(), E()); pi = V('b') + V('l') + (V('o') if M.kind == 'phase' else 0); R = []
-    R.append(Line('top', L)); R.append(Line('count', L - allm - M.q * pi - V('g'), l=(0, 4)))
-    if M.kind == 'belt': R += [Line('count%d' % j, L - allm - M.q * pi + M.k * (V('t') - V('fb' if M.kind == 'belt' else 'fo')), l=(j, 5)) for j in (4, 5)]
-    else:                                             # what the near end holds counts for more: it can be given at once
-        near = L - allm - M.q * V('b') + M.k * (V('t') - V('fo')); R.append(Line('near', near))
-        for f, g in (('1', (-V('fb'), V('fo') - 1)), ('2', (-V('fb'), -V('t'))), ('3', (V('fo') - 1, -V('t')))): R.append(Line('jam ' + f, near, (V('b') - 10,) + g))     # still full after its turn: all behind it were full
-    D = M.N['direct'][M.item]; only = [m for m in M.M if m not in D]
-    for m in D:
-        for ep in ((.2, .4) if M.kind == 'phase' else (.1,)):
-            w = {x: 1 if x == m else ep for x in M.M}; tot = sum(w.values())
-            wait = -tot * V('fb') if M.kind == 'phase' else tot * (V('e') - V('fb') + (M.J - 1) * turns_before(M, m, D))
-            R.append(Line('D ' + m + ' +%.3g' % ep, L - sum((w[x] * y[x] for x in M.M), E()) + wait))
-    serve = {j: {x for v in M.N['U'][j]['give'][M.item].values() for x in v} for j, _, _ in M.U}
-    for S in subsets(only):
-        for who in itertools.product(*[[j for j in serve if m in serve[j]] for m in S]):
-            for ep in (0,) + tuple(eps):
-                rest = [m for m in M.M if m not in S]; w = {**{m: 1 for m in S}, **{m: ep for m in rest}}; tot = sum(w.values())
-                share = {j: who.count(j) * tot / len(S) for j in set(who)}
-                turn = {j: clock[j] + (60 / 11) * (1 + {a: c for a, _, c in M.U}[j]) * wrong_way(M, S, j) for j in share}
-                R.append(Line('S ' + ''.join(S) + (' by ' + ''.join(map(str, who)) if len(serve) > 1 else '') + (' +%.3g' % ep if ep else ''), L - sum((w[m] * y[m] for m in M.M), E()) + sum((share[j] * turn[j] for j in share), E())))
+def template(M, cnt=2, gap=-2, eps=.2, joint=True, few=None):
+    """The lines and the constants to start from. When an inlet is jammed, what the line for S = all makers behind unloaders allows must lie
+    below what the count allows. Each maker less in S gives gap items more. For several items: also sums of one part for each of two or more."""
+    L0, k, T, mu = V('L'), M.k, M.T, M.mul; turn = {f: V(f) + V(M.last) for f in M.fs}; L = L0 - mu * sum((turn['f' + m] for m in M.M), E()); x0 = M.start(); R = [Line('top', L, kind='top')]; parts = []
+    clock = {j: (V('k%d' % j) - 11 * turn['u%d' % j]) * (1 / 11) for j, _, _ in M.U}; tops = []
+    for H in M.H:
+        i, v = H['i'], H['v']; q = M.q[i]; tag = ' ' + M.I[i] if len(M.I) > 1 else ''; y = {m: q * V('n%d%s' % (i, m)) + mu * (V('w' + m) - turn['f' + m]) for m in M.M}; allm = sum(y.values(), E())
+        full = M.C * q; base = cnt * q; one = k * mu; belt = H['kind'] == 'belt'; h = V(v('h')) + V('p%d' % i); j = None if belt else V(v('j')) + V('p%d' % i); owe = V(v('g')) + V('x%d' % i)
+        pi = V(v('b')) + V(v('l')) + (0 if belt else V(v('o'))); t = V(v('t')) - (h if belt else j); D = M.N['direct'][M.I[i]]; only = [m for m in M.M if m not in D]
+        near0 = base + q + 4 * one; low = near0 - 5 * one; jam = 8 * q + base - one * (H['W'] + 1) if belt else 10 * q + low
+        R.append(Line('count' + tag, L - allm - q * pi - owe, l=(i, 0, 4), c=base))
+        if belt: R += [Line('count%d' % a + tag, L - allm - q * pi + one * t, l=(i, a, 5), c=base + (q if a == 4 else 0)) for a in (4, 5)]
+        else:                                             # what the near end holds counts for more: it can be given at once
+            near = L - allm - q * V(v('b')) + one * t; R.append(Line('near' + tag, near, c=near0)); f, w = V(v('h')), V(v('j')); e10 = V(v('b')) - 10
+            for n, g in (('1', (-f, w - 1)), ('2', (-f, -V(v('t')))), ('3', (w - 1, -V(v('t'))))): R.append(Line('jam ' + n + tag, near, (e10,) + g, c=low))     # still full after its turn: all behind it were full
+        for m in D:
+            for ep in ((.1,) if belt else (.2, .4)):
+                w = {x: 1 if x == m else ep for x in M.M}; tot = mu * sum(w.values()); c = (k - 1) * (full + mu * T) * (1 - ep) + (base + q + 2 * H['J'] * tot if belt else near0 + 2 * one)
+                a = -sum((w[x] * y[x] for x in M.M), E()) + (tot * (V(v('e')) - h + (H['J'] - 1) * turns_before(M, i, H, m)) if belt else -tot * h)
+                R.append(Line('D %s%s +%.3g' % (m, tag, ep), L + a, c=c, kind='D')); parts.append((i, 'D ' + m, a, c, ep, (m,)))
+        tops.append(k * (full + mu * T) - full + (base + q + 2 * H['J'] * mu if belt else near0 + 2 * one))
+        serve = {u: {x for vv in M.N['U'][u]['give'][M.I[i]].values() for x in vv} for u, _, r in M.U if i in r}; oth = {u: r[i] for u, _, r in M.U if i in r}
+        for S in subsets(only):
+            if few and few < len(S) < len(only): continue
+            for who in itertools.product(*[[u for u in serve if m in serve[u]] for m in S]):
+                for ep in ((0, eps) if eps else (0,)):
+                    w = {m: 1 if m in S else ep for m in M.M}; tot = mu * sum(w.values()); share = {u: who.count(u) * tot / len(S) for u in set(who)}
+                    a = -sum((w[m] * y[m] for m in M.M), E()) + sum((share[u] * (clock[u] + (60 / 11) * V('r%d_%d' % (u, i)) + (60 / 11) * (1 + oth[u]) * wrong_way(M, i, S, u)) for u in share), E())
+                    c = (k - len(S)) * full * (1 - ep) + jam + gap * q * (len(only) - len(S))
+                    n = ''.join(S) + tag + (' by ' + ''.join(map(str, who)) if len(serve) > 1 else ''); R.append(Line('S ' + n + (' +%.3g' % ep if ep else ''), L + a, c=c, kind='S'))
+                    if not ep: parts.append((i, 'S ' + n, a, c, ep, S))
+    R[0].c = max(tops)
+    if joint and len(M.I) > 1:
+        for r in range(2, len(M.I) + 1):
+            for its in itertools.combinations(range(len(M.I)), r):
+                for ps in itertools.product(*[[p for p in parts if p[0] == i and (few is None or len(p[5]) == 1)] for i in its]):
+                    c = min(p[3] for p in ps) + gap * max(M.q[i] for i in its) * (r - 1) * .5; R.append(Line('J ' + ' & '.join(p[1] for p in ps), L + sum((p[2] for p in ps), E()), c=c, kind='J'))
+    for l in R: l.c = max(l.c, value(l.form, x0))
     return R
 
 class Solver:
-    def __init__(s, M, lines, base=()):
-        s.M, s.lines = M, lines; s.vs = list(M.vars); s.bits, s.base, s.facts = structure(M)
-        s.pre = {}
-        for i, st in enumerate(M.steps): s.setup(i, st)
-    def setup(s, i, st):
-        names = s.vs + list(st.aux) + list(s.bits); at = {v: k for k, v in enumerate(names)}; n = len(names)
-        lo = np.array([({**s.M.vars, **st.aux, **s.bits})[v][0] for v in names], float); hi = np.array([({**s.M.vars, **st.aux, **s.bits})[v][1] for v in names], float); whole = np.array([({**s.M.vars, **st.aux, **s.bits})[v][2] for v in names], int)
-        rows, rhs = [], []
-        def ge(f):
-            r = np.zeros(n)
-            for k, v in f.items():
-                if k: r[at[k]] = v
-            rows.append(r); rhs.append(-f.get('', 0))
-        for f in st.pre + s.base: ge(f)
+    def __init__(s, M, lines):
+        s.M, s.lines = M, lines; s.bits, s.base, facts = structure(M); s.facts = [Line('fact', f, g) for f, g in facts]
+        s.names = list(M.vars) + list(s.bits); at = s.at = {v: k for k, v in enumerate(s.names)}; s.n = len(s.names)
+        A = np.zeros((len(lines), s.n)); s.off = np.zeros(len(lines))
+        for r, l in enumerate(lines):
+            for k, v in (l.slack() - l.form).items():
+                if k: A[r, at[k]] = v
+                else: s.off[r] = v
+        s.LA = A; s.setups = [s.setup(st) for st in M.steps]
+    def row(s, f, n, at):
+        r = np.zeros(n)
+        for k, v in f.items():
+            if k: r[at[k]] = v
+        return r, -f.get('', 0)
+    def setup(s, st):
+        names = s.names + list(st.aux); at = {v: k for k, v in enumerate(names)}; rng = {**s.M.vars, **s.bits, **st.aux}; n = len(names)
+        fs = st.pre + s.base
         for v, f in st.post.items():                  # the new numbers stay in their ranges: they do in the print
             a, b, _ = s.M.vars[v]
-            if any(k for k in f) and v not in ('L',):
-                if v == 'g': continue
-                ge(f - a); ge(b - f)
-        s.pre[i] = (at, n, lo, hi, whole, rows, rhs)
+            if any(f) and v != 'L' and v[0] not in 'gx': fs = fs + [f - a, b - f]
+        rows = [s.row(f, n, at) for f in fs]
+        rng['L'] = (rng['L'][0], 3 * s.lines[0].c, False)
+        return at, n, np.array([rng[v][0] for v in names], float), np.array([rng[v][1] for v in names], float), np.array([rng[v][2] for v in names], int), np.array([r for r, _ in rows]), np.array([b for _, b in rows])
     def after(s, st, f):
         r = E({'': f.get('', 0)})
         for k, v in f.items():
             if k: r = r + v * (e(st.post[k]) if k in st.post else V(k))
         return r
-    def best(s, i, j, c):
-        """the greatest value of line j after step i, given all lines with the constants c"""
-        st = s.M.steps[i]; at, n, lo, hi, whole, rows, rhs = s.pre[i]; ln = s.lines[j] if j >= 0 else s.facts[-1 - j]; obj = s.after(st, ln.form); top = -np.inf; arg = None
-        o = np.zeros(n)
-        for k, v in obj.items():
-            if k: o[at[k]] = v
-        for lo_l, hi_l in CELLS:
-            R, B = list(rows), list(rhs)
-            def ge(f):
-                r = np.zeros(n)
-                for k, v in f.items():
-                    if k: r[at[k]] = v
-                R.append(r); B.append(-f.get('', 0))
-            ge(V('l') - lo_l); ge(hi_l - V('l'))
-            for f in ln.when: ge(s.after(st, f))
-            for jj, l2 in enumerate(s.lines):
-                if c[jj] == np.inf: continue
-                if not (l2.l[0] <= lo_l and hi_l <= l2.l[1]): continue
-                ge(c[jj] - l2.form - sum((BIG * g for g in l2.guard), E()))
-            con = LinearConstraint(csr_matrix(np.array(R)), np.array(B) - 1e-7, np.inf); bd = Bounds(lo, hi)
-            x = milp(-o, constraints=con, bounds=bd)      # fractions first: often that is enough
-            if x.status == 2 or x.x is not None and -x.fun + obj.get('', 0) <= (c[j] if j >= 0 else 0) + 1e-5: continue
-            x = milp(-o, constraints=con, bounds=bd, integrality=whole, options=dict(mip_rel_gap=1e-6))
-            if x.status == 2: continue
-            if x.x is None: return np.inf, 'status %d %s' % (x.status, x.message)
-            v = -x.fun + obj.get('', 0)
-            if v > top: top, arg = v, {k: round(float(x.x[at[k]]), 2) for k in at}
-        return top, arg
+    def model(s, i, c):
+        """the states before step i that keep all lines, for HiGHS"""
+        at, n, lo, hi, whole, A, b = s.setups[i]; LA = s.LA if n == s.n else np.hstack([s.LA, np.zeros((len(s.lines), n - s.n))]); R = csr_matrix(np.vstack([LA, A])); m = R.shape[0]; h = highspy.Highs(); h.silent(); lp = highspy.HighsLp()
+        lp.num_col_, lp.num_row_ = n, m; lp.col_cost_ = np.zeros(n); lp.col_lower_, lp.col_upper_ = lo, hi; lp.row_lower_ = np.concatenate([-c - s.off, b]) - 1e-7; lp.row_upper_ = np.full(m, highspy.kHighsInf); lp.sense_ = highspy.ObjSense.kMaximize
+        lp.a_matrix_.format_ = highspy.MatrixFormat.kRowwise; lp.a_matrix_.start_, lp.a_matrix_.index_, lp.a_matrix_.value_ = R.indptr, R.indices, R.data
+        h.passModel(lp); h.setOptionValue('time_limit', 1e9); h.setOptionValue('mip_rel_gap', 1e-7); h.setOptionValue('threads', 1); return h
+    def fits(s, i, c, x, extra, tol=2e-4):
+        at, n, lo, hi, whole, A, b = s.setups[i]; w = whole.astype(bool); y = x.copy(); y[w] = np.round(y[w])
+        return np.abs(x - y).max() < 1e-4 and (s.LA @ y[:s.n] >= -c - s.off - tol).all() and (A @ y >= b - tol).all() and all(r @ y >= g - tol for r, g in extra) and (y >= lo - tol).all() and (y <= hi + tol).all()
+    def best(s, i, js, c):
+        """for each line j of js: j, the greatest value of j after step i, given all lines with the constants c; a state that has it; the lines that
+        the bound rests on (None: any)"""
+        st = s.M.steps[i]; at, n, lo, hi, whole, A, b = s.setups[i]; lp = s.model(i, c); mip = None; idx = np.arange(n, dtype=np.int32); isint = [highspy.HighsVarType.kInteger if w else highspy.HighsVarType.kContinuous for w in whole]; out = []; S = highspy.HighsModelStatus; m = len(s.lines) + len(b)
+        def ask(h, o, g):
+            h.changeColsCost(n, idx, o)
+            for r, x in g: nz = np.nonzero(r)[0].astype(np.int32); h.addRow(x - 1e-7, highspy.kHighsInf, len(nz), nz, r[nz])
+            h.run(); r = h.getModelStatus(), np.array(h.getSolution().col_value), np.array(h.getSolution().row_dual)
+            if g: h.deleteRows(len(g), np.arange(m, m + len(g), dtype=np.int32))
+            return r
+        for j in js:
+            ln = s.lines[j] if j >= 0 else s.facts[-1 - j]; obj = s.after(st, ln.form); goal = c[j] if j >= 0 else 0.
+            o, cc = s.row(obj, n, at); cc = -cc; g = [s.row(s.after(st, f), n, at) for f in ln.after()]
+            status, x, dual = ask(lp, o, g)
+            if status == S.kInfeasible: out.append((j, -np.inf, None, None)); continue
+            soft = o @ x + cc if status == S.kOptimal else np.inf
+            if soft <= goal + 1e-5: out.append((j, soft, None, [int(r) for r in np.nonzero(np.abs(dual[:len(s.lines)]) > 1e-9)[0]])); continue
+            if status == S.kOptimal and s.fits(i, c, x, g): out.append((j, soft, x, None)); continue        # whole numbers already
+            if mip is None: mip = s.model(i, c); mip.changeColsIntegrality(n, idx, np.array(isint))
+            for pre in ('choose', 'off'):
+                mip.setOptionValue('presolve', pre); status, x, _ = ask(mip, o, g)
+                if status == S.kInfeasible or status == S.kOptimal and s.fits(i, c, x, g): break
+            if status == S.kInfeasible: out.append((j, -np.inf, None, None))
+            elif status == S.kOptimal and s.fits(i, c, x, g): out.append((j, o @ x + cc, x, None))
+            else: out.append((j, soft, 'only a bound: %s' % status, None))
+        return [(j, v, {k: round(float(x[at[k]]), 2) for k in at} if isinstance(x, np.ndarray) else x, on) for j, v, x, on in out]
 
 _S = None
-def _init(M, lines, base): 
-    global _S; _S = Solver(M, lines, base)
-def _job(a): i, j, c = a; return (i, j) + _S.best(i, j, c)
-
+def _init(M, lines):
+    global _S; _S = Solver(M, lines)
+def _job(a): i, js, c = a; return [(i,) + r for r in _S.best(i, js, c)]
 def value(f, x): return sum(v * (x[k] if k else 1) for k, v in f.items())
-def search(M, lines, base=(), rounds=60, verbose=False, pool=None, limit=None, seconds=300, start=None):
-    x0 = M.start(); c = np.array([value(l.form, x0) if start is None else start[i] for i, l in enumerate(lines)], float); limit = limit or (M.k + 2) * M.C * M.q + 40 * M.q; t = time.time(); why = {}
-    S = Solver(M, lines, base); n = len(M.steps); touched = [[j for j, l in enumerate(lines) if (set(l.form) | {k for w in l.when for k in w}) & set(st.post)] for st in M.steps]
-    for r in range(rounds):
-        up = 0; jobs = [(i, j, c.copy()) for i in range(n) for j in touched[i]]; new = c.copy(); pushed = {}
-        for i, j, v, arg in (pool.map(_job, jobs, chunksize=8) if pool else ((i, j) + S.best(i, j, cc) for i, j, cc in jobs)):
-            if v > new[j] + 1e-4: new[j] = v; pushed[j] = (M.steps[i].name, arg)
-        if verbose: print('  round %d, %ds: %s' % (r, time.time() - t, ', '.join('%s %.1f->%.1f (%s)' % (lines[j].name, c[j], new[j], pushed[j][0]) for j in list(pushed)[:6])), flush=True)
-        why.update(pushed)
-        if not pushed:
-            bad = [(M.steps[i].name, S.facts[-1 - j].name, S.best(i, j, c)) for i in range(n) for j in range(-len(S.facts), 0)]; bad = [b for b in bad if b[2][0] > 1e-4]
-            if bad: return dict(ok=False, c=c, rounds=r, seconds=time.time() - t, why=why, last={0: b for b in bad})
-            return dict(ok=True, c=c, rounds=r, seconds=time.time() - t, why=why)
-        if max(new) > limit or time.time() - t > seconds: return dict(ok=False, c=new, rounds=r, seconds=time.time() - t, why=why, last=pushed)
-        grow = new - c; c = new + (0 if r < 3 else np.where(grow > 1e-4, np.maximum(1, grow * min(r - 2, 6) * .5), 0)); c[0] += 15 * (grow[0] > 1e-4)
-    return dict(ok=False, c=c, rounds=rounds, seconds=time.time() - t, why=why, last=pushed)
 
-def guess(M, lines, cnt=2, gap=0):
-    """The constants that the argument on paper gives. When the inlet is jammed, what the line for S = all makers behind unloaders allows
-    must lie below what the count allows. Each maker less in S gives gap more, to pay for turns that go elsewhere. cnt, gap: items"""
-    C = []; q, k, x0 = M.q, M.k, M.start(); full = M.C * q; most = max((len(l.name.split()[1]) for l in lines if l.name[0] == 'S'), default=1); base = cnt * q
-    if M.kind == 'belt': jam = 8 * q + base - k * M.W - k          # what a jammed inlet adds to the makers' stock
-    else: near = base + q + 4 * k; low = near - 5 * k; jam = 10 * q + low
-    for l in lines:
-        n = l.name; ep = float(n.split('+')[1]) if '+' in n else 0
-        if n[:5] == 'count': c = base + (q if n == 'count4' else 0)
-        elif n == 'near': c = near
-        elif n[:3] == 'jam': c = low
-        elif n[0] == 'D': c = (k - 1) * (full + M.T) * (1 - ep) + (near + 2 * k if M.kind == 'phase' else base + q + 2 * M.J * (1 + ep * (k - 1)))
-        elif n == 'top': c = k * (full + M.T) - full + (near + 2 * k if M.kind == 'phase' else base + q + 2 * M.J)
-        else: S = n.split()[1]; c = (k - len(S)) * full * (1 - ep) + jam + gap * q * (most - len(S))
-        C.append(max(c, value(l.form, x0)))
-    return C
+def search(M, lines, rounds=200, verbose=False, pool=None, limit=None, seconds=300):
+    c = np.array([l.c for l in lines], float); c0 = c.copy(); limit = limit or 2 * c[0] + 1; t = time.time(); why = {}; n = len(M.steps); S = None if pool else Solver(M, lines); one = _job if pool else lambda a: [(a[0],) + r for r in S.best(*a)]
+    def run(jobs):
+        by = {}
+        for i, j, cc in jobs: by.setdefault(i, []).append(j)
+        js = [(i, v[q:q + 60], cc) for i, v in by.items() for q in range(0, len(v), 60)]
+        for r in (pool.map(one, js) if pool else map(one, js)): yield from r
+    todo = {(i, j) for i, st in enumerate(M.steps) for j, l in enumerate(lines) if (set(l.form) | {k for w in l.after() for k in w}) & set(st.post)}; every = set(todo); rests = {}; pushed = {}; done = 0
+    for r in range(rounds):
+        new = c.copy(); pushed = {}; jobs = [(i, j, c) for i, j in sorted(todo)]; late = False
+        for i, j, v, arg, on in run(jobs):
+            done += 1; rests[i, j] = on
+            if v > new[j] + 1e-4: new[j] = v; pushed[j] = (M.steps[i].name, arg)
+            if time.time() - t > seconds: late = True; break
+        if verbose: print('  round %d, %d jobs, %ds: %s' % (r, len(jobs), time.time() - t, ', '.join('%s %.1f->%.1f (%s)' % (lines[j].name, c[j], new[j], pushed[j][0]) for j in list(pushed)[:6]) + (' and %d more' % (len(pushed) - 6) if len(pushed) > 6 else '')), flush=True)
+        why.update(pushed); out = dict(c=c, c0=c0, rounds=r, seconds=time.time() - t, why=why, jobs=done, last=pushed)
+        if late: return dict(ok=False, note='time is up', **out)
+        if not pushed:
+            bad = [(i, j, v) for i, j, v, _, _ in run([(i, -1 - f, c) for i in range(n) for f in range(len(structure(M)[2]))]) if v > 1e-4]
+            return dict(ok=not bad, note='facts broken: %s' % [(M.steps[i].name, structure(M)[2][-1 - j]) for i, j, _ in bad[:3]] if bad else '', **out)
+        if max(new[j] for j in pushed) > limit: return dict(ok=False, note='%s ran away' % ', '.join(lines[j].name for j in pushed if new[j] > limit), **out)
+        grow = new - c; up = {j for j in range(len(c)) if grow[j] > 1e-4}
+        c = new + (0 if r < 3 else np.where(grow > 1e-4, np.maximum(1, grow * min(r - 2, 6) * .5), 0)); c[0] += 15 * (grow[0] > 1e-4)
+        todo = {x for x in every if rests.get(x) is None or set(rests[x]) & up}        # a bound stays good while the lines it rests on stay
+    return dict(ok=False, note='rounds are up', **out)
 
 if __name__ == '__main__':
-    A = [a for a in sys.argv[1:] if a[0] != '-']; vb = '-v' in sys.argv
+    A = [a for a in sys.argv[1:] if a[0] != '-']; vb = '-v' in sys.argv; env = lambda k, d: float(os.environ.get(k, d))
     for b, n, d in load(A[:1]):
         if study(d)['class_'][0] != '3': continue
-        for i in A[1:] or list(net(d)['need']):
-            M = Model(d, i); T = template(M, (.2,)); base = []
-            with ProcessPoolExecutor(int(os.environ.get('CPUS', 4)), initializer=_init, initargs=(M, T, base)) as pool: r = search(M, T, base, verbose=vb, pool=pool, start=guess(M, T, float(os.environ.get('CNT', 2)), float(os.environ.get('GAP', -2))), seconds=float(os.environ.get('SEC', 50)))
-            print(n, i, 'KEPT' if r['ok'] else 'not kept', 'after %d rounds, %ds' % (r['rounds'], r['seconds']))
-            for l, c in zip(T, r['c']): print('    %-14s %.1f' % (l.name, c))
-            if not r['ok']: [print('   ', T[j].name, w) for j, w in r['last'].items()]
+        its = A[1:] or list(net(d)['need'])
+        for i in [[x] for x in its] if '-1' in sys.argv else [its]:
+            M = Model(d, i); T = template(M, env('CNT', 2), env('GAP', -2), env('EPS', .2), few=int(env('FEW', 0)) or None); print(n, i, '%d steps, %d lines' % (len(M.steps), len(T)), flush=True)
+            with ProcessPoolExecutor(int(env('CPUS', 4)), initializer=_init, initargs=(M, T)) as pool: r = search(M, T, verbose=vb, pool=pool, seconds=env('SEC', 50))
+            print(n, '+'.join(i), 'KEPT' if r['ok'] else 'NOT KEPT ' + r['note'], 'after %d rounds, %d jobs, %ds' % (r['rounds'], r['jobs'], r['seconds']))
+            for j, l in enumerate(T): print('    %-22s %.1f from %.1f' % (l.name, r['c'][j], r['c0'][j]) + (' : %s %s' % r['last'][j] if not r['ok'] and j in r['last'] else ''))
+            sys.stdout.flush()
