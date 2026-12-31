@@ -21,7 +21,7 @@ import ./Timing.bend as T
 
 # o, gap: the end of a belt and the gap between two items (variables for the checker). vq, vs: a step of a quick and
 # of a slow belt. m: the scale of the rates. owed: a tick's use is owed / m crafts' steps. now: the tick.
-# cap: how much credit a line may have in the middle of a tick: any, or at most what the list says for its item.
+# late: 0 under Nominal. cap: how much credit a line may have in the middle of a tick: any, or at most what the list says for its item.
 type Caps is Data:
   Free{}
   Tied{most: +List<Nat>}
@@ -89,18 +89,10 @@ def Under(a: Caps, +item: Nat, +h: Nat) -> Data:
 # ---- The clock of a craft ----
 
 def gain(t: M.Timing, mk: G.Maker) -> U32:
-  match t:
-    case M.Float{}:
-      G.gain_of(mk)
-    case M.Nominal{}:
-      1
+  C.gain(t, mk)
 
 def full(t: M.Timing, mk: G.Maker) -> U32:
-  match t:
-    case M.Float{}:
-      G.whole_of(mk)
-    case M.Nominal{}:
-      U32.from_nat(G.ticks_of(mk))
+  C.full(t, mk)
 
 # The progress p after `steps` ticks of a craft: between the slowest start, 0, and the most that a craft leaves over.
 def Between(+g: U32, +w: U32, +steps: Nat, +p: U32) -> Data:

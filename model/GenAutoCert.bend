@@ -125,11 +125,29 @@ def beat_ok(+gain: U32, +whole: U32, +least: Nat, +most: Nat) -> Bool:
   (Bool.not(T.tall32(gain)) && (Bool.not(T.tall32(s)) && (U32.is_lt(0, whole) && (Bool.not(T.tall32(whole)) && U32.is_le(whole, M.rounded(s)))))) &&
     (U32.is_lt(l, whole) && (quiet(most, gain, l) && (unripe(Nat.sub(least, 1n), gain, whole, l) && U32.is_le(whole, after(most, gain, 0)))))
 
-# With the game's floats, and by the nominal count. Where the law asks for the goal itself (a recipe without toils)
-# late is 0.
+def gain(t: M.Timing, mk: G.Maker) -> U32:
+  match t:
+    case M.Float{}:
+      G.gain_of(mk)
+    case M.Nominal{}:
+      1
+
+def full(t: M.Timing, mk: G.Maker) -> U32:
+  match t:
+    case M.Float{}:
+      G.whole_of(mk)
+    case M.Nominal{}:
+      U32.from_nat(G.ticks_of(mk))
+
+# A craft takes T - short to T + late ticks, and not both: where the goal counts, a longer craft gives too little, and
+# where ticks of work count, a shorter one does.
+def clock_for(+t: M.Timing, +mk: G.Maker, +short: Nat, +late: Nat) -> Bool:
+  (Nat.is_le(Nat.add(short, late), 1n) && U32.is_le(full(t, mk), G.whole_of(mk))) && beat_ok(gain(t, mk), full(t, mk), pace(mk, short), Nat.add(late, G.ticks_of(mk)))
+
+# With the game's floats, and by the nominal count, where a craft is never longer. late is 0 for a recipe without
+# toils: there the law asks for the goal under both.
 def clock_ok(+mk: G.Maker, +short: Nat, +late: Nat) -> Bool:
-  (Nat.is_le(short, 1n) && U32.is_le(U32.from_nat(G.ticks_of(mk)), G.whole_of(mk))) && (beat_ok(G.gain_of(mk), G.whole_of(mk), pace(mk, short), Nat.add(late, G.ticks_of(mk))) &&
-    beat_ok(1, U32.from_nat(G.ticks_of(mk)), pace(mk, short), Nat.add(late, G.ticks_of(mk))))
+  clock_for(M.Float{}, mk, short, late) && clock_for(M.Nominal{}, mk, short, 0n)
 
 # ---- The sums of a supply line ----
 #
