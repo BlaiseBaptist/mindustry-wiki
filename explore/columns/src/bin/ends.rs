@@ -239,7 +239,7 @@ fn main() {
         for i in 0..7 { total[i] += n[i] } sides.push((on, g)); trees.push((st, t)); boxes.push(nums);
     }
     let mut starts: Vec<St> = sides[0].1.iter().map(|x| x.1).collect();
-    if sides.len() == 2 { let on = sides[1].0; starts = starts.iter().flat_map(|x| sides[1].1.iter().map(move |y| { let mut s = *x; for j in 0..6 { if on >> j & 1 == 1 { s.c[j] = y.1.c[j]; s.p[j] = y.1.p[j] } } s })).collect() }
+    if sides.len() == 2 { starts = starts.iter().flat_map(|x| sides[1].1.iter().map(move |y| { let mut s = y.1; for j in 0..2 { s.c[j] = x.c[j]; s.p[j] = x.p[j] } s })).collect() } // as LastBoard.meld
     let next = AtomicU64::new(0); let res = Mutex::new(vec![None; starts.len()]);
     std::thread::scope(|sc| { for _ in 0..4 { sc.spawn(|| loop { let i = next.fetch_add(1, Relaxed) as usize; if i >= starts.len() { break } let t = e.solve(starts[i], 63, &mut vec![]); res.lock().unwrap()[i] = Some(t); }); } });
     let mut n = [0; 7]; for (i, t) in res.into_inner().unwrap().into_iter().enumerate() { let t = t.unwrap(); count(&t, &mut n); trees.push((starts[i], t)) }

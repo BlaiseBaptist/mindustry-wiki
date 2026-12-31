@@ -1,4 +1,4 @@
-tiles 3: [22, 477, 195, 47, 35, 800, 25], 35 left over; 2.135151047s
+tiles 3: [22, 477, 195, 47, 35, 800, 25], 35 left over; 2.603870827s
     (4, 8) [Unl(7)] [9] | [Hub, Cross, Gate, Tray, Belt(1), Arm(1), Sort(0), Sort(1), Sort(2), Sort(3), Sort(4), Sort(5), Sort(6), Sort(7)] [9]
     (8, 4) [Cross, Tray, Sort(4), Sort(5), Sort(6), Sort(7)] [9] | [Unl(7)] [9]
     (2, 16) [End] [8] | [Link(0, 3)] [9]
@@ -11,7 +11,7 @@ tiles 3: [22, 477, 195, 47, 35, 800, 25], 35 left over; 2.135151047s
     (8, 2) [Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8] | [End] [4]
     (9, 2) [Sort(0), Sort(1), Sort(2), Sort(3), Unl(4), Link(2, 0), Link(4, 0)] [8] | [End] [2]
     (13, 14) [Hub, Gate, Belt(3), Arm(3), Sort(0), Sort(1), Sort(2), Sort(3), Unl(1), Unl(2), Unl(4), Unl(7), Link(2, 0), Link(4, 0)] [9] | [End, Unl(1), Unl(2), Unl(4), Unl(7)] [9]
-tiles 48: [22, 454, 195, 47, 35, 777, 25], 35 left over; 4.213547497s
+tiles 48: [22, 454, 195, 47, 35, 777, 25], 35 left over; 5.608456961s
     (4, 8) [Unl(7)] [9] | [Hub, Cross, Gate, Tray, Belt(1), Arm(1), Sort(0), Sort(1), Sort(2), Sort(3), Sort(4), Sort(5), Sort(6), Sort(7)] [9]
     (8, 4) [Cross, Tray, Sort(4), Sort(5), Sort(6), Sort(7)] [9] | [Unl(7)] [9]
     (2, 16) [End] [8] | [Link(4, 3)] [9]
@@ -24,4 +24,4 @@ tiles 48: [22, 454, 195, 47, 35, 777, 25], 35 left over; 4.213547497s
     (8, 2) [Sort(0), Sort(1), Sort(2), Sort(3), Unl(4)] [8] | [End] [4]
     (9, 2) [Sort(0), Sort(1), Sort(2), Sort(3), Unl(4), Link(0, 2), Link(2, 2)] [8] | [End] [2]
     (13, 14) [Hub, Gate, Belt(3), Arm(3), Sort(0), Sort(1), Sort(2), Sort(3), Unl(1), Unl(2), Unl(4), Unl(7), Link(0, 2), Link(2, 2)] [9] | [End, Unl(1), Unl(2), Unl(4), Unl(7)] [9]
-both: [193, 3155, 822, 71, 0, 5151, 1054] of 144 starts; in all [237, 4086, 1212, 165, 70, 6728, 1104] (trail, unfed, stuck, tap, left, cuts, dark), 5440408 tests [1269000, 1440995]; 77.751488926s
+both: [193, 3172, 817, 73, 0, 5165, 1054] of 144 starts; in all [237, 4103, 1207, 167, 70, 6742, 1104] (trail, unfed, stuck, tap, left, cuts, dark), 5471576 tests [1269000, 1440995]; 30.181192269s
