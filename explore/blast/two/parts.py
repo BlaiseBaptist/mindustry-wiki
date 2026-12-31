@@ -10,9 +10,13 @@ def names(t):
     r=set(re.findall(r'^(?:def|type|law) ([\w.]+)',t,re.M))
     for b in re.findall(r'^type [^\n]*\n((?:  [^\n]*\n)+)',t,re.M): r|=set(re.findall(r'^  (\w+)\{',b,re.M))
     return r
+def over(m):
+    b=m.group(1)
+    if re.search(r'\bOV\b',b) and 'OV:' not in b: b=b.replace(';;',';; OV: ov ;;',1)
+    return '@lin{'+b+'}@'
 def write(name,note,files,text,extra=()):
     """files: (alias, file), the nearest first; extra: more imports, (alias, file)."""
-    text=order(fill(text)); own=names(text); where={}
+    text=order(fill(re.sub(r'@lin\{((?:(?!@lin\{).)*?)\}@',over,text,flags=re.S))); own=names(text); where={}
     for a,f in reversed(files):
         for n in names(open(M(f)).read()): where[n]=a
     def q(m):
