@@ -305,6 +305,13 @@ def deep_calm(as: +List<B.Tile>, +j: Nat, +bs: +List<B.Tile>, h: M.Yes(Si.calm(j
     case Con{+a, +r}:
       deep_calm(r, j, bs, h)
 
+def deep_parted(as: +List<B.Tile>, +j: Nat, +bs: +List<B.Tile>, h: M.Yes(Nr.parted(j, bs))) -> M.Yes(Nr.parted(Nat.add(B.tlen(as), j), In.app(as, bs))):
+  match as:
+    case Nil{}:
+      h
+    case Con{+a, +r}:
+      deep_parted(r, j, bs, h)
+
 # No node among them.
 def free(ts: +List<B.Tile>) -> Bool:
   match ts:
@@ -409,6 +416,13 @@ def may_fit(m: Maybe<&2, Nat>, xs: +List<B.Tile>) -> Bool:
       True{}
     case Some{j}:
       Sw.fits(j, B.Tile, xs)
+
+def may_part(m: Maybe<&2, Nat>, xs: +List<B.Tile>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{j}:
+      Nr.parted(j, xs)
 
 def swapped(m: Maybe<&2, Nat>, z: Nat, d: B.Drains) -> B.Drains:
   match d:
@@ -594,18 +608,17 @@ def extra_site(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<
 # ---- Such a place swap is a fine one ----
 
 def sound(+ps: +List<B.Tile>) -> Bool:
-  B.apart(ps) && Bool.not(B.has_tray(ps))
+  Bool.not(B.has_tray(ps))
 
 def sound_at(+w: Nat, +ps: +List<B.Tile>, +h: M.Yes(sound(ps))) -> M.Yes(sound(Sw.at(w, B.Tile, ps))):
-  %Equal.sym(Bool, B.apart(Sw.at(w, B.Tile, ps)), B.apart(ps), Be.apart_at(w, ps)) : M.Yes(_ && Bool.not(B.has_tray(Sw.at(w, B.Tile, ps))))
-  %Equal.sym(Bool, B.has_tray(Sw.at(w, B.Tile, ps)), B.has_tray(ps), Be.tray_at(w, ps)) : M.Yes(B.apart(ps) && Bool.not(_))
+  %Equal.sym(Bool, B.has_tray(Sw.at(w, B.Tile, ps)), B.has_tray(ps), Be.tray_at(w, ps)) : M.Yes(Bool.not(_))
   h
 
-def fine_if(+w: Nat, +ps: +List<B.Tile>, +h: M.Yes(sound(ps)), +f: M.Yes(Sw.fits(w, B.Tile, ps)), +c: M.Yes(Si.calm(w, ps))) -> M.Yes(Be.fine(w, ps)):
-  M.joined(Pa.fitsL_Tile(w, ps), Si.calm(w, ps) && Bool.not(B.has_tray(ps)), M.joined(Sw.fits(w, B.Tile, ps), Nr.parted(w, ps), f, La.parted_of(w, ps, M.left(B.apart(ps), Bool.not(B.has_tray(ps)), h))),
-    M.joined(Si.calm(w, ps), Bool.not(B.has_tray(ps)), c, M.right(B.apart(ps), Bool.not(B.has_tray(ps)), h)))
+def fine_if(+w: Nat, +ps: +List<B.Tile>, +h: M.Yes(sound(ps)), +f: M.Yes(Sw.fits(w, B.Tile, ps)), +c: M.Yes(Si.calm(w, ps)), +a: M.Yes(Nr.parted(w, ps))) -> M.Yes(Be.fine(w, ps)):
+  M.joined(Pa.fitsL_Tile(w, ps), Si.calm(w, ps) && Bool.not(B.has_tray(ps)), M.joined(Sw.fits(w, B.Tile, ps), Nr.parted(w, ps), f, a),
+    M.joined(Si.calm(w, ps), Bool.not(B.has_tray(ps)), c, h))
 
-def void_fine(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +f: M.Yes(Sw.fits(z, B.Tile, vs)), +r: M.Yes(free(vs))) ->
+def void_fine(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +f: M.Yes(Sw.fits(z, B.Tile, vs)), +r: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs))) ->
     M.Yes(Be.fine(void_spot(ts, ld, es, z), B.places_of(built(ts, ld, es, vs, nd)))):
   +ex = B.extra_of(ld)
   +bk = belts(ld)
@@ -614,16 +627,18 @@ def void_fine(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B
   +a = Nat.add(B.tlen(ex), b)
   fine_if(void_spot(ts, ld, es, z), B.places_of(built(ts, ld, es, vs, nd)), h,
     deep_fits(ts, a, In.app(ex, In.app(es, In.app(bk, vs))), deep_fits(ex, b, In.app(es, In.app(bk, vs)), deep_fits(es, c, In.app(bk, vs), deep_fits(bk, z, vs, f)))),
-    deep_calm(ts, a, In.app(ex, In.app(es, In.app(bk, vs))), deep_calm(ex, b, In.app(es, In.app(bk, vs)), deep_calm(es, c, In.app(bk, vs), deep_calm(bk, z, vs, free_calm(z, vs, r))))))
+    deep_calm(ts, a, In.app(ex, In.app(es, In.app(bk, vs))), deep_calm(ex, b, In.app(es, In.app(bk, vs)), deep_calm(es, c, In.app(bk, vs), deep_calm(bk, z, vs, free_calm(z, vs, r))))),
+    deep_parted(ts, a, In.app(ex, In.app(es, In.app(bk, vs))), deep_parted(ex, b, In.app(es, In.app(bk, vs)), deep_parted(es, c, In.app(bk, vs), deep_parted(bk, z, vs, pv)))))
 
-def extra_fine(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +j: Nat, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +f: M.Yes(Sw.fits(j, B.Tile, es)), +r: M.Yes(free(es))) ->
+def extra_fine(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +j: Nat, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +f: M.Yes(Sw.fits(j, B.Tile, es)), +r: M.Yes(free(es)), +pe: M.Yes(Nr.parted(j, es))) ->
     M.Yes(Be.fine(extra_spot(ts, ld, j), B.places_of(built(ts, ld, es, vs, nd)))):
   +ex = B.extra_of(ld)
   +re = In.app(belts(ld), vs)
   +a = Nat.add(B.tlen(ex), j)
   fine_if(extra_spot(ts, ld, j), B.places_of(built(ts, ld, es, vs, nd)), h,
     deep_fits(ts, a, In.app(ex, In.app(es, re)), deep_fits(ex, j, In.app(es, re), In.app_fits(j, es, re, f))),
-    deep_calm(ts, a, In.app(ex, In.app(es, re)), deep_calm(ex, j, In.app(es, re), In.app_calm(j, es, re, f, free_calm(j, es, r)))))
+    deep_calm(ts, a, In.app(ex, In.app(es, re)), deep_calm(ex, j, In.app(es, re), In.app_calm(j, es, re, f, free_calm(j, es, r)))),
+    deep_parted(ts, a, In.app(ex, In.app(es, re)), deep_parted(ex, j, In.app(es, re), In.app_parted(j, es, re, f, pe))))
 
 # ---- Running on a site ----
 
@@ -666,69 +681,69 @@ def back_of(+m: Maybe<&2, Nat>, +ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.T
   back(m, B.tlen(ts), B.tlen(B.extra_of(ld)), B.tlen(es), B.tlen(belts(ld)), z, ks)
 
 def void_ran(+q: Rate.Request, +n: Nat, +p: Bool, +ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +b: M.Yes(lows(base(ts, ld), ld, nd)),
-  +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), w: runs_on(q, n, built(ts, ld, es, vs, nd), p, St.eL_Nat(void_spot(ts, ld, es, z), ks))) -> runs_on(q, n, built(ts, ld, es, Sw.at(z, B.Tile, vs), nd), p, ks):
+  +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs)), w: runs_on(q, n, built(ts, ld, es, vs, nd), p, St.eL_Nat(void_spot(ts, ld, es, z), ks))) -> runs_on(q, n, built(ts, ld, es, Sw.at(z, B.Tile, vs), nd), p, ks):
   +v = void_spot(ts, ld, es, z)
   %Equal.sym(B.Site, built(ts, ld, es, Sw.at(z, B.Tile, vs), nd), In.e_Site(v, built(ts, ld, es, vs, nd)), void_site(ts, ld, es, vs, nd, z, b)) : runs_on(q, n, _, p, ks)
-  ran_site(v, q, n, built(ts, ld, es, vs, nd), p, ks, void_fine(ts, ld, es, vs, nd, z, h, g, fv), w)
+  ran_site(v, q, n, built(ts, ld, es, vs, nd), p, ks, void_fine(ts, ld, es, vs, nd, z, h, g, fv, pv), w)
 
 def pass_ran(m: Maybe<&2, Nat>, +q: Rate.Request, +n: Nat, +p: Bool, +ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +b: M.Yes(lows(base(ts, ld), ld, nd)),
-  +f: M.Yes(may_fit(m, es)), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +fe: M.Yes(free(es)), w: runs_on(q, n, built(ts, ld, es, vs, nd), p, back_of(m, ts, ld, es, z, ks))) ->
+  +f: M.Yes(may_fit(m, es)), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs)), +fe: M.Yes(free(es)), +pe: M.Yes(may_part(m, es)), w: runs_on(q, n, built(ts, ld, es, vs, nd), p, back_of(m, ts, ld, es, z, ks))) ->
     runs_on(q, n, built(ts, ld, may_at(m, es), Sw.at(z, B.Tile, vs), nd), p, ks):
   match m:
     case None{}:
-      void_ran(q, n, p, ts, ld, es, vs, nd, z, ks, h, b, g, fv, w)
+      void_ran(q, n, p, ts, ld, es, vs, nd, z, ks, h, b, g, fv, pv, w)
     case Some{+j}:
       +v2 = Sw.at(z, B.Tile, vs)
       +e = extra_spot(ts, ld, j)
       +hm = {%void_places(ts, ld, es, vs, nd, z) : M.Yes(sound(_))
         sound_at(void_spot(ts, ld, es, z), B.places_of(built(ts, ld, es, vs, nd)), h) : M.Yes(sound(B.places_of(built(ts, ld, es, v2, nd))))}
       %Equal.sym(B.Site, built(ts, ld, Sw.at(j, B.Tile, es), v2, nd), In.e_Site(e, built(ts, ld, es, v2, nd)), extra_site(ts, ld, es, v2, nd, j, f, b)) : runs_on(q, n, _, p, ks)
-      ran_site(e, q, n, built(ts, ld, es, v2, nd), p, ks, extra_fine(ts, ld, es, v2, nd, j, hm, f, fe), void_ran(q, n, p, ts, ld, es, vs, nd, z, St.eL_Nat(e, ks), h, b, g, fv, w))
+      ran_site(e, q, n, built(ts, ld, es, v2, nd), p, ks, extra_fine(ts, ld, es, v2, nd, j, hm, f, fe, pe), void_ran(q, n, p, ts, ld, es, vs, nd, z, St.eL_Nat(e, ks), h, b, g, fv, pv, w))
 
 def void_kept(+q: Rate.Request, +n: Nat, +p: Bool, +ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +b: M.Yes(lows(base(ts, ld), ld, nd)),
-  +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), w: keeps_on(q, n, built(ts, ld, es, vs, nd), p, St.eL_Nat(void_spot(ts, ld, es, z), ks))) -> keeps_on(q, n, built(ts, ld, es, Sw.at(z, B.Tile, vs), nd), p, ks):
+  +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs)), w: keeps_on(q, n, built(ts, ld, es, vs, nd), p, St.eL_Nat(void_spot(ts, ld, es, z), ks))) -> keeps_on(q, n, built(ts, ld, es, Sw.at(z, B.Tile, vs), nd), p, ks):
   +v = void_spot(ts, ld, es, z)
   %Equal.sym(B.Site, built(ts, ld, es, Sw.at(z, B.Tile, vs), nd), In.e_Site(v, built(ts, ld, es, vs, nd)), void_site(ts, ld, es, vs, nd, z, b)) : keeps_on(q, n, _, p, ks)
-  kept_site(v, q, n, built(ts, ld, es, vs, nd), p, ks, void_fine(ts, ld, es, vs, nd, z, h, g, fv), w)
+  kept_site(v, q, n, built(ts, ld, es, vs, nd), p, ks, void_fine(ts, ld, es, vs, nd, z, h, g, fv, pv), w)
 
 def pass_kept(m: Maybe<&2, Nat>, +q: Rate.Request, +n: Nat, +p: Bool, +ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +b: M.Yes(lows(base(ts, ld), ld, nd)),
-  +f: M.Yes(may_fit(m, es)), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +fe: M.Yes(free(es)), w: keeps_on(q, n, built(ts, ld, es, vs, nd), p, back_of(m, ts, ld, es, z, ks))) ->
+  +f: M.Yes(may_fit(m, es)), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs)), +fe: M.Yes(free(es)), +pe: M.Yes(may_part(m, es)), w: keeps_on(q, n, built(ts, ld, es, vs, nd), p, back_of(m, ts, ld, es, z, ks))) ->
     keeps_on(q, n, built(ts, ld, may_at(m, es), Sw.at(z, B.Tile, vs), nd), p, ks):
   match m:
     case None{}:
-      void_kept(q, n, p, ts, ld, es, vs, nd, z, ks, h, b, g, fv, w)
+      void_kept(q, n, p, ts, ld, es, vs, nd, z, ks, h, b, g, fv, pv, w)
     case Some{+j}:
       +v2 = Sw.at(z, B.Tile, vs)
       +e = extra_spot(ts, ld, j)
       +hm = {%void_places(ts, ld, es, vs, nd, z) : M.Yes(sound(_))
         sound_at(void_spot(ts, ld, es, z), B.places_of(built(ts, ld, es, vs, nd)), h) : M.Yes(sound(B.places_of(built(ts, ld, es, v2, nd))))}
       %Equal.sym(B.Site, built(ts, ld, Sw.at(j, B.Tile, es), v2, nd), In.e_Site(e, built(ts, ld, es, v2, nd)), extra_site(ts, ld, es, v2, nd, j, f, b)) : keeps_on(q, n, _, p, ks)
-      kept_site(e, q, n, built(ts, ld, es, v2, nd), p, ks, extra_fine(ts, ld, es, v2, nd, j, hm, f, fe), void_kept(q, n, p, ts, ld, es, vs, nd, z, St.eL_Nat(e, ks), h, b, g, fv, w))
+      kept_site(e, q, n, built(ts, ld, es, v2, nd), p, ks, extra_fine(ts, ld, es, v2, nd, j, hm, f, fe, pe), void_kept(q, n, p, ts, ld, es, vs, nd, z, St.eL_Nat(e, ks), h, b, g, fv, pv, w))
 
 def fine_fits(+w: Nat, +ps: +List<B.Tile>, +h: M.Yes(Be.fine(w, ps))) -> M.Yes(Sw.fits(w, B.Tile, ps)):
   Si.fit_of(w, ps, M.left(Pa.fitsL_Tile(w, ps), Si.calm(w, ps) && Bool.not(B.has_tray(ps)), h))
 
-def void_order(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)),
+def void_order(+ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs)),
   +s: M.Yes(L.shuffled(ks, B.order(B.places_of(built(ts, ld, es, Sw.at(z, B.Tile, vs), nd)), 0n)))) -> M.Yes(L.shuffled(St.eL_Nat(void_spot(ts, ld, es, z), ks), B.order(B.places_of(built(ts, ld, es, vs, nd)), 0n))):
   +w = void_spot(ts, ld, es, z)
   +ps = B.places_of(built(ts, ld, es, vs, nd))
-  In.shuffled_at(w, ps, ks, fine_fits(w, ps, void_fine(ts, ld, es, vs, nd, z, h, g, fv)),
+  In.shuffled_at(w, ps, ks, fine_fits(w, ps, void_fine(ts, ld, es, vs, nd, z, h, g, fv, pv)),
     (%Equal.sym(+List<B.Tile>, Sw.at(w, B.Tile, ps), B.places_of(built(ts, ld, es, Sw.at(z, B.Tile, vs), nd)), void_places(ts, ld, es, vs, nd, z)) : M.Yes(L.shuffled(ks, B.order(_, 0n))); s))
 
 def pass_order(m: Maybe<&2, Nat>, +ts: +List<B.Tile>, +ld: B.Leads, +es: +List<B.Tile>, +vs: +List<B.Tile>, +nd: +List<Nat>, +z: Nat, +ks: +List<Nat>, +h: M.Yes(sound(B.places_of(built(ts, ld, es, vs, nd)))),
-  +f: M.Yes(may_fit(m, es)), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +fe: M.Yes(free(es)), +s: M.Yes(L.shuffled(ks, B.order(B.places_of(built(ts, ld, may_at(m, es), Sw.at(z, B.Tile, vs), nd)), 0n)))) ->
+  +f: M.Yes(may_fit(m, es)), +g: M.Yes(Sw.fits(z, B.Tile, vs)), +fv: M.Yes(free(vs)), +pv: M.Yes(Nr.parted(z, vs)), +fe: M.Yes(free(es)), +pe: M.Yes(may_part(m, es)), +s: M.Yes(L.shuffled(ks, B.order(B.places_of(built(ts, ld, may_at(m, es), Sw.at(z, B.Tile, vs), nd)), 0n)))) ->
     M.Yes(L.shuffled(back_of(m, ts, ld, es, z, ks), B.order(B.places_of(built(ts, ld, es, vs, nd)), 0n))):
   match m:
     case None{}:
-      void_order(ts, ld, es, vs, nd, z, ks, h, g, fv, s)
+      void_order(ts, ld, es, vs, nd, z, ks, h, g, fv, pv, s)
     case Some{+j}:
       +v2 = Sw.at(z, B.Tile, vs)
       +w = extra_spot(ts, ld, j)
       +mid = B.places_of(built(ts, ld, es, v2, nd))
       +hm = {%void_places(ts, ld, es, vs, nd, z) : M.Yes(sound(_))
         sound_at(void_spot(ts, ld, es, z), B.places_of(built(ts, ld, es, vs, nd)), h) : M.Yes(sound(mid))}
-      void_order(ts, ld, es, vs, nd, z, St.eL_Nat(w, ks), h, g, fv,
-        In.shuffled_at(w, mid, ks, fine_fits(w, mid, extra_fine(ts, ld, es, v2, nd, j, hm, f, fe)),
+      void_order(ts, ld, es, vs, nd, z, St.eL_Nat(w, ks), h, g, fv, pv,
+        In.shuffled_at(w, mid, ks, fine_fits(w, mid, extra_fine(ts, ld, es, v2, nd, j, hm, f, fe, pe)),
           (%Equal.sym(+List<B.Tile>, Sw.at(w, B.Tile, mid), B.places_of(built(ts, ld, Sw.at(j, B.Tile, es), v2, nd)), extra_places(ts, ld, es, v2, nd, j, f)) : M.Yes(L.shuffled(ks, B.order(_, 0n))); s)))
 
 # ---- The port rules ----
