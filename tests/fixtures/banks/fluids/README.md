@@ -2,7 +2,7 @@
 
 Serpulo, v160.9. Score is width x height x copies x 1.2^(copies - 1), "2 x k3-4x2" is two copies of that print.
 "Calculator" is what the site makes today for the same number of machines (explore/baseline). One machine is proved: nothing scores less
-(`model/FluidBest.bend`, `model/FluidPodBest.bend`). From two on the prints are found by a search (explore/fluids/search/README.md says over what) and tested.
+(`model/FluidBest.bend`, `model/FluidPodBest.bend`). From two on the prints in the table are found by a search (explore/fluids/search/README.md says over what) and tested.
 The table comes from `python3 explore/fluids/table.py`.
 
 ### Slag (melter)
@@ -35,8 +35,8 @@ The table comes from `python3 explore/fluids/table.py`.
 | 2 | 24 | k2-5x3 | 15 | 390 | 15 | 21.6 | 2 x 3x3, 366 |
 | 3 | 36 | k3-6x4 | 24 | 621 | 24 | 38.88 | 3 x 3x3, 549 |
 | 4 | 48 | k4-6x5 | 30 | 866 | 30 | 62.21 | 4 x 3x3, 732 |
-| 5 | 60 | 2 x k3-6x4 | - | 1242 | 57.6 | 93.31 | 5 x 3x3, 915 |
-| 6 | 72 | 2 x k3-6x4 | - | 1242 | 57.6 | 134.37 | 6 x 3x3, 1098 |
+| 5 | 60 | k5-8x5 | 40 | 1134 | 40 | 93.31 | 5 x 3x3, 915 |
+| 6 | 72 | k6-9x5 | 45 | 1353 | 45 | 134.37 | 6 x 3x3, 1098 |
 
 ### Coal (coal-centrifuge)
 
@@ -60,13 +60,18 @@ The table comes from `python3 explore/fluids/table.py`.
 | 5 | 3 | k5-6x5 | 30 | 326 | 30 | 40 | 1 x 8x5, 455 |
 | 6 | 3.6 | k6-7x5 | 35 | 392 | 35 | 48 | 1 x 8x6, 503 |
 
-Not all of these are the least in their box: cryofluid with four was only looked for with a shortcut (`SLACK=1`), so a smaller or cheaper one is possible, and
-for five and six no print was found yet. Six melters: every box up to 18 tiles, and 19x1, was gone through and has none; two copies score 19.2.
+Two spore presses, two centrifuges and two cultivators are proved too: nothing scores less (`model/FluidDuoBest.bend`, `model/FluidTwinBest.bend`). Two cryofluid
+mixers are proved to keep up, but not that nothing under 15 tiles does (`model/FluidMixBest.bend`). `proved/` holds the prints of those proofs where they
+differ from the table's: an overflow gate stands in place of the router, 3 dearer, same size.
+
+Cryofluid: up to four no smaller box has a print (for 24 tiles down to 12 with phase conduits allowed as well, up to three mixers). The one with four may not be the
+cheapest in its box. Five and six were found at chosen places for the mixers, so smaller or cheaper ones are possible; `explore/fluids/log/places-cryofluid.txt`
+says which boxes were gone through since. Six melters: every box up to 18 tiles, and 19x1, was gone through and has none; two copies score 19.2.
 
 ## Tests
 
 - explore/fluids/test.sh, both timings, for every print: steady supply over 32 orders of building and of neighbors; up to 600 orders of the neighbors at full speed;
   uneven supply that the law allows, and lumps with pauses: always back at full speed.
-- The real game (server-release.jar 160.9), compared after every tick with explore/sim2: 175 cases, 5 for each of the 35 prints: as placed, reversed and mixed orders,
+- The real game (server-release.jar 160.9), compared after every tick with explore/sim2: 195 cases, 5 for each of the 37 prints and the two in `proved/`: as placed, reversed and mixed orders,
   exact supply and half as much again, from belts and handed over, 3,600 to 14,400 ticks. None differs.
 - Water, oil and slag come from a source that gives a little every tick, at most 600/s for one pipe. A real pipeline must bring as much: see model/LIQUIDS.md.
