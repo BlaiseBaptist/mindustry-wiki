@@ -1,0 +1,11 @@
+tiles placed: k6-8x4-eight.json: Float at 7.99/s: no failure found: 60 beams, 773448568 ticks, 60 random ones of 221184 orders; lost at most 2349, after tick 6000 577; one after the other [[2148, 80, 0], [1955, 0], [2148, 80, 0]]
+tiles reversed: k6-8x4-eight.json: Float at 7.99/s: no failure found: 60 beams, 733950772 ticks, 60 random ones of 221184 orders; lost at most 2320, after tick 6000 499; one after the other [[1915, 0, 0], [1964, 26, 0], [2278, 0, 0]]
+tiles 1: k6-8x4-eight.json: Float at 7.99/s: no failure found: 60 beams, 671654052 ticks, 60 random ones of 221184 orders; lost at most 2333, after tick 6000 516; one after the other [[1743, 28, 0], [1743, 28, 0], [1948, 0]]
+tiles 2: k6-8x4-eight.json: Float at 7.99/s: no failure found: 60 beams, 735289202 ticks, 60 random ones of 221184 orders; lost at most 2348, after tick 6000 476; one after the other [[1958, 280, 1, 0], [2044, 0], [1958, 280, 1, 0]]
+tiles 3: k6-8x4-eight.json: Float at 7.99/s: no failure found: 60 beams, 700570523 ticks, 60 random ones of 221184 orders; lost at most 2346, after tick 6000 405; one after the other [[1856, 0], [2252, 19, 0], [1774, 0]]
+tiles placed: k6-8x4-eight.json: Nominal at 7.99/s: no failure found: 60 beams, 282251272 ticks, 60 random ones of 221184 orders; lost at most 2341, after tick 6000 468; one after the other [[1857, 0], [2289, 0], [1857, 0]]
+tiles reversed: k6-8x4-eight.json: Nominal at 7.99/s: no failure found: 60 beams, 252114061 ticks, 60 random ones of 221184 orders; lost at most 2344, after tick 6000 500; one after the other [[1761, 0], [1860, 0], [2003, 0]]
+tiles 1: k6-8x4-eight.json: Nominal at 7.99/s: no failure found: 60 beams, 240735834 ticks, 60 random ones of 221184 orders; lost at most 2343, after tick 6000 449; one after the other [[1872, 0, 0], [1872, 0, 0], [1863, 0, 0]]
+tiles 2: k6-8x4-eight.json: Nominal at 7.99/s: no failure found: 60 beams, 274694148 ticks, 60 random ones of 221184 orders; lost at most 2343, after tick 6000 522; one after the other [[2024, 1, 0], [2003, 12, 0], [2024, 1, 0]]
+tiles 3: k6-8x4-eight.json: Nominal at 7.99/s: no failure found: 60 beams, 244816517 ticks, 60 random ones of 221184 orders; lost at most 2338, after tick 6000 446; one after the other [[1830, 0, 0], [1951, 341, 0, 0], [1843, 0]]
+finished

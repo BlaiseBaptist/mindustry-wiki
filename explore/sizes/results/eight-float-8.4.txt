@@ -1,0 +1,2 @@
+k6-8x4-eight.json: Float at 8.4/s: FAILS: then for ever 1 ticks [Late, Late], which from tick 4000000 on loses 1066703.0 smelter-ticks and gives 533333 silicon every 4000000 ticks (seen, no repeat)
+10s

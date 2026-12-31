@@ -1,0 +1,2 @@
+k6-8x4-eight-top.json: Float at 8/s: no failure found: 40 beams, 195114856 ticks, 40 random ones of 884736 orders; lost at most 2354, after tick 6000 20; one after the other [[2353, 0], [2342, 0], [2353, 0]]
+108s
