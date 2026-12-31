@@ -1,0 +1,21 @@
+{
+  "name": "k6-4x3",
+  "tiles": [
+    {"block":"pulverizer","x":0,"y":0,"rot":0},
+    {"block":"conveyor","x":1,"y":0,"rot":3},
+    {"block":"pulverizer","x":2,"y":0,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":3},
+    {"block":"underflow-gate","x":0,"y":1,"rot":0},
+    {"block":"pulverizer","x":1,"y":1,"rot":0},
+    {"block":"unloader","x":2,"y":1,"rot":0,"item":"scrap"},
+    {"block":"pulverizer","x":3,"y":1,"rot":0},
+    {"block":"pulverizer","x":0,"y":2,"rot":0},
+    {"block":"conveyor","x":1,"y":2,"rot":1},
+    {"block":"pulverizer","x":2,"y":2,"rot":0},
+    {"block":"power-node","x":3,"y":2,"rot":0,"links":[[0,0],[2,0],[1,1],[0,2]]}
+  ],
+  "inlets": [{"item": "scrap", "x": 0, "y": 1, "from": "west", "rate": 9.0}],
+  "outlets": [{"x": 1, "y": 0, "side": "south"}, {"x": 3, "y": 0, "side": "south"}, {"x": 1, "y": 2, "side": "north"}],
+  "nodes": [[3, 2]],
+  "want": 9
+}

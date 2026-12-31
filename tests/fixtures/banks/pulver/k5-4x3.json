@@ -1,0 +1,20 @@
+{
+  "name": "k5-4x3",
+  "tiles": [
+    {"block":"conveyor","x":0,"y":0,"rot":3},
+    {"block":"pulverizer","x":1,"y":0,"rot":0},
+    {"block":"conveyor","x":2,"y":0,"rot":3},
+    {"block":"pulverizer","x":0,"y":1,"rot":0},
+    {"block":"underflow-gate","x":1,"y":1,"rot":0},
+    {"block":"pulverizer","x":2,"y":1,"rot":0},
+    {"block":"power-node","x":3,"y":1,"rot":0,"links":[[1,0],[0,1],[0,2]]},
+    {"block":"pulverizer","x":0,"y":2,"rot":0},
+    {"block":"underflow-gate","x":1,"y":2,"rot":0},
+    {"block":"sorter","x":2,"y":2,"rot":0,"item":"scrap"},
+    {"block":"pulverizer","x":3,"y":2,"rot":0}
+  ],
+  "inlets": [{"item": "scrap", "x": 1, "y": 2, "from": "north", "rate": 7.5}],
+  "outlets": [{"x": 0, "y": 0, "side": "south"}, {"x": 2, "y": 0, "side": "south"}, {"x": 2, "y": 2, "side": "north"}],
+  "nodes": [[3, 1]],
+  "want": 7.5
+}
