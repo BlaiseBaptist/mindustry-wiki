@@ -195,6 +195,18 @@ def fresh_less.at(c: Bool, +D: Nat, +tq: Nat, +lag: Nat, +l2: Nat, +a: Nat, +r: 
     case False{}:
       (False{}, @lin{{ l2 + R <= tq + X ||| lag + R <= tq + X :: x ||| l2 <= lag :: h ||| R := Nat.mul(r, D) ||| X := Nat.mul(Nat.add(119n, Nat.mul(2n, ua)), D) }})
 
+def fresh_lead.at(c: Bool, +D: Nat, +tq: Nat, +lag: Nat, +a: Nat, +r: Nat, +f: Nat, +f2: Nat, +ul: Nat, +ua: Nat, +h: T.Le(f2, f), +x: Fresh_in(c, D, tq, lag, a, r, f, ul, ua)) -> Fresh(D, tq, lag, a, r, f2, ul, ua):
+  match c:
+    case True{}:
+      (True{}, @lin{{ 5*a + (r + (f2 + ul)) <= 225 + ua ||| 5*a + (r + (f + ul)) <= 225 + ua :: x ||| f2 <= f :: h }})
+    case False{}:
+      (False{}, x)
+
+# The belt gets new items.
+def fresh_lead(+D: Nat, +tq: Nat, +lag: Nat, +a: Nat, +r: Nat, +f: Nat, +f2: Nat, +ul: Nat, +ua: Nat, +h: T.Le(f2, f), x: Fresh(D, tq, lag, a, r, f, ul, ua)) -> Fresh(D, tq, lag, a, r, f2, ul, ua):
+  (+c, y) = x
+  fresh_lead.at(c, D, tq, lag, a, r, f, f2, ul, ua, h, y)
+
 # The other weaver works.
 def fresh_less(+D: Nat, +tq: Nat, +lag: Nat, +l2: Nat, +a: Nat, +r: Nat, +f: Nat, +ul: Nat, +ua: Nat, +h: T.Le(l2, lag), x: Fresh(D, tq, lag, a, r, f, ul, ua)) -> Fresh(D, tq, l2, a, r, f, ul, ua):
   (+c, y) = x
