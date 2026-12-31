@@ -1,0 +1,2 @@
+tests/fixtures/banks/tricks/k9-10x5.json: 9172942848 orders in 4440 runs, 0 left open, supply 1.02 coal 1 sand 1 Belt, plain belts outside, clock exact
+  no pause in the second half: 9172942848 in 4440 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 2040; 100000080 ticks or more

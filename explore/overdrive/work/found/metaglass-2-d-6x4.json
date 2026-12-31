@@ -1,0 +1,20 @@
+{
+  "name": "metaglass:2+d",
+  "width": 6, "height": 4, "cost": 940,
+  "tiles": [
+    {"block":"overdrive-dome","x":3,"y":1,"rot":0},
+    {"block":"kiln","x":0,"y":2,"rot":0},
+    {"block":"kiln","x":1,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":0,"rot":0},
+    {"block":"sorter","x":3,"y":0,"rot":0,"item":"phase-fabric"},
+    {"block":"overflow-gate","x":5,"y":0,"rot":0},
+    {"block":"underflow-gate","x":0,"y":1,"rot":0},
+    {"block":"power-node","x":2,"y":2,"rot":0},
+    {"block":"sorter","x":2,"y":3,"rot":0,"item":"sand"}
+  ],
+  "inlets": [{"item":"lead","x":0,"y":1,"from":"west","rate":9.901639}, {"item":"sand","x":0,"y":0,"from":"south","rate":9.901639}, {"item":"phase-fabric","x":5,"y":0,"from":"east","rate":0.2}, {"item":"silicon","x":5,"y":0,"from":"south","rate":0.2}],
+  "outlets": [{"item":"metaglass","x":2,"y":3,"side":"north"}, {"item":"metaglass","x":3,"y":0,"side":"south"}],
+  "nodes": [[2,2]],
+  "want": 9.901639344262295,
+  "power": -1
+}

@@ -1,0 +1,10 @@
+P k2-2x6-cost-127 2 6 -1
+T silicon-smelter 0 0 0 - - - -
+T silicon-smelter 0 4 0 - - - -
+T sorter 0 2 0 sand - - -
+T conveyor 1 2 0 - - - -
+T inverted-sorter 0 3 0 sand - - -
+T power-node 1 3 0 - - - 0:0
+I coal 0 0 2 west 3
+I sand 0 0 3 west 6
+O silicon 0 1 2 east 3.0

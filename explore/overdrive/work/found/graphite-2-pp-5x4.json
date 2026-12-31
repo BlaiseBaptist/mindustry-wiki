@@ -1,0 +1,21 @@
+{
+  "name": "graphite:2+pp",
+  "width": 5, "height": 4, "cost": 621,
+  "tiles": [
+    {"block":"overdrive-projector","x":3,"y":2,"rot":0},
+    {"block":"graphite-press","x":0,"y":2,"rot":0},
+    {"block":"graphite-press","x":1,"y":0,"rot":0},
+    {"block":"titanium-conveyor","x":0,"y":0,"rot":2},
+    {"block":"titanium-conveyor","x":3,"y":0,"rot":2},
+    {"block":"power-node","x":4,"y":0,"rot":0,"links":[[3,2]]},
+    {"block":"inverted-sorter","x":0,"y":1,"rot":0,"item":"phase-fabric"},
+    {"block":"router","x":4,"y":1,"rot":0},
+    {"block":"unloader","x":2,"y":2,"rot":0,"item":"coal"},
+    {"block":"unloader","x":2,"y":3,"rot":0,"item":"coal"}
+  ],
+  "inlets": [{"item":"coal","x":3,"y":0,"from":"south","rate":5.945355}, {"item":"phase-fabric","x":4,"y":1,"from":"east","rate":0.15}],
+  "outlets": [{"item":"graphite","x":0,"y":0,"side":"west"}, {"item":"graphite","x":0,"y":1,"side":"west"}],
+  "nodes": [[4,0]],
+  "want": 2.972677595628415,
+  "power": -1
+}

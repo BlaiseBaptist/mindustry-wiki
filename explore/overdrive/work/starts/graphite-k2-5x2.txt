@@ -1,0 +1,7 @@
+P k2-5x2 5 2 0
+T graphite-press 0 0 0 - - - -
+T graphite-press 3 0 0 - - - -
+T sorter 2 1 0 graphite - - -
+T conveyor 2 0 3 - - - -
+I coal 0 2 1 north 2.666666667
+O graphite 0 2 0 south 1.3333333319999998
