@@ -1,0 +1,7 @@
+plastanium	2	3x3	9	2	hardy 2.00	2.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	2	5x2	10	2	hardy 2.00	2.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	2	6x2	12	2	hardy 2.00	2.0000	4	14	3078	144	40	0	0	0	-	none	0.0
+plastanium	2	4x3	12	2	hardy 2.00	2.0000	3	14	1780	241	132	4	0	0	694	complete	0.9
+#   oil Some(([((1, 2), Hub)], [(9, 1)]))
+#   cheapest 694: machines [(0, 0), (2, 1)] dists [] in (2, 0)S out (3, 0)S | (2, 0)=Gate(true) (3, 0)=Sorter(0, false) (0, 2)=Node
+# done 2 9 12

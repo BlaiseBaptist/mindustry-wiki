@@ -107,6 +107,20 @@ pub fn write_fed(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64,
     s + "\n"
 }
 
+/// The same with supply in lumps and long pauses (as in lumps.rs, but written whether or not it does harm).
+pub fn write_lumpy(name: &str, site: &Site, o: &Options, ticks: u64, seed: u64) -> String {
+    let o = Options { feed: FeedCount::Pattern, ..o.clone() };
+    let start = match World::new(site, &o) {
+        Ok(w) => w,
+        Err(e) => {
+            eprintln!("{name}: skipped: {e}");
+            return String::new();
+        }
+    };
+    let arrivals = lumps::arrivals(&start, ticks, seed);
+    write_fed(name, site, start, &o, ticks, &arrivals)
+}
+
 /// The state of one case after tick `t`, in the format of Compare.java.
 pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut site = Site::default();

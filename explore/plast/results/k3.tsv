@@ -1,0 +1,15 @@
+plastanium	3	7x2	14	3	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	5x3	15	3	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	8x2	16	3	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	4x4	16	3	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	9x2	18	3	hardy 3.00	3.0000	4	8	68	0	0	0	0	0	-	none	0.0
+plastanium	3	9x2	18	4	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	6x3	18	3	hardy 3.00	3.0000	3	6	7948	2148	144	0	0	0	-	none	0.0
+plastanium	3	6x3	18	4	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	10x2	20	3	hardy 3.00	3.0000	34	136	47779	9938	1475	0	0	0	-	none	0.3
+plastanium	3	10x2	20	4	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	3	5x4	20	3	hardy 3.00	3.0000	27	86	474266	47470	59408	89	0	1	1054	complete	21.3
+#   oil Some(([((2, 0), Pipe(1)), ((2, 1), Hub)], [(2, 3)]))
+#   cheapest 1054: machines [(0, 0), (3, 0), (1, 2)] dists [] in (4, 2)E out (0, 2)W | (0, 2)=Sorter(0, false) (3, 2)=Router (4, 2)=Router (0, 3)=Span(false, 255) (3, 3)=Span(false, 3) (4, 3)=Node
+plastanium	3	5x4	20	4	hardy 3.00	3.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done 3 13 20

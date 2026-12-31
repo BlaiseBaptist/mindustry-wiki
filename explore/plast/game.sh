@@ -4,7 +4,7 @@
 here=$(cd "$(dirname "$0")" && pwd)
 sim=$here/../sim2
 out=$(mktemp -d); i=0
-for feed in "--supply 1 --feed exact" "--supply 1.03 --feed exact" "--supply 1.3 --feed exact" "--feed 1" "--feed 2" "--feed 3"; do
+for feed in "--supply 1 --feed exact" "--supply 1.03 --feed exact" "--supply 1.3 --feed exact" "--lumpy 1" "--lumpy 2" "--lumpy 3" "--lumpy 4" "--lumpy 5" "--lumpy 6"; do
   for via in direct belt; do for order in placed 7 8; do
     i=$((i + 1))
     $sim/target/release/sim2 cases --ticks ${TICKS:-7200} $feed --via $via --neighbors $order --tiles $order "$@" > "$out/$i.txt" || exit 1

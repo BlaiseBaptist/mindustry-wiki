@@ -1,0 +1,15 @@
+{
+  "name": "k2-4x3",
+  "tiles": [
+    {"block":"plastanium-compressor","x":0,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":2,"y":1,"rot":0},
+    {"block":"underflow-gate","x":2,"y":0,"rot":0},
+    {"block":"sorter","x":3,"y":0,"rot":0,"item":"titanium"},
+    {"block":"power-node","x":0,"y":2,"rot":0,"links":[[2,1]]},
+    {"block":"liquid-router","x":1,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"titanium","x":2,"y":0,"from":"south","rate":4.000000}, {"item":"oil","x":1,"y":2,"from":"north","rate":31.5}],
+  "outlets": [{"x":3,"y":0,"side":"south"}],
+  "nodes": [[0,2]],
+  "want": 2
+}

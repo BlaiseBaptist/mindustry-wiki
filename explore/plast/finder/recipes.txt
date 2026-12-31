@@ -1,0 +1,15 @@
+# One machine a line. Mindustry v160.9 (commit 160c049); the number after # is the line of core/src/mindustry/content/Blocks.java.
+# name        machine           size cost capacity ticks power | item id amount, ... > item id amount
+# Item ids are the places in Items.java (copper 0, lead 1, metaglass 2, graphite 3, sand 4, coal 5, titanium 6, thorium 7,
+# scrap 8, silicon 9, plastanium 10, phase-fabric 11, surge-alloy 12, spore-pod 13, blast-compound 14, pyratite 15).
+# Capacity 10 is Block.java:77 (itemCapacity); ticks 80 for pyratite and blast is GenericCrafter.java:41 (craftTime).
+silicon       silicon-smelter   2  55 10  40 1 | coal 5 1, sand 4 2 > silicon 9 1                                    # 1070
+graphite      graphite-press    2 105 10  90 0 | coal 5 2 > graphite 3 1                                             # 1041
+metaglass     kiln              2 120 10  30 1 | lead 1 1, sand 4 1 > metaglass 2 1                                  # 1105
+pyratite      pyratite-mixer    2  75 10  80 1 | coal 5 1, lead 1 2, sand 4 2 > pyratite 15 1                        # 1191
+phase         phase-weaver      2 325 30 120 1 | thorium 7 4, sand 4 10 > phase-fabric 11 1                          # 1138
+surge         surge-smelter     3 230 20  75 1 | copper 0 3, lead 1 4, titanium 6 2, silicon 9 3 > surge-alloy 12 1  # 1156
+blast         blast-mixer       2  50 10  80 1 | pyratite 15 1, spore-pod 13 1 > blast-compound 14 1                 # 1206
+crucible      silicon-crucible  3 295 30  90 1 | coal 5 4, sand 4 6, pyratite 15 1 > silicon 9 8                     # 1086
+# with a liquid: ... : name, units a second for one machine
+plastanium    plastanium-compressor 2 335 10 60 1 | titanium 6 2 > plastanium 10 1 : oil 15                          # 1120
