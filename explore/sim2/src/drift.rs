@@ -93,7 +93,7 @@ impl Drift {
     }
 }
 
-fn hash(v: &[u32]) -> u128 {
+pub(crate) fn hash(v: &[u32]) -> u128 {
     let (mut a, mut b) = (0x9E3779B97F4A7C15u64, 0xC2B2AE3D27D4EB4Fu64);
     for &x in v {
         a = (a ^ x as u64).wrapping_mul(0xBF58476D1CE4E5B9);

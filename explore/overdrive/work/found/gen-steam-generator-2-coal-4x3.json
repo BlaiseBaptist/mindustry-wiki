@@ -1,0 +1,17 @@
+{
+  "name": "gen:steam-generator:2:coal",
+  "width": 4, "height": 3, "cost": 298,
+  "tiles": [
+    {"block":"steam-generator","x":0,"y":0,"rot":0},
+    {"block":"steam-generator","x":2,"y":1,"rot":0},
+    {"block":"liquid-router","x":2,"y":0,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":2,"rot":0},
+    {"block":"bridge-conveyor","x":1,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":2,"from":"north","rate":1.333333}, {"liquid":"water","x":2,"y":0,"from":"south","rate":12}],
+  "outlets": [],
+  "nodes": [[3,0]],
+  "want": -0,
+  "power": 660
+}

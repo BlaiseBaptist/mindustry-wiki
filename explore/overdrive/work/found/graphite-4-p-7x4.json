@@ -1,0 +1,24 @@
+{
+  "name": "graphite:4+p",
+  "width": 7, "height": 4, "cost": 791,
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":2,"rot":0},
+    {"block":"graphite-press","x":3,"y":2,"rot":0},
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":3,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":5,"y":1,"rot":0},
+    {"block":"router","x":2,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":5,"y":0,"rot":0},
+    {"block":"unloader","x":6,"y":0,"rot":0,"item":"coal"},
+    {"block":"router","x":2,"y":1,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":2,"rot":0,"item":"coal"},
+    {"block":"router","x":2,"y":3,"rot":0},
+    {"block":"power-node","x":5,"y":3,"rot":0},
+    {"block":"junction","x":6,"y":3,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":2,"y":0,"from":"south","rate":7.956284}],
+  "outlets": [{"item":"graphite","x":2,"y":3,"side":"north"}, {"item":"graphite","x":6,"y":3,"side":"north"}],
+  "nodes": [[5,3]],
+  "want": 3.978142076502732,
+  "power": -1
+}

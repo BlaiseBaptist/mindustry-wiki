@@ -1,0 +1,306 @@
+gen:combustion-generator:1:coal 3x1: 1 of 1 seeds, best 2.000
+gen:combustion-generator:1:coal 3x1 = 3 cost 60 power 60
+  Be CG No
+  in: coal 0,0 south 0.500
+  out: 
+
+gen:combustion-generator:2:coal 4x1: 1 of 1 seeds, best 2.000
+gen:combustion-generator:2:coal 4x1 = 4 cost 100 power 120
+  CG Be CG No
+  in: coal 1,0 north 1.000
+  out: 
+
+gen:combustion-generator:2:coal 2x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:2:coal 2x2 = 4 cost 100 power 120
+  CG No
+  Be CG
+  in: coal 0,0 south 1.000
+  out: 
+
+gen:combustion-generator:3:coal 3x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:3:coal 3x2 = 6 cost 189 power 180
+  uc CG Ov
+  CG No CG
+  in: coal 2,1 north 1.500
+  out: 
+
+gen:rtg-generator:1:thorium 3x2: 1 of 1 seeds, best 2.000
+gen:rtg-generator:1:thorium 3x2 = 6 cost 337 power 270
+  st RG RG
+  No RG RG
+  in: thorium 0,1 west 0.071
+  out: 
+
+gen:combustion-generator:4:coal 4x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:4:coal 4x2 = 8 cost 281 power 240
+  CG t< CG No
+  uc CG uc CG
+  in: coal 1,1 north 2.000
+  out: 
+
+gen:steam-generator:1:coal 4x2: 1 of 1 seeds, best 2.000
+gen:steam-generator:1:coal 4x2 = 8 cost 182 power 330
+  Pe SG SG ~~
+  No SG SG Ov
+  in: coal 3,0 south 0.667; water 3,1 north 6.000
+  out: 
+
+gen:combustion-generator:5:coal 3x3: 1 of 1 seeds, best 2.000
+gen:combustion-generator:5:coal 3x3 = 9 cost 272 power 300
+  CG uc CG
+  CG CG No
+  Ro Ov CG
+  in: coal 0,0 south 2.500
+  out: 
+
+gen:combustion-generator:3:coal 5x1: 0 of 1 seeds, best -0.200
+own:1:combustion-generator:1 3x3: 1 of 1 seeds, best 2.000
+own:1:combustion-generator:1 3x3 = 9 cost 143 power 0
+  ss Pe CG
+  SS SS No
+  SS SS is
+  in: coal 1,2 north 2.000; sand 0,2 west 3.000
+  out: silicon 2,0 south 1.500
+
+gen:combustion-generator:6:coal 5x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:6:coal 5x2 = 10 cost 309 power 360
+  CG uc CG Ro CG
+  No CG CG Ro CG
+  in: coal 3,1 north 3.000
+  out: 
+
+gen:combustion-generator:4:coal 7x1: 0 of 1 seeds, best -0.167
+gen:combustion-generator:5:coal 4x2: 0 of 1 seeds, best -0.143
+gen:rtg-generator:2:thorium 5x2: 1 of 1 seeds, best 2.000
+gen:rtg-generator:2:thorium 5x2 = 10 cost 670 power 540
+  RG RG Be RG RG
+  RG RG No RG RG
+  in: thorium 2,1 north 0.143
+  out: 
+
+gen:combustion-generator:6:coal 3x3: 0 of 1 seeds, best -0.125
+gen:combustion-generator:7:coal 5x2: 0 of 1 seeds, best -0.222
+gen:combustion-generator:8:coal 6x2: 0 of 1 seeds, best -0.100
+gen:combustion-generator:7:coal 4x3: 0 of 1 seeds, best 0.938
+gen:differential-generator:1:pyratite 4x3: 1 of 1 seeds, best 2.000
+gen:differential-generator:1:pyratite 4x3 = 12 cost 350 power 1080
+  ~> DG DG DG
+  Un DG DG DG
+  No DG DG DG
+  in: pyratite 0,1 west 0.273; cryofluid 0,2 west 6.000
+  out: 
+
+gen:combustion-generator:7:coal 7x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:7:coal 7x2 = 14 cost 451 power 420
+  No CG Be CG CG t< Pe
+  CG uc CG uc CG Ov CG
+  in: coal 5,0 south 3.500
+  out: 
+
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:steam-generator:2:coal 6x2: 0 of 1 seeds, best -0.500
+gen:combustion-generator:8:coal 7x2: 0 of 1 seeds, best 0.790
+gen:steam-generator:2:coal 4x3: 0 of 1 seeds, best -0.500
+gen:combustion-generator:10:coal 7x2: 0 of 1 seeds, best -0.250
+own:2:combustion-generator:1 7x2: 1 of 1 seeds, best 2.000
+own:2:combustion-generator:1 7x2 = 14 cost 174 power 0
+  t> SS SS Ro CG SS SS
+  No SS SS sc Ov SS SS
+  in: coal 4,0 south 3.500; sand 3,0 south 6.000
+  out: silicon 3,1 north 3.000
+
+gen:rtg-generator:3:thorium 7x2: 0 of 1 seeds, best -0.200
+gen:steam-generator:2:coal 7x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:3:coal 5x3: 0 of 1 seeds, best -9.000
+gen:rtg-generator:3:thorium 5x3: 0 of 1 seeds, best -9.000
+gen:combustion-generator:8:coal 5x3: 0 of 1 seeds, best 0.936
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -0.083
+gen:steam-generator:2:coal 5x3: 0 of 1 seeds, best -0.500
+gen:rtg-generator:3:thorium 8x2: 1 of 1 seeds, best 2.000
+gen:rtg-generator:3:thorium 8x2 = 16 cost 1097 power 810
+  RG RG ut RG RG it RG RG
+  RG RG No RG RG ut RG RG
+  in: thorium 5,1 north 0.214
+  out: 
+
+gen:rtg-generator:3:thorium 4x4: 1 of 1 seeds, best 2.000
+gen:rtg-generator:3:thorium 4x4 = 16 cost 1053 power 810
+  RG RG Be Ro
+  RG RG RG RG
+  RG RG RG RG
+  RG RG ut No
+  in: thorium 2,3 north 0.214
+  out: 
+
+gen:combustion-generator:10:coal 4x4: 0 of 1 seeds, best 0.798
+gen:steam-generator:3:coal 8x2: 0 of 1 seeds, best -0.500
+gen:rtg-generator:4:thorium 6x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 4x4: 0 of 1 seeds, best -0.500
+gen:combustion-generator:10:coal 6x3: 0 of 1 seeds, best 0.941
+gen:rtg-generator:4:thorium 5x4: 1 of 1 seeds, best 2.000
+gen:rtg-generator:4:thorium 5x4 = 20 cost 1375 power 1080
+  RG RG Un RG RG
+  RG RG ut RG RG
+  RG RG Ov RG RG
+  RG RG No RG RG
+  in: thorium 2,3 north 0.286
+  out: 
+
+gen:rtg-generator:4:thorium 9x2: 0 of 1 seeds, best -0.333
+gen:steam-generator:4:coal 7x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 6x3: 0 of 1 seeds, best -0.500
+gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -0.500
+gen:differential-generator:2:pyratite 7x3: 0 of 1 seeds, best -0.500
+own:3:combustion-generator:2 5x4: 0 of 1 seeds, best 0.807
+own:3:combustion-generator:2 7x3: 0 of 1 seeds, best 1.083
+own:3:combustion-generator:2 11x2: 0 of 1 seeds, best 0.432
+gen:differential-generator:2:pyratite 6x4: 0 of 1 seeds, best -0.500
+gen:rtg-generator:5:thorium 8x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.500
+gen:differential-generator:2:pyratite 8x3: 0 of 1 seeds, best -0.500
+gen:rtg-generator:5:thorium 5x5: 0 of 1 seeds, best -9.000
+gen:rtg-generator:5:thorium 6x4: 0 of 1 seeds, best -0.143
+gen:rtg-generator:6:thorium 9x3: 0 of 1 seeds, best -9.000
+own:3:combustion-generator:2 6x4: 0 of 1 seeds, best 1.250
+own:4:combustion-generator:2 6x4: 0 of 1 seeds, best 0.181
+own:4:combustion-generator:2 5x5: 0 of 1 seeds, best 0.433
+own:4:combustion-generator:2 9x3: 0 of 1 seeds, best 0.362
+gen:differential-generator:3:pyratite 6x5: 0 of 1 seeds, best -9.000
+gen:rtg-generator:6:thorium 7x4: 0 of 1 seeds, best -0.250
+gen:differential-generator:3:pyratite 7x5: 0 of 1 seeds, best -9.000
+gen:rtg-generator:6:thorium 6x5: 1 of 1 seeds, best 2.000
+gen:rtg-generator:6:thorium 6x5 = 30 cost 2086 power 1620
+  RG RG RG RG RG RG
+  RG RG RG RG RG RG
+  Un ut Ov ut Ov No
+  RG RG RG RG RG RG
+  RG RG RG RG RG RG
+  in: thorium 0,2 west 0.429
+  out: 
+
+gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.600
+own:4:combustion-generator:2 7x4: 0 of 1 seeds, best 0.743
+gen:combustion-generator:3:coal 5x1: 0 of 1 seeds, best -0.200
+gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -0.500
+gen:combustion-generator:4:coal 7x1: 0 of 1 seeds, best -0.167
+gen:combustion-generator:5:coal 4x2: 0 of 1 seeds, best -0.143
+gen:combustion-generator:6:coal 3x3: 0 of 1 seeds, best -0.125
+gen:combustion-generator:7:coal 5x2: 0 of 1 seeds, best -0.222
+gen:combustion-generator:7:coal 4x3: 1 of 1 seeds, best 2.000
+gen:combustion-generator:7:coal 4x3 = 12 cost 407 power 420
+  CG Ov CG CG
+  CG uc CG uc
+  No CG Ju CG
+  in: coal 2,0 south 3.500
+  out: 
+
+gen:combustion-generator:8:coal 6x2: 0 of 1 seeds, best -0.100
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:steam-generator:2:coal 6x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:2:coal 4x3: 0 of 1 seeds, best -0.500
+gen:combustion-generator:8:coal 7x2: 1 of 1 seeds, best 2.000
+gen:combustion-generator:8:coal 7x2 = 14 cost 453 power 480
+  No CG CG Ov CG CG t<
+  CG uc CG Ov CG uc CG
+  in: coal 3,0 south 4.000
+  out: 
+
+gen:combustion-generator:10:coal 7x2: 0 of 1 seeds, best -0.250
+gen:steam-generator:2:coal 7x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:3:coal 5x3: 0 of 1 seeds, best -9.000
+gen:rtg-generator:3:thorium 5x3: 0 of 1 seeds, best -9.000
+gen:rtg-generator:3:thorium 7x2: 0 of 1 seeds, best -0.200
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -0.083
+gen:steam-generator:2:coal 5x3: 0 of 1 seeds, best -0.500
+gen:combustion-generator:10:coal 4x4: 1 of 1 seeds, best 2.000
+gen:combustion-generator:10:coal 4x4 = 16 cost 556 power 600
+  No CG CG uc
+  CG Ro CG CG
+  CG Ro CG uc
+  CG Pe CG CG
+  in: coal 1,0 south 5.000
+  out: 
+
+gen:combustion-generator:10:coal 6x3: 1 of 1 seeds, best 2.000
+gen:combustion-generator:10:coal 6x3 = 18 cost 589 power 600
+  uc CG Ro Ro CG No
+  CG CG uc CG ic CG
+  uc CG CG CG Un CG
+  in: coal 4,0 south 5.000
+  out: 
+
+gen:rtg-generator:4:thorium 6x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 8x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:3:coal 4x4: 0 of 1 seeds, best -0.500
+gen:steam-generator:3:coal 6x3: 0 of 1 seeds, best -0.500
+gen:steam-generator:4:coal 7x3: 0 of 1 seeds, best -9.000
+gen:rtg-generator:4:thorium 9x2: 0 of 1 seeds, best -0.333
+gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -0.500
+own:3:combustion-generator:2 5x4: 0 of 1 seeds, best 0.629
+gen:differential-generator:2:pyratite 7x3: 0 of 1 seeds, best -0.500
+own:3:combustion-generator:2 7x3: 0 of 1 seeds, best 0.798
+own:3:combustion-generator:2 11x2: 0 of 1 seeds, best 0.672
+gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.500
+gen:rtg-generator:5:thorium 8x3: 0 of 1 seeds, best -9.000
+gen:differential-generator:2:pyratite 6x4: 0 of 1 seeds, best -0.500
+gen:differential-generator:2:pyratite 8x3: 0 of 1 seeds, best -0.500
+gen:rtg-generator:5:thorium 5x5: 0 of 1 seeds, best -9.000
+gen:rtg-generator:5:thorium 6x4: 0 of 1 seeds, best -0.143
+gen:rtg-generator:6:thorium 9x3: 0 of 1 seeds, best -9.000
+own:3:combustion-generator:2 6x4: 0 of 1 seeds, best 1.083
+own:4:combustion-generator:2 6x4: 0 of 1 seeds, best 0.361
+own:4:combustion-generator:2 5x5: 0 of 1 seeds, best 0.406
+gen:rtg-generator:6:thorium 7x4: 0 of 1 seeds, best -0.250
+gen:differential-generator:3:pyratite 6x5: 0 of 1 seeds, best -9.000
+gen:differential-generator:3:pyratite 7x5: 0 of 1 seeds, best -9.000
+own:4:combustion-generator:2 9x3: 0 of 1 seeds, best 0.558
+gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.600
+gen:combustion-generator:5:coal 4x2: 0 of 1 seeds, best -0.143
+own:4:combustion-generator:2 7x4: 0 of 1 seeds, best 0.386
+gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -0.500
+gen:combustion-generator:6:coal 3x3: 0 of 1 seeds, best -0.125
+gen:combustion-generator:7:coal 5x2: 0 of 1 seeds, best -0.222
+gen:combustion-generator:8:coal 6x2: 0 of 1 seeds, best -0.100
+gen:combustion-generator:8:coal 4x3: 0 of 1 seeds, best -0.100
+gen:steam-generator:2:coal 6x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:2:coal 4x3: 0 of 1 seeds, best -0.500
+gen:combustion-generator:10:coal 7x2: 0 of 1 seeds, best -0.250
+gen:steam-generator:2:coal 7x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:3:coal 5x3: 0 of 1 seeds, best -9.000
+gen:rtg-generator:3:thorium 5x3: 0 of 1 seeds, best -9.000
+gen:rtg-generator:3:thorium 7x2: 0 of 1 seeds, best -0.200
+gen:combustion-generator:10:coal 5x3: 0 of 1 seeds, best -0.083
+gen:steam-generator:2:coal 5x3: 0 of 1 seeds, best -0.500
+gen:rtg-generator:4:thorium 6x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 8x2: 0 of 1 seeds, best -0.500
+gen:steam-generator:3:coal 4x4: 0 of 1 seeds, best -0.500
+gen:rtg-generator:4:thorium 9x2: 0 of 1 seeds, best -0.333
+gen:steam-generator:4:coal 7x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:3:coal 6x3: 0 of 1 seeds, best -0.500
+gen:steam-generator:4:coal 5x4: 0 of 1 seeds, best -0.500
+gen:differential-generator:2:pyratite 7x3: 0 of 1 seeds, best -0.500
+own:3:combustion-generator:2 5x4: 0 of 1 seeds, best 0.790
+own:3:combustion-generator:2 7x3: 0 of 1 seeds, best 1.250
+own:3:combustion-generator:2 11x2: 0 of 1 seeds, best 0.652
+gen:differential-generator:2:pyratite 6x4: 0 of 1 seeds, best -0.500
+gen:rtg-generator:5:thorium 8x3: 0 of 1 seeds, best -9.000
+gen:steam-generator:4:coal 6x4: 0 of 1 seeds, best -0.500
+gen:differential-generator:2:pyratite 8x3: 0 of 1 seeds, best -0.500
+gen:rtg-generator:5:thorium 5x5: 0 of 1 seeds, best -9.000
+gen:rtg-generator:5:thorium 6x4: 0 of 1 seeds, best -0.143
+gen:rtg-generator:6:thorium 9x3: 0 of 1 seeds, best -9.000
+own:3:combustion-generator:2 6x4: 0 of 1 seeds, best 1.083
+own:4:combustion-generator:2 6x4: 0 of 1 seeds, best 0.181
+own:4:combustion-generator:2 5x5: 0 of 1 seeds, best 0.361
+own:4:combustion-generator:2 9x3: 0 of 1 seeds, best 0.379
+gen:differential-generator:3:pyratite 6x5: 0 of 1 seeds, best -9.000
+gen:differential-generator:3:pyratite 7x5: 0 of 1 seeds, best -9.000
+gen:rtg-generator:6:thorium 7x4: 0 of 1 seeds, best -0.250
+gen:differential-generator:3:pyratite 10x3: 0 of 1 seeds, best -0.600
+gen:differential-generator:3:pyratite 6x6: 0 of 1 seeds, best -0.500
+own:4:combustion-generator:2 7x4: 0 of 1 seeds, best 0.362
+own:4:combustion-generator:2 6x4: 0 of 1 seeds, best 0.180
+own:4:combustion-generator:2 5x5: 0 of 1 seeds, best 0.372
+own:4:combustion-generator:2 9x3: 0 of 1 seeds, best 0.626
+own:4:combustion-generator:2 7x4: 0 of 1 seeds, best 0.543
+END

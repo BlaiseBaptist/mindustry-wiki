@@ -1,0 +1,31 @@
+{
+  "name": "silicon:5+p",
+  "width": 10, "height": 4, "cost": 785,
+  "tiles": [
+    {"block":"silicon-smelter","x":7,"y":0,"rot":0},
+    {"block":"overdrive-projector","x":1,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":3,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":0,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":4,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":8,"y":2,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":0,"rot":0},
+    {"block":"power-node","x":6,"y":0,"rot":0,"links":[[1,0],[3,2],[0,2],[8,2]]},
+    {"block":"router","x":9,"y":0,"rot":0},
+    {"block":"sorter","x":0,"y":1,"rot":0,"item":"sand"},
+    {"block":"overflow-gate","x":6,"y":1,"rot":0},
+    {"block":"sorter","x":9,"y":1,"rot":0,"item":"silicon"},
+    {"block":"unloader","x":2,"y":2,"rot":0,"item":"coal"},
+    {"block":"unloader","x":5,"y":2,"rot":0,"item":"sand"},
+    {"block":"junction","x":6,"y":2,"rot":0},
+    {"block":"underflow-gate","x":7,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":2,"y":3,"rot":0},
+    {"block":"sorter","x":5,"y":3,"rot":0,"item":"coal"},
+    {"block":"underflow-gate","x":6,"y":3,"rot":0},
+    {"block":"phase-conveyor","x":7,"y":3,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":7,"y":3,"from":"north","rate":11.188525}, {"item":"sand","x":2,"y":3,"from":"north","rate":22.377049}],
+  "outlets": [{"item":"silicon","x":5,"y":3,"side":"north"}, {"item":"silicon","x":0,"y":1,"side":"west"}, {"item":"silicon","x":9,"y":0,"side":"south"}],
+  "nodes": [[6,0]],
+  "want": 11.188524590163935,
+  "power": -1
+}

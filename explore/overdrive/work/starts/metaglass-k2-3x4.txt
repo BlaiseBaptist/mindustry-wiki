@@ -1,0 +1,10 @@
+P k2-3x4 3 4 -1
+T kiln 0 0 0 - - - -
+T kiln 1 2 0 - - - -
+T conveyor 2 0 1 - - - -
+T overflow-gate 2 1 0 - - - -
+T conveyor 0 2 2 - - - -
+T power-node 0 3 0 - - - 0:0
+I lead 0 2 0 south 4.0
+I sand 0 2 1 east 4.0
+O metaglass 0 0 2 west 4.0

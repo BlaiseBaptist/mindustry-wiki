@@ -1,0 +1,16 @@
+PRINT horizon-tree-5x8 5 8 horizon 2
+B air-factory 0 5 3 unit:flare
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 3 0
+B silicon-smelter 3 6 0
+B graphite-press 0 0 0
+B graphite-press 3 0 0
+B bridge-conveyor 2 0 0
+B unloader 3 2 0
+B bridge-conveyor 4 2 0
+B unloader 4 5 0
+B power-node 2 1 0 node:-1,5,1,2,1,5
+I coal 2 0 1 135
+I sand 4 2 2 110
+G 2 1
+END

@@ -1,0 +1,6 @@
+P k1-3x2 3 2 0
+T graphite-press 0 0 0 - - - -
+T conveyor 2 1 2 - - - -
+T conveyor 2 0 0 - - - -
+I coal 0 2 1 east 1.333333333
+O graphite 0 2 0 east 0.666666666

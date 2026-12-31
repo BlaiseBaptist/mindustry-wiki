@@ -1,0 +1,10 @@
+PRINT flare-tree-3x6 3 6 flare 3.91
+B air-factory 0 1 0 unit:flare
+B silicon-smelter 1 4 0
+B bridge-conveyor 0 4 0
+B bridge-conveyor 0 5 0
+B power-node 0 0 0 node:1,4
+I sand 0 4 0 30
+I coal 0 5 3 15
+G 0 0
+END

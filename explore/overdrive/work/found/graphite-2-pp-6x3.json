@@ -1,0 +1,20 @@
+{
+  "name": "graphite:2+pp",
+  "width": 6, "height": 3, "cost": 528,
+  "tiles": [
+    {"block":"graphite-press","x":2,"y":1,"rot":0},
+    {"block":"overdrive-projector","x":4,"y":1,"rot":0},
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"underflow-gate","x":2,"y":0,"rot":0},
+    {"block":"router","x":3,"y":0,"rot":0},
+    {"block":"power-node","x":4,"y":0,"rot":0},
+    {"block":"underflow-gate","x":5,"y":0,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":2,"rot":0},
+    {"block":"junction","x":1,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":2,"from":"west","rate":5.945355}, {"item":"phase-fabric","x":5,"y":0,"from":"south","rate":0.15}],
+  "outlets": [{"item":"graphite","x":3,"y":0,"side":"south"}],
+  "nodes": [[4,0]],
+  "want": 2.972677595628415,
+  "power": -1
+}

@@ -1,39 +1,35 @@
 import Base
-import ./AnyRuns.bend as Runs
 import ./AnyUp.bend as Up
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Certain.bend as C
 import ./Final.bend as F
-import ./Flow.bend as Flow
 import ./Game.bend as Game
 import ./KeepUp.bend as K
-import ./Law.bend as L
 import ./Machine.bend as M
-import ./NoCross.bend as Rooms
 import ./Ports.bend as P
 import ./Rate.bend as R
+import ./Rooms3.bend as Rooms
 import ./RuleNamed.bend as N
+import ./RuleStep.bend as S
 import ./RuleTop.bend as Top
 import ./Supply.bend as Supply
 import ./Table.bend as X
 import ./ThreeAny.bend as Run
 import ./ThreeGood.bend as Three
-import ./Top.bend as Old
-import ./Yield.bend as Y
+import ./Tight.bend as Tight
 
 # More than 3 and up to 4.5 silicon a second: one copy of a print of 18 tiles.
 #
 # best_three is about any print p of 18 tiles for three smelters; best_6x3 about
-# the 6x3 of cost 192 (ThreeGood.three), written out. Table.chosen(3n) is another
-# print of 18 tiles and is not used: only its area is, which the size limit is
-# measured against.
+# the 6x3 of cost 192, written out. Of the table's row 3 only the area is used,
+# which the size limit is measured against.
 #
 # What is still open stands in the arguments:
-#   claim   (best_three only) AnyUp(p, 4.5 a second): p keeps up for every
-#           arrival pattern. For the 6x3 it is proved: ThreeAny.three_any.
-#   leak    Flow.NoLeak, a fact about rivals that need all their smelters. With
-#           it, 18 tiles are the least (NoCross.rooms_three).
+#   claim   (best_three only) AnyUp(p, 4.5 a second). For the 6x3 it is proved:
+#           ThreeAny.three_any.
+#   tight   Tight.NoTight, a fact about small rivals that need all their smelters.
+#           With it, 18 tiles are the least (Tight.from_three).
 
 # ---- The table's row for 61 to 90 units ----
 
@@ -325,24 +321,8 @@ def row_three(u: Nat, +e: {F.ceil(u, 29n) == 3n : Nat}, le: X.Yes(Nat.is_le(u, 9
 
 # ---- Nothing beats 18 tiles in one copy ----
 
-# For any table, as in RuleNamed.best_of.
-def floor_in(+q: R.Request, +rows: +List<F.Row>, +some: X.Yes(Old.some_row(rows)), ours: @r:F.Row -> F.Member(r, rows) -> X.Found(r),
-  floor: F.Floor(Top.official, q, F.offer(Old.best_row(rows, F.units(q)), F.units(q)))) -> N.FloorRow(q, X.place(Old.best_row(rows, F.units(q)))):
-  N.floor_row(q, Old.best_row(rows, F.units(q)), ours(Old.best_row(rows, F.units(q)), Old.best_in(rows, F.units(q), some)), floor)
-
-def floor_at(-k: Nat, -j: Nat, +q: R.Request, e: {k == j : Nat}, h: N.FloorRow(q, k)) -> N.FloorRow(q, j):
-  %e : N.FloorRow(q, _)
-  h
-
-def FloorOf(+q: R.Request, +a: Nat, +n: Nat) -> Type:
-  F.Floor(Top.official, q, F.Plan{a, n})
-
-def floor_once(-n: Nat, +q: R.Request, e: {X.copies(3n, q) == n : Nat}, h: N.FloorRow(q, 3n)) -> FloorOf(q, 18n, n):
-  %e : FloorOf(q, 18n, _)
-  h
-
 law floor_three:
-  for leak: Flow.NoLeak()
+  for tight: Tight.NoTight()
   for +a: Nat
   for +p: Nat
   for +c: R.Rate
@@ -350,46 +330,14 @@ law floor_three:
   for +need: {F.needed(F.ask(a, p, c, s)) == 3n : Nat}
   F.Floor(Top.official, F.ask(a, p, c, s), F.Plan{18n, 1n})
 
-def floor_three(leak, a, p, c, s, need):
+def floor_three(tight, a, p, c, s, need):
   +q = {F.ask(a, p, c, s) : R.Request}
   +u = {F.units(q) : Nat}
   +e = {C.units_are(a, p, c, s, 3n, need) : {F.ceil(F.units(F.ask(a, p, c, s)), 29n) == 3n : Nat}}
-  floor_once(1n, q, N.one_enough(u, 89n, F.units_pos(q, {==}), C.upto(3n, u, e)),
-    floor_at(X.place(Old.best_row(X.prints(), F.units(q))), 3n, q, row_three(u, e, C.upto(3n, u, e)),
-      floor_in(q, X.prints(), {==}, r => i => X.find(r, i),
-        N.floor_of(q, {==}, Top.rooms_over(q, Rooms.rooms_three(leak, a, p, c, s, need))))))
+  S.floor_step(q, {==}, 3n, row_three(u, e, C.upto(3n, u, e)), N.one_enough(u, 89n, F.units_pos(q, {==}), C.upto(3n, u, e)),
+    Top.rooms_over(q, Rooms.three_from(Tight.from_three(tight), a, p, c, s, need)))
 
 # ---- Any print of 18 tiles ----
-
-# What the inlets carry, in KeepUp's words (which can be used twice) and back.
-def caps_of(+u: Nat, +p: X.Print, h: X.Carries(u, p)) -> K.Caps(p, X.rate(u)):
-  (a, b) = h
-  (a, b)
-
-def carries_of(+u: Nat, +p: X.Print, h: K.Caps(p, X.rate(u))) -> X.Carries(u, p):
-  (a, b) = h
-  (a, b)
-
-# n copies of a print with Core that keeps up serve q, if n u units are enough.
-def one_serves(+u: Nat, +m: Nat, +p: X.Print, g: X.Core(u, m, p), claim: Up.AnyUp(p, X.rate(u)), two: K.TwoPorts(p), +q: R.Request, +n: Nat,
-  +want: Y.Wants(q), fit: Supply.Fits(q), +enough: X.Covers(q, Nat.mul(n, u)), +a: Nat, +tiles: {X.area_in(p) == a : Nat}, floor: FloorOf(q, a, n)) ->
-    N.Best(q, X.design_of(p, q, n), a, n):
-  (+same, t1) = g
-  (cost, t2) = t1
-  (range, t3) = t2
-  (clean, t4) = t3
-  (caps, t5) = t4
-  (lit, sound) = t5
-  +cap = {caps_of(u, p, caps) : K.Caps(p, X.rate(u))}
-  +coal = {L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}) : R.Rate}
-  +sand = {L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{}) : R.Rate}
-  ((X.legal_from(u, p, carries_of(u, p, cap), sound, q, n, want, fit, enough),
-      Runs.copies_any(p, X.rate(u), claim, two, cap, q, n, want, K.shared_enough(q, n, u, want, enough))),
-    (Equal.trans(Nat, F.area(X.made(p, coal, sand)), X.area_in(p), a, X.area_from(p, same, coal, sand), tiles), floor))
-
-def once(-n: Nat, +q: R.Request, +u: Nat, e: {X.times(u, q) == n : Nat}, h: X.Covers(q, Nat.mul(X.times(u, q), u))) -> X.Covers(q, Nat.mul(n, u)):
-  %e : X.Covers(q, Nat.mul(_, u))
-  h
 
 law named_three:
   for +t: X.Print
@@ -397,7 +345,7 @@ law named_three:
   for good: X.Good(3n, t)
   for two: K.TwoPorts(t)
   for claim: Up.AnyUp(t, X.rate(90n))
-  for leak: Flow.NoLeak()
+  for tight: Tight.NoTight()
   for +a: Nat
   for +p: Nat
   for +c: R.Rate
@@ -406,13 +354,12 @@ law named_three:
   for +need: {F.needed(F.ask(a, p, c, s)) == 3n : Nat}
   N.Best(F.ask(a, p, c, s), X.design_of(t, F.ask(a, p, c, s), 1n), 18n, 1n)
 
-def named_three(t, tiles, good, two, claim, leak, a, p, c, s, fit, need):
+def named_three(t, tiles, good, two, claim, tight, a, p, c, s, fit, need):
   +q = {F.ask(a, p, c, s) : R.Request}
   +u = {F.units(q) : Nat}
   +e = {C.units_are(a, p, c, s, 3n, need) : {F.ceil(F.units(F.ask(a, p, c, s)), 29n) == 3n : Nat}}
-  one_serves(90n, 3n, t, X.core_of(3n, t, good), claim, two, q, 1n, {==}, fit,
-    once(1n, q, 90n, N.one_enough(u, 89n, F.units_pos(q, {==}), C.upto(3n, u, e)), X.times_enough(90n, q, {==}, {==})),
-    18n, tiles, floor_three(leak, a, p, c, s, need))
+  S.step(3n, t, 18n, tiles, good, two, claim, q, {==}, fit, {==}, N.one_enough(u, 89n, F.units_pos(q, {==}), C.upto(3n, u, e)),
+    floor_three(tight, a, p, c, s, need))
 
 # ---- In plain numbers ----
 
@@ -424,7 +371,7 @@ law best_three:
   for good: X.Good(3n, t)
   for two: K.TwoPorts(t)
   for claim: Up.AnyUp(t, X.rate(90n))
-  for leak: Flow.NoLeak()
+  for tight: Tight.NoTight()
   for +w: R.Rate
   for +c: R.Rate
   for +s: R.Rate
@@ -434,24 +381,14 @@ law best_three:
   for +sand: R.Le(R.scale(2n, w), s)
   N.Best(R.Request{w, c, s}, X.made(t, w, R.scale(2n, w)), 18n, 1n)
 
-# 6/2 as it is, for a rate w that is more than 3/1.
-def more_six(+w: R.Rate, b: Bool, +e: {R.is_le(w, R.Rate{6n, 1n}) == b : Bool}, +more: N.More(w, R.Rate{3n, 0n})) -> N.More(w, R.Rate{6n, 1n}):
-  match b:
-    case False{}:
-      e
-    case True{}:
-      Empty.absurd(N.More(w, R.Rate{6n, 1n}), A.true_false(Equal.trans(Bool, True{}, R.is_le(w, R.Rate{3n, 0n}), False{},
-        Equal.sym(Bool, R.is_le(w, R.Rate{3n, 0n}), True{}, R.trans(w, R.Rate{6n, 1n}, R.Rate{3n, 0n}, e, {==})), more)))
-
-def best_three(t, tiles, good, two, claim, leak, w, c, s, more, le, coal, sand):
+def best_three(t, tiles, good, two, claim, tight, w, c, s, more, le, coal, sand):
   match w:
     case R.Rate{0n, p}:
       Empty.absurd(N.Best(R.Request{R.Rate{0n, p}, c, s}, X.made(t, R.Rate{0n, p}, R.scale(2n, R.Rate{0n, p})), 18n, 1n), A.true_false(more))
     case R.Rate{1n++a, +p}:
       +v = {R.Rate{1n+a, p} : R.Rate}
       N.best_as(X.made(t, v, R.scale(2n, v)), X.design_of(t, F.ask(a, p, c, s), 1n), F.ask(a, p, c, s), 18n, 1n, N.one_copy(t, v, c, s),
-        named_three(t, tiles, good, two, claim, leak, a, p, c, s, (coal, sand),
-          N.smelters(a, p, c, s, 2n, more_six(v, R.is_le(v, R.Rate{6n, 1n}), {==}, more), le)))
+        named_three(t, tiles, good, two, claim, tight, a, p, c, s, (coal, sand), N.smelters(a, p, c, s, 2n, S.more_than(v, R.Rate{3n, 0n}, R.Rate{6n, 1n}, {==}, more), le)))
 
 # ---- The 6x3 of cost 192 ----
 
@@ -478,7 +415,7 @@ def design_three(+w: R.Rate) -> {six_by_three(w) == X.made(Three.three(), w, R.s
   {==}
 
 law best_6x3:
-  for leak: Flow.NoLeak()
+  for tight: Tight.NoTight()
   for +w: R.Rate
   for +c: R.Rate
   for +s: R.Rate
@@ -488,6 +425,6 @@ law best_6x3:
   for +sand: R.Le(R.scale(2n, w), s)
   N.Best(R.Request{w, c, s}, six_by_three(w), 18n, 1n)
 
-def best_6x3(leak, w, c, s, more, le, coal, sand):
+def best_6x3(tight, w, c, s, more, le, coal, sand):
   N.best_as(six_by_three(w), X.made(Three.three(), w, R.scale(2n, w)), R.Request{w, c, s}, 18n, 1n, design_three(w),
-    best_three(Three.three(), {==}, Three.good(), Three.ports(), Run.three_any(), leak, w, c, s, more, le, coal, sand))
+    best_three(Three.three(), {==}, Three.good(), Three.ports(), Run.three_any(), tight, w, c, s, more, le, coal, sand))

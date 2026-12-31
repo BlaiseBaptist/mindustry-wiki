@@ -1,0 +1,11 @@
+PRINT nova-parts-3x5 3 5 nova 1.486
+B ground-factory 0 1 0 unit:nova
+B bridge-conveyor 0 0 0
+B bridge-conveyor 1 0 0
+B bridge-conveyor 2 0 0
+B power-node 0 4 0
+I lead 0 0 1 20
+I titanium 1 0 1 20
+I silicon 2 0 1 30
+G 0 4
+END

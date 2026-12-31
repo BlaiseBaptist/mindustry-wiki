@@ -1,0 +1,13 @@
+P k3-6x3 6 3 -1
+T silicon-smelter 0 0 0 - - - -
+T underflow-gate 2 0 0 - - - -
+T underflow-gate 3 0 0 - - - -
+T silicon-smelter 4 0 0 - - - -
+T silicon-smelter 2 1 0 - - - -
+T power-node 0 2 0 - - - 4:0;2:1
+T titanium-conveyor 1 2 1 - - - -
+T inverted-sorter 4 2 0 - - - -
+I coal 0 2 0 south 4.5
+I sand 0 3 0 south 9
+O silicon 0 1 2 north 2.25
+O silicon 0 4 2 north 2.25

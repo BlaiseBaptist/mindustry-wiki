@@ -1,0 +1,54 @@
+PRINT mono-3x4-1.697-1 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 0 0 0
+B bridge-conveyor 1 0 0
+B power-node 2 0 0
+I lead 0 0 1 15
+I silicon 1 0 1 30
+G 2 0
+END
+PRINT mono-3x4-1.697-2 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 0 0 0
+B bridge-conveyor 2 0 0
+B power-node 1 0 0
+I lead 0 0 1 15
+I silicon 2 0 1 30
+G 1 0
+END
+PRINT mono-3x4-1.697-3 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 0 0 0
+B bridge-conveyor 1 0 0
+B power-node 2 0 0
+I silicon 0 0 1 30
+I lead 1 0 1 15
+G 2 0
+END
+PRINT mono-3x4-1.697-4 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 1 0 0
+B bridge-conveyor 2 0 0
+B power-node 0 0 0
+I lead 1 0 1 15
+I silicon 2 0 1 30
+G 0 0
+END
+PRINT mono-3x4-1.697-5 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 0 0 0
+B bridge-conveyor 2 0 0
+B power-node 1 0 0
+I silicon 0 0 1 30
+I lead 2 0 1 15
+G 1 0
+END
+PRINT mono-3x4-1.697-6 3 4 mono 1.697
+B air-factory 0 1 0 unit:mono
+B bridge-conveyor 1 0 0
+B bridge-conveyor 2 0 0
+B power-node 0 0 0
+I silicon 1 0 1 30
+I lead 2 0 1 15
+G 0 0
+END

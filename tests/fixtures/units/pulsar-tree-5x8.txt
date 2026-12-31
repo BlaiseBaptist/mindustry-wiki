@@ -1,0 +1,21 @@
+PRINT pulsar-tree-5x8 5 8 pulsar 1.285
+B ground-factory 0 5 3 unit:nova
+B additive-reconstructor 0 2 2
+B silicon-smelter 3 3 0
+B graphite-press 0 0 0
+B graphite-press 3 0 0
+B bridge-conveyor 2 0 0
+B unloader 3 2 0
+B bridge-conveyor 4 2 0
+B conveyor 3 5 2
+B conveyor 3 6 2
+B bridge-conveyor 4 6 0
+B conveyor 3 7 2
+B bridge-conveyor 4 7 0
+B power-node 2 1 0 node:-1,5,1,2
+I coal 2 0 1 150
+I sand 4 2 2 140
+I lead 4 6 2 20
+I titanium 4 7 3 20
+G 2 1
+END
