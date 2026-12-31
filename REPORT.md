@@ -6,7 +6,7 @@ NOT FINISHED: no print is proved to keep up yet. The one-machine prints are foun
 - tests/model/multi-press.bend: the 3x4 for one multi-press is legal with its conduit, has 12 tiles and cost 288, and a conduit on
   the sorter or on the press is refused. It says nothing about keeping up.
 
-## Only the quick check so far (`--check-only`), verdicts running
+## Not accepted by the kernel yet
 - model/MultiFloor.bend, laws dry_size and floor: a copy that must do the work of 1 to 6 multi-presses has at least 12, 21, 33, 42, 54, 63
   tiles, and the least score that follows, pipes included. An instance of FloorTable.size.
 - model/MultiOne.bend, law coal_in: a coal goes through the sorter into the press while that holds fewer than 20, else it is refused.
