@@ -28,6 +28,8 @@ pub struct Orders {
     options: Options,
     near: Vec<Vec<usize>>,
     choices: Vec<Choice>,
+    /// Buildings that hand liquids round.
+    base_pours: Vec<usize>,
 }
 
 impl Orders {
@@ -39,9 +41,10 @@ impl Orders {
             let block = base.block(b);
             let who: Vec<usize> = all.iter().copied().filter(|&n| match block {
                 Block::Plastanium => !base.block(n).is_node() && all.iter().any(|&m| base.block(m) == Block::Plastanium),
-                Block::Smelter | Block::Mixer | Block::Router | Block::Distributor | Block::MassDriver => base.may_take(n, b),
+                _ if base.pours(b) => base.may_drink(n, b),
+                crafter!() | Block::Router | Block::Distributor | Block::MassDriver => base.may_take(n, b),
                 Block::Bridge | Block::Phase => !base.sends(b) && base.may_take(n, b),
-                Block::Unloader => matches!(base.block(n), Block::Smelter | Block::Mixer | Block::Plastanium | Block::MassDriver) || base.may_take(n, b),
+                Block::Unloader => matches!(base.block(n), crafter!() | Block::Plastanium | Block::MassDriver | Block::Container | Block::Vault) || base.may_take(n, b),
                 _ => false,
             }).collect();
             let unloader = block == Block::Unloader;
@@ -53,7 +56,7 @@ impl Orders {
                 choices.push(Choice { building: b, who, unloader, ways });
             }
         }
-        Ok(Orders { site: site.clone(), options: options.clone(), near, choices })
+        Ok(Orders { site: site.clone(), options: options.clone(), choices, base_pours: (0..near.len()).filter(|&b| base.pours(b)).collect(), near })
     }
 
     /// How many worlds there are; saturates.
@@ -123,6 +126,9 @@ impl Orders {
     pub fn whole(&self) -> Result<Part, String> {
         if self.choices.iter().any(|c| self.site.places[c.building].block == Block::Plastanium) {
             return Err("plastanium conveyors choose their role by neighbor order: go through the orders one by one".into());
+        }
+        if self.choices.iter().any(|c| self.base_pours.contains(&c.building)) {
+            return Err("liquids go to all neighbors, in an order that matters: go through the orders one by one".into());
         }
         Ok(Part(self.choices.iter().map(|c| (0..c.ways as usize).collect()).collect()))
     }

@@ -1,0 +1,85 @@
+{
+ "name": "k2-4x3-gates",
+ "tiles": [
+  {
+   "block": "pyratite-mixer",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 2,
+   "y": 0,
+   "rot": 0,
+   "item": "pyratite"
+  },
+  {
+   "block": "overflow-gate",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "overflow-gate",
+   "x": 1,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 2,
+   "rot": 0,
+   "links": [
+    [
+     2,
+     1
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "lead",
+   "x": 3,
+   "y": 0,
+   "from": "east",
+   "rate": 3
+  },
+  {
+   "item": "sand",
+   "x": 3,
+   "y": 0,
+   "from": "south",
+   "rate": 3
+  },
+  {
+   "item": "coal",
+   "x": 1,
+   "y": 2,
+   "from": "north",
+   "rate": 1.5
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 0,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   0,
+   2
+  ]
+ ],
+ "want": 1.5
+}

@@ -29,22 +29,17 @@ pub struct Print {
     /// The grid connects to the first.
     pub nodes: Vec<(i32, i32)>,
     pub want: f64,
+    /// What it is there to make. Empty: what one of its crafters makes and none takes.
+    pub product: Vec<u8>,
 }
 
 const SIDES: [&str; 4] = ["east", "north", "west", "south"];
 
 pub fn item_id(name: &str) -> u8 {
-    match name {
-        "lead" => LEAD,
-        "sand" => SAND,
-        "coal" => COAL,
-        "silicon" => SILICON,
-        "pyratite" => PYRATITE,
-        _ => OTHER,
-    }
+    NAMES.iter().position(|n| *n == name).map_or(OTHER, |i| i as u8)
 }
 pub fn item_name(item: u8) -> &'static str {
-    ["lead", "sand", "coal", "silicon", "pyratite", "copper"][item as usize]
+    NAMES[item as usize]
 }
 
 impl Print {
@@ -59,7 +54,7 @@ impl Print {
         let mut p = Print { name: json.get("name").and_then(Json::str).unwrap_or("").into(), ..Print::default() };
         for t in list("tiles") {
             let name = t.get("block").and_then(Json::str).ok_or("a tile without a block")?;
-            let block = Block::parse(name).filter(|b| *b != Block::Void).ok_or(format!("unsupported block {name}"))?;
+            let block = Block::parse(name).filter(|b| !matches!(b, Block::Void | Block::Drain)).ok_or(format!("unsupported block {name}"))?;
             let points = |k: &str| t.get(k).and_then(Json::arr).map(|a| a.iter().filter_map(Json::point).collect());
             let outside = matches!(t.get("outside"), Some(Json::Bool(true)));
             (if outside { &mut p.outside } else { &mut p.tiles }).push(Place {
@@ -70,21 +65,31 @@ impl Print {
                 item: t.get("item").and_then(Json::str).map(item_id),
                 to: t.get("to").and_then(Json::point),
                 links: points("links"),
+                unit: match t.get("unit").and_then(Json::str) {
+                    Some(n) => Some(units::unit_id(n).ok_or(format!("unknown unit {n}"))?),
+                    None => None,
+                },
             });
         }
         for i in list("inlets") {
             let item = item_id(i.get("item").and_then(Json::str).ok_or("an inlet without an item")?);
             let rate = i.get("rate").and_then(Json::num).ok_or("an inlet without a rate")?;
-            if item == OTHER {
-                return Err("an inlet of an unknown item".into());
+            if !p.tiles.iter().any(|t| t.block.uses(item)) {
+                return Err(format!("nothing in the print uses the {} of an inlet", item_name(item)));
             }
             p.inlets.push(Inlet { item, x: int(i, "x")?, y: int(i, "y")?, from: side(i, "from")?, rate });
         }
         for o in list("outlets") {
             p.outlets.push(Outlet { x: int(o, "x")?, y: int(o, "y")?, side: side(o, "side")? });
         }
+        if let Some(name) = json.get("product").and_then(Json::str) {
+            p.product = vec![item_id(name)];
+        }
         p.nodes = list("nodes").iter().filter_map(Json::point).collect();
-        p.want = json.get("want").and_then(Json::num).unwrap_or_else(|| p.tiles.iter().filter(|t| t.block.crafts()).map(|t| t.block.recipe().rate()).sum());
+        if p.makes_units() && json.get("want").is_none() {
+            return Err("a print that makes units needs \"want\": how many a second".into());
+        }
+        p.want = json.get("want").and_then(Json::num).unwrap_or_else(|| p.most());
         Ok(p)
     }
 
@@ -93,6 +98,7 @@ impl Print {
             let mut s = format!("{{\"block\":\"{}\",\"x\":{},\"y\":{},\"rot\":{}", t.block.name(), t.x, t.y, t.rot);
             if let Some(i) = t.item { s += &format!(",\"item\":\"{}\"", item_name(i)); }
             if let Some((x, y)) = t.to { s += &format!(",\"to\":[{x},{y}]"); }
+            if let Some(u) = t.unit { s += &format!(",\"unit\":\"{}\"", units::UNITS[u as usize]); }
             if let Some(l) = &t.links {
                 s += &format!(",\"links\":[{}]", l.iter().map(|(x, y)| format!("[{x},{y}]")).collect::<Vec<_>>().join(","));
             }
@@ -106,7 +112,21 @@ impl Print {
             self.name, tiles.join(",\n    "), inlets.join(", "), outlets.join(", "), nodes.join(", "), self.want)
     }
 
-    pub fn smelters(&self) -> usize {
+    /// What it is there to make.
+    pub fn products(&self) -> Vec<u8> {
+        if self.product.is_empty() { recipes::products(self.tiles.iter().map(|t| t.block)) } else { self.product.clone() }
+    }
+    /// How much of that a second all its crafters can make.
+    pub fn most(&self) -> f64 {
+        let items = self.products();
+        let rate = |b: Block| b.recipe().map_or(0.0, |r| items.iter().map(|&i| r.gives_out(i)).sum());
+        self.tiles.iter().map(|t| rate(t.block)).sum()
+    }
+    /// Whether it is there for units: `want` and the measured rate are units a second then.
+    pub fn makes_units(&self) -> bool {
+        self.tiles.iter().any(|t| t.block.plant().is_some())
+    }
+    pub fn crafters(&self) -> usize {
         self.tiles.iter().filter(|t| t.block.crafts()).count()
     }
     /// Width and height of the tight box.
@@ -151,7 +171,7 @@ impl Print {
     /// The design with its supply and sinks, in the order tests/model-banks.mjs and Sim.java place
     /// them, and what could spoil the counts.
     pub fn site(&self, options: &Options) -> Result<(Site, Vec<String>), String> {
-        let mut site = Site { places: self.all().cloned().collect(), ..Site::default() };
+        let mut site = Site { places: self.all().cloned().collect(), product: self.products(), ..Site::default() };
         let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap_or(0), self.tiles.iter().map(|t| t.y).min().unwrap_or(0));
         let (w, h) = self.size();
         for t in &self.outside {
@@ -167,7 +187,11 @@ impl Print {
         for i in &self.inlets {
             let t = self.port("inlet", i.x, i.y, i.from)?;
             let (tile, back) = (&site.places[t].clone(), (i.from + 2) % 4);
-            let belt = tile.block.is_belt();
+            let liquid = i.item >= ITEMS as u8;
+            if liquid != tile.block.is_pipe() {
+                return Err(format!("inlet {},{} brings {} to a {}", i.x, i.y, item_name(i.item), tile.block.name()));
+            }
+            let belt = tile.block.is_belt() || tile.block.is_conduit();
             if belt && tile.rot == i.from {
                 return Err(format!("inlet {},{} is fed head-on", i.x, i.y));
             }
@@ -177,17 +201,19 @@ impl Print {
                 site.places.push(p);
                 site.places.len() - 1
             };
-            if tile.block == Block::Phase && (tile.to.is_none() || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
-                // An outside phase conveyor two tiles away, with power of its own.
+            let bare = tile.to.is_none();
+            if matches!(tile.block, Block::Bridge | Block::BridgeConduit | Block::PhaseConduit) && bare || tile.block == Block::Phase && (bare || options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
+                // An outside end two tiles away, with power of its own, as in Blocks.entry_of: an end without a link takes
+                // items from a linked end only, at any rate.
                 end = step(end, i.from, 2);
-                let mut p = Place::new(Block::Phase, end.0, end.1, back);
+                let mut p = Place::new(tile.block, end.0, end.1, back);
                 p.to = Some((i.x, i.y));
                 entry = push(&mut site, p);
                 site.grid.push(entry);
             } else {
                 if !belt || tile.rot != back {
                     end = step(end, i.from, 1);
-                    let block = if belt && options.via == Via::Direct { tile.block } else { Block::Titanium };
+                    let block = if liquid { Block::PulseConduit } else if belt && options.via == Via::Direct { tile.block } else { Block::Titanium };
                     entry = push(&mut site, Place::new(block, end.0, end.1, back));
                 }
                 if options.via == Via::Belt {
@@ -201,7 +227,7 @@ impl Print {
                             break;
                         }
                         end = step(end, i.from, 1);
-                        entry = push(&mut site, Place::new(Block::Titanium, end.0, end.1, back));
+                        entry = push(&mut site, Place::new(if liquid { Block::PulseConduit } else { Block::Titanium }, end.0, end.1, back));
                     }
                 }
             }
@@ -212,15 +238,17 @@ impl Print {
             let t = self.port("outlet", o.x, o.y, o.side)?;
             let (mut from, mut p) = (t, step((o.x, o.y), o.side, 1));
             let block = site.places[t].block;
-            if !(block.is_belt() && site.places[t].rot == o.side) {
-                if block.is_belt() {
+            let liquid = block.is_pipe();
+            let belt = block.is_belt() || block.is_conduit();
+            if !(belt && site.places[t].rot == o.side) {
+                if belt {
                     return Err(format!("outlet {},{} does not face {}", o.x, o.y, SIDES[o.side]));
                 }
-                site.places.push(Place::new(Block::Conveyor, p.0, p.1, o.side));
+                site.places.push(Place::new(if liquid { Block::PulseConduit } else { Block::Conveyor }, p.0, p.1, o.side));
                 from = site.places.len() - 1;
                 p = step(p, o.side, 1);
             }
-            voids.push((from, p, o.side));
+            voids.push((from, p, o.side, liquid));
         }
         let mut items: Vec<u8> = vec![];
         for f in &feeds {
@@ -230,11 +258,11 @@ impl Print {
         }
         for &item in &items {
             for &(_, entry, (x, y), rot, rate) in feeds.iter().filter(|f| f.0 == item) {
-                site.places.push(Place::new(Block::Conveyor, x, y, rot));
+                site.places.push(Place::new(if item >= ITEMS as u8 { Block::Conduit } else { Block::Conveyor }, x, y, rot));
                 site.feeds.push(Feed { entry, back: site.places.len() - 1, item, rate });
             }
         }
-        for &(from, (x, y), rot) in &voids {
+        for &(from, (x, y), rot, liquid) in &voids {
             for (i, q) in site.places.iter().enumerate() {
                 let near = (0..4).any(|d| {
                     let (u, v) = step((x, y), d, 1);
@@ -242,17 +270,26 @@ impl Print {
                     (q.x..q.x + s).contains(&u) && (q.y..q.y + s).contains(&v)
                 });
                 let faces = step((q.x, q.y), q.rot, 1) == (x, y);
-                if near && i != from && !q.block.is_node() && q.block != Block::Void && (faces || !q.block.is_belt()) {
+                let gives = if liquid { q.block.is_pipe() || q.block == Block::WaterExtractor || q.block.recipe().is_some_and(|r| r.pours.is_some()) } else { !q.block.is_node() && !q.block.is_pipe() && q.block != Block::WaterExtractor };
+                if near && i != from && gives && !matches!(q.block, Block::Void | Block::Drain) && (faces || !q.block.rotates()) {
                     notes.push(format!("{} at {},{} also delivers into the outlet sink at {x},{y}", q.block.name(), q.x, q.y));
                 }
             }
-            site.places.push(Place::new(Block::Void, x, y, rot));
+            site.places.push(Place::new(if liquid { Block::Drain } else { Block::Void }, x, y, rot));
+        }
+        // A node outside doesn't count.
+        if self.tiles.iter().any(|t| t.block.uses_power()) && !self.tiles.iter().any(|t| t.block.is_node()) {
+            return Err("needs power but has no power node of its own".into());
         }
         let node = match self.nodes.first() {
             Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block.is_node()),
             None => self.tiles.iter().position(|t| t.block.is_node()),
         };
-        site.grid.insert(0, node.ok_or("no power node for the grid")?);
+        match node {
+            Some(n) => site.grid.insert(0, n),
+            None if self.tiles.iter().any(|t| t.block.uses_power()) => return Err("no power node for the grid".into()),
+            None => {}
+        }
         Ok((site, notes))
     }
 
@@ -297,34 +334,42 @@ impl Print {
         let (mut at, mut wrong) = (None, false);
         for t in 0..ticks {
             if t == half {
-                at = Some((w.voids().to_vec(), w.fed(), w.crafts(), w.idle()));
+                at = Some((w.voids(), w.fed(), w.crafts(), w.idle(), w.units().iter().sum::<u64>()));
             }
             w.tick();
             if !wrong {
-                for (f, feed) in site.feeds.iter().enumerate() {
+                for (f, feed) in site.feeds.iter().enumerate().filter(|f| f.1.item < ITEMS as u8) {
                     let held = w.holds(feed.entry);
-                    if (0..held.len()).any(|i| i != feed.item as usize && held[i] > 0) {
+                    if (0..ITEMS).any(|i| i != feed.item as usize && held[i] > 0) {
                         problems.push(format!("another item on the belt of feed {f} at tick {}", w.now));
                         wrong = true;
                     }
                 }
                 if w.leaked() > 0 {
-                    problems.push(format!("an outlet carried an input at tick {}", w.now));
+                    problems.push(format!("an outlet carried {} at tick {}", (0..STUFF as u8).find(|i| !w.products().contains(i) && w.delivered(*i) > 0).map_or("nothing", item_name), w.now));
+                    wrong = true;
+                }
+                if w.spilled() != [0.0; LIQUIDS] {
+                    problems.push(format!("liquid runs out of an open conduit at tick {}", w.now));
+                    wrong = true;
+                }
+                if w.burning() {
+                    problems.push(format!("slag meets oil at tick {}: the blocks burn", w.now));
                     wrong = true;
                 }
             }
         }
-        let (voids, fed, crafts, idle) = at.unwrap();
+        let (voids, fed, crafts, idle, units) = at.unwrap();
         let idle = w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
-        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[w.makes()] - b[w.makes()]) as f64 / window).collect();
-        let rate: f64 = outlets.iter().sum();
+        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| w.products().iter().map(|&i| a[i as usize] - b[i as usize]).sum::<u64>() as f64 / window).collect();
+        let rate: f64 = if self.makes_units() { (w.units().iter().sum::<u64>() - units) as f64 / window } else { outlets.iter().sum() };
         let inlets: Vec<_> = (0..fed.len())
             .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
             .collect();
         let smelters = w.crafts().iter().zip(&crafts).map(|(a, b)| (a - b) as f64 / window).collect();
         for (i, on) in w.powered().iter().enumerate() {
             if !on {
-                problems.push(format!("smelter {i} has no power"));
+                problems.push(format!("{} {i} has no power", if self.tiles.iter().all(|t| !t.block.crafts() || t.block == Block::Smelter) { "smelter" } else { "crafter" }));
             }
         }
         let jam = outlets.iter().any(|&o| o == 0.0) || inlets.iter().any(|i| i.2 == 0.0);
@@ -336,8 +381,8 @@ impl Print {
             "unpowered"
         } else if jam {
             "jammed"
-        } else if rate < self.want * (1.0 - 4e-7) - 2.0 / window {
-            // Even a smelter that never stops loses a tick in some 2.8 million to rounding.
+        } else if rate < self.want * (1.0 - 7e-7) - 2.0 / window {
+            // Even a crafter that never stops loses a tick in some 1.6 million to rounding (a smelter in 2.8).
             "short"
         } else {
             "ok"
@@ -375,7 +420,7 @@ impl Print {
 pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
     // Brent: compare with a saved state, which moves on at powers of two.
     let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
-    let craft = w.recipe_ticks();
+    let (times, gives) = w.times();
     let mut totals = (0, w.crafts(), w.fed(), 0);
     for t in 0..limit {
         w.tick();
@@ -383,18 +428,19 @@ pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
         if key == saved {
             let ticks = t + 1 - totals.0;
             return Ok(Forever {
-                craft,
                 start: totals.0,
                 ticks,
+                full: w.crafts().iter().zip(&totals.1).zip(&times).all(|((a, b), t)| (a - b) * *t as u64 == ticks),
                 crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
                 fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
-                silicon: w.product() - totals.3,
+                made: if w.products().iter().all(|&i| i >= ITEMS as u8) { w.made() - totals.3 } else { w.crafts().iter().zip(&totals.1).zip(&gives).map(|((a, b), g)| (a - b) * g).sum() },
+                silicon: w.made() - totals.3,
                 foreign: w.leaked() > 0,
             });
         }
         if t + 1 == next {
             std::mem::swap(&mut saved, &mut key);
-            totals = (t + 1, w.crafts(), w.fed(), w.product());
+            totals = (t + 1, w.crafts(), w.fed(), w.made());
             next *= 2;
         }
     }
@@ -404,19 +450,21 @@ pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
 /// A cycle: from tick `start` on, every `ticks` ticks repeat with these totals.
 #[derive(Clone, Debug)]
 pub struct Forever {
-    /// Ticks a craft takes.
-    pub craft: u64,
     pub start: u64,
     pub ticks: u64,
     pub crafts: Vec<u64>,
     pub fed: Vec<u64>,
     pub silicon: u64,
-    /// Coal or sand reached a sink at some time.
+    /// What the crafts of this time made of it.
+    pub made: u64,
+    /// Whether no crafter stood still.
+    pub full: bool,
+    /// Another item reached a sink at some time.
     pub foreign: bool,
 }
 impl Forever {
-    /// Every smelter crafts without a pause for ever, all its silicon leaves, and nothing else does.
+    /// Every crafter crafts without a pause for ever, all its silicon leaves, and nothing else does.
     pub fn full(&self) -> bool {
-        !self.foreign && self.crafts.iter().all(|c| c * self.craft == self.ticks) && self.silicon == self.crafts.iter().sum::<u64>()
+        !self.foreign && self.full && self.silicon == self.made
     }
 }

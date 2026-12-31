@@ -1,0 +1,124 @@
+{
+ "name": "k4-6x4-cost381",
+ "tiles": [
+  {
+   "block": "pyratite-mixer",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 3,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 4,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 3
+  },
+  {
+   "block": "overflow-gate",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 1,
+   "rot": 3
+  },
+  {
+   "block": "unloader",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 5,
+   "y": 2,
+   "rot": 0,
+   "item": "pyratite"
+  },
+  {
+   "block": "overflow-gate",
+   "x": 5,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 2,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     1,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "lead",
+   "x": 5,
+   "y": 3,
+   "from": "east",
+   "rate": 6
+  },
+  {
+   "item": "sand",
+   "x": 5,
+   "y": 3,
+   "from": "north",
+   "rate": 6
+  },
+  {
+   "item": "coal",
+   "x": 3,
+   "y": 0,
+   "from": "south",
+   "rate": 3
+  }
+ ],
+ "outlets": [
+  {
+   "x": 0,
+   "y": 0,
+   "side": "south"
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   2,
+   3
+  ]
+ ],
+ "want": 3
+}

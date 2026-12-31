@@ -6,6 +6,9 @@
 use sim2::print::{Inlet, Outlet, Print};
 use sim2::*;
 use std::collections::HashSet;
+#[allow(dead_code)]
+#[path = "../../sim2/src/cases.rs"]
+mod cases;
 use std::sync::{atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}, Mutex};
 use std::time::{Duration, Instant};
 
@@ -266,10 +269,10 @@ impl Plan {
     fn print(&self) -> Option<Print> {
         let n = self.mixers.len() as f64;
         let mut p = Print { name: format!("k{}-{}x{}", self.mixers.len(), self.w, self.h), want: 0.75 * n, ..Print::default() };
-        let mut node = Place::new(if self.large { Block::BigNode } else { Block::Node }, self.node.0, self.node.1, 0);
+        let mut node = Place::new(if self.large { Block::LargeNode } else { Block::Node }, self.node.0, self.node.1, 0);
         let mut links: Vec<(i32, i32)> = self.mixers.clone();
         for &(x, y) in &self.mixers {
-            p.tiles.push(Place::new(Block::Mixer, x, y, 0));
+            p.tiles.push(Place::new(Block::PyratiteMixer, x, y, 0));
         }
         for c in self.cells.iter().flatten() {
             if c.block == Block::Phase && c.to.is_some() {
@@ -308,19 +311,19 @@ fn score(p: &Print, o: &Options, ticks: u64) -> f64 {
     let Ok((site, _)) = p.site(o) else { return -9.0 };
     let Ok(mut w) = World::new(&site, o) else { return -9.0 };
     let half = ticks / 2;
-    let n = p.smelters();
+    let n = p.crafters();
     let mut met = vec![[0u32; 3]; n];
     let mut before = 0;
     for t in 0..ticks {
         if t == half {
-            before = w.product();
+            before = w.made();
         }
         w.tick();
         if t % 50 == 49 {
             for (i, m) in met.iter_mut().enumerate() {
                 let h = w.holds(i);
                 for k in 0..3 {
-                    m[k] = m[k].max(h[k]);
+                    m[k] = m[k].max(h[ITEMS[k] as usize]);
                 }
             }
         }
@@ -328,7 +331,7 @@ fn score(p: &Print, o: &Options, ticks: u64) -> f64 {
             break;
         }
     }
-    let out = (w.product() - before) as f64 / (half as f64 / 80.0) / n as f64;
+    let out = (w.made() - before) as f64 / (half as f64 / 80.0) / n as f64;
     let fed = met.iter().flatten().map(|&m| (m > 0) as u32).sum::<u32>() as f64 / (3 * n) as f64;
     let crafts = w.crafts();
     let ran = crafts.iter().map(|&c| (c as f64 / (ticks as f64 / 80.0)).min(1.0)).sum::<f64>() / n as f64;
@@ -346,7 +349,7 @@ fn steady(p: &Print, runs: u64, ticks: u64) -> Result<u64, String> {
     let mut worst = 0;
     for n in 0..runs {
         let o = Options {
-            feed: if n < 4 { FeedCount::Exact } else { FeedCount::Uneven(n) },
+            feed: if n < 4 { FeedCount::Exact } else { FeedCount::Float },
             neighbors: Neighbors::Shuffled(n),
             counters: Counters::Random(n),
             timing: if n % 2 == 0 { Timing::Float } else { Timing::Nominal },
@@ -379,10 +382,18 @@ fn steady(p: &Print, runs: u64, ticks: u64) -> Result<u64, String> {
         if !w.powered().iter().all(|&x| x) {
             return Err("no power".into());
         }
-        if lost > half + 800 || half > 20 * 80 * p.smelters() as u64 {
+        if lost > half + 800 || half > 20 * 80 * p.crafters() as u64 {
             return Err(format!("run {n}: {half} ticks lost in the first half, {} in the second", lost - half));
         }
         worst = worst.max(lost);
+        // Lumps with long pauses, with other tile and neighbor orders.
+        if n % 4 == 1 {
+            let mut w = World::new(&site, &Options { feed: FeedCount::Pattern, ..o.clone() })?;
+            w.spare = (0, 1);
+            if let Some(f) = lumps::search(&w, n) {
+                return Err(format!("run {n}: lumps on {:?}, {} lost", f.stopped, f.lost));
+            }
+        }
     }
     Ok(worst)
 }
@@ -390,7 +401,7 @@ fn steady(p: &Print, runs: u64, ticks: u64) -> Result<u64, String> {
 /// Drops blocks a print can do without, and takes cheaper ones.
 fn trim(p: &Print) -> Print {
     let mut p = p.clone();
-    let good = |q: &Print| q.smelters() == p.smelters() && score(q, &Options::default(), 4000) > WHOLE && steady(q, 16, 20_000).is_ok();
+    let good = |q: &Print| q.crafters() == p.crafters() && score(q, &Options::default(), 4000) > WHOLE && steady(q, 16, 20_000).is_ok();
     let mut best = p.clone();
     let mut again = true;
     while again {
@@ -510,12 +521,37 @@ fn find(w: i32, h: i32, n: usize, seconds: u64, seed: u64, large: bool) {
         runs.into_inner(), starts.into_inner(), b.1, if b.2 == 0 { "none".into() } else { b.2.to_string() });
 }
 
+/// Cases for the game: lumps on every inlet with long pauses, tiles and neighbors in random order.
+fn lump_cases(file: &str, count: u64, ticks: u64) {
+    let p = Print::parse(&std::fs::read_to_string(file).unwrap()).unwrap();
+    for n in 0..count {
+        let o = Options { feed: FeedCount::Pattern, exact_clock: true, neighbors: Neighbors::Shuffled(n), counters: Counters::Random(n), ..Options::default() };
+        let site = p.reordered(Neighbors::Shuffled(n)).site(&o).unwrap().0;
+        let mut rng = Dice(n + 1);
+        let arrivals: Vec<Vec<u64>> = (0..site.feeds.len()).map(|k| {
+            let mut out = vec![];
+            let mut t = 1;
+            while t < ticks {
+                // Case n % (feeds + 1): only that inlet has pauses, or all have.
+                let calm = n as usize % (site.feeds.len() + 1);
+                let lump = 1 + rng.below(60) as u64;
+                let pause = if calm < site.feeds.len() && calm != k { 0 } else { rng.below([40, 400, 1500][(rng.0 >> 9) as usize % 3]) as u64 };
+                out.extend((t..t + 5 * lump).step_by(5).filter(|&t| t <= ticks));
+                t += 5 * lump + pause;
+            }
+            out
+        }).collect();
+        print!("{}", cases::write_fed(&format!("{}-lump{n}", p.name), &site, World::new(&site, &o).unwrap(), &o, ticks, &arrivals));
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let num = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok()).unwrap_or_else(|| { eprintln!("see the top of src/main.rs"); std::process::exit(2) });
     let opt = |k: &str, or: u64| args.iter().position(|a| a == k).map_or(or, |i| num(i + 1));
     match args.first().map(String::as_str) {
         Some("find") => find(num(1) as i32, num(2) as i32, num(3) as usize, opt("--seconds", 60), opt("--seed", 1), args.iter().any(|a| a == "--large")),
+        Some("lumps") => lump_cases(&args[1], num(2), num(3)),
         _ => { num(99); }
     }
 }

@@ -1,19 +1,85 @@
 {
-  "name": "k2-4x3",
-  "tiles": [
-    {"block":"pyratite-mixer","x":0,"y":0,"rot":0},
-    {"block":"pyratite-mixer","x":2,"y":1,"rot":0},
-    {"block":"inverted-sorter","x":0,"y":2,"rot":0,"item":"pyratite"},
-    {"block":"overflow-gate","x":1,"y":2,"rot":0},
-    {"block":"overflow-gate","x":2,"y":0,"rot":0},
-    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0]]}
-  ],
-  "inlets": [
-    {"item":"lead","x":0,"y":2,"from":"west","rate":3},
-    {"item":"sand","x":1,"y":2,"from":"north","rate":3},
-    {"item":"coal","x":2,"y":0,"from":"south","rate":1.5}
-  ],
-  "outlets": [{"x":0,"y":2,"side":"north"}],
-  "nodes": [[3,0]],
-  "want": 1.5
+ "name": "k2-4x3",
+ "tiles": [
+  {
+   "block": "pyratite-mixer",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "pyratite-mixer",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 3
+  },
+  {
+   "block": "sorter",
+   "x": 0,
+   "y": 2,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "overflow-gate",
+   "x": 1,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 3,
+   "y": 0,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "lead",
+   "x": 0,
+   "y": 2,
+   "from": "north",
+   "rate": 3
+  },
+  {
+   "item": "sand",
+   "x": 1,
+   "y": 2,
+   "from": "north",
+   "rate": 3
+  },
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 2,
+   "from": "west",
+   "rate": 1.5
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 0,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   3,
+   0
+  ]
+ ],
+ "want": 1.5
 }
