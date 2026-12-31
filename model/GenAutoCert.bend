@@ -4,6 +4,7 @@ import ./Game.bend as Game
 import ./GenBlocks.bend as G
 import ./Machine.bend as M
 import ./Rate.bend as R
+import ./Timing.bend as T
 
 # The certificate of a print, for GenAutoOk.ok, and the sums it has to pass.
 # explore/genauto/DESIGN.md explains all of it. Items are places in the recipe's list.
@@ -101,13 +102,34 @@ def after(n: Nat, +gain: U32, +p: U32) -> U32:
 def left(+gain: U32, +whole: U32) -> U32:
   (M.rounded(((whole - 1 : U32) + gain : U32)) - whole : U32)
 
-# A craft takes pace ticks or more, and at most T + late. Where the law asks for the goal itself (a recipe without
-# toils) late is 0.
+# n more ticks, and no sum gets as large as 2^31.
+def quiet(n: Nat, +gain: U32, +p: U32) -> Bool:
+  match n:
+    case 0n:
+      Bool.not(T.tall32(p))
+    case 1n+r:
+      Bool.not(T.tall32(p)) && (Bool.not(T.tall32((p + gain : U32))) && quiet(r, gain, M.rounded((p + gain : U32))))
+
+# The craft isn't over now, nor in the next n ticks.
+def unripe(n: Nat, +gain: U32, +whole: U32, +p: U32) -> Bool:
+  match n:
+    case 0n:
+      U32.is_lt(p, whole)
+    case 1n+r:
+      U32.is_lt(p, whole) && unripe(r, gain, whole, M.rounded((p + gain : U32)))
+
+# A craft takes least ticks or more, and at most `most`.
+def beat_ok(+gain: U32, +whole: U32, +least: Nat, +most: Nat) -> Bool:
+  +l = {left(gain, whole) : U32}
+  +s = {((whole - 1 : U32) + gain : U32) : U32}
+  (Bool.not(T.tall32(gain)) && (Bool.not(T.tall32(s)) && (U32.is_lt(0, whole) && (Bool.not(T.tall32(whole)) && U32.is_le(whole, M.rounded(s)))))) &&
+    (U32.is_lt(l, whole) && (quiet(most, gain, l) && (unripe(Nat.sub(least, 1n), gain, whole, l) && U32.is_le(whole, after(most, gain, 0)))))
+
+# With the game's floats, and by the nominal count. Where the law asks for the goal itself (a recipe without toils)
+# late is 0.
 def clock_ok(+mk: G.Maker, +short: Nat, +late: Nat) -> Bool:
-  +g = {G.gain_of(mk) : U32}
-  +w = {G.whole_of(mk) : U32}
-  Nat.is_le(short, 1n) && (U32.is_le(w, M.rounded(((w - 1 : U32) + g : U32))) &&
-    (U32.is_lt(after(Nat.sub(pace(mk, short), 1n), g, left(g, w)), w) && U32.is_le(w, after(Nat.add(late, G.ticks_of(mk)), g, 0))))
+  (Nat.is_le(short, 1n) && U32.is_le(U32.from_nat(G.ticks_of(mk)), G.whole_of(mk))) && (beat_ok(G.gain_of(mk), G.whole_of(mk), pace(mk, short), Nat.add(late, G.ticks_of(mk))) &&
+    beat_ok(1, U32.from_nat(G.ticks_of(mk)), pace(mk, short), Nat.add(late, G.ticks_of(mk))))
 
 # ---- The sums of a supply line ----
 #
