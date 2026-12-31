@@ -25,8 +25,16 @@ def Napped(b: Li.Pos, +nap: Nat) -> Data:
     case o:
       {nap == 0n : Nat}
 
+# An empty belt that waits for sleep is like new.
+def Drowsy(nap: Nat, +low: U32) -> Data:
+  match nap:
+    case 0n:
+      Unit
+    case 1n+n:
+      {low == M.one() : U32}
+
 def Riding(+rs: +List<Ta.Page>, +b: Li.Pos, +low: U32, +nap: Nat, +e: Nat) -> Data:
-  M.Both(Napped(b, nap), Ta.K(rs, b, low, e))
+  M.Both(Napped(b, nap), M.Both(Drowsy(nap, low), Ta.K(rs, b, low, e)))
 
 # The front item is offered: it goes (go), and v is the work after that, or it is refused.
 def Asks(go: Bool, +v: G.Work, +x: Maybe<&2, G.Work>) -> Data:
@@ -139,7 +147,7 @@ def stays(+parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, +v: G.Wor
   +s = {Li.stay(b, sp) : Li.Slid}
   %Equal.sym(G.Moved, G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w), G.Moved{Li.cell_of(i, s), w}, Li.roll_stay(b, i, nap, sp, parts, tk, ln, w, some, why)) : Rolled(parts, tk, ln, w, v, go, rs, sp, most, c, i, b, e,  _)
   (slid_pos(s), (slid_low(s), (0n, (False{}, (stuck, (Equal.cong(G.Cell, G.Moved, y => G.Moved{y, w}, Li.cell_of(i, s), belt(i, slid_pos(s), slid_low(s), 0n), slid_is(i, s)),
-    (Unit{}, (can, (stay_count(b, sp), (held_some(stuck, b, sp, some), (no_nap(slid_pos(s)), slid_known(s, rs, Co.shut_for(stuck, Nat.sub(e, 1n), most), k2))))))))))))
+    (Unit{}, (can, (stay_count(b, sp), (held_some(stuck, b, sp, some), (no_nap(slid_pos(s)), (Unit{}, slid_known(s, rs, Co.shut_for(stuck, Nat.sub(e, 1n), most), k2)))))))))))))
 
 def refused(+x: Maybe<&2, G.Work>, +e: {x == None{} : Maybe<&2, G.Work>}) -> M.Yes(Bool.not(Li.is_given(x))):
   %Equal.sym(Maybe<&2, G.Work>, x, None{}, e) : M.Yes(Bool.not(Li.is_given(_)))
@@ -152,7 +160,7 @@ def ends(go: Bool, +parts: +List<G.Part>, +tk: B.Tick, +ln: B.Lane, +w: G.Work, 
       +s = {Li.pass(b, sp) : Li.Slid}
       %Equal.sym(G.Moved, G.roll(Li.load(i, b), nap, sp, M.one(), parts, tk, ln, w), G.Moved{Li.cell_of(i, s), v}, Li.roll_pass(b, i, nap, sp, parts, tk, ln, w, v, some, Ta.k_two(rs, sp, most, True{}, fine, b, low, e, k), at, ask)) : Rolled(parts, tk, ln, w, v, True{}, rs, sp, most, c, i, b, e, _)
       (slid_pos(s), (slid_low(s), (0n, (True{}, (False{}, (Equal.cong(G.Cell, G.Moved, y => G.Moved{y, v}, Li.cell_of(i, s), belt(i, slid_pos(s), slid_low(s), 0n), slid_is(i, s)),
-        ({==}, (Unit{}, (pass_count(b, sp, some), (Unit{}, (no_nap(slid_pos(s)), slid_known(s, rs, Nat.sub(e, 1n), Ta.k_pass(rs, sp, most, True{}, fine, b, low, e, k, at)))))))))))))
+        ({==}, (Unit{}, (pass_count(b, sp, some), (Unit{}, (no_nap(slid_pos(s)), (Unit{}, slid_known(s, rs, Nat.sub(e, 1n), Ta.k_pass(rs, sp, most, True{}, fine, b, low, e, k, at))))))))))))))
     case False{}:
       (+fine, +up) = road
       stays(parts, tk, ln, w, v, False{}, rs, sp, most, c, i, b, low, nap, e, True{}, some, (fine, up), k, {==}, or_yes(Li.at_end(b, sp), Bool.not(Li.is_given(Li.offer(i, parts, tk, ln, w))), refused(Li.offer(i, parts, tk, ln, w), ask)),
@@ -172,6 +180,15 @@ def empty_known(+rs: +List<Ta.Page>, +ok: M.Yes(Ta.at(rs, Ta.Ix{0n, 0n}, Li.P0{}
 
 def Clear(+rs: +List<Ta.Page>) -> Data:
   M.Both(M.Yes(Ta.at(rs, Ta.Ix{0n, 0n}, Li.P0{}, M.one())), {Ta.wait(rs, Ta.Ix{0n, 0n}) == 0n : Nat})
+
+def drowsy_one(tired: Bool, nap: Nat) -> Drowsy(M.doze(tired, nap), M.one()):
+  match tired nap:
+    case True{} n:
+      {==}
+    case False{} 0n:
+      Unit{}
+    case False{} 1n+n:
+      {==}
 
 law belt_turn:
   for b: Li.Pos
@@ -199,13 +216,13 @@ def belt_turn(b, parts, tk, ln, w, v, go, rs, sp, most, c, i, low, nap, e, road,
   match b:
     case Li.P0{}:
       (+ok, +z) = clear
-      (Li.P0{}, (M.one(), (M.doze(Nat.is_lt(nap, 60n), nap), (False{}, (False{}, ({==}, (Unit{}, (Unit{}, ({==}, (Unit{}, (Unit{}, empty_known(rs, ok, z, Nat.sub(e, 1n)))))))))))))
+      (Li.P0{}, (M.one(), (M.doze(Nat.is_lt(nap, 60n), nap), (False{}, (False{}, ({==}, (Unit{}, (Unit{}, ({==}, (Unit{}, (Unit{}, (drowsy_one(Nat.is_lt(nap, 60n), nap), empty_known(rs, ok, z, Nat.sub(e, 1n))))))))))))))
     case Li.P1{+p}:
-      (n, +kk) = k
+      (n, (n2, +kk)) = k
       rolls(Li.at_end(Li.P1{p}, sp), parts, tk, ln, w, v, go, rs, sp, most, c, i, Li.P1{p}, low, nap, e, {==}, {==}, road, kk, ask)
     case Li.P2{+p, +q}:
-      (n, +kk) = k
+      (n, (n2, +kk)) = k
       rolls(Li.at_end(Li.P2{p, q}, sp), parts, tk, ln, w, v, go, rs, sp, most, c, i, Li.P2{p, q}, low, nap, e, {==}, {==}, road, kk, ask)
     case Li.P3{+p, +q, +r}:
-      (n, +kk) = k
+      (n, (n2, +kk)) = k
       rolls(Li.at_end(Li.P3{p, q, r}, sp), parts, tk, ln, w, v, go, rs, sp, most, c, i, Li.P3{p, q, r}, low, nap, e, {==}, {==}, road, kk, ask)
