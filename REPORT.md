@@ -32,12 +32,12 @@ Before and after for 3, 4.5, graphite and a phone: `explore/wiring/shots`.
 - That the game treats an unlinked end as BlockPlace says is read from the game's code and tested, not proved.
 
 # Tested
-- `npm test`: @TESTS@
+- `npm test`: 216 of 216 (5 new). Rust: all pass, 1 new.
 - `explore/wiring/links.mjs`, all 255 requests of `explore/baseline` (every recipe and size, all chains), 352 files: 196 had an open bridge end, and in 39 the game would have linked two ends of the same print. Now none. `tests/bridge-links.test.mjs` repeats it for every recipe in two sizes.
 - `explore/wiring/paste.mjs`, the same 352 files pasted twice side by side by a player in the real game (v160.9): before, 53 got links that are not in the file; now 0.
 - 6x4 and 7x4 with these links in `RunPrint` (real game): 6.0 and 7.5 a second in 2 build orders, nothing leaked. It prints FAIL(unpowered) because it knows an unlinked end only by link -1; such an end needs no power.
-- `explore/wiring/compare.mjs` with the last state of this branch (a4cb4e1): @COMPARE@
-- `explore/wiring/baseline.mjs` with `explore/baseline/results.json`: @BASE@
+- `explore/wiring/compare.mjs` with the last state of this branch (a4cb4e1): 3417 requests. 3352 give the generator the same input; the other 65 are answered by the table (silicon alone, up to 7.5), none with a worse score, and up to 4.5 with the same file as before. Every 40th request (86) was also compared in full: 84 the same apart from the links to nowhere, 2 from the table with unchanged files.
+- `explore/wiring/baseline.mjs` with `explore/baseline/results.json`: 240 of 245 the same in size, copies, buildings and, where stored, bytes apart from those links; the other five are silicon with 1 to 5 machines.
 
 # Verdicts
-@VERDICTS@ `explore/wiring/verify.txt` lists the files. Run them one at a time.
+Seen on the final texts, ALL PROOFS CHECK: WiringBytes, WiringFour, WiringFile4, WiringFiles, tests/model/wiringfiles (WiringSix is checked as an import of these). Up to 7.5 minutes and most of 15 GB each. `explore/wiring/verify.txt` lists the files. Run them one at a time.
