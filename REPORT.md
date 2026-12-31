@@ -1,3 +1,14 @@
+NOT FINISHED, PAUSED: the phase conveyor half of GenAuto.sound (session auto, branch claude/bend2-genphase); GenAuto.sound is not proved.
+- Verdict ALL PROOFS CHECK seen: GenAuto Thru, Tie, Ties, Kin, Paid, Tall, Scene, Firm, Inlet, Hop, Level, Exit, Phase, Sold, Feed, Goes, Shut, Sell,
+  Drop, Fire, Count, Fuel, End, Step, Put, State, List, Ok, Pair, Entry; GenEnter. Seen before the merge 929809f7 (recipe's newest): repeat at the end.
+- Quick check only: GenAutoDawn (dawns_are: the start of every line from evening to morning). Its verdict was running and was stopped.
+- Running, stopped without a result: whether `limit` in GenAutoCert may be P (P + 5) and not P (P + 4), with 5n in `small` and in GenAutoMelt.few_num/few_go.
+  By hand: if an outlet is fully used (share = P) and a craft may end a tick early or late, P (P + 4) doesn't last over a night. Nothing here is changed yet.
+- Next: decide on that with certs.py (must give the same table), then GenAutoNight and GenAutoGauge (port2.py makes the raw text; not begun),
+  then Morn, Intake, Fed, Start, Keep, Ports. Recipe has the other files (explore/genauto/DESIGN.md).
+
+# Report of session recipe (claude/bend2-genauto)
+
 NOT FINISHED: the check `ok`, the certificate and the invariant are there as definitions; the law GenAuto.sound is not proved yet.
 
 Session recipe, branch claude/bend2-genauto, from t3/finish-bend-proof 9bb36629. Goal: GenAuto.sound, one law that proves "keeps up" for
