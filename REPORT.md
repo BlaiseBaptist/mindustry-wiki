@@ -14,8 +14,16 @@ NOT proved: `AnyUp.AnyUp(six(), Tb.rate(180n))`, and AnyUp at any other rate or 
 - Both in lumps with long pauses, each inlet by itself, orders placed, reversed, random (lumps.rs): 17,046 runs, all recovered.
 - six(), at 9/s, sim2 of t3 ae4d038: no failure, at most 667 lost (Nominal; tiles placed, reversed, orders 3 and 8; 4 beams, 2 stages).
   Lumps with long pauses, each inlet by itself, building orders placed, reversed and random: 21,877 runs, both timings, none
-  stands at the end (lumps.rs, results/lumps.txt). Not run in the real game.
+  stands at the end (lumps.rs, results/lumps.txt).
 - If six() is ever exported: its two phase ends must store "linked to nowhere".
+
+# The real game, v160.9 (reported to me: run on the user's side with explore/six/game, not by this session)
+Tiles placed, reversed and in three random orders; full and half rate; exact and plenty supply.
+- six(): 9.0000 a second at full rate in all 10 runs; 4.495 to 4.503 at 4.5 with exact supply. All pass.
+- Table.six(): the same, all pass.
+- Table.six_low(): 8.0000 with plenty. With exact supply for 7.95 it shows 7.75. That is the test, not the print: RunPrint keeps only 1 item
+  that an inlet can't take at once, the law and sim2 keep 5. The runner that keeps 5 (explore/sizes/game/RunSix.java, claude/bend2-sizes)
+  gets 7.95.
 
 # Computed: which prints exist (net.cpp of claude/bend2-seven ec48e97, small power node only)
 - 7x5: none with fewer than three unloaders for coal or sand that are set to one item; one with three (drawn in results/nets.txt), the same
@@ -35,7 +43,6 @@ NOT proved: `AnyUp.AnyUp(six(), Tb.rate(180n))`, and AnyUp at any other rate or 
   when supply comes, which Q hands to D, E, F.
 - Coal: nothing new. It has D behind both unloaders. V for one group by queue order is tested, not proved (PLAN.md, pot/).
 - No Bend file for either half yet.
-- The real game: NOT RUN. explore/six/game has all three prints ready and the command; vendor/server-release.jar is missing here.
 
 # Programs (explore/six)
 search/: searches for prints. worst.cpp, reach.cpp, invariant.cpp: runs of a model of mine without silicon. pot/: V for coal and sand.

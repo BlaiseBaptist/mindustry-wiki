@@ -1,7 +1,8 @@
-# The prints for six smelters in the real game: ready to run, NOT RUN YET
+# The prints for six smelters in the real game
 
 RunPrint.java and run.sh are unchanged copies from t3/finish-bend-proof (explore/game-runs, 9bb3662). They need
-vendor/server-release.jar, which is not in the repository, and this session was not allowed to fetch it. With the jar there:
+vendor/server-release.jar, which is not in the repository. They were run on the
+user's side with v160.9; the results are in REPORT.md. The command:
 
     sh explore/six/game/run.sh explore/six/game/six-7x5.json explore/six/game/table-six-7x5.json explore/six/game/table-six-low-8x4.json
 
