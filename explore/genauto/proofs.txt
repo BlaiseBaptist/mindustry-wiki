@@ -1,0 +1,37 @@
+# print, what its own session says (I did not check these verdicts), at the commits in banks.txt
+graphite/k1-3x2 PressFirst.one_press
+graphite/k2-5x2 PressFirst2.two_presses
+fluids/coal-k1-4x2 FluidPodFirst
+fluids/spores-k1-4x2 FluidPodFirst
+fluids/coal-k2-6x2 FluidTwinFirst
+fluids/spores-k2-6x2 FluidTwinFirst
+fluids/oil-k1-4x2 FluidFirst
+fluids/slag-k1-2x2 FluidFirst
+fluids/cryofluid-k1-4x2 FluidFirst
+pyratite/k1-4x2 PyraAny
+pyratite/k2-4x3-proved PyraPairAny
+phase/k1-4x2 WeaverAny
+phase/k2-4x3-proved WeaverPairAny
+metaglass/k1-4x2 KilnAny
+metaglass/k2-2x6 KilnPairAny
+metaglass/k3-6x3-fast KilnTrioAny
+metaglass/k4-6x4-fast KilnFourAny
+pulver/k1-3x1 PulvFirst
+pulver/k2-4x1 PulvFirst2
+pulver/k4-4x2 PulvManyUp
+blast/k1-4x2 BlastAny
+blast/k2-2x6 BlastPairAny
+blast/k3-6x3-fast BlastTrioAny
+surge/k1-5x3 SurgeAny
+surge/k2-6x4 SurgePairAny
+plast/k1-2x4 PlastFirst
+plast/k2-4x3 all ticks done
+multi/crucible-k1-3x4 MultiCruAny, up to 4 of 4.5
+multi/press-k1-3x4 MultiAny
+random/separator-1-mixed-4x2 own law
+random/separator-1-sorted-4x2 own law
+random/separator-2-mixed-6x2 own law
+tricks/k2-2x6-cost127 AutoPrints
+tricks/k3-6x3-cost185 AutoPrints
+tricks/k3-6x3 AutoPrints
+tricks/k4-6x4-cost277 AutoPrints, quick check

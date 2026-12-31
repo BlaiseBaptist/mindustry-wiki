@@ -1,0 +1,13 @@
+# session, commit, folder of its prints
+graphite 92bb9c55 tests/fixtures/banks/graphite
+fluids 9621f3df tests/fixtures/banks/fluids
+pyratite 317eaa3c tests/fixtures/banks/pyratite
+phase 07c93ffe tests/fixtures/banks/phase
+metaglass de38216e tests/fixtures/banks/metaglass
+pulver2 7b65eaa4 tests/fixtures/banks/pulver
+blast a13c80e7 tests/fixtures/banks/blast
+surge d4c582c0 tests/fixtures/banks/surge
+plast 9e4b55f3 tests/fixtures/banks/plast
+multi 2c458e8d tests/fixtures/banks/multi
+random e4f597b9 tests/fixtures/banks/random
+silicon 9bb36629 tests/fixtures/banks/tricks

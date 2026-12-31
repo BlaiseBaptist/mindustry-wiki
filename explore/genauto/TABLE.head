@@ -1,0 +1,60 @@
+# Which prints can get their proof from one law with a certificate
+
+The law planned here is `GenAuto.sound`, the silicon law `Auto.sound` for any recipe. This table says what it would cover.
+**Nothing here is proved.** `classify.py` follows every item through a print and works out the sums of explore/auto/DESIGN.md with the
+recipe's own numbers. `check.py` tests the invariants on random runs. The prints are read at the commits in `banks.txt`.
+
+## Classes
+
+| class | what it means | prints | no hand proof, done or nearly done |
+| --- | --- | ---: | ---: |
+@COUNTS@
+
+- **1**: each item has one line, from which it reaches every maker, only through sorters and gates; the goal goes straight to belts that lead out.
+- **1\***: laid out like 1, but the sums don't work out: an outlet has too little time to spare, or the stock says too little. The invariant would have to be sharper.
+- **1+**: a line of several blocks (belts, routers, a junction) before the makers. **2**: goal and supply share a block. **3**: an unloader draws supply or goal.
+- **+4**: a liquid comes in from outside, so `GenWet` turns the claim into one about the items. **+out**: the goal is a liquid, so only the supply half and the makers' work are needed (`GenPour`).
+- **none**: two kinds of maker, or a maker that draws at random. Both need another law.
+
+A print of class 3 or 2 may have more than one problem; the table lists all of them. A way named here may never be taken in the game.
+
+## What follows
+
+1. **Class 1 first, with the prints whose maker takes no item (+4) right behind.** Those need no new invariant: the supply half falls away. This brings
+   the spore prints for 1 to 6 machines, and with titanium outlets the coal prints for 1 to 6.
+2. **Then class 3, before class 2.** It has @N3@ prints, class 2 has @N2@. From three machines on nearly every best print has an unloader.
+3. Then 1+ (@NP@ prints, most of them for oil), and class 2 last.
+
+- **Most of class 1 is already proved by hand.** What the law adds there: @OPEN1@.
+- **Cheap way into class 1:** titanium instead of plain belts at one to three outlets, 2 dearer each, brings in all coal prints and the metaglass prints for 2, 3 and 4
+  kilns (the last two are the "fast" ones that session metaglass proved). The size, and so the score, stays the same; the cost isn't the least.
+- **Kilns, centrifuges and presses:** with the game's floats some of their crafts take one tick less (`crafts.py`: 29 for 30, 89 for 90). So an outlet with no time to
+  spare can't be covered by this invariant, and "outlet 30/30" is 1\*. The silicon law doesn't have this case.
+- **Phase with two weavers** misses by 10 steps of work in the stock of sand. It is proved by hand; four weavers miss by 240, which needs another idea.
+
+## Who can stop
+
+Hand proofs of "keeps up" that the law will cover, once it exists:
+
+| session | leave to the law | go on by hand |
+| --- | --- | --- |
+| fluids | coal and spores from the 4x3 up to six machines (coal with titanium outlets), slag with two melters | the two spore presses it is at; oil and cryofluid for two are 1+ and come later |
+| pulver2 | the 4x3 for five | from six on it is class 3: wait for its design |
+| blast | the 6x4 for four mixers, the 6x3 of cost 170 | the 4x3 with its own pyratite (two kinds of maker) |
+| pyratite | the cheaper 4x3 of cost 169 | three and more are class 3: wait for its design |
+| multi | the 5x3 for one crucible, up to 5.33/s | the 3x4 and two crucibles: their outlets are too tight |
+| plast | - | finish two compressors, it is at the last steps |
+| metaglass, phase, surge | nothing left in class 1 | four weavers miss the sums; five and six kilns, three weavers, three surge smelters are class 3: wait |
+| graphite, pulver | - | **go on**: three presses and three pulverizers are the two smallest prints of class 3, and their proofs show what its certificate must hold |
+
+## Tested
+
+`check.py`: @CHECK@
+It fails, as it should, with demand over the makers' rate, with outlet entries counted too cheaply, and with the level for "full" set too low.
+Not tested: that `sim.py` runs like `GenBlocks`, print by print. It is `explore/auto/sim.py` with the recipe as data.
+
+## The prints
+
+sums: for each item by how many steps of work a full line stands above a starved maker (over 0 is needed), and for each outlet the ticks its entries take
+in the time of one craft. "Proved by hand" is what the session says about its own branch; I didn't check those verdicts.
+

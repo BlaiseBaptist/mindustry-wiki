@@ -1,0 +1,55 @@
+graphite/k1-3x2                    16 runs of 9000 ticks; most waiting 0 of 10
+graphite/k2-5x2                    16 runs of 9000 ticks; most waiting 1 of 10
+fluids/coal-k1-4x2                 16 runs of 9000 ticks; most waiting 0 of 10
+fluids/coal-k2-4x3                 no certificate: outlet too slow
+fluids/coal-k2-6x2                 no certificate: outlet too slow
+fluids/coal-k3-6x3                 no certificate: outlet too slow
+fluids/coal-k4-6x4                 no certificate: outlet too slow
+fluids/coal-k4-8x3                 no certificate: outlet too slow
+fluids/coal-k5-6x5                 no certificate: outlet too slow
+fluids/coal-k6-7x5                 no certificate: outlet too slow
+fluids/spores-k1-4x2               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k2-4x3               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k2-6x2               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k3-6x3               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k4-6x4               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k4-8x3               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k5-6x5               16 runs of 9000 ticks; most waiting 0 of 10
+fluids/spores-k6-7x5               16 runs of 9000 ticks; most waiting 0 of 10
+pyratite/k1-4x2                    16 runs of 9000 ticks; most waiting 0 of 10
+pyratite/k2-4x3-proved             16 runs of 9000 ticks; most waiting 1 of 10
+pyratite/k2-4x3                    16 runs of 9000 ticks; most waiting 1 of 10
+phase/k1-4x2                       16 runs of 9000 ticks; most waiting 0 of 30
+phase/k2-4x3-proved                no certificate: too little stock
+phase/k2-6x2                       no certificate: too little stock
+phase/k4-6x4                       no certificate: too little stock
+metaglass/k1-4x2                   16 runs of 9000 ticks; most waiting 0 of 10
+metaglass/k2-2x6                   no certificate: outlet too slow
+metaglass/k3-6x3-fast              16 runs of 9000 ticks; most waiting 1 of 10
+metaglass/k3-6x3                   no certificate: outlet too slow
+metaglass/k4-6x4-fast              16 runs of 9000 ticks; most waiting 1 of 10
+metaglass/k4-6x4                   no certificate: outlet too slow
+pulver/k1-3x1                      16 runs of 9000 ticks; most waiting 0 of 10
+pulver/k2-4x1                      16 runs of 9000 ticks; most waiting 1 of 10
+pulver/k4-4x2                      16 runs of 9000 ticks; most waiting 1 of 10
+pulver/k5-4x3                      16 runs of 9000 ticks; most waiting 1 of 10
+blast/k1-4x2                       16 runs of 9000 ticks; most waiting 0 of 10
+blast/k2-2x6                       16 runs of 9000 ticks; most waiting 1 of 10
+blast/k3-6x3-fast                  16 runs of 9000 ticks; most waiting 1 of 10
+blast/k3-6x3                       16 runs of 9000 ticks; most waiting 1 of 10
+blast/k4-6x4                       16 runs of 9000 ticks; most waiting 1 of 10
+surge/k1-5x3                       16 runs of 9000 ticks; most waiting 0 of 20
+surge/k2-6x4                       16 runs of 9000 ticks; most waiting 1 of 20
+plast/k1-2x4                       16 runs of 9000 ticks; most waiting 0 of 10
+plast/k2-4x3                       16 runs of 9000 ticks; most waiting 1 of 10
+multi/crucible-k1-3x4              no certificate: outlet too slow
+multi/crucible-k1-5x3              16 runs of 9000 ticks; most waiting 5 of 30
+multi/crucible-k2-6x4-one-out      no certificate: outlet too slow
+multi/press-k1-3x4                 no certificate: outlet too slow
+tricks/k2-2x6-cost127              16 runs of 9000 ticks; most waiting 1 of 10
+tricks/k2-4x3                      16 runs of 9000 ticks; most waiting 1 of 10
+tricks/k2-6x2                      16 runs of 9000 ticks; most waiting 0 of 10
+tricks/k3-6x3-cost185              16 runs of 9000 ticks; most waiting 1 of 10
+tricks/k3-6x3                      16 runs of 9000 ticks; most waiting 1 of 10
+tricks/k4-6x4-cost277              16 runs of 9000 ticks; most waiting 1 of 10
+exit 0
