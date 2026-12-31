@@ -1,0 +1,34 @@
+0 cuts 892 top 549 1s
+1 cuts 2106 top 821 1s
+2 cuts 2891 top 843 2s
+3 cuts 3393 top 864 3s
+4 cuts 4070 top 925 3s
+5 cuts 4564 top 966 4s
+6 cuts 4894 top 967 4s
+7 cuts 5148 top 985 5s
+8 cuts 5447 top 1007 5s
+9 cuts 5670 top 1030 5s
+10 cuts 5956 top 1051 6s
+11 cuts 6232 top 1081 6s
+A LC=550 cj=59 xj=0 s=9 we=2 bf=1 above 1080 top 1081 rounds 11 cuts 6232 6s
+   -:1081 a:1034 ab:923 c:1029 ac:965 abc:859 e:1055 N:6 A:140 O:142 J:283
+ chain of J
+  J      283 <- T_fc   from abc  lag 1046 a3/0 b5/0 c2/0 d7/14 e10/1 f8/5 o=10 ws=5 ds=0 bo=0 q=10 t=0 kS=6 uS=4 kT=1 uT=0 unv dTQO
+  abc    859 <- S_ba   from c    lag 1062 a4/29 b8/39 c3/15 d8/5 e10/1 f10/0 o=9 ws=0 ds=19 bo=0 q=10 t=2 kS=1 uS=0 kT=1 uT=0 unv bSTO
+  c      1017 <- T_cf   from -    lag 1069 a10/0 b7/5 c6/34 d10/0 e10/1 f5/0 o=9 ws=4 ds=19 bo=1 q=0 t=0 kS=4 uS=0 kT=6 uT=0 unv cST
+  -      550 <- coal_a from LC   lag 550 a2/0 b2/0 c0/0 d8/19 e10/39 f8/19 o=1 ws=0 ds=1 bo=1 q=0 t=2 kS=1 uS=0 kT=3 uT=0 unv aSO
+ chain of A
+  A      140 <- Owait  from abc  lag 795 a0/0 b0/0 c0/39 d9/30 e8/2 f9/39 o=8 ws=0 ds=19 bo=1 q=10 t=2 kS=1 uS=0 kT=1 uT=0 unv abcQO
+  abc    843 <- S_ba   from c    lag 969 a4/22 b8/39 c0/39 d8/0 e10/1 f10/0 o=9 ws=0 ds=19 bo=0 q=10 t=2 kS=1 uS=0 kT=1 uT=0 unv bcSTO
+  c      1008 <- T_cf   from -    lag 1056 a10/28 b10/0 c6/38 d10/0 e7/15 f5/0 o=9 ws=0 ds=19 bo=0 q=3 t=2 kS=6 uS=4 kT=1 uT=0 unv cTQO
+  -      550 <- coal_a from LC   lag 550 a2/0 b2/0 c0/0 d8/19 e10/39 f8/19 o=1 ws=0 ds=1 bo=1 q=0 t=2 kS=1 uS=0 kT=3 uT=0 unv aSO
+ chain of O
+  O      142 <- Q_d    from A    lag 663 a0/0 b0/0 c1/0 d7/0 e10/30 f10/39 o=9 ws=0 ds=19 bo=1 q=1 t=1 kS=6 uS=3 kT=6 uT=0 unv abfQ
+  A      140 <- Owait  from abc  lag 795 a0/0 b0/0 c0/39 d9/30 e8/2 f9/39 o=8 ws=0 ds=19 bo=1 q=10 t=2 kS=1 uS=0 kT=1 uT=0 unv abcQO
+  abc    843 <- S_ba   from c    lag 969 a4/22 b8/39 c0/39 d8/0 e10/1 f10/0 o=9 ws=0 ds=19 bo=0 q=10 t=2 kS=1 uS=0 kT=1 uT=0 unv bcSTO
+  c      1008 <- T_cf   from -    lag 1056 a10/28 b10/0 c6/38 d10/0 e7/15 f5/0 o=9 ws=0 ds=19 bo=0 q=3 t=2 kS=6 uS=4 kT=1 uT=0 unv cTQO
+  -      550 <- coal_a from LC   lag 550 a2/0 b2/0 c0/0 d8/19 e10/39 f8/19 o=1 ws=0 ds=1 bo=1 q=0 t=2 kS=1 uS=0 kT=3 uT=0 unv aSO
+ chain of abc
+  abc    859 <- S_ba   from c    lag 1062 a4/29 b8/39 c3/15 d8/5 e10/1 f10/0 o=9 ws=0 ds=19 bo=0 q=10 t=2 kS=1 uS=0 kT=1 uT=0 unv bSTO
+  c      1017 <- T_cf   from -    lag 1069 a10/0 b7/5 c6/34 d10/0 e10/1 f5/0 o=9 ws=4 ds=19 bo=1 q=0 t=0 kS=4 uS=0 kT=6 uT=0 unv cST
+  -      550 <- coal_a from LC   lag 550 a2/0 b2/0 c0/0 d8/19 e10/39 f8/19 o=1 ws=0 ds=1 bo=1 q=0 t=2 kS=1 uS=0 kT=3 uT=0 unv aSO

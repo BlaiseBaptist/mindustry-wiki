@@ -1,0 +1,27 @@
+0 cuts 923 top 559 1s
+1 cuts 2123 top 625 2s
+2 cuts 2937 top 726 3s
+3 cuts 3490 top 787 4s
+4 cuts 4124 top 810 5s
+5 cuts 4713 top 864 7s
+6 cuts 5133 top 892 8s
+7 cuts 5575 top 915 9s
+8 cuts 5841 top 957 10s
+9 cuts 6198 top 1010 11s
+10 cuts 6517 top 1091 12s
+11 cuts 6764 top 1120 13s
+12 cuts 7081 top 1131 14s
+13 cuts 7360 top 1134 14s
+14 cuts 7640 top 1147 15s
+15 cuts 7920 top 1159 16s
+16 cuts 8195 top 1210 17s
+17 cuts 8332 top 1237 18s
+18 cuts 8551 top 5001 22s
+free1 LC=550 cj=59 xj=0 s=9 we=2 bf=1 above 5000 top 5001 rounds 18 cuts 8551 22s
+   -:5001 a:4953 ab:4843 c:4947 ac:4867 abc:4760 e:4983 N:3773 A:4013 O:4014 J:4186
+ chain of A
+  A      4013 <- Owait  from N    lag 4985 a5/17 b9/39 c5/36 d9/39 e8/3 f9/39 o=10 ws=4 ds=6 bo=1 q=10 t=0 kS=6 uS=4 kT=5 uT=4 unv bcTQO
+  N      3773 <- tick1  from abc  lag 4876 a5/36 b0/0 c5/20 d7/0 e10/15 f7/0 o=10 ws=4 ds=19 bo=1 q=10 t=0 kS=6 uS=2 kT=6 uT=4 unv 
+  abc    4760 <- S_ab   from ac   lag 4958 a8/39 b3/0 c2/0 d8/10 e10/4 f7/0 o=9 ws=4 ds=19 bo=0 q=10 t=2 kS=1 uS=0 kT=4 uT=1 unv aSQ
+  ac     4867 <- S_da   from -    lag 5003 a5/0 b6/39 c6/39 d9/29 e10/1 f8/35 o=10 ws=4 ds=17 bo=1 q=10 t=2 kS=1 uS=0 kT=6 uT=4 unv bcdSQO
+  -      547 <- coal_a from LC   lag 550 a2/0 b2/0 c0/1 d8/18 e8/18 f8/18 o=10 ws=0 ds=1 bo=1 q=5 t=2 kS=1 uS=0 kT=6 uT=0 unv adefSTQ

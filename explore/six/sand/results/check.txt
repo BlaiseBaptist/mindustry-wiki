@@ -1,0 +1,10 @@
+A broken by Owait sat a=0 b=0 c=0 d=7 e=8 f=7 pa=0 pb=0 pc=39 pd=5 pe=1 pf=10 o=4 ws=0 ds=0 bo=1 q=10 t=1 kS=5 uS=4 kT=5 uT=4 lag=671 fa=0 fb=0 fc=0 fd=1 fe=0 ff=1 fS=1 fT=1 fQ=0 fO=0
+broken: [('A', 'Owait')]
+abc 840 A broken by ['Owait']
+abc 820 A broken by ['Owait']
+abc 800 A broken by ['Owait']
+abc 780 A broken by ['Owait']
+abc 760 A broken by ['Owait']
+abc 740 A broken by ['Owait']
+abc 720 A broken by ['Owait']
+abc 700 A broken by []

@@ -42,3 +42,5 @@ Silicon: as in the Four files (gates and sorter to outside belts), and two set u
 Tried before: the total stock alone does not work for prints with coal from a belt (too little is held at a jam), nor
 for prints whose waiting smelters can be many while the rest is full. Of the 7x5 prints found, none has a direct feed of
 both ores to three smelters each with two phase ends. This one has 2 for coal (all six joined) and 3 for sand.
+
+Since then: sand as a set of lines instead of one V, after FiveSand. Two forms failed, each with a reason: sand/NOTES.md.

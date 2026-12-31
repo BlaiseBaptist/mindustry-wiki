@@ -1,0 +1,18 @@
+{"name": "table-six-low-8x4", "source": "Table.six_low() in model/Table.bend", "width": 8, "height": 4, "maxRate": 7.95, "tiles": [
+    {"block": "silicon-smelter", "x": 0, "y": 0, "rot": 0},
+    {"block": "silicon-smelter", "x": 3, "y": 0, "rot": 0},
+    {"block": "silicon-smelter", "x": 5, "y": 0, "rot": 0},
+    {"block": "silicon-smelter", "x": 0, "y": 2, "rot": 0},
+    {"block": "silicon-smelter", "x": 3, "y": 2, "rot": 0},
+    {"block": "silicon-smelter", "x": 6, "y": 2, "rot": 0},
+    {"block": "router", "x": 2, "y": 0, "rot": 0},
+    {"block": "overflow-gate", "x": 7, "y": 0, "rot": 0},
+    {"block": "sorter", "x": 2, "y": 1, "rot": 0, "item": "silicon"},
+    {"block": "sorter", "x": 7, "y": 1, "rot": 0, "item": "coal"},
+    {"block": "unloader", "x": 2, "y": 2, "rot": 0},
+    {"block": "unloader", "x": 5, "y": 2, "rot": 0},
+    {"block": "phase-conveyor", "x": 2, "y": 3, "rot": 0},
+    {"block": "power-node", "x": 5, "y": 3, "rot": 0, "links": [[0, 0], [3, 0], [5, 0], [0, 2]]}], "inlets": [
+    {"item": "coal", "x": 7, "y": 0, "from": "south"},
+    {"item": "sand", "x": 2, "y": 3, "from": "north"}], "outlets": [{"x": 2, "y": 0, "side": "south"},
+    {"x": 7, "y": 1, "side": "east"}], "nodes": [[5, 3]]}

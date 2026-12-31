@@ -1,5 +1,5 @@
 NOT FINISHED: six smelters (branch claude/bend2-six, from claude/bend2-four 9893016). AnyUp is not proved for any print with six
-smelters. Both table prints and mine passed every test. What is missing is one quantity V, described below.
+smelters. Stopped as agreed: two sets of lines for the sand of six() failed, both for a reason I understand. A decision is needed.
 
 # Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text, no open argument)
 - model/SixPrint.bend: `good : Tb.Good(6n, six())` and `ports : KeepUp.TwoPorts(six())`. six() is a 7x5, 35 tiles, cost 742.
@@ -23,15 +23,21 @@ NOT proved: `AnyUp.AnyUp(six(), Tb.rate(180n))`, and AnyUp at any other rate or 
 - Without any ore unloader (the kind the four-smelter proof handles): none on 7x5, 8x4, 9x4, 12x3 and 6x6. Not finished: 13x3 (48 of 116
   arrangements), 10x4 (12 of 1080), 8x5 (15 of 956).
 
+# Sand of six() as a set of lines (computed with Z3, explore/six/sand/NOTES.md)
+- Form 1, one line for each set of smelters: failed. Nothing says that D, E, F are full while Q is blocked.
+- Form 2, open or full as in FiveSand: failed. The source lines for D, E, F hold (the part expected to be hard). But the line for
+  {A,B,C} can't get under 852, and the count needs it at 700 or less when supply is thrown away. Then all constants run away.
+- The lines fail, not the print: an attacker stays about 500 smelter ticks away from the state that breaks them.
+- Kept by every visit: C holds at most 70 more than F; A and B at most 70 more than each other and than D.
+
 # What is missing
-PLAN.md: the proof of the four-smelter print carries over if there is a V, how many smelter-ticks can still be waited while both
-ores are plentiful, that every single update keeps and that stays under the room (427 with the best thresholds; worst found
-about 265, coal and sand searched apart). My first plan (PLAN.md of 9e51429) was false: a search for bad starts broke it, random runs never did.
-- Found and tested (300 million updates, none broken), not proved: V for one group whose unloader always has a giver, by queue order.
-- Open for coal: the first ticks without a giver, and smelter D behind both coal unloaders. Open for sand: all of it.
-- A V linear in timers and crafts does not exist in my models. (An earlier commit said it did; that was a fault in a program.)
-Next: finish V for coal (PLAN.md, pot/), then sand, then the Bend files along the Four files.
+- Sand: a third form of lines, or another print. Not started: own constants for the full state, and a line that uses that lag only grows
+  when supply comes, which Q hands to D, E, F.
+- Coal: nothing new. It has D behind both unloaders. V for one group by queue order is tested, not proved (PLAN.md, pot/).
+- No Bend file for either half yet.
+- The real game: NOT RUN. explore/six/game has all three prints ready and the command; vendor/server-release.jar is missing here.
 
 # Programs (explore/six)
 search/: searches for prints. worst.cpp, reach.cpp, invariant.cpp: runs of a model of mine without silicon. pot/: V for coal and sand.
+sand/: lines for sand and the search for their constants. game/: fixtures for the real game.
 lumps.rs with lumps-world.patch: supply in lumps for sim2.
