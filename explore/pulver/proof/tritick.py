@@ -181,7 +181,7 @@ def eve_pool(c: Bool, b: Li.Pos, $Pl, +nap: Nat, +now: {Nat.is_eq(nap, 60n) == c
     case True{} Li.P0{}:
       %Equal.sym(Nat, l, 0n, dry) : Po.Pool(k, g, _, s, r, d, e, v, 0n, 0n, 0n)
       Po.dry(k, g, s, r, d, e, v, 0n, 1n, 0n, (%dry : Po.Pool(k, g, _, s, r, d, e, v, 0n, 1n, 0n); h))
-#for V=P1{p}; N=1n | V=P2{p, q}; N=2n | V=P3{p, q, r}; N=3n
+#for V=P1{p}; N=1n | V=P2{p, q}; N=2n | V=P3{p, q, r9}; N=3n
     case True{} Li.<V>:
       Empty.absurd(Po.Pool(k, g, Nat.add(<N>, l), s, r, d, e, v, 0n, 0n, 0n), Sa.awake_one(nap, n, now))
 #end
@@ -216,6 +216,7 @@ def napped_of(+ra: +List<Ta.Page>, +b: Li.Pos, +low: U32, +nap: Nat, r: Ro.Ridin
   (n1, more) = r
   n1
 
+#: bk = Nat.mul(b, k)
 def day_pool($Pl, +ra: +List<Ta.Page>, +x: Li.Pos, +low: U32, +nap: Nat, +b: Nat, +hh: Nat, +xx: Nat, +hx: @le{xx <= 3k}, +g40: @le{g <= 40k}, +owe: @le{g + xx <= hh + 40bk}, +u: Nat, +u4: Nat, +u7: Nat, +zu: {0n == u : Nat}, +z4: {0n == u4 : Nat}, +z7: {0n == u7 : Nat},
   ride: Ro.Riding(ra, x, low, nap, 15n), dry: Dry(Nat.add(u7, O.slept(nap)), Li.count(x), l), h: Po.Pool(k, g, Nat.add(Li.count(x), l), s, r, d, e, v, u, Nat.add(u7, O.slept(nap)), u4)) -> Po.Pool(k, hh, Nat.add(Li.count(x), Nat.add(b, l)), s, r, Nat.add(d, xx), e, v, 3n, 1n, 1n):
   %swap(Li.count(x), b, l) : Po.Pool(k, hh, _, s, r, Nat.add(d, xx), e, v, 3n, 1n, 1n)
@@ -471,8 +472,9 @@ def ride_in(+ra: +List<Ta.Page>, +sp: U32, +x: Li.Pos, +low: U32, +nap: Nat, +e:
 #= Zs = {ZS()}
 def ticked({OLD}, {par(ALL)}, +f: Nat, +done: +List<Nat>, {HYP}, +cool: Cool(warm, d), +ord: Or.Ord(f, done, Nil{{}}, {arg(US)}, {NAPS}), {MOKO},
   ss: Sand(rb, z, ks, w0, w1, qs, u0, u1, u8, {C8}), dk: Dock5({C5}, s2, qc, w2, u2, u5), sc: {SCR}, su: Sum(was, sold, {MADE}, {C8}, {C5}, ks), zs: $Zs) -> {NEWE(f"G.tick({PLANT}, {START(CELLS('ks'))})")}:
-  (+z0, (+z1, (+z2, (+z4, (+z5, (+z7, +z8)))))) = zs
   (+known, (+timed, (+dry, (cold, (pool, dn))))) = sc
+  (+z0, (+z1, (+z2, (+z4, (+z5, (+z7, z8_)))))) = zs
+  +z8 = {{z8_ : {{0n == u8 : Nat}}}}
   %day_cells({MILLS}, ks, fs, lf, {C5}, {C7}, {C8}, nb, {Q8}) : {NEWE(f"G.tick({PLANT}, {START('_')})")}
   after_feed($prs, {NOW}, ra, rb, k, hh, Nat.add(base, xx), Nat.add(sold, was), Pa.ahead(z), {NEWH}, {nf}, B.later(clock), {env}, beat,
     {J(f"day_mok(t, u{i}, h{i}, o{i}, a{i}, p{i}, t{i}, w{i}, j{i}, y{i}, q{i}, k{i})" for i in I)},
