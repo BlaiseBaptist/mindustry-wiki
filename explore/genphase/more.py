@@ -108,6 +108,51 @@ def paid(s):
     s = re.sub(r'\bOp\.(one_of|empty_shut|low_empty)\(', r'\1(', s)
     return imports(s, 'import ./GenAutoTie.bend as Ti\n')
 
+def inlet(s):
+    s = general(s).replace('Sc.', 'Fm.').replace('D.Feeds{j, item}', 'D.Feeds{j}')
+    # what all makers use is counted without the item
+    s = s.replace('+hw: T.Le(Sp.item_owed(S.h_r(e), item), ', '+hw: T.Le(Sp.r_owed(S.h_r(e)), ').replace('for +hw: T.Le(Sp.item_owed(S.h_r(e), item), ', 'for +hw: T.Le(Sp.r_owed(S.h_r(e)), ')
+    s = s.replace('Pl.line_ok(k, item, quick)', 'C.line_ok(Sp.r_mk(S.h_r(e)), k, Sp.r_short(S.h_r(e)), item, C.Onto{quick})').replace('fine_is(k, item, quick, ok)', 'fine_is(Sp.r_mk(S.h_r(e)), k, Sp.r_short(S.h_r(e)), item, quick, ok)').replace('Fine(k, Sp.worth(item), quick)', 'Fine(Sp.r_mk(S.h_r(e)), k, item, quick)')
+    a = s.index('def scale_num('); b = s.index('def went_five(')
+    s = s[:a] + """def scale_num(+r: Sp.Rule, +k: Nat, +item: Nat, +l: Nat, +hw: T.Le(Sp.r_owed(r), Nat.mul(Sp.r_m(r), k)), +h: M.Yes(C.spare(Sp.r_mk(r), k, item, l, 1n))) -> T.Le(Nat.mul(l, Sp.item_owed(r, item)), Sp.item_worth(r)):
+  %A.one_mul(Sp.item_worth(r)) : T.Le(Nat.mul(l, Sp.item_owed(r, item)), _)
+  Fm.spare_num(Sp.r_owed(r), Sp.r_m(r), k, C.need(Sp.r_mk(r), item), G.ticks_of(Sp.r_mk(r)), l, 1n, hw, h)
+
+def Fine(+mk: G.Maker, +k: Nat, +item: Nat, +quick: Bool) -> Data:
+  M.Both(M.Yes(C.spare(mk, k, item, C.apart(quick), 1n)), M.Yes(C.spare(mk, k, item, Nat.sub(1n+C.whole(quick), C.room(quick, False{})), 1n)))
+
+def and_go(a: Bool, b: Bool, c: Bool, h: M.Yes(a && (b && c))) -> M.Both(M.Yes(a), M.Yes(b)):
+  match a b:
+    case True{} True{}:
+      ({==}, {==})
+    case True{} False{}:
+      Empty.absurd(M.Both(M.Yes(True{}), M.Yes(False{})), M.clash(h))
+    case False{} b2:
+      Empty.absurd(M.Both(M.Yes(False{}), M.Yes(b2)), M.clash(h))
+
+def fine_is(+mk: G.Maker, +k: Nat, +short: Nat, +item: Nat, +quick: Bool, +h: M.Yes(C.line_ok(mk, k, short, item, C.Onto{quick}))) -> Fine(mk, k, item, quick):
+  and_go(C.spare(mk, k, item, C.apart(quick), 1n), C.spare(mk, k, item, Nat.sub(1n+C.whole(quick), C.room(quick, False{})), 1n),
+    C.spare(mk, k, item, Nat.sub(1n+Nat.add(C.whole(quick), Nat.add(C.apart(quick), C.apart(quick))), C.room(quick, False{})), 4n) &&
+      (C.plenty(mk, k, short, item, C.Onto{quick}, Nat.sub(C.whole(quick), C.room(quick, False{})), 7n) && C.plenty(mk, k, short, item, C.Onto{quick}, Nat.sub(Nat.add(C.whole(quick), C.apart(quick)), C.room(quick, False{})), 8n)), h)
+
+def worth_some(+m: Nat, t: Nat, +h: T.Le(1n, m), +ht: T.Le(1n, t)) -> T.Le(1n, Nat.mul(m, t)):
+  match t:
+    case 0n:
+      Empty.absurd(T.Le(1n, Nat.mul(m, 0n)), A.false_true(ht))
+    case 1n++n:
+      A.le_trans(1n, m, Nat.mul(m, 1n+n), h, (%Equal.sym(Nat, Nat.mul(m, 1n+n), Nat.add(m, Nat.mul(m, n)), A.mul_succ(m, n)) : T.Le(m, _)
+        A.le_add_r(m, Nat.mul(m, n))))
+
+""" + s[b:]
+    # a craft takes a tick at least
+    s = s.replace('worth_some(Sp.r_m(S.h_r(e)), item, some)', 'worth_some(Sp.r_m(S.h_r(e)), G.ticks_of(Sp.r_mk(S.h_r(e))), some, tk)')
+    s = s.replace('+some: T.Le(1n, Sp.r_m(S.h_r(e))), ', '+some: T.Le(1n, Sp.r_m(S.h_r(e))), +tk: T.Le(1n, G.ticks_of(Sp.r_mk(S.h_r(e)))), ').replace('  for +some: T.Le(1n, Sp.r_m(S.h_r(e)))\n', '  for +some: T.Le(1n, Sp.r_m(S.h_r(e)))\n  for +tk: T.Le(1n, G.ticks_of(Sp.r_mk(S.h_r(e))))\n').replace('gears, some, hw', 'gears, some, tk, hw')
+    # the two uses of scale_num
+    F = 'M.Yes(C.spare(Sp.r_mk(S.h_r(e)), k, item, C.apart(quick), 1n)), M.Yes(C.spare(Sp.r_mk(S.h_r(e)), k, item, Nat.sub(1n+C.whole(quick), C.room(quick, False{})), 1n)), fi'
+    s = re.sub(r'scale_num\(Sp\.item_owed[^\n]*?, C\.apart\(quick\), hw, M\.fst\([^\n]*, fi\)\)', lambda m: f'scale_num(S.h_r(e), k, item, C.apart(quick), hw, M.fst({F}))', s)
+    s = re.sub(r'scale_num\(Sp\.item_owed[^\n]*?, hw, M\.snd\([^\n]*?, fi\)\)', lambda m: f'scale_num(S.h_r(e), k, item, Nat.sub(1n+C.whole(quick), C.room(quick, False{{}})), hw, M.snd({F}))', s)
+    return imports(s, 'import ./GenAutoFirm.bend as Fm\nimport ./GenBlocks.bend as G\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())
