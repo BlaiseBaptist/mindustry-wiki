@@ -33,13 +33,13 @@ import ./Timing.bend as T
 
 # y: the print after the tick, w: the work done, o: the silicon sold.
 def Spun(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, +f: Du.Fix, +m: Nat, +owed: Nat, +x: Dy.Past, +y: Dy.Past, +w: Nat, +o: Nat) -> Data:
-  M.Both(Dy.Kept(~Coal, ~Sand, f, m, owed, y), M.Both(T.Le(Dy.x_lag(y), Nat.mul(1230n, m)), M.Both(T.Le(Nat.add(Dy.x_lag(x), owed), Nat.add(Dy.x_lag(y), Nat.mul(m, w))),
-    Dy.Nom(Du.f_t(f), Nat.add(w, Dy.held(Dy.x_z(x))), Nat.add(Nat.mul(40n, o), Dy.held(Dy.x_z(y)))))))
+  M.Both(Dy.Kept(~Coal, ~Sand, f, m, owed, y), M.Both(T.Le(Nat.add(Dy.x_lag(x), owed), Nat.add(Dy.x_lag(y), Nat.mul(m, w))),
+    Dy.Nom(Du.f_t(f), Nat.add(w, Dy.held(Dy.x_z(x))), Nat.add(Nat.mul(40n, o), Dy.held(Dy.x_z(y))))))
 
 def lag_books(+m: Nat, +lag: Nat, +lag2: Nat, +w: Nat, +d: Nat, +a: T.Le(lag, Nat.add(lag2, Nat.mul(m, w))), +b: T.Le(w, d)) -> T.Le(lag, Nat.add(lag2, Nat.mul(m, d))):
   A.le_trans(lag, Nat.add(lag2, Nat.mul(m, w)), Nat.add(lag2, Nat.mul(m, d)), a, A.add_le_add_l(lag2, Nat.mul(m, w), Nat.mul(m, d), A.mul_le_mul_l(m, w, d, b)))
 
-def spun(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~bd: Se.Bounds(~Sand),
+def spun(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine),
   +f: Du.Fix, +m: Nat, +owed: Nat, +b: F.Beat, +c: Nat, +z: F.Z, +todo: +List<Nat>, +lag: Nat, +gc: Nat, +gs: Nat, +s: F.Strip, +k9: Nat, +hc: Nat, +hs: Nat, +ms: +List<Ff.Mark>, +z2: F.Z,
   +fm: Du.Firm(f), +one: T.Le(1n, m), +few: T.Le(owed, Nat.mul(5n, m)), +lc: T.Le(c, 19n), +fa: Ff.Facts(Du.env(f, b, c), Ff.core(Du.clean(z)), Nil{}, todo),
   +ih: Wa.Both_hold(~Coal, ~Sand, Se.Spot{f, m, owed, b, c, Tk.z_in(z, s, k9), Nat.add(lag, owed), hc, hs}), +fz: Ff.Facts(Du.env(f, b, c), Ff.core(z2), F.z_done(z2), Nil{}), +runs: Ff.Runs(Du.env(f, b, c), ms, Tk.z_in(z, s, k9), z2)) ->
@@ -48,9 +48,8 @@ def spun(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot
   +v = {Se.Spot{f, m, owed, b, c, z2, l2, hc, hs} : Se.Spot}
   +pr = {(fm, (one, (few, lc))) : Se.Par(v)}
   +en = {Wa.walk(~Coal, ~Sand, ~Fine, ~cv, ~sv, ms, f, m, owed, b, c, Tk.z_in(z, s, k9), Nat.add(lag, owed), hc, hs, pr, ih, z2, runs) : Wa.Both_hold(~Coal, ~Sand, v)}
-  (Inr{(b, (c, (z2, (l2, (hc, (hs, ({==}, (lc, (en, fz)))))))))}, (bd(v, pr, M.snd(Coal(v), Sand(v), en)),
-    (lag_books(m, Nat.add(lag, owed), l2, Wk.works_of(ms), Wa.shows(Du.f_t(f), z, z2), Wa.lag_low(ms, m, Nat.add(lag, owed)), Wa.work_seen(ms, Du.env(f, b, c), Tk.z_in(z, s, k9), z2, runs)),
-      Dy.sells(Du.f_t(f), ms, Du.env(f, b, c), z, s, k9, z2, {==}, runs, Dy.crafts_of(f, b, c, z, todo, fa)))))
+  (Inr{(b, (c, (z2, (l2, (hc, (hs, ({==}, (lc, (en, fz)))))))))}, (lag_books(m, Nat.add(lag, owed), l2, Wk.works_of(ms), Wa.shows(Du.f_t(f), z, z2), Wa.lag_low(ms, m, Nat.add(lag, owed)), Wa.work_seen(ms, Du.env(f, b, c), Tk.z_in(z, s, k9), z2, runs)),
+      Dy.sells(Du.f_t(f), ms, Du.env(f, b, c), z, s, k9, z2, {==}, runs, Dy.crafts_of(f, b, c, z, todo, fa))))
 
 # ---- The supply ----
 
@@ -113,7 +112,7 @@ def live(+f: Du.Fix, +cx: Bool, +cy: Bool, a: B.After) -> B.Live:
   B.after(Tk.plant(f, cx, cy), a)
 
 # The books are closed once the tick is known.
-def closed(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine), ~bd: Se.Bounds(~Sand),
+def closed(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Spot -> Data, ~cv: Se.CoalVisits(~Coal, ~Sand, ~Fine), ~sv: Se.SandVisits(~Sand, ~Fine),
   +f: Du.Fix, +m: Nat, +owed: Nat, +b: F.Beat, +c: Nat, +z: F.Z, +lag: Nat, +gc: Nat, +gs: Nat, +todo: +List<Nat>, +l1: Nat, +l2: Nat, +cx: Bool, +cy: Bool, +n: Nat, +p: Nat, +dc: Nat, +n2: Nat, +q: Nat, +ds: Nat,
   +fm: Du.Firm(f), +one: T.Le(1n, m), +few: T.Le(owed, Nat.mul(5n, m)), +lc: T.Le(c, 19n), +fa: Ff.Facts(Du.env(f, b, c), Ff.core(Du.clean(z)), Nil{}, todo),
   +r8: Nat, +k8: Nat, +s: F.Strip, +woke: Bool, +r9: Nat, +k9: Nat, +ms: +List<Ff.Mark>, +z2: F.Z, +hc: Nat, +hs: Nat,
@@ -129,7 +128,7 @@ def closed(~Coal: Se.Spot -> Data, ~Sand: Se.Spot -> Data, ~Fine: Ff.Ev -> Se.Sp
   %Equal.sym(Nat, T.paced(Du.f_t(f), Wa.dials(z), Wa.dials(z2)), Wa.shows(Du.f_t(f), z, z2), Wa.counted(Du.f_t(f), z, z2)) :
     Closed(~Coal, ~Sand, f, m, owed, Dy.Past{b, c, z, lag, gc, gs}, cx, cy, n, p, dc, n2, q, ds, Tk.next_state(b, c, z2, r8, r9), _, F.z_sold(z2))
   (Dy.next(b, c, z2, Wa.lag_of(ms, m, Nat.add(lag, owed)), hc, hs), (Tn.back(F.z_done(z2)), (Nat.min(r8, 5n), (Nat.min(r9, 5n), ({==}, (dn, (five_most(r9),
-    (spun(~Coal, ~Sand, ~Fine, ~cv, ~sv, ~bd, f, m, owed, b, c, z, todo, lag, gc, gs, s, k9, hc, hs, ms, z2, fm, one, few, lc, fa, ready(Se.Feed{k8, s, woke, k9, hc, hs}, (gw, (ke, (ca, sa)))), fz, runs), (vc, vs)))))))))
+    (spun(~Coal, ~Sand, ~Fine, ~cv, ~sv, f, m, owed, b, c, z, todo, lag, gc, gs, s, k9, hc, hs, ms, z2, fm, one, few, lc, fa, ready(Se.Feed{k8, s, woke, k9, hc, hs}, (gw, (ke, (ca, sa)))), fz, runs), (vc, vs)))))))))
 
 # ---- With the easiest halves ----
 #
@@ -164,11 +163,6 @@ def easy_sv(+x: Se.Spot, +ev: Ff.Ev, +p: Se.Par(x), +s: easy_sand(x), +v: Se.Vis
     case Se.Spot{+f, +m, +owed, +b, +c, +z, +lag, +gc, +gs}:
       A.le_trans(Nat.sub(lag, Nat.mul(m, Se.works(ev))), lag, Nat.mul(1230n, m), sub_less(lag, Nat.mul(m, Se.works(ev))), s)
 
-def easy_bd(+x: Se.Spot, +p: Se.Par(x), +s: easy_sand(x)) -> T.Le(Se.s_lag(x), Nat.mul(1230n, Se.s_m(x))):
-  match x:
-    case Se.Spot{f, m, owed, b, c, z, lag, gc, gs}:
-      s
-
 def closed_easy(  +f: Du.Fix, +m: Nat, +owed: Nat, +b: F.Beat, +c: Nat, +z: F.Z, +lag: Nat, +gc: Nat, +gs: Nat, +todo: +List<Nat>, +l1: Nat, +l2: Nat, +cx: Bool, +cy: Bool, +n: Nat, +p: Nat, +dc: Nat, +n2: Nat, +q: Nat, +ds: Nat,
   +fm: Du.Firm(f), +one: T.Le(1n, m), +few: T.Le(owed, Nat.mul(5n, m)), +lc: T.Le(c, 19n), +fa: Ff.Facts(Du.env(f, b, c), Ff.core(Du.clean(z)), Nil{}, todo),
   +r8: Nat, +k8: Nat, +s: F.Strip, +woke: Bool, +r9: Nat, +k9: Nat, +ms: +List<Ff.Mark>, +z2: F.Z, +hc: Nat, +hs: Nat,
@@ -179,4 +173,4 @@ def closed_easy(  +f: Du.Fix, +m: Nat, +owed: Nat, +b: F.Beat, +c: Nat, +z: F.Z,
   +a: B.After, +e: {a == B.After{Tk.next_state(b, c, z2, r8, r9), M.Report{F.z_sold(z2), P.plus(k8, 0n), P.plus(k9, 0n)}} : B.After},
   ready: @+h:Se.Feed -> @+fed:Dy.FedOf(f, m, owed, Dy.Past{b, c, z, lag, gc, gs}, h) -> Wa.Both_hold(~easy_coal, ~easy_sand, Dy.begun(f, m, owed, Dy.Past{b, c, z, lag, gc, gs}, h))) ->
     Closed(~easy_coal, ~easy_sand, f, m, owed, Dy.Past{b, c, z, lag, gc, gs}, cx, cy, n, p, dc, n2, q, ds, B.live_state(live(f, cx, cy, a)), T.between(Du.f_t(f), T.Dial{False{}, L.clocks(F.cells(b, Du.clean(z)))}, L.dial(live(f, cx, cy, a))), M.silicon_in(B.report_of(a))):
-  closed(~easy_coal, ~easy_sand, ~easy_fine, ~easy_cv, ~easy_sv, ~easy_bd, f, m, owed, b, c, z, lag, gc, gs, todo, l1, l2, cx, cy, n, p, dc, n2, q, ds, fm, one, few, lc, fa, r8, k8, s, woke, r9, k9, ms, z2, hc, hs, ca, vc, sa, vs, gw, ke, dn, fz, runs, a, e, ready)
+  closed(~easy_coal, ~easy_sand, ~easy_fine, ~easy_cv, ~easy_sv, f, m, owed, b, c, z, lag, gc, gs, todo, l1, l2, cx, cy, n, p, dc, n2, q, ds, fm, one, few, lc, fa, r8, k8, s, woke, r9, k9, ms, z2, hc, hs, ca, vc, sa, vs, gw, ke, dn, fz, runs, a, e, ready)
