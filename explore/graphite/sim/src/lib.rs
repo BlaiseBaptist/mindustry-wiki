@@ -164,6 +164,8 @@ pub enum FeedCount {
 }
 pub const LUMPS: u64 = 1 << 40;
 pub const FAIR_LUMPS: u64 = 1 << 41;
+/// From here on: a new habit every 64 to 512 ticks, always within the law.
+pub const HABITS: u64 = 1 << 42;
 pub const LUMPS_END: u64 = 12_000;
 
 /// The order of each building's neighbors. The game orders those placed before it by identity

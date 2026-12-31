@@ -5,7 +5,7 @@
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(mktemp -d)
 i=0
-for feed in "--supply 1 --feed exact" "--supply 1.03 --feed exact" "--supply 1.3 --feed exact" "--feed 1" "--feed 2" "--feed 3" "--feed 4" "--feed 1099511627776" "--feed 1099511627779" "--feed 2199023255552" "--feed 2199023255555"; do
+for feed in "--supply 1 --feed exact" "--supply 1.03 --feed exact" "--supply 1.3 --feed exact" "--feed 1" "--feed 2" "--feed 3" "--feed 4" "--feed 1099511627776" "--feed 1099511627779" "--feed 2199023255552" "--feed 2199023255555" "--feed 4398046511104" "--feed 4398046511107"; do
   for via in direct belt; do
     for order in placed 7 8; do
       i=$((i + 1))

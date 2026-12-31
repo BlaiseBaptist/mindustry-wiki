@@ -939,6 +939,16 @@ impl World {
                         let on = (self.now as u64) < LUMPS_END;
                         extra = on && !pause && Rng(seed ^ stretch << 32 ^ 55).below(3) + Rng(seed ^ (self.now as u64) << 20 ^ (k as u64) << 8).below(4) < 4;
                         dry = on && pause && seed < FAIR_LUMPS;
+                        if seed >= HABITS {
+                            // One habit a stretch: as late as may be, all the time, up to so many waiting, every so many ticks.
+                            let n = Rng(seed ^ stretch << 32 ^ 44).below(38) as u64;
+                            extra = on && match Rng(seed ^ stretch << 32 ^ 33).below(8) {
+                                0..=3 => false,
+                                4 => true,
+                                5 => (self.sources[k].level as u64) < 1 + n % 4,
+                                _ => at % (2 + n) == 0,
+                            };
+                        }
                     }
                     let s = &mut self.sources[k];
                     let owed = if dry { 0 } else { s.exact + s.micro };

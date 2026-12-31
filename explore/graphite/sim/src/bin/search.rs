@@ -354,7 +354,8 @@ fn main() {
         let runs = a[0].parse().unwrap();
         for f in &a[1..] {
             let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
-            for (name, base) in [("lumps with dry pauses", LUMPS), ("lumps inside the law", FAIR_LUMPS)] {
+            for (name, base) in [("lumps with dry pauses", LUMPS), ("lumps inside the law", FAIR_LUMPS), ("habits inside the law", HABITS)] {
+                if std::env::var("KIND").is_ok_and(|k| !name.contains(&k)) { continue }
                 let b = jams(&p, base, runs, false);
                 println!("{f}: {name}: {} of {runs} runs jam{}", b.len(), b.iter().take(3).map(|s| format!("\n    {s}")).collect::<String>());
             }

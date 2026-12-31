@@ -196,6 +196,10 @@ public class Compare implements ApplicationListener {
                         boolean pause = t % len < below(seed ^ stretch << 32 ^ 99 ^ (long)i << 8, (int)len), on = t < 12_000;
                         extra = on && !pause && below(seed ^ stretch << 32 ^ 55, 3) + below(at, 4) < 4;
                         dry = on && pause && seed < 1L << 41;
+                        if (seed >= 1L << 42) {
+                            int m = below(seed ^ stretch << 32 ^ 44, 38), habit = below(seed ^ stretch << 32 ^ 33, 8);
+                            extra = on && (habit == 4 || habit == 5 && level[i] < 1 + m % 4 || habit > 5 && t % len % (2 + m) == 0);
+                        }
                     }
                     long owed = dry ? 0 : exact[i] + micro[i];
                     boolean came = extra || owed >= whole;
