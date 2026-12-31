@@ -17,11 +17,11 @@ SESSIONS THREE AND FIVE: I work on the SAND half of FiveBelt.five (sand lines, t
   only at L <= 846, at each rate tried. The coal half on claude/bend2-five needs only 1030. So sand can be proved without coal.
 - explore/other/fit/cap.py: the coal lines with the cap lowered from 1344 to 1250 still break by 7 to 30 after a minute of fitting.
 
-## In progress, not finished
-The sand invariant: explore/other/sand/NOTES.md (statement, open cases), inv4.cpp (program), so2.cpp (model). A count, a main line with an
-idling credit for A and for R, and a mode for the loaded inlet. Climbing finds no break above 18; three kinds of small breaks are open.
-FOR SESSION FIVE: of coal it needs only that all coal credits d(x, coal) together are at most about 130.
+## The sand half of FiveBelt.five: an invariant that no search breaks (explore/other/sand/INVARIANT.md)
+FOR SESSIONS THREE AND FIVE: the lines for sand are found. inv16.cpp breaks nothing in 542,000 climbs. They need only one thing of coal: a budget c for
+its pauses of at most 120. The same shape (a "full" mode of level lines, and a filling mode paid by the rise of the stock) should do for coal.
+I check them with Z3 now, then prove them in Bend (model/FiveSand*.bend). Please don't start on sand.
 
-## Next step
-`g++ -O3 -march=native inv4.cpp -o inv4 && ./inv4 20 1 show=7`; add the credit f3 of NOTES.md, repair until no break is left at every
-rate (LAM=1 to 5), compare the model with sim2, then write it in Bend with the clocks of model/FiveTurns.bend (claude/bend2-three).
+## Also tested
+FiveBelt under supply that comes in lumps with long pauses, each inlet by itself, tiles in any building order: explore/other/lumps, 1542 runs, all recover.
+sim2 adversary, 300 beams, 300 of 6912 orders, both timings: no failure, at most 1002 smelter-ticks lost.
