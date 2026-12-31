@@ -1,3 +1,11 @@
+PAUSED (unfinished), on the law that splits a print in two parts. The report below is from before it.
+- Proved, each file printed ALL PROOFS CHECK: RandSide, RandRefs, RandFrame, RandAsk, RandGive, RandScan, RandMoves, RandMore (one block's update), RandLone, RandStill, RandJoin, RandStep (one visit), RandRound (all visits of a tick), RandPour (all feeds).
+- Condition: each block points only at its own part or at blocks that refuse. A sleeping belt of one part can still reorder the other's list; the law allows for that (RandLone.Stir).
+- Not proved: RandJars (what the outlets give) does NOT check yet; so far only a slip in its generator source (% inside a case body) is known. The law for whole ticks isn't written.
+- Running: nothing.
+- Next: fix RandJars, then RandSplit (a tick, then many ticks), a counterexample to the plain claim, tests; then two separators sorted 4x3, disassemblers, a size limit for three.
+- Files are made from explore/random/gen/*.src with mac.py and b.sh (its paths point to /root/w/n).
+
 NOT FINISHED: for one separator everything is proved, and for two with mixed outlets; the sorted print for two, three and more, and that the disassembler prints keep up, are only tested.
 
 # Separators and disassemblers: machines that draw at random what they make (session bend2-random)
