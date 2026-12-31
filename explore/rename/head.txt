@@ -1,0 +1,14 @@
+import Base
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Rate.bend as Rate
+import ./Swap.bend as Sw
+
+# Two neighbours in the file change numbers, z and z + 1. e_X makes that change in
+# a value of type X: in every block number it holds, and in the places of the lists
+# of parts and cells. same_f says that f commutes with it, keep_f that the list of
+# cells still has both places. same_step and keep_step at the end are about a tick.
+# Written by explore/rename/make.py; what needs more than following the function's
+# cases is from explore/rename/hand.bend.
