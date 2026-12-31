@@ -48,7 +48,7 @@ def blocks(text):
     text = re.sub(r'G\.Lifter\{' + ', '.join([N] * 3) + r'\}', r'G.Lifter{\1, \2k, \2g, \2, \3}', text)
     text = re.sub(r'(case [^\n]*)G\.Sink\{\}', r'\1G.Sink{+goal}', text)
     text = text.replace('G.Sink{}', 'G.Sink{goal}')
-    text = re.sub(r'(?<![\w.])B\.Smelt\{' + ', '.join([N] * 5) + r'\}', r'G.Craft{mk, \1, \4, \5}', text)
+    text = re.sub(r'(?<![\w.])B\.Smelt\{' + ', '.join([N] * 5) + r'\}', lambda m: f"G.Craft{{{'+' if m[1][0] == '+' else ''}mk, {m[1]}, {m[4]}, {m[5]}}}", text)
     text = re.sub(r'G\.Held\{' + ', '.join([N] * 7) + r'\}', r'G.Held{\1, \2, \3, \4, \5}', text)
     return re.sub(r'G\.Stock\{' + ', '.join([N] * 8) + r'\}', r'G.Stock{\1, \4, \5, \6, \7, \8}', text)
 
@@ -133,6 +133,7 @@ def main():
     for x, y in re.findall(r'^import \./(\w+)\.bend as (\w+)\n', text, re.M):
         z = 'GenAuto' + x[4:] if x.startswith('Auto') and x not in ('AutoSums', 'AutoLine', 'AutoFill', 'AutoEntry', 'AutoPorts') else 'Gen' + x if x in GEN else x
         heads[z.replace('GenAutoPlan', 'GenAutoOk')] = y
+    text = text.replace('Pl.door_way(', 'D.way_of(')
     body = re.sub(r'^import [^\n]*\n', '', text, flags=re.M)
     for y, z in (('C', 'GenAutoCert'), ('G', 'GenBlocks'), ('Ta', 'GenAutoTally'), ('Kn', 'GenAutoKind'), ('D', 'GenAutoDoor')):
         body = re.sub(r'(?<![\w.])Pl\.(kind|kinds_of)\b', r'Kn.\1', body)

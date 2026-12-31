@@ -162,6 +162,13 @@ def nap_of(c: G.Cell) -> Nat:
     case o:
       0n
 
+# A cell that is a belt or a maker is this one.
+def belt_cell(+c: G.Cell) -> G.Cell:
+  G.Belt{load_of(c), low_of(c), nap_of(c)}
+
+def make_cell(+mk: G.Maker, +held: +List<Nat>, +c: G.Cell) -> G.Cell:
+  G.Craft{mk, held, clock_of(c), turn_of(c)}
+
 def near_of(p: G.Part) -> +List<B.Way>:
   match p:
     case G.Oven{powered, late, g, f, near}:
@@ -325,13 +332,13 @@ def Room(held: +List<Nat>, ns: +List<Nat>, +i: Nat, +goal: Nat, +cap: Nat) -> Da
 # c0: the cell when the tick began.
 def Makes(+e: Rule, +part: G.Part, +cell: G.Cell, +c0: G.Cell, +fresh: Bool, +did: Bool, +held: +List<Nat>, +steps: Nat, +rest: Nat) -> Data:
   +mk = {r_mk(e) : G.Maker}
-  M.Both({part == oven_part(r_t(e), mk, part) : G.Part}, M.Both({cell == G.Craft{mk, held, clock_of(cell), turn_of(cell)} : G.Cell},
+  M.Both({part == oven_part(r_t(e), mk, part) : G.Part}, M.Both({cell == make_cell(mk, held, cell) : G.Cell},
     M.Both(Room(held, G.needs_of(mk), 0n, G.makes_of(mk), G.cap_of(mk)), M.Both(Timed(r_t(e), mk, r_late(e), steps, clock_of(cell)), M.Both({Nat.add(steps, rest) == G.ticks_of(mk) : Nat},
       M.Both(M.Both(M.Yes(is_craft(c0)), {clock_of(cell) == moved(did, r_t(e), mk, clock_of(c0)) : U32}), M.No(fresh && did)))))))
 
 # A belt with items of one kind and their deadlines. low may be old: it is where the rear item was or ahead of it.
 def Runs(+e: Rule, +item: Nat, +quick: Bool, +part: G.Part, +cell: G.Cell, +due: Dr.Due) -> Data:
-  M.Both({part == belt_part(quick, part) : G.Part}, M.Both({cell == G.Belt{load_of(cell), low_of(cell), nap_of(cell)} : G.Cell},
+  M.Both({part == belt_part(quick, part) : G.Part}, M.Both({cell == belt_cell(cell) : G.Cell},
     M.Both(Row(r_o(e), r_v(e, quick), C.apart(quick), item, due, load_of(cell)),
       M.Both(T.Le(Dr.rear(due), 1n+Dr.roof(Dr.many(due), C.whole(quick), C.apart(quick))),
         M.Both(T.Le(T.val(lowest(load_of(cell))), T.val(low_of(cell))), St.OneOf({nap_of(cell) == 0n : Nat}, {due == Dr.D0{} : Dr.Due}))))))

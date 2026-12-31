@@ -80,3 +80,14 @@ AutoSpot is GenAutoSpot, except the type `Spot` and the belt numbers (GenAutoCer
 `Of{mk, short}`. AutoPlan and AutoSites are GenAutoOk, their tests on doors GenAutoDoor. AutoState (`Blocks`, `Size`, `Hall`) and AutoMorn are
 in GenAutoInv: `Hall` is `Aim`, whose plan holds the run's own parts, so nothing has to be carried over from the bare print.
 Melt is `Make`, Melts is `Makes`; coal and sand are `held`, a list; `rest` is T - steps, one more than in silicon.
+
+## Who ports which proof file (31 December)
+Session auto: List, State, Put, Step, Count, Fire, Goes, End, Sell, and all phase conveyor files. Session recipe: the
+craft clock (GenAutoRound, GenAutoClock), Tally's lemmas, Gear, Land, then Fuel, Drop, Board, Stow, Open, heads, makers,
+outlets, the tick, all ticks. None of auto's files was started here.
+- The lemmas of AutoTally are now in GenAutoTally itself, with the constants of the sums (`+qq: Ta.Of`) as first argument.
+  With a hall `e` at hand pass `S.h_q(e)`, to be defined in GenAutoState as `Ta.Of{Sp.r_mk(h_r(e)), Sp.r_short(h_r(e))}`.
+- `explore/genauto/port.py DIR/AutoX.bend > model/GenAutoX.bend` makes the first draft, that argument included.
+- AutoSpot's belt_cell and melt_cell are Sp.belt_cell(c) and Sp.make_cell(mk, held, c); Pl.door_way is D.way_of.
+- La.Burns and La.brimful speak of a maker's list: G.more_at(held, item), below its cap.
+- AutoSums is copied unchanged from claude/bend2-auto deba92aa.
