@@ -19,6 +19,7 @@ model/PressFeed2.bend
 model/PressTick2.bend
 model/PressAny2.bend
 model/PressMade2.bend
+model/PressUp2.bend
 model/PressOne.bend
 model/PressOut.bend
 model/PressIn.bend
