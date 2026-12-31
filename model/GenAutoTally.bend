@@ -161,20 +161,22 @@ def sum_same(+qq: Of, +xs: +List<C.Spot>, +j: Nat, +k: Sel, +x: C.Spot, +y: C.Sp
 
 # ---- Outlets ----
 
-# extra: what a smelter gave to b in the update under way.
-# own: the outlet with the extra.
-# The outlets, and that every phase conveyor is in step with its end.
-# What the outlets see of a spot.
-def seen(x: C.Spot) -> C.Spot:
+def mk_of(qq: Of) -> G.Maker:
+  match qq:
+    case Of{mk, short}:
+      mk
+
+# What the outlets see of a spot: of what a maker holds only the goal, now the one entry of the list.
+def seen(+qq: Of, x: C.Spot) -> C.Spot:
   match x:
-    case C.Make{fresh, did, out, g, held, steps, rest}:
-      C.Make{fresh, False{}, out, g, held, steps, 0n}
+    case C.Make{fresh, did, out, g, +held, steps, rest}:
+      C.Make{fresh, False{}, out, g, [made(mk_of(qq), held)], steps, 0n}
     case C.Drain{fresh, quick, side, due, s}:
       C.Drain{False{}, False{}, False{}, Dr.D0{}, s}
     case C.Link{fresh, item, n, odd, had, far}:
       C.Link{fresh, item, n, odd, had, far}
-    case C.Tail{fresh, item, n, r, h, from, lsd}:
-      C.Tail{fresh, item, n, r, h, from, lsd}
+    case C.Tail{fresh, item, n, r, h, from, froms}:
+      C.Tail{fresh, item, n, r, h, from, froms}
     case o:
       C.Rest{}
 
@@ -186,9 +188,9 @@ def get_other(+xs: +List<C.Spot>, +j: Nat, +b: Nat, +y: C.Spot, +ne: M.No(Nat.is
     {List.get(&2, C.Spot, List.set(&2, C.Spot, xs, j, y), b) == List.get(&2, C.Spot, xs, b) : Maybe<&2, C.Spot>}:
   Tz.get_other(xs, j, b, y, ne)
 
-def seen_s(x: C.Spot) -> {s_of(Some{seen(x)}) == s_of(Some{x}) : Nat}:
+def seen_s(+qq: Of, x: C.Spot) -> {s_of(Some{seen(qq, x)}) == s_of(Some{x}) : Nat}:
   match x:
-    case C.Make{fresh, did, out, g, held, steps, rest}:
+    case C.Make{fresh, did, out, g, coal, steps, rest}:
       {==}
     case C.Drain{fresh, quick, side, due, s}:
       {==}
@@ -198,7 +200,7 @@ def seen_s(x: C.Spot) -> {s_of(Some{seen(x)}) == s_of(Some{x}) : Nat}:
       {==}
     case C.Link{fresh, item, n, odd, had, far}:
       {==}
-    case C.Tail{fresh, item, n, r, h, from, lsd}:
+    case C.Tail{fresh, item, n, r, h, from, froms}:
       {==}
     case C.Rest{}:
       {==}
@@ -216,17 +218,31 @@ def for_outlets(k: Sel) -> Bool:
     case o:
       False{}
 
-def seen_val(+qq: Of, k: Sel, x: C.Spot, +o: M.Yes(for_outlets(k))) -> {val(qq, k, seen(x)) == val(qq, k, x) : Nat}:
+# val, from what the outlets see.
+def look(qq: Of, k: Sel, x: C.Spot) -> Nat:
+  match qq k x:
+    case Of{+mk, +short} Pot{+b} C.Make{fresh, did, out, +g, +held, +steps, +rest}:
+      C.when(Nat.is_eq(out, b), Nat.mul(Nat.mul(5n, g), Nat.add(Nat.mul(C.pace(mk, short), G.nth0(held, 0n)), Nat.mul(G.count_of(mk), steps))))
+    case Of{+mk, +short} Adds{+b} C.Make{fresh, did, out, +g, +held, +steps, +rest}:
+      C.when(Nat.is_eq(out, b), C.when(fresh, Nat.mul(Nat.mul(5n, g), G.count_of(mk))))
+    case Of{+mk, +short} Own{+b} C.Make{fresh, did, out, +g, +held, +steps, +rest}:
+      C.when(Nat.is_eq(out, b), Nat.mul(Nat.mul(5n, g), G.count_of(mk)))
+    case Of{+mk, +short} Waits{+b} C.Make{fresh, did, out, +g, +held, +steps, +rest}:
+      C.when(Nat.is_eq(out, b), C.when(Bool.not(fresh), G.nth0(held, 0n)))
+    case _ _ _:
+      0n
+
+def seen_val(qq: Of, k: Sel, x: C.Spot, +o: M.Yes(for_outlets(k))) -> {look(qq, k, seen(qq, x)) == val(qq, k, x) : Nat}:
   match qq k x:
     case Of{+mk, +short} InLine{i, m} +x:
-      Empty.absurd({val(Of{mk, short}, InLine{i, m}, seen(x)) == val(Of{mk, short}, InLine{i, m}, x) : Nat}, M.clash(o))
+      Empty.absurd({look(Of{mk, short}, InLine{i, m}, seen(Of{mk, short}, x)) == val(Of{mk, short}, InLine{i, m}, x) : Nat}, M.clash(o))
     case Of{+mk, +short} Yet{} +x:
-      Empty.absurd({val(Of{mk, short}, Yet{}, seen(x)) == val(Of{mk, short}, Yet{}, x) : Nat}, M.clash(o))
+      Empty.absurd({look(Of{mk, short}, Yet{}, seen(Of{mk, short}, x)) == val(Of{mk, short}, Yet{}, x) : Nat}, M.clash(o))
     case Of{+mk, +short} Did{} +x:
-      Empty.absurd({val(Of{mk, short}, Did{}, seen(x)) == val(Of{mk, short}, Did{}, x) : Nat}, M.clash(o))
+      Empty.absurd({look(Of{mk, short}, Did{}, seen(Of{mk, short}, x)) == val(Of{mk, short}, Did{}, x) : Nat}, M.clash(o))
     case Of{+mk, +short} Worth{} +x:
-      Empty.absurd({val(Of{mk, short}, Worth{}, seen(x)) == val(Of{mk, short}, Worth{}, x) : Nat}, M.clash(o))
-    case Of{+mk, +short} Pot{b} C.Make{fresh, did, out, g, held, steps, rest}:
+      Empty.absurd({look(Of{mk, short}, Worth{}, seen(Of{mk, short}, x)) == val(Of{mk, short}, Worth{}, x) : Nat}, M.clash(o))
+    case Of{+mk, +short} Pot{b} C.Make{fresh, did, out, g, coal, steps, rest}:
       {==}
     case Of{+mk, +short} Pot{b} C.Drain{fresh, quick, side, due, s}:
       {==}
@@ -236,11 +252,11 @@ def seen_val(+qq: Of, k: Sel, x: C.Spot, +o: M.Yes(for_outlets(k))) -> {val(qq, 
       {==}
     case Of{+mk, +short} Pot{b} C.Link{fresh, item, n, odd, had, far}:
       {==}
-    case Of{+mk, +short} Pot{b} C.Tail{fresh, item, n, r, h, from, lsd}:
+    case Of{+mk, +short} Pot{b} C.Tail{fresh, item, n, r, h, from, froms}:
       {==}
     case Of{+mk, +short} Pot{b} C.Rest{}:
       {==}
-    case Of{+mk, +short} Adds{b} C.Make{fresh, did, out, g, held, steps, rest}:
+    case Of{+mk, +short} Adds{b} C.Make{fresh, did, out, g, coal, steps, rest}:
       {==}
     case Of{+mk, +short} Adds{b} C.Drain{fresh, quick, side, due, s}:
       {==}
@@ -250,11 +266,11 @@ def seen_val(+qq: Of, k: Sel, x: C.Spot, +o: M.Yes(for_outlets(k))) -> {val(qq, 
       {==}
     case Of{+mk, +short} Adds{b} C.Link{fresh, item, n, odd, had, far}:
       {==}
-    case Of{+mk, +short} Adds{b} C.Tail{fresh, item, n, r, h, from, lsd}:
+    case Of{+mk, +short} Adds{b} C.Tail{fresh, item, n, r, h, from, froms}:
       {==}
     case Of{+mk, +short} Adds{b} C.Rest{}:
       {==}
-    case Of{+mk, +short} Own{b} C.Make{fresh, did, out, g, held, steps, rest}:
+    case Of{+mk, +short} Own{b} C.Make{fresh, did, out, g, coal, steps, rest}:
       {==}
     case Of{+mk, +short} Own{b} C.Drain{fresh, quick, side, due, s}:
       {==}
@@ -264,11 +280,11 @@ def seen_val(+qq: Of, k: Sel, x: C.Spot, +o: M.Yes(for_outlets(k))) -> {val(qq, 
       {==}
     case Of{+mk, +short} Own{b} C.Link{fresh, item, n, odd, had, far}:
       {==}
-    case Of{+mk, +short} Own{b} C.Tail{fresh, item, n, r, h, from, lsd}:
+    case Of{+mk, +short} Own{b} C.Tail{fresh, item, n, r, h, from, froms}:
       {==}
     case Of{+mk, +short} Own{b} C.Rest{}:
       {==}
-    case Of{+mk, +short} Waits{b} C.Make{fresh, did, out, g, held, steps, rest}:
+    case Of{+mk, +short} Waits{b} C.Make{fresh, did, out, g, coal, steps, rest}:
       {==}
     case Of{+mk, +short} Waits{b} C.Drain{fresh, quick, side, due, s}:
       {==}
@@ -278,15 +294,15 @@ def seen_val(+qq: Of, k: Sel, x: C.Spot, +o: M.Yes(for_outlets(k))) -> {val(qq, 
       {==}
     case Of{+mk, +short} Waits{b} C.Link{fresh, item, n, odd, had, far}:
       {==}
-    case Of{+mk, +short} Waits{b} C.Tail{fresh, item, n, r, h, from, lsd}:
+    case Of{+mk, +short} Waits{b} C.Tail{fresh, item, n, r, h, from, froms}:
       {==}
     case Of{+mk, +short} Waits{b} C.Rest{}:
       {==}
 
-def seen_same(+qq: Of, +k: Sel, +x: C.Spot, +y: C.Spot, +o: M.Yes(for_outlets(k)), +e: {seen(x) == seen(y) : C.Spot}) -> {val(qq, k, x) == val(qq, k, y) : Nat}:
+def seen_same(+qq: Of, +k: Sel, +x: C.Spot, +y: C.Spot, +o: M.Yes(for_outlets(k)), +e: {seen(qq, x) == seen(qq, y) : C.Spot}) -> {val(qq, k, x) == val(qq, k, y) : Nat}:
   %seen_val(qq, k, x, o) : {_ == val(qq, k, y) : Nat}
-  %seen_val(qq, k, y, o) : {val(qq, k, seen(x)) == _ : Nat}
-  Equal.cong(C.Spot, Nat, z => val(qq, k, z), seen(x), seen(y), e)
+  %seen_val(qq, k, y, o) : {look(qq, k, seen(qq, x)) == _ : Nat}
+  Equal.cong(C.Spot, Nat, z => look(qq, k, z), seen(qq, x), seen(qq, y), e)
 
 def open_other(+xs: +List<C.Spot>, +j: Nat, +b: Nat, +y: C.Spot, +ne: M.No(Nat.is_eq(j, b))) -> {open_in(List.set(&2, C.Spot, xs, j, y), b) == open_in(xs, b) : Nat}:
   Equal.cong(Maybe<&2, C.Spot>, Nat, z => s_of(z), List.get(&2, C.Spot, List.set(&2, C.Spot, xs, j, y), b), List.get(&2, C.Spot, xs, b), get_other(xs, j, b, y, ne))
@@ -325,14 +341,14 @@ law owes_same:
   for +x: C.Spot
   for +y: C.Spot
   for +e: {List.get(&2, C.Spot, xs, j) == Some{x} : Maybe<&2, C.Spot>}
-  for +v: {seen(x) == seen(y) : C.Spot}
+  for +v: {seen(qq, x) == seen(qq, y) : C.Spot}
   for +h: Owes(qq, bs, xs, own, extra)
   Owes(qq, bs, List.set(&2, C.Spot, xs, j, y), own, extra)
 
-def s_same(+x: C.Spot, +y: C.Spot, +v: {seen(x) == seen(y) : C.Spot}) -> {s_of(Some{x}) == s_of(Some{y}) : Nat}:
-  %seen_s(x) : {_ == s_of(Some{y}) : Nat}
-  %seen_s(y) : {s_of(Some{seen(x)}) == _ : Nat}
-  Equal.cong(C.Spot, Nat, z => s_of(Some{z}), seen(x), seen(y), v)
+def s_same(+qq: Of, +x: C.Spot, +y: C.Spot, +v: {seen(qq, x) == seen(qq, y) : C.Spot}) -> {s_of(Some{x}) == s_of(Some{y}) : Nat}:
+  %seen_s(qq, x) : {_ == s_of(Some{y}) : Nat}
+  %seen_s(qq, y) : {s_of(Some{seen(qq, x)}) == _ : Nat}
+  Equal.cong(C.Spot, Nat, z => s_of(Some{z}), seen(qq, x), seen(qq, y), v)
 
 def owes_same(qq, bs, xs, own, extra, j, x, y, e, v, h):
   match bs:
@@ -342,12 +358,12 @@ def owes_same(qq, bs, xs, own, extra, j, x, y, e, v, h):
       (a, c) = h
       (outlet_as(qq, xs, List.set(&2, C.Spot, xs, j, y), b, C.when(Nat.is_eq(own, b), extra),
           sum_same(qq, xs, j, Pot{b}, x, y, e, seen_same(qq, Pot{b}, x, y, {==}, v)), sum_same(qq, xs, j, Adds{b}, x, y, e, seen_same(qq, Adds{b}, x, y, {==}, v)), sum_same(qq, xs, j, Waits{b}, x, y, e, seen_same(qq, Waits{b}, x, y, {==}, v)),
-          open_same(Nat.is_eq(j, b), xs, j, b, x, y, e, s_same(x, y, v), {==}), a),
+          open_same(Nat.is_eq(j, b), xs, j, b, x, y, e, s_same(qq, x, y, v), {==}), a),
         owes_same(qq, r, xs, own, extra, j, x, y, e, v, c))
 
-def told_seen(x: C.Spot) -> {Tz.told(seen(x)) == Tz.told(x) : C.Spot}:
+def told_seen(+qq: Of, x: C.Spot) -> {Tz.told(seen(qq, x)) == Tz.told(x) : C.Spot}:
   match x:
-    case C.Make{fresh, did, out, g, held, steps, rest}:
+    case C.Make{fresh, did, out, g, coal, steps, rest}:
       {==}
     case C.Drain{fresh, quick, side, due, s}:
       {==}
@@ -355,17 +371,17 @@ def told_seen(x: C.Spot) -> {Tz.told(seen(x)) == Tz.told(x) : C.Spot}:
       {==}
     case C.Link{fresh, item, n, odd, had, far}:
       {==}
-    case C.Tail{fresh, item, n, r, h, from, lsd}:
+    case C.Tail{fresh, item, n, r, h, from, froms}:
       {==}
     case C.Idle{fresh}:
       {==}
     case C.Rest{}:
       {==}
 
-def told_same(+x: C.Spot, +y: C.Spot, +v: {seen(x) == seen(y) : C.Spot}) -> {Tz.told(x) == Tz.told(y) : C.Spot}:
-  %told_seen(x) : {_ == Tz.told(y) : C.Spot}
-  %told_seen(y) : {Tz.told(seen(x)) == _ : C.Spot}
-  Equal.cong(C.Spot, C.Spot, z => Tz.told(z), seen(x), seen(y), v)
+def told_same(+qq: Of, +x: C.Spot, +y: C.Spot, +v: {seen(qq, x) == seen(qq, y) : C.Spot}) -> {Tz.told(x) == Tz.told(y) : C.Spot}:
+  %told_seen(qq, x) : {_ == Tz.told(y) : C.Spot}
+  %told_seen(qq, y) : {Tz.told(seen(qq, x)) == _ : C.Spot}
+  Equal.cong(C.Spot, C.Spot, z => Tz.told(z), seen(qq, x), seen(qq, y), v)
 
 law outlets_same:
   for +qq: Of
@@ -377,10 +393,10 @@ law outlets_same:
   for +x: C.Spot
   for +y: C.Spot
   for +e: {List.get(&2, C.Spot, xs, j) == Some{x} : Maybe<&2, C.Spot>}
-  for +v: {seen(x) == seen(y) : C.Spot}
+  for +v: {seen(qq, x) == seen(qq, y) : C.Spot}
   for h: Outlets(qq, bs, xs, own, extra)
   Outlets(qq, bs, List.set(&2, C.Spot, xs, j, y), own, extra)
 
 def outlets_same(qq, bs, xs, own, extra, j, x, y, e, v, h):
   (a, c) = h
-  (owes_same(qq, bs, xs, own, extra, j, x, y, e, v, a), Tz.ties_same(xs, j, x, y, e, told_same(x, y, v), c))
+  (owes_same(qq, bs, xs, own, extra, j, x, y, e, v, a), Tz.ties_same(xs, j, x, y, e, told_same(qq, x, y, v), c))
