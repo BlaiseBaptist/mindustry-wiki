@@ -1,0 +1,42 @@
+import Base
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as L
+import ./GenRecipes.bend as Rs
+import ./Luck.bend as Lu
+import ./Machine.bend as M
+import ./Ports.bend as P
+import ./WeaverOne.bend as On
+import ./WeaverBeat.bend as Be
+import ./WeaverRuns.bend as Ru
+import ./PyraLine.bend as Li
+import ./WeaverWhole.bend as Wh
+import ./WeaverSteps.bend as Se
+import ./Rate.bend as R
+
+# The print of WeaverOne.bend as a design, and that the official model of it, for every
+# timing, luck and supply, is the machine of WeaverRuns.bend. Written by explore/phase/gen_start.py.
+
+def p4x2(+r0: R.Rate, +r1: R.Rate) -> G.Design:
+  G.Design{G.Layout{4n, 2n, [
+      G.Tile{G.Factory{Rs.phase_weaver()}, 1n, 0n, Game.East{}, None{}, None{}, []},
+      G.Tile{G.Conveyor{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      G.Tile{G.Titanium{}, 0n, 1n, Game.East{}, None{}, None{}, []},
+      G.Tile{G.Conveyor{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      G.Tile{G.Node{}, 3n, 1n, Game.East{}, None{}, None{}, [Game.Link{1n, 0n}]}]},
+    [G.Inlet{0n, 1n, Game.West{}, 0n, r0},
+     G.Inlet{0n, 0n, Game.West{}, 1n, r1}],
+    [P.Outlet{3n, 0n, Game.East{}}],
+    [Game.Link{3n, 1n}]}
+
+def places() -> +List<G.Tile>:
+  [G.Tile{G.Factory{Rs.phase_weaver()}, 5n, 4n, Game.East{}, None{}, None{}, []},
+   G.Tile{G.Conveyor{}, 4n, 4n, Game.East{}, None{}, None{}, []},
+   G.Tile{G.Titanium{}, 4n, 5n, Game.East{}, None{}, None{}, []},
+   G.Tile{G.Conveyor{}, 7n, 4n, Game.East{}, None{}, None{}, []},
+   G.Tile{G.Node{}, 7n, 5n, Game.East{}, None{}, None{}, [Game.Link{5n, 4n}]},
+   G.Tile{G.Conveyor{}, 3n, 5n, Game.East{}, None{}, None{}, []},
+   G.Tile{G.Conveyor{}, 3n, 4n, Game.East{}, None{}, None{}, []},
+   G.Tile{G.Void{}, 8n, 4n, Game.East{}, None{}, None{}, []}]
+
