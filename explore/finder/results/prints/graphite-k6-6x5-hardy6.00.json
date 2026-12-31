@@ -1,0 +1,21 @@
+{
+  "name": "graphite-k6-6x5-hardy6.00",
+  "tiles": [
+    {"block":"graphite-press","x":0,"y":0,"rot":0},
+    {"block":"graphite-press","x":2,"y":0,"rot":0},
+    {"block":"graphite-press","x":4,"y":0,"rot":0},
+    {"block":"graphite-press","x":0,"y":3,"rot":0},
+    {"block":"graphite-press","x":2,"y":3,"rot":0},
+    {"block":"graphite-press","x":4,"y":3,"rot":0},
+    {"block":"router","x":0,"y":2,"rot":0},
+    {"block":"junction","x":1,"y":2,"rot":0},
+    {"block":"junction","x":2,"y":2,"rot":0},
+    {"block":"underflow-gate","x":3,"y":2,"rot":0},
+    {"block":"sorter","x":4,"y":2,"rot":0,"item":"graphite"},
+    {"block":"conveyor","x":5,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":2,"from":"west","rate":8.000000}],
+  "outlets": [{"x":5,"y":2,"side":"east"}],
+  "nodes": [],
+  "want": 4
+}

@@ -1,0 +1,28 @@
+recipe	needs	box	tiles	machines	load	rate	placements	starts	parts	leak	slow	behind	far	open	cheapest	result	seconds
+graphite	6	5x5	25	6	any	3.3333	0	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	13x2	26	6	any	3.3333	4	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	9x3	27	6	any	3.3333	0	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	14x2	28	6	any	3.3333	20	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	7x4	28	6	any	3.3333	6	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	15x2	30	6	any	3.3333	72	2	216	0	0	0	0	0	-	none	0.0
+graphite	6	15x2	30	7	any	3.3333	4	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	10x3	30	6	any	3.3333	0	0	0	0	0	0	0	0	-	none	0.0
+graphite	6	6x5	30	6	any	3.3333	10	1	206	14	21	0	0	0	-	some pass the flood	0.0
+graphite	6	6x5	30	6	hardy 6.00	4.0000	10	1	42410	4165	4852	205	0	0	650	complete	8.0
+#   cheapest 650: machines [(0, 0), (2, 0), (4, 0), (0, 3), (2, 3), (4, 3)] dists [] in (0, 2)W out (5, 2)E | (0, 2)=Router (1, 2)=Junction (2, 2)=Junction (3, 2)=Gate(true) (4, 2)=Sorter(0, false) (5, 2)=Belt(0, 0)
+graphite	6	6x5	30	6	to 6.00	4.0000	1	1	36608	3053	3373	104	0	0	650	complete	4.6
+#   cheapest 650: the print of an earlier row for all loads up to its own
+graphite	6	6x5	30	6	at 6.00	4.0000	1	1	36591	3053	3367	103	0	0	650	complete	5.0
+#   cheapest 650: the print of an earlier row for all loads up to its own
+graphite	6	6x5	30	6	to 5.75	3.8333	1	1	36630	3052	3368	124	0	0	650	complete	4.8
+#   cheapest 650: the print of an earlier row for all loads up to its own
+graphite	6	6x5	30	6	at 5.75	3.8333	1	1	36627	3052	3368	115	0	0	650	complete	5.1
+#   cheapest 650: the print of an earlier row for all loads up to its own
+graphite	6	6x5	30	6	to 5.50	3.6667	10	1	35571	2913	3189	166	0	0	648	complete	8.2
+#   cheapest 648: machines [(0, 0), (2, 0), (4, 0), (0, 3), (2, 3), (4, 3)] dists [] in (0, 2)W out (5, 2)E | (0, 2)=Router (1, 2)=Junction (2, 2)=Gate(true) (3, 2)=Belt(0, 0) (4, 2)=Sorter(0, false) (5, 2)=Belt(0, 0)
+graphite	6	6x5	30	6	at 5.50	3.6667	1	1	19100	928	1585	43	0	0	648	complete	4.1
+#   cheapest 648: the print of an earlier row for all loads up to its own
+graphite	6	6x5	30	6	to 5.25	3.5000	1	1	19100	928	1584	48	0	0	648	complete	2.1
+#   cheapest 648: the print of an earlier row for all loads up to its own
+graphite	6	6x5	30	6	at 5.25	3.5000	1	1	19095	928	1596	33	0	0	648	complete	4.9
+#   cheapest 648: the print of an earlier row for all loads up to its own
