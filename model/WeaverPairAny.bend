@@ -7,18 +7,13 @@ import ./PyraBelt.bend as Tb
 import ./WeaverOne.bend as On
 import ./WeaverPace.bend as Pc
 import ./WeaverPairClose.bend as C
-import ./WeaverPairExit.bend as Ex
 import ./WeaverQuick.bend as Q
+import ./WeaverRise.bend as Ri
 import ./PyraSlow.bend as Ts
 import ./PyraTable.bend as Ta
 import ./Rate.bend as R
 
-# The rows of the slow table never move on by more than the way out allows.
-def slow_rises() -> M.Yes(Ex.rises(Ts.slow(), Ts.slow())):
-  {==}
-
-# The rows of the quick table keep to the pace of WeaverPace.bend. The rows are given as
-# an equation, so that nothing has to run the check to compare its types.
+# The rows of the quick table keep to the pace of WeaverPace.bend.
 def ins_pace() -> M.Yes(Pc.pages_pace(Tb.ins(), On.quick())):
   {==}
 
@@ -31,4 +26,4 @@ law weaver_pair_any:
 
 def weaver_pair_any():
   +r => +some => +le => +rs => +h => +gs => +g => +fit => +l =>
-    C.held(Tb.ins(), Ts.slow(), An.ins_ok(), An.slow_ok(), slow_rises(), ins_pace(), {==}, {==}, {==}, {==}, Q.ins_step(), rs, gs, r, l, le, h, g)
+    C.held(Tb.ins(), Ts.slow(), An.ins_ok(), An.slow_ok(), Ri.slow_rises(), ins_pace(), {==}, {==}, {==}, {==}, Q.ins_step(), rs, gs, r, l, le, h, g)

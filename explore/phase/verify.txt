@@ -84,6 +84,7 @@ model/WeaverPairNext.bend
 model/WeaverPairRuns.bend
 model/WeaverPairStart.bend
 model/WeaverPairClose.bend
+model/WeaverRise.bend
 model/WeaverPairAny.bend
 model/WeaverPairBest.bend
 model/WeaverFile.bend
