@@ -1,0 +1,17 @@
+graphite/k4-5x4                  420 blocks at 60 moments of 6000 ticks, 0 differ 
+graphite/k6-5x6                  600 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/cryofluid-k1-4x2          120 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/cryofluid-k2-5x3          300 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/oil-k1-4x2                120 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/oil-k2-4x3                180 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/oil-k2-6x2                180 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/oil-k4-6x4                480 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/oil-k5-6x5                540 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/oil-k6-7x5                600 blocks at 60 moments of 6000 ticks, 0 differ 
+fluids/slag-k1-4x1               120 blocks at 60 moments of 6000 ticks, 0 differ 
+surge/k2-6x4-cheap               240 blocks at 60 moments of 6000 ticks, 0 differ 
+plast/k3-5x4                     420 blocks at 60 moments of 6000 ticks, 0 differ 
+multi/crucible-k2-6x4-one-out    240 blocks at 60 moments of 6000 ticks, 0 differ 
+multi/crucible-k2-6x4-to-9.33    240 blocks at 60 moments of 6000 ticks, 196 differ tick 100 silicon-crucible (0, 0): sim2 [5, 3, 0, 0], here [6, 3, 0, 0]
+multi/crucible-k2-6x4            300 blocks at 60 moments of 6000 ticks, 0 differ 
+multi/crucible-k2-8x3            300 blocks at 60 moments of 6000 ticks, 0 differ 

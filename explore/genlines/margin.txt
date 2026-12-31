@@ -1,0 +1,18 @@
+least stock at which the credit runs over / greatest at which a maker starves, for a credit of [1, 2, 3, 5] items
+graphite/k4-5x4                k=4 coal 741 1695 1695 - / 1186
+graphite/k6-5x6                k=6 coal 135 2437 2437 2437 / 2119
+fluids/cryofluid-k1-4x2        k=1 titanium 0 - - - / 480
+fluids/cryofluid-k2-5x3        k=2 titanium 0 - - - / 2318
+fluids/oil-k1-4x2              k=1 spore-pod 60 - - - / 80
+fluids/oil-k2-4x3              k=2 spore-pod 439 - - - / 78
+fluids/oil-k2-6x2              k=2 spore-pod 326 - - - / 78
+fluids/oil-k4-6x4              k=4 spore-pod 12 1542 - - / 422
+fluids/oil-k5-6x5              k=5 spore-pod 1324 1352 - - / 1481
+fluids/oil-k6-7x5              k=6 spore-pod 773 1907 - - / 808
+fluids/slag-k1-4x1             k=1 scrap - - - - / 40
+surge/k2-6x4-cheap             k=2 copper 922 922 922 954 / 592; lead 384 657 657 666 / 262; titanium 1532 1532 1532 - / 904; silicon 197 922 922 922 / 243
+plast/k3-5x4                   k=3 titanium 1474 1474 1474 1474 / 638
+multi/crucible-k2-6x4-one-out  k=2 coal 682 1240 1240 1240 / 810; sand 45 766 766 767 / 570; pyratite 2120 - - - / 2970
+multi/crucible-k2-6x4-to-9.33  k=2 coal 630 1234 1234 1234 / 765; sand 45 852 852 852 / 660; pyratite 3388 6027 6027 6030 / 3420; stood still for its goods 3700 times
+multi/crucible-k2-6x4          k=2 coal 1246 1246 1246 1246 / 225; sand 45 864 864 864 / 660; pyratite 4925 - - - / 3410
+multi/crucible-k2-8x3          k=2 coal 242 1434 1434 1434 / 405; sand 45 768 768 - / 229; pyratite 1929 - - - / 360

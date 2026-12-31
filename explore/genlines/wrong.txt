@@ -1,0 +1,16 @@
+no lags:
+   fluids/oil-k1-4x2 ok
+   fluids/oil-k4-6x4 (1) ('seed 0', 323, ('spore-pod', (10, 0), (8, 0)))
+   multi/crucible-k2-6x4-one-out ok
+two items more than fit:
+   fluids/oil-k1-4x2 ok
+   fluids/oil-k4-6x4 (3) spore-pod inside ('seed 0', 224, 'router (8, 0): 392 und
+   multi/crucible-k2-6x4-one-out (3) coal inside ('seed 3', 1449, 'titanium-conveyor (7, 0): 
+one block less when a maker starves:
+   fluids/oil-k1-4x2 (4) spore-pod ('seed 0', 401, 'stock 60')
+   fluids/oil-k4-6x4 ok
+   multi/crucible-k2-6x4-one-out (4) pyratite ('seed 0', 150, 'stock 2790'); (4) sand ('seed 
+debts that fall twice as fast:
+   fluids/oil-k1-4x2 (3) spore-pod inside ('seed 0', 33, 'conveyor (4, 0): 20 und
+   fluids/oil-k4-6x4 (1) ('seed 0', 165, ('spore-pod', (10, 0), (8, 0)))
+   multi/crucible-k2-6x4-one-out (3) sand ('seed 0', 3, 'stock 15 under F 753'); (3) sand ins
