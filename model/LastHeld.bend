@@ -681,6 +681,26 @@ def role_dev(+v: E.Env, +k: Nat, +t: B.Tile, +h: M.Yes(dev(B.block_of(t))), r: C
 def dev_own(+v: E.Env, +la: Z.Laid(v), +k: Nat, +t: B.Tile, +e: C.At(E.site(v), k, t), +h: M.Yes(dev(B.block_of(t)))) -> M.Yes(Nat.is_lt(k, E.own(v))):
   role_dev(v, k, t, h, C.role(E.tiles_of(v), E.ins_of(v), E.outs_of(v), C.world(E.tiles_of(v), E.ins_of(v), E.outs_of(v), Z.laid_all(v, la)), k, t, e))
 
+# Such a block has a place.
+def Seat(+v: E.Env, +k: Nat, +t: B.Tile) -> Type:
+  &s:Nat -> (&p:G.Seat -> E.Seated(v, k, t, s, p))
+
+def dev_spot(+v: E.Env, +k: Nat, +t: B.Tile, +h: M.Yes(dev(B.block_of(t))), w: X.Spot, +go: X.Good(v, k, t, w)) -> Seat(v, k, t):
+  match w:
+    case X.Sit{+s, +p}:
+      (s, (p, go))
+    case X.Oven{+o, +e}:
+      Empty.absurd(Seat(v, k, t), Z.both(W.is_oven(B.block_of(t)), F.f_is(v, k, t, o, e, go), dev_oven(B.block_of(t), h)))
+    case X.Out{+b, +x, +y, +s, +l, +u, +z, +p}:
+      Empty.absurd(Seat(v, k, t), dev_out(t, b, C.spot_out(x, y, s, C.G2{}), B.back(s), Some{C.port_cell(x, y)}, X.o_is(v, k, t, b, x, y, s, l, u, z, p, go), span_dev(b, X.o_sp(v, k, t, b, x, y, s, l, u, z, p, go)), h))
+
+def dev_open(+v: E.Env, +k: Nat, +t: B.Tile, +h: M.Yes(dev(B.block_of(t))), f: Z.Found(v, k, t)) -> Seat(v, k, t):
+  (+w, go) = f
+  dev_spot(v, k, t, h, w, go)
+
+def dev_seat(+v: E.Env, +la: Z.Laid(v), +k: Nat, +t: B.Tile, +e: C.At(E.site(v), k, t), +h: M.Yes(dev(B.block_of(t)))) -> Seat(v, k, t):
+  dev_open(v, k, t, h, Z.own_found(v, la, k, t, e, dev_own(v, la, k, t, e, h), dev_void(B.block_of(t), h)))
+
 # ---- The block at place j ----
 
 # Block k of the print, of one tile, stands on place j and nowhere else; the view shows its kind there.
