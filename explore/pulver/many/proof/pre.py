@@ -9,6 +9,8 @@
 
 "#use P: a b C" makes a( and a{ into P.a( and P.a{, and C into P.C everywhere.
 
+"#for A=x; B=y | A=z; B=w" up to "#end" repeats the text between, with <A> and <B> filled in.
+
 "#include FILE" is replaced by that file, which lies beside the source.
 
 A number before a name or a bracket multiplies. What a name stands for is in lines
@@ -134,6 +136,20 @@ def expand(s):
 src = open(sys.argv[1]).read()
 while re.search(r'^#include ', src, re.M):
     src = re.sub(r'^#include (\S+)\n', lambda m: open(os.path.join(os.path.dirname(sys.argv[1]), m[1])).read(), src, flags=re.M)
+
+
+def each(m):
+    out = ''
+    for v in m[1].split(' | '):
+        t = m[2]
+        for kv in reversed(v.split('; ')):
+            k, x = kv.split('=', 1)
+            t = t.replace(f'<{k.strip()}>', x.strip())
+        out += t
+    return out
+
+
+src = re.sub(r'^#for (.*)\n(.*?)^#end\n', each, src, flags=re.M | re.S)
 for n, t in re.findall(r'^#: (\w+) = (.*)$', src, re.M):
     names[n] = t
 src = re.sub(r'^#: .*\n', '', src, flags=re.M)

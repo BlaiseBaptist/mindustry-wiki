@@ -1,0 +1,37 @@
+import Base
+import ./Blocks.bend as B
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PulvManyCook.bend as Co
+import ./PulvManyFour.bend as F
+import ./PulvManyOut.bend as Mo
+import ./PulvManyPair.bend as Pa
+import ./PyraLine.bend as Li
+#include four.inc
+
+# PulvManyOut for whole states: what PulvManyCook.pulverizer_turn asks for.
+# Written by explore/pulver/many/proof/pre.py from ManyExits.src.
+
+def full(x: Band) -> Bool:
+  match x:
+    case Band{b, low, nap}:
+      Li.takes(b, low)
+
+# A sand more on the belt.
+def more(x: Band) -> Band:
+  match x:
+    case Band{b, low, nap}:
+      Band{Li.push(b), low, 0n}
+
+def naps(x: Band) -> Bool:
+  match x:
+    case Band{b, low, nap}:
+      Nat.is_eq(nap, 60n)
+
+#for m=0; X=bs; Y=more(bs), bn; I=9; C=c0; L=b9; W=l9 | m=1; X=bs; Y=more(bs), bn; I=9; C=c1; L=b9; W=l9 | m=2; X=bn; Y=bs, more(bn); I=10; C=c2; L=b10; W=l10 | m=3; X=bn; Y=bs, more(bn); I=10; C=c3; L=b10; W=l10
+def exits<m>($Prs, $Cel, $Lst, +tk: B.Tick) -> Co.Exits(t, tk, $Parts, <m>n, B.permute(<C>, near<m>()), work($cel, $lst), work(m0, m1, m2, m3, ks, kn, fs, fg, fi, bi, <Y>, nb, done, M.wake(naps(<X>), <I>n, todo), sold), full(<X>)):
+  match m0 m1 m2 m3 ks kn fs fg fi bi bs bn:
+    case Mill{+a0, +p0, +t0} Mill{+a1, +p1, +t1} Mill{+a2, +p2, +t2} Mill{+a3, +p3, +t3} +ks +kn B.Sides{+e4, +n4, +w4, +s4} B.Sides{+e6, +n6, +w6, +s6} B.Sides{+e7, +n7, +w7, +s7} Band{+b8, +l8, +z8} Band{+b9, +l9, +z9} Band{+b10, +l10, +z10}:
+      +turn => Mo.exit<m>.at(Li.takes(<L>, <W>), $prs, a0, p0, t0, a1, p1, t1, a2, p2, t2, a3, p3, t3, ks, kn, e4, n4, w4, s4, e6, n6, w6, s6, e7, n7, w7, s7, b8, l8, z8, b9, l9, z9, b10, l10, z10, nb, tk, $lst, turn, {==})
+
+#end
