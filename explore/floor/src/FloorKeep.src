@@ -66,12 +66,49 @@ def ready_after($PLAN, +cells: +List<G.Cell>, +ds: +List<G.Cell>, +y: Same(k, pa
   (a, b) = y
   ST.fst(N.Ready(hp, ds, $WLD), ST.Holds(ds, N.snaps(k, hp, cells), $EV), b)
 
-def kept($PLAN, +cells: +List<G.Cell>, +ds: +List<G.Cell>, +p: Nat, +s: Yes(J.is_keep(N.role_at(hp, p))), +y: Same(k, parts, hp, bad, m, skip, cells, ds)) -> {List.get(&2, G.Cell, ds, p) == List.get(&2, G.Cell, cells, p) : Maybe<&2, G.Cell>}:
+def kept($PLAN, +cells: +List<G.Cell>, +ds: +List<G.Cell>, +p: Nat, +s: Yes(N.stays(N.role_at(hp, p))), +y: Same(k, parts, hp, bad, m, skip, cells, ds)) -> {List.get(&2, G.Cell, ds, p) == List.get(&2, G.Cell, cells, p) : Maybe<&2, G.Cell>}:
   (a, b) = y
-  N.keep_at(k, hp, cells, ds, p, $EV, $WLD, a, ST.snd(N.Ready(hp, ds, $WLD), ST.Holds(ds, N.snaps(k, hp, cells), $EV), b), J.keep_is(N.role_at(hp, p), s))
+  N.keep_at(k, hp, cells, ds, p, $EV, $WLD, a, ST.snd(N.Ready(hp, ds, $WLD), ST.Holds(ds, N.snaps(k, hp, cells), $EV), b), s)
+
+def is_keep(a: N.Role) -> Bool:
+  match a:
+    case N.Keep{}:
+      True{}
+    case o:
+      False{}
+
+def keep_stays(a: N.Role, y: Yes(is_keep(a))) -> Yes(N.stays(a)):
+  match a:
+    case N.Idle{m}:
+      {==}
+    case N.Keep{}:
+      {==}
+    case N.Own{r}:
+      y
+    case N.Weigh{}:
+      y
+    case N.Cook{}:
+      y
+    case N.Face{d}:
+      y
+
+def keep_ready(a: N.Role, +c: G.Cell, +f: ST.Env, y: Yes(is_keep(a)), d: Yes(ST.is_dull(c))) -> N.Ready1(a, c, f):
+  match a:
+    case N.Keep{}:
+      d
+    case N.Idle{+m}:
+      Empty.absurd(N.Ready1(N.Idle{m}, c, f), M.clash(y))
+    case N.Own{+r}:
+      Empty.absurd(N.Ready1(N.Own{r}, c, f), M.clash(y))
+    case N.Weigh{}:
+      Empty.absurd(N.Ready1(N.Weigh{}, c, f), M.clash(y))
+    case N.Cook{}:
+      Empty.absurd(N.Ready1(N.Cook{}, c, f), M.clash(y))
+    case N.Face{+w}:
+      Empty.absurd(N.Ready1(N.Face{w}, c, f), M.clash(y))
 
 # A kept place may be given another cell at its own visit.
-def ready_set(ks: +List<N.Role>, cs: +List<G.Cell>, p: Nat, +c: G.Cell, +f: ST.Env, +s: Yes(J.is_keep(N.role_at(ks, p))), rd: N.Ready(ks, cs, f)) -> N.Ready(ks, List.set(&2, G.Cell, cs, p, c), f):
+def ready_set(ks: +List<N.Role>, cs: +List<G.Cell>, p: Nat, +c: G.Cell, +f: ST.Env, nw: N.Ready1(N.role_at(ks, p), c, f), rd: N.Ready(ks, cs, f)) -> N.Ready(ks, List.set(&2, G.Cell, cs, p, c), f):
   match ks cs p:
     case Nil{} Nil{} p:
       Unit{}
@@ -79,20 +116,12 @@ def ready_set(ks: +List<N.Role>, cs: +List<G.Cell>, p: Nat, +c: G.Cell, +f: ST.E
       Empty.absurd(N.Ready(Nil{}, List.set(&2, G.Cell, d <> t, p, c), f), M.clash(rd))
     case Con{+a, +r} Nil{} p:
       rd
-    case Con{N.Keep{}, +r} Con{+d, +t} 0n:
+    case Con{+a, +r} Con{+d, +t} 0n:
       (r1, r2) = rd
-      (Unit{}, r2)
-    case Con{N.Own{+q}, +r} Con{+d, +t} 0n:
-      Empty.absurd(N.Ready(N.Own{q} <> r, c <> t, f), M.clash(s))
-    case Con{N.Weigh{}, +r} Con{+d, +t} 0n:
-      Empty.absurd(N.Ready(N.Weigh{} <> r, c <> t, f), M.clash(s))
-    case Con{N.Cook{}, +r} Con{+d, +t} 0n:
-      Empty.absurd(N.Ready(N.Cook{} <> r, c <> t, f), M.clash(s))
-    case Con{N.Face{+q}, +r} Con{+d, +t} 0n:
-      Empty.absurd(N.Ready(N.Face{q} <> r, c <> t, f), M.clash(s))
+      (nw, r2)
     case Con{+a, +r} Con{+d, +t} 1n++q:
       (r1, r2) = rd
-      (r1, ready_set(r, t, q, c, f, s, r2))
+      (r1, ready_set(r, t, q, c, f, nw, r2))
 
 #define FACTS +fl = {N.world_flat(k, hp, cells, bad, m, None{}, $WLD, rd) : {Sh.flat(eh) == $WLD : ST.Env}}
 def visit_keep(cell: Maybe<&2, G.Cell>, $PLAN, +feeds: +List<G.Feed>, +t: B.Tick, +x: Nat, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +e: {List.get(&2, G.Cell, cells, x) == cell : Maybe<&2, G.Cell>},

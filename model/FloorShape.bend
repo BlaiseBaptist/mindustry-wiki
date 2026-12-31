@@ -17,12 +17,20 @@ import ./Ports.bend as P
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
 
+# What is known of a cell that stays: which machine it is, if it is one.
+def blank(c: G.Cell) -> G.Cell:
+  match c:
+    case G.Craft{m, held, p, turn}:
+      G.Craft{m, Nil{}, 0, 0n}
+    case o:
+      G.Still{}
+
 def shape(r: ST.Rule) -> ST.Rule:
   match r:
     case ST.Heavy{k, v}:
       ST.Heavy{FF.Orb{0n, 0n, 0n, 0}, 0n}
     case ST.Same{c}:
-      ST.Same{G.Still{}}
+      ST.Same{blank(c)}
     case ST.Dead{c}:
       ST.Dead{G.Still{}}
     case ST.Wall{d, c}:
@@ -195,6 +203,88 @@ def ways_flat(ws: +List<B.Way>, +parts: +List<G.Part>, +e: ST.Env, +r: ST.Rule) 
     case Con{B.Way{+to, dir}, +q}:
       both(ST.clear(parts, flat(e), shape(r), Some{to}), ST.clear(parts, e, r, Some{to}), ST.clear_ways(q, parts, flat(e), shape(r)), ST.clear_ways(q, parts, e, r), clear_flat(parts, e, r, Some{to}), ways_flat(q, parts, e, r))
 
+def orb(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +x: {a == b : Bool}, +y: {c == d : Bool}) -> {Bool.or(a, c) == Bool.or(b, d) : Bool}:
+  Equal.trans(Bool, Bool.or(a, c), Bool.or(b, c), Bool.or(b, d), Equal.cong(Bool, Bool, z => Bool.or(z, c), a, b, x), Equal.cong(Bool, Bool, z => Bool.or(b, z), c, d, y))
+
+def good_flat(+m: G.Maker, e: ST.Env) -> {ST.good_maker(m, flat(e)) == ST.good_maker(m, e) : Bool}:
+  match e:
+    case ST.Env{rs, goal, g, x, y, m2, held}:
+      {==}
+
+def rest_flat(c: G.Cell, +e: ST.Env, +item: Nat) -> {ST.at_rest(blank(c), flat(e), item) == ST.at_rest(c, e, item) : Bool}:
+  match c:
+    case G.Craft{+m, held, p, turn}:
+      both(ST.good_maker(m, flat(e)), ST.good_maker(m, e), Nat.is_eq(item, ST.goal(flat(e))), Nat.is_eq(item, ST.goal(e)), good_flat(m, e), Equal.cong(Nat, Bool, z => Nat.is_eq(item, z), ST.goal(flat(e)), ST.goal(e), goal_flat(e)))
+    case G.Belt{+load, +low, +nap}:
+      {==}
+    case G.Held{+it, +fr, +gt, +ag, +ts}:
+      {==}
+    case G.Lanes{+sn, +e1, +n1, +w1, +s1}:
+      {==}
+    case G.Stock{+hd, +tk, +tn, +bf, +ct, +hh}:
+      {==}
+    case G.Flips{+e1, +n1, +w1, +s1}:
+      {==}
+    case G.Lift{+tm, +ls, +pp}:
+      {==}
+    case G.Tray{+ls, +ct, +fl, +cl, +wm, +tn}:
+      {==}
+    case G.Still{}:
+      {==}
+
+def rests_flat(p: Maybe<&2, G.Part>, +e: ST.Env, r: ST.Rule, +item: Nat) -> {ST.rests(p, flat(e), shape(r), item) == ST.rests(p, e, r, item) : Bool}:
+  match p r:
+    case None{} r:
+      {==}
+    case Some{G.Track{+sp, +ar, +ro, +fr, +al}} r:
+      {==}
+    case Some{G.Hub{+nr}} r:
+      {==}
+    case Some{G.Cross{+nr}} r:
+      {==}
+    case Some{G.Span{+ph, +pw, +tt, +op, +nr}} r:
+      {==}
+    case Some{G.Gate{+kd, +it, +nr}} r:
+      {==}
+    case Some{G.Lifter{+it, +ks, +gr, +un, +fu}} r:
+      {==}
+    case Some{G.Stack{+dk, +fr, +nr}} r:
+      {==}
+    case Some{G.Sink{+gl}} r:
+      {==}
+    case Some{G.Fixed{}} r:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Same{c}:
+      rest_flat(c, e, item)
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Any{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Lacks{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Picks{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Den{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Free{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Near{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Heavy{k, v}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Bin{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Mixer{}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Dead{c}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Wall{d, c}:
+      {==}
+    case Some{G.Oven{pw, lt, gn, fu, nr}} ST.Fresh{p1, n1, a1, b1}:
+      {==}
+
+def rests_at(+p: Maybe<&2, G.Part>, +e: ST.Env, +me: Maybe<&2, Nat>, +item: Nat) -> {ST.rests(p, flat(e), ST.rule_at(flat(e), me), item) == ST.rests(p, e, ST.rule_at(e, me), item) : Bool}:
+  %Equal.sym(ST.Rule, ST.rule_at(flat(e), me), shape(ST.rule_at(e, me)), rule_flat(e, me)) : {ST.rests(p, flat(e), _, item) == ST.rests(p, e, ST.rule_at(e, me), item) : Bool}
+  rests_flat(p, e, ST.rule_at(e, me), item)
+
 def offer_flat(ws: +List<B.Way>, +parts: +List<G.Part>, +e: ST.Env, +item: Nat) -> {ST.safe_ways(ws, parts, flat(e), item) == ST.safe_ways(ws, parts, e, item) : Bool}:
   match ws:
     case Nil{}:
@@ -202,7 +292,8 @@ def offer_flat(ws: +List<B.Way>, +parts: +List<G.Part>, +e: ST.Env, +item: Nat) 
     case Con{B.Way{+to, +dir}, +q}:
       +p = {G.part_at(parts, Some{to}) : Maybe<&2, G.Part>}
       both(ST.way_safe(p, dir, flat(e), ST.rule_at(flat(e), Some{to}), item), ST.way_safe(p, dir, e, ST.rule_at(e, Some{to}), item), ST.safe_ways(q, parts, flat(e), item), ST.safe_ways(q, parts, e, item),
-        Equal.cong(Bool, Bool, z => Bool.or(ST.refuses(p, dir), z), ST.safe(p, flat(e), ST.rule_at(flat(e), Some{to}), item), ST.safe(p, e, ST.rule_at(e, Some{to}), item), safe_flat(p, e, Some{to}, item)), offer_flat(q, parts, e, item))
+        Equal.cong(Bool, Bool, z => Bool.or(ST.refuses(p, dir), z), Bool.or(ST.rests(p, flat(e), ST.rule_at(flat(e), Some{to}), item), ST.safe(p, flat(e), ST.rule_at(flat(e), Some{to}), item)), Bool.or(ST.rests(p, e, ST.rule_at(e, Some{to}), item), ST.safe(p, e, ST.rule_at(e, Some{to}), item)),
+          orb(ST.rests(p, flat(e), ST.rule_at(flat(e), Some{to}), item), ST.rests(p, e, ST.rule_at(e, Some{to}), item), ST.safe(p, flat(e), ST.rule_at(flat(e), Some{to}), item), ST.safe(p, e, ST.rule_at(e, Some{to}), item), rests_at(p, e, Some{to}, item), safe_flat(p, e, Some{to}, item))), offer_flat(q, parts, e, item))
 
 def four_flat(f: B.Four, +parts: +List<G.Part>, +e: ST.Env, +r: ST.Rule) -> {ST.clear_four(f, parts, flat(e), shape(r)) == ST.clear_four(f, parts, e, r) : Bool}:
   match f:
@@ -340,9 +431,6 @@ def set_flat(item: Maybe<&2, Nat>, +e: ST.Env) -> {ST.set_off(item, flat(e)) == 
       {==}
     case Some{+i}:
       Equal.cong(Nat, Bool, z => Bool.not(Nat.is_eq(i, z)), ST.bad(flat(e)), ST.bad(e), bad_flat(e))
-
-def orb(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +x: {a == b : Bool}, +y: {c == d : Bool}) -> {Bool.or(a, c) == Bool.or(b, d) : Bool}:
-  Equal.trans(Bool, Bool.or(a, c), Bool.or(b, c), Bool.or(b, d), Equal.cong(Bool, Bool, z => Bool.or(z, c), a, b, x), Equal.cong(Bool, Bool, z => Bool.or(b, z), c, d, y))
 
 def minds_flat(p: G.Part, +parts: +List<G.Part>, +e: ST.Env, +r: ST.Rule) -> {ST.minds(p, parts, flat(e), shape(r)) == ST.minds(p, parts, e, r) : Bool}:
   match p:
@@ -628,11 +716,6 @@ def load_flat(l: G.Load, +e: ST.Env, +r: ST.Rule) -> {ST.pure_load(l, flat(e), r
 
 def held_flat(+held: +List<Nat>, +e: ST.Env, +r: ST.Rule) -> {ST.none_of(held, flat(e), r) == ST.none_of(held, e, r) : Bool}:
   Equal.cong(Nat, Bool, z => Bool.or(Bool.not(ST.strict(r)), ST.zero_at(held, z)), ST.bad(flat(e)), ST.bad(e), bad_flat(e))
-
-def good_flat(+m: G.Maker, e: ST.Env) -> {ST.good_maker(m, flat(e)) == ST.good_maker(m, e) : Bool}:
-  match e:
-    case ST.Env{rs, goal, g, x, y, m2, held}:
-      {==}
 
 def is_lift(c: G.Cell) -> Bool:
   match c:

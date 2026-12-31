@@ -254,7 +254,7 @@ def usual(p: Maybe<&2, G.Part>) -> Bool:
       True{}
 
 def checks($SB) -> +List<Bool>:
-  [E.fine_plan(k, parts, hp, bad, mk, [h, i, o], feeds), J.is_keep(N.role_at(hp, h)), J.is_keep(N.role_at(hp, i)), J.is_keep(N.role_at(hp, o)),
+  [E.fine_plan(k, parts, hp, bad, mk, [h, i, o], feeds), E.is_keep(N.role_at(hp, h)), N.stays(N.role_at(hp, i)), E.is_keep(N.role_at(hp, o)),
     Cm.lacking(List.get(&2, G.Part, parts, i), ci, go), C.ovens(js, parts, mk, gr, go, ps), H.fair_maker(mk, go), Z.tries(List.length(&2, Nat, G.needs_of(mk)), kinds, last),
     Bool.not(Nat.is_lt(List.length(&2, B.Partner, ps), 2n)), lone(parts, 0n, h, x), B.has(G.fill_of(mk)), usual($PX), Bool.not(Nat.is_eq(h, x))]
 
@@ -380,13 +380,13 @@ def base_o_go($SB, $SITE, $CW, $STEP, +e: {y == o : Nat}, m: Cm.Mouth($W0, o)) -
   parted($SA, cells, done, r, sold, b1, b2, y, n, b, t, (%Equal.sym(+List<G.Cell>, G.cells_of(vv), List.set(&2, G.Cell, cells, o, nc), cs) : {List.get(&2, G.Cell, _, h) == List.get(&2, G.Cell, cells, h) : Maybe<&2, G.Cell>}; V.get_other(cells, o, h, nc, oh)),
     (%Equal.sym(+List<G.Cell>, G.cells_of(vv), List.set(&2, G.Cell, cells, o, nc), cs) : {List.get(&2, G.Cell, _, i) == List.get(&2, G.Cell, cells, i) : Maybe<&2, G.Cell>}; V.get_other(cells, o, i, nc, oi)),
     (%Equal.sym(G.Work, vv, ww, q) : Cm.Mouth(_, o); Cm.mouth_back(Nat.is_eq(nap2, 60n), nap2, o, cells, done, r, sold, b1, b2, {==}, tk)),
-    (%Equal.sym(+List<G.Cell>, G.cells_of(vv), List.set(&2, G.Cell, cells, o, nc), cs) : N.Ready(hp, _, $WLD); E.ready_set(hp, cells, o, nc, $WLD, J.pick(checks($SA), 3n, ck), ready_of($SA, $W0, n, b))))
+    (%Equal.sym(+List<G.Cell>, G.cells_of(vv), List.set(&2, G.Cell, cells, o, nc), cs) : N.Ready(hp, _, $WLD); E.ready_set(hp, cells, o, nc, $WLD, E.keep_ready(N.role_at(hp, o), nc, $WLD, J.pick(checks($SA), 3n, ck), {==}), ready_of($SA, $W0, n, b))))
 
 def base_else($SB, $SITE, $CW, $STEP, +ni: No(Nat.is_eq(y, i)), +no: No(Nat.is_eq(y, o))) -> Base($SA, $VV, n):
   +sk = {(%Equal.sym(Bool, Nat.is_eq(y, h), False{}, nh) : Yes(Bool.not(Bool.or(_, E.in_list(y, [i, o])))); (%Equal.sym(Bool, Nat.is_eq(y, i), False{}, ni) : Yes(Bool.not(Bool.or(_, E.in_list(y, [o])))); (%Equal.sym(Bool, Nat.is_eq(y, o), False{}, no) : Yes(Bool.not(Bool.or(_, False{}))); {==}))) : Yes(Bool.not(E.in_list(y, [h, i, o])))}
   +sa = {E.visit_keep(List.get(&2, G.Cell, cells, y), k, parts, hp, bad, mk, [h, i, o], feeds, t, y, cells, done, r, sold, b1, b2, {==}, J.pick(checks($SA), 0n, ck), sk, ready_of($SA, $W0, n, b)) : E.Same(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV))}
-  parted($SA, cells, done, r, sold, b1, b2, y, n, b, t, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), h, J.pick(checks($SA), 1n, ck), sa), E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), i, J.pick(checks($SA), 2n, ck), sa),
-    Cm.mouth_else(parts, t, y, cells, done, r, sold, b1, b2, o, no, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), o, J.pick(checks($SA), 3n, ck), sa), mouth_of($SA, $W0, n, b)),
+  parted($SA, cells, done, r, sold, b1, b2, y, n, b, t, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), h, E.keep_stays(N.role_at(hp, h), J.pick(checks($SA), 1n, ck)), sa), E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), i, J.pick(checks($SA), 2n, ck), sa),
+    Cm.mouth_else(parts, t, y, cells, done, r, sold, b1, b2, o, no, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), o, E.keep_stays(N.role_at(hp, o), J.pick(checks($SA), 3n, ck)), sa), mouth_of($SA, $W0, n, b)),
     E.ready_after(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of($VV), sa))
 
 def base_two(q: Bool, $SB, $SITE, $CW, $STEP, +ni: No(Nat.is_eq(y, i)), +e: {Nat.is_eq(y, o) == q : Bool}) -> Base($SA, $VV, n):
@@ -702,7 +702,7 @@ def calm_hungry($SB, $SITE, +n0: Nat, $CW, +no: No(Nat.is_eq(h, o)), +ni: No(Nat
   +tk = {(%Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, cells, h), Some{G.Lift{V.tmr(Nat.add(d, n0)), last, ps}}, cell_h($SA, $W0H, Nat.add(d, n0), b)) : Yes(G.taken(_)); {==}) : Yes(G.taken(List.get(&2, G.Cell, cells, h)))}
   ((%Equal.sym(Nat, dh(h, ww), 1n, e2) : Base($SA, ww, Nat.add(_, n0));
       (V.get_same(cells, h, $NC, tk), (Equal.trans(Maybe<&2, G.Cell>, V.look(ww, i), List.get(&2, G.Cell, cells, i), Some{ci}, V.get_other(cells, h, i, $NC, not_no(Nat.is_eq(h, i), ni)), cell_i($SA, $W0H, Nat.add(d, n0), b)),
-        (mouth_kept(cells, done, r, sold, b1, b2, h, o, $NC, no, mouth_of($SA, $W0H, Nat.add(d, n0), b)), E.ready_set(hp, cells, h, $NC, $WLD, J.pick(checks($SA), 1n, ck), ready_of($SA, $W0H, Nat.add(d, n0), b)))))),
+        (mouth_kept(cells, done, r, sold, b1, b2, h, o, $NC, no, mouth_of($SA, $W0H, Nat.add(d, n0), b)), E.ready_set(hp, cells, h, $NC, $WLD, E.keep_ready(N.role_at(hp, h), $NC, $WLD, J.pick(checks($SA), 1n, ck), {==}), ready_of($SA, $W0H, Nat.add(d, n0), b)))))),
     ((%Equal.sym(Nat, dh(h, ww), 1n, e2) : {Nat.add(_, Q.spots(h, r)) == 1n : Nat}; Equal.cong(Nat, Nat, z => 1n+z, Q.spots(h, r), 0n, e1)),
       ((%Equal.sym(Maybe<&2, G.Cell>, V.look(ww, x), List.get(&2, G.Cell, cells, x), cx) : Yes(Cm.ticking($PX, _, Nat.add(Q.spots(x, h <> done), Q.spots(x, r)))); (%Equal.sym(Nat, Q.spots(x, h <> done), Q.spots(x, done), later_spots(h, x, done, nx)) : Yes(Cm.ticking($PX, List.get(&2, G.Cell, cells, x), Nat.add(_, Q.spots(x, r))));
           (%later_spots(h, x, r, nx) : Yes(Cm.ticking($PX, List.get(&2, G.Cell, cells, x), Nat.add(Q.spots(x, done), _))); tick_of($SA, n0, $W0H, u)))),

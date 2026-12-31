@@ -152,9 +152,9 @@ def pour_calm($SB, $SITE, +n0: Nat, +cells: +List<G.Cell>, +order: +List<Nat>, +
   +e2 = {Tu.line_todo(ww, $WS, h, parts, U.lift_rail($PH, U.kind_h($SA, $SG)), ln) : {U.th(h, ww) == Q.spots(h, order) : Nat}}
   +tp = {thief_poured(F.is_lift($PX), $SA, cells, order, t, levels, {==}, U.tick_of($SA, n0, $WS, u)) : Same2($SA, cells, order, ww)}
   ((%Equal.sym(Nat, U.dh(h, ww), 0n, e1) : U.Base($SA, ww, Nat.add(_, n0));
-      (Equal.trans(Maybe<&2, G.Cell>, V.look(ww, h), List.get(&2, G.Cell, cells, h), Some{G.Lift{V.tmr(n0), last, ps}}, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), h, J.pick(U.checks($SA), 1n, ck), sa), U.cell_h($SA, $WS, n0, b)),
+      (Equal.trans(Maybe<&2, G.Cell>, V.look(ww, h), List.get(&2, G.Cell, cells, h), Some{G.Lift{V.tmr(n0), last, ps}}, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), h, E.keep_stays(N.role_at(hp, h), J.pick(U.checks($SA), 1n, ck)), sa), U.cell_h($SA, $WS, n0, b)),
         (Equal.trans(Maybe<&2, G.Cell>, V.look(ww, i), List.get(&2, G.Cell, cells, i), Some{ci}, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), i, J.pick(U.checks($SA), 2n, ck), sa), U.cell_i($SA, $WS, n0, b)),
-          (mouth_pour(cells, order, feeds, parts, t, levels, o, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), o, J.pick(U.checks($SA), 3n, ck), sa), U.mouth_of($SA, $WS, n0, b)), E.ready_after(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), sa))))),
+          (mouth_pour(cells, order, feeds, parts, t, levels, o, E.kept(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), o, E.keep_stays(N.role_at(hp, o), J.pick(U.checks($SA), 3n, ck)), sa), U.mouth_of($SA, $WS, n0, b)), E.ready_after(k, parts, hp, bad, mk, [h, i, o], cells, G.cells_of(ww), sa))))),
     ((%Equal.sym(Nat, U.dh(h, ww), 0n, e1) : {Nat.add(_, U.th(h, ww)) == 1n : Nat}; Equal.trans(Nat, U.th(h, ww), Q.spots(h, order), 1n, e2, U.once_of($SA, n0, $WS, u))),
       (ST.fst($TA, $TB, tp), (%Equal.sym(Nat, U.riskw(parts, h, x, ww), U.riskw(parts, h, x, $WS), ST.snd($TA, $TB, tp)) : Yes(C.mates(js, ww, h, mk, go, n0, _));
         C.mates_pour(js, cells, order, feeds, parts, t, levels, h, mk, go, n0, U.riskw(parts, h, x, $WS), gr, ps, J.pick(U.checks($SA), 6n, ck), J.pick(U.checks($SA), 5n, ck), ln, U.mates_of($SA, n0, $WS, u))))))

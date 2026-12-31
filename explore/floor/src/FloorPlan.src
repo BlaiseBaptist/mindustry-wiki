@@ -32,13 +32,15 @@ def Le(+a: Nat, +b: Nat) -> Data:
 def Two(A: Data, B: Data) -> Data:
   M.Both(A, B)
 
-# Own: this rule. Weigh: counts as much as before or more. Keep: stays as it is.
+# Own: this rule. Weigh: counts as much as before or more. Keep: no machine, stays as it is.
+# Idle: a machine of kind m that stays as it is.
 # Cook: a machine that neither goes on nor gives or gets the product. Face: a block
 # that takes and gives nothing on that side.
 type Role is Data:
   Own{r: ST.Rule}
   Weigh{}
   Keep{}
+  Idle{m: G.Maker}
   Cook{}
   Face{d: Maybe<&2, Game.Rot>}
 
@@ -49,6 +51,8 @@ def snap(+k: $ORB, a: Role, c: G.Cell) -> ST.Rule:
     case Weigh{} +c:
       ST.Heavy{k, H.heft(k, c)}
     case Keep{} c:
+      ST.Same{c}
+    case Idle{m} c:
       ST.Same{c}
     case Cook{} G.Craft{m, held, p, turn}:
       ST.Fresh{p, G.nth0(held, D.goal(k)), False{}, False{}}
@@ -72,6 +76,8 @@ def look(a: Role) -> ST.Rule:
       ST.Heavy{FF.Orb{0n, 0n, 0n, 0}, 0n}
     case Keep{}:
       ST.Same{G.Still{}}
+    case Idle{m}:
+      ST.Same{G.Craft{m, Nil{}, 0, 0n}}
     case Cook{}:
       ST.Dead{G.Still{}}
     case Face{d}:
@@ -103,7 +109,9 @@ def Ready1(a: Role, +c: G.Cell, $E) -> Data:
     case Weigh{}:
       Unit
     case Keep{}:
-      Unit
+      Yes(ST.is_dull(c))
+    case Idle{m}:
+      {Sh.blank(c) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}
 
 def Ready(ks: +List<Role>, cs: +List<G.Cell>, $E) -> Data:
   match ks cs:
@@ -136,19 +144,30 @@ def calm(ks: +List<Role>) -> Bool:
       calm(q)
     case Con{Keep{}, q}:
       calm(q)
+    case Con{Idle{m}, q}:
+      calm(q)
     case Con{Cook{}, q}:
       calm(q)
     case Con{Face{d}, q}:
       calm(q)
 
-def snap_look(+k: $ORB, a: Role, c: G.Cell) -> {Sh.shape(snap(k, a, c)) == look(a) : ST.Rule}:
+def blank_dull(c: G.Cell, y: Yes(ST.is_dull(c))) -> {Sh.blank(c) == G.Still{} : G.Cell}:
+  match c:
+    case G.Craft{+m, +held, +p, +turn}:
+      Empty.absurd({G.Craft{m, Nil{}, 0, 0n} == G.Still{} : G.Cell}, M.clash(y))
+    case @cell!Craft:
+      {==}
+
+def snap_look(+k: $ORB, a: Role, c: G.Cell, $E, y: Ready1(a, c, e)) -> {Sh.shape(snap(k, a, c)) == look(a) : ST.Rule}:
   match a c:
     case Own{r} c:
       {==}
     case Weigh{} c:
       {==}
-    case Keep{} c:
-      {==}
+    case Keep{} +c:
+      Equal.cong(G.Cell, ST.Rule, z => ST.Same{z}, Sh.blank(c), G.Still{}, blank_dull(c, y))
+    case Idle{+m} +c:
+      Equal.cong(G.Cell, ST.Rule, z => ST.Same{z}, Sh.blank(c), G.Craft{m, Nil{}, 0, 0n}, y)
     case Cook{} G.Craft{m, held, p, turn}:
       {==}
     case Cook{} @cell!Craft:
@@ -166,7 +185,7 @@ def snaps_look(+k: $ORB, ks: +List<Role>, cs: +List<G.Cell>, $E, y: Ready(ks, cs
       Empty.absurd({Nil{} == look(a) <> looks(r) : +List<ST.Rule>}, M.clash(y))
     case Con{+a, +r} Con{+c, +s}:
       (+y1, +y2) = y
-      %snap_look(k, a, c) : {Sh.shapes(snaps(k, a <> r, c <> s)) == _ <> looks(r) : +List<ST.Rule>}
+      %snap_look(k, a, c, e, y1) : {Sh.shapes(snaps(k, a <> r, c <> s)) == _ <> looks(r) : +List<ST.Rule>}
       Equal.cong(+List<ST.Rule>, +List<ST.Rule>, z => Sh.shape(snap(k, a, c)) <> z, Sh.shapes(snaps(k, r, s)), looks(r), snaps_look(k, r, s, e, y2))
 
 # ---- From the cells before, the rules hold; and after ----
@@ -178,6 +197,8 @@ def calm_head(a: Role, +q: +List<Role>, y: Yes(calm(a <> q))) -> Yes(calm([a])):
     case Weigh{}:
       {==}
     case Keep{}:
+      {==}
+    case Idle{m}:
       {==}
     case Cook{}:
       {==}
@@ -191,6 +212,8 @@ def calm_tail(a: Role, +q: +List<Role>, y: Yes(calm(a <> q))) -> Yes(calm(q)):
     case Weigh{}:
       y
     case Keep{}:
+      y
+    case Idle{m}:
       y
     case Cook{}:
       y
@@ -212,6 +235,8 @@ def begin1(+k: $ORB, a: Role, c: G.Cell, $E, +cl: Yes(calm([a])), +p: Yes(Sh.all
     case Weigh{} +c:
       A.le_refl(H.heft(k, c))
     case Keep{} c:
+      {==}
+    case Idle{m} c:
       {==}
     case Cook{} G.Craft{+m, +held, +q, +turn}:
       begin_cook(k, m, held, q, turn, e, gk, y)
@@ -273,15 +298,23 @@ def goes(a: Role, b: Role) -> Bool:
   match a b:
     case Weigh{} b:
       True{}
-    case Keep{} b:
+    case Keep{} Keep{}:
+      True{}
+    case Keep{} Face{d}:
+      True{}
+    case Idle{m} Idle{m2}:
       True{}
     case Own{r} Keep{}:
+      True{}
+    case Own{r} Idle{m}:
       True{}
     case Own{r} Face{d}:
       True{}
     case Own{+r} Cook{}:
       Bool.not(ST.strict(r))
     case Cook{} Keep{}:
+      True{}
+    case Cook{} Idle{m}:
       True{}
     case Cook{} Face{d}:
       True{}
@@ -338,9 +371,37 @@ def after1(+k: $ORB, a: Role, b: Role, c: G.Cell, +d: G.Cell, $E, +f: ST.Env, +z
   match a b c:
     case Weigh{} b c:
       Unit{}
-    case Keep{} b c:
-      Unit{}
+    case Keep{} Keep{} +c:
+      %Equal.sym(G.Cell, d, c, h) : Yes(ST.is_dull(_))
+      y
+    case Keep{} Face{+w} +c:
+      %Equal.sym(G.Cell, d, c, h) : Yes(ST.is_dull(_))
+      y
+    case Keep{} Idle{+m} +c:
+      Empty.absurd(Yes(ST.is_dull(d)), M.clash(g))
+    case Keep{} Cook{} +c:
+      Empty.absurd(Yes(ST.is_dull(d)), M.clash(g))
+    case Keep{} Own{+s} +c:
+      Empty.absurd(Yes(ST.is_dull(d)), M.clash(g))
+    case Keep{} Weigh{} +c:
+      Empty.absurd(Yes(ST.is_dull(d)), M.clash(g))
+    case Idle{+m} Idle{+m2} +c:
+      %Equal.sym(G.Cell, d, c, h) : {Sh.blank(_) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}
+      y
+    case Idle{+m} Keep{} +c:
+      Empty.absurd({Sh.blank(d) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}, M.clash(g))
+    case Idle{+m} Face{+w} +c:
+      Empty.absurd({Sh.blank(d) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}, M.clash(g))
+    case Idle{+m} Cook{} +c:
+      Empty.absurd({Sh.blank(d) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}, M.clash(g))
+    case Idle{+m} Own{+s} +c:
+      Empty.absurd({Sh.blank(d) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}, M.clash(g))
+    case Idle{+m} Weigh{} +c:
+      Empty.absurd({Sh.blank(d) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}, M.clash(g))
     case Own{+r} Keep{} +c:
+      %Equal.sym(G.Cell, d, c, h) : Yes(ST.pure(_, f, r))
+      y
+    case Own{+r} Idle{+m} +c:
       %Equal.sym(G.Cell, d, c, h) : Yes(ST.pure(_, f, r))
       y
     case Own{+r} Face{+w} +c:
@@ -357,6 +418,9 @@ def after1(+k: $ORB, a: Role, b: Role, c: G.Cell, +d: G.Cell, $E, +f: ST.Env, +z
     case Own{+r} Weigh{} +c:
       Empty.absurd(Yes(ST.pure(d, f, r)), M.clash(g))
     case Cook{} Keep{} +c:
+      %Equal.sym(G.Cell, d, c, h) : Yes(cooks(_, f))
+      y
+    case Cook{} Idle{+m} +c:
       %Equal.sym(G.Cell, d, c, h) : Yes(cooks(_, f))
       y
     case Cook{} Face{+w} +c:
@@ -378,6 +442,8 @@ def after1(+k: $ORB, a: Role, b: Role, c: G.Cell, +d: G.Cell, $E, +f: ST.Env, +z
     case Face{+w} Face{+w2} +c:
       %Equal.sym(G.Cell, d, c, h) : Yes(ST.is_dull(_))
       y
+    case Face{+w} Idle{+m} +c:
+      Empty.absurd(Yes(ST.is_dull(d)), M.clash(g))
     case Face{+w} Cook{} +c:
       Empty.absurd(Yes(ST.is_dull(d)), M.clash(g))
     case Face{+w} Own{+s} +c:
@@ -460,6 +526,8 @@ def same1(+k: $ORB, b: Role, c: G.Cell, +d: G.Cell, $E, +gk: {ST.goal(e) == D.go
     case Weigh{} +c:
       Empty.absurd({D.mass(k, d) == D.mass(k, c) : Nat}, M.clash(x))
     case Keep{} +c:
+      Equal.cong(G.Cell, Nat, z => D.mass(k, z), d, c, h)
+    case Idle{m} +c:
       Equal.cong(G.Cell, Nat, z => D.mass(k, z), d, c, h)
     case Cook{} G.Craft{+m, +held, +q, +turn}:
       store_same(k, d, e, q, held, gk, h)
@@ -548,6 +616,8 @@ def no_less(b: Role, +k: $ORB, +c: G.Cell, +d: G.Cell, $E, +gk: {ST.goal(e) == D
     case Cook{}:
       %same1(k, Cook{}, c, d, e, gk, {==}, h) : Le(_, D.mass(k, d))
       A.le_refl(D.mass(k, d))
+    case Idle{m}:
+      Empty.absurd(Le(D.mass(k, c), D.mass(k, d)), M.clash(x))
     case Face{w}:
       Empty.absurd(Le(D.mass(k, c), D.mass(k, d)), M.clash(x))
 
@@ -585,7 +655,7 @@ def role_at(qs: +List<Role>, j: Nat) -> Role:
     case Con{b, q} 1n+p:
       role_at(q, p)
 
-# b is ready where a is, if c isn't a machine at a Face.
+# b is ready where a is, if c isn't a machine at a Face or Keep.
 def leads(a: Role, b: Role) -> Bool:
   match a b:
     case Own{+r} Cook{}:
@@ -596,12 +666,16 @@ def leads(a: Role, b: Role) -> Bool:
       False{}
     case a Own{r}:
       False{}
+    case a Idle{m}:
+      False{}
     case a b:
       True{}
 
 def dull_at(b: Role, +c: G.Cell) -> Data:
   match b:
     case Face{d}:
+      Yes(ST.is_dull(c))
+    case Keep{}:
       Yes(ST.is_dull(c))
     case o:
       Unit
@@ -623,12 +697,16 @@ def lead1(a: Role, b: Role, +c: G.Cell, +f: ST.Env, +g: ST.Env, +z: Alike(f, g),
       Empty.absurd(Yes(cooks(c, g)), M.clash(x))
     case Keep{} Cook{}:
       Empty.absurd(Yes(cooks(c, g)), M.clash(x))
+    case Idle{m} Cook{}:
+      Empty.absurd(Yes(cooks(c, g)), M.clash(x))
     case Face{d} Cook{}:
       Empty.absurd(Yes(cooks(c, g)), M.clash(x))
     case a Weigh{}:
       Unit{}
     case a Keep{}:
-      Unit{}
+      u
+    case a Idle{+m}:
+      Empty.absurd({Sh.blank(c) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}, M.clash(x))
     case a Face{d}:
       u
     case Own{r} Own{+s}:
@@ -636,6 +714,8 @@ def lead1(a: Role, b: Role, +c: G.Cell, +f: ST.Env, +g: ST.Env, +z: Alike(f, g),
     case Weigh{} Own{+s}:
       Empty.absurd(Yes(ST.pure(c, g, s)), M.clash(x))
     case Keep{} Own{+s}:
+      Empty.absurd(Yes(ST.pure(c, g, s)), M.clash(x))
+    case Idle{m} Own{+s}:
       Empty.absurd(Yes(ST.pure(c, g, s)), M.clash(x))
     case Cook{} Own{+s}:
       Empty.absurd(Yes(ST.pure(c, g, s)), M.clash(x))
@@ -710,8 +790,12 @@ def again1(+k: $ORB, a: Role, c: G.Cell, +d: G.Cell, $E, +cl: Yes(calm([a])), y:
       Sh.in_shape(d, e, r, ST.of_fits(r, d, e, R.and_l(ST.calm(r), steady(r), R.and_l(Bool.and(ST.calm(r), steady(r)), True{}, cl)), h))
     case Weigh{} c:
       Unit{}
-    case Keep{} c:
-      Unit{}
+    case Keep{} +c:
+      %Equal.sym(G.Cell, d, c, h) : Yes(ST.is_dull(_))
+      y
+    case Idle{+m} +c:
+      %Equal.sym(G.Cell, d, c, h) : {Sh.blank(_) == G.Craft{m, Nil{}, 0, 0n} : G.Cell}
+      y
     case Cook{} G.Craft{+m, +held, +q, +turn}:
       to_cooks(d, e, fresh_good(d, e, q, G.nth0(held, D.goal(k)), h))
     case Cook{} @cell!Craft:
@@ -784,6 +868,8 @@ def snap_plain(+k: $ORB, a: Role, c: G.Cell, $E, +cl: Yes(calm([a])), y: Ready1(
       {==}
     case Keep{} c:
       {==}
+    case Idle{m} c:
+      {==}
     case Cook{} G.Craft{m, held, p, turn}:
       {==}
     case Cook{} @cell!Craft:
@@ -830,6 +916,10 @@ def bare_mark(a: Role, m: W.Mark) -> Bool:
     case Face{d} W.Bare{}:
       True{}
     case Face{d} m:
+      False{}
+    case Keep{} W.Bare{}:
+      True{}
+    case Keep{} m:
       False{}
     case a m:
       True{}
@@ -899,7 +989,13 @@ def dull1(a: Role, w: W.Mark, +c: G.Cell, +m: G.Plant, +full: +List<G.Cell>, +j:
       Unit{}
     case Weigh{} w:
       Unit{}
-    case Keep{} w:
+    case Keep{} W.Bare{}:
+      bare_dull(c, (%e : Yes(KD.bare_at(_)); y))
+    case Keep{} W.Lone{}:
+      Empty.absurd(Yes(ST.is_dull(c)), M.clash(x))
+    case Keep{} W.May{}:
+      Empty.absurd(Yes(ST.is_dull(c)), M.clash(x))
+    case Idle{m} w:
       Unit{}
     case Cook{} w:
       Unit{}
@@ -931,11 +1027,32 @@ def ready_at(ks: +List<Role>, cs: +List<G.Cell>, j: Nat, $E, y: Ready(ks, cs, e)
       (y1, y2) = y
       ready_at(r, s, p, e, y2)
 
-def same_cell(+k: $ORB, a: Role, +c: G.Cell, +d: G.Cell, $E, q: {a == Keep{} : Role}, h: ST.Fits(snap(k, a, c), d, e)) -> {Some{d} == Some{c} : Maybe<&2, G.Cell>}:
-  Equal.cong(G.Cell, Maybe<&2, G.Cell>, z => Some{z}, d, c, (%q : ST.Fits(snap(k, _, c), d, e); h))
+def stays(a: Role) -> Bool:
+  match a:
+    case Keep{}:
+      True{}
+    case Idle{m}:
+      True{}
+    case o:
+      False{}
 
-# A place with Keep has the cell it had.
-def keep_at(+k: $ORB, ks: +List<Role>, cs: +List<G.Cell>, ds: +List<G.Cell>, j: Nat, $E, +f: ST.Env, y: Ready(ks, cs, f), h: ST.Holds(ds, snaps(k, ks, cs), e), q: {role_at(ks, j) == Keep{} : Role}) -> {List.get(&2, G.Cell, ds, j) == List.get(&2, G.Cell, cs, j) : Maybe<&2, G.Cell>}:
+def same_cell(+k: $ORB, a: Role, +c: G.Cell, +d: G.Cell, $E, q: Yes(stays(a)), h: ST.Fits(snap(k, a, c), d, e)) -> {Some{d} == Some{c} : Maybe<&2, G.Cell>}:
+  match a:
+    case Keep{}:
+      Equal.cong(G.Cell, Maybe<&2, G.Cell>, z => Some{z}, d, c, h)
+    case Idle{m}:
+      Equal.cong(G.Cell, Maybe<&2, G.Cell>, z => Some{z}, d, c, h)
+    case Own{r}:
+      Empty.absurd({Some{d} == Some{c} : Maybe<&2, G.Cell>}, M.clash(q))
+    case Weigh{}:
+      Empty.absurd({Some{d} == Some{c} : Maybe<&2, G.Cell>}, M.clash(q))
+    case Cook{}:
+      Empty.absurd({Some{d} == Some{c} : Maybe<&2, G.Cell>}, M.clash(q))
+    case Face{w}:
+      Empty.absurd({Some{d} == Some{c} : Maybe<&2, G.Cell>}, M.clash(q))
+
+# A place with Keep or Idle has the cell it had.
+def keep_at(+k: $ORB, ks: +List<Role>, cs: +List<G.Cell>, ds: +List<G.Cell>, j: Nat, $E, +f: ST.Env, y: Ready(ks, cs, f), h: ST.Holds(ds, snaps(k, ks, cs), e), q: Yes(stays(role_at(ks, j)))) -> {List.get(&2, G.Cell, ds, j) == List.get(&2, G.Cell, cs, j) : Maybe<&2, G.Cell>}:
   match ks cs ds j:
     case Nil{} Nil{} Nil{} j:
       {==}

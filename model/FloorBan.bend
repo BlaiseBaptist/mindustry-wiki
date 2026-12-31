@@ -434,6 +434,8 @@ def cook_good(a: N.Role, +c: G.Cell, +e: ST.Env, s: Yes(is_cook(a)), y: N.Ready1
       Empty.absurd(Yes(N.cooks(c, e)), M.clash(s))
     case N.Keep{}:
       Empty.absurd(Yes(N.cooks(c, e)), M.clash(s))
+    case N.Idle{m}:
+      Empty.absurd(Yes(N.cooks(c, e)), M.clash(s))
     case N.Face{d}:
       Empty.absurd(Yes(N.cooks(c, e)), M.clash(s))
 
@@ -619,37 +621,17 @@ def special_go(ac: Bool, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, 
 
 # ---- The unloader's neighbours, where it is kept ----
 
-def is_keep(a: N.Role) -> Bool:
-  match a:
-    case N.Keep{}:
-      True{}
-    case o:
-      False{}
-
-def keep_is(a: N.Role, y: Yes(is_keep(a))) -> {a == N.Keep{} : N.Role}:
-  match a:
-    case N.Keep{}:
-      {==}
-    case N.Own{+r}:
-      Empty.absurd({N.Own{r} == N.Keep{} : N.Role}, M.clash(y))
-    case N.Weigh{}:
-      Empty.absurd({N.Weigh{} == N.Keep{} : N.Role}, M.clash(y))
-    case N.Cook{}:
-      Empty.absurd({N.Cook{} == N.Keep{} : N.Role}, M.clash(y))
-    case N.Face{+d}:
-      Empty.absurd({N.Face{d} == N.Keep{} : N.Role}, M.clash(y))
-
 def link_kept(rj: ST.Rule, +a: N.Role) -> Bool:
   match rj:
     case ST.Mixer{}:
-      is_keep(a)
+      N.stays(a)
     case o:
       True{}
 
 def still_linked(rj: ST.Rule, +k: FF.Orb, +ks: +List<N.Role>, +cs: +List<G.Cell>, +ds: +List<G.Cell>, +j: Nat, +e: ST.Env, +f: ST.Env, +wj: ST.Env, +s: Yes(link_kept(rj, N.role_at(ks, j))), +y: N.Ready(ks, cs, f), +h: ST.Holds(ds, N.snaps(k, ks, cs), e), lk: Linked(rj, List.get(&2, G.Cell, cs, j), wj)) -> Linked(rj, List.get(&2, G.Cell, ds, j), wj):
   match rj:
     case ST.Mixer{}:
-      %Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, ds, j), List.get(&2, G.Cell, cs, j), N.keep_at(k, ks, cs, ds, j, e, f, y, h, keep_is(N.role_at(ks, j), s))) : Linked(ST.Mixer{}, _, wj)
+      %Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, ds, j), List.get(&2, G.Cell, cs, j), N.keep_at(k, ks, cs, ds, j, e, f, y, h, s)) : Linked(ST.Mixer{}, _, wj)
       lk
     case ST.Any{}:
       Unit{}
@@ -716,6 +698,8 @@ def mild_tame(a: N.Role, +k: FF.Orb, +c: G.Cell, +sink: Bool, y: Yes(mild(a, sin
       Empty.absurd(Yes(ST.tame(N.snap(k, N.Weigh{}, c), sink)), M.clash(y))
     case N.Keep{}:
       Empty.absurd(Yes(ST.tame(N.snap(k, N.Keep{}, c), sink)), M.clash(y))
+    case N.Idle{+m}:
+      Empty.absurd(Yes(ST.tame(N.snap(k, N.Idle{m}, c), sink)), M.clash(y))
     case N.Cook{}:
       Empty.absurd(Yes(ST.tame(N.snap(k, N.Cook{}, c), sink)), M.clash(y))
     case N.Face{+d}:
