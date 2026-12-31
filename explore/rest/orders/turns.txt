@@ -1,182 +1,182 @@
-0 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 348 blocks 16 | 2,0 5,0 2,1 7,1 3,0 9,0 7,0 8,1 8,0 0,0
-1 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 348 blocks 18 | 2,0 5,0 2,1 7,1 3,0 9,0 7,0 8,1 8,0 0,0
-2 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 233 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-3 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 233 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-4 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 157 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-4 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 2] | tick 287 blocks 16 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
-4 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] free [4, 2] | tick 265 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-5 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 157 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-5 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 2] | tick 287 blocks 18 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
-5 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] free [4, 2] | tick 265 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-6 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 157 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-6 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 2] | tick 243 blocks 16 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
-6 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] free [4, 2] | tick 249 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-7 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 157 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-7 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 2] | tick 243 blocks 18 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
-7 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] free [4, 2] | tick 249 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-8 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 417 blocks 16 | 2,0 2,1 7,0 8,1 3,0 5,0 8,0 9,0 0,0 7,1
-8 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 427 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-8 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 417 blocks 16 | 2,1 8,0 9,0 5,0 3,0 8,1 7,0 7,1 2,0 0,0
-8 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 416 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-9 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 417 blocks 18 | 2,0 2,1 7,0 8,1 3,0 5,0 8,0 9,0 0,0 7,1
-9 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 427 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-9 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 417 blocks 18 | 2,1 8,0 9,0 5,0 3,0 8,1 7,0 7,1 2,0 0,0
-9 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 416 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-10 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 397 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-10 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 395 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-10 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 439 blocks 16 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,0 7,1 5,0
-10 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 408 blocks 16 | 8,1 3,0 8,0 5,0 9,0 7,0 2,0 0,0 7,1 2,1
-11 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 397 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-11 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 395 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-11 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] free [4, 2] | tick 439 blocks 18 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,0 7,1 5,0
-11 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] free [4, 2] | tick 408 blocks 18 | 8,1 3,0 8,0 5,0 9,0 7,0 2,0 0,0 7,1 2,1
-12 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 2] | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] free [4, 2, 2] | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 2] | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] free [4, 2, 2] | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-12 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 2] | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] free [4, 2, 2] | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 2] | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] free [4, 2, 2] | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-13 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 2] | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] free [4, 2, 2] | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 2] | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] free [4, 2, 2] | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-13 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 2] | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] free [4, 2, 2] | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 2] | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] free [4, 2, 2] | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-14 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-14 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 4] | tick 345 blocks 16 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
-14 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 4] | tick 350 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-14 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-14 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 4] | tick 345 blocks 16 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
-14 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 4] | tick 350 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-15 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-15 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 4] | tick 345 blocks 18 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
-15 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 4] | tick 350 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-15 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-15 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] free [4, 2, 4] | tick 345 blocks 18 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
-15 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] free [4, 2, 4] | tick 350 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-16 B End-GateUnder-Inert-Sort5-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 395 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-17 B End-GateUnder-Inert-Sort5-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 395 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
-18 B End-GateUnder-Inert-Sort5-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-18 B End-GateUnder-Inert-Sort5-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 350 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-19 B End-GateUnder-Inert-Sort5-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-19 B End-GateUnder-Inert-Sort5-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 350 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-20 B End-GateUnder-Inert-Sort6-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 427 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-21 B End-GateUnder-Inert-Sort6-Link-Hub | gates [(2, 1)] rot [0] free [4] | tick 427 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-22 B End-GateUnder-Inert-Sort6-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-22 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 2] | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-22 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] free [4, 2] | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-23 B End-GateUnder-Inert-Sort6-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 4] | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-23 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] free [4, 2] | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
-23 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] free [4, 2] | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
-24 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 338 blocks 16 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
-24 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 348 blocks 16 | 5,0 2,1 7,0 0,0 8,0 9,0 2,0 7,1 8,1 3,0
-25 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 338 blocks 18 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
-25 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 348 blocks 18 | 5,0 2,1 7,0 0,0 8,0 9,0 2,0 7,1 8,1 3,0
-26 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 235 blocks 16 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
-26 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 234 blocks 16 | 0,0 7,0 7,1 5,0 2,0 8,0 2,1 9,0 3,0 8,1
-27 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 235 blocks 18 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
-27 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 234 blocks 18 | 0,0 7,0 7,1 5,0 2,0 8,0 2,1 9,0 3,0 8,1
-28 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 157 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-28 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 277 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-28 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 265 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-29 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 157 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-29 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 277 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-29 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 265 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-30 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 157 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-30 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 249 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-30 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 249 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-31 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 157 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-31 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 249 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-31 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 249 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-32 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 418 blocks 16 | 2,1 9,0 0,0 7,1 3,0 2,0 7,0 5,0 8,0 8,1
-32 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 428 blocks 16 | 2,0 2,1 7,1 8,1 3,0 5,0 8,0 9,0 0,0 7,0
-32 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 405 blocks 16 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,1 7,0 5,0
-32 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 416 blocks 16 | 2,0 3,0 0,0 8,0 7,0 7,1 8,1 9,0 5,0 2,1
-33 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 418 blocks 18 | 2,1 9,0 0,0 7,1 3,0 2,0 7,0 5,0 8,0 8,1
-33 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 428 blocks 18 | 2,0 2,1 7,1 8,1 3,0 5,0 8,0 9,0 0,0 7,0
-33 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 405 blocks 18 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,1 7,0 5,0
-33 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 416 blocks 18 | 2,0 3,0 0,0 8,0 7,0 7,1 8,1 9,0 5,0 2,1
-34 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 395 blocks 16 | 9,0 7,0 8,1 7,1 5,0 3,0 2,0 2,1 0,0 8,0
-34 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 395 blocks 16 | 5,0 2,0 8,0 7,0 3,0 9,0 0,0 8,1 7,1 2,1
-34 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 408 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-34 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 408 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-35 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 395 blocks 18 | 9,0 7,0 8,1 7,1 5,0 3,0 2,0 2,1 0,0 8,0
-35 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 395 blocks 18 | 5,0 2,0 8,0 7,0 3,0 9,0 0,0 8,1 7,1 2,1
-35 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] free [2, 4] | tick 408 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-35 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] free [2, 4] | tick 408 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-36 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-36 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 235 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-36 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 246 blocks 16 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
-36 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-36 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 235 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-36 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 246 blocks 16 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
-37 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-37 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 235 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-37 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 246 blocks 18 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
-37 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-37 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 235 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-37 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 246 blocks 18 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
-38 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-38 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 350 blocks 16 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
-38 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 350 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-38 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-38 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 350 blocks 16 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
-38 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 350 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-39 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-39 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 350 blocks 18 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
-39 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 350 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-39 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [4, 4, 4] | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-39 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] free [2, 4, 4] | tick 350 blocks 18 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
-39 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] free [2, 4, 4] | tick 350 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
-40 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 397 blocks 16 | 7,1 8,0 3,0 7,0 9,0 5,0 8,1 2,1 2,0 0,0
-40 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 394 blocks 16 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
-41 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 397 blocks 18 | 7,1 8,0 3,0 7,0 9,0 5,0 8,1 2,1 2,0 0,0
-41 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 394 blocks 18 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
-42 B GateUnder-End-Sort5-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-42 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 350 blocks 16 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
-42 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 345 blocks 16 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
-43 B GateUnder-End-Sort5-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-43 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 350 blocks 18 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
-43 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 345 blocks 18 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
-44 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 415 blocks 16 | 8,0 7,1 9,0 2,0 3,0 0,0 5,0 8,1 2,1 7,0
-44 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 416 blocks 16 | 8,0 3,0 8,1 2,0 2,1 0,0 5,0 9,0 7,1 7,0
-45 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [0] free [2] | tick 415 blocks 18 | 8,0 7,1 9,0 2,0 3,0 0,0 5,0 8,1 2,1 7,0
-45 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [2] free [2] | tick 416 blocks 18 | 8,0 3,0 8,1 2,0 2,1 0,0 5,0 9,0 7,1 7,0
-46 B GateUnder-End-Sort6-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-46 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 235 blocks 16 | 2,0 0,0 7,0 7,1 8,1 5,0 8,0 3,0 2,1 9,0
-46 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 246 blocks 16 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
-47 B GateUnder-End-Sort6-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [4, 4] | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
-47 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] free [2, 4] | tick 235 blocks 18 | 2,0 0,0 7,0 7,1 8,1 5,0 8,0 3,0 2,1 9,0
-47 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] free [2, 4] | tick 246 blocks 18 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
-48 C End-GateUnder-Inert-Unl-Link-Unl | gates [(2, 1)] rot [0] free [4] | tick 74 blocks 16 | 0,0 2,1 6,0 8,0 9,0 8,1 2,0 3,0 5,0 5,1
-49 C End-GateUnder-Inert-Unl-Link-Unl | gates [(2, 1)] rot [0] free [4] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
-50 C End-GateUnder-Unl-Inert-Link-Unl | gates [(2, 1)] rot [0] free [4] | tick 74 blocks 16 | 0,0 2,1 6,0 8,0 9,0 8,1 2,0 3,0 5,1 5,0
-51 C End-GateUnder-Unl-Inert-Link-Unl | gates [(2, 1)] rot [0] free [4] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
-52 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [0] free [2] | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,1 2,1 5,0 3,0
-52 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [2] free [2] | tick 74 blocks 16 | 0,0 3,0 8,0 8,1 6,0 2,0 9,0 5,0 2,1 5,1
-53 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [0] free [2] | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,1 2,1 5,0 3,0
-53 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [2] free [2] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
-54 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [0] free [2] | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,0 2,1 5,1 3,0
-54 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [2] free [2] | tick 74 blocks 16 | 0,0 3,0 8,0 8,1 6,0 2,0 9,0 5,1 2,1 5,0
-55 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [0] free [2] | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,0 2,1 5,1 3,0
-55 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [2] free [2] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
-56 C Link-Unl-Inert-Unl-End-GateUnder | gates [(8, 1)] rot [0] free [4] | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,1 2,0 8,0 5,0 0,0
-57 C Link-Unl-Inert-Unl-End-GateUnder | gates [(8, 1)] rot [0] free [4] | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,1 2,0 8,0 5,0 0,0
-58 C Link-Unl-Unl-Inert-End-GateUnder | gates [(8, 1)] rot [0] free [4] | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,0 2,0 8,0 5,1 0,0
-59 C Link-Unl-Unl-Inert-End-GateUnder | gates [(8, 1)] rot [0] free [4] | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,0 2,0 8,0 5,1 0,0
-60 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [0] free [2] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
-60 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [2] free [2] | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,1 8,0 8,1 5,0
-61 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [0] free [2] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
-61 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [2] free [2] | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,1 8,0 8,1 5,0
-62 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [0] free [2] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
-62 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [2] free [2] | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,0 8,0 8,1 5,1
-63 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [0] free [2] | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
-63 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [2] free [2] | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,0 8,0 8,1 5,1
+0 | 0 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 348 blocks 16 | 2,0 5,0 2,1 7,1 3,0 9,0 7,0 8,1 8,0 0,0
+1 | 1 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 348 blocks 18 | 2,0 5,0 2,1 7,1 3,0 9,0 7,0 8,1 8,0 0,0
+2 | 2 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 233 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+3 | 3 B End-GateUnder-Inert-Hub-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 233 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+4 | 4 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 157 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+5 | 4 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,n | tick 287 blocks 16 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
+5 | 4 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] reads -,n | tick 265 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+6 | 5 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 157 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+7 | 5 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,n | tick 287 blocks 18 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
+7 | 5 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] reads -,n | tick 265 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+8 | 6 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 157 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+9 | 6 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,n | tick 243 blocks 16 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
+9 | 6 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] reads -,n | tick 249 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+10 | 7 B End-GateUnder-Inert-Hub-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 157 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+11 | 7 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,n | tick 243 blocks 18 | 0,0 8,0 7,1 2,0 3,0 7,0 5,0 9,0 2,1 8,1
+11 | 7 B End-GateUnder-Inert-Hub-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] reads -,n | tick 249 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+12 | 8 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 417 blocks 16 | 2,0 2,1 7,0 8,1 3,0 5,0 8,0 9,0 0,0 7,1
+12 | 8 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 427 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+13 | 8 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 417 blocks 16 | 2,1 8,0 9,0 5,0 3,0 8,1 7,0 7,1 2,0 0,0
+13 | 8 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 416 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+14 | 9 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 417 blocks 18 | 2,0 2,1 7,0 8,1 3,0 5,0 8,0 9,0 0,0 7,1
+14 | 9 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 427 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+15 | 9 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 417 blocks 18 | 2,1 8,0 9,0 5,0 3,0 8,1 7,0 7,1 2,0 0,0
+15 | 9 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 416 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+16 | 10 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 397 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+16 | 10 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 395 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+17 | 10 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 439 blocks 16 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,0 7,1 5,0
+17 | 10 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 408 blocks 16 | 8,1 3,0 8,0 5,0 9,0 7,0 2,0 0,0 7,1 2,1
+18 | 11 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 397 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+18 | 11 B End-GateUnder-Inert-GateOver-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 395 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+19 | 11 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 0] reads -,n | tick 439 blocks 18 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,0 7,1 5,0
+19 | 11 B End-GateUnder-Inert-GateUnder-Link-Hub | gates [(2, 1), (7, 1)] rot [0, 2] reads -,n | tick 408 blocks 18 | 8,1 3,0 8,0 5,0 9,0 7,0 2,0 0,0 7,1 2,1
+20 | 12 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+21 | 12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,n | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+21 | 12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] reads -,n,n | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+21 | 12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,n | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+21 | 12 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] reads -,n,n | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+22 | 12 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+23 | 12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,n | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+23 | 12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] reads -,n,n | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+23 | 12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,n | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+23 | 12 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] reads -,n,n | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+24 | 13 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+25 | 13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,n | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+25 | 13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] reads -,n,n | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+25 | 13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,n | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+25 | 13 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] reads -,n,n | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+26 | 13 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+27 | 13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,n | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+27 | 13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 2] reads -,n,n | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+27 | 13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,n | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+27 | 13 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 2] reads -,n,n | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+28 | 14 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+29 | 14 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,- | tick 345 blocks 16 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
+29 | 14 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,- | tick 350 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+30 | 14 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+31 | 14 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,- | tick 345 blocks 16 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
+31 | 14 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,- | tick 350 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+32 | 15 B End-GateUnder-Inert-GateOver-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+33 | 15 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,- | tick 345 blocks 18 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
+33 | 15 B End-GateUnder-Inert-GateOver-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,- | tick 350 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+34 | 15 B End-GateUnder-Inert-GateUnder-Link-GateOver | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+35 | 15 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 0, 0] reads -,n,- | tick 345 blocks 18 | 0,0 2,1 5,0 3,0 7,1 8,1 2,0 7,0 8,0 9,0
+35 | 15 B End-GateUnder-Inert-GateUnder-Link-GateUnder | gates [(2, 1), (7, 1), (8, 1)] rot [0, 2, 0] reads -,n,- | tick 350 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+36 | 16 B End-GateUnder-Inert-Sort5-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 395 blocks 16 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+37 | 17 B End-GateUnder-Inert-Sort5-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 395 blocks 18 | 7,1 9,0 3,0 0,0 8,1 8,0 5,0 2,0 2,1 7,0
+38 | 18 B End-GateUnder-Inert-Sort5-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+39 | 18 B End-GateUnder-Inert-Sort5-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 350 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+40 | 19 B End-GateUnder-Inert-Sort5-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+41 | 19 B End-GateUnder-Inert-Sort5-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 350 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+42 | 20 B End-GateUnder-Inert-Sort6-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 427 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+43 | 21 B End-GateUnder-Inert-Sort6-Link-Hub | gates [(2, 1)] rot [0] reads - | tick 427 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+44 | 22 B End-GateUnder-Inert-Sort6-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 159 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+45 | 22 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,n | tick 237 blocks 16 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+45 | 22 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] reads -,n | tick 246 blocks 16 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+46 | 23 B End-GateUnder-Inert-Sort6-Link-GateOver | gates [(2, 1), (8, 1)] rot [0, 0] reads -,- | tick 159 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+47 | 23 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 0] reads -,n | tick 237 blocks 18 | 0,0 2,1 5,0 8,0 9,0 8,1 2,0 3,0 7,0 7,1
+47 | 23 B End-GateUnder-Inert-Sort6-Link-GateUnder | gates [(2, 1), (8, 1)] rot [0, 2] reads -,n | tick 246 blocks 18 | 2,1 7,1 8,1 8,0 9,0 2,0 0,0 7,0 3,0 5,0
+48 | 24 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 338 blocks 16 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
+48 | 24 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 348 blocks 16 | 5,0 2,1 7,0 0,0 8,0 9,0 2,0 7,1 8,1 3,0
+49 | 25 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 338 blocks 18 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
+49 | 25 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 348 blocks 18 | 5,0 2,1 7,0 0,0 8,0 9,0 2,0 7,1 8,1 3,0
+50 | 26 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 235 blocks 16 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
+50 | 26 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 234 blocks 16 | 0,0 7,0 7,1 5,0 2,0 8,0 2,1 9,0 3,0 8,1
+51 | 27 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 235 blocks 18 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
+51 | 27 B GateUnder-End-Hub-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 234 blocks 18 | 0,0 7,0 7,1 5,0 2,0 8,0 2,1 9,0 3,0 8,1
+52 | 28 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 157 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+53 | 28 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 277 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+53 | 28 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 265 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+54 | 29 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 157 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+55 | 29 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 277 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+55 | 29 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 265 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+56 | 30 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 157 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+57 | 30 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 249 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+57 | 30 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 249 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+58 | 31 B GateUnder-End-Hub-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 157 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+59 | 31 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 249 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+59 | 31 B GateUnder-End-Hub-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 249 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+60 | 32 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 418 blocks 16 | 2,1 9,0 0,0 7,1 3,0 2,0 7,0 5,0 8,0 8,1
+60 | 32 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 428 blocks 16 | 2,0 2,1 7,1 8,1 3,0 5,0 8,0 9,0 0,0 7,0
+61 | 32 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 405 blocks 16 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,1 7,0 5,0
+61 | 32 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 416 blocks 16 | 2,0 3,0 0,0 8,0 7,0 7,1 8,1 9,0 5,0 2,1
+62 | 33 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 418 blocks 18 | 2,1 9,0 0,0 7,1 3,0 2,0 7,0 5,0 8,0 8,1
+62 | 33 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 428 blocks 18 | 2,0 2,1 7,1 8,1 3,0 5,0 8,0 9,0 0,0 7,0
+63 | 33 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 405 blocks 18 | 0,0 2,1 8,1 9,0 3,0 8,0 2,0 7,1 7,0 5,0
+63 | 33 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 416 blocks 18 | 2,0 3,0 0,0 8,0 7,0 7,1 8,1 9,0 5,0 2,1
+64 | 34 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 395 blocks 16 | 9,0 7,0 8,1 7,1 5,0 3,0 2,0 2,1 0,0 8,0
+64 | 34 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 395 blocks 16 | 5,0 2,0 8,0 7,0 3,0 9,0 0,0 8,1 7,1 2,1
+65 | 34 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 408 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+65 | 34 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 408 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+66 | 35 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 395 blocks 18 | 9,0 7,0 8,1 7,1 5,0 3,0 2,0 2,1 0,0 8,0
+66 | 35 B GateUnder-End-GateOver-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 395 blocks 18 | 5,0 2,0 8,0 7,0 3,0 9,0 0,0 8,1 7,1 2,1
+67 | 35 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [0, 0] reads n,- | tick 408 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+67 | 35 B GateUnder-End-GateUnder-Inert-Hub-Link | gates [(2, 0), (7, 0)] rot [2, 0] reads n,- | tick 408 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+68 | 36 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+69 | 36 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 235 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+69 | 36 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 246 blocks 16 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
+70 | 36 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+71 | 36 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 235 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+71 | 36 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 246 blocks 16 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
+72 | 37 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+73 | 37 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 235 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+73 | 37 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 246 blocks 18 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
+74 | 37 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+75 | 37 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 235 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+75 | 37 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 246 blocks 18 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
+76 | 38 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+77 | 38 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 350 blocks 16 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
+77 | 38 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 350 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+78 | 38 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+79 | 38 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 350 blocks 16 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
+79 | 38 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 350 blocks 16 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+80 | 39 B GateUnder-End-GateOver-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+81 | 39 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 350 blocks 18 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
+81 | 39 B GateUnder-End-GateOver-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 350 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+82 | 39 B GateUnder-End-GateUnder-Inert-GateOver-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads -,-,- | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+83 | 39 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [0, 0, 0] reads n,-,- | tick 350 blocks 18 | 0,0 8,1 8,0 2,0 5,0 2,1 7,0 7,1 9,0 3,0
+83 | 39 B GateUnder-End-GateUnder-Inert-GateUnder-Link | gates [(2, 0), (7, 0), (8, 0)] rot [2, 0, 0] reads n,-,- | tick 350 blocks 18 | 0,0 9,0 5,0 8,0 2,0 8,1 7,0 2,1 7,1 3,0
+84 | 40 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 397 blocks 16 | 7,1 8,0 3,0 7,0 9,0 5,0 8,1 2,1 2,0 0,0
+84 | 40 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 394 blocks 16 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
+85 | 41 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 397 blocks 18 | 7,1 8,0 3,0 7,0 9,0 5,0 8,1 2,1 2,0 0,0
+85 | 41 B GateUnder-End-Sort5-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 394 blocks 18 | 7,0 0,0 9,0 2,0 8,1 5,0 3,0 8,0 7,1 2,1
+86 | 42 B GateUnder-End-Sort5-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+87 | 42 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 350 blocks 16 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
+87 | 42 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 345 blocks 16 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
+88 | 43 B GateUnder-End-Sort5-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+89 | 43 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 350 blocks 18 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
+89 | 43 B GateUnder-End-Sort5-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 345 blocks 18 | 0,0 2,1 5,0 3,0 7,0 8,1 2,0 7,1 8,0 9,0
+90 | 44 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 415 blocks 16 | 8,0 7,1 9,0 2,0 3,0 0,0 5,0 8,1 2,1 7,0
+90 | 44 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 416 blocks 16 | 8,0 3,0 8,1 2,0 2,1 0,0 5,0 9,0 7,1 7,0
+91 | 45 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [0] reads n | tick 415 blocks 18 | 8,0 7,1 9,0 2,0 3,0 0,0 5,0 8,1 2,1 7,0
+91 | 45 B GateUnder-End-Sort6-Inert-Hub-Link | gates [(2, 0)] rot [2] reads n | tick 416 blocks 18 | 8,0 3,0 8,1 2,0 2,1 0,0 5,0 9,0 7,1 7,0
+92 | 46 B GateUnder-End-Sort6-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 159 blocks 16 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+93 | 46 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 235 blocks 16 | 2,0 0,0 7,0 7,1 8,1 5,0 8,0 3,0 2,1 9,0
+93 | 46 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 246 blocks 16 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
+94 | 47 B GateUnder-End-Sort6-Inert-GateOver-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads -,- | tick 159 blocks 18 | 0,0 3,0 8,0 8,1 5,0 2,0 9,0 7,1 2,1 7,0
+95 | 47 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [0, 0] reads n,- | tick 235 blocks 18 | 2,0 0,0 7,0 7,1 8,1 5,0 8,0 3,0 2,1 9,0
+95 | 47 B GateUnder-End-Sort6-Inert-GateUnder-Link | gates [(2, 0), (8, 0)] rot [2, 0] reads n,- | tick 246 blocks 18 | 3,0 2,0 8,1 5,0 7,0 9,0 7,1 2,1 8,0 0,0
+96 | 48 C End-GateUnder-Inert-Unl-Link-Unl | gates [(2, 1)] rot [0] reads - | tick 74 blocks 16 | 0,0 2,1 6,0 8,0 9,0 8,1 2,0 3,0 5,0 5,1
+97 | 49 C End-GateUnder-Inert-Unl-Link-Unl | gates [(2, 1)] rot [0] reads - | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
+98 | 50 C End-GateUnder-Unl-Inert-Link-Unl | gates [(2, 1)] rot [0] reads - | tick 74 blocks 16 | 0,0 2,1 6,0 8,0 9,0 8,1 2,0 3,0 5,1 5,0
+99 | 51 C End-GateUnder-Unl-Inert-Link-Unl | gates [(2, 1)] rot [0] reads - | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
+100 | 52 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [0] reads n | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,1 2,1 5,0 3,0
+100 | 52 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [2] reads n | tick 74 blocks 16 | 0,0 3,0 8,0 8,1 6,0 2,0 9,0 5,0 2,1 5,1
+101 | 53 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [0] reads n | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,1 2,1 5,0 3,0
+101 | 53 C GateUnder-End-Inert-Unl-Unl-Link | gates [(2, 0)] rot [2] reads n | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
+102 | 54 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [0] reads n | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,0 2,1 5,1 3,0
+102 | 54 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [2] reads n | tick 74 blocks 16 | 0,0 3,0 8,0 8,1 6,0 2,0 9,0 5,1 2,1 5,0
+103 | 55 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [0] reads n | tick 73 blocks 16 | 0,0 9,0 6,0 8,0 2,0 8,1 5,0 2,1 5,1 3,0
+103 | 55 C GateUnder-End-Unl-Inert-Unl-Link | gates [(2, 0)] rot [2] reads n | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
+104 | 56 C Link-Unl-Inert-Unl-End-GateUnder | gates [(8, 1)] rot [0] reads - | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,1 2,0 8,0 5,0 0,0
+105 | 57 C Link-Unl-Inert-Unl-End-GateUnder | gates [(8, 1)] rot [0] reads - | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,1 2,0 8,0 5,0 0,0
+106 | 58 C Link-Unl-Unl-Inert-End-GateUnder | gates [(8, 1)] rot [0] reads - | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,0 2,0 8,0 5,1 0,0
+107 | 59 C Link-Unl-Unl-Inert-End-GateUnder | gates [(8, 1)] rot [0] reads - | tick 73 blocks 16 | 2,1 3,0 9,0 8,1 6,0 5,0 2,0 8,0 5,1 0,0
+108 | 60 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [0] reads n | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
+108 | 60 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [2] reads n | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,1 8,0 8,1 5,0
+109 | 61 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [0] reads n | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,1 8,1 2,0 5,0 8,0 9,0
+109 | 61 C Unl-Link-Inert-Unl-GateUnder-End | gates [(8, 0)] rot [2] reads n | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,1 8,0 8,1 5,0
+110 | 62 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [0] reads n | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
+110 | 62 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [2] reads n | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,0 8,0 8,1 5,1
+111 | 63 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [0] reads n | tick 74 blocks 16 | 0,0 2,1 6,0 3,0 5,0 8,1 2,0 5,1 8,0 9,0
+111 | 63 C Unl-Link-Unl-Inert-GateUnder-End | gates [(8, 0)] rot [2] reads n | tick 73 blocks 16 | 0,0 3,0 6,0 9,0 2,0 2,1 5,0 8,0 8,1 5,1

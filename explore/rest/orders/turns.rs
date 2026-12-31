@@ -21,12 +21,12 @@ fn load(l: &str) -> (String, Print) {
     for c in n(p[5]).chunks(3) { q.outlets.push(Outlet { x: c[0], y: c[1], side: c[2] as usize }) }
     (p[0].to_string(), q)
 }
-// turns CASES N: like pick, for every start of the gates that can matter. A gate's rotation sets its bit for items
+// turns CASES N PART: like pick, for every start of the gates that can matter. A gate's rotation sets its bit for items
 // moving east (rotation 1, 3) and north (rotation 2, 3). Two rotations that never change the time of the leak in the N orders tried
-// share a run. Prints one line a run: case, rotation of each gate, tick, order.
+// share a run. Prints one line a run: line of the case, its name, rotation of each gate, tick, order.
 fn main() {
-    let a: Vec<String> = std::env::args().skip(1).collect(); let n: u64 = a[1].parse().unwrap(); let mut total = 0;
-    for l in std::fs::read_to_string(&a[0]).unwrap().lines() {
+    let a: Vec<String> = std::env::args().skip(1).collect(); let n: u64 = a[1].parse().unwrap(); let part: usize = a[2].parse().unwrap(); let mut total = 0;
+    for (at, l) in std::fs::read_to_string(&a[0]).unwrap().lines().enumerate().filter(|x| x.0 % 4 == part) {
         let (name, p) = load(l);
         let gates: Vec<(i32, i32)> = p.tiles.iter().filter(|t| matches!(t.block, Block::Overflow | Block::Underflow)).map(|t| (t.x, t.y)).collect();
         let run = |rots: &[usize], h: u64| -> (u64, String, usize) {
@@ -46,7 +46,7 @@ fn main() {
         }
         let mut all: Vec<Vec<usize>> = vec![vec![]];
         for b in &bits { all = all.iter().flat_map(|x| b.iter().map(move |r| { let mut y = x.clone(); y.push(*r); y })).collect() }
-        for x in &all { let b = (0..=n).map(|h| run(x, h)).min().unwrap(); total += 1; println!("{name} | gates {gates:?} rot {x:?} free {:?} | tick {} blocks {} | {}", bits.iter().map(|b| 4 / b.len()).collect::<Vec<_>>(), b.0, b.2, b.1) }
+        for x in &all { let b = (0..=n).map(|h| run(x, h)).min().unwrap(); total += 1; println!("{at} | {name} | gates {gates:?} rot {x:?} reads {} | tick {} blocks {} | {}", bits.iter().map(|b| match b.len() { 1 => "-", 2 => if b[1] == 1 { "e" } else { "n" }, _ => "en" }).collect::<Vec<_>>().join(","), b.0, b.2, b.1) }
     }
     eprintln!("{total} runs");
 }
