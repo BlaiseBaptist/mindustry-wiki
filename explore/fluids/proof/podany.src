@@ -17,7 +17,7 @@ import ./Timing.bend as T
 # Written by explore/fluids/proof/pre.py from podany.src.
 
 def sold(+w: +List<Any.Haul>, +m: G.Plant, +s: G.State) -> Nat:
-  GL.gained(~(x => G.report(x)), w, m, s)
+  GL.gained(~G.report, w, m, s)
 
 def toiled(+w: +List<Any.Haul>, +m: G.Plant, +s: G.State) -> Nat:
   GL.gained(~(x => GL.work(x)), w, m, s)
@@ -86,7 +86,7 @@ def new_sells(+z: C.Pod, +n: Nat, +ph: P.Ph, +left: Nat, +got: Nat, +one: T.Le(1
   %Equal.sym(Nat, Nat.mul(C.span(z), 0n), 0n, A.mul_zero(C.span(z))) : T.Le(Nat.add(1n+n, _), Nat.add(Nat.mul(C.span(z), got), Nat.add(left, C.span(z))))
   @lin{(1 + n) + 0 <= sg + (left + s) | n + ones <= sg + (s + s) : ih | s <= ones : A.le_of_eq(C.span(z), Nat.mul(C.span(z), 1n), Equal.sym(Nat, Nat.mul(C.span(z), 1n), C.span(z), A.mul_one(C.span(z)))) | 1 <= left : one}
 
-#= Rest = GL.gained(~(x => G.report(x)), rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))
+#= Rest = GL.gained(~G.report, rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))
 def sell_day(b: Bool, +i: Any.Haul, +rest: +List<Any.Haul>, +z: C.Pod, +gauge: Nat, +m: {C.by_tick(z) == False{} : Bool}, +p: U32, +turn: Bool, +ph: P.Ph, +woke: Bool, +clock: Nat, +left: Nat, +j: Nat, +fit: Fit(z, p, ph, left, j),
   +e: {U32.is_lt(C.stepped(z, p), C.full(z)) == b : Bool},
   go: @+p2:U32 -> @+turn2:Bool -> @+ph2:P.Ph -> @+woke2:Bool -> @+clock2:Nat -> @+left2:Nat -> @+j2:Nat -> @+fit2:Fit(z, p2, ph2, left2, j2) -> Sells(z, Any.ticks(rest), ph2, left2, sold(rest, P.plant(z, gauge), P.state(z, p2, turn2, ph2, woke2, clock2, True{}))))

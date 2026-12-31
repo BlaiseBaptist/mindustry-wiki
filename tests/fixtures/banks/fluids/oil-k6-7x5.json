@@ -1,0 +1,26 @@
+{
+  "name": "oil-k6-7x5",
+  "tiles": [
+    {"block":"spore-press","x":0,"y":0,"rot":0},
+    {"block":"spore-press","x":2,"y":0,"rot":0},
+    {"block":"spore-press","x":5,"y":0,"rot":0},
+    {"block":"spore-press","x":0,"y":3,"rot":0},
+    {"block":"spore-press","x":2,"y":3,"rot":0},
+    {"block":"spore-press","x":5,"y":3,"rot":0},
+    {"block":"conduit","x":4,"y":1,"rot":1},
+    {"block":"bridge-conduit","x":0,"y":2,"rot":0,"to":[3,2]},
+    {"block":"bridge-conduit","x":3,"y":2,"rot":0},
+    {"block":"conduit","x":4,"y":2,"rot":1},
+    {"block":"conduit","x":4,"y":3,"rot":1},
+    {"block":"conduit","x":4,"y":4,"rot":1},
+    {"block":"router","x":1,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":2,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":5,"y":2,"rot":0,"to":[2,2]},
+    {"block":"phase-conveyor","x":6,"y":2,"rot":0},
+    {"block":"power-node","x":4,"y":0,"rot":0,"links":[[0,0],[2,0],[5,0],[0,3],[2,3],[5,3],[5,2]]}
+  ],
+  "inlets": [{"item":"spore-pod","x":6,"y":2,"from":"east","rate":18}],
+  "outlets": [{"x":4,"y":4,"side":"north"}],
+  "nodes": [[4,0]],
+  "want": 108
+}

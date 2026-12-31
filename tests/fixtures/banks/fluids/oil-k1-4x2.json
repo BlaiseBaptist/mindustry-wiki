@@ -1,0 +1,13 @@
+{
+  "name": "oil-k1-4x2",
+  "tiles": [
+    {"block":"spore-press","x":0,"y":0,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":3},
+    {"block":"conveyor","x":2,"y":1,"rot":2},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0]]}
+  ],
+  "inlets": [{"item":"spore-pod","x":2,"y":1,"from":"north","rate":3}],
+  "outlets": [{"x":2,"y":0,"side":"south"}],
+  "nodes": [[3,0]],
+  "want": 18
+}

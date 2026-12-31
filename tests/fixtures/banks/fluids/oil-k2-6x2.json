@@ -1,0 +1,14 @@
+{
+  "name": "oil-k2-6x2",
+  "tiles": [
+    {"block":"spore-press","x":0,"y":0,"rot":0},
+    {"block":"spore-press","x":3,"y":0,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":3},
+    {"block":"router","x":2,"y":1,"rot":0},
+    {"block":"power-node","x":5,"y":0,"rot":0,"links":[[0,0],[3,0]]}
+  ],
+  "inlets": [{"item":"spore-pod","x":2,"y":1,"from":"north","rate":6}],
+  "outlets": [{"x":2,"y":0,"side":"south"}],
+  "nodes": [[5,0]],
+  "want": 36
+}

@@ -178,7 +178,7 @@ def spore_fast(+rn: Nat, +rp: Nat, +le: T.Le(Nat.mul(rn, 5n), Nat.mul(3n, 1n+rp)
 
 # ---- The laws ----
 
-def item_flow(+z: C.Pod, +m: {C.by_tick(z) == False{} : Bool}, +rn: Nat, +rp: Nat, +fast: T.Le(Nat.mul(rn, C.span(z)), Nat.mul(60n, 1n+rp))) -> GL.sure_from(~(x => G.report(x)), R.per_tick(R.Rate{rn, rp}), 1n, [], ready(z, 0n)):
+def item_flow(+z: C.Pod, +m: {C.by_tick(z) == False{} : Bool}, +rn: Nat, +rp: Nat, +fast: T.Le(Nat.mul(rn, C.span(z)), Nat.mul(60n, 1n+rp))) -> GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [], ready(z, 0n)):
   (Nat.mul(rn, 1n+Nat.add(C.span(z), C.span(z))), +w => fair =>
     A.covers_of_le(Nat.mul(rn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+rp), Nat.mul(1n, An.sold(w, P.plant(z, 0n), An.dawn(z)))), Nat.mul(rn, 1n+Nat.add(C.span(z), C.span(z)))),
       enough(C.span(z), rn, 1n+rp, Any.ticks(w), An.sold(w, P.plant(z, 0n), An.dawn(z)), 1n+Nat.add(C.span(z), C.span(z)), fast, An.sells_all(w, z, 0n, m))))
@@ -195,12 +195,12 @@ def work_flow(+rn: Nat, +rp: Nat, +fast: T.Le(Nat.mul(rn, 100n), Nat.mul(60n, 1n
 def flows(g: Goal, r: R.Rate, +l: B.Luck, +le: R.Le(r, top(g))) -> GL.Steady(recipe(g), r, 1n, [], Up.begin(recipe(g), dry(g), [], M.Nominal{}, l), Up.begin(recipe(g), dry(g), [], M.Float{}, l)):
   match g r:
     case Coal{} R.Rate{+rn, +rp}:
-      ((%begun(Coal{}, M.Nominal{}, l) : GL.sure_from(~(x => G.report(x)), R.per_tick(R.Rate{rn, rp}), 1n, [], _)
+      ((%begun(Coal{}, M.Nominal{}, l) : GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [], _)
         item_flow(C.CoalN{}, {==}, rn, rp, coal_fast(rn, rp, le))),
-       (%begun(Coal{}, M.Float{}, l) : GL.sure_from(~(x => G.report(x)), R.per_tick(R.Rate{rn, rp}), 1n, [], _)
+       (%begun(Coal{}, M.Float{}, l) : GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [], _)
         item_flow(C.CoalF{}, {==}, rn, rp, coal_fast(rn, rp, le))))
     case Spores{} R.Rate{+rn, +rp}:
-      ((%begun(Spores{}, M.Nominal{}, l) : GL.sure_from(~(x => G.report(x)), R.per_tick(R.Rate{rn, rp}), 1n, [], _)
+      ((%begun(Spores{}, M.Nominal{}, l) : GL.sure_from(~G.report, R.per_tick(R.Rate{rn, rp}), 1n, [], _)
         item_flow(C.SporeN{}, {==}, rn, rp, spore_fast(rn, rp, le))),
        ((%begun(Spores{}, M.Float{}, l) : GL.sure_from(~(x => GL.work(x)), R.per_tick(GL.times(R.Rate{100n, 0n}, R.Rate{rn, rp})), 1n, [], G.aim(18n, _))
         work_flow(rn, rp, spore_fast(rn, rp, le))), Unit{}))

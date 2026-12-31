@@ -17,7 +17,7 @@ import ./Timing.bend as T
 # Written by explore/fluids/proof/pre.py from podany.src.
 
 def sold(+w: +List<Any.Haul>, +m: G.Plant, +s: G.State) -> Nat:
-  GL.gained(~(x => G.report(x)), w, m, s)
+  GL.gained(~G.report, w, m, s)
 
 def toiled(+w: +List<Any.Haul>, +m: G.Plant, +s: G.State) -> Nat:
   GL.gained(~(x => GL.work(x)), w, m, s)
@@ -76,7 +76,7 @@ def sell_day(b: Bool, +i: Any.Haul, +rest: +List<Any.Haul>, +z: C.Pod, +gauge: N
   match b:
     case True{}:
       ((+low, (+calm, +lf)), +fits) = fit
-      %Equal.sym(G.After, G.tick(P.plant(z, gauge), P.state(z, p, turn, ph, woke, clock, True{})), G.After{P.state(z, C.cut(C.stepped(z, p)), turn, P.next(ph), woke, B.later(clock), True{}), P.sells(ph)}, P.on_tick(z, gauge, p, turn, ph, woke, clock, j, fits, e)) : Sells(z, 1n+Any.ticks(rest), ph, left, Nat.add(G.report_of(_), GL.gained(~(x => G.report(x)), rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))))
+      %Equal.sym(G.After, G.tick(P.plant(z, gauge), P.state(z, p, turn, ph, woke, clock, True{})), G.After{P.state(z, C.cut(C.stepped(z, p)), turn, P.next(ph), woke, B.later(clock), True{}), P.sells(ph)}, P.on_tick(z, gauge, p, turn, ph, woke, clock, j, fits, e)) : Sells(z, 1n+Any.ticks(rest), ph, left, Nat.add(G.report_of(_), GL.gained(~G.report, rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))))
       more_sells(z, Any.ticks(rest), ph, left, sold(rest, P.plant(z, gauge), P.state(z, C.cut(C.stepped(z, p)), turn, P.next(ph), woke, B.later(clock), True{})), some_left(C.by_tick(z), z, m, {==}, left, p, lf),
         go(C.cut(C.stepped(z, p)), turn, P.next(ph), woke, B.later(clock), A.pred(left), A.pred(j), (C.wound_on(z, left, j, p, (low, (calm, lf)), e), P.fits_next(ph, j, fits))))
     case False{}:
@@ -85,7 +85,7 @@ def sell_day(b: Bool, +i: Any.Haul, +rest: +List<Any.Haul>, +z: C.Pod, +gauge: N
       +zero = {M.fst({j == 0n : Nat}, C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32))), both) : {j == 0n : Nat}}
       +fresh = {M.snd({j == 0n : Nat}, C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32))), both) : C.Wound(z, C.span(z), C.soon(), C.cut((C.stepped(z, p) - C.full(z) : U32)))}
       +bare = {P.bare_of(ph, j, zero, fits) : P.Bare(ph)}
-      %Equal.sym(G.After, G.tick(P.plant(z, gauge), P.state(z, p, turn, ph, woke, clock, True{})), G.After{P.state(z, C.cut((C.stepped(z, p) - C.full(z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), True{}), 0n}, P.over_tick(z, gauge, p, turn, ph, woke, clock, bare, e)) : Sells(z, 1n+Any.ticks(rest), ph, left, Nat.add(G.report_of(_), GL.gained(~(x => G.report(x)), rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))))
+      %Equal.sym(G.After, G.tick(P.plant(z, gauge), P.state(z, p, turn, ph, woke, clock, True{})), G.After{P.state(z, C.cut((C.stepped(z, p) - C.full(z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), True{}), 0n}, P.over_tick(z, gauge, p, turn, ph, woke, clock, bare, e)) : Sells(z, 1n+Any.ticks(rest), ph, left, Nat.add(G.report_of(_), GL.gained(~G.report, rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _)))))
       new_sells(z, Any.ticks(rest), ph, left, sold(rest, P.plant(z, gauge), P.state(z, C.cut((C.stepped(z, p) - C.full(z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), True{})), some_left(C.by_tick(z), z, m, {==}, left, p, lf), P.kept_bare(ph, bare),
         go(C.cut((C.stepped(z, p) - C.full(z) : U32)), True{}, P.On{0n}, P.woken(ph, woke), B.later(clock), C.span(z), C.soon(), (fresh, ({==}, {==}))))
 
@@ -114,7 +114,7 @@ def sells_all(w: +List<Any.Haul>, +z: C.Pod, +gauge: Nat, +m: {C.by_tick(z) == F
     case Nil{}:
       A.zero_le(Nat.add(Nat.mul(C.span(z), 0n), 1n+Nat.add(C.span(z), C.span(z))))
     case Con{+i, +rest}:
-      %Equal.sym(G.After, G.tick(P.plant(z, gauge), dawn(z)), G.After{P.state(z, 0, False{}, P.Off{1n}, False{}, 1n, True{}), 0n}, P.first_tick(z, gauge)) : T.Le(1n+Any.ticks(rest), Nat.add(Nat.mul(C.span(z), Nat.add(G.report_of(_), GL.gained(~(x => G.report(x)), rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _))))), 1n+Nat.add(C.span(z), C.span(z))))
+      %Equal.sym(G.After, G.tick(P.plant(z, gauge), dawn(z)), G.After{P.state(z, 0, False{}, P.Off{1n}, False{}, 1n, True{}), 0n}, P.first_tick(z, gauge)) : T.Le(1n+Any.ticks(rest), Nat.add(Nat.mul(C.span(z), Nat.add(G.report_of(_), GL.gained(~G.report, rest, P.plant(z, gauge), GL.live_state(G.after(P.plant(z, gauge), _))))), 1n+Nat.add(C.span(z), C.span(z))))
       first_sum(C.span(z), Any.ticks(rest), sold(rest, P.plant(z, gauge), P.state(z, 0, False{}, P.Off{1n}, False{}, 1n, True{})), sell_all(rest, z, gauge, m, 0, False{}, P.Off{1n}, False{}, 1n, C.span(z), C.soon(), fit_start(z)))
 
 # ---- The work of the cultivator in floats ----

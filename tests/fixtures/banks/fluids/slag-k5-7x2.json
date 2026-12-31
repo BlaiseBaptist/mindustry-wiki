@@ -1,0 +1,22 @@
+{
+  "name": "slag-k5-7x2",
+  "tiles": [
+    {"block":"melter","x":0,"y":0,"rot":0},
+    {"block":"melter","x":2,"y":0,"rot":0},
+    {"block":"melter","x":1,"y":1,"rot":0},
+    {"block":"melter","x":3,"y":1,"rot":0},
+    {"block":"melter","x":5,"y":1,"rot":0},
+    {"block":"bridge-conduit","x":1,"y":0,"rot":0,"to":[3,0]},
+    {"block":"bridge-conduit","x":3,"y":0,"rot":0,"to":[6,0]},
+    {"block":"bridge-conduit","x":6,"y":0,"rot":0},
+    {"block":"conduit","x":6,"y":1,"rot":0},
+    {"block":"unloader","x":0,"y":1,"rot":0},
+    {"block":"phase-conveyor","x":2,"y":1,"rot":0},
+    {"block":"unloader","x":4,"y":1,"rot":0},
+    {"block":"power-node","x":4,"y":0,"rot":0,"links":[[0,0],[2,0],[1,1],[3,1],[5,1]]}
+  ],
+  "inlets": [{"item":"scrap","x":2,"y":1,"from":"north","rate":30}],
+  "outlets": [{"x":6,"y":1,"side":"east"}],
+  "nodes": [[4,0]],
+  "want": 60
+}
