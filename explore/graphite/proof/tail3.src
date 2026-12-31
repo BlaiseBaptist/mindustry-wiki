@@ -1,0 +1,167 @@
+#include state3.inc
+import ./PressBake.bend as Bk
+import ./PressDebt.bend as Db
+import ./PressOven.bend as Ov
+import ./PressSift.bend as Si
+import ./PressState3.bend as St
+import ./PressSums3Press.bend as ZP
+import ./PressSums3Held.bend as ZH
+#use St: Good Few Fine work bit Craft Paid3 Coming Going Ticking
+
+# The turn of press C of PressTrio keeps all that PressState3 says. C never hands anything to a belt.
+# Written by explore/graphite/proof/pre.py from tail3.src.
+
+#= Held0 = Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, 1n, f6, f8)
+#= Sum0 = Z.Sums(a0, a1, a2, P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un, left0, left1, left2, yy, vv, f0, f1, 1n, f7, f6)
+#= SumC = Z.Sums(a0, a1, a, P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un, left0, left1, lc, yy3, vv3, f0, f1, 0n, f7, f6)
+#= HeldC = Z.Held(m1, m, wait1, wc, w8, un, last, f1, 0n, f6, f8)
+#= SpaceC = E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f4)
+#= RidesC = M.Both(Coming(o1, gp, fv, r, low7, l, w, e, f7), M.Both(M.Both(Outward(o1, sv, u, eo), T.Le(eo, 15n)), M.Both(Going(o1, sv, v, low8, w8), Ticking(t, tm, un))))
+#= ScoreC = T.Le(c3, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m)), Nat.add(sold, was)))))
+#= SeatC = U.All($Naps, [f0, f1, 0n, 0n, f4, 0n, f6, f7, f8, h9, h10, h11], rest, 2n <> done)
+#= Same = +seats: $SeatC, +space: $SpaceC, +ca: Craft(t, left0, wait0, p0), +cb: Craft(t, left1, wait1, p1), +rides: $RidesC, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, Nat.add(f1, f6))), mm)
+#= same = seats, space, ca, cb, rides, few
+#= All0 = $Env, $Sup, $Fields, $Ghosts, $Lot
+#= all0 = $env, $sup, $fields, $ghosts, $lot
+#= Goal = Fine($env, $sup, mm,
+#= At2 = $Px, tk, 2n, ways2(xc)
+
+# Its cell is written.
+def sits(+a: Nat, +m: Nat, +p: U32, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat, $All0, $Same, +sum: $SumC, +held: $HeldC, +cc: Craft(t, lc, wc, p),
+  +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(left1, lc)), d3, c3, yy3, vv3), +score: $ScoreC) -> $Goal G.settle(2n, G.Moved{oven(a, m, p, t2), $Wx})):
+  (St.St{$pressA, $pressB, a, m, p, t2, $mid, b2, $lift4, $ends, sold},
+    (St.Gh{left0, wait0, left1, wait1, lc, wc, d3, c3, yy3, vv3, $way, f0, f1, 0n, f4, f6, f7, f8, h9, h10, h11},
+      (rest, (2n <> done, ({==}, ((seats, (sum, (held, (space, ((ca, (cb, cc)), (debt, (rides, score))))))), few))))))
+
+# Whatever the tick, C keeps what is in its store.
+def stays(m: Nat, fire: Bool, +a: Nat, +p: U32, $All0) -> {G.dump(fire, $At2, G.Moved{oven(a, m, p, t2), $Wx}) == G.Moved{oven(a, m, p, t2), $Wx} : G.Moved}:
+  match m fire:
+    case 0n fire:
+      Bk.bare2(fire, tk, xc, $plantx, $cellx, rest, done, sold, a, 0n, p, t2)
+    case 1n++h True{}:
+      Bk.holds2(tk, xc, $plantx, $cellx, rest, done, sold, a, h, p, t2)
+    case 1n++h False{}:
+      Bk.later2(tk, xc, $plantx, $cellx, rest, done, sold, a, 1n+h, p, t2)
+
+#= Put2 = $Goal G.settle(2n, G.dump(B.fire_of(tk), $At2,
+#= New2 = +a: Nat, +m: Nat, +p: U32, +lc: Nat, +wc: Nat, +d3: Nat, +c3: Nat, +yy3: Nat, +vv3: Nat
+def puts($New2, $All0, $Same, +sum: $SumC, +held: $HeldC, +cc: Craft(t, lc, wc, p),
+  +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(left1, lc)), d3, c3, yy3, vv3), +score: $ScoreC) -> $Put2 G.Moved{oven(a, m, p, t2), $Wx}))):
+  %Equal.sym(G.Moved, G.dump(B.fire_of(tk), $At2, G.Moved{oven(a, m, p, t2), $Wx}), G.Moved{oven(a, m, p, t2), $Wx}, stays(m, B.fire_of(tk), a, p, $all0)) : $Goal G.settle(2n, _))
+  sits(a, m, p, lc, wc, d3, c3, yy3, vv3, $all0, $same, sum, held, cc, debt, score)
+
+# ---- What the bounds say about C ----
+
+#= HeldArgs = +m1: Nat, +m2: Nat, +wait1: Nat, +wait2: Nat, +w8: Nat, +un: Nat, +last: Nat, +f1: Nat, +f6: Nat, +f8: Nat
+#= heldargs = m1, m2, wait1, wait2, w8, un, last, f1, f6, f8
+def few_held($HeldArgs, h: $Held0) -> T.Le(m2, 3n):
+  Db.unsure(Nat.is_le(m2, 3n), Si.any_nth(Z.held_bounds(), 1n, [m1, m2, wait1, wait2, w8, un, last, f1, 1n, f6, f8], h))
+
+#= SumArgs = +a0: Nat, +a1: Nat, +a2: Nat, +n: Nat, +l: Nat, +w: Nat, +e: Nat, +y: Nat, +z2: Nat, +last: Nat, +un: Nat, +left0: Nat, +left1: Nat, +left2: Nat, +yy: Nat, +vv: Nat, +f0: Nat, +f1: Nat, +f7: Nat, +f6: Nat
+#= sums = P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un
+def some_left($SumArgs, h: Z.Sums(a0, a1, a2, n, l, w, e, y, z2, last, un, left0, left1, left2, yy, vv, f0, f1, 1n, f7, f6)) -> T.Le(1n, left2):
+  Db.unsure(Nat.is_le(1n, left2), Si.any_nth(Z.bounds(), 14n, [a0, a1, a2, n, l, w, e, y, z2, last, un, left0, left1, left2, yy, vv, f0, f1, 1n, f7, f6], h))
+
+# ---- It rests, for want of coal ----
+
+#= Now2 = +sum: $Sum0, +held: $Held0, +cc: Craft(t, left2, wait2, p2), +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(left1, left2)), d, c, yy, vv), +score: T.Le(c, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was)))))
+#= now2 = sum, held, cc, debt, score
+#= Ready2 = ((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m2, 10n))) && (Nat.is_le(0n, m2) && (Nat.is_le(2n, a2) && True{})))
+#= Cook2 = G.cook($Ready2, P.press(), [m2, a2], p2, t2, C.gain(t), C.full(t), $At2, $Wx)
+def rests($All0, $Same, $Now2, +less: T.Le(a2, 1n)) -> $Put2 $Cook2))):
+  %Equal.sym(G.Moved, $Cook2, G.Moved{oven(a2, m2, p2, t2), $Wx}, Bk.rests2(tk, xc, $plantx, $cellx, rest, done, sold, few_held($heldargs, held), less)) : $Put2 _)))
+  puts(a2, m2, p2, left2, wait2, d, c, yy, vv, $all0, $same,
+    ZP.c_idle(a0, a1, a2, $sums, left0, left1, left2, yy, vv, f0, f1, f7, f6, sum, less),
+    ZH.held_c_rests(m1, m2, wait1, wait2, w8, un, last, f1, f6, f8, held), cc, debt, score)
+
+# ---- It works ----
+# (here it has 2 + a2 coal)
+
+#= pressT = 2n+a2, m2, p2, t2
+#= cellT = $pressA, $pressB, $pressT, $mid, b2, $liftp, $ends
+#= WxT = G.Work{cells3($cellT), done, rest, sold, False{}, False{}}
+#= allT = $env, $sup, $pressA, $pressB, $pressT, $mid, b2, $lift4, $ends, sold, $ghosts, $lot
+#= Now2T = +sum: Z.Sums(a0, a1, 2n+a2, P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un, left0, left1, left2, yy, vv, f0, f1, 1n, f7, f6), +held: $Held0, +cc: Craft(t, left2, wait2, p2), +debt: Db.Debts(k, g, base, Nat.add(left0, Nat.add(left1, left2)), d, c, yy, vv), +score: T.Le(c, Nat.add(P.len(u), Nat.add(P.len(v), Nat.add(Nat.add(m0, Nat.add(m1, m2)), Nat.add(sold, was)))))
+#= ReadyT = ((True{} && ((Bool.not(False{}) || False{}) && Nat.is_lt(m2, 10n))) && (Nat.is_le(0n, m2) && (Nat.is_le(2n, 2n+a2) && True{})))
+#= CookT = G.cook($ReadyT, P.press(), [m2, 2n+a2], p2, t2, C.gain(t), C.full(t), $At2, $WxT)
+#= On = C.stepped(t, p2)
+#= Cut = C.cut($On)
+#= Fresh = C.cut((C.stepped(t, p2) - C.full(t) : U32))
+#: x0 = left0
+#: x1 = left1
+
+#= Turns3 = $Owed, $Way, $Turns
+#= All0W = $Env, $Sup, $Fields, +left0: Nat, +wait0: Nat, +left1: Nat, +wait1: Nat, +wait2: Nat, $Turns3, $Lot
+#= allI = $env, $sup, $pressA, $pressB, $pressT, $mid, b2, $lift4, $ends, sold, left0, wait0, left1, wait1, 1n+i, wait2, $owed, $way, $turns, $lot
+def works(left2: Nat, $All0W, $Same, $Now2T, +on: M.Yes(U32.is_lt($On, C.full(t)))) -> $Put2 $CookT))):
+  match left2:
+    case 0n:
+      Empty.absurd($Put2 $CookT))), M.clash(some_left(a0, a1, 2n+a2, $sums, left0, left1, 0n, yy, vv, f0, f1, f7, f6, sum)))
+    case 1n++i:
+      (wound, w40) = cc
+      +both = {C.wound_on(t, i, wait2, p2, wound, on) : M.Both(T.Le(1n, i), C.Wound(t, i, A.pred(wait2), $Cut))}
+      %Equal.sym(G.Moved, $CookT, G.Moved{oven(2n+a2, m2, $Cut, t2), $WxT}, Bk.works2(tk, xc, $plantx, $cellx, rest, done, sold, few_held($heldargs, held), on)) : $Put2 _)))
+      puts(2n+a2, m2, $Cut, i, A.pred(wait2), Nat.sub(d, Nat.mul(1n, k)), c, Nat.sub(yy, 1n), Nat.sub(vv, 1n), $allI, $same,
+        ZP.c_works(a0, a1, a2, $sums, left0, left1, i, yy, vv, f0, f1, f7, f6, Nat.sub(yy, 1n), Nat.sub(vv, 1n), sum,
+          T.first(T.Le(1n, i), C.Wound(t, i, A.pred(wait2), $Cut), both), Db.most_one(yy), Db.less_one(yy), Db.most_one(vv), Db.less_one(vv)),
+        ZH.held_c_works(m1, m2, wait1, wait2, w8, un, last, f1, f6, f8, A.pred(wait2), held, Db.pred_most(wait2), Db.pred_less(wait2)),
+        (T.second(T.Le(1n, i), C.Wound(t, i, A.pred(wait2), $Cut), both), Ov.pred_40(wait2, w40)),
+        Db.works(k, g, base, Nat.add(left0, Nat.add(left1, 1n+i)), Nat.add(left0, Nat.add(left1, i)), d, c, yy, vv, 1n,
+          @lin{(x0 + (x1 + i)) + 1 <= x0 + (x1 + (1 + i)) | i <= i : A.le_refl(i)}, debt), score)
+
+# ---- A craft ends, and C keeps the graphite ----
+
+#= UnlT = G.unload($At2, t2, G.only(0n, None{}), $WxT)
+#: lu = P.len(u)
+#: lv = P.len(v)
+def ends($All0, $Same, $Now2T, +over: M.No(U32.is_lt($On, C.full(t)))) -> $Put2 $CookT))):
+  (wound, w40) = cc
+  %Equal.sym(G.Moved, $CookT, G.crafted($UnlT, P.press(), [m2, a2], $Fresh, t2, $WxT), Bk.ends2(tk, xc, $plantx, $cellx, rest, done, sold, few_held($heldargs, held), over)) : $Put2 _)))
+  %Equal.sym(G.Moved, G.crafted($UnlT, P.press(), [m2, a2], $Fresh, t2, $WxT), G.Moved{oven(a2, 1n+m2, $Fresh, t2), $WxT}, Bk.keeps2(tk, xc, $plantx, $cellx, rest, done, sold)) : $Put2 _)))
+  puts(a2, 1n+m2, $Fresh, 90n, 40n, Nat.sub(d, Nat.mul(left2, k)), 1n+c, Nat.sub(yy, left2), Nat.sub(vv, left2), $allT, $same,
+    ZP.c_ends(a0, a1, a2, $sums, left0, left1, left2, yy, vv, f0, f1, f7, f6, Nat.sub(yy, left2), Nat.sub(vv, left2), sum,
+      Db.most(yy, left2), Db.less(yy, left2), Db.most(vv, left2), Db.less(vv, left2)),
+    ZH.held_c_makes(m1, m2, wait1, w8, un, last, f1, f6, f8, (%Ov.no_wait(wait2, t, left2, p2, wound, over) : Z.Held(m1, m2, wait1, _, w8, un, last, f1, 1n, f6, f8); held)),
+    (C.wound_over(t, left2, wait2, p2, wound, over), {==}),
+    Db.ends(k, g, base, Nat.add(left0, Nat.add(left1, left2)), Nat.add(left0, Nat.add(left1, 90n)), d, c, yy, vv, left2,
+      @lin{x0 + (x1 + 90) <= (x0 + (x1 + left2)) + 90 | left2 <= left2 : A.le_refl(left2)},
+      @lin{(x0 + (x1 + 90)) + left2 <= (x0 + (x1 + left2)) + 90 | left2 <= left2 : A.le_refl(left2)}, debt),
+    @lin{1 + c <= lu + (lv + ((m0 + (m1 + (1 + m2))) + (sold + was))) | c <= lu + (lv + ((m0 + (m1 + m2)) + (sold + was))) : score})
+
+# ---- The whole turn ----
+
+def heats(b3: Bool, $All0, $Same, $Now2T, +is: {U32.is_lt($On, C.full(t)) == b3 : Bool}) -> $Put2 $CookT))):
+  match b3:
+    case True{}:
+      works(left2, $env, $sup, $fields, left0, wait0, left1, wait1, wait2, $owed, $way, $turns, $lot, $same, $now2, is)
+    case False{}:
+      ends($all0, $same, $now2, is)
+
+#= All0A = $Env, $Sup, $PressA, $PressB, +m2: Nat, +p2: U32, +t2: Nat, $Mid, +b2: Bool, $Lift4, $Ends, +sold: Nat, $Ghosts, $Lot
+#= all_ = $env, $sup, $pressA, $pressB, m2, p2, t2, $mid, b2, $lift4, $ends, sold, $ghosts, $lot
+#= all_0 = $env, $sup, $pressA, $pressB, 0n, m2, p2, t2, $mid, b2, $lift4, $ends, sold, $ghosts, $lot
+#= all_1 = $env, $sup, $pressA, $pressB, 1n, m2, p2, t2, $mid, b2, $lift4, $ends, sold, $ghosts, $lot
+def acts(a2: Nat, $All0A, $Same, $Now2) -> $Put2 $Cook2))):
+  match a2:
+    case 0n:
+      rests($all_0, $same, $now2, {==})
+    case 1n:
+      rests($all_1, $same, $now2, {==})
+    case 2n++a2:
+      heats(U32.is_lt($On, C.full(t)), $all0, $same, $now2, {==})
+
+#= Was = St.St{$pressA, $pressB, $pressC, $mid, b2, $lift4, $ends, sold}
+#= Said = St.Gh{$ghosts}
+#= Visit2 = G.visit(Some{oven($pressC)}, Some{G.Oven{True{}, False{}, C.gain(t), C.full(t), ways2(xc)}}, $Px, tk, 2n, $Wx)
+def seated($All0, got: M.Both({f2 == 1n : Nat}, $SeatC), rest_: $Rest3, +few: T.Le(Nat.add(M.len(rest), Nat.add(f0, Nat.add(f1, f6))), mm)) -> $Goal $Visit2):
+  (one_, seats_) = got
+  +one = {one_ : {f2 == 1n : Nat}}
+  (sum_, (held_, (space_, ((ca_, (cb_, cc_)), (debt_, (rides_, score_)))))) = rest_
+  acts(a2, $all_, seats_, space_, ca_, cb_, rides_, few,
+    (%one : Z.Sums(a0, a1, a2, P.len(r), l, w, e, bit(Bool.not(b)), bit(b2), last, un, left0, left1, left2, yy, vv, f0, f1, _, f7, f6); sum_),
+    (%one : Z.Held(m1, m2, wait1, wait2, w8, un, last, f1, _, f6, f8); held_), cc_, debt_, score_)
+
+# PRESS C HAS ITS TURN, and all that PressState3 says is still true.
+def turn_c($All0, good: Good($Was, $Said, $known, 2n <> rest, done), +few: Few(1n+mm, $Said, 2n <> rest)) -> $Goal $Visit2):
+  (seats, more) = good
+  seated($all0, U.had(2n, $Naps, $Fs, rest, done, 0n, {==}, seats), more, few)

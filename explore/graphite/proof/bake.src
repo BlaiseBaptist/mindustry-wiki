@@ -8,6 +8,8 @@ import ./PressOven.bend as Ov
 # Written by explore/graphite/proof/bake.py and pre.py.
 
 #= Lets = Q.lets_in(u, U32.is_lt(M.side_gap(), low4))
+#= Now4 = +a: Nat, +m: Nat, +p: U32, +tn: Nat
+#= now4 = a, m, p, tn
 #= Lit3 = +tk: B.Tick, +xs: +List<Nb>
 #= lit3 = tk, xs
 #= St3 = $PlantT, $All3, $Lists, +sold: Nat
@@ -43,23 +45,24 @@ def keeps0($Lit3, $St3, +shut: {$Lets == False{} : Bool}) -> {G.crafted(G.unload
   %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), None{}, Of.refused0($plantT, 2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends, xs, t0, tk, rest, done, sold, shut)) : {G.crafted(_, P.press(), [m0, a0], C.cut((C.stepped(t, p0) - C.full(t) : U32)), t0, G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a0, 1n+m0, C.cut((C.stepped(t, p0) - C.full(t) : U32)), t0), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}
   {==}
 
-# The hand-out when it isn't the tick for it, or the store is empty, or nobody takes it.
-def later0($Lit3, $St3) -> {G.dump(False{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a0, m0, p0, t0), $W3}) == G.Moved{oven(a0, m0, p0, t0), $W3} : G.Moved}:
+# The hand-out: a, m, p, tn is what the press has now; its cell is only written when its turn is over.
+# When it isn't the tick for it, or the store is empty, or nobody takes it:
+def later0($Lit3, $St3, $Now4) -> {G.dump(False{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a, m, p, tn), $W3}) == G.Moved{oven(a, m, p, tn), $W3} : G.Moved}:
   {==}
 
-def bare0(fire: Bool, $Lit3, $St3) -> {G.dump(fire, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a0, 0n, p0, t0), $W3}) == G.Moved{oven(a0, 0n, p0, t0), $W3} : G.Moved}:
+def bare0(fire: Bool, $Lit3, $St3, $Now4) -> {G.dump(fire, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a, 0n, p, tn), $W3}) == G.Moved{oven(a, 0n, p, tn), $W3} : G.Moved}:
   match fire:
     case True{}:
       {==}
     case False{}:
       {==}
 
-def holds0($Lit3, $St3, +shut: {$Lets == False{} : Bool}) -> {G.dump(True{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a0, 1n+m0, p0, t0), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a0, 1n+m0, p0, t0), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}:
-  %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), None{}, Of.refused0($plantT, a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends, xs, t0, tk, rest, done, sold, shut)) : {G.dumped(_, P.press(), [1n+m0, a0], p0, t0, G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a0, 1n+m0, p0, t0), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}
+def holds0($Lit3, $St3, $Now4, +shut: {$Lets == False{} : Bool}) -> {G.dump(True{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, 1n+m, p, tn), $W3} : G.Moved}:
+  %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 0n, ways0(xs), tn, G.only(0n, None{}), $W3), None{}, Of.refused0($plantT, $all3, xs, tn, tk, rest, done, sold, shut)) : {G.dumped(_, P.press(), [1n+m, a], p, tn, $W3) == G.Moved{oven(a, 1n+m, p, tn), $W3} : G.Moved}
   {==}
 
 # Its cell is written and its turn is over.
-def seat0($St3, +a: Nat, +m: Nat, +p: U32, +tn: Nat) -> {G.settle(0n, G.Moved{oven(a, m, p, tn), $W3}) == G.Work{cells3(a, m, p, tn, $pressB, $pressC, $mid, b2, $lifts, $ends), 0n <> done, rest, sold, False{}, False{}} : G.Work}:
+def seat0($St3, $Now4) -> {G.settle(0n, G.Moved{oven(a, m, p, tn), $W3}) == G.Work{cells3(a, m, p, tn, $pressB, $pressC, $mid, b2, $lifts, $ends), 0n <> done, rest, sold, False{}, False{}} : G.Work}:
   {==}
 
 def gives_at0($Lit3, $St3, got: &j:Nat -> {G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == Some{G.Sent{1n+j, 0n, G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}} : Maybe<&2, G.Sent>}) -> &j:Nat -> {G.crafted(G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), P.press(), [m0, a0], C.cut((C.stepped(t, p0) - C.full(t) : U32)), t0, G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a0, m0, C.cut((C.stepped(t, p0) - C.full(t) : U32)), 1n+j), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
@@ -71,15 +74,15 @@ def gives_at0($Lit3, $St3, got: &j:Nat -> {G.unload($Pt, tk, 0n, ways0(xs), t0, 
 def gives0($Lit3, $St3, +open: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> &j:Nat -> {G.crafted(G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), P.press(), [m0, a0], C.cut((C.stepped(t, p0) - C.full(t) : U32)), t0, G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a0, m0, C.cut((C.stepped(t, p0) - C.full(t) : U32)), 1n+j), G.Work{cells3(2n+a0, m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
   gives_at0($lit3, $st3, Of.laid0($plantT, 2n+a0, m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends, xs, t0, tk, rest, done, sold, open, has))
 
-def hands_at0($Lit3, $St3, got: &j:Nat -> {G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == Some{G.Sent{1n+j, 0n, G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}} : Maybe<&2, G.Sent>}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a0, 1n+m0, p0, t0), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a0, m0, p0, 1n+j), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
+def hands_at0($Lit3, $St3, $Now4, got: &j:Nat -> {G.unload($Pt, tk, 0n, ways0(xs), tn, G.only(0n, None{}), $W3) == Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}} : Maybe<&2, G.Sent>}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
   (+j, its) = got
-  (j, (%Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 0n, ways0(xs), t0, G.only(0n, None{}), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), Some{G.Sent{1n+j, 0n, G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}}, its) : {G.dumped(_, P.press(), [1n+m0, a0], p0, t0, G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a0, m0, p0, 1n+j), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
-    %Equal.sym(Nat, Nat.sub(m0, 0n), m0, Ov.sub_zero(m0)) : {G.Moved{oven(a0, _, p0, 1n+j), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} == G.Moved{oven(a0, m0, p0, 1n+j), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
+  (j, (%Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 0n, ways0(xs), tn, G.only(0n, None{}), $W3), Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}}, its) : {G.dumped(_, P.press(), [1n+m, a], p, tn, $W3) == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
+    %Equal.sym(Nat, Nat.sub(m, 0n), m, Ov.sub_zero(m)) : {G.Moved{oven(a, _, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
     {==}))
 
 # One from the store lies on the belt out.
-def hands0($Lit3, $St3, +open: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a0, 1n+m0, p0, t0), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a0, m0, p0, 1n+j), G.Work{cells3(a0, 1n+m0, p0, t0, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
-  hands_at0($lit3, $st3, Of.laid0($plantT, a0, 1n+m0, p0, t0, $pressB, $pressC, $mid, b2, $lifts, $ends, xs, t0, tk, rest, done, sold, open, has))
+def hands0($Lit3, $St3, $Now4, +open: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 0n, ways0(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
+  hands_at0($lit3, $st3, $now4, Of.laid0($plantT, $all3, xs, tn, tk, rest, done, sold, open, has))
 
 
 # ---- Press B ----
@@ -111,23 +114,24 @@ def keeps1($Lit3, $St3, +shut: {$Lets == False{} : Bool}) -> {G.crafted(G.unload
   %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), None{}, Of.refused1($plantT, $pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, xs, t1, tk, rest, done, sold, shut)) : {G.crafted(_, P.press(), [m1, a1], C.cut((C.stepped(t, p1) - C.full(t) : U32)), t1, G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a1, 1n+m1, C.cut((C.stepped(t, p1) - C.full(t) : U32)), t1), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}
   {==}
 
-# The hand-out when it isn't the tick for it, or the store is empty, or nobody takes it.
-def later1($Lit3, $St3) -> {G.dump(False{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a1, m1, p1, t1), $W3}) == G.Moved{oven(a1, m1, p1, t1), $W3} : G.Moved}:
+# The hand-out: a, m, p, tn is what the press has now; its cell is only written when its turn is over.
+# When it isn't the tick for it, or the store is empty, or nobody takes it:
+def later1($Lit3, $St3, $Now4) -> {G.dump(False{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a, m, p, tn), $W3}) == G.Moved{oven(a, m, p, tn), $W3} : G.Moved}:
   {==}
 
-def bare1(fire: Bool, $Lit3, $St3) -> {G.dump(fire, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a1, 0n, p1, t1), $W3}) == G.Moved{oven(a1, 0n, p1, t1), $W3} : G.Moved}:
+def bare1(fire: Bool, $Lit3, $St3, $Now4) -> {G.dump(fire, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a, 0n, p, tn), $W3}) == G.Moved{oven(a, 0n, p, tn), $W3} : G.Moved}:
   match fire:
     case True{}:
       {==}
     case False{}:
       {==}
 
-def holds1($Lit3, $St3, +shut: {$Lets == False{} : Bool}) -> {G.dump(True{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a1, 1n+m1, p1, t1), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a1, 1n+m1, p1, t1), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}:
-  %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), None{}, Of.refused1($plantT, $pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, xs, t1, tk, rest, done, sold, shut)) : {G.dumped(_, P.press(), [1n+m1, a1], p1, t1, G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a1, 1n+m1, p1, t1), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}
+def holds1($Lit3, $St3, $Now4, +shut: {$Lets == False{} : Bool}) -> {G.dump(True{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, 1n+m, p, tn), $W3} : G.Moved}:
+  %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 1n, ways1(xs), tn, G.only(0n, None{}), $W3), None{}, Of.refused1($plantT, $all3, xs, tn, tk, rest, done, sold, shut)) : {G.dumped(_, P.press(), [1n+m, a], p, tn, $W3) == G.Moved{oven(a, 1n+m, p, tn), $W3} : G.Moved}
   {==}
 
 # Its cell is written and its turn is over.
-def seat1($St3, +a: Nat, +m: Nat, +p: U32, +tn: Nat) -> {G.settle(1n, G.Moved{oven(a, m, p, tn), $W3}) == G.Work{cells3($pressA, a, m, p, tn, $pressC, $mid, b2, $lifts, $ends), 1n <> done, rest, sold, False{}, False{}} : G.Work}:
+def seat1($St3, $Now4) -> {G.settle(1n, G.Moved{oven(a, m, p, tn), $W3}) == G.Work{cells3($pressA, a, m, p, tn, $pressC, $mid, b2, $lifts, $ends), 1n <> done, rest, sold, False{}, False{}} : G.Work}:
   {==}
 
 def gives_at1($Lit3, $St3, got: &j:Nat -> {G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}} : Maybe<&2, G.Sent>}) -> &j:Nat -> {G.crafted(G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), P.press(), [m1, a1], C.cut((C.stepped(t, p1) - C.full(t) : U32)), t1, G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a1, m1, C.cut((C.stepped(t, p1) - C.full(t) : U32)), 1n+j), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
@@ -139,15 +143,15 @@ def gives_at1($Lit3, $St3, got: &j:Nat -> {G.unload($Pt, tk, 1n, ways1(xs), t1, 
 def gives1($Lit3, $St3, +open: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> &j:Nat -> {G.crafted(G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), P.press(), [m1, a1], C.cut((C.stepped(t, p1) - C.full(t) : U32)), t1, G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a1, m1, C.cut((C.stepped(t, p1) - C.full(t) : U32)), 1n+j), G.Work{cells3($pressA, 2n+a1, m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
   gives_at1($lit3, $st3, Of.laid1($plantT, $pressA, 2n+a1, m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, xs, t1, tk, rest, done, sold, open, has))
 
-def hands_at1($Lit3, $St3, got: &j:Nat -> {G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}} : Maybe<&2, G.Sent>}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a1, 1n+m1, p1, t1), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a1, m1, p1, 1n+j), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
+def hands_at1($Lit3, $St3, $Now4, got: &j:Nat -> {G.unload($Pt, tk, 1n, ways1(xs), tn, G.only(0n, None{}), $W3) == Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}} : Maybe<&2, G.Sent>}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
   (+j, its) = got
-  (j, (%Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 1n, ways1(xs), t1, G.only(0n, None{}), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}}, its) : {G.dumped(_, P.press(), [1n+m1, a1], p1, t1, G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a1, m1, p1, 1n+j), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
-    %Equal.sym(Nat, Nat.sub(m1, 0n), m1, Ov.sub_zero(m1)) : {G.Moved{oven(a1, _, p1, 1n+j), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} == G.Moved{oven(a1, m1, p1, 1n+j), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
+  (j, (%Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 1n, ways1(xs), tn, G.only(0n, None{}), $W3), Some{G.Sent{1n+j, 0n, G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}}}, its) : {G.dumped(_, P.press(), [1n+m, a], p, tn, $W3) == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
+    %Equal.sym(Nat, Nat.sub(m, 0n), m, Ov.sub_zero(m)) : {G.Moved{oven(a, _, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}
     {==}))
 
 # One from the store lies on the belt out.
-def hands1($Lit3, $St3, +open: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a1, 1n+m1, p1, t1), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a1, m1, p1, 1n+j), G.Work{cells3($pressA, a1, 1n+m1, p1, t1, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
-  hands_at1($lit3, $st3, Of.laid1($plantT, $pressA, a1, 1n+m1, p1, t1, $pressC, $mid, b2, $lifts, $ends, xs, t1, tk, rest, done, sold, open, has))
+def hands1($Lit3, $St3, $Now4, +open: {$Lets == True{} : Bool}, +has: {has4(xs) == True{} : Bool}) -> &j:Nat -> {G.dump(True{}, $Pt, tk, 1n, ways1(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, m, p, 1n+j), G.Work{cells3($pressA, $pressB, $pressC, b, more(u, M.middle()), low_of(u, low4), 0n, b2, $lifts, $ends), done, M.wake(Nat.is_eq(nap_of(u, n4), 60n), 4n, rest), sold, False{}, False{}}} : G.Moved}:
+  hands_at1($lit3, $st3, $now4, Of.laid1($plantT, $all3, xs, tn, tk, rest, done, sold, open, has))
 
 
 # ---- Press C ----
@@ -179,22 +183,23 @@ def keeps2($Lit3, $St3) -> {G.crafted(G.unload($Pt, tk, 2n, ways2(xs), t2, G.onl
   %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 2n, ways2(xs), t2, G.only(0n, None{}), G.Work{cells3($pressA, $pressB, 2n+a2, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), None{}, Of.refused2($plantT, $pressA, $pressB, 2n+a2, m2, p2, t2, $mid, b2, $lifts, $ends, xs, t2, tk, rest, done, sold)) : {G.crafted(_, P.press(), [m2, a2], C.cut((C.stepped(t, p2) - C.full(t) : U32)), t2, G.Work{cells3($pressA, $pressB, 2n+a2, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a2, 1n+m2, C.cut((C.stepped(t, p2) - C.full(t) : U32)), t2), G.Work{cells3($pressA, $pressB, 2n+a2, m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}
   {==}
 
-# The hand-out when it isn't the tick for it, or the store is empty, or nobody takes it.
-def later2($Lit3, $St3) -> {G.dump(False{}, $Pt, tk, 2n, ways2(xs), G.Moved{oven(a2, m2, p2, t2), $W3}) == G.Moved{oven(a2, m2, p2, t2), $W3} : G.Moved}:
+# The hand-out: a, m, p, tn is what the press has now; its cell is only written when its turn is over.
+# When it isn't the tick for it, or the store is empty, or nobody takes it:
+def later2($Lit3, $St3, $Now4) -> {G.dump(False{}, $Pt, tk, 2n, ways2(xs), G.Moved{oven(a, m, p, tn), $W3}) == G.Moved{oven(a, m, p, tn), $W3} : G.Moved}:
   {==}
 
-def bare2(fire: Bool, $Lit3, $St3) -> {G.dump(fire, $Pt, tk, 2n, ways2(xs), G.Moved{oven(a2, 0n, p2, t2), $W3}) == G.Moved{oven(a2, 0n, p2, t2), $W3} : G.Moved}:
+def bare2(fire: Bool, $Lit3, $St3, $Now4) -> {G.dump(fire, $Pt, tk, 2n, ways2(xs), G.Moved{oven(a, 0n, p, tn), $W3}) == G.Moved{oven(a, 0n, p, tn), $W3} : G.Moved}:
   match fire:
     case True{}:
       {==}
     case False{}:
       {==}
 
-def holds2($Lit3, $St3) -> {G.dump(True{}, $Pt, tk, 2n, ways2(xs), G.Moved{oven(a2, 1n+m2, p2, t2), G.Work{cells3($pressA, $pressB, a2, 1n+m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}}) == G.Moved{oven(a2, 1n+m2, p2, t2), G.Work{cells3($pressA, $pressB, a2, 1n+m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}:
-  %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 2n, ways2(xs), t2, G.only(0n, None{}), G.Work{cells3($pressA, $pressB, a2, 1n+m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}), None{}, Of.refused2($plantT, $pressA, $pressB, a2, 1n+m2, p2, t2, $mid, b2, $lifts, $ends, xs, t2, tk, rest, done, sold)) : {G.dumped(_, P.press(), [1n+m2, a2], p2, t2, G.Work{cells3($pressA, $pressB, a2, 1n+m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}) == G.Moved{oven(a2, 1n+m2, p2, t2), G.Work{cells3($pressA, $pressB, a2, 1n+m2, p2, t2, $mid, b2, $lifts, $ends), done, rest, sold, False{}, False{}}} : G.Moved}
+def holds2($Lit3, $St3, $Now4) -> {G.dump(True{}, $Pt, tk, 2n, ways2(xs), G.Moved{oven(a, 1n+m, p, tn), $W3}) == G.Moved{oven(a, 1n+m, p, tn), $W3} : G.Moved}:
+  %Equal.sym(Maybe<&2, G.Sent>, G.unload($Pt, tk, 2n, ways2(xs), tn, G.only(0n, None{}), $W3), None{}, Of.refused2($plantT, $all3, xs, tn, tk, rest, done, sold)) : {G.dumped(_, P.press(), [1n+m, a], p, tn, $W3) == G.Moved{oven(a, 1n+m, p, tn), $W3} : G.Moved}
   {==}
 
 # Its cell is written and its turn is over.
-def seat2($St3, +a: Nat, +m: Nat, +p: U32, +tn: Nat) -> {G.settle(2n, G.Moved{oven(a, m, p, tn), $W3}) == G.Work{cells3($pressA, $pressB, a, m, p, tn, $mid, b2, $lifts, $ends), 2n <> done, rest, sold, False{}, False{}} : G.Work}:
+def seat2($St3, $Now4) -> {G.settle(2n, G.Moved{oven(a, m, p, tn), $W3}) == G.Work{cells3($pressA, $pressB, a, m, p, tn, $mid, b2, $lifts, $ends), 2n <> done, rest, sold, False{}, False{}} : G.Work}:
   {==}
 
