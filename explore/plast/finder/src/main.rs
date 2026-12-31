@@ -62,7 +62,7 @@ fn search(r: &Recipe, m: usize, w: i32, h: i32, a: &Ask, cheap: bool, below: u32
                     let c = print::cost(r, g, &q);
                     if c >= bound.load(Relaxed) { if run.least(&x.0) < bound.load(Relaxed) { best.lock().unwrap().1.push(x.0); } done_ += share; continue; }
                     let e = Effort { beams: quick, width: 12, ways: 6, depth: 20 };
-                    if let Some(st) = (if a.hardy { lumps(&mut run, &q, &a.parts(), 6, n) } else { None }).or_else(|| orders(&mut run, &q, &a.parts(), 100, n, &|| c >= bound.load(Relaxed))).or_else(|| attack(&mut run, &q, &a.parts(), &e, n, &|| c >= bound.load(Relaxed))) {
+                    if let Some(st) = (if a.hardy { lumps(&mut run, &q, &a.parts(), number("ROUGH", 6) as u32, n) } else { None }).or_else(|| orders(&mut run, &q, &a.parts(), number("SHUFFLES", 100) as u32, n, &|| c >= bound.load(Relaxed))).or_else(|| attack(&mut run, &q, &a.parts(), &e, n, &|| c >= bound.load(Relaxed))) {
                         // all have to pass this from now on; the part goes on from there
                         a.stages.write().unwrap().push(Arc::new(st));
                         x.0.share = share;

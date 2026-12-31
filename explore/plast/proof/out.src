@@ -1,0 +1,107 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./FourRuns.bend as Fo
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Machine.bend as M
+import ./PlastClock.bend as C
+import ./PressOrder.bend as O
+import ./PlastSums.bend as S
+import ./PlastOne.bend as P
+import ./PlastTurns.bend as U
+import ./Timing.bend as T
+
+# The belt out of PlastOne, its far belt and what takes the plastanium.
+# Written by explore/plast/proof/pre.py from out.src.
+
+#use P: In Ride Few in_follow out St in_lead Made Gh belt2 gear_wide nap1 press R3 O0 Riding R2 Out Good Dry len work O1 pred_step sides nap2 swap_few parts R1 Fine anywhere f0_of cells Leaving belt1 gear_speed ones_yes R0 Gear
+#= Env = +t: M.Timing, +o: Fo.Three, +tk: B.Tick, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +wb: Nat, +p0: U32
+#= env = t, o, tk, s, f3, al, o1, gp, v, k, wb, p0
+#= Wm = B.warm_of(tk)
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat
+#= sup = g, l, base, was
+#= Parts = parts(t, o, s, f3, al)
+#= Rest1 = +u: Out, +low2: U32, +n2: Nat, +n3: Nat
+#= Ghost = +left: Nat, +wait: Nat, +d: Nat
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= ride1 = B.Lane{1n, Some{0n}, Game.North{}}
+#= ride2 = B.Lane{2n, Some{5n}, Game.East{}}
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +u: Out, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= Ghosts = +left: Nat, +wait: Nat, +d: Nat, +e: Nat, +eo: Nat, +f0: Nat, +f1: Nat, +f2: Nat
+#= St1 = St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}
+#= Gh1 = Gh{left, wait, d, e, eo, f0, f1, f2}
+#= Now = G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}}
+#= FieldsO = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= StO = St{a, p, turn, r, low1, n1, O0{}, low2, n2, n3, sold}
+#= StX = St{a, p, turn, r, low1, n1, O1{x}, low2, n2, n3, sold}
+#= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
+
+def sink_turn($Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, $Wm, wb, p0, g, l, base, was, $St1, $Gh1, 5n <> rest, done), few: Few(1n+m, $Gh1, 5n <> rest)) ->
+    Fine($env, $sup, m, G.visit(Some{G.Still{}}, Some{G.Sink{1n}}, $Parts, tk, 5n, $Now)):
+  (five, more) = h
+  ($St1, ($Gh1, (rest, (5n <> done, ({==}, ((U.five_had5(rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, five), more), few))))))
+
+def far_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, $Wm, wb, p0, g, l, base, was, $St1, $Gh1, 4n <> rest, done), few: Few(1n+m, $Gh1, 4n <> rest)) ->
+    Fine($env, $sup, m, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 4n, $Now)):
+  match c:
+    case True{}:
+      (five, more) = h
+      (St{a, p, turn, r, low1, n1, u, low2, n2, new, sold}, ($Gh1, (M.swap(rest), (done, ({==}, ((U.five_slept4(rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, new, ones_yes(new, True{}, ec), five), more), swap_few(rest, f0, m, few)))))))
+    case False{}:
+      (five, more) = h
+      (St{a, p, turn, r, low1, n1, u, low2, n2, new, sold}, ($Gh1, (rest, (4n <> done, ({==}, ((U.five_had4(rest, done, nap1(r, n1), nap2(u, n2), n3, f0, f1, f2, new, ones_yes(new, False{}, ec), five), more), few))))))
+
+def dozed(+n: Nat) -> Nat:
+  M.doze(Nat.is_lt(n, 60n), n)
+
+def far_turn($Env, $Sup, $Fields, $Ghosts, $Lists, h: Good(t, o1, v, k, $Wm, wb, p0, g, l, base, was, $St1, $Gh1, 4n <> rest, done), few: Few(1n+m, $Gh1, 4n <> rest)) ->
+    Fine($env, $sup, m, G.visit(Some{G.Belt{G.Empty{}, M.one(), n3}}, Some{G.Track{s, False{}, Game.North{}, f3, al}}, $Parts, tk, 4n, $Now)):
+  far_nod(Nat.is_eq(dozed(n3), 60n), dozed(n3), {==}, $env, $sup, a, p, turn, r, low1, n1, u, low2, n2, n3, sold, left, wait, d, e, eo, f0, f1, f2, rest, done, m, h, few)
+
+# ---- The belt out ----
+
+#: pe = A.pred(eo)
+def leave_sum(+eo: Nat, +f0: Nat, +wait: Nat, +f2: Nat, +one: T.Le(1n, eo), +h: @le{eo + f0 <= wait + f2}, +its: {f2 == 1n : Nat}) -> @le{pe + f0 <= wait + 0}:
+  @lin{pe + f0 <= wait + 0 | 1 + pe <= eo : pred_step(eo, one) | eo + f0 <= wait + f2 : h | f2 <= 1 : A.le_of_eq(f2, 1n, its)}
+
+#= FieldsO = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low1: U32, +n1: Nat, +low2: U32, +n2: Nat, +n3: Nat, +sold: Nat
+#= StO = St{a, p, turn, r, low1, n1, O0{}, low2, n2, n3, sold}
+
+def empty_nod(c: Bool, +new: Nat, +ec: {Nat.is_eq(new, 60n) == c : Bool}, $Env, $Sup, $FieldsO, $Ghosts, $Lists, h: Good(t, o1, v, k, $Wm, wb, p0, g, l, base, was, $StO, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
+    Fine($env, $sup, m, G.requeue(c, G.Belt{G.Empty{}, M.one(), new}, 2n, G.Work{cells(a, p, turn, r, low1, n1, O0{}, low2, n2, n3), done, rest, sold, False{}, False{}})):
+  match c:
+    case True{}:
+      (five, (made, (rid, lv))) = h
+      (St{a, p, turn, r, low1, n1, O0{}, low2, new, n3, sold}, (Gh{left, wait, d, e, eo, f0, f1, 0n}, (M.swap(rest), (done, ({==}, ((T.second({f2 == 1n : Nat}, U.Five(M.swap(rest), done, nap1(r, n1), new, n3, f0, f1, 0n), U.five_slept2(rest, done, nap1(r, n1), n2, n3, f0, f1, f2, new, ones_yes(new, True{}, ec), five)), (made, (rid, Unit{}))), swap_few(rest, f0, m, few)))))))
+    case False{}:
+      (five, (made, (rid, lv))) = h
+      (St{a, p, turn, r, low1, n1, O0{}, low2, new, n3, sold}, (Gh{left, wait, d, e, eo, f0, f1, 0n}, (rest, (2n <> done, ({==}, ((T.second({f2 == 1n : Nat}, U.Five(rest, 2n <> done, nap1(r, n1), new, n3, f0, f1, 0n), U.five_had2(rest, done, nap1(r, n1), n2, n3, f0, f1, f2, new, ones_yes(new, False{}, ec), five)), (made, (rid, Unit{}))), few))))))
+
+#= StX = St{a, p, turn, r, low1, n1, O1{x}, low2, n2, n3, sold}
+#= NowX = G.Work{cells(a, p, turn, r, low1, n1, O1{x}, low2, n2, n3), done, rest, sold, False{}, False{}}
+
+def out_go(c: Bool, +x: U32, $Env, +ec: {U32.is_le(M.one(), M.lead(x, s, M.one())) == c : Bool}, $Sup, $FieldsO, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: Good(t, o1, v, k, $Wm, wb, p0, g, l, base, was, $StX, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
+    Fine($env, $sup, m, G.settle(2n, G.one.go(G.exits(c, $Parts, tk, $ride2, 1n, $NowX), 1n, M.lead(x, s, M.one()), $NowX))):
+  match c:
+    case True{}:
+      (five, (made, (rid, lv))) = h
+      (St{a, p, turn, r, low1, n1, O0{}, low2, 0n, n3, 1n+sold}, (Gh{left, wait, d, e, eo, f0, f1, 0n}, (rest, (2n <> done, ({==}, ((T.second({f2 == 1n : Nat}, U.Five(rest, 2n <> done, nap1(r, n1), 0n, n3, f0, f1, 0n), U.five_had2(rest, done, nap1(r, n1), 0n, n3, f0, f1, f2, 0n, {==}, five)), (made, (rid, Unit{}))), few))))))
+    case False{}:
+      (five, (made, (rid, ((below, near_), (some_, room))))) = h
+      +some = {some_ : T.Le(1n, eo)}
+      +near = {D.fall_near(o1, gp, x, s, v, 12n, eo, gear_speed(s, o1, gp, v, gear), below, near_) : D.Near(o1, M.lead(x, s, M.one()), Nat.mul(A.pred(eo), v))}
+      +both = {U.five_had2(rest, done, nap1(r, n1), 0n, n3, f0, f1, f2, 0n, {==}, five) : M.Both({f2 == 1n : Nat}, U.Five(rest, 2n <> done, nap1(r, n1), 0n, n3, f0, f1, 0n))}
+      (St{a, p, turn, r, low1, n1, O1{M.lead(x, s, M.one())}, M.lead(x, s, M.one()), 0n, n3, sold}, (Gh{left, wait, d, e, A.pred(eo), f0, f1, 0n}, (rest, (2n <> done, ({==}, ((T.second({f2 == 1n : Nat}, U.Five(rest, 2n <> done, nap1(r, n1), 0n, n3, f0, f1, 0n), both),
+        (made, (rid, ((in_lead(x, s), near), (D.still_to_go(A.pred(eo), o1, M.lead(x, s, M.one()), v, D.speed_one(o1, gp, s, v, 12n, gear_speed(s, o1, gp, v, gear)), near, ec),
+          leave_sum(eo, f0, wait, f2, some, room, T.first({f2 == 1n : Nat}, U.Five(rest, 2n <> done, nap1(r, n1), 0n, n3, f0, f1, 0n), both))))))), few))))))
+
+def out_turn(u: Out, $Env, $Sup, $FieldsO, $Ghosts, $Lists, +gear: Gear(s, o1, gp, v), h: Good(t, o1, v, k, $Wm, wb, p0, g, l, base, was, St{a, p, turn, r, low1, n1, u, low2, n2, n3, sold}, $Gh1, 2n <> rest, done), few: Few(1n+m, $Gh1, 2n <> rest)) ->
+    Fine($env, $sup, m, G.visit(Some{belt2(u, low2, n2)}, Some{G.Track{s, False{}, Game.East{}, Some{5n}, False{}}}, $Parts, tk, 2n, G.Work{cells(a, p, turn, r, low1, n1, u, low2, n2, n3), done, rest, sold, False{}, False{}})):
+  match u:
+    case O0{}:
+      empty_nod(Nat.is_eq(dozed(n2), 60n), dozed(n2), {==}, $env, $sup, a, p, turn, r, low1, n1, low2, n2, n3, sold, left, wait, d, e, eo, f0, f1, f2, rest, done, m, h, few)
+    case O1{+x}:
+      out_go(U32.is_le(M.one(), M.lead(x, s, M.one())), x, $env, {==}, $sup, a, p, turn, r, low1, n1, low2, n2, n3, sold, left, wait, d, e, eo, f0, f1, f2, rest, done, m, gear, h, few)

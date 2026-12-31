@@ -125,14 +125,17 @@ pub fn starts(r: &Recipe, g: &Geo, geo: u32, a: &Ask) -> Vec<Part> {
         if g.autos.iter().any(|t| v.iter().map(|&o| t[o as usize]).collect::<Vec<_>>() < v) { continue; }
         let mut dom = full.clone();
         let mut ok = true;
+        let mut no = 0u64;
         for (i, &o) in v.iter().enumerate() {
             let (c, side, _) = g.outer[o as usize];
             let use_ = r.use_of(r.inputs[i], a.rate(r));
             if c >= 100 { ok &= use_ <= 11.0; continue; }
+            // above 11/s a phase conveyor feeds it, and that would also feed an outlet's belt right beside it
+            if use_ > 11.0 { let at = g.outer[o as usize].2; for (j, x) in g.outer.iter().enumerate() { if x.1 == side && (x.2.0 - at.0).abs() + (x.2.1 - at.1).abs() == 1 { no |= 1 << j; } } }
             let k = &g.kinds[c as usize];
             dom[c as usize] &= (k.takes[side as usize][1] | k.ends) & k.t.iter().enumerate().filter(|(_, x)| x.carries() >= use_).fold(0, |a, (i, _)| a | 1 << i);
         }
-        let mut p = Part { geo, ports: v, dom, yes: 0, no: 0, stage: 0, worst: (1, 0), share: 0.0, nodes: vec![] };
+        let mut p = Part { geo, ports: v, dom, yes: 0, no, stage: 0, worst: (1, 0), share: 0.0, nodes: vec![] };
         if ok && alive(r, g, a.k, &mut p) { out.push(p); }
     }
     out

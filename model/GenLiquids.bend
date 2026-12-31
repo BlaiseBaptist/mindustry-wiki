@@ -458,8 +458,9 @@ def drinks_ok(ds: +List<Drink>, ss: +List<Source>, +ps: +List<Pipes>, +tiles: +L
     case _ _:
       False{}
 
+# G.site moves the print by 4 tiles (G.shift), so the pipes have to move along.
 def in_order(+d: G.Design, +ps: +List<Pipes>, ss: +List<Source>, ds: +List<Drink>, +b: B.Bounds) -> Bool:
-  (B.box_ok(b) && ports_out(d, b)) && ((G.apart(List.append(&2, G.Tile, feet(ps), G.places_of(G.site(d)))) && links_ok(ps, ps)) &&
+  (B.box_ok(b) && ports_out(d, b)) && ((G.apart(List.append(&2, G.Tile, G.shift(feet(ps)), G.places_of(G.site(d)))) && links_ok(ps, ps)) &&
     drinks_ok(ds, ss, ps, G.tiles_of(d), b))
 
 def laid(ds: +List<Drink>, w: Wet) -> Bool:
