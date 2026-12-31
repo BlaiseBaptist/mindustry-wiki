@@ -1,8 +1,8 @@
-NOT FINISHED: step 1 (what must be known about a longer line, tested by program) is done; in Bend only its arithmetic is proved, not yet for real blocks.
+NOT FINISHED: step 1 (what must be known about a longer line, tested by program) is done; in Bend its arithmetic and the updates of routers, junctions and bridge links are proved, but no line as a whole yet.
 
 # Longer lines for the general law, Serpulo
 
-Session metaglass, branch claude/bend2-genlines, on claude/bend2-genauto 87491deb (the frame: definitions, `Sound` is open there too).
+Session metaglass, branch claude/bend2-genlines, on claude/bend2-genauto b2016efb (the frame: definitions, `Sound` is open there too).
 Nothing here says that any print keeps up; no print counts as proved because of this branch. The whole story and the table of prints
 are in explore/genlines/README.md.
 
@@ -25,22 +25,29 @@ passes if that is more than a line with a starved maker can hold. Every conditio
 
 ## Proved (verdict ALL PROOFS CHECK seen for each file; explore/genlines/verify.txt)
 
-- GenLineServe: a block with hungry targets. `serves_fresh`, `serves_came`, `serves_went`, `serves_tick`: debt + k (through + lag) stays at least
-  q x items held + the largest debt of a target. `full_owes`, `full_calm`: so a full block with places enough has a debt.
-- GenLineCalm: `all_refuse`: if every target refuses, one has a lasting debt, or together they aren't hungry. `slow`, `lasting`: so it stays for
-  the ticks of a lag. `line_full`: a first block that refuses without hungry targets has a line behind it that lacks at most its loss.
+Real blocks, for every print (over GenMoves; argument: every gate holds its flip bits, `Valves`):
+- GenLineHub `hub_is`: a router's update: nobody takes the item, or it waits for its eighth tick before a router or gate, or it lands beyond a
+  neighbour. `fast_sends`: no such wait without a router or gate beside it. Argument: the item didn't come through an overflow gate.
+- GenLineLane `lane_is`: a junction's lane or a bridge's link: its first item is too young, or no block beyond takes it, or it lands. `ripens`.
+Numbers only:
+- GenLineServe, GenLineAges: a block with hungry targets. `serves_on`: over a tick, debt + k (through + lag) stays at least q x items held + the
+  largest debt of a target, if a target owes a tick or no item is due. `serves_came`, `serves_went`, `young_serves`: an item comes, goes on, the start.
+  `full_owes`, `full_calm`: so a full block with places enough has a debt.
+- GenLineTry `refused`, `owing_tick`, `owes`: after a refusal a target owes a tick until the next try.
+- GenLineCalm `all_refuse`: if every target refuses, one has a lasting debt, or together they aren't hungry. `line_full`: a first block that
+  refuses without hungry targets has a line behind it that lacks at most its loss.
 - GenLineBank: the credit with a bank for what goes over five items while the first block has a debt: `earned`, `entered`, `no_less`,
   `banked`, `filled`, `owes_less`. GenLinePay: small lemmas for both.
 - GenLineSum holds definitions only: `long_ok`, the sums of a line, for GenAutoCert.line_ok. tests/model/gen-lines.bend: the kernel finds
   it True for the lines of all prints that pass, and False with one unit more.
-No open arguments in these. They are about numbers, not about blocks. (An earlier version, GenLineTies, is gone: what it proved was right, but
+No other open arguments. (An earlier version, GenLineTies, is gone: what it proved was right, but
 too weak to show that a block that refuses is jammed.)
 
 ## Missing, and where to pick it up
 
-1. That real blocks do as the idea says, block by block: "an item that is due goes on unless every target refuses", and the two sentences 1 and 2 of
-   README.md. For belts that is Drift and AutoFill, for phase conveyors GenPhaseLag; routers, junctions and bridges have nothing yet.
-2. Spots in GenAutoSpot for the blocks before the last, with their debt and the age of their oldest item; Inv.Front and Ok.line_at for a
-   longer list.
-3. To agree on with session recipe: `Inv.Stocks` needs the bank beside the credit of a line.
+1. The spots: GenAutoCert.Spot needs a case each for a belt, router, lane, and bridge before the last block, with its debt and the ages of its items
+   (GenLineAges.Paid, Serves, GenLineTry.Owing as their `Fit`). Every GenAuto file that matches on Spot then needs these cases, so this has
+   to be agreed on with sessions recipe and auto. Not started for that reason.
+2. With them: sentences 1 and 2 of README.md for each block from the laws above (belts: Drift, GenAutoRoll), and the way of an item through a belt.
+3. `Ok.line_at`, `Inv.Front` for a longer list, `Inv.Bank` for it (GenLineBank), and `line_ok` by GenLineSum.long_ok.
 4. The goal through a junction (multi/crucible-k2-8x3) needs the outlet's sums to know that lane.
