@@ -182,3 +182,58 @@ def ord_turned(+f: Nat, +done: +List<Nat>, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Na
   +room = {(%Equal.sym(Nat, Tu.tally(w, Tu.Each{}), Nat.add(Tu.tally(done, Tu.Each{}), 0n), Tu.tally_turn(done, Nil{}, Tu.Each{})) : T.Le(Nat.add(_, s), 9n); T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{0n}}, T.V{1n}}, T.K{9n}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{0n}, T.V{1n}}}, T.K{9n}}], [Tu.tally(done, Tu.Each{}), s], (hr, Unit{}), {==})) : Or.Room(Nil{}, w, s, 9n)}
   ord_turned.at(done, u0, u1, u3, u5, u6, v1, v3, v5, v6, s, o, turned(Tu.Of{0n}, done, 1n, u0, h0), turned(Tu.Of{1n}, done, v1, u1, h1), turned(Tu.Of{3n}, done, v3, u3, h3), turned(Tu.Of{5n}, done, v5, u5, h5), turned(Tu.Of{6n}, done, v6, u6, h6), turned(Tu.Past{11n}, done, 0n, 0n, hp), (room, Tk.fuel_room(w, s, o, room, go)))
 
+# ---- One tick ----
+
+def no_more(+lag: Nat, +top: Nat, +N: Nat, +h: T.Le(lag, Nat.add(top, 0n))) -> T.Le(lag, top):
+  T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}], [lag, top], (h, Unit{}), {==})
+
+def quiet_after(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +ew0: Nat, +ew1: Nat, +ew2: Nat, +g0: Nat, +g1: Nat, +g2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +clock: Nat, +f: Nat, +a: Nat, +s: Nat, +c: Nat, +p: U32, +tn: Nat, +S: On.Bt, +O: On.Bt, +L: On.Bt, +C: On.Bt, +x: Nat, +y: Nat, +z: Nat, +done: +List<Nat>, +sold: Nat, +r: Nat, +lag: Nat, +lagS: Nat, +l0: Nat, +l1: Nat, +l2: Nat, +wk: Nat, +u0: Nat, +u1: Nat, +u3: Nat, +u5: Nat, +u6: Nat,
+  +ee0: T.Le(Cr.credit(l0, g0, q, ew0), Nat.mul(5n, q)), +ee1: T.Le(Cr.credit(l1, g1, q, ew1), Nat.mul(5n, q)), +ee2: T.Le(Cr.credit(l2, g2, qc, ew2), Nat.mul(5n, qc)),
+  tu: Turned(done, u0, u1, u3, u5, u6, Or.awake(Lo.nap(S)), Or.awake(Lo.nap(O)), Or.awake(Lo.nap(L)), Or.awake(Lo.nap(C)), Lo.naps(S, O, L, C, x, y, z), Or.slept(Lo.nap(O))),
+  iL: Lo.In_b(L, rsI, N, q, C1, Cr.credit(l0, g0, q, ew0), Nat.mul(r, D), lag, a, u5), iS: Lo.In_b(S, rsS, N, q, C1, Cr.credit(l1, g1, q, ew1), Nat.mul(r, D), lag, s, u1), iC: Lo.In_b(C, rsI, N, qc, C2, Cr.credit(l2, g2, qc, ew2), Nat.mul(r, D), lag, c, u6),
+  lf: Be.Left(tm, r, p), o: Lo.Out(O, rsO, r, u0, u3), m: T.Le(lag, Nat.add(top, Nat.mul(u0, N))), se: Lo.Sell(tm, lagS, r, D, lag, Lo.held(O), V), hs: T.Le(sum0, Nat.add(lagS, Nat.mul(sold, V))), hl: T.Le(lag0, Nat.add(lag, Nat.mul(wk, D))), di: Lo.Did(u0, wk, p, p0, tm)) ->
+    Next(tm, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, clock, p0, sum0, lag0, G.close(G.Pour{[l0, l1, l2], On.work(On.Mx{a, s, c, p, tn}, S, O, L, C, x, y, z, done, Nil{}, sold)}, clock, False{})):
+  (od, z0) = tu
+  (z00, z1) = z0
+  (e1, z3) = z1
+  (e3, z5) = z3
+  (e5, e6) = z5
+  +e0 = {z00 : {u0 == 0n : Nat}}
+  (Id{a, s, c, p, tn, S, O, L, C, x, y, z, List.reverse.go(&2, Nat, done, Nil{}), r, lag, lagS, l0, l1, l2}, (sold, (wk, ({==}, ((od,
+    ((%e5 : Lo.In_b(L, rsI, N, q, C1, Cr.credit(l0, g0, q, ew0), Nat.mul(r, D), lag, a, _); iL), ((%e1 : Lo.In_b(S, rsS, N, q, C1, Cr.credit(l1, g1, q, ew1), Nat.mul(r, D), lag, s, _); iS), ((%e6 : Lo.In_b(C, rsI, N, qc, C2, Cr.credit(l2, g2, qc, ew2), Nat.mul(r, D), lag, c, _); iC),
+      (lf, ((%e3 : Lo.Out(O, rsO, r, 0n, _); %e0 : Lo.Out(O, rsO, r, _, u3); o), (no_more(lag, top, N, (%e0 : T.Le(lag, Nat.add(top, Nat.mul(_, N))); m)), (se, (ee0, (ee1, ee2)))))))))),
+    (hs, (hl, (%e0 : Lo.Did(_, wk, p, p0, tm); di))))))))
+
+# The loop has ended: x is its last state.
+def looped(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +ew0: Nat, +ew1: Nat, +ew2: Nat, +g0: Nat, +g1: Nat, +g2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +clock: Nat, +f: Nat, +l0: Nat, +l1: Nat, +l2: Nat,
+  +ee0: T.Le(Cr.credit(l0, g0, q, ew0), Nat.mul(5n, q)), +ee1: T.Le(Cr.credit(l1, g1, q, ew1), Nat.mul(5n, q)), +ee2: T.Le(Cr.credit(l2, g2, qc, ew2), Nat.mul(5n, qc)),
+  st: Lo.St, em: M.Yes(Lo.empty(Lo.todo_of(st))), inv: Lo.Inv_st(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, Cr.credit(l0, g0, q, ew0), Cr.credit(l1, g1, q, ew1), Cr.credit(l2, g2, qc, ew2), p0, sum0, lag0, f, st)) ->
+    Next(tm, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, clock, p0, sum0, lag0, G.close(G.Pour{[l0, l1, l2], Lo.work_st(st)}, clock, False{})):
+  match st:
+    case Lo.St{+a, +s, +c, +p, +tn, +S, +O, +L, +C, +x, +y, +z, +done, Nil{}, +sold, +r, +lag, +lagS, +wk, +u0, +u1, +u3, +u5, +u6}:
+      (od, i1) = inv
+      (iL, i2) = i1
+      (iS, i3) = i2
+      (iC, i4) = i3
+      (lf, i5) = i4
+      (o, i6) = i5
+      (m, i7) = i6
+      (cold, i8) = i7
+      (se, i9) = i8
+      (hs, i10) = i9
+      (hl, di) = i10
+      quiet_after(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, p0, sum0, lag0, clock, f, a, s, c, p, tn, S, O, L, C, x, y, z, done, sold, r, lag, lagS, l0, l1, l2, wk, u0, u1, u3, u5, u6, ee0, ee1, ee2,
+        ord_turned(f, done, u0, u1, u3, u5, u6, Or.awake(Lo.nap(S)), Or.awake(Lo.nap(O)), Or.awake(Lo.nap(L)), Or.awake(Lo.nap(C)), Lo.naps(S, O, L, C, x, y, z), Or.slept(Lo.nap(O)), od, Lo.slept_most(Nat.is_eq(Lo.nap(O), 60n))), iL, iS, iC, lf, o, m, se, hs, hl, di)
+    case Lo.St{+a, +s, +c, +p, +tn, +S, +O, +L, +C, +x, +y, +z, +done, Con{i, rest}, +sold, +r, +lag, +lagS, +wk, +u0, +u1, +u3, +u5, +u6}:
+      Empty.absurd(Next(tm, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, clock, p0, sum0, lag0, G.close(G.Pour{[l0, l1, l2], On.work(On.Mx{a, s, c, p, tn}, S, O, L, C, x, y, z, done, i <> rest, sold)}, clock, False{})), M.clash(em))
+
+def ended(+tm: M.Timing, +late: Bool, +codes: +List<Nat>, +t: B.Tick, +rsI: +List<Ta.Page>, +rsS: +List<Ta.Page>, +rsO: +List<Ta.Page>, +N: Nat, +D: Nat, +q: Nat, +qc: Nat, +C1: Nat, +C2: Nat, +V: Nat, +top: Nat, +ew0: Nat, +ew1: Nat, +ew2: Nat, +g0: Nat, +g1: Nat, +g2: Nat, +p0: U32, +sum0: Nat, +lag0: Nat, +clock: Nat, +l0: Nat, +l1: Nat, +l2: Nat,
+  +ee0: T.Le(Cr.credit(l0, g0, q, ew0), Nat.mul(5n, q)), +ee1: T.Le(Cr.credit(l1, g1, q, ew1), Nat.mul(5n, q)), +ee2: T.Le(Cr.credit(l2, g2, qc, ew2), Nat.mul(5n, qc)), +w: G.Work, en: Lo.End(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, Cr.credit(l0, g0, q, ew0), Cr.credit(l1, g1, q, ew1), Cr.credit(l2, g2, qc, ew2), p0, sum0, lag0, w)) ->
+    Next(tm, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, clock, p0, sum0, lag0, G.close(G.Pour{[l0, l1, l2], w}, clock, False{})):
+  (+f, r1) = en
+  (+st, r2) = r1
+  (+e, r3) = r2
+  (em, inv) = r3
+  %Equal.sym(G.Work, w, Lo.work_st(st), e) : Next(tm, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, clock, p0, sum0, lag0, G.close(G.Pour{[l0, l1, l2], _}, clock, False{}))
+  looped(tm, late, codes, t, rsI, rsS, rsO, N, D, q, qc, C1, C2, V, top, ew0, ew1, ew2, g0, g1, g2, p0, sum0, lag0, clock, f, l0, l1, l2, ee0, ee1, ee2, st, em, inv)
+
