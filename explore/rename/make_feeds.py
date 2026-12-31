@@ -580,6 +580,12 @@ def work_same(+parts: +List<B.Part>, +u: Two, +s: B.State, +h: M.Yes(apt(parts, 
   %Equal.sym(T.Dial, L.dial(two(parts, u, s)), L.dial(one(parts, u, s)), dial_turn(q, p, s)) : {{T.between(M.Float{{}}, _, L.dial(two(parts, u, n))) == T.between(M.Float{{}}, L.dial(one(parts, u, s)), L.dial(one(parts, u, n))) : Nat}}
   Equal.cong(T.Dial, Nat, x => T.between(M.Float{{}}, L.dial(one(parts, u, s)), x), L.dial(two(parts, u, n)), L.dial(one(parts, u, n)), dial_turn(q, p, n))
 
+def toil(x: B.Live) -> Nat:
+  T.work_on(~B.Live, ~B.step, ~L.dial, x)
+
+def toil_same(+parts: +List<B.Part>, +u: Two, +s: B.State, +h: M.Yes(apt(parts, u))) -> {{toil(two(parts, u, s)) == toil(one(parts, u, s)) : Nat}}:
+  work_same(parts, u, s, h)
+
 @EVER@
 '''
 moves = {'back_down': ('set_get', '''def put_back(m: Maybe<&2, B.Cell>, xs: +List<B.Cell>, i: Nat) -> +List<B.Cell>:
@@ -625,7 +631,7 @@ src = open('model/SwapRun.bend').read(); src = src[src.index('def made_same('):]
 src = src[:src.index('def serves_same(')] + src[src.index('def serves_same('):]
 src = src.replace('@+z:Nat -> @+x:B.Live -> @+h:M.Yes(St.fits_Live(z, x)) -> ', '@+parts:+List<B.Part> -> @+u:Two -> @+s:B.State -> @+h:M.Yes(apt(parts, u)) -> ')
 src = src.replace('+z: Nat, +x: B.Live', '+parts: +List<B.Part>, +u: Two, +s: B.State').replace('M.Yes(St.fits_Live(z, x))', 'M.Yes(apt(parts, u))')
-src = src.replace('+z => +x => +h => work_same(z, x, h)', '+parts => +u => +s => +h => work_same(parts, u, s, h)')
+src = src.replace('~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), ~(+z => +x => +h => work_same(z, x, h))', '~toil, ~toil_same')
 i = src.index('    case 1n++p:'); j = src.index('def fleet_same(')
 src = src[:i] + '''    case 1n++p:
       +n = later(parts, u, s)

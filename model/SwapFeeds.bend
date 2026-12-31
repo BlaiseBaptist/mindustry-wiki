@@ -679,6 +679,12 @@ def work_same(+parts: +List<B.Part>, +u: Two, +s: B.State, +h: M.Yes(apt(parts, 
   %Equal.sym(T.Dial, L.dial(two(parts, u, s)), L.dial(one(parts, u, s)), dial_turn(q, p, s)) : {T.between(M.Float{}, _, L.dial(two(parts, u, n))) == T.between(M.Float{}, L.dial(one(parts, u, s)), L.dial(one(parts, u, n))) : Nat}
   Equal.cong(T.Dial, Nat, x => T.between(M.Float{}, L.dial(one(parts, u, s)), x), L.dial(two(parts, u, n)), L.dial(one(parts, u, n)), dial_turn(q, p, n))
 
+def toil(x: B.Live) -> Nat:
+  T.work_on(~B.Live, ~B.step, ~L.dial, x)
+
+def toil_same(+parts: +List<B.Part>, +u: Two, +s: B.State, +h: M.Yes(apt(parts, u))) -> {toil(two(parts, u, s)) == toil(one(parts, u, s)) : Nat}:
+  work_same(parts, u, s, h)
+
 def made_same(~out: B.Live -> Nat, ~same: @+parts:+List<B.Part> -> @+u:Two -> @+s:B.State -> @+h:M.Yes(apt(parts, u)) -> {out(two(parts, u, s)) == out(one(parts, u, s)) : Nat}, t: Nat, +parts: +List<B.Part>, +u: Two, +s: B.State, +h: M.Yes(apt(parts, u))) ->
     {C.made(~B.Live, ~B.step, ~out, t, two(parts, u, s)) == C.made(~B.Live, ~B.step, ~out, t, one(parts, u, s)) : Nat}:
   match t:
@@ -722,7 +728,7 @@ def serves_same(+parts: +List<B.Part>, +u: Two, +s: B.State, q: Rate.Request, +n
         (draws_same(~B.coal, ~coal_same, Rate.per_tick(coal), n, parts, u, s, h, b), draws_same(~B.sand, ~sand_same, Rate.per_tick(sand), n, parts, u, s, h, c)))
 
 def busy_same(+parts: +List<B.Part>, +u: Two, +s: B.State, +q: Rate.Request, +n: Nat, +h: M.Yes(apt(parts, u)), w: L.busy(one(parts, u, s), q, n)) -> L.busy(two(parts, u, s), q, n):
-  delivers_same(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), ~(+parts => +u => +s => +h => work_same(parts, u, s, h)), Rate.per_tick(T.labour(T.wanted_of(q))), n, parts, u, s, h, w)
+  delivers_same(~toil, ~toil_same, Rate.per_tick(T.labour(T.wanted_of(q))), n, parts, u, s, h, w)
 
 def silicon_ever(+parts: +List<B.Part>, +u: Two, +s: B.State, +q: Rate.Request, +n: Nat, +h: M.Yes(apt(parts, u)), w: L.delivers(one(parts, u, s), q, n)) -> L.delivers(two(parts, u, s), q, n):
   delivers_same(~B.silicon, ~silicon_same, Rate.per_tick(T.wanted_of(q)), n, parts, u, s, h, w)
