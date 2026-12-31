@@ -12,8 +12,8 @@
 | metaglass/k3-6x3, k4-6x4 | outlet 40 of 30 | yes: searched, tested | needs (B); no formula yet |
 | multi/crucible-k1-3x4 | outlet 120 of 90 | up to 4.5/s, not more: searched, tested | 4/s by (S); 4.5/s needs the fixed order |
 | multi/crucible-k2-6x4-one-out | outlet 200 of 90 | 10.67/s: tested only | open |
-| phase/k2-4x3-proved, k2-6x2 | sand -10 | yes: tested | sand +60 (L) |
-| phase/k4-6x4 | sand -240 | yes: tested | sand +24 (L) |
+| phase/k2-4x3-proved, k2-6x2 | sand -10 | yes: tested | sand +60 (L), 160 runs |
+| phase/k4-6x4 | sand -240 | yes: tested | sand +24 (L), 160 runs |
 
 Files: `outlets.txt` (capacity.cpp, busy.cpp), `stock.txt` (stock.py), `whole.txt` (whole.py: all 16 prints as a whole, 32 runs each), ratchet.cpp.
 
