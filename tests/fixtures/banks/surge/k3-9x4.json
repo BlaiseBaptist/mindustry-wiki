@@ -1,0 +1,20 @@
+{
+  "name": "k3-9x4",
+  "tiles": [
+    {"block":"surge-smelter","x":3,"y":1,"rot":0},
+    {"block":"surge-smelter","x":0,"y":0,"rot":0},
+    {"block":"surge-smelter","x":6,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":3,"y":0,"rot":0,"item":"titanium"},
+    {"block":"inverted-sorter","x":4,"y":0,"rot":0,"item":"titanium"},
+    {"block":"conveyor","x":5,"y":0,"rot":3},
+    {"block":"armored-conveyor","x":0,"y":3,"rot":0},
+    {"block":"sorter","x":1,"y":3,"rot":0,"item":"silicon"},
+    {"block":"overflow-gate","x":2,"y":3,"rot":0},
+    {"block":"unloader","x":6,"y":3,"rot":0},
+    {"block":"power-node","x":8,"y":3,"rot":0,"links":[[3,1],[0,0]]}
+  ],
+  "inlets": [{"item":"copper","x":1,"y":3,"from":"north","rate":7.2}, {"item":"lead","x":2,"y":3,"from":"north","rate":9.6}, {"item":"titanium","x":3,"y":0,"from":"south","rate":4.8}, {"item":"silicon","x":0,"y":3,"from":"north","rate":7.2}],
+  "outlets": [{"x":5,"y":0,"side":"south"}],
+  "nodes": [[8,3]],
+  "want": 2.4
+}
