@@ -1,0 +1,223 @@
+graphite/k3-8x2  3 x graphite-press, 90 ticks, needs 2 coal
+   coal       direct AB     only by unloader C      from 0:C
+   U0 at (5, 1) unset beside B C inverted-sorter; goal to ['conveyor']
+graphite/k5-6x4  5 x graphite-press, 90 ticks, needs 2 coal
+   coal       direct ABC    only by unloader DE     from 0:D 0:E
+   U0 at (3, 3) unset beside C E inverted-sorter; goal to ['conveyor']
+fluids/cryofluid-k3-6x4  3 x cryofluid-mixer, 120 ticks, needs 1 titanium
+   titanium   direct BC     only by unloader A      from 0:A
+   U0 at (1, 2) unset beside A B conduit bridge-conduit; goal to []
+fluids/cryofluid-k3-8x3  3 x cryofluid-mixer, 120 ticks, needs 1 titanium
+   titanium   direct B      only by unloader AC     from 1:A 0:C
+   U0 at (4, 1) unset beside B C bridge-conduit bridge-conduit; goal to []
+   U1 at (1, 2) unset beside A B bridge-conduit; goal to []
+fluids/cryofluid-k4-6x5  4 x cryofluid-mixer, 120 ticks, needs 1 titanium
+   titanium   direct AB     only by unloader CD     from 0:C 1:D
+   U0 at (1, 2) unset beside A C bridge-conduit bridge-conduit; goal to []
+   U1 at (4, 2) unset beside B D bridge-conduit bridge-conduit; goal to []
+fluids/oil-k3-6x3  3 x spore-press, 20 ticks, needs 1 spore-pod
+   spore-pod  direct AC     only by unloader B      from 0:B
+   U0 at (4, 2) unset beside B C; goal to []
+fluids/slag-k3-4x2  3 x melter, 10 ticks, needs 1 scrap
+   scrap      direct AC     only by unloader B      from 0:B
+   U0 at (2, 1) unset beside B C; goal to []
+fluids/slag-k4-4x3  4 x melter, 10 ticks, needs 1 scrap
+   scrap      direct ABC    only by unloader D      from 0:D
+   U0 at (3, 0) unset beside B D; goal to []
+fluids/slag-k4-6x2  4 x melter, 10 ticks, needs 1 scrap
+   scrap      direct BCD    only by unloader A      from 0:A
+   U0 at (0, 1) unset beside A C; goal to []
+fluids/slag-k5-7x2  5 x melter, 10 ticks, needs 1 scrap
+   scrap      direct BCD    only by unloader AE     from 0:A 1:E
+   U0 at (0, 1) unset beside A C; goal to []
+   U1 at (4, 1) unset beside D E power-node; goal to []
+pyratite/k3-6x3-cost298  3 x pyratite-mixer, 80 ticks, needs 1 coal, 2 lead, 2 sand
+   coal       direct C      only by unloader AB     from 0:A 0:B
+   lead       direct B      only by unloader AC     from 0:A 0:C
+   sand       direct B      only by unloader AC     from 0:A 0:C
+   U0 at (3, 0) unset beside B C inverted-sorter; goal to []
+pyratite/k3-6x3  3 x pyratite-mixer, 80 ticks, needs 1 coal, 2 lead, 2 sand
+   coal       direct BC     only by unloader A      from 0:A
+   lead       direct BC     only by unloader A      from 0:A
+   sand       direct BC     only by unloader A      from 0:A
+   U0 at (1, 2) unset beside A C power-node; goal to []
+pyratite/k4-6x4  4 x pyratite-mixer, 80 ticks, needs 1 coal, 2 lead, 2 sand
+   coal       direct AB     only by unloader CD     from 0:C 0:D
+   lead       direct AB     only by unloader CD     from 0:C 0:D
+   sand       direct AB     only by unloader CD     from 0:C 0:D
+   U0 at (2, 0) unset beside A D inverted-sorter; goal to []
+pyratite/k5-7x4  5 x pyratite-mixer, 80 ticks, needs 1 coal, 2 lead, 2 sand
+   coal       direct BD     only by unloader ACE    from 2:A 1:C 1:E
+   lead       direct BD     only by unloader ACE    from 2:A 1:C 1:E
+   sand       direct BD     only by unloader ACE    from 2:A 1:C 1:E
+   U0 at (4, 0) pyratite beside B C unloader conveyor; goal to ['conveyor']
+   U1 at (4, 1) unset beside B C E unloader; goal to []
+   U2 at (1, 3) unset beside A D sorter; goal to ['conveyor']
+pyratite/k6-7x5  6 x pyratite-mixer, 80 ticks, needs 1 coal, 2 lead, 2 sand
+   coal       direct DF     only by unloader ABCE   from 0:A 1:B 0:C 1:C 1:E
+   lead       direct BCD    only by unloader AEF    from 0:A 1:E 0:F
+   sand       direct BCD    only by unloader AEF    from 0:A 1:E 0:F
+   U0 at (2, 2) unset beside A C D F; goal to []
+   U1 at (5, 2) unset beside B C E sorter; goal to ['conveyor']
+phase/k3-6x3  3 x phase-weaver, 120 ticks, needs 4 thorium, 10 sand
+   thorium    direct A      only by unloader BC     from 0:B 0:C
+   sand       direct AC     only by unloader B      from 0:B
+   U0 at (2, 0) unset beside A C inverted-sorter; goal to ['conveyor']
+phase/k5-7x4  5 x phase-weaver, 120 ticks, needs 4 thorium, 10 sand
+   thorium    direct CE     only by unloader ABD    from 0:A 1:A 0:B 1:D
+   sand       direct CDE    only by unloader AB     from 0:A 1:A 0:B
+   U0 at (3, 0) unset beside A inverted-sorter C; goal to ['conveyor']
+   U1 at (2, 2) unset beside A C D phase-conveyor; goal to []
+phase/k6-7x5  6 x phase-weaver, 120 ticks, needs 4 thorium, 10 sand
+   thorium    direct AB     only by unloader CDEF   from 3:C 2:D 3:D 2:E 3:F
+   sand       direct DEF    only by unloader ABC    from 0:A 0:B 4:C
+   U0 at (2, 1) sand beside A phase-conveyor B D; goal to []
+   U1 at (0, 2) phase-fabric beside A unloader E conveyor; goal to ['conveyor']
+   U2 at (1, 2) thorium beside A unloader D E; goal to []
+   U3 at (4, 2) thorium beside B C D F; goal to []
+   U4 at (6, 3) sand beside C F unloader; goal to []
+   U5 at (6, 4) phase-fabric beside F unloader conveyor; goal to ['conveyor']
+metaglass/k5-7x4  5 x kiln, 30 ticks, needs 1 lead, 1 sand
+   lead       direct CE     only by unloader ABD    from 0:A 1:A 0:B 1:D
+   sand       direct CDE    only by unloader AB     from 0:A 1:A 0:B
+   U0 at (12, 9) unset beside A inverted-sorter C; goal to ['conveyor']
+   U1 at (11, 11) unset beside A C D phase-conveyor; goal to []
+metaglass/k6-7x5  6 x kiln, 30 ticks, needs 1 lead, 1 sand
+   lead       direct AB     only by unloader CDEF   from 3:C 2:D 3:D 2:E 3:F
+   sand       direct DEF    only by unloader ABC    from 0:A 0:B 4:C
+   U0 at (2, 1) sand beside A phase-conveyor B D; goal to []
+   U1 at (0, 2) metaglass beside A unloader E conveyor; goal to ['conveyor']
+   U2 at (1, 2) lead beside A unloader D E; goal to []
+   U3 at (4, 2) lead beside B C D F; goal to []
+   U4 at (6, 3) sand beside C F unloader; goal to []
+   U5 at (6, 4) metaglass beside F unloader conveyor; goal to ['conveyor']
+pulver/k3-7x1  3 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct AB     only by unloader C      from 0:C
+   U0 at (4, 0) scrap beside B C; goal to []
+pulver/k6-4x3  6 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct ACE    only by unloader BDF    from 0:B 0:D 0:F
+   U0 at (2, 1) scrap beside B C D F; goal to []
+pulver/k6-6x2  6 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct BCEF   only by unloader AD     from 0:A 0:D
+   U0 at (1, 1) scrap beside A D E; goal to []
+pulver/k7-7x2  7 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct CDFG   only by unloader ABE    from 0:A 0:B 0:E
+   U0 at (2, 1) scrap beside sorter E F; goal to []
+pulver/k8-4x4  8 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct ABC    only by unloader DEFGH  from 0:D 0:E 0:F 0:G 0:H
+   U0 at (1, 2) scrap beside C F underflow-gate G; goal to []
+pulver/k9-6x3  9 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct BCEHI  only by unloader ADFG   from 0:A 0:D 0:F 0:G
+   U0 at (1, 1) scrap beside A D E sorter; goal to []
+pulver/k10-5x4  10 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct EGJ    only by unloader ABCDFHI from 0:C 0:F 0:H 0:I
+   U0 at (2, 2) scrap beside underflow-gate underflow-gate G I; goal to []
+pulver/k11-7x3  11 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct ABFI   only by unloader CDEGHJK from 0:C 1:D 1:E 0:G 1:G 1:H 0:J 1:K
+   U0 at (3, 1) scrap beside C F G J; goal to []
+   U1 at (5, 1) scrap beside sorter G H K; goal to []
+pulver/k12-8x3  12 x pulverizer, 40 ticks, needs 1 scrap
+   scrap      direct CDGKL  only by unloader ABEFHIJ from 0:A 1:B 0:E 0:F 1:F 0:H 0:I 1:J
+   U0 at (1, 1) scrap beside A E F sorter; goal to []
+   U1 at (3, 1) scrap beside B F G J; goal to []
+blast/k5-7x4  5 x blast-mixer, 80 ticks, needs 1 pyratite, 1 spore-pod
+   pyratite   direct CDE    only by unloader AB     from 0:A 1:A 0:B
+   spore-pod  direct CE     only by unloader ABD    from 0:A 1:A 0:B 1:D
+   U0 at (12, 9) unset beside A inverted-sorter C; goal to ['conveyor']
+   U1 at (11, 11) unset beside A C D phase-conveyor; goal to []
+blast/k6-7x5  6 x blast-mixer, 80 ticks, needs 1 pyratite, 1 spore-pod
+   pyratite   direct AB     only by unloader CDEF   from 3:C 2:D 3:D 2:E 3:F
+   spore-pod  direct DEF    only by unloader ABC    from 0:A 0:B 4:C
+   U0 at (2, 1) spore-pod beside A phase-conveyor B D; goal to []
+   U1 at (0, 2) blast-compound beside A unloader E conveyor; goal to ['conveyor']
+   U2 at (1, 2) pyratite beside A unloader D E; goal to []
+   U3 at (4, 2) pyratite beside B C D F; goal to []
+   U4 at (6, 3) spore-pod beside C F unloader; goal to []
+   U5 at (6, 4) blast-compound beside F unloader conveyor; goal to ['conveyor']
+surge/k2-8x3  2 x surge-smelter, 75 ticks, needs 3 copper, 4 lead, 2 titanium, 3 silicon
+   copper     direct B      only by unloader A      from 0:A
+   lead       direct B      only by unloader A      from 0:A
+   titanium   direct B      only by unloader A      from 0:A
+   silicon    direct B      only by unloader A      from 0:A
+   U0 at (3, 2) unset beside A B power-node; goal to []
+surge/k3-6x6  3 x surge-smelter, 75 ticks, needs 3 copper, 4 lead, 2 titanium, 3 silicon
+   copper     direct A      only by unloader BC     from 2:B 0:C
+   lead       direct A      only by unloader BC     from 2:B 0:C
+   titanium   direct A      only by unloader BC     from 2:B 0:C
+   silicon    direct A      only by unloader BC     from 2:B 0:C
+   U0 at (5, 1) unset beside A junction inverted-sorter; goal to ['conveyor']
+   U1 at (0, 2) surge-alloy beside B unloader conveyor; goal to ['conveyor']
+   U2 at (1, 2) unset beside A B unloader power-node; goal to []
+plast/k5-6x5  5 x plastanium-compressor, 60 ticks, needs 2 titanium
+   titanium   direct BCE    only by unloader AD     from 0:A 0:D
+   U0 at (1, 2) unset beside A C D inverted-sorter; goal to ['conveyor']
+tricks/k3-9x2  3 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct AB     only by unloader C      from 0:C
+   sand       direct AB     only by unloader C      from 0:C
+   U0 at (15, 9) unset beside B sorter C; goal to ['conveyor']
+tricks/k4-6x4  4 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct CD     only by unloader AB     from 0:A 0:B
+   sand       direct BCD    only by unloader A      from 0:A
+   U0 at (12, 9) unset beside inverted-sorter B C; goal to ['conveyor']
+tricks/k5-7x4  5 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct CE     only by unloader ABD    from 0:A 1:A 0:B 1:D
+   sand       direct CDE    only by unloader AB     from 0:A 1:A 0:B
+   U0 at (12, 9) unset beside A inverted-sorter C; goal to ['conveyor']
+   U1 at (11, 11) unset beside A C D phase-conveyor; goal to []
+tricks/k6-7x5  6 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct CDF    only by unloader ABE    from 1:A 0:B 1:E
+   sand       direct CDEF   only by unloader AB     from 1:A 0:B
+   U0 at (14, 9) unset beside inverted-sorter C; goal to ['conveyor']
+   U1 at (10, 11) unset beside A sorter D E; goal to ['conveyor']
+tricks/k6-8x4-eight-top  6 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct AB     only by unloader CDEF   from 1:C 0:D 1:E 1:F
+   sand       direct BC     only by unloader ADEF   from 0:A 0:D 1:E 1:F
+   U0 at (5, 2) unset beside overflow-gate A B D; goal to []
+   U1 at (2, 2) unset beside phase-conveyor sorter B C; goal to ['titanium-conveyor']
+   U2 at (7, 1) silicon beside power-node A D conveyor; goal to ['conveyor']
+tricks/k6-8x4-eight  6 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct CF     only by unloader ABDE   from 0:A 0:B 0:D 0:E 1:E
+   sand       direct DE     only by unloader ABCF   from 0:A 0:B 1:C 1:F
+   U0 at (2, 2) unset beside D E sorter phase-conveyor; goal to ['router']
+   U1 at (5, 2) unset beside C E F power-node; goal to []
+tricks/k7-8x5  7 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct BCD    only by unloader AEFG   from 0:A 0:E 2:F 2:G
+   sand       direct CDG    only by unloader ABEF   from 0:A 0:B 1:B 0:E 1:F 2:F
+   U0 at (11, 11) unset beside B sorter unloader power-node; goal to []
+   U1 at (12, 11) sand beside B D unloader F; goal to []
+   U2 at (14, 12) unset beside D F G unloader; goal to []
+   U3 at (14, 13) silicon beside F unloader G conveyor; goal to ['conveyor']
+tricks/k8-9x5  8 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct EG     only by unloader ABCDFH from 1:A 1:B 2:B 3:C 2:D 3:D 4:F 3:H
+   sand       direct BCD    only by unloader AEFGH  from 0:A 1:A 1:E 2:E 4:E 4:F 2:G 3:H
+   U0 at (11, 9) sand beside A B unloader; goal to []
+   U1 at (11, 10) unset beside A unloader B E; goal to []
+   U2 at (13, 11) unset beside B D E G; goal to []
+   U3 at (16, 11) unset beside C D sorter H; goal to ['conveyor']
+   U4 at (11, 13) unset beside E F phase-conveyor; goal to []
+tricks/k9-10x5  9 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct BC     only by unloader ADEFGHI from 1:A 0:D 1:E 2:E 4:F 1:G 2:H 4:H 4:I
+   sand       direct EGH    only by unloader ABCDFI from 1:A 3:B 0:C 3:C 0:D 3:F 4:F 4:I
+   U0 at (17, 9) unset beside C inverted-sorter D; goal to ['conveyor']
+   U1 at (10, 11) unset beside A sorter E G; goal to ['conveyor']
+   U2 at (13, 11) coal beside B E unloader H; goal to []
+   U3 at (14, 11) sand beside overflow-gate unloader F H; goal to []
+   U4 at (15, 13) unset beside F H inverted-sorter; goal to ['conveyor']
+tricks/k10-10x6-cost994  10 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct DGJ    only by unloader ABCEFHI from 0:A 1:A 2:B 0:C 2:E 0:F 1:F 4:F 5:H 4:I
+   sand       direct ABD    only by unloader CEFGHIJ from 0:C 2:E 0:F 1:F 4:F 2:G 3:G 5:G 5:H 4:I 3:J 4:J
+   U0 at (11, 11) unset beside A C unloader F; goal to []
+   U1 at (12, 11) unset beside A D unloader F; goal to []
+   U2 at (16, 11) unset beside B E armored-conveyor G; goal to ['armored-conveyor']
+   U3 at (14, 12) unset beside D power-node G J; goal to []
+   U4 at (12, 14) unset beside F J inverted-sorter; goal to ['conveyor']
+   U5 at (16, 14) unset beside G phase-conveyor sorter; goal to ['router']
+tricks/k10-10x6  10 x silicon-smelter, 40 ticks, needs 1 coal, 2 sand
+   coal       direct GJ     only by unloader ABCDEFHI from 0:A 1:B 0:C 2:C 0:D 3:D 4:D 1:E 0:F 2:F 3:F 5:H 2:I
+   sand       direct ABD    only by unloader CEFGHIJ from 0:C 2:C 1:E 0:F 2:F 3:F 1:G 4:G 5:G 5:H 2:I 3:J 4:J
+   U0 at (12, 11) unset beside A D underflow-gate F; goal to []
+   U1 at (16, 11) unset beside B E power-node G; goal to []
+   U2 at (10, 12) unset beside C titanium-conveyor F I; goal to []
+   U3 at (13, 12) unset beside D F unloader J; goal to []
+   U4 at (14, 12) unset beside D unloader G J; goal to []
+   U5 at (16, 14) unset beside G phase-conveyor sorter; goal to ['conveyor']
