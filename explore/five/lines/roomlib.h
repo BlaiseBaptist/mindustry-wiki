@@ -1,0 +1,27 @@
+// roomlib.h: the terms that a room may be made of. V = sum c_i g_i. NAMES in the same order.
+#include <string>
+static vector<string> GN;static bool named=false;
+static int lib(const St&s,double*g){int m=0;auto P=[&](const string&nm,double x){if(!named)GN.push_back(nm);g[m++]=x;};
+  double y[5],v6=R6(s,1)/11.-1+s[f6],v8=R8(s,1)/11.-1+s[f8];for(int x=0;x<5;x++){double r=40*s[cl+x]-s[pl+x]-1+s[fl+x];y[x]=min(max(r,(double)s[fl+x]-1),29+r);}
+  auto pos=[](double x){return x>0?x:0.;};auto N=[&](const char*a,double t){char b_[64];snprintf(b_,64,"%s%g",a,t);return string(named?"":b_);};
+  double z[3]={y[1],y[3],y[4]};sort(z,z+3);double nx=s[wc]?0:max(0,(39-s[dc])/5),e=(s[n]?s[e1]+s[fk]:14+nx)-1;int d=10-s[cl];double eh=d<s[n]?s[e1+d]+s[fk]-1:13+nx+5*(d-s[n]);double la=late(s)+s[fk]-1;
+  static const char*ZN[3]={"z1<","z2<","z3<"};static const char*ZC[3]={"z1<8+","z2<8+","z3<8+"};static const char*YN[5]={"l<","h<","a<","r<","e<"};
+  for(int i=0;i<3;i++)for(double t:{0.,11.,22.,33.,44.,66.})P(N(ZC[i],t),pos(v8+t-z[i]));
+  for(double t:{-6.,0.,6.,17.,40.})P(N("a<6+",t),pos(v6+t-y[2]));
+  for(double t:{0.,6.,12.,20.,30.})P(N("l<e+",t),pos(e+t-y[0]));
+  for(double t:{0.,8.,16.})P(N("h<e+",t),pos(e+t-y[1]));
+  for(double t:{0.,8.,16.}){P(N("h<H+",t),pos(eh+t-y[1]));P(N("h<H8+",t),pos(min(eh,v8)+t-y[1]));}
+  for(int i=0;i<3;i++)for(double t:{10.,20.,40.,60.,80.,120.,160.,240.})P(N(ZN[i],t),pos(t-z[i]));
+  for(int x=0;x<5;x++)for(double t:{20.,40.,60.,80.,120.,200.,280.,360.})P(N(YN[x],t),pos(t-y[x]));
+  double X=z[0]+z[1]+z[2],hr=y[1]+y[3],ba=40*max(0,s[n]-(10-s[cl])),be=40*s[n],w=40*s[wc]+s[dc],mn=min(y[1],y[3]),mx=max(y[1],y[3]);
+  for(double t:{40.,80.,120.,160.,200.,240.,320.,400.,600.}){P(N("X<",t),pos(t-X));P(N("Xb<",t),pos(t-X-ba));P(N("Xbw<",t),pos(t-X-be-w));P(N("hr<",t),pos(t-hr));P(N("hrb<",t),pos(t-hr-ba));P(N("z12<",t),pos(t-z[0]-z[1]));P(N("hra<",t),pos(t-hr-y[2]));P(N("hrab<",t),pos(t-hr-y[2]-ba));}
+  for(double t:{0.,11.,22.,40.,80.}){P(N("z12<8+",t),pos(v8+t-z[0]-z[1]));P(N("X<8+",t),pos(v8+t-X));P(N("hr<8+",t),pos(v8+t-hr));P(N("hr<6+",t),pos(v6+t-hr));P(N("mx<6+",t),pos(v6+t-mx));P(N("mx<8+",t),pos(v8+t-mx));P(N("mn<6+",t),pos(v6+t-mn));}
+  for(double t:{40.,80.,120.,160.}){P(N("mx<",t),pos(t-mx));P(N("mn<",t),pos(t-mn));}
+  int ch_=s[ch],cr_=s[cr],ce_=s[ce],lo=min({ch_,cr_,ce_}),hi=max({ch_,cr_,ce_});
+  P("A10",s[ca]==10);P("A9",s[ca]>=9);P("L10",s[cl]==10);P("H10",s[ch]==10);P("h=r",ch_==cr_);P("h=0",ch_==0);P("r=0",cr_==0);P("e=0",ce_==0);P("mx=1",max(ch_,cr_)==1);P("mx=0",max(ch_,cr_)==0);P("hi=1",hi==1);P("hi=2",hi==2);P("lo=0",lo==0);P("lo=1",lo==1);P("hi=lo",hi==lo);P("hi-lo=1",hi-lo==1);
+  P("two0",(ch_==0)+(cr_==0)+(ce_==0)>=2);
+  P("6",v6);P("8",v8);for(double t:{6.,12.,17.,28.})P(N("6<",t),pos(t-v6));for(double t:{6.,12.})P(N("8<",t),pos(t-v8));P("v",s[v]);P("i6=0",s[i6]==0);P("i6=1",s[i6]==1);P("i8=1",s[i8]==1);
+  P("e1",e);P("late",la);for(double t:{7.,12.,17.})P(N("late>",t),pos(la-t));for(int k=1;k<=3;k++)P(N("n<",k),s[n]<k);P("w=0",s[wc]==0);P("w0",pos(40-w));P("w80",pos(80-w));P("w120",pos(120-w));P("w200",200-w);
+  double T=tot(s);for(double t:{1200.,1240.,1280.,1320.,1400.,1500.,1600.})P(N("T<",t),pos(t-T));
+  static const char*FN[]={"~l","~h","~a","~r","~e","~6","~8","~k"};for(int i=0;i<8;i++)(void)FN;
+  P("L",y[0]);P("H",y[1]);P("A",y[2]);P("R",y[3]);P("E",y[4]);P("1",1);named=true;return m;}

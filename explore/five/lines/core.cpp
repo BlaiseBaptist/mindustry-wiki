@@ -86,7 +86,11 @@ int feats(const St&s,double*f){int m=0;
   {int v6=R6(s,1)-11*(1-s[f6]),v8=R8(s,1)-11*(1-s[f8]),y[3]={40*s[ch]-s[ph]-1+s[fh],40*s[cr]-s[pr]-1+s[fr],40*s[ce]-s[pe]-1+s[fe]};sort(y,y+3);
     f[m++]=min(11*(40*s[ca]-s[pa]-1+s[fa])-v6,0)/11.;f[m++]=min(11*y[0]-v8,0)/11.;f[m++]=min(11*y[1]-v8-121,0)/11.;f[m++]=min(11*y[2]-v8-242,0)/11.;
     int t3=y[0]+y[1]+y[2],w=40*s[ca]-s[pa]-1+s[fa];for(int c:{40,80,120,160,200,280,400,600})f[m++]=min(t3,c);for(int c:{200,300,400,500,600,800})f[m++]=min(t3+w,c);
-    int xx=t3+40*max(0,s[n]-(10-s[cl]));f[m++]=xx;for(int c:{80,120,160,200,240,300,360,440})f[m++]=min(xx,c);}
+    int xx=t3+40*max(0,s[n]-(10-s[cl]));f[m++]=xx;for(int c:{80,120,160,200,240,300,360,440})f[m++]=min(xx,c);
+    int Y[3]={40*s[ch]-s[ph]-1+s[fh],40*s[cr]-s[pr]-1+s[fr],40*s[ce]-s[pe]-1+s[fe]},Cn[3]={s[ch],s[cr],s[ce]},q=0;static const int PM[6][3]={{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}};
+    for(auto&p:PM)if(Cn[p[0]]<=Cn[p[1]]&&Cn[p[1]]<=Cn[p[2]])q=min(q,min(11*Y[p[0]]-v8,0)+min(11*Y[p[1]]-v8-121,0)+min(11*Y[p[2]]-v8-242,0));
+    int hr=Y[0]+Y[1];f[m++]=q/11.;f[m++]=hr;for(int c:{40,80,120,160,240,320})f[m++]=min(hr,c);for(int c:{200,300,360,400,440,480,560,640})f[m++]=min(hr+w,c);
+    int ba=40*max(0,s[n]-(10-s[cl]));for(int c:{120,200,280,360,440,520,640,800})f[m++]=min(hr+w+ba,c);for(int c:{40,80,120,160,240,320,400})f[m++]=min(hr+ba,c);}
   for(int i=fl;i<V;i++)f[m++]=1-s[i];
   f[m++]=1; return m;}
 struct Rng{uint64_t x;uint64_t next(){x+=0x9E3779B97F4A7C15ull;uint64_t z=x;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return z^(z>>31);}int below(int k){return next()%k;}};

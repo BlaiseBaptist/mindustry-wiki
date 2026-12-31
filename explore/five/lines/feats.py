@@ -38,6 +38,11 @@ def terms(s):
     t3=lo+mid+hi; w=yc['a']-1+s['fa']; f+=[('hre<%d'%c,mn(t3,c)) for c in (40,80,120,160,200,280,400,600)]+[('hrea<%d'%c,mn(t3+w,c)) for c in (200,300,400,500,600,800)]
     # X: coal of h r e and what is on the belt for H (all but the places that L has)
     x=t3+40*m.mx(0,s['n']-(10-s['cl'])); f+=[('X',x)]+[('X<%d'%c,mn(x,c)) for c in (80,120,160,200,240,300,360,440)]
+    # RdE: Rd1 + Rd2 + Rd3 for the worst order that 8 may take (by number of coal; ties in any order)
+    y3={k:yc[k]-1+s['f'+k] for k in 'hre'}; q=IntVal(0)
+    for a,b,c in ('hre','her','rhe','reh','ehr','erh'): z=mn(11*y3[a]-v8,0)+mn(11*y3[b]-v8-121,0)+mn(11*y3[c]-v8-242,0); q=If(And(s['c'+a]<=s['c'+b],s['c'+b]<=s['c'+c],z<q),z,q)
+    hr=y3['h']+y3['r']; f+=[('RdE',q),('hr',hr)]+[('hr<%d'%c,mn(hr,c)) for c in (40,80,120,160,240,320)]+[('hra<%d'%c,mn(hr+w,c)) for c in (200,300,360,400,440,480,560,640)]
+    ba=40*m.mx(0,s['n']-(10-s['cl'])); f+=[('xra<%d'%c,mn(hr+w+ba,c)) for c in (120,200,280,360,440,520,640,800)]+[('xr<%d'%c,mn(hr+ba,c)) for c in (40,80,120,160,240,320,400)]
     f+=[('~'+k,1-s[k]) for k in m.FLAG]+[('1',IntVal(1))]
     return f
 _s=m.st(''); NAMES=[a for a,_ in terms(_s)]; NF=len(NAMES); IX={a:i for i,a in enumerate(NAMES)}
