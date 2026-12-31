@@ -4,7 +4,7 @@ fn load(l: &str) -> (String, Print) {
     let n = |s: &str| s.split_whitespace().map(|x| x.parse::<i32>().unwrap()).collect::<Vec<_>>();
     let nd = n(p[2]); let node = (nd[0], nd[1]);
     let mut q = Print { want: 6.0, nodes: vec![node], ..Print::default() };
-    for x in n(p[1]) { q.tiles.push(Place::new(Block::Smelter, x, 0, 0)); }
+    for c in n(p[1]).chunks(2) { q.tiles.push(Place::new(Block::Smelter, c[0], c[1], 0)); }
     let w: Vec<&str> = p[3].split_whitespace().collect();
     for c in w.chunks(6) {
         let v: Vec<i32> = c[1..].iter().map(|x| x.parse().unwrap()).collect();
@@ -21,7 +21,7 @@ fn load(l: &str) -> (String, Print) {
     for c in n(p[5]).chunks(3) { q.outlets.push(Outlet { x: c[0], y: c[1], side: c[2] as usize }) }
     (p[0].to_string(), q)
 }
-// starts CASES STARTS N PART: for each start of the gates and sorters in STARTS (static_bits.py: line of the case, x,y:rotation ...) the first of
+// starts PRINTS STARTS N PART: for each start of the gates and sorters in STARTS (static_bits.py: line of the case, x,y:rotation ...) the first of
 // N tile orders with the soonest leak at full supply. Prints: line of the case | the start | tick | order.
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect(); let n: u64 = a[2].parse().unwrap(); let part: usize = a[3].parse().unwrap();

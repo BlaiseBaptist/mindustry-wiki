@@ -1,9 +1,12 @@
-"""The laws that make.py can't write by following a function's cases."""
+"""The laws that make.py can't write by following a function's cases. North: forget the bit for north, not the one for east."""
+import sys
+NORTH = 'north' in sys.argv
 PART = {'Track': 5, 'Oven': 4, 'Hub': 1, 'Cross': 1, 'Span': 5, 'Lifter': 3, 'Stack': 3, 'Fixed': 0}
 CELL = {'Belt': 3, 'Smelt': 5, 'Held': 7, 'Lanes': 5, 'Stock': 8, 'Lift': 3, 'Tray': 6, 'Still': 0}
 con = lambda c, n: f'B.{c}{{{", ".join(f"+a{i}" for i in range(n))}}}'
 plain = lambda c, n: con(c, n).replace('+', '')
 EP, EC = 'eL_Part(parts)', 'eL_Cell'
+SIDES = 'B.Sides{e, False{}, w, s}' if NORTH else 'B.Sides{False{}, n, w, s}'
 def side(p, cells, to, dr, f, new):
     ps, cs = (EP, f'{EC}({cells})') if new else ('parts', cells)
     return f'B.accepts({p}, {ps}, {cs}, {to}, B.part_at({ps}, {to}), B.cell_at({cs}, {to}), {dr}, {f}, item)'
@@ -29,7 +32,7 @@ def e_Part(x: B.Part) -> B.Part:
 def e_Cell(x: B.Cell) -> B.Cell:
   match x:
     case B.Flips{e, n, w, s}:
-      B.Flips{False{}, n, w, s}
+      @CUT
 ''' + ''.join(f'    case {plain(c, n)}:\n      {plain(c, n)}\n' for c, n in CELL.items()) + '''
 # Nothing but a bridge can hand an item to such a block: none, one that takes nothing, or a bridge without a link.
 def dull(part: Maybe<&2, B.Part>) -> Bool:
@@ -48,7 +51,7 @@ def dull(part: Maybe<&2, B.Part>) -> Bool:
 def four_ok(+parts: +List<B.Part>, near: B.Four) -> Bool:
   match near:
     case B.Four{e, n, w, s}:
-      dull(B.part_at(parts, n)) || dull(B.part_at(parts, s))
+      dull(B.part_at(parts, @P)) || dull(B.part_at(parts, @Q))
 
 def part_ok(+parts: +List<B.Part>, x: B.Part) -> Bool:
   match x:
@@ -69,7 +72,7 @@ def each_ok(+parts: +List<B.Part>, xs: +List<B.Part>) -> Bool:
     case Con{x, r}:
       part_ok(parts, x) && each_ok(parts, r)
 
-# North or south of each gate and sorter stands a dull block.
+# @WHERE of each gate and sorter stands a dull block.
 def even(+parts: +List<B.Part>) -> Bool:
   each_ok(parts, parts)
 
@@ -209,7 +212,7 @@ def three(p, cells, ty, frame, to, pad):
     return o, old
 OLD = lambda p, cells: [side(p, cells, f'B.pick4(near, {d})', d, ON, False) for d in DIRS]
 acc_old = f'B.accepts(1n+p, parts, cells, me, Some{{B.Gate{{kind, set, near}}}}, Some{{B.Flips{{e, n, w, s}}}}, dir, f, item)'
-_o, _old = three('p', 'cells', 'Bool', lambda a, r, l, st: f'Bool.not(B.third_of(f)) && B.going(B.plan(kind, {st}, dir, {a}, {r}, {l}, B.Sides{{False{{}}, n, w, s}}))', acc_old, ' '*14)
+_o, _old = three('p', 'cells', 'Bool', lambda a, r, l, st: f'Bool.not(B.third_of(f)) && B.going(B.plan(kind, {st}, dir, {a}, {r}, {l}, {SIDES}))', acc_old, ' '*14)
 ACC += f'''
 def same_accepts(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item, +h_parts: M.Yes(even(parts)), +h: M.Yes(got_ok(parts, part))) ->
     {{B.accepts(fuel, {EP}, eL_Cell(cells), me, eM_Part(part), eM_Cell(cell), dir, f, item) == B.accepts(fuel, parts, cells, me, part, cell, dir, f, item) : Bool}}:
@@ -223,9 +226,9 @@ def same_accepts(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: M
         case Some{{B.Gate{{+kind, +set, +near}}}}:
           match cell:
             case Some{{B.Flips{{+e, +n, +w, +s}}}}:
-{_o}              Equal.cong(Bool, Bool, z => Bool.not(B.third_of(f)) && z, B.going(B.plan(kind, B.straight(kind, set, item), dir, {", ".join(_old)}, B.Sides{{False{{}}, n, w, s}})),
+{_o}              Equal.cong(Bool, Bool, z => Bool.not(B.third_of(f)) && z, B.going(B.plan(kind, B.straight(kind, set, item), dir, {", ".join(_old)}, {SIDES})),
                 B.going(B.plan(kind, B.straight(kind, set, item), dir, {", ".join(_old)}, B.Sides{{e, n, w, s}})),
-                going_plan(kind, B.straight(kind, set, item), dir, {", ".join(_old)}, B.Sides{{False{{}}, n, w, s}}, B.Sides{{e, n, w, s}}))
+                going_plan(kind, B.straight(kind, set, item), dir, {", ".join(_old)}, {SIDES}, B.Sides{{e, n, w, s}}))
             case None{{}}:
               {{==}}
 ''' + ''.join(f'            case Some{{{con(c, n)}}}:\n              {{==}}\n' for c, n in CELL.items()) + '''        case Some{B.Sink{}}:
@@ -243,14 +246,14 @@ def taken_same(+o: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, 
 
 def same_accepts(''', 1)
 
-AT = 'B.Sides{False{}, n, w2, s}'; AE = 'B.Sides{e, n, w2, s}'
+AT = SIDES.replace('w,', 'w2,'); AE = 'B.Sides{e, n, w2, s}'
 HAND = '''# ---- Handing on ----
 
-def not_east(d: Game.Rot) -> Bool:
+def not_@LOW(d: Game.Rot) -> Bool:
   match d:
-    case Game.East{}:
+    case Game.@UP{}:
       False{}
-    case Game.North{}:
+    case Game.@OTHER{}:
       True{}
     case Game.West{}:
       True{}
@@ -270,7 +273,7 @@ def side_of(kind: B.Valve, dir: Game.Rot) -> Game.Rot:
       dir
 
 def fine(kind: B.Valve, dir: Game.Rot, r: Bool, l: Bool) -> Bool:
-  not_east(side_of(kind, dir)) || Bool.not(r && l)
+  not_@LOW(side_of(kind, dir)) || Bool.not(r && l)
 
 # It doesn't turn the forgotten bit.
 def calm(p: B.Pick) -> Bool:
@@ -280,34 +283,34 @@ def calm(p: B.Pick) -> Bool:
     case B.Go{turn, None{}}:
       True{}
     case B.Go{turn, Some{d}}:
-      not_east(d)
+      not_@LOW(d)
 
-def split_same(at: Game.Rot, -a: Game.Rot, okf: Bool, -b: Game.Rot, oks: Bool, -e: Bool, -n: Bool, -w2: Bool, -s: Bool, h: M.Yes(not_east(at) || Bool.not(okf && oks))) ->
+def split_same(at: Game.Rot, -a: Game.Rot, okf: Bool, -b: Game.Rot, oks: Bool, -e: Bool, -n: Bool, -w2: Bool, -s: Bool, h: M.Yes(not_@LOW(at) || Bool.not(okf && oks))) ->
     {B.split(a, okf, b, oks, at, B.bit(@F, at)) == B.split(a, okf, b, oks, at, B.bit(@E, at)) : B.Pick}:
   match at:
-    case Game.East{}:
+    case Game.@UP{}:
       match okf oks:
         case True{} True{}:
-          Empty.absurd({B.split(a, True{}, b, True{}, Game.East{}, B.bit(@F, Game.East{})) == B.split(a, True{}, b, True{}, Game.East{}, B.bit(@E, Game.East{})) : B.Pick}, M.clash(h))
+          Empty.absurd({B.split(a, True{}, b, True{}, Game.@UP{}, B.bit(@F, Game.@UP{})) == B.split(a, True{}, b, True{}, Game.@UP{}, B.bit(@E, Game.@UP{})) : B.Pick}, M.clash(h))
         case True{} False{}:
           {==}
         case False{} True{}:
           {==}
         case False{} False{}:
           {==}
-    case Game.North{}:
+    case Game.@OTHER{}:
       {==}
     case Game.West{}:
       {==}
     case Game.South{}:
       {==}
 
-def split_calm(-a: Game.Rot, okf: Bool, -b: Game.Rot, oks: Bool, +at: Game.Rot, x: Bool, h: M.Yes(not_east(at) || Bool.not(okf && oks))) -> M.Yes(calm(B.split(a, okf, b, oks, at, x))):
+def split_calm(-a: Game.Rot, okf: Bool, -b: Game.Rot, oks: Bool, +at: Game.Rot, x: Bool, h: M.Yes(not_@LOW(at) || Bool.not(okf && oks))) -> M.Yes(calm(B.split(a, okf, b, oks, at, x))):
   match okf oks x:
     case True{} True{} True{}:
-      off(not_east(at), h)
+      off(not_@LOW(at), h)
     case True{} True{} False{}:
-      off(not_east(at), h)
+      off(not_@LOW(at), h)
     case True{} False{} x:
       {==}
     case False{} True{} x:
@@ -345,10 +348,10 @@ def plan_same(kind: B.Valve, ahead: Bool, +dir: Game.Rot, a: Bool, +r: Bool, +l:
         case True{}:
           {==}
         case False{}:
-          split_same(B.back(dir), B.left(dir), l, B.right(dir), r, e, n, w2, s, turn_about(not_east(B.back(dir)), r, l, h))
+          split_same(B.back(dir), B.left(dir), l, B.right(dir), r, e, n, w2, s, turn_about(not_@LOW(B.back(dir)), r, l, h))
     case B.Under{}:
       Equal.cong(B.Pick, B.Pick, z => B.or_front(z, a, dir), B.split(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(@F, B.back(dir))), B.split(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(@E, B.back(dir))),
-        split_same(B.back(dir), B.left(dir), l, B.right(dir), r, e, n, w2, s, turn_about(not_east(B.back(dir)), r, l, h)))
+        split_same(B.back(dir), B.left(dir), l, B.right(dir), r, e, n, w2, s, turn_about(not_@LOW(B.back(dir)), r, l, h)))
 @SORT1
 def plan_calm(kind: B.Valve, ahead: Bool, +dir: Game.Rot, a: Bool, +r: Bool, +l: Bool, +x: B.Sides, h: M.Yes(fine(kind, dir, r, l))) -> M.Yes(calm(B.plan(kind, ahead, dir, a, r, l, x))):
   match kind:
@@ -357,9 +360,9 @@ def plan_calm(kind: B.Valve, ahead: Bool, +dir: Game.Rot, a: Bool, +r: Bool, +l:
         case True{}:
           {==}
         case False{}:
-          split_calm(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(x, B.back(dir)), turn_about(not_east(B.back(dir)), r, l, h))
+          split_calm(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(x, B.back(dir)), turn_about(not_@LOW(B.back(dir)), r, l, h))
     case B.Under{}:
-      calm_front(B.split(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(x, B.back(dir))), a, dir, split_calm(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(x, B.back(dir)), turn_about(not_east(B.back(dir)), r, l, h)))
+      calm_front(B.split(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(x, B.back(dir))), a, dir, split_calm(B.left(dir), l, B.right(dir), r, B.back(dir), B.bit(x, B.back(dir)), turn_about(not_@LOW(B.back(dir)), r, l, h)))
 @SORT2
 def flip_same(+me: Maybe<&2, Nat>, p: B.Pick, +e: Bool, +n: Bool, +w2: Bool, +s: Bool, +w: B.Work, h: M.Yes(calm(p))) -> {B.flip(me, p, @F, e_Work(w)) == e_Work(B.flip(me, p, @E, w)) : B.Work}:
   match p:
@@ -369,10 +372,10 @@ def flip_same(+me: Maybe<&2, Nat>, p: B.Pick, +e: Bool, +n: Bool, +w2: Bool, +s:
       {==}
     case B.Go{turn, Some{d}}:
       match d:
-        case Game.East{}:
-          Empty.absurd({B.flip(me, B.Go{turn, Some{Game.East{}}}, @F, e_Work(w)) == e_Work(B.flip(me, B.Go{turn, Some{Game.East{}}}, @E, w)) : B.Work}, M.clash(h))
-        case Game.North{}:
-          same_stored(Some{B.Flips{e, Bool.not(n), w2, s}}, False{}, me, w)
+        case Game.@UP{}:
+          Empty.absurd({B.flip(me, B.Go{turn, Some{Game.@UP{}}}, @F, e_Work(w)) == e_Work(B.flip(me, B.Go{turn, Some{Game.@UP{}}}, @E, w)) : B.Work}, M.clash(h))
+        case Game.@OTHER{}:
+          same_stored(Some{B.Flips{@TOGGLE, w2, s}}, False{}, me, w)
         case Game.West{}:
           same_stored(Some{B.Flips{e, n, Bool.not(w2), s}}, False{}, me, w)
         case Game.South{}:
@@ -413,7 +416,9 @@ HAND = HAND.replace('def split_calm(', '''def off(a: Bool, h: M.Yes(a || False{}
 
 def split_calm(''', 1)
 # fine at the gate: r = right(dir), l = left(dir)
-NS = {'East': ('South', 'North'), 'West': ('North', 'South')}   # right, left
+NS = {'East': ('South', 'North'), 'West': ('North', 'South'), 'North': ('East', 'West'), 'South': ('West', 'East')}   # right, left
+BUSY = ('South', 'North') if NORTH else ('West', 'East')   # the way through a gate and a sorter that asks for the bit
+PAIR = ('East', 'West') if NORTH else ('North', 'South')
 FOUR = dict(East='e', North='n', West='w', South='s')
 def acc(to, d): return f'B.accepts(p, parts, cells, {to}, B.part_at(parts, {to}), B.cell_at(cells, {to}), Game.{d}{{}}, {ON}, item)'
 def fine_rows():
@@ -422,12 +427,12 @@ def fine_rows():
         o += f'    case B.{k}{{}}:\n      match dir:\n'
         for d in ('East', 'North', 'West', 'South'):
             o += f'        case Game.{d}{{}}:\n'
-            if d != ('West' if k in ('Over', 'Under') else 'East'): o += '          {==}\n'; continue
+            if d != BUSY[k not in ('Over', 'Under')]: o += '          {==}\n'; continue
             r, l = NS[d]; R = acc(FOUR[r], r).replace('kind,', f'B.{k}{{}},'); L = acc(FOUR[l], l).replace('kind,', f'B.{k}{{}},')
             no = lambda dd, hh: f'dull_no(p, parts, cells, {FOUR[dd]}, B.part_at(parts, {FOUR[dd]}), B.cell_at(cells, {FOUR[dd]}), Game.{dd}{{}}, me, B.{k}{{}}, f, item, {hh})'
             byr, byl = f'v => one_not({R}, {L}, {no(r, "v")})', f'v => two_not({R}, {L}, {no(l, "v")})'
-            n, s = (byr, byl) if r == 'North' else (byl, byr)
-            o += f'          either(dull(B.part_at(parts, n)), dull(B.part_at(parts, s)), M.Yes(Bool.not({R} && {L})), h, {n}, {s})\n'
+            n, s = (byr, byl) if r == PAIR[0] else (byl, byr)
+            o += f'          either(dull(B.part_at(parts, {FOUR[PAIR[0]]})), dull(B.part_at(parts, {FOUR[PAIR[1]]})), M.Yes(Bool.not({R} && {L})), h, {n}, {s})\n'
     return o
 cw = 'B.cells_of(w)'
 fr = lambda a, r, l, st: f'B.plan(kind, {st}, dir, {a}, {r}, {l}, {AT})'
@@ -486,7 +491,7 @@ def same_hand(fuel: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Maybe<&2, Nat>,
 long_ = (lambda pk: hframe(pk, f'B.flip(me, {pk}, {AT}, e_Work(w))'))(fr(*[side('p', '@@', f'B.pick4(near, {d})', d, ON, True).replace('eL_Cell(@@)', '_') for d in DIRS], 'B.straight(kind, set_of(kind, set), item)'))
 HAND = HAND.replace('@LONG', long_)
 k_go = lambda txt: txt
-HAND = HAND.replace('def gate_fine(', f'''def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +e: Maybe<&2, Nat>, +n: Maybe<&2, Nat>, +w: Maybe<&2, Nat>, +s: Maybe<&2, Nat>, +me: Maybe<&2, Nat>, +f: B.From, +item: M.Item, h: M.Yes(dull(B.part_at(parts, n)) || dull(B.part_at(parts, s)))) ->
+HAND = HAND.replace('def gate_fine(', f'''def gate_go(kind: B.Valve, dir: Game.Rot, +p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +e: Maybe<&2, Nat>, +n: Maybe<&2, Nat>, +w: Maybe<&2, Nat>, +s: Maybe<&2, Nat>, +me: Maybe<&2, Nat>, +f: B.From, +item: M.Item, h: M.Yes(dull(B.part_at(parts, {FOUR[PAIR[0]]})) || dull(B.part_at(parts, {FOUR[PAIR[1]]})))) ->
     M.Yes(fine(kind, dir, {OLD('p', 'cells')[1].replace('near', 'B.Four{e, n, w, s}')}, {OLD('p', 'cells')[2].replace('near', 'B.Four{e, n, w, s}')})):
   match kind:
 {fine_rows()}
@@ -612,3 +617,10 @@ def after_same(+m: B.Plant, r: B.After) -> {B.after(e_Plant(m), e_After(r)) == e
       {==}
 
 '''
+
+MARKS = {'@LOW': ('east', 'north'), '@UP': ('East', 'North'), '@OTHER': ('North', 'East'), '@CUT': ('B.Flips{False{}, n, w, s}', 'B.Flips{e, False{}, w, s}'), '@TOGGLE': ('e, Bool.not(n)', 'Bool.not(e), n'),
+         '@WHERE': ('North or south', 'East or west'), '@P': ('n', 'e'), '@Q': ('s', 'w')}
+def marked(t):
+    for k, v in MARKS.items(): t = t.replace(k, v[NORTH])
+    return t
+FIRST, ACC, HAND = marked(FIRST), marked(ACC), marked(HAND)

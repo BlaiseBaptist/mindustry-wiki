@@ -1,6 +1,7 @@
 """Writes model/LastBlank.bend: what a gate or sorter keeps but never uses can be forgotten before or after a tick.
 
   python3 explore/rest/blank/make.py > model/LastBlank.bend
+  python3 explore/rest/blank/make.py north > model/LastBlankN.bend      # the same for the other turn bit
 
 same.py, bend.py and chunks.py are explore/recipe's on claude/bend2-rename a5f44138, unchanged; the way to use them is from its
 explore/rename/make.py. same_f follows the cases of f in Blocks.bend; hand.py has the laws that need more.
@@ -29,6 +30,8 @@ import ./Rate.bend as Rate
 # commutes with it; forget_run at the end is about a run. Condition: even, north or south of each gate and sorter stands a dull block.
 # Written by explore/rest/blank/make.py.
 '''
+
+TURN = lambda t: t.replace('turns between north\n# and south', 'turns between east\n# and west').replace('north or south of', 'east or west of').replace('make.py.', 'make.py north.') if H.NORTH else t
 
 class Blank(Same):
     def __init__(self):
@@ -103,4 +106,4 @@ class Blank(Same):
         return HEAD + '\n' + '\n\n'.join(self.out) + '\n'
 
 if __name__ == '__main__':
-    sys.setrecursionlimit(20000); sys.stdout.write(Blank().run())
+    sys.setrecursionlimit(20000); sys.stdout.write(Blank().run().replace(HEAD, TURN(HEAD)))
