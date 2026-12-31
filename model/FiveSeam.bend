@@ -8,7 +8,7 @@ import ./FiveKay.bend as Co
 import ./FiveOven.bend as Ov
 import ./FivePour.bend as Po
 import ./FiveSandIn.bend as Sd
-import ./FiveStart.bend as Sr
+import ./FiveNew.bend as Nw
 import ./FiveState.bend as F
 import ./FiveTick.bend as Tk
 import ./Law.bend as L
@@ -133,8 +133,8 @@ def Turn(x: Spot, +h: Feed) -> Type:
 # I: what a half keeps. Fine: what the coal half promises the sand half about a visit.
 
 def Starts(~I: Spot -> Data) -> Type:
-  @+f:Du.Fix -> @+m:Nat -> @+owed:Nat -> @+h:Feed -> @+p:Par(begun(f, m, owed, F.Cold{}, 0n, Sr.new_z(Du.f_l(f)), 0n, h)) ->
-    @fed:Fed(f, m, owed, F.Cold{}, 0n, Sr.new_z(Du.f_l(f)), 0n, 0n, h) -> I(begun(f, m, owed, F.Cold{}, 0n, Sr.new_z(Du.f_l(f)), 0n, h))
+  @+f:Du.Fix -> @+m:Nat -> @+owed:Nat -> @+h:Feed -> @+p:Par(begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, h)) ->
+    @fed:Fed(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, 0n, h) -> I(begun(f, m, owed, F.Cold{}, 0n, Nw.new_z(Du.f_l(f)), 0n, h))
 
 def CoalVisits(~Coal: Spot -> Data, ~Sand: Spot -> Data, ~Fine: Ff.Ev -> Spot -> Data) -> Type:
   @+x:Spot -> @+ev:Ff.Ev -> @+p:Par(x) -> @+c:Coal(x) -> @+s:Sand(x) -> @+v:Visit(ev, x) -> M.Both(Coal(visited(ev, x)), Fine(ev, x))
