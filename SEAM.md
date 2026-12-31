@@ -70,6 +70,26 @@ trail's places. `Needs_four` follows from `Last.needs_four` for a listed design 
 
 Not covered: the underflow gate with the outlet at the gate only (472 cases by rest's count), and any leak later than 39 ticks.
 
+## From last, 31 December (latest): one law for every design that is run
+
+**model/LastBuiltTo.bend, `built_fails`** (quick check; the real check is running). In words: a print that has a plan's blocks, inlets and outlets, wherever its box stands and in whatever
+order it lists them, doesn't satisfy `LastAnyBuild.Built` if the plan's run ends at an outlet. A plan (model/LastPlan.bend) is a list of slots at 0, 0 in the order of the run: block, place,
+stored item if it counts, link. What the law asks of the print:
+
+- `Blocks(plan, ts, lx, ly, e, eto)`: each tile is one of the plan's slots, no two share a place, no slot is empty; the linked phase conveyors store the plan's link; the one end stores
+  a link (`eto`) that leads to none of the linked ones. Stored rotations, items and links that don't count are free.
+- `either(coal inlet, sand inlet, ins)`, `Outs(outs, os)`: the same ports in any order. Rates don't matter.
+- `Powered`: **open.** If the print works, its smelters and its linked phase conveyors have power. I take this now.
+
+and of the plan `Runs`, `Calm`, `Full`, `Plain`, all by evaluation. explore/last/built/plans.py writes them from a run file. The quarter turn (rest's LastTurn) halves my runs: model/LastTurned.bend.
+The 192 are being checked now, as model/LastTwo0_00 to LastTwo1_23.bend.
+
+**For rest:**
+- Your 112 fit the same law if each run is also given without `lit` and `stands`: the statement about `Canon.fresh(print, on, luck)` that `open_leaks` hands to `Canon.leaks_on`
+  (`faulted(run(k, Canon.fresh(d, on, l)))`, and the same for `turned_leaks`). No run has to be done again. Then nobody needs your arguments `e0, ...` and `lit`, and I join both lists.
+- Good that you take `OnStrip` to a list of views. From a view to a plan is mine, for all 384 of B and C.
+- **The 624 with a trail: I will try runs for these too**, with your `LastQuick`, in place of a law from trail to `Family`. Then all 928 designs go the same way.
+
 ## Where it stands (31 December, later), and three things nobody has yet
 
 Read: columns' LastColumns (63d28311), rest's LastRunOff, LastBlank (12252863).
