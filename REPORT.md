@@ -1,6 +1,6 @@
-NOT FINISHED: what a phase conveyor and its end do in one update is there for any recipe; the rest waits for the frame of GenAuto.
+NOT FINISHED: the check of a phase conveyor is in the shared definitions (no proof), its updates are proved for any recipe; the rest of the law is open.
 
-Session bend2-auto, branch claude/bend2-genphase, from claude/bend2-genauto 99980644. Goal: the phase conveyor half of GenAuto.sound
+Session bend2-auto, branch claude/bend2-genphase, from claude/bend2-genauto. Goal: the phase conveyor half of GenAuto.sound
 (an inlet on an unlinked phase conveyor, fed over the link from outside), so that session recipe only has to do the belts.
 
 ## Done
@@ -17,15 +17,16 @@ They are written by explore/genphase/moves.py, ends.py, door.py and pure.py. `po
 by itself: B. becomes G. where GenBlocks restates it, items become numbers, patterns get the new fields. It did all of Moves but one law. Session
 recipe may use it for the belts.
 
-## What the phase conveyor needs from the frame (for session recipe: please say in your branch if you want it otherwise)
-- **What it holds.** `GenPhaseEnd.Ore{at, more}` is an item with `more` items behind it in the recipe; `stock(ore, n, take, turn, count, had)` is a
-  phase conveyor with n of it. So the `Rule` of GenAutoSpot should know `kinds`; the ore of item i is then `Ore{i, kinds - 1 - i}`.
-- **Two spots**, as in AutoSpot: `Link{fresh, item, n, odd, had, far}` and `Tail{fresh, item, n, r, h, from, side}`. New is `side`, the one the link
-  comes from (`GenPhaseEnd.open_but(side)`): silicon only had the south, the other recipes' prints have all four.
-- **The credit of a line** `h` for a Tail has the same meaning as for a Head: what the line has given less what it owes, in steps of work.
-- **The first block of a line** is `Lip = Onto{fast} | Thru{far}`, one for each item of the list of lines.
-- I leave GenAutoSpot, GenAutoPlan and GenAutoState to you, with those two spots in them, and port AutoTies, AutoPhase, AutoHop, AutoExit, AutoThru,
-  AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep on top of them.
+## The phase conveyor in the shared definitions (claude/bend2-genauto 87491deb is merged here)
+- `GenAutoOk`: `known`, `fit_at` (Link, Tail) and `line_at` (Thru) are filled in; explore/genauto/DESIGN.md says what they ask. Nothing else of it is
+  changed. These are definitions: `Sound` stays open, and nothing may be called proved because of them.
+- cert.py writes certificates for such lines. certs.py: of the 35 dry prints of class 1 and 1* `ok` is now True for 26 (new: blast/k4-6x4 and
+  tricks/k4-6x4-cost277), and False for the others as it should be; of class 1 only pulver/k5-4x3 is left (a maker beside two outlets).
+- tests/model/gen-auto-phase.bend: `ok` is True for blast/k4-6x4 turned to all four sides and for the silicon print, and False for eight wrong cases.
+- check.py: the invariants held on both prints, 12 runs of 6000 ticks each (tested, not proved).
+
+## Next
+On these definitions: AutoTies, then AutoPhase, AutoHop, AutoExit, AutoThru, AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep.
 
 ## Verdicts
 Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink, GenPhaseDoor, GenPhaseLag.
