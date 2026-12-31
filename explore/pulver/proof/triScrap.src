@@ -1,0 +1,112 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenRecipes.bend as Rs
+import ./Machine.bend as M
+import ./PulvManyCook.bend as Co
+import ./PulvManyPair.bend as Pa
+import ./PulvManyRoll.bend as Ro
+import ./PulvTri.bend as F
+import ./PyraGate.bend as Ga
+import ./PyraLine.bend as Li
+#include tri0.inc
+#include trilow.inc
+
+# Where the scrap goes in the print of PulvTri: into one of the first two pulverizers, by turns
+# if both have less than 10, and only if both have 10 it stays on the belt.
+# Written by explore/pulver/proof/pre.py from triScrap.src, after PulvManyScrap of claude/bend2-pulver2.
+
+def from7() -> B.From:
+  B.From{7n, True{}, False{}, False{}, False{}, False{}}
+
+def picks(+r0: Bool, +r1: Bool, +fs: B.Sides) -> B.Pick:
+  B.split(Game.West{}, r0, Game.East{}, r1, Game.South{}, B.bit(fs, Game.South{}))
+
+def takes(+r: Bool, +c: G.Cell) -> Bool:
+  G.taken(G.guard(r, c))
+
+def takes_is(r: Bool, +c: G.Cell) -> {takes(r, c) == r : Bool}:
+  match r:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def cells_out(+r0: Bool, +r1: Bool, +fs: B.Sides, +x0: G.Cell, +x1: G.Cell) -> {picks(takes(r0, x0), takes(r1, x1), fs) == picks(r0, r1, fs) : B.Pick}:
+  %Equal.sym(Bool, takes(r0, x0), r0, takes_is(r0, x0)) : {picks(_, takes(r1, x1), fs) == picks(r0, r1, fs) : B.Pick}
+  %Equal.sym(Bool, takes(r1, x1), r1, takes_is(r1, x1)) : {picks(r0, _, fs) == picks(r0, r1, fs) : B.Pick}
+  {==}
+
+#use Co: oven
+#= X0 = oven(ks, 1n+a0, p0, t0)
+#= X1 = oven(Pa.flip(ks), 1n+a1, p1, t1)
+#= R0 = Nat.is_lt(a0, 10n)
+#= R1 = Nat.is_lt(a1, 10n)
+#= Picked = Ga.picked($Parts, $Wk, 3n, B.Sort{}, None{}, $Near3, $Fs, Game.South{}, from7(), 1n)
+def picked_is($Prs, $Low, $Lst, +r0: Bool, +r1: Bool, +h0: {$R0 == r0 : Bool}, +h1: {$R1 == r1 : Bool}) -> {$Picked == picks(r0, r1, $Fs) : B.Pick}:
+  %h0 : {$Picked == picks(_, r1, $Fs) : B.Pick}
+  %h1 : {$Picked == picks($R0, _, $Fs) : B.Pick}
+  cells_out($R0, $R1, $Fs, $X0, $X1)
+
+#= Offer = Li.offer(1n, $Parts, tk, B.Lane{7n, Some{3n}, Game.South{}}, $Wk)
+#= Pass3 = Ga.pass($Parts, tk, 3n, B.Sort{}, $Near3, $Fs, Game.South{}, from7(), 1n, $Wk,
+#= FsT = B.Sides{e3, n3, w3, Bool.not(s3)}
+#= Tail = lf, bc, Band{b7, l7, z7}, Band{b8, l8, z8}, nb, $lst
+
+def into0a($Prs, $Low, $Lst, +h: {$R0 == True{} : Bool}) -> {$Pass3 B.Go{Game.West{}, None{}}) == work(Mill{1n+a0, p0, t0}, $M1, $M2, ks, $Fs, $Tail) : G.Work}:
+  %Equal.sym(Bool, $R0, True{}, h) : {G.stored(G.guard(_, $X0), False{}, Some{0n}, work($M0, $M1, $M2, ks, $Fs, $Tail)) == work(Mill{1n+a0, p0, t0}, $M1, $M2, ks, $Fs, $Tail) : G.Work}
+  {==}
+
+def into0b($Prs, $Low, $Lst, +h: {$R0 == True{} : Bool}) -> {$Pass3 B.Go{Game.West{}, Some{Game.South{}}}) == work(Mill{1n+a0, p0, t0}, $M1, $M2, ks, $FsT, $Tail) : G.Work}:
+  %Equal.sym(Bool, $R0, True{}, h) : {G.stored(G.guard(_, $X0), False{}, Some{0n}, work($M0, $M1, $M2, ks, $FsT, $Tail)) == work(Mill{1n+a0, p0, t0}, $M1, $M2, ks, $FsT, $Tail) : G.Work}
+  {==}
+
+def into1a($Prs, $Low, $Lst, +h: {$R1 == True{} : Bool}) -> {$Pass3 B.Go{Game.East{}, None{}}) == work($M0, Mill{1n+a1, p1, t1}, $M2, ks, $Fs, $Tail) : G.Work}:
+  %Equal.sym(Bool, $R1, True{}, h) : {G.stored(G.guard(_, $X1), False{}, Some{1n}, work($M0, $M1, $M2, ks, $Fs, $Tail)) == work($M0, Mill{1n+a1, p1, t1}, $M2, ks, $Fs, $Tail) : G.Work}
+  {==}
+
+def into1b($Prs, $Low, $Lst, +h: {$R1 == True{} : Bool}) -> {$Pass3 B.Go{Game.East{}, Some{Game.South{}}}) == work($M0, Mill{1n+a1, p1, t1}, $M2, ks, $FsT, $Tail) : G.Work}:
+  %Equal.sym(Bool, $R1, True{}, h) : {G.stored(G.guard(_, $X1), False{}, Some{1n}, work($M0, $M1, $M2, ks, $FsT, $Tail)) == work($M0, Mill{1n+a1, p1, t1}, $M2, ks, $FsT, $Tail) : G.Work}
+  {==}
+
+def gone($Prs, $Low, $Lst, +turn: Game.Rot, +flip: Maybe<&2, Game.Rot>, +v: G.Work, +h: {$Picked == B.Go{turn, flip} : B.Pick}, +g: {$Pass3 B.Go{turn, flip}) == v : G.Work}) -> {$Offer == Some{v} : Maybe<&2, G.Work>}:
+  %g : {$Offer == Some{_} : Maybe<&2, G.Work>}
+  Ga.gate_gives($Fs, B.Go{turn, flip}, $Parts, tk, 3n, B.Sort{}, None{}, $Near3, Game.South{}, from7(), 1n, $Wk, h, {==}, {==}, {==})
+
+def stuck($Prs, $Low, $Lst, +h: {$Picked == B.Stay{} : B.Pick}) -> {$Offer == None{} : Maybe<&2, G.Work>}:
+  Ga.gate_gives($Fs, B.Stay{}, $Parts, tk, 3n, B.Sort{}, None{}, $Near3, Game.South{}, from7(), 1n, $Wk, h, {==}, {==}, {==})
+
+# first: whether the first of the two gets it. The one that does had less than 10. If none does, both have 10.
+def Shared(go: Bool, first: Bool, +a0: Nat, +a1: Nat) -> Data:
+  match go first:
+    case True{} True{}:
+      M.Yes($R0)
+    case True{} False{}:
+      M.Yes($R1)
+    case False{} first:
+      M.Both(M.No($R0), M.No($R1))
+
+def Handed($Prs, $Low, $Lst, +x: Maybe<&2, G.Work>) -> Type:
+  &go:Bool -> &first:Bool -> &fs:B.Sides -> Ro.Asks(go, work(Mill{Nat.add(M.ones(first), a0), p0, t0}, Mill{Nat.add(M.ones(Bool.not(first)), a1), p1, t1}, $M2, ks, fs, $Tail), x) & Shared(go, first, a0, a1)
+
+#= LowX = +a0: Nat, +p0: U32, +t0: Nat, +a1: Nat, +p1: U32, +t1: Nat, +a2: Nat, +p2: U32, +t2: Nat, +ks: Pa.Kept, +e3: Bool, +n3: Bool, +w3: Bool, +lf: Lift, +bc: Band, +b7: Li.Pos, +l7: U32, +z7: Nat, +b8: Li.Pos, +l8: U32, +z8: Nat, +nb: Nat, +tk: B.Tick
+#= lowx = a0, p0, t0, a1, p1, t1, a2, p2, t2, ks, e3, n3, w3, lf, bc, b7, l7, z7, b8, l8, z8, nb, tk
+#= lowT = a0, p0, t0, a1, p1, t1, a2, p2, t2, ks, e3, n3, w3, True{}, lf, bc, b7, l7, z7, b8, l8, z8, nb, tk
+#= lowF = a0, p0, t0, a1, p1, t1, a2, p2, t2, ks, e3, n3, w3, False{}, lf, bc, b7, l7, z7, b8, l8, z8, nb, tk
+def handed(r0: Bool, r1: Bool, s3: Bool, $Prs, $LowX, $Lst, +h0: {$R0 == r0 : Bool}, +h1: {$R1 == r1 : Bool}) -> Handed($prs, $low, $lst, $Offer):
+  match r0 r1 s3:
+    case True{} True{} False{}:
+      (True{}, (True{}, (B.Sides{e3, n3, w3, Bool.not(False{})}, (gone($prs, $lowF, $lst, Game.West{}, Some{Game.South{}}, work(Mill{1n+a0, p0, t0}, $M1, $M2, ks, B.Sides{e3, n3, w3, Bool.not(False{})}, $Tail), picked_is($prs, $lowF, $lst, True{}, True{}, h0, h1), into0b($prs, $lowF, $lst, h0)), h0))))
+    case True{} True{} True{}:
+      (True{}, (False{}, (B.Sides{e3, n3, w3, Bool.not(True{})}, (gone($prs, $lowT, $lst, Game.East{}, Some{Game.South{}}, work($M0, Mill{1n+a1, p1, t1}, $M2, ks, B.Sides{e3, n3, w3, Bool.not(True{})}, $Tail), picked_is($prs, $lowT, $lst, True{}, True{}, h0, h1), into1b($prs, $lowT, $lst, h1)), h1))))
+    case True{} False{} +s3:
+      (True{}, (True{}, (B.Sides{e3, n3, w3, s3}, (gone($prs, $low, $lst, Game.West{}, None{}, work(Mill{1n+a0, p0, t0}, $M1, $M2, ks, B.Sides{e3, n3, w3, s3}, $Tail), picked_is($prs, $low, $lst, True{}, False{}, h0, h1), into0a($prs, $low, $lst, h0)), h0))))
+    case False{} True{} +s3:
+      (True{}, (False{}, (B.Sides{e3, n3, w3, s3}, (gone($prs, $low, $lst, Game.East{}, None{}, work($M0, Mill{1n+a1, p1, t1}, $M2, ks, B.Sides{e3, n3, w3, s3}, $Tail), picked_is($prs, $low, $lst, False{}, True{}, h0, h1), into1a($prs, $low, $lst, h1)), h1))))
+    case False{} False{} +s3:
+      (False{}, (True{}, ($Fs, (stuck($prs, $low, $lst, picked_is($prs, $low, $lst, False{}, False{}, h0, h1)), (h0, h1)))))
+
+def scrap_goes($Prs, $Low, $Lst) -> Handed($prs, $low, $lst, $Offer):
+  handed($R0, $R1, s3, $prs, $lowx, $lst, {==}, {==})
