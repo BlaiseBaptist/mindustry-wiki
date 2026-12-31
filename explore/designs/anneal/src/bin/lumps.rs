@@ -59,7 +59,9 @@ fn main() {
                 for _ in 0..4000 { step(&mut w, &all); }
                 let lost: u64 = w.idle().iter().zip(&had).map(|(a, b)| a - b).sum();
                 slow = slow.max(lost);
-                if lost > 800 {
+                // Below the full rate the smelters stand idle now and then by themselves.
+                let spare = (4000.0 * (p.smelters() as f64 - p.want / 1.5)).max(0.0) as u64;
+                if lost > 800 + spare {
                     jams[kind] += 1;
                     if first.len() < 3 { first.push(format!("{} tiles {} neighbors {near} {timing:?}: {lost} of {} smelter ticks lost after round {round}", ["placed", "reversed", "random"][kind], if kind == 2 { tiles } else { 0 }, 4000 * p.smelters())); }
                     break;
