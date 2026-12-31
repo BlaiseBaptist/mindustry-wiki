@@ -336,26 +336,29 @@ def on_b(@ENV, {MIX}, {ALL}, +r: {RB % 'True'}, +u: {UN('B', 'True')}) -> {{{VIS
   mixed_b({AB}, a, e, {ONW('B')}, tB, O, todo, ({rdy('B', 'True', U2)}; {hot('B', 'True', U2)}; {{==}}))
 
 '''
-EMP = 'On.Bt{Li.P0{}, M.one(), on}'; ONE = 'On.Bt{Li.P1{0}, M.one(), 0n}'; WK = 'M.wake(Nat.is_eq(on, 60n), 7n, todo)'
-SL = {'S': 'S', 'K': 'K', 'L': 'L'}
-W0 = work(O=EMP)
-OX = lambda t: t.replace('+O: On.Bt', '+on: Nat')
-OA = lambda t: args(OX(BT))
-KX = OX(BT).replace('+D: On.Bt', '+db: Li.Pos, +dl: U32, +dn: Nat'); KD = {'D': 'On.Bt{db, dl, dn}', 'O': EMP}
-SCB = f'G.scan({NB}, tB, @P, {cells(O=EMP)}, {OB})'
-PB = dict(a='Nat.sub(a, 1n)', e='Nat.sub(e, 1n)', pB=PO('B'), tB='1n+k')
-V3 = MV(mb(**PB), work(O=ONE, todo=WK)); FINB = work(**PB, O=ONE, done='1n <> done', todo=WK)
-ENDB = f'Sigma<&2, &2, Nat, k => {{{VIS(1, W0)} == {FINB} : G.Work}}>'
-CO = f'{MIX}, {OX(BT)}, {XS}, {LD}'; COA = f'{MA}, {args(OX(BT))}, {args(XS)}, {LA}'
-s += f'''def asks_b(@ENV, {MIX}, {KX}, {XS}) -> Ou.Every(@P, {cells(**KD)}, {OB}, 2n, Game.West{{}}, 1n, sides_b()):
+def last_part(Z_, tag, doc):
+    global W0
+    s = ''
+    EMP, ONE, WK = Z_
+    SL = {'S': 'S', 'K': 'K', 'L': 'L'}
+    W0 = work(O=EMP)
+    OX = lambda t: t.replace('+O: On.Bt', '+on: Nat')
+    OA = lambda t: args(OX(BT))
+    KX = OX(BT).replace('+D: On.Bt', '+db: Li.Pos, +dl: U32, +dn: Nat'); KD = {'D': 'On.Bt{db, dl, dn}', 'O': EMP}
+    SCB = f'G.scan({NB}, tB, @P, {cells(O=EMP)}, {OB})'
+    PB = dict(a='Nat.sub(a, 1n)', e='Nat.sub(e, 1n)', pB=PO('B'), tB='1n+k')
+    V3 = MV(mb(**PB), work(O=ONE, todo=WK)); FINB = work(**PB, O=ONE, done='1n <> done', todo=WK)
+    ENDB = f'Sigma<&2, &2, Nat, k => {{{VIS(1, W0)} == {FINB} : G.Work}}>'
+    CO = f'{MIX}, {OX(BT)}, {XS}, {LD}'; COA = f'{MA}, {args(OX(BT))}, {args(XS)}, {LA}'
+    s += f'''def asks_b{tag}(@ENV, {MIX}, {KX}, {XS}) -> Ou.Every(@P, {cells(**KD)}, {OB}, 2n, Game.West{{}}, 1n, sides_b()):
   ({{==}}, (({{==}}, {{==}}), ({{==}}, ({{==}}, Unit{{}}))))
 
-def asks_b_all(@ENV, {MIX}, {OX(BT).replace('+D:', 'D:')}, {XS}) -> Ou.Every(@P, {cells(O=EMP)}, {OB}, 2n, Game.West{{}}, 1n, sides_b()):
+def asks_b_all{tag}(@ENV, {MIX}, {OX(BT).replace('+D:', 'D:')}, {XS}) -> Ou.Every(@P, {cells(O=EMP)}, {OB}, 2n, Game.West{{}}, 1n, sides_b()):
   match D:
     case On.Bt{{+db, +dl, +dn}}:
-      asks_b(@EA, {MA}, {args(KX)}, {args(XS)})
+      asks_b{tag}(@EA, {MA}, {args(KX)}, {args(XS)})
 
-def over_b.at(@ENV, {CO}, +r: {RB % 'True'}, +u: {UN('B', 'False')}, f: Ou.Finds({SCB}, 2n, Game.West{{}}, 1n)) -> {ENDB}:
+def over_b{tag}.at(@ENV, {CO}, +r: {RB % 'True'}, +u: {UN('B', 'False')}, f: Ou.Finds({SCB}, 2n, Game.West{{}}, 1n)) -> {ENDB}:
   (+k, +qf) = f
   (k, mixed_b(@EA, {MA}, {args(BT).replace(' O', ' '+EMP)}, {args(XS)}, {LA}, {PB['a']}, {PB['e']}, {PB['pB']}, 1n+k, {ONE}, {WK}, (
   {rdy('B', 'True', V3)};
@@ -363,9 +366,12 @@ def over_b.at(@ENV, {CO}, +r: {RB % 'True'}, +u: {UN('B', 'False')}, f: Ou.Finds
   %Equal.sym(Maybe<&2, G.Found>, {SCB}, Some{{G.Found{{k, 2n, Game.West{{}}, 1n}}}}, qf) : {{G.crafted(G.emit(_, @P, t, B.plain(1n), {W0}), {KB}, [Nat.sub(a, 1n), 0n, Nat.sub(e, 1n), 0n], {PO('B')}, tB, {W0}) == {V3} : G.Moved}};
   {{==}})))
 
-# A craft ends: the item goes through the sorter onto the outlet belt, in every order of the neighbours.
-def over_b(@ENV, {CO}, +r: {RB % 'True'}, +u: {UN('B', 'False')}) -> {ENDB}:
-  over_b.at(@EA, {COA}, r, u, Ou.scan_finds(nb, sides_b(), tB, @P, {cells(O=EMP)}, {OB}, 2n, Game.West{{}}, 1n, asks_b_all(@EA, {MA}, {args(OX(BT))}, {args(XS)}), {{==}}))
+# {doc}
+def over_b{tag}(@ENV, {CO}, +r: {RB % 'True'}, +u: {UN('B', 'False')}) -> {ENDB}:
+  over_b{tag}.at(@EA, {COA}, r, u, Ou.scan_finds(nb, sides_b(), tB, @P, {cells(O=EMP)}, {OB}, 2n, Game.West{{}}, 1n, asks_b_all{tag}(@EA, {MA}, {args(OX(BT))}, {args(XS)}), {{==}}))
 '''
+    return s
+s += last_part(('On.Bt{Li.P0{}, M.one(), on}', 'On.Bt{Li.P1{0}, M.one(), 0n}', f"M.wake(Nat.is_eq(on, 60n), {IDX['O']}n, todo)"), '', 'A craft ends: the item goes through the sorter onto the outlet belt, in every order of the neighbours.')
+s += last_part((f'On.Bt{{Li.P1{{{HALF}}}, {HALF}, on}}', f'On.Bt{{Li.P2{{{HALF}, 0}}, {HALF}, 0n}}', f"M.wake(Nat.is_eq(on, 60n), {IDX['O']}n, todo)"), '2', 'The same when the item before it is about to leave the belt.')
 write(F_ + 'Steps', '''What each visit does to the 4x2 of ChainGlassPlant.bend, in the short form of its state.
 Written by explore/chains2/gen/gen_steps.py.''', s, 'Cs')

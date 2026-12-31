@@ -50,7 +50,7 @@ def work(**k):
     g = lambda n: k.get(n, n)
     return cells(**k).replace('Pl.cells(', 'Pl.work(')[:-1] + f", {g('done')}, {g('todo')}, {g('sold')})"
 MODS = {'A': 'Arith', 'B': 'Blocks', 'Game': 'Game', 'G': 'GenBlocks', 'L': 'GenLaw', 'Rs': 'GenRecipes', 'Lu': 'Luck', 'M': 'Machine', 'P': 'Ports', 'S': 'AnySupply', 'R': 'Rate', 'T': 'Timing', 'Lw': 'Law',
-        'Be': 'ChainBeat', 'Lo': 'ChainBits', 'Ws': 'ChainStore', 'Ti': 'ChainTime', 'Wp': F_ + 'Pot', 'Pl': F_ + 'Plant', 'Cs': F_ + 'Steps', 'Co': F_ + 'Order', 'Bp': F_ + 'Loop', 'Bm': F_ + 'Mix', 'Bf': F_ + 'Feed', 'Wh': F_ + 'Whole', 'Ne': F_ + 'Next', 'Ru': F_ + 'Runs', 'St': F_ + 'Start',
+        'Be': 'ChainBeat', 'Lo': 'ChainBits', 'Ws': 'ChainStore', 'Ti': 'ChainTime', 'Ot': 'ChainOut', 'Wp': F_ + 'Pot', 'Pl': F_ + 'Plant', 'Cs': F_ + 'Steps', 'Co': F_ + 'Order', 'Bp': F_ + 'Loop', 'Bm': F_ + 'Mix', 'Bf': F_ + 'Feed', 'Wh': F_ + 'Whole', 'Ne': F_ + 'Next', 'Ru': F_ + 'Runs', 'St': F_ + 'Start',
         'Cr': 'PyraCredit', 'Fe': 'PyraFeed', 'Fi': 'PyraFill', 'In': 'PyraIn', 'Li': 'PyraLine', 'On': 'PyraOne', 'Or': 'PyraOrder', 'Ou': 'PyraOut', 'Ps': 'ChainBits', 'Su': 'PyraSums', 'Ta': 'PyraTable', 'Tk': 'PyraTick', 'Tu': 'PyraTurns', 'Ga': 'PyraGate',
         'Bl': 'PyraBelt', 'La': 'PyraLast', 'C': 'GenCopies', 'Up': 'GenUp', 'X': 'GenBest', 'Pn': 'ChainBits', 'Pr': 'ChainBits', 'Pw': 'ChainBits'}
 def write(name, note, text, own=None):
