@@ -69,3 +69,8 @@ model/FloorWait.bend
 model/FloorPace.bend
 model/FloorTurns.bend
 model/FloorKeep.bend
+model/FloorMate.bend
+model/FloorMates.bend
+model/FloorCalm.bend
+model/FloorHush.bend
+model/FloorQuiet.bend

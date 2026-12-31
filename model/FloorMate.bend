@@ -174,8 +174,12 @@ def works_stock(b: Bool, +x: Bool, +held: +List<Nat>, +ns: +List<Nat>, +ln: Yes(
     case False{}:
       {==}
 
+# Afterwards: it, and the turns of the tick.
+def Owned(+v: G.Work, +j: Nat, +mk: G.Maker, +go: Nat, +n: Nat, +a: Nat, +rk: Nat, +done: +List<Nat>, +r: +List<Nat>) -> Data:
+  M.Both(Yes(mate(V.look(v, j), mk, go, n, a, rk)), M.Both({X.done_of(v) == j <> done : +List<Nat>}, {X.todo_of(v) == r : +List<Nat>}))
+
 def mate_own(part: Maybe<&2, G.Part>, c: Maybe<&2, G.Cell>, +j: Nat, +mk: G.Maker, +go: Nat, +n: Nat, +a: Nat, +rk: Nat, +fm: Yes(fair_maker(mk, go)), +parts: +List<G.Part>, +t: B.Tick, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +bw: Bool, +bl2: Bool,
-  +ov: Yes(oven_ok(part, G.whole_of(mk))), +la: Le(a, 1n), +lr: Le(rk, 1n), +ec: {List.get(&2, G.Cell, cells, j) == c : Maybe<&2, G.Cell>}, +u: Yes(mate(c, mk, go, n, a, rk))) -> Yes(mate(V.look(G.visit(c, part, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)):
+  +ov: Yes(oven_ok(part, G.whole_of(mk))), +la: Le(a, 1n), +lr: Le(rk, 1n), +ec: {List.get(&2, G.Cell, cells, j) == c : Maybe<&2, G.Cell>}, +u: Yes(mate(c, mk, go, n, a, rk))) -> Owned(G.visit(c, part, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r):
   match part c:
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Craft{+m, +held, +p, +turn}}:
       +ab = {Bool.and(L.same_maker(m, mk), Z.same_len(held, G.needs_of(mk))) : Bool}
@@ -199,46 +203,46 @@ def mate_own(part: Maybe<&2, G.Part>, c: Maybe<&2, G.Cell>, +j: Nat, +mk: G.Make
       +up = {Z.turn_slow(powered, late, full, near, m, held, p, turn, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}, R.and_l(e1, e2, bl), (%Equal.sym(G.Maker, m, mk, em) : {M.lower(FF.next(p), G.whole_of(_)) == FF.next(p) : U32}; M.u32_sound(M.lower(FF.next(p), whole), FF.next(p), R.and_r(e1, e2, bl))),
         (%Equal.sym(G.Maker, m, mk, em) : Yes(Nat.is_eq(G.nth0(held, G.makes_of(_)), 0n)); (%Equal.sym(Nat, G.makes_of(mk), go, A.eq_of_is_eq(G.makes_of(mk), go, R.and_l(f1, Bool.and(f2, f3), fm))) : Yes(Nat.is_eq(G.nth0(held, _), 0n)); zz))) :
         {G.update(Some{G.Oven{powered, late, 1, full, near}}, G.Craft{m, held, p, turn}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}) == G.Moved{nc, G.Work{cells, done, r, sold, bw, bl2}} : G.Moved}}
-      %Equal.sym(U32, gain, 1, M.u32_sound(gain, 1, R.and_l(U32.is_eq(gain, 1), Z.brisk(9n, full, whole), ov))) : Yes(mate(V.look(G.settle(j, G.update(Some{G.Oven{powered, late, _, full, near}}, G.Craft{m, held, p, turn}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2})), j), mk, go, n, 1n+a, rk))
-      %Equal.sym(G.Moved, G.update(Some{G.Oven{powered, late, 1, full, near}}, G.Craft{m, held, p, turn}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), G.Moved{nc, G.Work{cells, done, r, sold, bw, bl2}}, up) : Yes(mate(V.look(G.settle(j, _), j), mk, go, n, 1n+a, rk))
-      %Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, List.set(&2, G.Cell, cells, j, nc), j), Some{nc}, V.get_same(cells, j, nc, (%Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, cells, j), Some{G.Craft{m, held, p, turn}}, ec) : Yes(G.taken(_)); {==}))) : Yes(mate(_, mk, go, n, 1n+a, rk))
+      %Equal.sym(U32, gain, 1, M.u32_sound(gain, 1, R.and_l(U32.is_eq(gain, 1), Z.brisk(9n, full, whole), ov))) : Owned(G.settle(j, G.update(Some{G.Oven{powered, late, _, full, near}}, G.Craft{m, held, p, turn}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2})), j, mk, go, n, 1n+a, rk, done, r)
+      %Equal.sym(G.Moved, G.update(Some{G.Oven{powered, late, 1, full, near}}, G.Craft{m, held, p, turn}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), G.Moved{nc, G.Work{cells, done, r, sold, bw, bl2}}, up) : Owned(G.settle(j, _), j, mk, go, n, 1n+a, rk, done, r)
+      ((%Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, List.set(&2, G.Cell, cells, j, nc), j), Some{nc}, V.get_same(cells, j, nc, (%Equal.sym(Maybe<&2, G.Cell>, List.get(&2, G.Cell, cells, j), Some{G.Craft{m, held, p, turn}}, ec) : Yes(G.taken(_)); {==}))) : Yes(mate(_, mk, go, n, 1n+a, rk));
       join4(L.same_maker(m, mk), Z.same_len(held, G.needs_of(mk)), Nat.is_eq(G.nth0(held, go), 0n), P.pace(n, 1n+a, rk, Z.all(held), Z.went(b, p)), sm, ln, zz,
-        P.pace_own(b, n, a, la, rk, Z.all(held), full, whole, p, lr, br, works_stock(b, Bool.and(powered, Bool.and(Bool.or(Bool.not(late), B.warm_of(t)), G.has_room(m, G.nth0(held, G.makes_of(m))))), held, G.needs_of(m), (%Equal.sym(G.Maker, m, mk, em) : Yes(Z.same_len(held, G.needs_of(_))); ln), (%Equal.sym(G.Maker, m, mk, em) : Le(2n, Z.all(G.needs_of(_))); R.and_r(f2, f3, R.and_r(f1, Bool.and(f2, f3), fm))), {==}), pc))
+        P.pace_own(b, n, a, la, rk, Z.all(held), full, whole, p, lr, br, works_stock(b, Bool.and(powered, Bool.and(Bool.or(Bool.not(late), B.warm_of(t)), G.has_room(m, G.nth0(held, G.makes_of(m))))), held, G.needs_of(m), (%Equal.sym(G.Maker, m, mk, em) : Yes(Z.same_len(held, G.needs_of(_))); ln), (%Equal.sym(G.Maker, m, mk, em) : Le(2n, Z.all(G.needs_of(_))); R.and_r(f2, f3, R.and_r(f1, Bool.and(f2, f3), fm))), {==}), pc))), ({==}, {==}))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} None{}:
-      Empty.absurd(Yes(mate(V.look(G.visit(None{}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(None{}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Belt{+load, +low, +nap}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Belt{load, low, nap}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Belt{load, low, nap}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Held{+it, +fr, +gt, +ag, +ts}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Held{it, fr, gt, ag, ts}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Held{it, fr, gt, ag, ts}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Lanes{+sn, +e1, +n1, +w1, +s1}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Lanes{sn, e1, n1, w1, s1}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Lanes{sn, e1, n1, w1, s1}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Stock{+hd, +tk, +tn, +bf, +ct, +hh}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Stock{hd, tk, tn, bf, ct, hh}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Stock{hd, tk, tn, bf, ct, hh}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Flips{+e1, +n1, +w1, +s1}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Flips{e1, n1, w1, s1}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Flips{e1, n1, w1, s1}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Lift{+tm, +ls, +pp}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Lift{tm, ls, pp}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Lift{tm, ls, pp}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Tray{+ls, +ct, +fl, +cl, +wm, +tn}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Tray{ls, ct, fl, cl, wm, tn}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Tray{ls, ct, fl, cl, wm, tn}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case Some{G.Oven{+powered, +late, +gain, +full, +near}} Some{G.Still{}}:
-      Empty.absurd(Yes(mate(V.look(G.visit(Some{G.Still{}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(u))
+      Empty.absurd(Owned(G.visit(Some{G.Still{}}, Some{G.Oven{powered, late, gain, full, near}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(u))
     case None{} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, None{}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, None{}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Track{+sp, +ar, +ro, +fr, +al}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Track{sp, ar, ro, fr, al}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Track{sp, ar, ro, fr, al}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Hub{+nr}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Hub{nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Hub{nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Cross{+nr}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Cross{nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Cross{nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Span{+ph, +pw, +tt, +op, +nr}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Span{ph, pw, tt, op, nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Span{ph, pw, tt, op, nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Gate{+kd, +it, +nr}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Gate{kd, it, nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Gate{kd, it, nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Lifter{+it, +ks, +gr, +un, +fu}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Lifter{it, ks, gr, un, fu}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Lifter{it, ks, gr, un, fu}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Stack{+dk, +fr, +nr}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Stack{dk, fr, nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Stack{dk, fr, nr}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Sink{+gl}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Sink{gl}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Sink{gl}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
     case Some{G.Fixed{}} +c:
-      Empty.absurd(Yes(mate(V.look(G.visit(c, Some{G.Fixed{}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j), mk, go, n, 1n+a, rk)), M.clash(ov))
+      Empty.absurd(Owned(G.visit(c, Some{G.Fixed{}}, parts, t, j, G.Work{cells, done, r, sold, bw, bl2}), j, mk, go, n, 1n+a, rk, done, r), M.clash(ov))
