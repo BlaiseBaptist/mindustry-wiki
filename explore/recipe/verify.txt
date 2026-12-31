@@ -33,6 +33,7 @@ model/GenBare.bend
 model/GenLit.bend
 model/GenWired.bend
 model/GenRelink.bend
+model/GenMore.bend
 model/GenKiln.bend
 tests/model/gen.bend
 tests/model/gen-copies.bend
