@@ -1,5 +1,13 @@
 NOT FINISHED: one press (score, copies and cost) and two presses (score and copies) are proved the best; for 3 to 6 presses the size limit is proved, but that the prints keep up is only tested.
 
+PAUSED on 2026-12-31 at Blaise's wish, for three days.
+Proved: one press (score, copies, cost) and two presses (score, copies) are the best; for three presses, that the turns of
+presses A, B and C keep the whole invariant (PressFront3.turn_a, turn_b, PressTail3.turn_c). All with their verdict seen.
+Running: nothing; no search or check was cut off.
+Next: the turns of belts 4, 7, 8 and 9, the sinks and the unloader keep PressState3.Good (from PressDrain, PressFlow, PressLift and
+the laws of PressSums3Belt, Lift and Held); then the tick, all ticks, and that the compiled 8x2 is this plant. The proof has
+graphite sorters, the fixture k3-8x2.json inverted coal sorters: one of the two has to change.
+
 Session bend2-graphite: the smallest prints for 1 to 6 graphite presses, Serpulo, v160.9.
 
 ## Proved (`--verdict` printed ALL PROOFS CHECK on the present text of every file in explore/graphite/verify.txt)
