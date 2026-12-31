@@ -61,7 +61,7 @@ Op.Cee(q, s, m, l, k, v, w, tl) is what holds of the belt c (s) at every moment 
   own facts (Fl.Lane) and the craft times. explore/three/behind.py tests the lines on random runs: 17 million ticks, none broken.
 
 ## Visits (all proved)
-FiveOven, FiveShip, FiveCoal, FiveEnd, FiveLink, FiveHoist (six_goes, eight_goes), FiveQuiet: one law for each kind of block, on the state F.Z.
+FiveOven, FiveShip, FiveKay, FiveEnd, FiveLink, FiveHoist (six_goes, eight_goes), FiveQuiet: one law for each kind of block, on the state F.Z.
 For the lines: 6 gives with coal or sand one of FiveSixGo.Way6 with its Why and Mem (Mem is your v), 8 one of FiveEightGo.Way8; a skipped item means
 FiveSixOre.can_is ... False, or FiveEightGo.eight_idle for each pair.
 

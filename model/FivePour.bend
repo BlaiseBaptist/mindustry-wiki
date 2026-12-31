@@ -4,14 +4,14 @@ import ./Arrive.bend as Arr
 import ./Blocks.bend as B
 import ./Drift.bend as Dr
 import ./FiveBoard.bend as P5
-import ./FiveCoal.bend as Co
+import ./FiveKay.bend as Co
 import ./FiveDusk.bend as Du
 import ./FiveFacts.bend as Ff
 import ./FiveHold.bend as Ho
 import ./FiveIn.bend as In
 import ./FiveOrder.bend as Od
 import ./FiveRun.bend as Ru
-import ./FiveSand.bend as Sd
+import ./FiveSandIn.bend as Sd
 import ./FiveSilica.bend as Sa
 import ./FiveState.bend as F
 import ./FiveTurn.bend as Tn

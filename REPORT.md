@@ -3,7 +3,7 @@ NOT FINISHED: the second task (five smelters) is in work. The first task, three 
 ## Five smelters, FiveBelt.five(), 7x4, cost 440 (in work)
 - Aim: AnyUp.AnyUp(FiveBelt.five(), Tb.rate(150n)) in model/FiveAny.bend. Not there yet, and neither is model/FiveLines.bend of claude/bend2-five.
 - ALL PROOFS CHECK seen: print and start (FiveBelt, FiveBoard, FiveStart), turns of 6 and 8 (FiveTurns), silicon on numbers (FiveSilicon), and what one
-  visit does for every block, each as a law on the state of FiveState: smelters (FiveOven), silicon belts (FiveShip), coal belt (FiveCoal), phase end
+  visit does for every block, each as a law on the state of FiveState: smelters (FiveOven), silicon belts (FiveShip), coal belt (FiveKay), phase end
   (FiveEnd), outside conveyor (FiveLink), unloaders 6 and 8 (FiveHoist; its parts are FivePull, FiveLift, FiveSix, FiveSixOre, FiveSixGo, FiveSixSi,
   FiveEight, FiveEightGo), empty belts and outlets (FiveQuiet).
   The belt right of the node always takes R's silicon at once, so R never holds any (FiveBehind, FiveOpen, FiveKept).

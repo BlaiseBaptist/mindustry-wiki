@@ -2,7 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./FiveBoard.bend as P
-import ./FiveCoal.bend as Co
+import ./FiveKay.bend as Co
 import ./FiveCook.bend as Ck
 import ./FiveEight.bend as E8
 import ./FiveEightGo.bend as G8

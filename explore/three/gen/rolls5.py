@@ -3,7 +3,7 @@
 from facts5 import F_,N,AT,PROJ,P
 from turns5 import IMP,CNT,ARGS,VARS,C,Z,TURN,law_head,K
 out=[];w=out.append
-w(IMP.replace('import ./FiveCook.bend as Ck\n','import ./FiveBoard.bend as P\nimport ./FiveCoal.bend as Cl\nimport ./FiveCook.bend as Ck\nimport ./FiveCooks.bend as Co\nimport ./FiveEnd.bend as En5\n').replace('import ./FiveMoves','import ./FiveLink.bend as Lk\nimport ./FiveMoves').replace('import ./FiveSilica.','import ./FiveQuiet.bend as Qu\nimport ./FiveShip.bend as Sh\nimport ./FiveSilica.')+'''
+w(IMP.replace('import ./FiveCook.bend as Ck\n','import ./FiveBoard.bend as P\nimport ./FiveKay.bend as Cl\nimport ./FiveCook.bend as Ck\nimport ./FiveCooks.bend as Co\nimport ./FiveEnd.bend as En5\n').replace('import ./FiveMoves','import ./FiveLink.bend as Lk\nimport ./FiveMoves').replace('import ./FiveSilica.','import ./FiveQuiet.bend as Qu\nimport ./FiveShip.bend as Sh\nimport ./FiveSilica.')+'''
 # A visit of a belt, the phase end, the phase conveyor outside or a way out
 # keeps what FiveFacts.bend says of the tick. Written by explore/three/gen/rolls5.py.
 
