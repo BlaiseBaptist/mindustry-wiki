@@ -85,3 +85,7 @@ k14-9x3, tiles 7:  ok: 300, first 0, lowest rate 21.0000
 k15-10x3, tiles placed:  ok: 300, first 0, lowest rate 22.5000 
 k15-10x3, tiles reversed:  ok: 300, first 0, lowest rate 22.5000 
 k15-10x3, tiles 7:  ok: 300, first 0, lowest rate 22.5000 
+# k13-9x3: the three supply tests that ran into the 100 s limit, again with more time
+k13-9x3 | hostile supply at 1, float, tiles placed | Float at 19.5/s: no failure found: 2 beams, 16699463 ticks, 2 random ones of 14155776 orders; lost at most 3771, after tick 6000 0; one after the other [[1856], [1784], [
+k13-9x3 | hostile supply at 1, float, tiles reversed | Float at 19.5/s: no failure found: 2 beams, 19691981 ticks, 2 random ones of 14155776 orders; lost at most 3987, after tick 6000 0; one after the other [[1591], [1716], [
+k13-9x3 | hostile supply at 1, float, tiles 7 | Float at 19.5/s: no failure found: 2 beams, 17093681 ticks, 2 random ones of 14155776 orders; lost at most 3865, after tick 6000 0; one after the other [[1567], [1334], [
