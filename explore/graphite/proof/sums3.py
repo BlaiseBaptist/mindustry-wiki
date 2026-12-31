@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = 'a b c n l w e y z s u LA LB LC Y V fa fb fc f4 f6'.split()
 B, PER = 1400, 6
 K0 = 45 * 24 + 270 + 12          # line: V + K0 <= B + 45 (all coal) + LA + LB + LC
-X1, X3, X4, M = 4, 80, 28, 60
+X1, X3, X4, M = 7, 80, 31, 60
 
 
 class L(dict):
@@ -56,33 +56,29 @@ def inv(x):
         r[k + ' top'] = [le(x[k], 10)]
     r['n top'] = [le(n, 3)]
     r['l top'] = [le(l, 5)]
-    r['w top'] = [le(w, 5)]
+    r['w top'] = [le(w, 6)]
     r['e low'], r['e top'] = [le(1, e)], [le(e, 13)]
     r['u low'], r['u top'] = [le(1, u)], [le(u, PER)]
     for k in ('LA', 'LB', 'LC'):
         r[k + ' low'], r[k + ' top'] = [le(1, x[k])], [le(x[k], 90)]
     for k in 'y z s fa fb fc f4 f6'.split():
         r[k + ' bit'] = [le(x[k], 1)]
-    r['e3'] = [le(n, 2), le(e, w)]
-    r['e2'] = [le(n, 1), le(e, w + 3)]
-    r['e1'] = [le(n, 0), le(e, w + 8)]
+    r['e3'] = [le(n, 2), le(e + 3, w)]
+    r['e2'] = [le(n, 1), le(e, w + 2)]
+    r['e1'] = [le(n, 0), le(e, w + 7)]
     r['w0'] = [le(1, n), le(w, 0)]
     r['l0'] = [le(1, n), le(f4, 0), le(l, 0)]
     r['wet'] = [le(f4, 0), le(l, 0), le(3, n), le(1, w)]
     r['LA whole'] = [le(2, a), le(90, LA)]
     base = 45 * (a + b + c + n + l) + LA + LB + LC
     F = fa + fb + fc
-    notfull = [le(10 - a, 0), le(10 - b, 0)]
     r['cap'] = [le(Y, B + F)]
     r['yv'] = [le(Y, V + 45)]
     r['line'] = [le(5, l), le(V + K0, B + base)]
-    for k, q in (('a', a), ('b', b), ('n', n)):
-        pass
-    full = lambda t: [t]
     # not while A and B are full and three coal stand on the belt: three clauses each
     for k, t in (('a', le(a, 9)), ('b', le(b, 9)), ('n', le(n, 2))):
         no = {'a': le(10, a), 'b': le(10, b), 'n': le(3, n)}[k]
-        r['line4' + k] = [le(l, 3), no, le(Y + K0 + 3 * w, B + base + 45 * (5 - l) + 3 * f4)] if 0 else [le(l, 3), le(5, l), no, le(Y + K0 + 3 * w, B + base + 45 + 3 * f4)]
+        r['line4' + k] = [le(l, 3), le(5, l), no, le(Y + K0 + 3 * w, B + base + 45 + 3 * f4)]
         r['line5' + k] = [le(l, 4), no, le(Y + K0 + 3 * w, B + base + 3 * f4)]
     q = 1 - y
     for k, some in (('n', le(n, 0)), ('l', le(l, 0))):
@@ -106,7 +102,56 @@ def pred(old, new, by=1):
     return [[le(old, new + by)], [le(new, 0), le(new + by, old)]]
 
 
-def steps():
+def steps(sys_=''):
+    if sys_ == 'held': return held_steps()
+    return sum_steps()
+
+
+HELD = 'mb mc wb wc w u s fb fc f6 f8'.split()
+
+
+def held(x):
+    """Graphite that B and C hold, until the unloader sells it: three at most.
+    wb wc: ticks until the press can end a craft, at least. w: the belt behind the second sorter
+    takes a graphite after w of its visits, at most. The others as above."""
+    mb, mc, wb, wc, w, u, s, fb, fc, f6, f8 = (x[k] for k in HELD)
+    r = {'mb top': [le(mb, 3)], 'mc top': [le(mc, 3)], 'wb top': [le(wb, 40)], 'wc top': [le(wc, 40)], 'w top': [le(w, 12)],
+         'u low': [le(1, u)], 'u top': [le(u, PER)]}
+    for k in 's fb fc f6 f8'.split(): r[k + ' bit'] = [le(x[k], 1)]
+    m = 40 * (mb + mc) + 80 + fb + fc
+    r['soon'] = [le(mb + mc, 0), le(m + 2 * (u + PER * (1 - s)), 120 + wb + wc + 2 * f6)]
+    r['room'] = [le(mb + mc, 0), le(w, 0), le(m + 2 * (w + PER + 1), 120 + wb + wc + 2 * f8)]
+    return r
+
+
+def held_steps():
+    out = {}
+    v = {k: var(k) for k in HELD}
+
+    def step(name, before, after, conds=()):
+        old = {**v, **{k: lf(x) for k, x in before.items()}}
+        out[name] = (old, {**old, **{k: lf(x) for k, x in after.items()}}, list(conds))
+    step('held_tick', dict(fb=0, fc=0, f6=0, f8=0), dict(fb=1, fc=1, f6=1, f8=1))
+    for p in 'bc':
+        f, m, w, w2 = 'f' + p, 'm' + p, 'w' + p, var('w2')
+        step(f'held_{p}_rests', {f: 1}, {f: 0})
+        step(f'held_{p}_works', {f: 1}, {f: 0, w: w2}, pred(v[w], w2))
+        step(f'held_{p}_makes', {f: 1, w: 0}, {f: 0, w: 40, m: 1 + v[m]})
+        step(f'held_{p}_gives', {f: 1, w: 0}, {f: 0, w: 40})
+        step(f'held_{p}_hands', {m: 1 + v[m]}, {m: v[m]})
+        step(f'held_{p}_sells', dict([(m, 1 + v[m])], f6=1, w=0), dict([(m, v[m])], f6=0, w=12, u=PER, s=0))
+    unsold = [[le(1, v['w']), le(v[m], 0)] for m in ('mb', 'mc')]
+    step('held_waits', dict(f6=1, u=1 + v['u']), dict(f6=0, u=v['u']), [[le(1, v['u'])]])
+    step('held_none', dict(f6=1), dict(f6=0, u=1), unsold)
+    step('held_coal', dict(f6=1), dict(f6=0, u=PER, s=1), [[le(v['s'], 0)] + x for x in unsold])
+    step('held_belt', dict(f8=1), dict(f8=0, w=var('w2')), pred(v['w'], var('w2')))
+    return out
+
+
+SYSTEMS = {'': (NAMES, inv), 'held': (HELD, held)}
+
+
+def sum_steps():
     """name -> (values before, values after, conditions as clauses); atoms: NAMES and others."""
     out = {}
     v = {k: var(k) for k in NAMES}
@@ -123,7 +168,7 @@ def steps():
                 l1 = v['l'] + came
                 cs = [[le(1, l1)], [le(v['n'], 2)], [le(v['w'], 0)]] if fed else [[le(l1, 0), le(3, v['n']), le(1, v['w'])]]
                 cs += [[le(5, l1 - fed)]] if hi else [[le(l1 - fed, 4)]]
-                new = dict(ones, n=v['n'] + fed, l=5 if hi else var('l2'), w=5 if fed else v['w'], Y=Y2)
+                new = dict(ones, n=v['n'] + fed, l=5 if hi else var('l2'), w=6 if fed else v['w'], Y=Y2)
                 cs += [[le(Y2, v['Y'] + 3)]]
                 if hi:
                     new['V'] = Y2
@@ -140,7 +185,7 @@ def steps():
     step('belt_moves', dict(f4=1, e=1 + v['e']), dict(f4=0, e=v['e'], w=w2), [[le(1, v['n'])], [le(1, v['e'])], *pred(v['w'], w2)])
     stuck = [[le(10, v['a'])], [le(10, v['b'])]]
     step('belt_stuck', dict(f4=1), dict(f4=0, w=w2, e=1), stuck + [[le(1, v['n'])], [le(v['n'], 2)], *pred(v['w'], w2)])
-    step('belt_stuck3', dict(f4=1, n=3), dict(f4=0, w=w2, e=1), stuck + [[le(1, w2)], [le(w2, 5)]])
+    step('belt_stuck3', dict(f4=1, n=3), dict(f4=0, w=w2, e=1), stuck + [[le(4, w2)], [le(w2, 6)]])
     for k in (1, 2, 3):
         for to in 'ab':
             for both in (0, 1):
@@ -148,14 +193,13 @@ def steps():
                 cs = [[le(v[to], 9)], [le(v[other], 9)] if both else [le(10, v[other])]]
                 new = {'f4': 0, 'n': k - 1, 'w': 0 if k == 1 else w2, 'e': 13 if k == 1 else e2, to: 1 + v[to]}
                 if k > 1:
-                    cs += pred(v['w'], w2) + [[le(1, e2)], [le(e2, 13)], [le(e2, w2 + (8 if k == 2 else 3))]]
+                    cs += pred(v['w'], w2) + [[le(1, e2)], [le(e2, 13)], [le(e2, w2 + (7 if k == 2 else 2))]]
                 old = {'f4': 1, 'n': k}
                 if both:
                     old['y'], new['y'] = (1, 0) if to == 'a' else (0, 1)
                 step(f'belt_{to}_{k}_{"both" if both else "only"}', old, new, cs)
     step('lift_waits', dict(f6=1, u=1 + v['u']), dict(f6=0, u=v['u']), [[le(1, v['u'])]])
     b, c = v['b'], v['c']
-    nocoal = [[p, q] for p in (le(10, b), le(b, 0)) for q in (le(10, c), le(c, 0))]
     nocoal = [[le(10, b), le(b, 0)], [le(10, b), le(c, 0)], [le(10, c), le(b, 0)], [le(10, c), le(c, 0)]]
     step('lift_rests', dict(f6=1), dict(f6=0, u=1), nocoal)
     step('lift_sells', dict(f6=1), dict(f6=0, u=PER, s=0), [[le(1, v['s'])] + x for x in nocoal])
@@ -177,14 +221,25 @@ def z_le(cl):
     return t(cl[0]) <= t(cl[1])
 
 
+ALL = {}
+
+
+def look(name):
+    if not ALL: ALL.update({**steps(), **steps('held')})
+    return ALL[name]
+
+
+def of(name): return SYSTEMS['held' if name.startswith('held') else '']
+
+
 def hyps(name):
-    old, new, cs = steps()[name]
-    return [('inv ' + k, cl) for k, cl in inv(old).items()] + [(f'cond {i}', cl) for i, cl in enumerate(cs)]
+    old, new, cs = look(name)
+    return [('inv ' + k, cl) for k, cl in of(name)[1](old).items()] + [(f'cond {i}', cl) for i, cl in enumerate(cs)]
 
 
 def atoms_of(name):
-    old, new, cs = steps()[name]
-    out = [k for k in NAMES if any(k in x for x in [*old.values()])]
+    old, new, cs = look(name)
+    out = [k for k in of(name)[0] if any(k in x for x in [*old.values()])]
     for x in [*new.values(), *(s for cl in cs for f in cl for s in f)]:
         out += [k for k in x if k and k not in out]
     return out
@@ -192,9 +247,9 @@ def atoms_of(name):
 
 def job(name):
     import z3
-    old, new, cs = steps()[name]
+    old, new, cs = look(name)
     bad = []
-    for g, cl in inv(new).items():
+    for g, cl in of(name)[1](new).items():
         s = z3.Solver(); s.set('timeout', 60000)
         for k in atoms_of(name): s.add(z3.Int(k) >= 0)
         for _, h in hyps(name): s.add(z3.Or([z_le(f) for f in h]))
@@ -207,11 +262,11 @@ def job(name):
 
 
 if __name__ == '__main__' and sys.argv[1] == 'check':
-    t = time.time(); names = list(steps())
+    t = time.time(); names = [*steps(), *steps('held')]
     with mp.Pool(4) as p:
         bad = [b for o in p.imap(job, names) for b in o]
     for b in bad: print(*b)
-    print(len(names), 'steps,', len(inv({k: var(k) for k in NAMES})), 'bounds,', len(bad), 'not kept,', round(time.time() - t), 's')
+    print(len(names), 'steps,', [len(f({k: var(k) for k in ns})) for ns, f in SYSTEMS.values()], 'bounds,', len(bad), 'not kept,', round(time.time() - t), 's')
 
 
 # ---- Certificates ----
@@ -221,10 +276,10 @@ class Search:
         import z3
         self.z = z3
         self.name, self.goal = name, goal
-        old, new, _ = steps()[name]
+        old, new, _ = look(name)
         self.atoms = atoms_of(name)
         self.hs = [cl for _, cl in hyps(name)]
-        self.cl = inv(new)[goal]
+        self.cl = of(name)[1](new)[goal]
         self.memo = {}
         self.core = self.find_core()
 
@@ -333,15 +388,16 @@ def cert_job(t):
 
 if __name__ == '__main__' and sys.argv[1] == 'certs':
     t0 = time.time()
-    todo = [(n, g) for n in steps() for g in inv({k: var(k) for k in NAMES})]
+    every = [*steps(), *steps('held')]
+    todo = [(n, g) for n in every for g in of(n)[1]({k: var(k) for k in of(n)[0]})]
     if len(sys.argv) > 2: todo = [t for t in todo if t[0] == sys.argv[2]]
     res = {}
     with mp.Pool(4) as p:
         for (n, g), c in p.imap_unordered(cert_job, todo, chunksize=4):
             res.setdefault(n, {})[g] = c
     if len(sys.argv) == 2:
-        json.dump({n: res[n] for n in steps()}, open(os.path.join(HERE, 'sums3.json'), 'w'), separators=(',', ':'))
-    for n in steps():
+        json.dump({n: res[n] for n in every}, open(os.path.join(HERE, 'sums3.json'), 'w'), separators=(',', ':'))
+    for n in every:
         if n in res: print(n, sum(map(leaves, res[n].values())), max(map(leaves, res[n].values())))
     print(round(time.time() - t0), 's')
 
@@ -379,7 +435,7 @@ def cert(c, shift, atoms):
     return f'S.Open{{{shift(c[1])}n, {kids}}}'
 
 
-GROUPS = {'': None, 'Tick': 'tick', 'Press': ('a_', 'b_', 'c_'), 'Belt': 'belt', 'Lift': 'lift'}
+GROUPS = {'': None, 'Tick': 'tick', 'Press': ('a_', 'b_', 'c_'), 'Belt': 'belt', 'Lift': 'lift', 'Held': 'held'}
 LOW = {k: k if k[0] != 'L' and k not in 'YV' else {'LA': 'la', 'LB': 'lb', 'LC': 'lc', 'Y': 'yy', 'V': 'vv'}[k] for k in NAMES} | {'Y2': 'yy2', 'V2': 'vv2'}
 
 
@@ -387,26 +443,27 @@ def low(d): return L({LOW.get(k, k): v for k, v in lf(d).items()})
 
 
 def base_file():
-    idx = {k: i for i, k in enumerate(NAMES)}
     o = ['''import Base
 import ./PressSift.bend as S
 import ./Timing.bend as T
 
 # The bounds behind three presses that share a belt, a sorter and an unloader (the 8x2),
 # without the machine. Written by explore/graphite/proof/sums3.py; what the letters mean is said there.
-''', 'def bounds() -> +List<+List<T.Claim>>:\n  [']
-    r = inv({k: var(k) for k in NAMES})
-    o[-1] += ',\n    '.join('[' + ', '.join(claim(f, idx) for f in cl) + ']' for cl in r.values()) + ']'
-    o.append('\n# ' + ', '.join(r) + '.')
-    ps = ', '.join(f'+{LOW[k]}: Nat' for k in NAMES)
-    o.append(f'''def Sums({ps}) -> Data:
-  S.Each(bounds(), [{", ".join(LOW[k] for k in NAMES)}])
-
-def sure(b: Bool, h: S.Yes(b)) -> S.Yes(b || False{{}}):
+''']
+    for (ns, f), fn, ty in zip(SYSTEMS.values(), ('bounds', 'held_bounds'), ('Sums', 'Held')):
+        idx = {k: i for i, k in enumerate(ns)}
+        r = f({k: var(k) for k in ns})
+        o.append(f'def {fn}() -> +List<+List<T.Claim>>:\n  [' + ',\n    '.join('[' + ', '.join(claim(q, idx) for q in cl) + ']' for cl in r.values()) + ']')
+        o.append('\n# ' + ', '.join(r) + '.')
+        ps = ', '.join(f'+{LOW.get(k, k)}: Nat' for k in ns)
+        o.append(f'''def {ty}({ps}) -> Data:
+  S.Each({fn}(), [{", ".join(LOW.get(k, k) for k in ns)}])
+''')
+    o.append('''def sure(b: Bool, h: S.Yes(b)) -> S.Yes(b || False{}):
   match b:
-    case True{{}}:
-      {{==}}
-    case False{{}}:
+    case True{}:
+      {==}
+    case False{}:
       h
 ''')
     return '\n'.join(o)
@@ -419,15 +476,18 @@ import ./PressSift.bend as S
 import ./PressSums3.bend as U
 import ./Timing.bend as T
 
-# The bounds of PressSums3 through the steps of the {dict(Tick="supply, when a tick begins", Press="three presses", Belt="coal belt and its sorter", Lift="unloader")[group]}.
+# The bounds of PressSums3 through the steps of the {dict(Tick="supply, when a tick begins", Press="three presses", Belt="coal belt and its sorter", Lift="unloader", Held="things that move the graphite of press B and C")[group]}.
 # Written by explore/graphite/proof/sums3.py: a script found the certificates, the kernel checks them.
 ''']
-    for name, (old, new, cs) in steps().items():
+    for name in [*steps(), *steps('held')]:
         if not name.startswith(GROUPS[group]): continue
+        old, new, cs = look(name)
+        (NS, f), (fn, ty) = of(name), (('held_bounds', 'Held') if group == 'Held' else ('bounds', 'Sums'))
+        BOUNDS = list(f({k: var(k) for k in NS}))
         atoms = atoms_of(name)
         ns = [LOW.get(k, k) for k in atoms]
         pidx = {k: i for i, k in enumerate(atoms)}
-        eidx = {k: i + len(NAMES) for i, k in enumerate(atoms)}
+        eidx = {k: i + len(NS) for i, k in enumerate(atoms)}
         n = len(cs)
         shift = lambda i: i - len(BOUNDS) if i >= len(BOUNDS) else i + n
         o.append(f'def {name}_proofs() -> +List<S.Cert>:\n  [' + ',\n    '.join(cert(certs[name][g], shift, atoms) for g in BOUNDS) + ']\n')
@@ -444,14 +504,14 @@ import ./Timing.bend as T
             c = cs[i]
             p = f'U.sure(Nat.is_le({term(low(c[0][0]))}, {term(low(c[0][1]))}), h{i})' if len(c) == 1 else f'h{i}'
             got = f'({p}, {got})'
-        S = lambda st: 'U.Sums(' + ', '.join(term(low(st[k])) for k in NAMES) + ')'
-        es = [expr(lf(old[k]), pidx) for k in NAMES] + [f'T.V{{{i}n}}' for i in range(len(atoms))]
-        es2 = [expr(lf(new[k]), pidx) for k in NAMES]
+        S = lambda st: f'U.{ty}(' + ', '.join(term(low(st[k])) for k in NS) + ')'
+        es = [expr(lf(old[k]), pidx) for k in NS] + [f'T.V{{{i}n}}' for i in range(len(atoms))]
+        es2 = [expr(lf(new[k]), pidx) for k in NS]
         o.append(f'''def {name}({", ".join(f"+{k}: Nat" for k in ns)},
   +h: {S(old)}{"".join(", " + chr(10) + "  " + a for a in args)}) ->
     {S(new)}:
-  S.keeps(U.bounds(), {name}_proofs(),
-    {" ".join("[" + ", ".join(claim(f, eidx) for f in cl) + "] <>" for cl in cs)} U.bounds(),
+  S.keeps(U.{fn}(), {name}_proofs(),
+    {" ".join("[" + ", ".join(claim(f, eidx) for f in cl) + "] <>" for cl in cs)} U.{fn}(),
     [{", ".join(es)}],
     [{", ".join(es2)}],
     [{", ".join(ns)}], {{==}},
@@ -460,7 +520,6 @@ import ./Timing.bend as T
     return '\n'.join(o)
 
 
-BOUNDS = list(inv({k: var(k) for k in NAMES}))
 if __name__ == '__main__' and sys.argv[1] == 'bend':
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', '..', '..', 'model')
     for g in GROUPS:

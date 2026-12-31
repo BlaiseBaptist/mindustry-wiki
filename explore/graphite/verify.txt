@@ -75,6 +75,7 @@ model/PressSums3Tick.bend
 model/PressSums3Press.bend
 model/PressSums3Belt.bend
 model/PressSums3Lift.bend
+model/PressSums3Held.bend
 model/PressFirst.bend
 model/PressSize.bend
 model/PressBest.bend

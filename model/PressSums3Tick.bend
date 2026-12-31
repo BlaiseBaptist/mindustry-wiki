@@ -43,7 +43,7 @@ def tick_none_kept_low_proofs() -> +List<S.Cert>:
     S.Open{4n, S.Next{S.Open{41n, S.Next{S.Sum{[1n, 1n, 1n]}, S.Next{S.Open{6n, S.Next{S.Sum{[1n, 0n, 1n, 1n]}, S.Next{S.Sum{[1n, 1n, 45n, 0n, 1n]}, S.Last{}}}}, S.Last{}}}}, S.Last{}}},
     S.Open{2n, S.Next{S.Open{3n, S.Next{S.Open{4n, S.Next{S.Open{42n, S.Next{S.Sum{[1n, 0n, 1n, 0n, 1n]}, S.Next{S.Sum{[1n, 1n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 0n, 0n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 45n, 0n, 1n, 0n, 0n, 0n, 1n]}, S.Last{}}}}}}, S.Last{}}}, S.Last{}}}, S.Last{}}},
     S.Open{1n, S.Next{S.Open{3n, S.Next{S.Sum{[1n, 1n, 1n]}, S.Last{}}}, S.Last{}}},
-    S.Open{1n, S.Next{S.Open{2n, S.Next{S.Open{3n, S.Next{S.Open{44n, S.Next{S.Sum{[1n, 1n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 0n, 0n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 0n, 1n, 45n, 45n, 0n, 0n, 1n]}, S.Last{}}}}}}, S.Last{}}}, S.Last{}}}, S.Last{}}},
+    S.Open{2n, S.Next{S.Open{3n, S.Next{S.Open{4n, S.Next{S.Open{44n, S.Next{S.Sum{[1n, 0n, 1n, 0n, 1n]}, S.Next{S.Sum{[1n, 1n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 0n, 0n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 45n, 0n, 1n, 0n, 0n, 0n, 1n]}, S.Last{}}}}}}, S.Last{}}}, S.Last{}}}, S.Last{}}},
     S.Open{1n, S.Next{S.Open{3n, S.Next{S.Sum{[1n, 1n, 1n]}, S.Last{}}}, S.Last{}}},
     S.Open{2n, S.Next{S.Open{3n, S.Next{S.Open{4n, S.Next{S.Open{46n, S.Next{S.Sum{[1n, 0n, 1n, 0n, 1n]}, S.Next{S.Sum{[1n, 1n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 0n, 0n, 0n, 0n, 0n, 1n]}, S.Next{S.Sum{[1n, 45n, 0n, 1n, 0n, 0n, 0n, 1n]}, S.Last{}}}}}}, S.Last{}}}, S.Last{}}}, S.Last{}}},
     S.Open{1n, S.Next{S.Open{3n, S.Next{S.Sum{[1n, 1n, 1n]}, S.Last{}}}, S.Last{}}},
@@ -211,11 +211,11 @@ def tick_none_fed_low(+a: Nat, +b: Nat, +c: Nat, +n: Nat, +l: Nat, +w: Nat, +e: 
   +h7: T.Le(yy2, 45n+vv2), 
   +h8: S.Yes(Nat.is_le(5n, l) || (Nat.is_le(vv2, vv) || False{})), 
   +h9: S.Yes(Nat.is_le(l, 4n) || (Nat.is_le(vv2, yy) || False{}))) ->
-    U.Sums(a, b, c, 1n+n, l2, 5n, e, y, z, s, u, la, lb, lc, yy2, vv2, 1n, 1n, 1n, 1n, 1n):
+    U.Sums(a, b, c, 1n+n, l2, 6n, e, y, z, s, u, la, lb, lc, yy2, vv2, 1n, 1n, 1n, 1n, 1n):
   S.keeps(U.bounds(), tick_none_fed_low_proofs(),
     [T.Claim{T.K{1n}, T.V{25n}}] <> [T.Claim{T.V{24n}, T.K{2n}}] <> [T.Claim{T.V{26n}, T.K{0n}}] <> [T.Claim{T.V{25n}, T.K{5n}}] <> [T.Claim{T.V{38n}, T.Plus{T.K{3n}, T.V{35n}}}] <> [T.Claim{T.Plus{T.K{1n}, T.V{37n}}, T.V{25n}}] <> [T.Claim{T.V{25n}, T.Plus{T.K{1n}, T.V{37n}}}] <> [T.Claim{T.V{38n}, T.Plus{T.K{45n}, T.V{39n}}}] <> [T.Claim{T.K{5n}, T.V{25n}}, T.Claim{T.V{39n}, T.V{36n}}] <> [T.Claim{T.V{25n}, T.K{4n}}, T.Claim{T.V{39n}, T.V{35n}}] <> U.bounds(),
     [T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.V{16n}, T.V{17n}, T.V{18n}],
-    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.V{16n}, T.K{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{17n}, T.V{18n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
+    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.V{16n}, T.K{6n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{17n}, T.V{18n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
     [a, b, c, n, l, w, e, y, z, s, u, la, lb, lc, yy, vv, l2, yy2, vv2], {==},
     (U.sure(Nat.is_le(1n, l), h0), (U.sure(Nat.is_le(n, 2n), h1), (U.sure(Nat.is_le(w, 0n), h2), (U.sure(Nat.is_le(l, 5n), h3), (U.sure(Nat.is_le(yy2, 3n+yy), h4), (U.sure(Nat.is_le(1n+l2, l), h5), (U.sure(Nat.is_le(l, 1n+l2), h6), (U.sure(Nat.is_le(yy2, 45n+vv2), h7), (h8, (h9, h)))))))))))
 
@@ -280,11 +280,11 @@ def tick_none_fed_high(+a: Nat, +b: Nat, +c: Nat, +n: Nat, +l: Nat, +w: Nat, +e:
   +h2: T.Le(w, 0n), 
   +h3: T.Le(6n, l), 
   +h4: T.Le(yy2, 3n+yy)) ->
-    U.Sums(a, b, c, 1n+n, 5n, 5n, e, y, z, s, u, la, lb, lc, yy2, yy2, 1n, 1n, 1n, 1n, 1n):
+    U.Sums(a, b, c, 1n+n, 5n, 6n, e, y, z, s, u, la, lb, lc, yy2, yy2, 1n, 1n, 1n, 1n, 1n):
   S.keeps(U.bounds(), tick_none_fed_high_proofs(),
     [T.Claim{T.K{1n}, T.V{25n}}] <> [T.Claim{T.V{24n}, T.K{2n}}] <> [T.Claim{T.V{26n}, T.K{0n}}] <> [T.Claim{T.K{6n}, T.V{25n}}] <> [T.Claim{T.V{37n}, T.Plus{T.K{3n}, T.V{35n}}}] <> U.bounds(),
     [T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.V{16n}],
-    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.K{5n}, T.K{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{16n}, T.V{16n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
+    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.K{5n}, T.K{6n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{16n}, T.V{16n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
     [a, b, c, n, l, w, e, y, z, s, u, la, lb, lc, yy, vv, yy2], {==},
     (U.sure(Nat.is_le(1n, l), h0), (U.sure(Nat.is_le(n, 2n), h1), (U.sure(Nat.is_le(w, 0n), h2), (U.sure(Nat.is_le(6n, l), h3), (U.sure(Nat.is_le(yy2, 3n+yy), h4), h))))))
 
@@ -493,11 +493,11 @@ def tick_came_fed_low(+a: Nat, +b: Nat, +c: Nat, +n: Nat, +l: Nat, +w: Nat, +e: 
   +h7: T.Le(yy2, 45n+vv2), 
   +h8: S.Yes(Nat.is_le(5n, l) || (Nat.is_le(vv2, 45n+vv) || False{})), 
   +h9: S.Yes(Nat.is_le(l, 4n) || (Nat.is_le(vv2, 45n+yy) || False{}))) ->
-    U.Sums(a, b, c, 1n+n, l2, 5n, e, y, z, s, u, la, lb, lc, yy2, vv2, 1n, 1n, 1n, 1n, 1n):
+    U.Sums(a, b, c, 1n+n, l2, 6n, e, y, z, s, u, la, lb, lc, yy2, vv2, 1n, 1n, 1n, 1n, 1n):
   S.keeps(U.bounds(), tick_came_fed_low_proofs(),
     [T.Claim{T.K{0n}, T.V{25n}}] <> [T.Claim{T.V{24n}, T.K{2n}}] <> [T.Claim{T.V{26n}, T.K{0n}}] <> [T.Claim{T.V{25n}, T.K{4n}}] <> [T.Claim{T.V{38n}, T.Plus{T.K{3n}, T.V{35n}}}] <> [T.Claim{T.V{37n}, T.V{25n}}] <> [T.Claim{T.V{25n}, T.V{37n}}] <> [T.Claim{T.V{38n}, T.Plus{T.K{45n}, T.V{39n}}}] <> [T.Claim{T.K{5n}, T.V{25n}}, T.Claim{T.V{39n}, T.Plus{T.K{45n}, T.V{36n}}}] <> [T.Claim{T.V{25n}, T.K{4n}}, T.Claim{T.V{39n}, T.Plus{T.K{45n}, T.V{35n}}}] <> U.bounds(),
     [T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.V{16n}, T.V{17n}, T.V{18n}],
-    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.V{16n}, T.K{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{17n}, T.V{18n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
+    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.V{16n}, T.K{6n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{17n}, T.V{18n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
     [a, b, c, n, l, w, e, y, z, s, u, la, lb, lc, yy, vv, l2, yy2, vv2], {==},
     (U.sure(Nat.is_le(0n, l), h0), (U.sure(Nat.is_le(n, 2n), h1), (U.sure(Nat.is_le(w, 0n), h2), (U.sure(Nat.is_le(l, 4n), h3), (U.sure(Nat.is_le(yy2, 3n+yy), h4), (U.sure(Nat.is_le(l2, l), h5), (U.sure(Nat.is_le(l, l2), h6), (U.sure(Nat.is_le(yy2, 45n+vv2), h7), (h8, (h9, h)))))))))))
 
@@ -562,10 +562,10 @@ def tick_came_fed_high(+a: Nat, +b: Nat, +c: Nat, +n: Nat, +l: Nat, +w: Nat, +e:
   +h2: T.Le(w, 0n), 
   +h3: T.Le(5n, l), 
   +h4: T.Le(yy2, 3n+yy)) ->
-    U.Sums(a, b, c, 1n+n, 5n, 5n, e, y, z, s, u, la, lb, lc, yy2, yy2, 1n, 1n, 1n, 1n, 1n):
+    U.Sums(a, b, c, 1n+n, 5n, 6n, e, y, z, s, u, la, lb, lc, yy2, yy2, 1n, 1n, 1n, 1n, 1n):
   S.keeps(U.bounds(), tick_came_fed_high_proofs(),
     [T.Claim{T.K{0n}, T.V{25n}}] <> [T.Claim{T.V{24n}, T.K{2n}}] <> [T.Claim{T.V{26n}, T.K{0n}}] <> [T.Claim{T.K{5n}, T.V{25n}}] <> [T.Claim{T.V{37n}, T.Plus{T.K{3n}, T.V{35n}}}] <> U.bounds(),
     [T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.K{0n}, T.V{0n}, T.V{1n}, T.V{2n}, T.V{3n}, T.V{4n}, T.V{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{14n}, T.V{15n}, T.V{16n}],
-    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.K{5n}, T.K{5n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{16n}, T.V{16n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
+    [T.V{0n}, T.V{1n}, T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}, T.K{5n}, T.K{6n}, T.V{6n}, T.V{7n}, T.V{8n}, T.V{9n}, T.V{10n}, T.V{11n}, T.V{12n}, T.V{13n}, T.V{16n}, T.V{16n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}, T.K{1n}],
     [a, b, c, n, l, w, e, y, z, s, u, la, lb, lc, yy, vv, yy2], {==},
     (U.sure(Nat.is_le(0n, l), h0), (U.sure(Nat.is_le(n, 2n), h1), (U.sure(Nat.is_le(w, 0n), h2), (U.sure(Nat.is_le(5n, l), h3), (U.sure(Nat.is_le(yy2, 3n+yy), h4), h))))))

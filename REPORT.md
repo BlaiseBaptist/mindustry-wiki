@@ -37,7 +37,7 @@ allows. The patterns are in explore/graphite/sim/cases.
 1. AnyUp for the 8x2 (three presses), then 5x4, 6x4, 5x6. Begun in Bend: PressLift.lifter_turn says, for every order of
    neighbours, all that the unloader can do in one turn and when (steps: PressRank, PressPick, PressTrio, PressDrop, PressTries, PressHoist).
    Computed: with up to 200 of cost besides the presses, every 16-tile print without an unloader jams (8 in 4x4, none in 8x2), so the unloader is needed. The three presses' lag must be counted together:
-   below full speed press A works ahead. The sums are done: the laws of PressSums3Tick, Press, Belt and Lift say that each of 42 steps (supply, a
+   below full speed press A works ahead. The sums are done: the laws of PressSums3Tick, Press, Belt, Lift and Held say that each of 59 steps (supply, a
    press, the coal belt with its sorter, the unloader) keeps the 52 bounds of PressSums3, so the lag stays under 1403 ticks of work
    (explore/graphite/proof/sums3.py finds the certificates, PressSift.keeps proves the check right; both work for any such system).
    Missing: that the blocks of this print do these steps (the unloader's are there, the belts, first sorter and presses not), graphite never piles
