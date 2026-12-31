@@ -47,6 +47,7 @@ model/FloorRows.bend
 model/FloorSideOne.bend
 model/FloorSand.bend
 model/PulvBest.bend
+tests/model/pulver.bend
 model/PulvShare.bend
 model/PulvSplit.bend
 model/PulvExit.bend
@@ -65,3 +66,10 @@ model/PulvTick2.bend
 model/PulvAny2.bend
 model/PulvSold2.bend
 model/PulvToil2.bend
+model/PulvSize2.bend
+model/PulvMade2.bend
+model/PulvUp2.bend
+model/PulvFirst2.bend
+model/PulvNeed.bend
+model/PulvBest2.bend
+tests/model/pulver2.bend

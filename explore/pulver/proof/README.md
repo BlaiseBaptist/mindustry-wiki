@@ -49,4 +49,9 @@ Laws for two pulverizers and more; none of them knows a print:
 - `PulvFeed2.bend` (ALL PROOFS CHECK): the feed at the start of a tick; `PulvTick2.bend` (ALL PROOFS CHECK): a whole tick (`tick_ok`).
 - `PulvAny2.bend`, `PulvSold2.bend`, `PulvToil2.bend` (ALL PROOFS CHECK): all ticks for any arrivals that keep the guarantee
   (`runs`): the sand sold is at most 440 ticks of work behind what is asked of both, and the work itself at most 160 ticks.
+- `PulvSize2.bend` (ALL PROOFS CHECK): from items a second to ticks of work; `PulvMade2.bend` (ALL PROOFS CHECK): the compiled 4x1 for
+  every order of neighbours; `PulvUp2.bend` (ALL PROOFS CHECK): the plant keeps up.
+- `PulvFirst2.bend` (ALL PROOFS CHECK): `two_pulverizers`, AnyUp for the 4x1 up to 3 sand a second. Nothing is left open.
+- `PulvNeed.bend` (ALL PROOFS CHECK): above 3/2 and up to 3 a second two are needed; `PulvBest2.bend` (not checked yet):
+  `best_two`, so the 4x1 is the best answer there.
 - `try_two.py` runs the whole invariant of the 4x1 on random arrivals (tested, not proved).
