@@ -5,9 +5,11 @@ import ./Game.bend as Game
 import ./Last.bend as Last
 import ./LastAnyBuild.bend as X
 import ./LastCanon.bend as K
+import ./LastLamps.bend as J
 import ./LastPlan.bend as W
 import ./LastPlanned.bend as V
 import ./LastPorts.bend as O
+import ./LastPowered.bend as Q
 import ./LastRoles.bend as R
 import ./LastSorted.bend as D
 import ./LastWritten.bend as N
@@ -15,6 +17,7 @@ import ./Law.bend as L
 import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Rate.bend as Rate
+import ./Timing.bend as T
 
 # A print that has the blocks, inlets and outlets of a plan, wherever its box stands and in whatever order it lists them, doesn't work in every
 # building order if the plan's run ends at an outlet.
@@ -195,10 +198,6 @@ def Outs(+outs: +List<P.Outlet>, +os: +List<P.Outlet>, +lx: Nat, +ly: Nat) -> Da
 def Plain(+plan: +List<W.Slot>, +outs: +List<P.Outlet>) -> Data:
   Yes(V.can(plan) && (D.once(N.corners(plan, 0n, 0n)) && O.once(outs)))
 
-# If it works, its smelters and linked phase conveyors have power.
-def Powered(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>) -> Type:
-  @+us:+List<B.Tile> -> @+vs:+List<P.Inlet> -> @+r:Yes(X.rearranged(ts, us)) -> L.works(q, V.stood(w, h, us, W.own(O.two(a, b), vs), outs, lx, ly, gr), n) -> Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))))
-
 def places_meet(ts: +List<B.Tile>, +plan: +List<W.Slot>, +dx: Nat, +dy: Nat, +c: Game.Link, +eto: Maybe<&2, Game.Link>, +h: Yes(N.all_slots(ts, plan, dx, dy, c, eto))) -> Yes(D.all_among(D.corners(ts), N.corners(plan, dx, dy))):
   match ts:
     case Nil{}:
@@ -232,12 +231,14 @@ law built_fails:
   for +bl: Blocks(plan, ts, lx, ly, e, eto)
   for +i: Yes(O.either(a, b, ins, lx, ly))
   for +o: Outs(outs, os, lx, ly)
-  for pw: Powered(q, n, plan, a, b, outs, w, h, ts, lx, ly, gr)
+  for +tr: Q.Marks
+  for dims: Q.Dims(tr, plan, O.two(a, b), outs)
+  for +o4: T.Le(J.ovens(plan), 4n)
   for x: X.Built(q, B.Design{B.Layout{w, h, ts}, ins, os, gr}, n)
   Empty
 
 def lit_ends(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>, +us: +List<B.Tile>, +vs: +List<P.Inlet>, +four: Last.Needs_four(q, n), run: W.Runs(plan, O.two(a, b), outs), calm: W.Calm(plan, O.two(a, b), outs), full: V.Full(plan, O.two(a, b)),
-    +ok: Yes(V.can(plan)), +g: Yes(N.each(plan, us, lx, ly, e, eto)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)), pw: L.works(q, V.stood(w, h, us, W.own(O.two(a, b), vs), outs, lx, ly, gr), n) -> Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr))))),
+    +ok: Yes(V.can(plan)), +g: Yes(N.each(plan, us, lx, ly, e, eto)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)), +tr: Q.Marks, dims: Q.Dims(tr, plan, O.two(a, b), outs), +o4: T.Le(J.ovens(plan), 4n),
     lb: Bool, +el: {V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))) == lb : Bool}, x: L.works(q, V.stood(w, h, us, W.own(O.two(a, b), vs), outs, lx, ly, gr), n)) -> Empty:
   match lb:
     case True{}:
@@ -245,25 +246,25 @@ def lit_ends(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P
       V.planned_fails(q, n, plan, O.two(a, b), outs, w, h, us, vs, lx, ly, gr, e, eto, four, run, calm, full, ok, each_built(plan, us, lx, ly, e, eto, g), (ai, each_roles(plan, us, lx, ly, e, eto, ss, N.among_self(ss), g)), el, x)
     case False{}:
       D.both_ways(V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))), (%Equal.sym(Bool, V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))), False{}, el) : Yes(Bool.not(_))
-        {==}), pw(x))
+        {==}), Q.works_bright(q, n, plan, O.two(a, b), outs, w, h, us, vs, lx, ly, gr, e, eto, four, calm, full, tr, dims, ok, o4, each_built(plan, us, lx, ly, e, eto, g), (ai, each_roles(plan, us, lx, ly, e, eto, V.starts(plan, lx, ly), N.among_self(V.starts(plan, lx, ly)), g)), x))
 
 def ordered(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +a: P.Inlet, +b: P.Inlet, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>, +four: Last.Needs_four(q, n), run: W.Runs(plan, O.two(a, b), outs), calm: W.Calm(plan, O.two(a, b), outs), full: V.Full(plan, O.two(a, b)),
     +ok: Yes(V.can(plan)), +oc: Yes(D.once(N.corners(plan, lx, ly))), +al: Yes(N.all_slots(ts, plan, lx, ly, e, eto)), +ai: Yes(R.aims(V.starts(plan, lx, ly), eto)), +mo: Yes(X.outlets_mixed(os, BP.move_outs(outs, lx, ly))),
-    pw: Powered(q, n, plan, a, b, outs, w, h, ts, lx, ly, gr), so: N.Sorted(~X.tile_is, N.corners(plan, lx, ly), ts), si: O.Ins(a, b, ins, lx, ly), x: X.Built(q, B.Design{B.Layout{w, h, ts}, ins, os, gr}, n)) -> Empty:
+    +tr: Q.Marks, dims: Q.Dims(tr, plan, O.two(a, b), outs), +o4: T.Le(J.ovens(plan), 4n), so: N.Sorted(~X.tile_is, N.corners(plan, lx, ly), ts), si: O.Ins(a, b, ins, lx, ly), x: X.Built(q, B.Design{B.Layout{w, h, ts}, ins, os, gr}, n)) -> Empty:
   (+us, s1) = so
   (+m, +al2) = s1
   (+vs, s2) = si
   (+mi, +ev) = s2
   +mx = {N.mixed_same(ts, us, m) : Yes(X.rearranged(ts, us))}
   +g = {N.each_is(plan, us, lx, ly, e, eto, oc, al2, N.carried(ts, us, mx, plan, lx, ly, e, eto, al)) : Yes(N.each(plan, us, lx, ly, e, eto))}
-  lit_ends(q, n, plan, a, b, outs, w, h, ts, lx, ly, gr, e, eto, us, vs, four, run, calm, full, ok, g, ai, pw(us, vs, mx), V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))), {==},
+  lit_ends(q, n, plan, a, b, outs, w, h, ts, lx, ly, gr, e, eto, us, vs, four, run, calm, full, ok, g, ai, tr, dims, o4, V.bright(plan, K.lights(B.site(V.stood(w, h, us, O.two(a, b), outs, lx, ly, gr)))), {==},
     (%Equal.sym(+List<P.Inlet>, BP.move_ins(W.own(O.two(a, b), vs), lx, ly), vs, ev) : L.works(q, B.Design{B.Layout{w, h, us}, _, BP.move_outs(outs, lx, ly), gr}, n)
       x(us, mx, vs, mi, BP.move_outs(outs, lx, ly), mo)))
 
 def self_tile(+t: B.Tile) -> Yes(X.tile_is(t, t)):
   X.tile_self(t)
 
-def built_fails(q, n, plan, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, four, run, calm, full, pl, bl, i, o, pw, x):
+def built_fails(q, n, plan, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, four, run, calm, full, pl, bl, i, o, tr, dims, o4, x):
   +pc = {N.corners(plan, lx, ly) : +List<Game.Link>}
   +tc = {D.corners(ts) : +List<Game.Link>}
   +mo = {BP.move_outs(outs, lx, ly) : +List<P.Outlet>}
@@ -282,4 +283,4 @@ def built_fails(q, n, plan, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, f
     M.joined(D.all_among(tc, pc), D.all_among(pc, tc), places_meet(ts, plan, lx, ly, e, eto, h2), M.right(D.once(tc), D.all_among(pc, tc), h3)))) : N.Meets(pc, ts)}
   ordered(q, n, plan, a, b, outs, w, h, ts, ins, os, lx, ly, gr, e, eto, four, run, calm, full, M.left(V.can(plan), p2, pl), oc, h2, M.right(al && b2, am, bl),
     O.outs_mix(os, mo, M.left(O.once(os), O.all_in(os, mo) && O.all_in(mo, os), o), om, M.left(O.all_in(os, mo), O.all_in(mo, os), h5), M.right(O.all_in(os, mo), O.all_in(mo, os), h5)),
-    pw, N.sort(~X.tile_is, ~X.tile_true, ~self_tile, pc, ts, me), O.ins_mix(a, b, ins, lx, ly, i), x)
+    tr, dims, o4, N.sort(~X.tile_is, ~X.tile_true, ~self_tile, pc, ts, me), O.ins_mix(a, b, ins, lx, ly, i), x)

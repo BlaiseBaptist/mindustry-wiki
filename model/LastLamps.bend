@@ -282,6 +282,23 @@ def dusk(plan: +List<W.Slot>, +on: +List<Bool>, +ks: +List<Bool>) -> +List<Bool>
     case Con{+s, p}:
       value(smelt(s), linked(s), W.on_of(on), PF.bhd(ks)) <> dusk(p, W.on_more(on), left_of(smelt(s), linked(s), ks))
 
+# The same lights, written out one by one.
+def opened(plan: +List<W.Slot>, +on: +List<Bool>) -> +List<Bool>:
+  match plan:
+    case Nil{}:
+      on
+    case Con{s, p}:
+      W.on_of(on) <> opened(p, W.on_more(on))
+
+def opened_same(plan: +List<W.Slot>, on: +List<Bool>, +f: Yes(fit(plan, on))) -> {opened(plan, on) == on : +List<Bool>}:
+  match plan on:
+    case Nil{} on:
+      {==}
+    case Con{+s, +p} Con{+b, +r}:
+      Equal.cong(+List<Bool>, +List<Bool>, z => b <> z, opened(p, r), r, opened_same(p, r, f))
+    case Con{s, p} Nil{}:
+      Empty.absurd({opened(s <> p, Nil{}) == Nil{} : +List<Bool>}, M.clash(f))
+
 def with(sm: Bool, ln: Bool, b: Bool, ks: +List<Bool>) -> +List<Bool>:
   match sm ln:
     case True{} ln:

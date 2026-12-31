@@ -17,6 +17,7 @@ import ./LastPlan.bend as W
 import ./LastPlanned.bend as V
 import ./LastRoles.bend as R
 import ./LastSet.bend as S
+import ./LastSoak.bend as SK
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./PortFacts.bend as PF
@@ -127,14 +128,20 @@ def smelters_on(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +plan: 
 
 # ---- The links ----
 
-# With the dark links led astray at most three smelters are of use.
-def few(+x: B.Live) -> Bool:
-  +y = F.e_Live(x)
-  +ms = H.marks(y)
-  F.calm_live(x) && (H.certifies(y, ms) && Nat.is_le(H.makers_in(y, ms), 3n))
+# With the dark links led astray at most three smelters are of use: ms marks what can come where.
+def few(+x: B.Live, +ms: +List<H.Mark>) -> Bool:
+  F.calm_live(x) && (H.certifies(F.e_Live(x), ms) && Nat.is_le(H.makers_in(F.e_Live(x), ms), 3n))
 
-def dim(+plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +ks: +List<Bool>) -> Bool:
-  J.full(ks) || few(K.fresh(e, J.dusk(plan, on, ks), W.luck()))
+# The start of a print, with the turns of its blocks read off as bits.
+def started(+e: B.Design, +on: +List<Bool>) -> B.Live:
+  B.Live{K.wired(B.site(e), on, W.luck()), SK.begin(B.site(e), SK.site_bits(B.site(e)), W.luck())}
+
+def started_is(+e: B.Design, +on: +List<Bool>) -> {started(e, on) == K.fresh(e, on, W.luck()) : B.Live}:
+  Equal.cong(B.State, B.Live, z => B.Live{K.wired(B.site(e), on, W.luck()), z}, SK.begin(B.site(e), SK.site_bits(B.site(e)), W.luck()), B.start(B.site(e), W.luck(), False{}),
+    Equal.sym(B.State, B.start(B.site(e), W.luck(), False{}), SK.begin(B.site(e), SK.site_bits(B.site(e)), W.luck()), SK.begin_is(B.site(e), W.luck())))
+
+def dim(+plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +ms: +List<H.Mark>, +ks: +List<Bool>) -> Bool:
+  J.full(ks) || few(started(e, J.dusk(plan, on, ks)), ms)
 
 def app(ks: +List<Bool>, +js: +List<Bool>) -> +List<Bool>:
   match ks:
@@ -157,62 +164,83 @@ def app_none(ks: +List<Bool>) -> {app(ks, Nil{}) == ks : +List<Bool>}:
     case Con{+i, +r}:
       Equal.cong(+List<Bool>, +List<Bool>, z => i <> z, app(r, Nil{}), r, app_none(r))
 
-# For every choice of m more links with power.
-def each(m: Nat, +ks: +List<Bool>, +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>) -> Bool:
-  match m:
-    case 0n:
-      dim(plan, e, on, ks)
-    case 1n++p:
-      each(p, app(ks, True{} <> Nil{}), plan, e, on) && each(p, app(ks, False{} <> Nil{}), plan, e, on)
+# The marks for each choice of the links that have power: the first link lit, then dark.
+type Marks is Data:
+  Leaf{ms: +List<H.Mark>}
+  Fork{lit: Marks, dark: Marks}
 
-def each_has(js: +List<Bool>, +ks: +List<Bool>, +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +h: Yes(each(J.size(js), ks, plan, e, on))) -> Yes(dim(plan, e, on, app(ks, js))):
-  match js:
-    case Nil{}:
-      %Equal.sym(+List<Bool>, app(ks, Nil{}), ks, app_none(ks)) : Yes(dim(plan, e, on, _))
-      h
-    case Con{True{}, +r}:
-      %app_one(ks, True{}, r) : Yes(dim(plan, e, on, _))
-      each_has(r, app(ks, True{} <> Nil{}), plan, e, on, M.left(each(J.size(r), app(ks, True{} <> Nil{}), plan, e, on), each(J.size(r), app(ks, False{} <> Nil{}), plan, e, on), h))
-    case Con{False{}, +r}:
-      %app_one(ks, False{}, r) : Yes(dim(plan, e, on, _))
-      each_has(r, app(ks, False{} <> Nil{}), plan, e, on, M.right(each(J.size(r), app(ks, True{} <> Nil{}), plan, e, on), each(J.size(r), app(ks, False{} <> Nil{}), plan, e, on), h))
+# For every choice of m more links with power.
+def each(m: Nat, tr: Marks, +ks: +List<Bool>, +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>) -> Bool:
+  match m tr:
+    case 0n Leaf{ms}:
+      dim(plan, e, on, ms, ks)
+    case 1n++p Fork{a, b}:
+      each(p, a, app(ks, True{} <> Nil{}), plan, e, on) && each(p, b, app(ks, False{} <> Nil{}), plan, e, on)
+    case _ _:
+      False{}
+
+# Marks for this choice.
+def Dim(+plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +ks: +List<Bool>) -> Type:
+  &ms: +List<H.Mark> -> Yes(dim(plan, e, on, ms, ks))
+
+def each_has(js: +List<Bool>, tr: Marks, +ks: +List<Bool>, +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +h: Yes(each(J.size(js), tr, ks, plan, e, on))) -> Dim(plan, e, on, app(ks, js)):
+  match js tr:
+    case Nil{} Leaf{+ms}:
+      %Equal.sym(+List<Bool>, app(ks, Nil{}), ks, app_none(ks)) : Dim(plan, e, on, _)
+      (ms, h)
+    case Con{True{}, +r} Fork{+a, +b}:
+      %app_one(ks, True{}, r) : Dim(plan, e, on, _)
+      each_has(r, a, app(ks, True{} <> Nil{}), plan, e, on, M.left(each(J.size(r), a, app(ks, True{} <> Nil{}), plan, e, on), each(J.size(r), b, app(ks, False{} <> Nil{}), plan, e, on), h))
+    case Con{False{}, +r} Fork{+a, +b}:
+      %app_one(ks, False{}, r) : Dim(plan, e, on, _)
+      each_has(r, b, app(ks, False{} <> Nil{}), plan, e, on, M.right(each(J.size(r), a, app(ks, True{} <> Nil{}), plan, e, on), each(J.size(r), b, app(ks, False{} <> Nil{}), plan, e, on), h))
+    case Nil{} Fork{a, b}:
+      Empty.absurd(Dim(plan, e, on, app(ks, Nil{})), M.clash(h))
+    case Con{True{}, r} Leaf{ms}:
+      Empty.absurd(Dim(plan, e, on, app(ks, True{} <> r)), M.clash(h))
+    case Con{False{}, r} Leaf{ms}:
+      Empty.absurd(Dim(plan, e, on, app(ks, False{} <> r)), M.clash(h))
 
 # What is shown of each design: with any of its links dark at most three smelters are of use.
-def Dims(+plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>) -> Type:
-  @+w:Nat -> @+h:Nat -> @+ts:+List<B.Tile> -> @+on:+List<Bool> -> Yes(each(J.links(plan), Nil{}, plan, W.copy(plan, ins, outs, w, h, ts), on))
+def Dims(+tr: Marks, +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>) -> Type:
+  @+w:Nat -> @+h:Nat -> @+ts:+List<B.Tile> -> @+on:+List<Bool> -> Yes(each(J.links(plan), tr, Nil{}, plan, W.copy(plan, ins, outs, w, h, ts), J.opened(plan, on)))
 
 def astray(+num: Nat, +den: Nat, +x: B.Live, +c: Yes(F.calm_live(x)), k: C.sustained(~B.Live, ~B.step, ~B.silicon, num, den, x)) -> C.sustained(~B.Live, ~B.step, ~B.silicon, num, den, F.e_Live(x)):
   (+a, all) = k
   (a, +t => (%Equal.sym(Nat, C.made(~B.Live, ~B.step, ~B.silicon, t, F.e_Live(x)), C.made(~B.Live, ~B.step, ~B.silicon, t, x), F.same_made(t, x, c)) : I.covers(Nat.mul(num, t), Nat.add(Nat.mul(den, _), a))
     all(t)))
 
-def few_ends(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +x: B.Live, +f: Yes(few(x)), k: Keeps(q, n, x)) -> Empty:
+def few_ends(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +x: B.Live, +ms: +List<H.Mark>, +f: Yes(few(x, ms)), k: Keeps(q, n, x)) -> Empty:
   +r = {Rate.per_tick(T.wanted_of(q)) : Rate.Rate}
   +y = {F.e_Live(x) : B.Live}
-  +ms = {H.marks(y) : +List<H.Mark>}
   +c = {M.left(F.calm_live(x), H.certifies(y, ms) && Nat.is_le(H.makers_in(y, ms), 3n), f) : Yes(F.calm_live(x))}
   +g = {M.right(F.calm_live(x), H.certifies(y, ms) && Nat.is_le(H.makers_in(y, ms), 3n), f) : Yes(H.certifies(y, ms) && Nat.is_le(H.makers_in(y, ms), 3n))}
   Last.not_both(H.ample(r, n, 3n), Last.more_ample(r, n, H.makers_in(y, ms), 3n, M.right(H.certifies(y, ms), Nat.is_le(H.makers_in(y, ms), 3n), g),
     H.delivers_ample(y, ms, r, n, M.left(H.certifies(y, ms), Nat.is_le(H.makers_in(y, ms), 3n), g), astray(Rate.num(r), Nat.mul(Rate.den(r), n), x, c, k))), four)
 
-def links_on(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), a: Bool, +x: B.Live, +h: Yes(a || few(x)), k: Keeps(q, n, x)) -> Yes(a):
+def links_on(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), a: Bool, +x: B.Live, +ms: +List<H.Mark>, +h: Yes(a || few(x, ms)), k: Keeps(q, n, x)) -> Yes(a):
   match a:
     case True{}:
       {==}
     case False{}:
-      Empty.absurd(Yes(False{}), few_ends(q, n, four, x, h, k))
+      Empty.absurd(Yes(False{}), few_ends(q, n, four, x, ms, h, k))
 
-def links_all(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +f: Yes(J.fit(plan, on)), +s: Yes(J.all_on(plan, on)), +d: Yes(each(J.links(plan), Nil{}, plan, e, on)), k: Keeps(q, n, K.fresh(e, on, W.luck()))) -> Yes(J.full(J.bits(plan, on))):
+def links_by(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +f: Yes(J.fit(plan, on)), +s: Yes(J.all_on(plan, on)), d: Dim(plan, e, on, J.bits(plan, on)), k: Keeps(q, n, K.fresh(e, on, W.luck()))) -> Yes(J.full(J.bits(plan, on))):
+  (+ms, g) = d
   +ks = {J.bits(plan, on) : +List<Bool>}
-  +d2 = {(%Equal.sym(Nat, J.size(ks), J.links(plan), J.size_bits(plan, on, f)) : Yes(each(_, Nil{}, plan, e, on))
-    d) : Yes(each(J.size(ks), Nil{}, plan, e, on))}
-  links_on(q, n, four, J.full(ks), K.fresh(e, on, W.luck()), {%J.dusk_same(plan, on, f, s) : Yes(J.full(ks) || few(K.fresh(e, _, W.luck())))
-    each_has(ks, Nil{}, plan, e, on, d2) : Yes(J.full(ks) || few(K.fresh(e, on, W.luck())))}, k)
+  links_on(q, n, four, J.full(ks), K.fresh(e, on, W.luck()), ms, {%started_is(e, on) : Yes(J.full(ks) || few(_, ms))
+    {%J.dusk_same(plan, on, f, s) : Yes(J.full(ks) || few(started(e, _), ms))
+      g : Yes(J.full(ks) || few(started(e, on), ms))} : Yes(J.full(ks) || few(K.fresh(e, on, W.luck()), ms))}, k)
+
+def links_all(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +tr: Marks, +plan: +List<W.Slot>, +e: B.Design, +on: +List<Bool>, +f: Yes(J.fit(plan, on)), +s: Yes(J.all_on(plan, on)), +d: Yes(each(J.links(plan), tr, Nil{}, plan, e, on)), k: Keeps(q, n, K.fresh(e, on, W.luck()))) -> Yes(J.full(J.bits(plan, on))):
+  +ks = {J.bits(plan, on) : +List<Bool>}
+  links_by(q, n, four, plan, e, on, f, s, each_has(ks, tr, Nil{}, plan, e, on, (%Equal.sym(Nat, J.size(ks), J.links(plan), J.size_bits(plan, on, f)) : Yes(each(_, tr, Nil{}, plan, e, on))
+    d)), k)
 
 # ---- Together ----
 
 def split_on(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +d: B.Design,
-    +o4: T.Le(J.ovens(plan), 4n), +b: Yes(V.built_to(plan, ts, lx, ly)), dims: Dims(plan, ins, outs), +fd: {Last.filled(d) == V.stood(w, h, ts, ins, outs, lx, ly, gr) : B.Design},
+    +o4: T.Le(J.ovens(plan), 4n), +b: Yes(V.built_to(plan, ts, lx, ly)), +tr: Marks, dims: Dims(tr, plan, ins, outs), +fd: {Last.filled(d) == V.stood(w, h, ts, ins, outs, lx, ly, gr) : B.Design},
     +be: {B.init(B.Job{Last.filled(d), M.Nominal{}, W.luck()}) == K.fresh(W.copy(plan, ins, outs, w, h, ts), K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))), W.luck()) : B.Live},
     clean: Y.CleanInlets(Y.inlets_in(Last.filled(d))), k: Keeps(q, n, B.init(B.Job{Last.filled(d), M.Nominal{}, W.luck()})), a: Bool, +ea: {J.all_on(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr)))) == a : Bool}) ->
     Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))))):
@@ -223,7 +251,8 @@ def split_on(+q: Rate.Request, +n: Nat, +four: Last.Needs_four(q, n), +plan: +Li
       +e = {W.copy(plan, ins, outs, w, h, ts) : B.Design}
       +on = {K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))) : +List<Bool>}
       +f = {lit_ends(w, h, ts, mi, mt, gr, plan, lx, ly, b) : Yes(J.fit(plan, on))}
-      J.bright_all(plan, on, f, ea, links_all(q, n, four, plan, e, on, f, ea, dims(w, h, ts, on), (%be : Keeps(q, n, _)
+      J.bright_all(plan, on, f, ea, links_all(q, n, four, tr, plan, e, on, f, ea, {%J.opened_same(plan, on, f) : Yes(each(J.links(plan), tr, Nil{}, plan, e, _))
+          dims(w, h, ts, on) : Yes(each(J.links(plan), tr, Nil{}, plan, e, on))}, (%be : Keeps(q, n, _)
         k)))
     case False{}:
       +mi = {BP.move_ins(ins, lx, ly) : +List<P.Inlet>}
@@ -255,7 +284,8 @@ law works_bright:
   for +four: Last.Needs_four(q, n)
   for calm: W.Calm(plan, ins, outs)
   for full: V.Full(plan, ins)
-  for dims: Dims(plan, ins, outs)
+  for +tr: Marks
+  for dims: Dims(tr, plan, ins, outs)
   for +ok: Yes(V.can(plan))
   for +o4: T.Le(J.ovens(plan), 4n)
   for +b: Yes(V.built_to(plan, ts, lx, ly))
@@ -264,7 +294,7 @@ law works_bright:
   Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr)))))
 
 def bright_go(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +vs: +List<P.Inlet>, +lx: Nat, +ly: Nat, +gr: +List<Game.Link>, +e: Game.Link, +eto: Maybe<&2, Game.Link>,
-    +four: Last.Needs_four(q, n), +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>}, dims: Dims(plan, ins, outs),
+    +four: Last.Needs_four(q, n), +c: Yes(S.calm(W.copy(plan, ins, outs, w, h, ts))), +fi: {L.refit(W.own(ins, vs), Last.tops(W.own(ins, vs), W.clean(plan, ts))) == ins : +List<P.Inlet>}, +tr: Marks, dims: Dims(tr, plan, ins, outs),
     +ok: Yes(V.can(plan)), +o4: T.Le(J.ovens(plan), 4n), +b: Yes(V.built_to(plan, ts, lx, ly)), +a: Yes(R.aims(V.starts(plan, lx, ly), eto)), +r: Yes(R.roles(V.starts(plan, lx, ly), e, eto, ts, V.tos(plan, lx, ly))),
     o: L.works(q, V.stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr), n)) -> Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))))):
   +d = {V.stood(w, h, ts, W.own(ins, vs), outs, lx, ly, gr) : B.Design}
@@ -273,9 +303,9 @@ def bright_go(+q: Rate.Request, +n: Nat, +plan: +List<W.Slot>, +ins: +List<P.Inl
   +cs = {Equal.trans(+List<B.Tile>, Z.cuts(ts), Z.cuts(R.relinks(ts, ps)), Z.cuts(BP.move_tiles(us, lx, ly)), R.cuts_relink(ts, ps),
     Equal.cong(+List<B.Tile>, +List<B.Tile>, z => Z.cuts(z), R.relinks(ts, ps), BP.move_tiles(us, lx, ly), V.copy_same(plan, ts, lx, ly, b))) : {Z.cuts(ts) == Z.cuts(BP.move_tiles(us, lx, ly)) : +List<B.Tile>}}
   +fd = {U.filled_is(w, h, lx, ly, ts, us, W.own(ins, vs), ins, outs, gr, cs, fi) : {Last.filled(d) == V.stood(w, h, ts, ins, outs, lx, ly, gr) : B.Design}}
-  work_on(q, n, d, Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))))), cl => k => split_on(q, n, four, plan, ins, outs, w, h, ts, lx, ly, gr, d, o4, b, dims, fd,
+  work_on(q, n, d, Yes(V.bright(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr))))), cl => k => split_on(q, n, four, plan, ins, outs, w, h, ts, lx, ly, gr, d, o4, b, tr, dims, fd,
     begins(plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, c, fi, ok, b, a, r), cl, k, J.all_on(plan, K.lights(B.site(V.stood(w, h, ts, ins, outs, lx, ly, gr)))), {==}), o)
 
-def works_bright(q, n, plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, four, calm, full, dims, ok, o4, b, k, o):
+def works_bright(q, n, plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, four, calm, full, tr, dims, ok, o4, b, k, o):
   (+a, +r) = k
-  bright_go(q, n, plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, four, calm(w, h, ts), full(ts, vs), dims, ok, o4, b, a, r, o)
+  bright_go(q, n, plan, ins, outs, w, h, ts, vs, lx, ly, gr, e, eto, four, calm(w, h, ts), full(ts, vs), tr, dims, ok, o4, b, a, r, o)
