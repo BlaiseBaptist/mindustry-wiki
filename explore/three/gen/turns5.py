@@ -47,7 +47,7 @@ def fire_is(+e: Ff.Env, h: Ff.Gear(e)) -> {B.fire_of(Ff.e_k(e)) == Ff.e_fire(e) 
   (a, (b, (c, (d, r)))) = h
   d
 
-def warm_is(+e: Ff.Env, h: Ff.Gear(e)) -> {B.warm_of(Ff.e_k(e)) == True{} : Bool}:
+def warm_is(+e: Ff.Env, h: Ff.Gear(e)) -> {B.warm_of(Ff.e_k(e)) == F.had_of(Ff.e_b(e)) : Bool}:
   (a, (b, (c, (d, r)))) = h
   r
 
@@ -67,9 +67,20 @@ def put_or(n: Nat, +q: Fl.Gear, +w: Fm.Src, +s0: F.Strip, +s: F.Strip, +woke: Bo
     case 1n+m:
       Inr{Fl.more_awake(q, w, 1n+m, s0, s, woke, h)}
 
-def ready_is(+k: B.Tick, +m: Nat, +a: {B.warm_of(k) == True{} : Bool}, +h: T.Le(m, 3n)) -> {(True{} && (B.warm_of(k) && Nat.is_lt(m, 10n))) == True{} : Bool}:
-  %Equal.sym(Bool, B.warm_of(k), True{}, a) : {(True{} && (_ && Nat.is_lt(m, 10n))) == True{} : Bool}
+def ready_lt(+m: Nat, +h: T.Le(m, 3n)) -> {Nat.is_lt(m, 10n) == True{} : Bool}:
   A.lt_of_succ_le(m, 10n, A.le_trans(1n+m, 4n, 10n, h, {==}))
+
+def and_true(b: Bool, +c: Bool, +h: {c == True{} : Bool}) -> {(True{} && (b && c)) == b : Bool}:
+  match b:
+    case True{}:
+      h
+    case False{}:
+      {==}
+
+def ready_is(+k: B.Tick, +b: Bool, +m: Nat, +a: {B.warm_of(k) == b : Bool}, +h: T.Le(m, 3n)) -> {(True{} && (B.warm_of(k) && Nat.is_lt(m, 10n))) == b : Bool}:
+  %Equal.sym(Bool, B.warm_of(k), b, a) : {(True{} && (_ && Nat.is_lt(m, 10n))) == b : Bool}
+  and_true(b, Nat.is_lt(m, 10n), ready_lt(m, h))
+
 
 # ---- The steps of a craft and the silicon ----
 
@@ -198,9 +209,9 @@ def cee_at(+e: Ff.Env, {VARS}, +done: +List<Nat>, +todo: +List<Nat>, h: Sa.Facts
         DID=lambda r:f'Ck.Did(Ff.e_t(e), {r}, F.p_coal({PT}), F.p_sand({PT}), F.p_made({PT}), F.p_left({PT}), F.p_prog({PT}), a, s, Nat.add(m, k), left, qq, d)'
         RD=f'Ov.ready(Ff.e_k(e), F.{X}{{}}, z)'
         w(f'''
-def turn_{x}_all({TURN}, {FACTS}, {OV}, +eq: {{{W0} == F.work_at(Ff.e_b(e), Ov.after(F.{X}{{}}, z, {OUT}), Ov.still(F.{X}{{}}, rest, {OUT})) : B.Work}}, +did: {DID("True{}")}, +cr: Cr.Craft(Ff.e_t(e), left, qq), +fd: Ck.Fired(Ff.e_fire(e), m, k, {HAND}), +fi: Fl.Filled(Ff.e_q(e), {SRC}, k, {LAN}, strip, woke)) -> Ff.Holds(e, n, z0, {W0}):
+def turn_{x}_all({TURN}, {FACTS}, {OV}, +eq: {{{W0} == F.work_at(Ff.e_b(e), Ov.after(F.{X}{{}}, z, {OUT}), Ov.still(F.{X}{{}}, rest, {OUT})) : B.Work}}, +did: {DID("F.had_of(Ff.e_b(e))")}, +cr: Cr.Craft(Ff.e_t(e), left, qq), +fd: Ck.Fired(Ff.e_fire(e), m, k, {HAND}), +fi: Fl.Filled(Ff.e_q(e), {SRC}, k, {LAN}, strip, woke)) -> Ff.Holds(e, n, z0, {W0}):
   add(e, n, z0, z, ms, Ff.Cook{{F.{X}{{}}, {OUT}}}, M.wake(woke, {j}n, rest), {W0}, eq,
-    Ho.hold_{x}_pot(e, {Z}, F.z_done(z), rest, fit_of(e, gear), m, k, left, qq, strip, woke, cr, yield_work(F.p_made({PT}), F.p_left({PT}), Nat.add(m, k), left, yields(Ff.e_t(e), True{{}}, F.p_coal({PT}), F.p_sand({PT}), F.p_made({PT}), F.p_left({PT}), F.p_prog({PT}), a, s, Nat.add(m, k), left, qq, d, did)), fd, fi, put_or(k, Ff.e_q(e), {SRC}, {LAN}, strip, woke, fi), facts),
+    Ho.hold_{x}_pot(e, {Z}, F.z_done(z), rest, fit_of(e, gear), m, k, left, qq, strip, woke, cr, yield_work(F.p_made({PT}), F.p_left({PT}), Nat.add(m, k), left, yields(Ff.e_t(e), F.had_of(Ff.e_b(e)), F.p_coal({PT}), F.p_sand({PT}), F.p_made({PT}), F.p_left({PT}), F.p_prog({PT}), a, s, Nat.add(m, k), left, qq, d, did)), fd, fi, put_or(k, Ff.e_q(e), {SRC}, {LAN}, strip, woke, fi), facts),
     Hm.fuel_put_{s}(n, {Z}, {i}n, rest, strip, woke, fuel, put_or(k, Ff.e_q(e), {SRC}, {LAN}, strip, woke, fi)), did, new_of(e, Ff.core(z), {i}n, rest, F.z_done(z), {{==}}, facts), runs)
 
 def turn_{x}_out({TURN}, {FACTS}, o: Ov.Out, +eq: {{{W0} == F.work_at(Ff.e_b(e), Ov.after(F.{X}{{}}, z, o), Ov.still(F.{X}{{}}, rest, o)) : B.Work}}, +y: Ov.Fact(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), F.{X}{{}}, z, rest, Ff.e_q(e), o)) -> Ff.Holds(e, n, z0, {W0}):
@@ -211,7 +222,7 @@ def turn_{x}_out({TURN}, {FACTS}, o: Ov.Out, +eq: {{{W0} == F.work_at(Ff.e_b(e),
 def turn_{x}_in({TURN}, {FACTS}, {OV}, +eq: {{{W0} == F.work_at(Ff.e_b(e), Ov.after(F.{X}{{}}, z, {OUT}), Ov.still(F.{X}{{}}, rest, {OUT})) : B.Work}}, y: Ov.Fact(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), F.{X}{{}}, z, rest, Ff.e_q(e), {OUT})) -> Ff.Holds(e, n, z0, {W0}):
   (+did, (+cr, (+fd, (+hd, fi)))) = y
   turn_{x}_all(e, n, z0, z, rest, ms, {FACTN}, a, s, m, qq, turn, left, d, k, strip, woke, g, eq,
-    (%ready_is(Ff.e_k(e), F.p_made({PT}), warm_is(e, gear), made_{x}({", ".join(PROJ["m"+y] for y in P)}, few(e, {Z}, F.z_done(z), {tod}, facts))) : {DID("_")}
+    (%ready_is(Ff.e_k(e), F.had_of(Ff.e_b(e)), F.p_made({PT}), warm_is(e, gear), made_{x}({", ".join(PROJ["m"+y] for y in P)}, few(e, {Z}, F.z_done(z), {tod}, facts))) : {DID("_")}
       did), cr, (%fire_is(e, gear) : Ck.Fired(_, m, k, {HAND})
       fd), fi)
 

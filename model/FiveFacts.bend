@@ -82,7 +82,7 @@ def plan(+e: Env) -> +List<B.Part>:
   P.parts(e_t(e), e_l(e))
 
 def Gear(+e: Env) -> Data:
-  M.Both(Fl.Fit(e_q(e)), M.Both(Op.Room(e_q(e)), M.Both(Co.Fit(e_d(e)), M.Both({B.fire_of(e_k(e)) == e_fire(e) : Bool}, {B.warm_of(e_k(e)) == True{} : Bool}))))
+  M.Both(Fl.Fit(e_q(e)), M.Both(Op.Room(e_q(e)), M.Both(Co.Fit(e_d(e)), M.Both({B.fire_of(e_k(e)) == e_fire(e) : Bool}, {B.warm_of(e_k(e)) == F.had_of(e_b(e)) : Bool}))))
 
 # ---- The part of the state that coal and sand don't touch ----
 # m, l, p: the silicon, the steps left and the progress of the smelters A, R, H, L, E. s: the belts.
@@ -284,13 +284,14 @@ def Does8(+e: Env, +z: F.Z, +m: F.Arm, u: Lift8) -> Data:
     case Ore8{+o, +x}:
       M.Both(M.No(U32.is_lt(now(e, F.z_v(z)), P.full(e_t(e)))), M.Both(Turn8(z, F.m_last(F.z_v(z)), En.item(o)), M.Both(G8.Why(o, x, z), M.Both({F.m_time(m) == G8.clock(x, now(e, F.z_v(z)), P.full(e_t(e))) : U32}, {F.m_last(m) == En.item(o) : M.Item}))))
 
-# What is known of a visit, by the state before it. A smelter is never full.
+# What is known of a visit, by the state before it. A smelter is never full: only
+# in the first tick, without power, it can't work.
 def Does(+e: Env, ev: Ev, +z: F.Z) -> Data:
   match ev:
     case Cook{+w, o}:
       match o:
         case Ov.Out{+a, +s, +m, +qq, turn, +left, +did, +n, strip, woke, g}:
-          Ck.Did(e_t(e), True{}, F.p_coal(F.pot(w, z)), F.p_sand(F.pot(w, z)), F.p_made(F.pot(w, z)), F.p_left(F.pot(w, z)), F.p_prog(F.pot(w, z)), a, s, Nat.add(m, n), left, qq, did)
+          Ck.Did(e_t(e), F.had_of(e_b(e)), F.p_coal(F.pot(w, z)), F.p_sand(F.pot(w, z)), F.p_made(F.pot(w, z)), F.p_left(F.pot(w, z)), F.p_prog(F.pot(w, z)), a, s, Nat.add(m, n), left, qq, did)
     case Coal{+s, +g}:
       Co.Moves(e_d(e), z, F.z_k(z), s, g)
     case Roll{+w, +s, +sd}:

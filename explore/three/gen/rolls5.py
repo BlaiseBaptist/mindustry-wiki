@@ -233,7 +233,7 @@ def not_seen(b: Bool, +n: Nat, +a: {{M.ones(b) == n : Nat}}, +z: {{n == 0n : Nat
     case True{{}}:
       Empty.absurd({{True{{}} == False{{}} : Bool}}, A.false_true(A.le_of_eq(1n, 0n, Equal.trans(Nat, 1n, n, 0n, a, z))))
 '''+out[i0]
-law('turn_link','14n',f'''Co.add(e, n, z0, z, ms, Ff.Link{{}}, rest, {W("14n")}, Lk.link_goes(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, Co.warm_is(e, gear), not_seen({YS}, L.count(F.z_done(z), 14n), seen_of(Ff.e_d(e), {Z}, F.z_done(z), rest_of(e, Ff.core(z), F.z_done(z), Con{{14n, rest}}, facts)), {NEW("14n")})),
+law('turn_link','14n',f'''Co.add(e, n, z0, z, ms, Ff.Link{{}}, rest, {W("14n")}, Lk.link_beats(Ff.e_t(e), Ff.e_l(e), Ff.e_b(e), Ff.e_k(e), z, rest, Co.warm_is(e, gear), not_seen({YS}, L.count(F.z_done(z), 14n), seen_of(Ff.e_d(e), {Z}, F.z_done(z), rest_of(e, Ff.core(z), F.z_done(z), Con{{14n, rest}}, facts)), {NEW("14n")})),
     (%Equal.sym(Ff.Core, Ff.core({AL}), {CORL}, core_link(e, z)) : Ff.Facts(e, _, Con{{14n, F.z_done(z)}}, rest)
       Ho.hold_link(e, {Z}, F.z_done(z), rest, facts)),
     (%Equal.sym(Ff.Core, Ff.core({AL}), {CORL}, core_link(e, z)) : Ff.Fuel(n, _, rest)

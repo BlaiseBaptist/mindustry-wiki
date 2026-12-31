@@ -172,3 +172,31 @@ def link_goes(t, l, b, k, z, rest, warm, new):
   %Equal.sym(Bool, B.warm_of(k), True{}, warm) : {visit(t, l, b, k, z, rest, F.k_n(F.z_y(z)), now_at(b, z, _, F.k_seen(F.z_y(z)))) == F.work_at(b, after(b, z), rest) : B.Work}
   %Equal.sym(Bool, F.k_seen(F.z_y(z)), False{}, new) : {visit(t, l, b, k, z, rest, F.k_n(F.z_y(z)), now_at(b, z, True{}, _)) == F.work_at(b, after(b, z), rest) : B.Work}
   beat(b, t, l, k, z, rest)
+
+# The same with the first tick, when there is no power yet: it only remembers that it waited.
+def beats(b: F.Beat, +t: M.Timing, +l: B.Luck, +k: B.Tick, +z: F.Z, +rest: +List<Nat>) ->
+    {visit(t, l, b, k, z, rest, F.k_n(F.z_y(z)), now_at(b, z, F.had_of(b), False{})) == F.work_at(b, after(b, z), rest) : B.Work}:
+  match b:
+    case F.Cold{}:
+      {==}
+    case F.Rest{}:
+      beat(F.Rest{}, t, l, k, z, rest)
+    case F.Go{}:
+      beat(F.Go{}, t, l, k, z, rest)
+
+law link_beats:
+  for +t: M.Timing
+  for +l: B.Luck
+  for +b: F.Beat
+  for +k: B.Tick
+  for +z: F.Z
+  for +rest: +List<Nat>
+  for +warm: {B.warm_of(k) == F.had_of(b) : Bool}
+  for +new: {F.k_seen(F.z_y(z)) == False{} : Bool}
+  {Or.next(P.parts(t, l), k, F.work_at(b, z, Con{14n, rest})) == F.work_at(b, after(b, z), rest) : B.Work}
+
+def link_beats(t, l, b, k, z, rest, warm, new):
+  %Equal.sym(B.Work, Or.next(P.parts(t, l), k, F.work_at(b, z, Con{14n, rest})), visit(t, l, b, k, z, rest, F.k_n(F.z_y(z)), now_at(b, z, B.warm_of(k), F.k_seen(F.z_y(z)))), seen(t, l, b, k, z, rest)) : {_ == F.work_at(b, after(b, z), rest) : B.Work}
+  %Equal.sym(Bool, B.warm_of(k), F.had_of(b), warm) : {visit(t, l, b, k, z, rest, F.k_n(F.z_y(z)), now_at(b, z, _, F.k_seen(F.z_y(z)))) == F.work_at(b, after(b, z), rest) : B.Work}
+  %Equal.sym(Bool, F.k_seen(F.z_y(z)), False{}, new) : {visit(t, l, b, k, z, rest, F.k_n(F.z_y(z)), now_at(b, z, F.had_of(b), _)) == F.work_at(b, after(b, z), rest) : B.Work}
+  beats(b, t, l, k, z, rest)
