@@ -1,0 +1,38 @@
+{
+  "name": "k5-7x4",
+  "tiles": [
+    {"block": "power-node", "x": 9, "y": 9, "rot": 0, "links": [[14, 9], [12, 10], [9, 11], [14, 11], [7, 12]]},
+    {"block": "blast-mixer", "x": 10, "y": 9, "rot": 0},
+    {"block": "unloader", "x": 12, "y": 9, "rot": 0},
+    {"block": "inverted-sorter", "x": 13, "y": 9, "rot": 0, "item": "blast-compound"},
+    {"block": "blast-mixer", "x": 14, "y": 9, "rot": 0},
+    {"block": "titanium-conveyor", "x": 9, "y": 10, "rot": 2},
+    {"block": "blast-mixer", "x": 12, "y": 10, "rot": 0},
+    {"block": "blast-mixer", "x": 9, "y": 11, "rot": 0},
+    {"block": "unloader", "x": 11, "y": 11, "rot": 0},
+    {"block": "blast-mixer", "x": 14, "y": 11, "rot": 0},
+    {"block": "phase-conveyor", "x": 11, "y": 12, "rot": 0, "nowhere": true},
+    {"block": "inverted-sorter", "x": 12, "y": 12, "rot": 0, "item": "blast-compound"},
+    {"block": "overflow-gate", "x": 13, "y": 12, "rot": 0},
+    {"block": "titanium-conveyor", "x": 13, "y": 13, "rot": 3, "outside": true},
+    {"block": "phase-conveyor", "x": 11, "y": 15, "rot": 0, "outside": true, "to": [11, 12]},
+    {"block": "titanium-conveyor", "x": 11, "y": 16, "rot": 3, "outside": true},
+    {"block": "titanium-conveyor", "x": 10, "y": 15, "rot": 0, "outside": true},
+    {"block": "conveyor", "x": 13, "y": 8, "rot": 3, "outside": true},
+    {"block": "conveyor", "x": 8, "y": 10, "rot": 2, "outside": true},
+    {"block": "conveyor", "x": 12, "y": 13, "rot": 1, "outside": true},
+    {"block": "power-node", "x": 7, "y": 12, "rot": 0, "outside": true, "links": [[9, 9], [11, 15]]}
+  ],
+  "inlets": [
+    {"item": "spore-pod", "x": 13, "y": 13, "from": "north", "rate": 3.75},
+    {"item": "pyratite", "x": 11, "y": 16, "from": "north", "rate": 1.875},
+    {"item": "pyratite", "x": 10, "y": 15, "from": "west", "rate": 1.875}
+  ],
+  "outlets": [
+    {"x": 13, "y": 8, "side": "south"},
+    {"x": 8, "y": 10, "side": "west"},
+    {"x": 12, "y": 13, "side": "north"}
+  ],
+  "nodes": [[7, 12], [9, 9]],
+  "want": 3.75
+}
