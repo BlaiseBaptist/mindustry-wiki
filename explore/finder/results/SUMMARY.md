@@ -19,6 +19,13 @@ Seconds are for all searches of the box, on 4 cores.
 | 3x2 | 6 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
 | 4x2 | 8 | completely | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 131 | 1.5 |
 
+## phase, 1 machine
+
+| box | tiles | searched | hardy 1.00 | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3x2 | 6 | completely | none |  |  |  |  |  |  |  |  | 0.0 |
+| 4x2 | 8 | completely | 338 | 338 | 338 | 336 | 336 | 336 | 336 | 336 | 336 | 5.0 |
+
 ## pyratite, 1 machine
 
 | box | tiles | searched | hardy 1.00 | to 1.00 | at 1.00 | to 0.75 | at 0.75 | to 0.50 | at 0.50 | to 0.25 | at 0.25 | seconds |

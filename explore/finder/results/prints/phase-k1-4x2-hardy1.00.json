@@ -1,0 +1,14 @@
+{
+  "name": "phase-k1-4x2-hardy1.00",
+  "tiles": [
+    {"block":"phase-weaver","x":1,"y":0,"rot":0},
+    {"block":"conveyor","x":0,"y":0,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":2},
+    {"block":"power-node","x":0,"y":1,"rot":0,"links":[]},
+    {"block":"junction","x":3,"y":1,"rot":0}
+  ],
+  "inlets": [{"item":"thorium","x":0,"y":0,"from":"west","rate":2.000000}, {"item":"sand","x":3,"y":1,"from":"north","rate":5.000000}],
+  "outlets": [{"x":3,"y":1,"side":"east"}],
+  "nodes": [[0,1]],
+  "want": 0.5
+}
