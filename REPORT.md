@@ -1,23 +1,50 @@
-NOT FINISHED: work in progress on pyratite in the pyratite mixer, 1 to 6 mixers. No print is proved yet.
+NOT FINISHED: one mixer is proved; two mixers are proved except that the kernel run of the last two files is still going; three to six mixers are only tested.
 
-Kernel verdict (`--verdict`) seen: `model/PyraClock.bend` (a craft takes at least 80 steps under Float).
+# Pyratite in the pyratite mixer (session bend2-pyratite)
 
-Only `--check-only` seen, the verdict is still owed:
-- `model/PyraLine.bend`: what a visit does to a belt with items of one kind, for any print.
-- `model/PyraTable.bend`, `model/PyraBelt.bend`: every state such a belt can be in, as a checked list, with the visits until it takes another item.
-- `model/PyraOut.bend` (`scan_finds`): a maker finds the neighbour that takes its product, for every order.
-- `model/PyraGate.bend` (`gate_gives`): an item given to a sorter or gate, said by where it goes.
-- `model/PyraOne.bend`: begun. The 4x2 for one mixer (cost 89) in short, and that its three offers go into the mixer below 10 items.
+## Proved (`bend FILE --verdict` printed ALL PROOFS CHECK on the final text; nothing left open)
+- `PyraAny.pyra_any : GenUp.AnyUp(pyratite, 4x2 print of 8 tiles and cost 89, 3/4 a second)`: for every rate up to 3/4, every arrival
+  pattern that keeps the guarantee, every neighbour order: under Nominal timing the pyratite is delivered, under Float the mixer does
+  the work for it, never behind by more than one constant.
+- `PyraSize.eight`: no legal print that makes pyratite has fewer than 8 tiles (small and large power nodes).
+- `PyraPairClose.held`: the same claim as pyra_any for the 4x3 with two mixers (12 tiles, cost 174) up to 3/2 a second, for any belt tables that
+  pass the check of PyraTable. The tables of PyraBelt and PyraSlow pass it. Under Float the work of both mixers is counted together.
+- `tests/model/pyra.bend`: both prints keep the rules (GenLaw.legal) for these rates, not with less supply; sizes and costs.
 
-Computed, not proved (search over all designs, small power node only, claude/bend2-finder): nothing smaller works than
-8 tiles for one mixer, 12 for two, 18 for three, 24 for four. For six nothing below 32 found. See `explore/pyratite/results`.
+## Only the quick check (`--check-only`) seen so far, kernel run going
+- `PyraBest.one_mixer : GenBest.Best`: up to 3/4 a second one copy of the 4x2 scores lowest of all answers, in any number of copies.
+- `PyraPairAny.pyra_pair_any : AnyUp(pyratite, 4x3, 3/2 a second)`: PyraPairClose.held with the tables put in.
+- `PyraPairBest.two_mixers : GenBest.Best`: over 3/4 and up to 3/2 a second one copy of the 4x3 scores lowest. The size limit is
+  `FloorPyratite.pyratite_size` (copied unchanged from claude/bend2-floor e92e5fc3).
+- Least cost is not proved for either: a 4x3 of cost 169 passed every test but has no proof.
 
-Tested: `tests/fixtures/banks/pyratite/k1-4x2.json` and `k2-4x3.json` (every order, both timings, uneven supply, real game).
+## Tested or computed (explore/pyratite/PRINTS.md)
+Files in tests/fixtures/banks/pyratite. All passed: supply in lumps with long pauses with 42 to 62 building orders, neighbour orders, a search for bad
+supply under both timings, and 13 cases of 6000 ticks in the real game.
 
-Next step: in PyraOne.bend the visits of the update loop. The invariant, with N/D the work asked per tick, Q = 40 D for lead
-and sand and 80 D for coal, r the steps left of the craft, w the visits until the inlet belt takes an item, for each item:
-  lag <= Q (stock + on belt) + D r + C + credit, and lag + N w <= Q (stock + on belt) + D r + C + 5 Q;
-  lag <= B always; outlet visits left <= r; every block at most once in the update order, belts asleep only when empty.
-C = 0 for coal and about 100 D to 280 D for lead and sand, B = 719 D. It is not yet tested on random states.
-The sand belt of this print is a plain conveyor, so PyraBelt needs its list too (1576 states: look rows up in chunks).
-Then: nothing below 8 tiles (FloorTouch.limit from claude/bend2-floor with 4 ports), two mixers, FACTS.md, PRINTS.md, more tests.
+| mixers | print | tiles | cost | proved size limit | calculator now (score) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4x2 | 8 | 89 | 8 | 9 |
+| 2 | 4x3 | 12 | 174 (169 tested) | 12 | 21.6 |
+| 3 | 6x3 | 18 | 300 | 16 | 40 |
+| 4 | 6x4 | 24 | 380 | 20 | 40 |
+| 5 | 7x4 | 28 | 563 | 26 | 40 |
+| 6 | 7x5 | 35 | 592 | 30 | 40 |
+
+The finder of claude/bend2-finder went through all smaller boxes with small nodes and found nothing (for six: 8x4 only by random search).
+
+## Missing, and where to pick it up
+- Three mixers and more have no proof that they keep up. The 6x3 has an unloader, which feeds one mixer from another; the proofs for one and two
+  mixers have gates and belts only. `pyratite find W H K --plain` looks for prints without unloaders.
+- Sizes between the limit and the best print for three to six.
+
+## How the proof goes
+PyraBelt and PyraSlow list every state of a belt with items of one kind (up to 1576) with the visits until it takes the next item. PyraIn
+and PyraSums give the invariant of an inlet belt: how far the mixers are behind is at most what is in stock and on the belt, plus the steps left.
+PyraPairExit: the way out is free again before the mixers offer the next time. PyraPairInv is the invariant for two mixers; one file for each
+kind of visit, PyraPairLoop puts them together, then PyraPairNext (one tick), PyraPairRuns (all ticks), PyraPairStart (it is the official model).
+Text is written by explore/pyratite/gen_*.py and fill.py. A trap: with a big table put in, the kernel must not compare `On.slow()` with its
+number inside the table check, or it runs the whole check; PyraAny.slow_ok exchanges them by an equation.
+
+Copied unchanged: GenLaw, GenRecipes, GenUp, GenBlocks, GenBest, GenCopies from claude/bend2-recipe 272aa5a; Floor*, KilnSize from claude/bend2-floor
+e92e5fc3; explore/sim2 from t3/finish-bend-proof 2fedf1b.
