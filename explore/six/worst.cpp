@@ -8,7 +8,7 @@
 #include <vector>
 #include <algorithm>
 using namespace std;
-enum{A,B,C,D,E,F}; const int W[2]={40,20}; const int L=160;
+enum{A,B,C,D,E,F}; const int W[2]={40,20}; const int L=200;
 const int UO[4]={0,0,1,1},UN[4]={3,4,3,2}; const int UG[4][4]={{A,D,E},{B,C,D,F},{A,B,D},{C,F}};
 const int FN[2]={2,3},FE[2][3]={{A,B},{D,E,F}};
 struct G{ int x[6][2],r[6],end[2],lk[2],turn[2],t[4],rank[4][4],ord[14],lev[2],phase; unsigned char arr[L][2]; int l; };
@@ -17,18 +17,18 @@ int run(const G&g0){ G g=g0; int total=0,top=-999; last[0]=last[1]=-1;
   double debt[2]={0,0}; 
   for(int t=0;t<L;t++){ bool jam[2]={};
     auto P=[&](int o){int p=0;for(int i=0;i<6;i++)p+=W[o]*g.x[i][o]+g.r[i]-39;return p+W[o]*(g.end[o]+g.lk[o]+g.lev[o]);};
-    bool hc=P(0)>=HC,hs=P(1)>=HS; if(MODE!=1&&MODE!=2?!(hc&&hs):MODE==1?!hc:!hs) break;
+    bool hc=P(0)>=HC,hs=P(1)>=HS; if(MODE!=1&&MODE!=2&&MODE!=10?!(hc&&hs):MODE==1?!hc:!hs) break;
     for(int o=0;o<2;o++){ double rate=double(g.l)/W[o]; bool must=debt[o]+rate>=1; int b=(must&&g.lev[o]<5)||g.arr[t][o]; debt[o]=max(debt[o]+rate-b,0.0); int tot=g.lev[o]+b,k=min(tot,10-g.lk[o]); g.lk[o]+=k; jam[o]=tot-k>5; g.lev[o]=min(tot-k,5); }
     int wc=0,ws=0;
     for(int q=0;q<14;q++){ int z=g.ord[q];
-      if(z<6){ int*x=g.x[z]; if(x[0]>=1&&x[1]>=2){ if(g.r[z])g.r[z]--; else {g.r[z]=39;x[0]--;x[1]-=2;} } else { bool c=x[0]<1,s=x[1]<2&&z!=E; if(MODE==0||MODE>2) wc+=(c||s); else if(MODE==1) wc+=c; else ws+=s; if(c)last[0]=t; if(s)last[1]=t; } }
+      if(z<6){ int*x=g.x[z]; if(x[0]>=1&&x[1]>=2){ if(g.r[z])g.r[z]--; else {g.r[z]=39;x[0]--;x[1]-=2;} } else { bool c=x[0]<1,s=x[1]<2&&z!=E; if(MODE==10) ws+=x[1]<2; else if(MODE==0||MODE>2) wc+=(c||s); else if(MODE==1) wc+=c; else ws+=s; if(c)last[0]=t; if(s)last[1]=t; } }
       else if(z<8){int o=z-6; if(g.end[o]) for(int j=0;j<FN[o];j++){int i=FE[o][(g.turn[o]+j)%FN[o]]; if(g.x[i][o]<10){g.x[i][o]++;g.end[o]--;g.turn[o]=(g.turn[o]+j+1)%FN[o];break;}} }
       else if(z<10){int o=z-8; if((t+g.phase)%2&&g.lk[o]&&g.end[o]<10){g.lk[o]--;g.end[o]++;} }
       else { int u=z-10,o=UO[u],n=UN[u]; g.t[u]+=11; if(g.t[u]>=60){ int to=-1,fr=-1; for(int j=0;j<n;j++){int v=g.x[UG[u][j]][o]; g.rank[u][j]++;
             if(v<10&&(to<0||v<g.x[UG[u][to]][o]||(v==g.x[UG[u][to]][o]&&g.rank[u][j]>g.rank[u][to]))) to=j;
             if(v>0&&(fr<0||v>g.x[UG[u][fr]][o]||(v==g.x[UG[u][fr]][o]&&g.rank[u][j]<g.rank[u][fr]))) fr=j; }
           if(to>=0&&fr>=0&&g.x[UG[u][to]][o]<g.x[UG[u][fr]][o]){ g.x[UG[u][to]][o]++;g.x[UG[u][fr]][o]--;g.rank[u][to]=g.rank[u][fr]=0;g.t[u]-=60; } else g.t[u]=60; } } }
-    total+=wc+ws; auto S=[&](int i,int o){int v=W[o]*g.x[i][o]+g.r[i]-39;return max(v,0);}; if(MODE==3&&jam[1]) top=max(top,total-min(KAP,S(0,1)+S(1,1)+S(2,1))); if(MODE==4&&jam[0]) top=max(top,total-min(KAP,S(2,0)+S(3,0)+S(4,0)+S(5,0))); if(show&&wc+ws) printf("t%d waits %d  coal %d %d %d %d %d %d+%d %d sand %d %d %d %d %d %d+%d %d\n",t,wc+ws,g.x[0][0],g.x[1][0],g.x[2][0],g.x[3][0],g.x[4][0],g.x[5][0],g.end[0],g.lk[0],g.x[0][1],g.x[1][1],g.x[2][1],g.x[3][1],g.x[4][1],g.x[5][1],g.end[1],g.lk[1]);
+    total+=wc+ws; auto S=[&](int i,int o){int v=W[o]*g.x[i][o]+g.r[i]-39;return max(v,0);}; if(MODE==3&&jam[1]) top=max(top,total-min(KAP,S(0,1)+S(1,1)+S(2,1))); if(MODE==10&&jam[1]) top=max(top,ws+total-ws-min(KAP,S(0,1)+S(1,1)+S(2,1))); if(MODE==4&&jam[0]) top=max(top,total-min(KAP,S(2,0)+S(3,0)+S(4,0)+S(5,0))); if(show&&wc+ws) printf("t%d waits %d  coal %d %d %d %d %d %d+%d %d sand %d %d %d %d %d %d+%d %d\n",t,wc+ws,g.x[0][0],g.x[1][0],g.x[2][0],g.x[3][0],g.x[4][0],g.x[5][0],g.end[0],g.lk[0],g.x[0][1],g.x[1][1],g.x[2][1],g.x[3][1],g.x[4][1],g.x[5][1],g.end[1],g.lk[1]);
   } return MODE>=3?top:total; }
 int main(int n,char**v){ mt19937 rng(atoi(v[1])); double secs=atof(v[2]); HC=atoi(v[3]);HS=atoi(v[4]);MODE=atoi(v[5]); if(n>6)KAP=atoi(v[6]); auto R=[&](int n){return (int)(rng()%n);};
   auto t0=chrono::steady_clock::now(); auto el=[&]{return chrono::duration<double>(chrono::steady_clock::now()-t0).count();}; int best=-1; G bg;

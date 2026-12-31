@@ -1,0 +1,39 @@
+diff --git a/explore/sim2/src/world.rs b/explore/sim2/src/world.rs
+index 7483a37..384633a 100644
+--- a/explore/sim2/src/world.rs
++++ b/explore/sim2/src/world.rs
+@@ -250,6 +250,7 @@ struct Source {
+     stock: u32,
+     debt: u32,
+     bring: bool,
++    dry: bool,
+     /// Items brought so far, those a full backlog turned away included.
+     brought: u64,
+ }
+@@ -655,6 +656,7 @@ impl World {
+                 stock: 0,
+                 debt: 0,
+                 bring: false,
++                dry: false,
+                 brought: 0,
+             });
+         }
+@@ -975,6 +977,7 @@ impl World {
+                 }
+                 FeedCount::Pattern => {
+                     let s = &mut self.sources[k];
++                    if s.dry { s.debt = 0; continue; }
+                     s.debt += s.num;
+                     if s.debt >= s.den {
+                         s.debt -= s.den;
+@@ -1574,6 +1577,10 @@ impl World {
+     pub fn bring(&mut self, k: usize, item: bool) {
+         self.sources[k].bring = item;
+     }
++    /// Whether feed `k` stands still, against the rule.
++    pub fn pause(&mut self, k: usize, dry: bool) {
++        self.sources[k].dry = dry;
++    }
+     /// Of each feed: the items waiting, the debt, and the rate's numerator and denominator.
+     pub fn tabs(&self) -> Vec<(u32, u32, u32, u32)> {
+         self.sources.iter().map(|s| (s.stock, s.debt, s.num, s.den)).collect()

@@ -1,0 +1,4 @@
+lumps.rs with explore/sim2 of t3/finish-bend-proof ae4d038 and lumps-world.patch, 45 seconds each, k6-7x5.json (six()):
+k6-7x5.json Nominal: 10400 runs, 0 with any stand in the last 6000 ticks
+k6-7x5.json Float: 11477 runs, 0 with any stand in the last 6000 ticks
+sim2 adversary --timing nominal --ask 9 --count 4 --stages 2, tiles placed, reversed, 3, 8: no failure found, lost at most 667, after tick 6000 at most 44
