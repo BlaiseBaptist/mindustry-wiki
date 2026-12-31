@@ -200,6 +200,99 @@ def hop(s):
     s = s[:a] + s[a:b].replace('def outs_moved(', 'def outs_moved(+qq: Ta.Of, ').replace('S.h_q(e)', 'qq').replace('Ph.outlets_phase(bs', 'Ph.outlets_phase(qq, bs') + s[b:].replace('outs_moved(', 'outs_moved(S.h_q(e), ')
     return imports(s, 'import ./GenAutoCount.bend as Co\nimport ./GenAutoFirm.bend as Fm\nimport ./GenPhaseDoor.bend as Dn\n')
 
+NEAR = '''# Every way out goes to makers. As in GenAutoBooks.
+def near_all(ws: +List<B.Way>, +y: B.Way, +q: D.Test, +ps: +List<G.Part>, +i: Nat, +item: Nat, +h: M.Yes(D.all_ways(ws, q, ps, i, item)), n: Mo.Near(y, ws)) -> M.Yes(D.every(q, D.beyond(ps, i, item, y))):
+  match ws:
+    case Nil{}:
+      Empty.absurd(M.Yes(D.every(q, D.beyond(ps, i, item, y))), n)
+    case Con{+x, +r}:
+      match n:
+        case Inl{e}:
+          %e : M.Yes(D.every(q, D.beyond(ps, i, item, _)))
+          M.left(D.every(q, D.beyond(ps, i, item, x)), D.all_ways(r, q, ps, i, item), h)
+        case Inr{j}:
+          near_all(r, y, q, ps, i, item, M.right(D.every(q, D.beyond(ps, i, item, x)), D.all_ways(r, q, ps, i, item), h), j)
+
+def beyond_real(+ps: +List<G.Part>, +i: Nat, +item: Nat, y: B.Way) -> Mo.Real(ps, Mo.beyond(ps, B.plain(i), item, y)):
+  match y:
+    case B.Way{+to, +dir}:
+      Mo.outs_real(3n, G.part_at(ps, Some{to}), ps, Some{to}, dir, B.plain(i), item, {==})
+
+def same_beyond(+ps: +List<G.Part>, +i: Nat, +item: Nat, y: B.Way) -> {Mo.beyond(ps, B.plain(i), item, y) == D.beyond(ps, i, item, y) : +List<Mo.Door>}:
+  match y:
+    case B.Way{+to, +dir}:
+      {==}
+
+'''
+
+EXIT_LEVEL = '''def exit_level(+e: S.Hall, +warm: Bool, +v: Sc.Eve, +xs: +List<C.Spot>, +zs: +List<C.Spot>, +w: G.Work, +out: G.Work, +item: Nat, +h: Nat, +h2: Nat, +hh: T.Le(h2, h),
+  +fv: {Co.more_here(h, Co.five(S.h_q(e), zs, item, Sp.r_m(S.h_r(e)))) == Co.more_here(h2, Co.five(S.h_q(e), xs, item, Sp.r_m(S.h_r(e)))) : Co.Five}, +ei: St.OneOf({h2 == h : Nat}, T.Le(Nat.add(Sc.full(e, item), Nat.mul(Sc.most(e, item), Sc.yet(e, zs))), Sc.stock(e, item, zs))),
+  +hs: T.Le(Sl.sold_of(w), Sl.sold_of(out)), +lv: Sc.Level(e, warm, v, xs, w)) -> Sc.Level(e, warm, v, zs, out):
+  Le.level_five(e, warm, v, xs, zs, w, out, item, h, h2, fv,
+    Le.line_yet(Sc.most(e, item), Sc.full(e, item), Sc.stock(e, item, xs), Sc.stock(e, item, zs), Sc.yet(e, xs), Sc.yet(e, zs),
+      Equal.cong(Co.Five, Nat, z => Fw.c_yet(z), Co.more_here(h, Co.five(S.h_q(e), zs, item, Sp.r_m(S.h_r(e)))), Co.more_here(h2, Co.five(S.h_q(e), xs, item, Sp.r_m(S.h_r(e)))), fv),
+      line_same(Sc.most(e, item), Sc.full(e, item), h, h2, Sc.stock(e, item, xs), Sc.stock(e, item, zs), Sc.yet(e, zs), here_eq(h, h2, Co.five(S.h_q(e), zs, item, Sp.r_m(S.h_r(e))), Co.five(S.h_q(e), xs, item, Sp.r_m(S.h_r(e))), fv), hh, ei)), hs, lv)
+
+'''
+
+def exit(s):
+    s = general(s)
+    HERE = Path(__file__).resolve().parent
+    def cut(s, a, b, new=''): i = s.index(a); return s[:i] + new + s[s.index(b, i):]
+    MK, RM = 'Sp.r_mk(S.h_r(e))', 'Sp.r_m(S.h_r(e))'
+    KS = 'S.p_kinds(S.h_p(e))'
+    # full makers and the numbers of the line: exit1.txt
+    s = cut(s, '# ---- All full ----', '# ---- The end of the update ----', (HERE / 'exit1.txt').read_text())
+    # laws that GenPhaseLag has
+    s = cut(s, 'def lag_gave(', '# It keeps what it has.')
+    s = cut(s, 'def stuck_or(', 'def exit_raised(')
+    s = cut(s, 'def few_lag(', 'def exit_none(')
+    s = re.sub(r'(?<![\w.])(lag_gave|lag_three|stuck_or|few_lag|cut|Cut)\(', r'Lg.\1(', s)
+    s = re.sub(r'\bHo\.(lag_open|lag_room|turn_ne|pred_eq)\(', r'Lg.\1(', s)
+    # the end that a block alone shows
+    s = s.replace('Ph.stock_wakes(', 'Dn.stock_wakes(').replace('Sp.stock_cell(Sp.r_mk(r), ', 'Sp.stock_cell(Sp.r_mk(r0), ').replace('Dn.stock_wakes(Sp.ore(Sp.r_mk(r), item)', 'Dn.stock_wakes(Sp.ore(Sp.r_mk(r0), item)')
+    s = s.replace('Ph.own_cell(item, k, tk, tu, count, hd)', '{==}').replace('Ho.exit_plain(p,', 'Ho.exit_plain(side, p,')
+    s = s.replace('Ph.outlets_phase(S.p_outs', 'Ph.outlets_phase(S.h_q(e), S.p_outs')
+    s = re.sub(r'%Ho\.ore_item\([^\n]*\n *', '', s)
+    # the side of the end
+    for n in ('meets', 'pulls', 'drawn_lag', 'Linked'):
+        a = s.index(f'def {n}('); b = s.index('\n', a); s = s[:a] + s[a:b].replace('+side: Game.Rot, ', '', 1) + s[b:]
+    a = s.index('def drawn_lag('); b = s.index('\n', a); s = s[:a] + s[a:b].replace('+h: Nat, d:', '+h: Nat, +side: Game.Rot, d:') + s[b:]
+    for n in ('linked_go', 'linked'):
+        a = s.index(f'def {n}('); b = s.index('\n', a); s = s[:a] + s[a:b].replace('+side: Game.Rot, ', '', 1).replace('+h: Nat, +gx', '+h: Nat, +side: Game.Rot, +gx') + s[b:]
+    s = s.replace('drawn_lag(from, fr, item, n3, odd, had, n, r, h,', 'drawn_lag(from, fr, item, n3, odd, had, n, r, h, side,').replace('linked_go(ys, from, i, item, n, r, h, gx', 'linked_go(ys, from, i, item, n, r, h, side, gx')
+    s = re.sub(r'(?<![\w.])linked\((S\.[^\n]*?, r, h), ', r'linked(S.h_q(e), \1, side, ', s)
+    s = s.replace('def linked(', 'def linked(+qq: Ta.Of, ')
+    s = re.sub(r'(\bh2?, from), (?!side\b)', r'\1, side, ', s)
+    # the site
+    s = s.replace('M.Yes(Ok.by_link(S.h_p(e), item))', f'M.Yes(Fm.by_link({KS}, item))')
+    s = s.replace('M.Yes(Pl.link_ok(S.p_k(S.h_p(e)), item))', 'Asks(e, item)').replace('Pl.reaches_by(', 'Ok.reaches_by(').replace('Sc.Firm(', 'Fm.Firm(').replace('Sc.firm_', 'Fm.firm_')
+    s = s.replace(f'D.Makes{{{KS}, item}}, S.h_parts(e), i)', f'D.Makes{{{KS}, True{{}}}}, S.h_parts(e), i, item)').replace(f'D.Makes{{{KS}, item}}', f'D.Makes{{{KS}, True{{}}}}')
+    s = s.replace('Fl.Full(xs, item)', f'Fl.Full(xs, {MK}, item)')
+    s = s.replace('En.open3()', 'En.open_but(side)').replace('Game.South{}', 'side')
+    # the level
+    a = s.index('def exit_level('); b = s.index('# ---- The other end ----')
+    s = s[:a] + EXIT_LEVEL + s[b:]
+    s = s.replace('h, h, bl, A.le_refl(h)', 'h, h, A.le_refl(h)').replace('h, h2, bl, hh', 'h, h2, hh')
+    s = re.sub(r'flow_tail\(xs, (xs|ys), ', r'flow_tail(S.h_r(e), xs, \1, ', s).replace(f'from, side, {RM}, gx', 'from, side, gx').replace(f'from, side, {RM}, gy', 'from, side, gy')
+    s = re.sub(r'T\.Le\(Nat\.add\(Nat\.mul\(Sp\.r_m\(S\.h_r\(e\)\), Pl\.brim\([^\n]*?\), ei,', 'T.Le(Nat.add(Sc.full(e, item), Nat.mul(Sc.most(e, item), Sc.yet(e, zs))), Sc.stock(e, item, zs)), ei,', s)
+    s = re.sub(r'stuck_full\(Sp\.r_m[^\n]*?, zs, i, from, item, n, 3n, h2, fr, n3, odd, had, Le\.melts_are\(([^\n]*), fi\), Fm\.firm_owed\(e, t, z, fi\), lk,', r'stuck_full(e, t, z, zs, i, from, side, item, n, 3n, h2, fr, n3, odd, had, bl, makers_are(\1, fi), fi, lk,', s)
+    s = s.replace('full_set(xs, i, item, ', f'full_set(xs, i, {MK}, item, ')
+    s = s.replace('full_is(e, Some{i}, xs, w, i, item, ws', 'full_is(e, Some{i}, xs, w, i, item, lk, ws')
+    s = re.sub(r'owed_few\(Sp\.r_m[^\n]*', 'link_few(e, t, z, item, fi, lk)))', s)
+    # its update
+    s = s.replace('S.h_parts(e), i, dr, nr)', 'S.h_parts(e), i, item, dr, nr)').replace('w2, gx, {==}, st, ou', 'w2, asks_free(e, item, lk), gx, {==}, st, ou')
+    s = cut(s, 'def exit_same(', 'law exit_with:')
+    s = s.replace('Sp.count_of(c), S.h_parts(e)', 'Sp.count_of(c), side, S.h_parts(e)').replace('(%exit_same(item, n, Sp.take_of(c), Sp.scan_of(c), Sp.count_of(c), Sp.had_of(c), Sp.power_of(p), Sp.near_of(p), S.h_parts(e), t, i, w)', f'(%Dn.end_updates(Sp.ore({MK}, item), n, Sp.take_of(c), Sp.scan_of(c), Sp.count_of(c), Sp.had_of(c), Sp.power_of(p), side, Sp.near_of(p), S.h_parts(e), t, i, w)')
+    s = s.replace('  for si: Sc.SiteTail(e, i, Sp.near_of(p), item)', f'  for +free: Go.Free({MK})\n  for si: Fm.SiteTail(e, i, Sp.near_of(p), item, side)').replace('fi, get, si, fit', 'fi, get, free, si, fit').replace('  (lk) = a\n', '  (us, lo) = a\n').replace('fi, get, lk, bl, hd, dr, rb, fit, st, ou, fu, lv)\n', 'fi, get, (us, (lo, free)), bl, hd, dr, rb, fit, st, ou, fu, lv)\n')
+    i = s.index('law exit_is:'); j = s.rindex('def exit_with(', 0, i)
+    s = s.replace('def exit_with(e, t, z, v, top, n0, xs, w, i, p, c, c0, item, n, r, h, from, side, fi, get, (us, (lo, free)),', 'def exit_with(e, t, z, v, top, n0, xs, w, i, p, c, c0, item, n, r, h, from, side, fi, get, lk,')
+    a = s.index('def near_all(') if 'def near_all(' in s else s.index('# It gave an item to a smelter.')
+    s = s[:a] + NEAR + s[a:]
+    s = re.sub(r'\bBk\.', '', s).replace('smelter', 'maker')
+    s = '\n'.join(l for l in s.split('\n') if not re.match(r'import \./(AutoBooks|AutoGauge|AutoPlan|GenAutoLand|Game2)\.bend', l))
+    return imports(s, 'import ./GenAutoFirm.bend as Fm\nimport ./GenPhaseDoor.bend as Dn\n')
+
 def port(name):
     s = subprocess.run([sys.executable, 'explore/genauto/port2.py', str(SRC / f'{name}.bend')], capture_output=True, text=True, check=True).stdout
     fix = globals().get(name[4:].lower())

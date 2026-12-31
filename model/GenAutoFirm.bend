@@ -16,7 +16,7 @@ import ./GenAutoState.bend as S
 import ./GenAutoStow.bend as Sw
 import ./GenBlocks.bend as G
 import ./GenMoves.bend as Mo
-import ./Luck.bend as Lu
+import ./GenLuck.bend as Lu
 import ./Machine.bend as M
 import ./Stock.bend as St
 import ./Timing.bend as T

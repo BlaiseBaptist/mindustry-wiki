@@ -1,0 +1,306 @@
+# ---- All full ----
+
+# What the site asks of the item, and that no maker needs what it makes.
+def Asks(+e: S.Hall, +item: Nat) -> Data:
+  M.Both(M.Yes(Ok.used(Fm.mk_of(e), item)), M.Both(M.Yes(C.line_ok(Fm.mk_of(e), Fm.k_of(e), Sp.r_short(S.h_r(e)), item, C.Thru{0n})), Go.Free(Fm.mk_of(e))))
+
+def asks_free(+e: S.Hall, +item: Nat, h: Asks(e, item)) -> Go.Free(Sp.r_mk(S.h_r(e))):
+  (a, b) = h
+  (c, d) = b
+  d
+
+def asks_line(+e: S.Hall, +item: Nat, h: Asks(e, item)) -> M.Yes(C.line_ok(Fm.mk_of(e), Fm.k_of(e), Sp.r_short(S.h_r(e)), item, C.Thru{0n})):
+  (a, b) = h
+  (c, d) = b
+  c
+
+def asks_used(+e: S.Hall, +item: Nat, h: Asks(e, item)) -> M.Yes(Ok.used(Fm.mk_of(e), item)):
+  (a, b) = h
+  a
+
+def full_make(+k: Nat, +mk: G.Maker, +cells: +List<G.Cell>, +item: Nat, +use: M.Yes(G.needed(G.nth0(G.needs_of(mk), item))), +held: +List<Nat>, +p: U32, +turn: Nat, +parts: +List<G.Part>, +get: {List.get(&2, G.Cell, cells, k) == Some{G.Craft{mk, held, p, turn}} : Maybe<&2, G.Cell>}, r: Op.Shuts(D.Mouth{k}, item, parts, cells)) -> T.Le(G.cap_of(mk), G.nth0(held, item)):
+  (+d, r1) = r
+  (re, r2) = r1
+  (pa, no) = r2
+  Fl.full_shut(k, mk, cells, item, use, held, p, turn, get, (d, (pa, no)))
+
+def full_spot(x: C.Spot, +k: Nat, +i: Nat, +ru: Sp.Rule, +p: G.Part, +c: G.Cell, +c0: G.Cell, +parts: +List<G.Part>, +cells: +List<G.Cell>, +item: Nat, +use: M.Yes(G.needed(G.nth0(G.needs_of(Sp.r_mk(ru)), item))), +ws: +List<B.Way>, +va: Mo.Valves(parts, cells), +get: {List.get(&2, G.Cell, cells, k) == Some{c} : Maybe<&2, G.Cell>}, +fit: Sp.Fit(ru, p, x, c, c0),
+  +so: M.Yes(Bool.not(D.is_make(Some{In.kind(x)})) || D.some_way(ws, D.Mouth{k}, parts, i, item)), +no: Mo.Nobody(ws, parts, cells, B.plain(i), item)) -> Fl.full_at(x, Sp.r_mk(ru), item):
+  match x:
+    case C.Make{+fresh, +did, +out, +g, +held, +steps, +rest}:
+      full_make(k, Sp.r_mk(ru), cells, item, use, held, Sp.clock_of(c), Sp.turn_of(c), parts,
+        Equal.trans(Maybe<&2, G.Cell>, List.get(&2, G.Cell, cells, k), Some{c}, Some{G.Craft{Sp.r_mk(ru), held, Sp.clock_of(c), Sp.turn_of(c)}}, get,
+          Equal.cong(G.Cell, Maybe<&2, G.Cell>, z => Some{z}, c, G.Craft{Sp.r_mk(ru), held, Sp.clock_of(c), Sp.turn_of(c)}, Fi.melt_cell(ru, p, c, c0, fresh, did, held, steps, rest, fit))),
+        Op.shuts_ways(ws, i, D.Mouth{k}, item, parts, cells, va, so, no))
+    case C.Head{fresh, it, quick, due, h}:
+      Unit{}
+    case C.Drain{fresh, quick, side, due, s}:
+      Unit{}
+    case C.Idle{fresh}:
+      Unit{}
+    case C.Link{fresh, lit, lk, odd, had, far}:
+      Unit{}
+    case C.Tail{fresh, lit, lk, lr, lh, from, side}:
+      Unit{}
+    case C.Rest{}:
+      Unit{}
+
+def full_all(parts: +List<G.Part>, xs: +List<C.Spot>, cs: +List<G.Cell>, os: +List<G.Cell>, +ru: Sp.Rule, +todo: +List<Nat>, +done: +List<Nat>, +k: Nat, +i: Nat, +all: +List<G.Part>, +cells: +List<G.Cell>, +item: Nat, +use: M.Yes(G.needed(G.nth0(G.needs_of(Sp.r_mk(ru)), item))), +ws: +List<B.Way>, +va: Mo.Valves(all, cells),
+  +good: Sp.Good(parts, xs, cs, os, ru, todo, done, k), +su: Fl.Sub(cs, cells, k), +so: M.Yes(Ok.reaches_by(In.kinds_of(xs), k, ws, all, i, item)), +no: Mo.Nobody(ws, all, cells, B.plain(i), item)) -> Fl.Full(xs, Sp.r_mk(ru), item):
+  match parts xs cs os:
+    case +parts Nil{} +cs +os:
+      Unit{}
+    case Con{+p, +ps} Con{+x, +r} Con{+c, +cr} Con{+c0, +or}:
+      (g1, g2) = good
+      (fit, q) = g1
+      (get, su2) = su
+      (full_spot(x, k, i, ru, p, c, c0, all, cells, item, use, ws, va, get, fit, M.left(Bool.not(D.is_make(Some{In.kind(x)})) || D.some_way(ws, D.Mouth{k}, all, i, item), Ok.reaches_by(In.kinds_of(r), 1n+k, ws, all, i, item), so), no),
+        full_all(ps, r, cr, or, ru, todo, done, 1n+k, i, all, cells, item, use, ws, va, g2, su2, M.right(Bool.not(D.is_make(Some{In.kind(x)})) || D.some_way(ws, D.Mouth{k}, all, i, item), Ok.reaches_by(In.kinds_of(r), 1n+k, ws, all, i, item), so), no))
+    case Nil{} Con{+x, +r} +cs +os:
+      Empty.absurd(Fl.Full(x <> r, Sp.r_mk(ru), item), good)
+    case Con{+p, +ps} Con{+x, +r} Nil{} +os:
+      Empty.absurd(Fl.Full(x <> r, Sp.r_mk(ru), item), good)
+    case Con{+p, +ps} Con{+x, +r} Con{+c, +cr} Nil{}:
+      Empty.absurd(Fl.Full(x <> r, Sp.r_mk(ru), item), good)
+
+def use_of(+mk: G.Maker, +item: Nat, +h: M.Yes(Ok.used(mk, item))) -> M.Yes(G.needed(G.nth0(G.needs_of(mk), item))):
+  %Equal.sym(Bool, Nat.is_lt(0n, C.need(mk, item)), Nat.is_le(1n, C.need(mk, item)), A.lt_succ_le(0n, C.need(mk, item))) : M.Yes(_)
+  M.right(Nat.is_lt(item, M.len(G.needs_of(mk))), Nat.is_le(1n, C.need(mk, item)), h)
+
+def full_is(+e: S.Hall, +v: Maybe<&2, Nat>, +xs: +List<C.Spot>, +w: G.Work, +i: Nat, +item: Nat, +lk: Asks(e, item), +ws: +List<B.Way>, +st: Pu.Stand(e, v, xs, w), +so: M.Yes(Ok.reaches_by(S.p_kinds(S.h_p(e)), 0n, ws, S.h_parts(e), i, item)), +no: Mo.Nobody(ws, S.h_parts(e), G.cells_of(w), B.plain(i), item)) -> Fl.Full(xs, Sp.r_mk(S.h_r(e)), item):
+  full_all(S.h_parts(e), xs, G.cells_of(w), S.h_olds(e), S.h_r(e), Pu.before(v, Se.todo_of(w)), Se.done_of(w), 0n, i, S.h_parts(e), G.cells_of(w), item, use_of(Fm.mk_of(e), item, asks_used(e, item, lk)), ws,
+    S.b_valves(e, xs, G.cells_of(w), Pu.before(v, Se.todo_of(w)), Se.done_of(w), Fi.in_todo(e, v, xs, w, st)),
+    S.b_good(e, xs, G.cells_of(w), Pu.before(v, Se.todo_of(w)), Se.done_of(w), Fi.in_todo(e, v, xs, w, st)), Fl.sub_self(G.cells_of(w)),
+    (%Equal.sym(+List<C.Spot>, In.kinds_of(xs), S.p_kinds(S.h_p(e)), S.b_kinds(e, xs, G.cells_of(w), Pu.before(v, Se.todo_of(w)), Se.done_of(w), Fi.in_todo(e, v, xs, w, st))) : M.Yes(Ok.reaches_by(_, 0n, ws, S.h_parts(e), i, item))
+      so), no)
+
+# ---- Two spots on top of the full makers ----
+
+def full_set(xs: +List<C.Spot>, j: Nat, +mk: G.Maker, +item: Nat, +y: C.Spot, +fy: Fl.full_at(y, mk, item), +h: Fl.Full(xs, mk, item)) -> Fl.Full(List.set(&2, C.Spot, xs, j, y), mk, item):
+  match xs j:
+    case Nil{} j:
+      Unit{}
+    case Con{+x, +r} 0n:
+      (a, b) = h
+      (fy, b)
+    case Con{+x, +r} 1n+j:
+      (a, b) = h
+      (a, full_set(r, j, mk, item, y, fy, b))
+
+def makers_set(xs: +List<C.Spot>, j: Nat, +x: C.Spot, +y: C.Spot, +nx: M.No(D.is_make(Some{In.kind(x)})), +ny: M.No(D.is_make(Some{In.kind(y)})), +e: {List.get(&2, C.Spot, xs, j) == Some{x} : Maybe<&2, C.Spot>}) -> {Ok.makers_in(In.kinds_of(List.set(&2, C.Spot, xs, j, y))) == Ok.makers_in(In.kinds_of(xs)) : Nat}:
+  match xs j:
+    case Nil{} j:
+      {==}
+    case Con{+a, +r} 0n:
+      %Equal.sym(C.Spot, a, x, Su.some_is(~C.Spot, a, x, e)) : {Nat.add(M.ones(D.is_make(Some{In.kind(y)})), Ok.makers_in(In.kinds_of(r))) == Nat.add(M.ones(D.is_make(Some{In.kind(_)})), Ok.makers_in(In.kinds_of(r))) : Nat}
+      %Equal.sym(Bool, D.is_make(Some{In.kind(x)}), False{}, nx) : {Nat.add(M.ones(D.is_make(Some{In.kind(y)})), Ok.makers_in(In.kinds_of(r))) == Nat.add(M.ones(_), Ok.makers_in(In.kinds_of(r))) : Nat}
+      %Equal.sym(Bool, D.is_make(Some{In.kind(y)}), False{}, ny) : {Nat.add(M.ones(_), Ok.makers_in(In.kinds_of(r))) == Ok.makers_in(In.kinds_of(r)) : Nat}
+      {==}
+    case Con{+a, +r} 1n+j:
+      Equal.cong(Nat, Nat, z => Nat.add(M.ones(D.is_make(Some{In.kind(a)})), z), Ok.makers_in(In.kinds_of(List.set(&2, C.Spot, r, j, y))), Ok.makers_in(In.kinds_of(r)), makers_set(r, j, x, y, nx, ny, e))
+
+def full_two(+zs: +List<C.Spot>, +i: Nat, +j: Nat, +r: Sp.Rule, +item: Nat, +x: C.Spot, +y: C.Spot, +nx: M.No(D.is_make(Some{In.kind(x)})), +ny: M.No(D.is_make(Some{In.kind(y)})), +ne: M.No(Nat.is_eq(j, i)),
+  +gx: {List.get(&2, C.Spot, zs, i) == Some{x} : Maybe<&2, C.Spot>}, +gy: {List.get(&2, C.Spot, zs, j) == Some{y} : Maybe<&2, C.Spot>}, +h: Fl.Full(zs, Sp.r_mk(r), item)) -> Ca.Fills(r, item, zs, Nat.add(Ta.val(Ca.of(r), Ta.InLine{item, Sp.r_m(r)}, x), Ta.val(Ca.of(r), Ta.InLine{item, Sp.r_m(r)}, y))):
+  +o = {C.Idle{False{}} : C.Spot}
+  +ys = {List.set(&2, C.Spot, zs, j, o) : +List<C.Spot>}
+  +a = {Ca.full_one(ys, i, r, item, x, nx, Ho.far_gone(zs, j, i, o, x, ne, gx), full_set(zs, j, Sp.r_mk(r), item, o, Unit{}, h)) : Ca.Fills(r, item, ys, Ta.val(Ca.of(r), Ta.InLine{item, Sp.r_m(r)}, x))}
+  Lg.two_on(Nat.mul(Sp.r_m(r), Nat.mul(Ca.tank(r), Ok.makers_in(In.kinds_of(zs)))), Ta.val(Ca.of(r), Ta.InLine{item, Sp.r_m(r)}, x), Ta.val(Ca.of(r), Ta.InLine{item, Sp.r_m(r)}, y), Ta.sum(Ca.of(r), zs, Ta.InLine{item, Sp.r_m(r)}), Ta.sum(Ca.of(r), ys, Ta.InLine{item, Sp.r_m(r)}),
+    (%makers_set(zs, j, y, o, ny, {==}, gy) : T.Le(Nat.add(Nat.mul(Sp.r_m(r), Nat.mul(Ca.tank(r), _)), Ta.val(Ca.of(r), Ta.InLine{item, Sp.r_m(r)}, x)), Ta.sum(Ca.of(r), ys, Ta.InLine{item, Sp.r_m(r)}))
+      a), Ta.sum_set(Ca.of(r), zs, j, Ta.InLine{item, Sp.r_m(r)}, y, o, gy))
+
+# ---- The numbers of the line ----
+
+def ones_tail(+q: Ta.Of, +item: Nat, +m: Nat, n: Nat, +i: Nat, +fresh: Bool, +a: Nat, +r: Nat, +h: Nat, +fresh2: Bool, +b: Nat, +r2: Nat, +h2: Nat, +from: Nat, +side: Game.Rot) ->
+    {Co.ones_of(q, C.Tail{fresh, item, a, r, h, from, side}, item, m, n, i) == Co.ones_of(q, C.Tail{fresh2, item, b, r2, h2, from, side}, item, m, n, i) : +List<Nat>}:
+  match q n:
+    case Ta.Of{+mk, +short} 0n:
+      {==}
+    case Ta.Of{+mk, +short} 1n++k:
+      +x = {Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), a), h) : Nat}
+      +y = {Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), b), h2) : Nat}
+      Co.cons_is(C.when(Bool.not(Nat.is_eq(i, item)), C.when(Nat.is_eq(item, i), x)), C.when(Bool.not(Nat.is_eq(i, item)), C.when(Nat.is_eq(item, i), y)), Co.ones_of(Ta.Of{mk, short}, C.Tail{fresh, item, a, r, h, from, side}, item, m, k, 1n+i), Co.ones_of(Ta.Of{mk, short}, C.Tail{fresh2, item, b, r2, h2, from, side}, item, m, k, 1n+i),
+        Fw.other_one(Nat.is_eq(i, item), i, item, x, y, {==}), ones_tail(Ta.Of{mk, short}, item, m, k, 1n+i, fresh, a, r, h, fresh2, b, r2, h2, from, side))
+
+# The sum of the item itself.
+def tail_here(+mk: G.Maker, +short: Nat, +ys: +List<C.Spot>, +i: Nat, +item: Nat, +m: Nat, +fresh: Bool, +a: Nat, +r: Nat, +h: Nat, +b: Nat, +r2: Nat, +h2: Nat, +from: Nat, +side: Game.Rot, +get: {List.get(&2, C.Spot, ys, i) == Some{C.Tail{fresh, item, a, r, h, from, side}} : Maybe<&2, C.Spot>}) ->
+    {Nat.add(Ta.sum(Ta.Of{mk, short}, List.set(&2, C.Spot, ys, i, C.Tail{False{}, item, b, r2, h2, from, side}), Ta.InLine{item, m}), Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), a), h)) == Nat.add(Ta.sum(Ta.Of{mk, short}, ys, Ta.InLine{item, m}), Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), b), h2)) : Nat}:
+  +zs = {List.set(&2, C.Spot, ys, i, C.Tail{False{}, item, b, r2, h2, from, side}) : +List<C.Spot>}
+  %A.is_eq_refl(item) : {Nat.add(Ta.sum(Ta.Of{mk, short}, zs, Ta.InLine{item, m}), C.when(_, Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), a), h))) == Nat.add(Ta.sum(Ta.Of{mk, short}, ys, Ta.InLine{item, m}), C.when(_, Nat.add(Nat.mul(Nat.mul(m, G.ticks_of(mk)), b), h2))) : Nat}
+  Ta.sum_set(Ta.Of{mk, short}, ys, i, Ta.InLine{item, m}, C.Tail{fresh, item, a, r, h, from, side}, C.Tail{False{}, item, b, r2, h2, from, side}, get)
+
+# xs: at the start of the update, ys: at its end with the old spot.
+def flow_go(+mk: G.Maker, +short: Nat, +xs: +List<C.Spot>, +ys: +List<C.Spot>, +i: Nat, +item: Nat, +fresh: Bool, +n: Nat, +k: Nat, +r: Nat, +r2: Nat, +h: Nat, +h2: Nat, +from: Nat, +side: Game.Rot, +m: Nat, +get: {List.get(&2, C.Spot, ys, i) == Some{C.Tail{fresh, item, n, r, h, from, side}} : Maybe<&2, C.Spot>},
+  +f: {Co.more_here(Nat.mul(k, Nat.mul(m, G.ticks_of(mk))), Co.five(Ta.Of{mk, short}, ys, item, m)) == Co.more_here(Nat.mul(n, Nat.mul(m, G.ticks_of(mk))), Co.five(Ta.Of{mk, short}, xs, item, m)) : Co.Five}) ->
+    {Co.more_here(h, Co.five(Ta.Of{mk, short}, List.set(&2, C.Spot, ys, i, C.Tail{False{}, item, k, r2, h2, from, side}), item, m)) == Co.more_here(h2, Co.five(Ta.Of{mk, short}, xs, item, m)) : Co.Five}:
+  +o = {Ta.Of{mk, short} : Ta.Of}
+  +x = {C.Tail{fresh, item, n, r, h, from, side} : C.Spot}
+  +y = {C.Tail{False{}, item, k, r2, h2, from, side} : C.Spot}
+  +zs = {List.set(&2, C.Spot, ys, i, y) : +List<C.Spot>}
+  +q = {Nat.mul(m, G.ticks_of(mk)) : Nat}
+  +c = {Co.items_of(o) : Nat}
+  +lf = {Co.more_here(Nat.mul(k, q), Co.five(o, ys, item, m)) : Co.Five}
+  +rf = {Co.more_here(Nat.mul(n, q), Co.five(o, xs, item, m)) : Co.Five}
+  Co.five_is(Nat.add(Ta.sum(o, zs, Ta.InLine{item, m}), h), Co.others(o, zs, item, m, c, 0n), Ta.sum(o, zs, Ta.Yet{}), Ta.sum(o, zs, Ta.Did{}), Ta.sum(o, zs, Ta.Worth{}),
+    Nat.add(Ta.sum(o, xs, Ta.InLine{item, m}), h2), Co.others(o, xs, item, m, c, 0n), Ta.sum(o, xs, Ta.Yet{}), Ta.sum(o, xs, Ta.Did{}), Ta.sum(o, xs, Ta.Worth{}),
+    Fw.flow_eq(Ta.sum(o, zs, Ta.InLine{item, m}), Ta.sum(o, ys, Ta.InLine{item, m}), Ta.sum(o, xs, Ta.InLine{item, m}), q, n, k, h, h2, tail_here(mk, short, ys, i, item, m, fresh, n, r, h, k, r2, h2, from, side, get), Equal.cong(Co.Five, Nat, z => Fw.c_here(z), lf, rf, f)),
+    Equal.trans(+List<Nat>, Co.others(o, zs, item, m, c, 0n), Co.others(o, ys, item, m, c, 0n), Co.others(o, xs, item, m, c, 0n), Co.others_same(o, ys, i, x, y, item, m, c, 0n, get, ones_tail(o, item, m, c, 0n, fresh, n, r, h, False{}, k, r2, h2, from, side)), Equal.cong(Co.Five, +List<Nat>, z => Fw.c_other(z), lf, rf, f)),
+    Equal.trans(Nat, Ta.sum(o, zs, Ta.Yet{}), Ta.sum(o, ys, Ta.Yet{}), Ta.sum(o, xs, Ta.Yet{}), Ta.sum_same(o, ys, i, Ta.Yet{}, x, y, get, {==}), Equal.cong(Co.Five, Nat, z => Fw.c_yet(z), lf, rf, f)),
+    Equal.trans(Nat, Ta.sum(o, zs, Ta.Did{}), Ta.sum(o, ys, Ta.Did{}), Ta.sum(o, xs, Ta.Did{}), Ta.sum_same(o, ys, i, Ta.Did{}, x, y, get, {==}), Equal.cong(Co.Five, Nat, z => Fw.c_did(z), lf, rf, f)),
+    Equal.trans(Nat, Ta.sum(o, zs, Ta.Worth{}), Ta.sum(o, ys, Ta.Worth{}), Ta.sum(o, xs, Ta.Worth{}), Ta.sum_same(o, ys, i, Ta.Worth{}, x, y, get, {==}), Equal.cong(Co.Five, Nat, z => Fw.c_worth(z), lf, rf, f)))
+
+def flow_tail(+ru: Sp.Rule, +xs: +List<C.Spot>, +ys: +List<C.Spot>, +i: Nat, +item: Nat, +fresh: Bool, +n: Nat, +k: Nat, +r: Nat, +r2: Nat, +h: Nat, +h2: Nat, +from: Nat, +side: Game.Rot, +get: {List.get(&2, C.Spot, ys, i) == Some{C.Tail{fresh, item, n, r, h, from, side}} : Maybe<&2, C.Spot>},
+  +f: {Co.more_here(Nat.mul(k, Sp.item_worth(ru)), Co.five(Ca.of(ru), ys, item, Sp.r_m(ru))) == Co.more_here(Nat.mul(n, Sp.item_worth(ru)), Co.five(Ca.of(ru), xs, item, Sp.r_m(ru))) : Co.Five}) ->
+    {Co.more_here(h, Co.five(Ca.of(ru), List.set(&2, C.Spot, ys, i, C.Tail{False{}, item, k, r2, h2, from, side}), item, Sp.r_m(ru))) == Co.more_here(h2, Co.five(Ca.of(ru), xs, item, Sp.r_m(ru))) : Co.Five}:
+  flow_go(Sp.r_mk(ru), Sp.r_short(ru), xs, ys, i, item, fresh, n, k, r, r2, h, h2, from, side, Sp.r_m(ru), get, f)
+
+# A maker got the item.
+def flow_gave(a: Co.Five, +q: Nat, +k: Nat) -> {Co.more_here(Nat.mul(k, q), Co.more_here(q, a)) == Co.more_here(Nat.mul(1n+k, q), a) : Co.Five}:
+  match a:
+    case Co.Five{+x, +o, +y, +d, +w}:
+      Co.five_is(Nat.add(Nat.add(x, q), Nat.mul(k, q)), o, y, d, w, Nat.add(x, Nat.add(q, Nat.mul(k, q))), o, y, d, w, Lg.gave_num(x, q, Nat.mul(k, q)), {==}, {==}, {==}, {==})
+
+def here_go(a: Co.Five, b: Co.Five, +g: Nat, +g2: Nat, +e: {Fw.c_here(Co.more_here(g, a)) == Fw.c_here(Co.more_here(g2, b)) : Nat}) -> {Nat.add(g, Fw.c_here(a)) == Nat.add(g2, Fw.c_here(b)) : Nat}:
+  match a b:
+    case Co.Five{+x, +x1, +x2, +x3, +x4} Co.Five{+y, +y1, +y2, +y3, +y4}:
+      Equal.trans(Nat, Nat.add(g, x), Nat.add(x, g), Nat.add(g2, y), A.add_comm(g, x), Equal.trans(Nat, Nat.add(x, g), Nat.add(y, g2), Nat.add(g2, y), e, A.add_comm(y, g2)))
+
+def here_eq(+g: Nat, +g2: Nat, +a: Co.Five, +b: Co.Five, +e: {Co.more_here(g, a) == Co.more_here(g2, b) : Co.Five}) -> {Nat.add(g, Fw.c_here(a)) == Nat.add(g2, Fw.c_here(b)) : Nat}:
+  here_go(a, b, g, g2, Equal.cong(Co.Five, Nat, z => Fw.c_here(z), Co.more_here(g, a), Co.more_here(g2, b), e))
+
+# As in GenAutoGauge.
+def less_num(+g: Nat, +g2: Nat, +s: Nat, +s2: Nat, +le: T.Le(g2, g), +e: {Nat.add(g, s2) == Nat.add(g2, s) : Nat}) -> T.Le(s2, s):
+  T.lin(T.Claim{T.V{3n}, T.V{2n}}, [T.Claim{T.V{1n}, T.V{0n}}, T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.V{1n}, T.V{2n}}}], [g, g2, s, s2], (le, (A.le_of_eq(Nat.add(g, s2), Nat.add(g2, s), e), Unit{})), {==})
+
+def same_num(+g: Nat, +s: Nat, +s2: Nat, +e: {Nat.add(g, s2) == Nat.add(g, s) : Nat}) -> {s2 == s : Nat}:
+  A.le_antisym(s2, s, less_num(g, g, s, s2, A.le_refl(g), e), less_num(g, g, s2, s, A.le_refl(g), Equal.sym(Nat, Nat.add(g, s2), Nat.add(g, s), e)))
+
+def line_same(+v: Nat, +mb: Nat, +g: Nat, +g2: Nat, +s: Nat, +s2: Nat, +y: Nat, +e: {Nat.add(g, s2) == Nat.add(g2, s) : Nat}, +le: T.Le(g2, g), h: St.OneOf({g2 == g : Nat}, T.Le(Nat.add(mb, Nat.mul(v, y)), s2))) -> Tl.Line(v, mb, s, s2, y):
+  match h:
+    case Inl{+x}:
+      (less_num(g, g2, s, s2, le, e), Inl{same_num(g, s, s2, (%x : {Nat.add(g, s2) == Nat.add(_, s) : Nat}
+        e))})
+    case Inr{x}:
+      (less_num(g, g2, s, s2, le, e), Inr{x})
+
+# What the makers use in a tick, m times. O: that with the credit of one tick.
+def owed_most(+n: Nat, +m: Nat, +k: Nat, +o: Nat, +a: T.Le(o, Nat.mul(m, k))) -> T.Le(Nat.mul(n, o), Nat.mul(m, Nat.mul(k, n))):
+  %A.mul_comm(n, k) : T.Le(Nat.mul(n, o), Nat.mul(m, _))
+  %Fm.eight(n, m, k) : T.Le(Nat.mul(n, o), _)
+  A.mul_le_mul_l(n, o, Nat.mul(m, k), a)
+
+def four_most(+m: Nat, +u: Nat, +t: Nat, +b: T.Le(Nat.mul(4n, u), Nat.mul(1n, t))) -> T.Le(Nat.mul(4n, Nat.mul(m, u)), Nat.mul(m, t)):
+  %Equal.sym(Nat, Nat.mul(4n, Nat.mul(m, u)), Nat.mul(m, Nat.mul(4n, u)), Fm.eight(4n, m, u)) : T.Le(_, Nat.mul(m, t))
+  A.mul_le_mul_l(m, Nat.mul(4n, u), t, (%A.one_mul(t) : T.Le(Nat.mul(4n, u), _)
+    b))
+
+# What comes in during three ticks is less than an item.
+def owed_few(+u: Nat, +w: Nat, +o: Nat, +a: T.Le(o, u), +b: T.Le(Nat.mul(4n, u), w)) -> T.Le(Nat.mul(3n, o), Nat.mul(5n, w)):
+  T.lin(T.Claim{T.Times{3n, T.V{0n}}, T.Times{5n, T.V{2n}}}, [T.Claim{T.Times{3n, T.V{0n}}, T.Times{3n, T.V{1n}}}, T.Claim{T.Times{4n, T.V{1n}}, T.V{2n}}], [o, u, w], (A.mul_le_mul_l(3n, o, u, a), (b, Unit{})), {==})
+
+def link_owed(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +item: Nat, +fi: Fm.Firm(e, t, z)) -> T.Le(Sp.item_owed(S.h_r(e), item), Nat.mul(Sp.r_m(S.h_r(e)), Nat.mul(Fm.k_of(e), C.need(Fm.mk_of(e), item)))):
+  owed_most(C.need(Fm.mk_of(e), item), Sp.r_m(S.h_r(e)), Fm.k_of(e), Sp.r_owed(S.h_r(e)), Fm.firm_owed(e, t, z, fi))
+
+def link_few(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +item: Nat, +fi: Fm.Firm(e, t, z), +lk: Asks(e, item)) -> T.Le(Nat.mul(3n, Sp.item_owed(S.h_r(e), item)), Nat.mul(5n, Sp.item_worth(S.h_r(e)))):
+  +u = {Nat.mul(Fm.k_of(e), C.need(Fm.mk_of(e), item)) : Nat}
+  owed_few(Nat.mul(Sp.r_m(S.h_r(e)), u), Sp.item_worth(S.h_r(e)), Sp.item_owed(S.h_r(e), item), link_owed(e, t, z, item, fi),
+    four_most(Sp.r_m(S.h_r(e)), u, G.ticks_of(Fm.mk_of(e)), M.left(C.spare(Fm.mk_of(e), Fm.k_of(e), item, 4n, 1n), C.plenty(Fm.mk_of(e), Fm.k_of(e), Sp.r_short(S.h_r(e)), item, C.Thru{0n}, 3n, 25n), asks_line(e, item, lk))))
+
+# Makers still to be updated are makers.
+def yet_one(q: Ta.Of, x: C.Spot) -> T.Le(Ta.val(q, Ta.Yet{}, x), M.ones(D.is_make(Some{In.kind(x)}))):
+  match q x:
+    case Ta.Of{+mk, +short} C.Make{+fresh, +did, +out, +g, +held, +steps, +rest}:
+      Op.ones_one(fresh)
+    case Ta.Of{+mk, +short} C.Head{+fresh, +it, +quick, +due, +h}:
+      {==}
+    case Ta.Of{+mk, +short} C.Drain{+fresh, +quick, +side, +due, +s}:
+      {==}
+    case Ta.Of{+mk, +short} C.Idle{+fresh}:
+      {==}
+    case Ta.Of{+mk, +short} C.Link{+fresh, +it, +n, +odd, +had, +far}:
+      {==}
+    case Ta.Of{+mk, +short} C.Tail{+fresh, +it, +n, +r, +h, +from, +side}:
+      {==}
+    case Ta.Of{+mk, +short} C.Rest{}:
+      {==}
+
+def yet_most(+q: Ta.Of, zs: +List<C.Spot>) -> T.Le(Ta.sum(q, zs, Ta.Yet{}), Ok.makers_in(In.kinds_of(zs))):
+  match zs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      A.add_le_add(Ta.val(q, Ta.Yet{}, x), M.ones(D.is_make(Some{In.kind(x)})), Ta.sum(q, r, Ta.Yet{}), Ok.makers_in(In.kinds_of(r)), yet_one(q, x), yet_most(q, r))
+
+# u = 1 + short, y makers are still to come.
+def yet_num(+m: Nat, +n: Nat, +u: Nat, +y: Nat, +k: Nat, +h: T.Le(y, k)) -> T.Le(Nat.mul(Nat.mul(Nat.mul(m, n), u), y), Nat.mul(u, Nat.mul(m, Nat.mul(k, n)))):
+  +e = {Equal.trans(Nat, Nat.mul(Nat.mul(Nat.mul(m, n), u), k), Nat.mul(Nat.mul(m, n), Nat.mul(u, k)), Nat.mul(u, Nat.mul(Nat.mul(m, n), k)), A.mul_assoc(Nat.mul(m, n), u, k), Fm.eight(Nat.mul(m, n), u, k)) : {Nat.mul(Nat.mul(Nat.mul(m, n), u), k) == Nat.mul(u, Nat.mul(Nat.mul(m, n), k)) : Nat}}
+  %A.mul_comm(n, k) : T.Le(Nat.mul(Nat.mul(Nat.mul(m, n), u), y), Nat.mul(u, Nat.mul(m, _)))
+  %A.mul_assoc(m, n, k) : T.Le(Nat.mul(Nat.mul(Nat.mul(m, n), u), y), Nat.mul(u, _))
+  %e : T.Le(Nat.mul(Nat.mul(Nat.mul(m, n), u), y), _)
+  A.mul_le_mul_l(Nat.mul(Nat.mul(m, n), u), y, k, h)
+
+def plenty_left(+m: Nat, +b: Nat, +u: Nat, +p: Nat, +s: Nat, +h: T.Le(Nat.mul(m, Nat.add(b, Nat.mul(Nat.add(u, 3n), p))), s)) -> T.Le(Nat.add(Nat.mul(m, b), Nat.add(Nat.mul(u, Nat.mul(m, p)), Nat.mul(3n, Nat.mul(m, p)))), s):
+  %A.add_mul(u, 3n, Nat.mul(m, p)) : T.Le(Nat.add(Nat.mul(m, b), _), s)
+  %Fm.eight(m, Nat.add(u, 3n), p) : T.Le(Nat.add(Nat.mul(m, b), _), s)
+  %A.mul_add(m, b, Nat.mul(Nat.add(u, 3n), p)) : T.Le(_, s)
+  h
+
+def plenty_right(+m: Nat, +t: Nat, +c: Nat, +k: Nat) -> {Nat.mul(m, Nat.mul(t, Nat.add(Nat.mul(c, k), 25n))) == Nat.add(Nat.mul(m, Nat.mul(Nat.mul(t, c), k)), Nat.mul(Nat.mul(m, t), 25n)) : Nat}:
+  %Equal.sym(Nat, Nat.mul(t, Nat.add(Nat.mul(c, k), 25n)), Nat.add(Nat.mul(t, Nat.mul(c, k)), Nat.mul(t, 25n)), A.mul_add(t, Nat.mul(c, k), 25n)) : {Nat.mul(m, _) == Nat.add(Nat.mul(m, Nat.mul(Nat.mul(t, c), k)), Nat.mul(Nat.mul(m, t), 25n)) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(t, c), k), Nat.mul(t, Nat.mul(c, k)), A.mul_assoc(t, c, k)) : {Nat.mul(m, Nat.add(Nat.mul(t, Nat.mul(c, k)), Nat.mul(t, 25n))) == Nat.add(Nat.mul(m, _), Nat.mul(Nat.mul(m, t), 25n)) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(m, t), 25n), Nat.mul(m, Nat.mul(t, 25n)), A.mul_assoc(m, t, 25n)) : {Nat.mul(m, Nat.add(Nat.mul(t, Nat.mul(c, k)), Nat.mul(t, 25n))) == Nat.add(Nat.mul(m, Nat.mul(t, Nat.mul(c, k))), _) : Nat}
+  A.mul_add(m, Nat.mul(t, Nat.mul(c, k)), Nat.mul(t, 25n))
+
+# b: the brim, a: the full makers, w: an item, u: what all makers use in a tick, o: the credit of a tick.
+def stuck_num(+b: Nat, +q: Nat, +u: Nat, +a: Nat, +w: Nat, +o: Nat, +g: Nat, +s: Nat, +y: Nat, +h1: T.Le(Nat.add(b, Nat.add(q, Nat.mul(3n, u))), Nat.add(a, Nat.mul(w, 25n))), +h2: T.Le(o, u), +h3: T.Le(Nat.mul(5n, w), Nat.add(g, Nat.mul(3n, o))), +h4: T.Le(Nat.add(a, Nat.add(Nat.mul(w, 20n), g)), s), +h5: T.Le(y, q)) -> T.Le(Nat.add(b, y), s):
+  +k1 = {(%A.mul_comm(w, 25n) : T.Le(Nat.add(b, Nat.add(q, Nat.mul(3n, u))), Nat.add(a, _))
+    h1) : T.Le(Nat.add(b, Nat.add(q, Nat.mul(3n, u))), Nat.add(a, Nat.mul(25n, w)))}
+  +k4 = {(%A.mul_comm(w, 20n) : T.Le(Nat.add(a, Nat.add(_, g)), s)
+    h4) : T.Le(Nat.add(a, Nat.add(Nat.mul(20n, w), g)), s)}
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{8n}}, T.V{7n}},
+    [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Times{3n, T.V{2n}}}}, T.Plus{T.V{3n}, T.Times{25n, T.V{4n}}}}, T.Claim{T.Times{3n, T.V{5n}}, T.Times{3n, T.V{2n}}}, T.Claim{T.Times{5n, T.V{4n}}, T.Plus{T.V{6n}, T.Times{3n, T.V{5n}}}}, T.Claim{T.Plus{T.V{3n}, T.Plus{T.Times{20n, T.V{4n}}, T.V{6n}}}, T.V{7n}}, T.Claim{T.V{8n}, T.V{1n}}],
+    [b, q, u, a, w, o, g, s, y], (k1, (A.mul_le_mul_l(3n, o, u, h2), (h3, (k4, (h5, Unit{}))))), {==})
+
+def both_when(b: Bool, +a: Nat, +x: Nat, +y: Nat, +s: Nat, +e: M.Yes(b), +h: T.Le(Nat.add(a, Nat.add(C.when(b, x), C.when(b, y))), s)) -> T.Le(Nat.add(a, Nat.add(x, y)), s):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      Empty.absurd(T.Le(Nat.add(a, Nat.add(x, y)), s), M.clash(e))
+
+# What the site's check says, m times.
+def link_brim(+e: S.Hall, +item: Nat, +bl: M.Yes(Fm.by_link(S.p_kinds(S.h_p(e)), item)), +lk: Asks(e, item)) ->
+    T.Le(Nat.add(Sc.full(e, item), Nat.add(Nat.mul(1n+Sp.r_short(S.h_r(e)), Nat.mul(Sp.r_m(S.h_r(e)), Nat.mul(Fm.k_of(e), C.need(Fm.mk_of(e), item)))), Nat.mul(3n, Nat.mul(Sp.r_m(S.h_r(e)), Nat.mul(Fm.k_of(e), C.need(Fm.mk_of(e), item)))))),
+      Nat.add(Nat.mul(Sp.r_m(S.h_r(e)), Nat.mul(Ca.tank(S.h_r(e)), Fm.k_of(e))), Nat.mul(Sp.item_worth(S.h_r(e)), 25n))):
+  +m = {Sp.r_m(S.h_r(e)) : Nat}
+  +mk = {Fm.mk_of(e) : G.Maker}
+  +k = {Fm.k_of(e) : Nat}
+  +u = {1n+Sp.r_short(S.h_r(e)) : Nat}
+  +p = {Nat.mul(k, C.need(mk, item)) : Nat}
+  +b = {C.brim(mk, k, item, C.Thru{0n}) : Nat}
+  +s = {Nat.mul(G.ticks_of(mk), Nat.add(Nat.mul(G.cap_of(mk), k), 25n)) : Nat}
+  %Equal.sym(Bool, Fm.by_link(S.p_kinds(S.h_p(e)), item), True{}, bl) : T.Le(Nat.add(Nat.mul(m, C.brim(mk, k, item, Fm.lip_of(_))), Nat.add(Nat.mul(u, Nat.mul(m, p)), Nat.mul(3n, Nat.mul(m, p)))), Nat.add(Nat.mul(m, Nat.mul(Ca.tank(S.h_r(e)), k)), Nat.mul(Sp.item_worth(S.h_r(e)), 25n)))
+  %plenty_right(m, G.ticks_of(mk), G.cap_of(mk), k) : T.Le(Nat.add(Nat.mul(m, b), Nat.add(Nat.mul(u, Nat.mul(m, p)), Nat.mul(3n, Nat.mul(m, p)))), _)
+  plenty_left(m, b, u, p, Nat.mul(m, s), A.mul_le_mul_l(m, Nat.add(b, Nat.mul(Nat.add(u, 3n), p)), s, M.right(C.spare(mk, k, item, 4n, 1n), C.plenty(mk, k, Sp.r_short(S.h_r(e)), item, C.Thru{0n}, 3n, 25n), asks_line(e, item, lk))))
+
+def makers_are(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +v: Maybe<&2, Nat>, +zs: +List<C.Spot>, +w: G.Work, +st: Pu.Stand(e, v, zs, w), +fi: Fm.Firm(e, t, z)) -> {Ok.makers_in(In.kinds_of(zs)) == Fm.k_of(e) : Nat}:
+  %Equal.sym(+List<C.Spot>, In.kinds_of(zs), S.p_kinds(S.h_p(e)), S.b_kinds(e, zs, G.cells_of(w), Pu.before(v, Se.todo_of(w)), Se.done_of(w), Fi.in_todo(e, v, zs, w, st))) : {Ok.makers_in(_) == Fm.k_of(e) : Nat}
+  Fm.firm_makes(e, t, z, fi)
+
+# Both ends are full and so is every maker: the line has all it needs.
+def stuck_full(+e: S.Hall, +t: B.Tick, +z: Pu.Sizes, +zs: +List<C.Spot>, +i: Nat, +from: Nat, +side: Game.Rot, +item: Nat, +n: Nat, +r: Nat, +g: Nat, +fr: Bool, +n3: Nat, +odd: Bool, +had: Bool, +bl: M.Yes(Fm.by_link(S.p_kinds(S.h_p(e)), item)),
+  +hk: {Ok.makers_in(In.kinds_of(zs)) == Fm.k_of(e) : Nat}, +fi: Fm.Firm(e, t, z), +lk: Asks(e, item), +ne: M.No(Nat.is_eq(from, i)), +hn: T.Le(10n, n), +h3: T.Le(10n, n3), +hg: T.Le(Nat.mul(5n, Sp.item_worth(S.h_r(e))), Nat.add(g, Nat.mul(3n, Sp.item_owed(S.h_r(e), item)))),
+  +gx: {List.get(&2, C.Spot, zs, i) == Some{C.Tail{False{}, item, n, r, g, from, side}} : Maybe<&2, C.Spot>}, +gy: {List.get(&2, C.Spot, zs, from) == Some{C.Link{fr, item, n3, odd, had, i}} : Maybe<&2, C.Spot>}, +fu: Fl.Full(zs, Sp.r_mk(S.h_r(e)), item)) -> T.Le(Nat.add(Sc.full(e, item), Nat.mul(Sc.most(e, item), Sc.yet(e, zs))), Sc.stock(e, item, zs)):
+  +m = {Sp.r_m(S.h_r(e)) : Nat}
+  +nn = {C.need(Fm.mk_of(e), item) : Nat}
+  +uu = {1n+Sp.r_short(S.h_r(e)) : Nat}
+  +a = {Nat.mul(m, Nat.mul(Ca.tank(S.h_r(e)), Fm.k_of(e))) : Nat}
+  +w = {Sp.item_worth(S.h_r(e)) : Nat}
+  stuck_num(Sc.full(e, item), Nat.mul(uu, Nat.mul(m, Nat.mul(Fm.k_of(e), nn))), Nat.mul(m, Nat.mul(Fm.k_of(e), nn)), a, w, Sp.item_owed(S.h_r(e), item), g, Sc.stock(e, item, zs), Nat.mul(Sc.most(e, item), Sc.yet(e, zs)),
+    link_brim(e, item, bl, lk), link_owed(e, t, z, item, fi), hg,
+    Lg.twenty(w, n, n3, a, g, Sc.stock(e, item, zs), hn, h3,
+      both_when(Nat.is_eq(item, item), a, Nat.add(Nat.mul(w, n), g), Nat.mul(w, n3), Sc.stock(e, item, zs), A.is_eq_refl(item),
+        (%hk : T.Le(Nat.add(Nat.mul(m, Nat.mul(Ca.tank(S.h_r(e)), _)), Nat.add(C.when(Nat.is_eq(item, item), Nat.add(Nat.mul(w, n), g)), C.when(Nat.is_eq(item, item), Nat.mul(w, n3)))), Sc.stock(e, item, zs))
+          full_two(zs, i, from, S.h_r(e), item, C.Tail{False{}, item, n, r, g, from, side}, C.Link{fr, item, n3, odd, had, i}, {==}, {==}, ne, gx, gy, fu)))),
+    yet_num(m, nn, uu, Sc.yet(e, zs), Fm.k_of(e), (%hk : T.Le(Sc.yet(e, zs), _)
+      yet_most(S.h_q(e), zs))))
+
