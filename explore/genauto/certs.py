@@ -30,6 +30,6 @@ def main(names):
         return re.findall(r'^(\d+) (ok|no)$', r.stdout, re.M)
     with ThreadPoolExecutor(4) as pool: got = {int(i): x for r in pool.map(part, [list(enumerate(jobs))[j::4] for j in range(4) if j < len(jobs)]) for i, x in r}
     for i, (c, n, d) in enumerate(jobs): print('%-3s %-34s %s' % (c, n, got.get(i, '?')))
-    late = {"blast/k4-6x4", "tricks/k4-6x4-cost277", "pulver/k5-4x3"}  # DESIGN.md: phase conveyors, a maker beside two outlets
+    late = {"pulver/k5-4x3"}  # DESIGN.md: a maker beside two outlets
     return any((got.get(i) == "ok") != (c == "1" and n not in late) for i, (c, n, d) in enumerate(jobs))
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

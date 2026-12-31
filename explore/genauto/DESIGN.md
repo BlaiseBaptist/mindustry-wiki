@@ -7,7 +7,7 @@ has coal and sand.
 
 Tests: `check.py` tests the invariant on runs of `sim.py` (38 prints), `compare.py` compares sim.py with GenBlocks tick by tick
 (35 prints, 140 runs of 400 ticks, no difference), `certs.py` works out `ok` for the prints of the banks (32 dry prints
-of class 1 and 1\* as TABLE.md says; the exceptions are listed below), `tests/model/gen-auto.bend` has nine prints
+of class 1 and 1\* as TABLE.md says; the exception is listed below), `tests/model/gen-auto.bend` has nine prints
 that pass and six cases that must not.
 
 ## Where things are
@@ -43,10 +43,13 @@ T: ticks of a craft, C: itemCapacity, a craft takes n of an item and makes c, k 
 
 ## Who puts what where
 
-**Phase conveyors** (auto, bend2-genphase). The state is complete: `Spot.Fit`, `Spot.Ties`, `Tally.val`, `Tally.Outlets` and
-`Inv.Front` have the cases of `Link` and `Tail` (with `side`) and use GenPhaseEnd and GenPhaseLag. The ore of an item comes from the
-maker (`Spot.ore`: its needs have an entry for every item), so `Rule` needs no field for it. A line is
-`Line{item, [j, far], Thru{far}}`. Still refused, for auto to fill: `Ok.known`, `Ok.fit_at` (Link and Tail) and `Ok.line_at`.
+**Phase conveyors** (auto, bend2-genphase; done as definitions). `Spot.Fit`, `Spot.Ties`, `Tally.val`, `Tally.Outlets` and `Inv.Front` have
+the cases of `Link` and `Tail` (with `side`) and use GenPhaseEnd and GenPhaseLag. The ore of an item comes from the maker (`Spot.ore`: its
+needs have an entry for every item), so `Rule` needs no field for it. A line is `Line{item, [j, far], Thru{far}}`. `Ok.known` lets the
+block in. `Ok.fit_at` wants of a Link power, an item the makers use, and that its end names it (`ends_at`); of a Tail that a link reaches
+it from `side` alone, no neighbour on that side, that its link names it (`links_to`), and that its neighbours lead to every maker and
+nowhere else (`feeds_by`). So `Spot.Ties` holds at the start for every pair. `Ok.line_at` wants the feed to enter the Link itself.
+Tests: `tests/model/gen-auto-phase.bend`, written by explore/genphase/turned.py (all four sides, eight cases that must not pass).
 
 **Unloaders** (pyratite, bend2-genunload). `Ok.known` lets the block in and `Ok.fit_at` checks it. The stock behind it
 isn't on a line: add a list of groups to `Cert` (item, the makers that give, the makers that take, the unloaders), which
@@ -69,8 +72,7 @@ maker's whole pot counted at each. Not done.
 
 ## Compared with TABLE.md
 
-`certs.py`, dry prints: all of class 1 are ok except blast/k4-6x4 and tricks/k4-6x4-cost277 (phase conveyor) and
-pulver/k5-4x3 (two outlets). All of class 1\* are refused.
+`certs.py`, dry prints: all of class 1 are ok except pulver/k5-4x3 (two outlets). All of class 1\* are refused.
 
 ## Names against the silicon files
 
