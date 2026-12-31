@@ -4410,6 +4410,11 @@
   }
 
   // Encode as a .msch (Java DataOutput + zlib, "msch" header, version 1).
+  // A bridge end without a link is stored as linked to nowhere, which is also how the game saves one.
+  // Without that the next bridge a player builds in line and in range links it to itself
+  // (ItemBridge.playerPlaced: only an end whose link is -1). The offset is diagonal, so it is never a
+  // valid link, and so long that it leaves the map however the print is turned.
+  const LINKED_BRIDGES = new Set(['bridge-conveyor', 'phase-conveyor', 'bridge-conduit', 'phase-conduit']), NOWHERE = [1000, 1000];
   async function encode(lay, meta, ids, deflate) {
     const out = [];
     const u8 = v => out.push(v & 255), u16 = v => { u8(v >> 8); u8(v); }, i32 = v => { u8(v >>> 24); u8(v >>> 16); u8(v >>> 8); u8(v); };
@@ -4422,7 +4427,7 @@
     i32(lay.tiles.length);
     for (const t of lay.tiles) {
       u8(names.indexOf(t.block)); i32(((t.x & 0xffff) << 16) | (t.y & 0xffff));
-      const c = t.config;
+      const c = LINKED_BRIDGES.has(t.block) && !t.config?.point ? { point: NOWHERE } : t.config;
       if (!c) u8(0);
       else if (c.item) { u8(5); u8(0); u16(ids[c.item]); }                              // content: item
       else if (c.unit) { u8(5); u8(6); u16(ids[c.unit]); }                              // content: unit
