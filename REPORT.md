@@ -11,6 +11,8 @@ Session bend2-auto, branch claude/bend2-genphase, from claude/bend2-genauto. Goa
 | model/GenPhaseEnd.bend | `hands_is`: the end gives one item to a neighbour that takes it, or nobody takes it. |
 | model/GenPhaseLink.bend | `sends_is`: every second update the linked one sends an item, or its end refuses. |
 | model/GenPhaseDoor.bend | `door_asks`, `span_lands`: when an item comes in, and what that leaves. `link_updates`, `end_updates`: which of the laws above an update is. |
+| model/GenAutoTies.bend | model/AutoTies.bend on the shared definitions: a phase conveyor and its end stay in step (`Spot.Ties`) when a spot changes. |
+| model/GenAutoPair.bend | What the check says: `link_shape`, `exit_shape` (the parts are as `Spot.Fit` wants them), `ties_new` (all pairs in step at the start). |
 | model/GenPhaseLag.bend | How many items the inlet may refuse, and what that does to the credit: the 51 laws of the silicon files that name no block or item. |
 
 They are written by explore/genphase/moves.py, ends.py, door.py and pure.py. `port.py` there turns any file about Blocks into one about GenBlocks as far as that goes
@@ -25,8 +27,12 @@ recipe may use it for the belts.
 - tests/model/gen-auto-phase.bend: `ok` is True for blast/k4-6x4 turned to all four sides and for the silicon print, and False for eight wrong cases.
 - check.py: the invariants held on both prints, 12 runs of 6000 ticks each (tested, not proved).
 
-## Next
-On these definitions: AutoTies, then AutoPhase, AutoHop, AutoExit, AutoThru, AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep.
+## Next, and what it needs
+AutoPhase, AutoHop, AutoExit, AutoThru, AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep. All of them speak of the state in
+the middle of a tick: `Stand` and `Fuel` (AutoPut), `Blocks` and `blocks_set` (AutoState), AutoList, AutoStep, AutoCount, AutoFire, AutoGoes, AutoEnd,
+AutoSell. GenAutoInv only has the state between two ticks. The belts need the same files, so one session should port them for both.
+explore/genphase/autoport.py turns a silicon file into one on the shared definitions as far as that goes by itself; it did all of AutoTies.
 
 ## Verdicts
 Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink, GenPhaseDoor, GenPhaseLag.
+The same for GenAutoTies, GenAutoPair, GenAutoOk and tests/model/gen-auto-phase.bend. tests/model/gen-auto.bend on the changed GenAutoOk: not yet seen.
