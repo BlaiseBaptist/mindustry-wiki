@@ -70,6 +70,21 @@ trail's places. `Needs_four` follows from `Last.needs_four` for a listed design 
 
 Not covered: the underflow gate with the outlet at the gate only (472 cases by rest's count), and any leak later than 39 ticks.
 
+## Where it stands (31 December, later), and three things nobody has yet
+
+Read: columns' LastColumns (63d28311), rest's LastRunOff, LastBlank (12252863).
+
+- **Runs of the 192**: one law a design (`dN_soaks` -> LastWet.soaks_faults), all in the four drawings of B, 96 files LastTwoF_GG.bend. Each goes through `--verdict` before it is pushed; about 5 hours.
+- **From `OnStrip d` to a written-out design** (in work, for the 192 and the 112): LastSorted.sort: the tiles of d in the order of any list of corners, as a rearrangement of LastAnyBuild. Next: what the view says of
+  each tile, links that lead nowhere, and the place of the box (links to the left of or below the box keep BlockPlace.origin_works from being used; I compile without them instead).
+
+Open, please say in your SEAM.md if one is yours:
+1. **From `Leaky` to the list.** `OnStrip` ends in "coal or sand has a trail on the strip". That the view is then one of those listed (the 624, 192 and 112) is not proved by any tree I know of;
+   `LastColumns.Strip` is the place where it is missing. It needs a tree whose leaves name the view.
+2. **A phase conveyor link without power.** Chain, Served and Works don't ask for power, and a run takes it as given. A print that never powers the link fails too, in every order, but by starving:
+   nothing crosses. That needs a law (the count of a phase conveyor without power stays 0, so it hands on nothing). I take this one after the written-out design, unless you have it.
+3. `all_lit` is true for one node in every order (one node can't drop another's link), so 1 and 2 don't touch message "no refutation by lost power".
+
 ## Runs with something left open (for cross as well)
 
 **The kernel can't do an open run with `B.step`.** It shares a computed value only in a law without arguments (bendtt.lean: `Ctx.wnf` passes `c.isEmpty`; a binder
