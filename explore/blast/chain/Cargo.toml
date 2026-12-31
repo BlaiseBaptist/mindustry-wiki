@@ -1,0 +1,14 @@
+[package]
+name = "chain"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Looks for prints with one pyratite mixer for each blast mixer"
+
+[dependencies]
+sim2 = { path = "../../sim2" }
+
+[profile.release]
+opt-level = 3
+
+[workspace]

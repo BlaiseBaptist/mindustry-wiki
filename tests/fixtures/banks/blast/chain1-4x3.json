@@ -1,0 +1,15 @@
+{
+  "name": "chain1-4x3",
+  "tiles": [
+    {"block":"pyratite-mixer","x":0,"y":0,"rot":0},
+    {"block":"blast-mixer","x":2,"y":0,"rot":0},
+    {"block":"junction","x":0,"y":2,"rot":0},
+    {"block":"overflow-gate","x":1,"y":2,"rot":0},
+    {"block":"sorter","x":3,"y":2,"rot":0,"item":"spore-pod"},
+    {"block":"power-node","x":2,"y":2,"rot":0,"links":[[0,0],[2,0]]}
+  ],
+  "inlets": [{"item":"coal","x":0,"y":2,"from":"north","rate":0.75}, {"item":"lead","x":0,"y":2,"from":"west","rate":1.5}, {"item":"sand","x":1,"y":2,"from":"north","rate":1.5}, {"item":"spore-pod","x":3,"y":2,"from":"north","rate":0.75}],
+  "outlets": [{"x":3,"y":2,"side":"east"}],
+  "nodes": [[2,2]],
+  "want": 0.75
+}

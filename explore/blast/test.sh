@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests the prints of tests/fixtures/banks/blast: sh test.sh [k1-4x2 ...]. Several at a time are fine.
 # With JAR=server-release.jar the same cases run in the real game and are compared after every tick.
-here=$(cd "$(dirname "$0")" && pwd); f=$here/../../tests/fixtures/banks/blast; s=$here/../sim2/target/release/sim2
+here=$(cd "$(dirname "$0")" && pwd); f=${DIR:-$here/../../tests/fixtures/banks/blast}; s=$here/../sim2/target/release/sim2
 [ -x "$s" ] || (cd "$here/../sim2" && cargo build --release 2>/dev/null)
 bad=0; dir=$(mktemp -d); [ $# = 0 ] && set -- $(ls "$f" | grep json | sed 's/.json$//')
 for k; do p=$f/$k.json; c=$dir/$k.txt
