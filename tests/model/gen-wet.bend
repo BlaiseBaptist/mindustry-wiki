@@ -84,6 +84,24 @@ def dry() -> {fine([pipe(W.Conduit{}, 1n, 3n, Game.North{}), pipe(W.Conduit{}, 1
 def crowded() -> {fine([pipe(W.Conduit{}, 0n, 3n, Game.South{}), pipe(W.Conduit{}, 1n, 4n, Game.South{})]) == False{} : Bool}:
   {==}
 
+# A second pipe on the compressor, on the node, on a belt: refused.
+def also_in(p: Wet.Print, x: Nat, y: Nat) -> Bool:
+  match p:
+    case Wet.Print{dry, ps, ss}:
+      W.laid(Rs.plastanium_drinks(), W.Wet{Up.base_of(dry), W.Laid{W.Hub{}, x, y, Game.East{}, None{}} <> ps, ss})
+
+def also(x: Nat, y: Nat) -> Bool:
+  also_in(plast(), x, y)
+
+def on_maker() -> {also(1n, 2n) == False{} : Bool}:
+  {==}
+
+def on_node() -> {also(1n, 3n) == False{} : Bool}:
+  {==}
+
+def on_belt() -> {also(0n, 0n) == False{} : Bool}:
+  {==}
+
 # Wet.floor is a template: the kernel checks it only where it is used, as here,
 # with 8 tiles for a maker and 4 more for each other.
 def room(k: Nat) -> Nat:
