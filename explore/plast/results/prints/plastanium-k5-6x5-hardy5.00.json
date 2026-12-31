@@ -1,0 +1,24 @@
+{
+  "name": "plastanium-k5-6x5-hardy5.00",
+  "tiles": [
+    {"block":"plastanium-compressor","x":0,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":3,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":2,"y":2,"rot":0},
+    {"block":"plastanium-compressor","x":0,"y":3,"rot":0},
+    {"block":"plastanium-compressor","x":4,"y":3,"rot":0},
+    {"block":"power-node","x":5,"y":0,"rot":0,"links":[[0,0],[2,2],[0,3],[4,3]]},
+    {"block":"conveyor","x":5,"y":1,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":2,"rot":0,"item":"titanium"},
+    {"block":"unloader","x":1,"y":2,"rot":0},
+    {"block":"underflow-gate","x":4,"y":2,"rot":0},
+    {"block":"junction","x":5,"y":2,"rot":0},
+    {"block":"liquid-router","x":2,"y":0,"rot":0},
+    {"block":"bridge-conduit","x":2,"y":1,"rot":0,"to":[2,4]},
+    {"block":"bridge-conduit","x":2,"y":4,"rot":0,"to":null},
+    {"block":"liquid-router","x":3,"y":4,"rot":0}
+  ],
+  "inlets": [{"item":"titanium","x":5,"y":2,"from":"east","rate":10.000000}, {"item":"oil","x":2,"y":0,"from":"south","rate":78.75}],
+  "outlets": [{"x":5,"y":1,"side":"east"}, {"x":0,"y":2,"side":"west"}],
+  "nodes": [[5,0]],
+  "want": 5
+}
