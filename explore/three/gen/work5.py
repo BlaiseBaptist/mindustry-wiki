@@ -48,41 +48,42 @@ def Shown(+t: M.Timing, +p0: U32, +p: U32, +d: Nat, +c: Nat) -> Data:
 def Moved(+t: M.Timing, +p0: U32, +p: U32, +d: Nat, +c0: Nat, +c: Nat) -> Data:
   M.Both(T.Le(c0, c), St.OneOf(M.Both({d == 0n : Nat}, {p == p0 : U32}), M.Both({d == 1n : Nat}, M.Both({p == T.pace(t, p0) : U32}, M.Both({c0 == 0n : Nat}, T.Le(1n, c))))))
 
-def shown_on(+t: M.Timing, +p0: U32, +p: U32, +q: U32, +d: Nat, +b: Nat, +c0: Nat, +c: Nat, h: Shown(t, p0, p, d, c0), g: Moved(t, p, q, b, c0, c)) -> Shown(t, p0, q, Nat.add(b, d), c):
-  (+up, x) = g
-  shown_by(t, p0, p, q, d, b, c0, c, up, h, x)
-
 def one_and(+b: Nat, +d: Nat, +x: Nat, +y: Nat, +e: {b == x : Nat}, +f: {d == y : Nat}) -> {Nat.add(b, d) == Nat.add(x, y) : Nat}:
   %e : {Nat.add(b, d) == Nat.add(_, y) : Nat}
   %f : {Nat.add(b, d) == Nat.add(b, _) : Nat}
   {==}
 
 def shown_by(+t: M.Timing, +p0: U32, +p: U32, +q: U32, +d: Nat, +b: Nat, +c0: Nat, +c: Nat, +up: T.Le(c0, c), h: Shown(t, p0, p, d, c0), x: St.OneOf(M.Both({b == 0n : Nat}, {q == p : U32}), M.Both({b == 1n : Nat}, M.Both({q == T.pace(t, p) : U32}, M.Both({c0 == 0n : Nat}, T.Le(1n, c)))))) -> Shown(t, p0, q, Nat.add(b, d), c):
-  match h x:
-    case Inl{y} Inl{z}:
+  match h:
+    case Inl{y}:
       (d0, pp) = y
-      (b0, qp) = z
-      Inl{(one_and(b, d, 0n, 0n, b0, d0), Equal.trans(U32, q, p, p0, qp, pp))}
-    case Inl{y} Inr{z}:
-      (d0, pp) = y
-      (b1, z2) = z
-      (qp, z3) = z2
-      (c1, see) = z3
-      Inr{(one_and(b, d, 1n, 0n, b1, d0), ((%pp : {q == T.pace(t, _) : U32}
-        qp), see))}
-    case Inr{y} Inl{z}:
+      match x:
+        case Inl{z}:
+          (b0, qp) = z
+          Inl{(one_and(b, d, 0n, 0n, b0, d0), Equal.trans(U32, q, p, p0, qp, pp))}
+        case Inr{z}:
+          (b1, z2) = z
+          (qp, z3) = z2
+          (c1, see) = z3
+          Inr{(one_and(b, d, 1n, 0n, b1, d0), ((%pp : {q == T.pace(t, _) : U32}
+            qp), see))}
+    case Inr{y}:
       (d1, y2) = y
       (pp, see) = y2
-      (b0, qp) = z
-      Inr{(one_and(b, d, 0n, 1n, b0, d1), (Equal.trans(U32, q, p, T.pace(t, p0), qp, pp), A.le_trans(1n, c0, c, see, up)))}
-    case Inr{y} Inr{z}:
-      (d1, y2) = y
-      (pp, see) = y2
-      (b1, z2) = z
-      (qp, z3) = z2
-      (c1, see2) = z3
-      Empty.absurd(Shown(t, p0, q, Nat.add(b, d), c), A.false_true(%c1 : T.Le(1n, _)
-        see))
+      match x:
+        case Inl{z}:
+          (b0, qp) = z
+          Inr{(one_and(b, d, 0n, 1n, b0, d1), (Equal.trans(U32, q, p, T.pace(t, p0), qp, pp), A.le_trans(1n, c0, c, see, up)))}
+        case Inr{z}:
+          (b1, z2) = z
+          (qp, z3) = z2
+          (c1, see2) = z3
+          Empty.absurd(Shown(t, p0, q, Nat.add(b, d), c), A.false_true(%c1 : T.Le(1n, _)
+            see))
+
+def shown_on(+t: M.Timing, +p0: U32, +p: U32, +q: U32, +d: Nat, +b: Nat, +c0: Nat, +c: Nat, h: Shown(t, p0, p, d, c0), g: Moved(t, p, q, b, c0, c)) -> Shown(t, p0, q, Nat.add(b, d), c):
+  (+up, x) = g
+  shown_by(t, p0, p, q, d, b, c0, c, up, h, x)
 
 # ---- A visit ----
 
@@ -120,13 +121,6 @@ def seen_up(+e: Ff.Env, ev: Ff.Ev, +y: F.Z, +k: Nat) -> T.Le(L.count(F.z_done(y)
 OV='+a: Nat, +s: Nat, +m: Nat, +qq: U32, +turn: Nat, +left: Nat, +d: Nat, +n: Nat, +strip: F.Strip, +woke: Bool, +g: Fm.Trio'
 OUT='Ov.Out{a, s, m, qq, turn, left, d, n, strip, woke, g}'
 w('''
-def did_moves(+t: M.Timing, +ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U32, +a: Nat, +s: Nat, +sum: Nat, +l: Nat, +q: U32, +d: Nat, +c: Nat, +c1: Nat, +fr: {c == 0n : Nat}, +ec: {c1 == 1n+c : Nat}, h: Ck.Did(t, ready, coal, sand, made, left, p, a, s, sum, l, q, d)) -> Moved(t, p, q, d, c, c1):
-  +up = {(%Equal.sym(Nat, c1, 1n+c, ec) : T.Le(c, _)
-    A.le_succ(c)) : T.Le(c, c1)}
-  +on = {(%Equal.sym(Nat, c1, 1n+c, ec) : T.Le(1n, _)
-    A.zero_le(c)) : T.Le(1n, c1)}
-  (up, did_which(t, ready, coal, sand, made, left, p, a, s, sum, l, q, d, c, c1, fr, on, h))
-
 def did_which(+t: M.Timing, +ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U32, +a: Nat, +s: Nat, +sum: Nat, +l: Nat, +q: U32, +d: Nat, +c: Nat, +c1: Nat, +fr: {c == 0n : Nat}, +on: T.Le(1n, c1), h: Ck.Did(t, ready, coal, sand, made, left, p, a, s, sum, l, q, d)) ->
     St.OneOf(M.Both({d == 0n : Nat}, {q == p : U32}), M.Both({d == 1n : Nat}, M.Both({q == T.pace(t, p) : U32}, M.Both({c == 0n : Nat}, T.Le(1n, c1))))):
   match h:
@@ -139,6 +133,13 @@ def did_which(+t: M.Timing, +ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +l
     case Inr{Inr{x}}:
       (d1, (x1, (x2, (x3, (x4, qp))))) = x
       Inr{(d1, (qp, (fr, on)))}
+
+def did_moves(+t: M.Timing, +ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U32, +a: Nat, +s: Nat, +sum: Nat, +l: Nat, +q: U32, +d: Nat, +c: Nat, +c1: Nat, +fr: {c == 0n : Nat}, +ec: {c1 == 1n+c : Nat}, h: Ck.Did(t, ready, coal, sand, made, left, p, a, s, sum, l, q, d)) -> Moved(t, p, q, d, c, c1):
+  +up = {(%Equal.sym(Nat, c1, 1n+c, ec) : T.Le(c, _)
+    A.le_succ(c)) : T.Le(c, c1)}
+  +on = {(%Equal.sym(Nat, c1, 1n+c, ec) : T.Le(1n, _)
+    A.zero_le(c)) : T.Le(1n, c1)}
+  (up, did_which(t, ready, coal, sand, made, left, p, a, s, sum, l, q, d, c, c1, fr, on, h))
 
 ''')
 PT=lambda p:f'F.pot(F.{UP[p]}{{}}, y)'
@@ -191,8 +192,7 @@ def did_paid(+ready: Bool, +coal: Nat, +sand: Nat, +made: Nat, +left: Nat, +p: U
       %Equal.sym(Nat, sum, made, sm) : T.Le(Nat.add(Nat.mul(40n, made), Nat.add(l, 1n)), Nat.add(Nat.mul(40n, _), 1n+l))
       T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.V{1n}, T.K{1n}}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.K{1n}, T.V{1n}}}}, [], [made, l], Unit{}, {==})
     case Inr{Inr{x}}:
-      (d1, (x1, (x2, (le, (sm, qp))))) = x
-      (l0, l39) = le
+      (d1, (x1, (x2, ((l0, l39), (sm, qp))))) = x
       %Equal.sym(Nat, d, 1n, d1) : T.Le(Nat.add(Nat.mul(40n, made), Nat.add(l, _)), Nat.add(Nat.mul(40n, sum), left))
       %Equal.sym(Nat, left, 0n, l0) : T.Le(Nat.add(Nat.mul(40n, made), Nat.add(l, 1n)), Nat.add(Nat.mul(40n, sum), _))
       %Equal.sym(Nat, l, 39n, l39) : T.Le(Nat.add(Nat.mul(40n, made), Nat.add(_, 1n)), Nat.add(Nat.mul(40n, sum), 0n))
