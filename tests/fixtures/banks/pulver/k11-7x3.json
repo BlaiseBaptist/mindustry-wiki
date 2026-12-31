@@ -1,0 +1,30 @@
+{
+  "name": "k11-7x3",
+  "tiles": [
+    {"block":"pulverizer","x":0,"y":0,"rot":0},
+    {"block":"pulverizer","x":1,"y":0,"rot":0},
+    {"block":"titanium-conveyor","x":2,"y":0,"rot":3},
+    {"block":"pulverizer","x":3,"y":0,"rot":0},
+    {"block":"pulverizer","x":4,"y":0,"rot":0},
+    {"block":"sorter","x":5,"y":0,"rot":0},
+    {"block":"pulverizer","x":6,"y":0,"rot":0},
+    {"block":"sorter","x":0,"y":1,"rot":0},
+    {"block":"underflow-gate","x":1,"y":1,"rot":0},
+    {"block":"pulverizer","x":2,"y":1,"rot":0},
+    {"block":"unloader","x":3,"y":1,"rot":0,"item":"scrap"},
+    {"block":"pulverizer","x":4,"y":1,"rot":0},
+    {"block":"unloader","x":5,"y":1,"rot":0,"item":"scrap"},
+    {"block":"pulverizer","x":6,"y":1,"rot":0},
+    {"block":"pulverizer","x":0,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":1,"y":2,"rot":0,"to":null},
+    {"block":"power-node","x":2,"y":2,"rot":0,"links":[[0,0],[1,0],[3,0],[4,0],[6,0],[4,1],[6,1],[0,2],[5,2]]},
+    {"block":"pulverizer","x":3,"y":2,"rot":0},
+    {"block":"conveyor","x":4,"y":2,"rot":1},
+    {"block":"pulverizer","x":5,"y":2,"rot":0},
+    {"block":"conveyor","x":6,"y":2,"rot":0}
+  ],
+  "inlets": [{"item": "scrap", "x": 1, "y": 2, "from": "north", "rate": 16.5}],
+  "outlets": [{"x": 2, "y": 0, "side": "south"}, {"x": 5, "y": 0, "side": "south"}, {"x": 0, "y": 1, "side": "west"}, {"x": 4, "y": 2, "side": "north"}, {"x": 6, "y": 2, "side": "east"}],
+  "nodes": [[2, 2]],
+  "want": 16.5
+}

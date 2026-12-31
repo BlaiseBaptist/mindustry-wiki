@@ -26,3 +26,25 @@ k9-6x3: hostile supply: 24 of 24 ok
 k9-6x3: lumps and pauses: 1 of 1 ok
 k9-6x3: neighbour orders: 6 of 6 ok
 k9-6x3: real game: 1 of 1 ok
+
+# 10 and 11 machines. test.sh runs neighbour orders for 120 s, too short here with Float timing (see long.sh); Nominal passes for ever.
+k10-5x4 | neighbour orders, float, tiles 7 |   ok, but smelters paused: 12, first 35, lowest rate 15.0000
+k10-5x4 | neighbour orders, float, tiles reversed |   ok, but smelters paused: 16, first 17, lowest rate 15.0000
+k11-7x3 | neighbour orders, float, tiles 7 |   short: 300, first 0, lowest rate 16.2833
+k11-7x3 | neighbour orders, float, tiles placed |   short: 300, first 0, lowest rate 16.2833
+k11-7x3 | neighbour orders, float, tiles reversed |   short: 300, first 0, lowest rate 16.3000
+k10-5x4: hostile supply: 24 of 24 ok
+k10-5x4: lumps and pauses: 1 of 1 ok
+k10-5x4: neighbour orders: 4 of 6 ok
+k10-5x4: real game: 1 of 1 ok
+k11-7x3: hostile supply: 24 of 24 ok
+k11-7x3: lumps and pauses: 1 of 1 ok
+k11-7x3: neighbour orders: 3 of 6 ok
+k11-7x3: real game: 1 of 1 ok
+# long.sh, 600 s
+k10-5x4, tiles placed: ok: 300, lowest rate 15.0000
+k10-5x4, tiles reversed: ok: 284, lowest rate 15.0000; ok, but smelters paused: 16, lowest rate 15.0000
+k10-5x4, tiles 7: ok: 288, lowest rate 15.0000; ok, but smelters paused: 12, lowest rate 15.0000
+k11-7x3, tiles placed: ok: 300, lowest rate 16.5000
+k11-7x3, tiles reversed: ok: 300, lowest rate 16.5000
+k11-7x3, tiles 7: ok: 300, lowest rate 16.5000
