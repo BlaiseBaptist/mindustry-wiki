@@ -1,4 +1,4 @@
-NOT FINISHED: all is written; the kernel check of the 66 files merged last (4bacee4e) is still running.
+FINISHED: the check, the lists and PROVED.md are done, and all 347 proof files of the shared branch at 4bacee4e pass bend's own kernel.
 
 # Keeping it all checked, and readable (branch claude/bend2-ci)
 
@@ -19,7 +19,7 @@ My own new Bend files prove nothing new; they are the faster copies.
 Bad supply (`explore/ci/prints/search.txt`): 240 searches on the five prints, lumps and pauses, each inlet by itself, built in the file's, the reversed and six random orders, three rates: no failure. For the 7x4 only 100 of its 6912 free choices a search. The same search at short settings misses the known jam of the ten-smelter print, so this is no proof.
 
 ## Verdicts I saw (ALL PROOFS CHECK, bend's own kernel; details in explore/ci/CHECKED.md)
-- All 281 proof files of the shared branch at 2fedf1b, in groups.
+- All 347 proof files of the shared branch at 4bacee4e, in groups (each verdict covers a group of files, not one).
 - All eight files of `explore/ci/faster` (`explore/ci/verify.txt`), each by itself.
 - From branches, each by itself: BuiltSmall, BuiltBig, PasteLinks, Cheapest, ManyCopies, GenCopies, GenSameBlocks, RuleRooms4, WiringFiles and WiringFile4 (22a1818).
 

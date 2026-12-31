@@ -24,7 +24,7 @@ The branch has put that right since. WiringFiles and WiringFile4 of 22a1818: ALL
 
 At 2fedf1b (31 December 2026): all 281 proof files pass with bend's own kernel, none failed. `node tests/general-proofs.mjs --joint` checked them in groups: a new file that imports a group gets one verdict, which covers all of them. So these passes are "together with others", not one by one. Between the first and the last run only the files whose text or imports changed were checked again.
 
-At 4bacee4e, 66 files more: the run is under way.
+At 4bacee4e, with 66 files more: all 347 pass, checked the same way.
 
 ## Template laws (arguments with ~)
 
