@@ -4,6 +4,7 @@ import ./Auto.bend as Au
 import ./AutoPlan.bend as Pl
 import ./AutoSpot.bend as Sp
 import ./Drift.bend as Dr
+import ./FourPrint.bend as Fo
 import ./Machine.bend as M
 import ./Table.bend as Tb
 import ./ThreeGood.bend as Gd
@@ -133,3 +134,32 @@ law auto_four:
 
 def auto_four():
   Au.sound(Tb.four(), ks_four(), [8n, 9n], 4n, Pl.Onto{True{}}, 11n, Pl.Thru{5n}, 4n, 12n, ok_four())
+
+# 6x4 of cost 310, four smelters, both inlets through phase conveyors
+def ks_four2() -> +List<Sp.Spot>:
+  [Sp.Melt{False{}, False{}, 8n, 2n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Melt{False{}, False{}, 8n, 3n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Melt{False{}, False{}, 9n, 2n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Melt{False{}, False{}, 9n, 3n, 0n, 0n, 0n, 0n, 0n},
+    Sp.Tail{False{}, M.Coal{}, 0n, 0n, 0n, 11n},
+    Sp.Tail{False{}, M.Sand{}, 0n, 0n, 0n, 12n},
+    Sp.Rest{},
+    Sp.Rest{},
+    Sp.Drain{False{}, True{}, True{}, Dr.D0{}, 0n},
+    Sp.Drain{False{}, True{}, True{}, Dr.D0{}, 0n},
+    Sp.Rest{},
+    Sp.Link{False{}, M.Coal{}, 0n, False{}, False{}, 4n},
+    Sp.Link{False{}, M.Sand{}, 0n, False{}, False{}, 5n},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}},
+    Sp.Idle{False{}}]
+
+def ok_four2() -> M.Yes(Au.ok(Fo.four(), ks_four2(), [8n, 9n], 11n, Pl.Thru{4n}, 12n, Pl.Thru{5n}, 4n, 13n)):
+  {==}
+
+law auto_four2:
+  Up.AnyUp(Fo.four(), Tb.rate(Nat.mul(30n, 4n)))
+
+def auto_four2():
+  Au.sound(Fo.four(), ks_four2(), [8n, 9n], 11n, Pl.Thru{4n}, 12n, Pl.Thru{5n}, 4n, 13n, ok_four2())
