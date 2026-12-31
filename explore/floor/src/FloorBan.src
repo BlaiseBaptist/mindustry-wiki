@@ -620,12 +620,12 @@ def the_mk(q: Jail) -> G.Maker:
 #define PARTI List.get(&2, G.Part, parts, $PI)
 #define PARTJ List.get(&2, G.Part, parts, $PJ)
 
-def checks(+k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +q: Jail) -> +List<Bool>:
+def checks(+k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +q: Jail) -> +List<Bool>:
   [ST.tidy(parts, $QH), ST.tidy(parts, $QI), ST.tidy(parts, $QJ), N.calm($HP), N.calm($IP), N.calm($JP),
     N.all_go($HP, $IP), N.all_go($HP, $JP), N.all_lead($HP, $IP, Some{$PI}), N.all_lead($HP, $JP, Some{$PJ}),
     N.fixes($IP, $NS), N.fixes($JP, $NS), N.grows($HP, $NS), all_mild($HP, 0n, parts, $PI, $PJ),
     suits(ST.Den{}, $PARTI, N.role_at($HP, $PI)), suits($RJ, $PARTJ, N.role_at($HP, $PJ)), link_kept($RJ, N.role_at($HP, $PJ)), link_kept($RJ, N.role_at($IP, $PJ)),
-    N.faces_bare($IP, ms), N.faces_bare($JP, ms), Bool.and(ST.calm($RJ), N.steady($RJ)), ST.feeds_ok(feeds, parts, $QH)]
+    N.faces_bare($IP, ms), N.faces_bare($JP, ms), Bool.and(ST.calm($RJ), N.steady($RJ))]
 
 def all_true(bs: +List<Bool>) -> Bool:
   match bs:
@@ -652,10 +652,10 @@ def pick(bs: +List<Bool>, i: Nat, y: Yes(all_true(bs))) -> Yes(nth_true(bs, i)):
     case Con{+b, +r} 1n+p:
       pick(r, p, R.and_r(b, all_true(r), y))
 
-def jailed(+k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +q: Jail) -> Data:
-  Two(Yes(all_true(checks(k, parts, ms, feeds, q))), Two({N.role_at($IP, $PI) == N.Own{ST.Den{}} : N.Role}, {N.role_at($JP, $PJ) == N.Own{$RJ} : N.Role}))
+def jailed(+k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +q: Jail) -> Data:
+  Two(Yes(all_true(checks(k, parts, ms, q))), Two({N.role_at($IP, $PI) == N.Own{ST.Den{}} : N.Role}, {N.role_at($JP, $PJ) == N.Own{$RJ} : N.Role}))
 
-#define OK3 +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at($IP, $PI) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at($JP, $PJ) == N.Own{$RJ} : N.Role}
+#define OK3 +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at($IP, $PI) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at($JP, $PJ) == N.Own{$RJ} : N.Role}
 #define LM Z.less(ms, $PI)
 #define HAS Kept(k, parts, $LM, $NS, b, n, $HP, $QH, $RJ, $PJ, $QJ, 
 
@@ -694,10 +694,10 @@ def pure_linked(rj: ST.Rule, c: Maybe<&2, G.Cell>, +e: ST.Env, y: N.ReadyAt(N.Ow
 def visit_i($GV, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, $CW, $OK3, +xi: {x == $PI : Nat}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, $LM}, None{}, Nat.add(b, N.kept(k, $NS, cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n),
   +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready($HP, cells, $QH), +lk: Linked($RJ, List.get(&2, G.Cell, cells, $PJ), $QJ)) -> $HAS $VISIT):
   special_go(acts(List.get(&2, G.Part, parts, x), c), k, parts, $LM, $NS, b, n, t, x, c, $HP, $IP, ST.Den{}, the_bad(q), the_mk(q), cells, done, r, sold, w1, w2, $RJ, $PJ, $QJ, {==}, e, y, ev, tm, fc,
-    pick(checks(k, parts, ms, feeds, q), 1n, ck), pick(checks(k, parts, ms, feeds, q), 10n, ck), pick(checks(k, parts, ms, feeds, q), 4n, ck), (%Equal.sym(Nat, x, $PI, xi) : Yes(N.all_lead($HP, $IP, Some{_})); pick(checks(k, parts, ms, feeds, q), 8n, ck)), pick(checks(k, parts, ms, feeds, q), 6n, ck), (%Equal.sym(Nat, x, $PI, xi) : {N.role_at($IP, _) == N.Own{ST.Den{}} : N.Role}; ei), {==},
-    N.dulls($IP, ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, feeds, q), 18n, ck), sy), rd,
-    (%Equal.sym(Nat, x, $PI, xi) : Yes(suits(ST.Den{}, List.get(&2, G.Part, parts, _), N.role_at($HP, _))); pick(checks(k, parts, ms, feeds, q), 14n, ck)), Unit{}, lk,
-    hv => rx => still_linked($RJ, k, $IP, cells, G.cells_of($VISIT), $PJ, N.world(k, N.snaps(k, $IP, cells), the_bad(q), the_mk(q), Some{ST.Tally{sold, done}}), $QI, $QJ, pick(checks(k, parts, ms, feeds, q), 17n, ck), rx, hv, lk))
+    pick(checks(k, parts, ms, q), 1n, ck), pick(checks(k, parts, ms, q), 10n, ck), pick(checks(k, parts, ms, q), 4n, ck), (%Equal.sym(Nat, x, $PI, xi) : Yes(N.all_lead($HP, $IP, Some{_})); pick(checks(k, parts, ms, q), 8n, ck)), pick(checks(k, parts, ms, q), 6n, ck), (%Equal.sym(Nat, x, $PI, xi) : {N.role_at($IP, _) == N.Own{ST.Den{}} : N.Role}; ei), {==},
+    N.dulls($IP, ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, q), 18n, ck), sy), rd,
+    (%Equal.sym(Nat, x, $PI, xi) : Yes(suits(ST.Den{}, List.get(&2, G.Part, parts, _), N.role_at($HP, _))); pick(checks(k, parts, ms, q), 14n, ck)), Unit{}, lk,
+    hv => rx => still_linked($RJ, k, $IP, cells, G.cells_of($VISIT), $PJ, N.world(k, N.snaps(k, $IP, cells), the_bad(q), the_mk(q), Some{ST.Tally{sold, done}}), $QI, $QJ, pick(checks(k, parts, ms, q), 17n, ck), rx, hv, lk))
 
 #define RUNP +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail
 #define INW K.In(k, D.Crew{parts, $LM}, None{}, Nat.add(b, N.kept(k, $NS, cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n)
@@ -713,10 +713,10 @@ def relink(+k: $ORB, +q: Jail, +cells: +List<G.Cell>, +ds: +List<G.Cell>, +h: Ma
 
 def visit_j(+k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, $RUNP, +c: G.Cell, $CW, $OK3, +xj: {x == $PJ : Nat}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: $INW, $DYN) -> $HAS $VISIT):
   special_go(acts(List.get(&2, G.Part, parts, x), c), k, parts, $LM, $NS, b, n, t, x, c, $HP, $JP, $RJ, the_bad(q), the_mk(q), cells, done, r, sold, w1, w2, $RJ, $PJ, $QJ, {==}, e, y, ev, tm, fc,
-    pick(checks(k, parts, ms, feeds, q), 2n, ck), pick(checks(k, parts, ms, feeds, q), 11n, ck), pick(checks(k, parts, ms, feeds, q), 5n, ck), (%Equal.sym(Nat, x, $PJ, xj) : Yes(N.all_lead($HP, $JP, Some{_})); pick(checks(k, parts, ms, feeds, q), 9n, ck)), pick(checks(k, parts, ms, feeds, q), 7n, ck), (%Equal.sym(Nat, x, $PJ, xj) : {N.role_at($JP, _) == N.Own{$RJ} : N.Role}; ej), pick(checks(k, parts, ms, feeds, q), 20n, ck),
-    N.dulls($JP, ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, feeds, q), 19n, ck), sy), rd,
-    (%Equal.sym(Nat, x, $PJ, xj) : Yes(suits($RJ, List.get(&2, G.Part, parts, _), N.role_at($HP, _))); pick(checks(k, parts, ms, feeds, q), 15n, ck)), (%e : Linked($RJ, _, $QJ); (%Equal.sym(Nat, x, $PJ, xj) : Linked($RJ, List.get(&2, G.Cell, cells, _), $QJ); lk)), lk,
-    hv => rx => relink(k, q, cells, G.cells_of($VISIT), Some{ST.Tally{sold, done}}, {==}, pick(checks(k, parts, ms, feeds, q), 5n, ck), ej, hv, rx))
+    pick(checks(k, parts, ms, q), 2n, ck), pick(checks(k, parts, ms, q), 11n, ck), pick(checks(k, parts, ms, q), 5n, ck), (%Equal.sym(Nat, x, $PJ, xj) : Yes(N.all_lead($HP, $JP, Some{_})); pick(checks(k, parts, ms, q), 9n, ck)), pick(checks(k, parts, ms, q), 7n, ck), (%Equal.sym(Nat, x, $PJ, xj) : {N.role_at($JP, _) == N.Own{$RJ} : N.Role}; ej), pick(checks(k, parts, ms, q), 20n, ck),
+    N.dulls($JP, ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, q), 19n, ck), sy), rd,
+    (%Equal.sym(Nat, x, $PJ, xj) : Yes(suits($RJ, List.get(&2, G.Part, parts, _), N.role_at($HP, _))); pick(checks(k, parts, ms, q), 15n, ck)), (%e : Linked($RJ, _, $QJ); (%Equal.sym(Nat, x, $PJ, xj) : Linked($RJ, List.get(&2, G.Cell, cells, _), $QJ); lk)), lk,
+    hv => rx => relink(k, q, cells, G.cells_of($VISIT), Some{ST.Tally{sold, done}}, {==}, pick(checks(k, parts, ms, q), 5n, ck), ej, hv, rx))
 
 def neither(a: Bool, b: Bool, x: Yes(Bool.not(a)), y: Yes(Bool.not(b))) -> Yes(Bool.not(Bool.or(a, b))):
   match a:
@@ -728,7 +728,7 @@ def neither(a: Bool, b: Bool, x: Yes(Bool.not(a)), y: Yes(Bool.not(b))) -> Yes(B
 def visit_o(+k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, $RUNP, +c: G.Cell, $CW, $OK3, +ni: Yes(Bool.not(Nat.is_eq(x, $PI))), +nj: Yes(Bool.not(Nat.is_eq(x, $PJ))), +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: $INW, $DYN) -> $HAS $VISIT):
   other_visit(k, parts, $LM, $NS, b, n, t, x, c, $HP, the_bad(q), the_mk(q), cells, done, r, sold, w1, w2, $RJ, $PI, $PJ, $QJ, e, neither(Nat.is_eq(x, $PI), Nat.is_eq(x, $PJ), ni, nj), y, ev, tm, fc,
     Z.paid_other(Nat.is_eq(x, $PI), x, $PI, parts, ms, cells, Some{c}, G.Plant{parts, feeds, gauge}, g, k, e, {==}, sy, z => Empty.absurd(Z.PaidAt(Some{c}, List.get(&2, G.Part, parts, x), Z.cost(parts, k, x, D.nth_mark($LM, x)), k), R.not_both(Nat.is_eq(x, $PI), z, ni))),
-    pick(checks(k, parts, ms, feeds, q), 0n, ck), pick(checks(k, parts, ms, feeds, q), 3n, ck), pick(checks(k, parts, ms, feeds, q), 13n, ck), pick(checks(k, parts, ms, feeds, q), 12n, ck), rd, pick(checks(k, parts, ms, feeds, q), 16n, ck), lk)
+    pick(checks(k, parts, ms, q), 0n, ck), pick(checks(k, parts, ms, q), 3n, ck), pick(checks(k, parts, ms, q), 13n, ck), pick(checks(k, parts, ms, q), 12n, ck), rd, pick(checks(k, parts, ms, q), 16n, ck), lk)
 
 def visit_two(bj: Bool, +k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, $RUNP, +c: G.Cell, $CW, $OK3, +ni: Yes(Bool.not(Nat.is_eq(x, $PI))), +nj: {Nat.is_eq(x, $PJ) == bj : Bool}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: $INW, $DYN) -> $HAS $VISIT):
   match bj:
@@ -751,3 +751,182 @@ def visit_any(cell: Maybe<&2, G.Cell>, +k: $ORB, +parts: +List<G.Part>, +ms: +Li
     case Some{+c}:
       visit_one(Nat.is_eq(x, $PI), k, parts, ms, b, n, t, x, feeds, gauge, g, q, c, cells, done, r, sold, w1, w2, ck, ei, ej, {==}, e, y, ev, tm, fc, sy, rd, lk)
 
+
+# ---- A tick, and all of them ----
+
+#define KB +k: $ORB, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail
+#define STB +ev: Yes(O.even(k)), +co: Yes(FF.clock(k)), +tm: Yes(FF.all_timed(parts, k)), $OK3
+#define UB D.Crew{parts, $LM}
+#define HAD Kept(k, parts, $LM, $NS, b, n, $HP, $QH, $RJ, $PJ, $QJ, 
+
+def run_ban(fuel: Nat, $KB, +t: B.Tick, w: G.Work, y: $HAD w), $STB, +fc: Yes(FF.clean(G.cells_of(w), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, G.cells_of(w), 0n, g))) -> $HAD G.run(fuel, parts, t, w)):
+  match fuel w:
+    case 0n G.Work{cells, done, Nil{}, sold, wrong, lost}:
+      y
+    case 0n G.Work{cells, done, Con{j, r}, sold, wrong, lost}:
+      y
+    case 1n+f G.Work{cells, done, Nil{}, sold, wrong, lost}:
+      y
+    case 1n+f G.Work{+cells, +done, Con{+j, +r}, +sold, +wrong, +lost}:
+      (+y1, +y3) = y
+      +rd = {ST.fst(N.Ready($HP, cells, $QH), Linked($RJ, List.get(&2, G.Cell, cells, $PJ), $QJ), y3) : N.Ready($HP, cells, $QH)}
+      +lk = {ST.snd(N.Ready($HP, cells, $QH), Linked($RJ, List.get(&2, G.Cell, cells, $PJ), $QJ), y3) : Linked($RJ, List.get(&2, G.Cell, cells, $PJ), $QJ)}
+      +v = {G.Work{cells, done, r, sold, wrong, lost} : G.Work}
+      +cl = {List.get(&2, G.Cell, cells, j) : Maybe<&2, G.Cell>}
+      +pt = {List.get(&2, G.Part, parts, j) : Maybe<&2, G.Part>}
+      run_ban(f, k, parts, ms, feeds, gauge, g, b, n, q, t, G.visit(cl, pt, parts, t, j, v),
+        visit_any(cl, k, parts, ms, b, n, t, j, feeds, gauge, g, q, cells, done, r, sold, wrong, lost, ck, ei, ej, {==}, y1, ev, tm, fc, sy, rd, lk), ev, co, tm, ck, ei, ej,
+        FF.visit_ok(cl, pt, parts, t, j, v, k, co, FF.timed_at(parts, j, k, tm), FF.seen_at(cells, j, k, fc), fc),
+        K.say_visit(ms, parts, feeds, gauge, t, j, v, 0n, g, sy))
+
+def ran_ban(p: G.Pour, $KB, +t: B.Tick, y: $HAD G.work_of(p)), $STB, +fc: Yes(FF.clean(G.cells_of(G.work_of(p)), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, G.cells_of(G.work_of(p)), 0n, g))) -> $HAD G.work_of(G.ran(parts, t, p))):
+  match p:
+    case G.Pour{levels, +w}:
+      run_ban(Nat.mul(4n, List.length(&2, G.Part, parts)), k, parts, ms, feeds, gauge, g, b, n, q, t, w, y, ev, co, tm, ck, ei, ej, fc, sy)
+
+# The inlets hand over what they have.
+def feeds_flat(fs: +List<G.Feed>, +parts: +List<G.Part>, +e: ST.Env) -> {ST.feeds_ok(fs, parts, Sh.flat(e)) == ST.feeds_ok(fs, parts, e) : Bool}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{G.Feed{+entry, dir, back, +item, rate}, +r}:
+      +f = {Sh.flat(e) : ST.Env}
+      Sh.both(ST.safe(G.part_at(parts, entry), f, ST.rule_at(f, entry), item), ST.safe(G.part_at(parts, entry), e, ST.rule_at(e, entry), item), ST.feeds_ok(r, parts, f), ST.feeds_ok(r, parts, e),
+        Sh.safe_flat(G.part_at(parts, entry), e, entry, item), feeds_flat(r, parts, e))
+
+#define P0 G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}
+#define PP G.pour(feeds, parts, t, levels, $P0)
+
+def pour_ban($KB, +t: B.Tick, +levels: +List<Nat>, +cells: +List<G.Cell>, +order: +List<Nat>, +y: K.In(k, $UB, None{}, Nat.add(b, N.kept(k, $NS, cells)), n, G.work_of($P0), 0n), $STB,
+  +ne: Yes(K.others(feeds, D.goal(k))), +fo: Yes(ST.feeds_ok(feeds, parts, $QH)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready($HP, cells, $QH), +lk: Linked($RJ, List.get(&2, G.Cell, cells, $PJ), $QJ)) -> $HAD G.work_of($PP)):
+  +hp = {$HP : +List<N.Role>}
+  +eh = {N.world(k, N.snaps(k, hp, cells), the_bad(q), the_mk(q), None{}) : ST.Env}
+  +qh = {$QH : ST.Env}
+  +cl = {pick(checks(k, parts, ms, q), 3n, ck) : Yes(N.calm(hp))}
+  +fl = {N.world_flat(k, hp, cells, the_bad(q), the_mk(q), None{}, qh, rd) : {Sh.flat(eh) == qh : ST.Env}}
+  +re = {(%Equal.sym(ST.Env, Sh.flat(eh), qh, fl) : N.Ready(hp, cells, _); rd) : N.Ready(hp, cells, Sh.flat(eh))}
+  +h0 = {N.begin(k, hp, cells, eh, cl, N.snaps_plain(k, hp, cells, qh, cl, rd), {==}, re) : ST.Holds(cells, ST.rules(eh), eh)}
+  +lo = {Sh.tidy_flat(parts, eh, (%Equal.sym(ST.Env, Sh.flat(eh), qh, fl) : Yes(ST.tidy(parts, _)); pick(checks(k, parts, ms, q), 0n, ck))) : Yes(ST.tidy(parts, eh))}
+  +fe = {(%feeds_flat(feeds, parts, eh) : Yes(_); (%Equal.sym(ST.Env, Sh.flat(eh), qh, fl) : Yes(ST.feeds_ok(feeds, parts, _)); fo)) : Yes(ST.feeds_ok(feeds, parts, eh))}
+  +ds = {G.cells_of(G.work_of($PP)) : +List<G.Cell>}
+  +hv = {ST.held_all(G.work_of($PP), eh, ST.pour_ok(feeds, parts, t, levels, $P0, eh, lo, fe, ST.good_of(G.work_of($P0), eh, {==}, h0))) : ST.Holds(ds, N.snaps(k, hp, cells), eh)}
+  +c0 = {N.kept(k, $NS, cells) : Nat}
+  +c1 = {N.kept(k, $NS, ds) : Nat}
+  (in_more(k, $UB, Nat.add(b, c0), Nat.add(b, c1), n, G.work_of($PP), A.add_le_add_l(b, c0, c1, N.grow(k, hp, $NS, cells, ds, eh, {==}, pick(checks(k, parts, ms, q), 12n, ck), fc, hv)),
+    K.pour_in(feeds, D.Box{k, $UB, None{}, Nat.add(b, c0), n}, tm, t, levels, $P0, y, ne)),
+    ((%fl : N.Ready(hp, ds, _); N.again(k, hp, cells, ds, eh, cl, re, hv)), still_linked($RJ, k, hp, cells, ds, $PJ, eh, qh, $QJ, pick(checks(k, parts, ms, q), 16n, ck), rd, hv, lk)))
+
+def Step(r: G.After, $KB) -> Data:
+  match r:
+    case G.After{+s, +sold}:
+      Two(K.Done(G.After{s, sold}, k, $UB, Nat.add(b, N.kept(k, $NS, W.cells_of(s))), n), Two(N.Ready($HP, W.cells_of(s), $QH), Linked($RJ, List.get(&2, G.Cell, W.cells_of(s), $PJ), $QJ)))
+
+def close_ban(p: G.Pour, +clock: Nat, +fault: Bool, $KB, y: $HAD G.work_of(p))) -> Step(G.close(p, clock, fault), k, parts, ms, feeds, gauge, g, b, n, q):
+  match p:
+    case G.Pour{+levels, G.Work{+cells, +done, +todo, +sold, +wrong, +lost}}:
+      (+y1, +y2) = y
+      (K.close_in(G.Pour{levels, G.Work{cells, done, todo, sold, wrong, lost}}, clock, fault, k, $UB, Nat.add(b, N.kept(k, $NS, cells)), n, y1), y2)
+
+def tick_ban($KB, s: G.State, +y: Le(Nat.add(K.cells_in(k, s), Nat.mul(D.count(k), n)), Nat.add(b, N.kept(k, $NS, W.cells_of(s)))), +l: Le(K.turns_in($UB, s), n), $STB,
+  +ne: Yes(K.others(feeds, D.goal(k))), +fo: Yes(ST.feeds_ok(feeds, parts, $QH)), +fc: Yes(FF.clean(W.cells_of(s), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, W.cells_of(s), 0n, g)), +rd: N.Ready($HP, W.cells_of(s), $QH), +lk: Linked($RJ, List.get(&2, G.Cell, W.cells_of(s), $PJ), $QJ)) -> Step(G.tick(G.Plant{parts, feeds, gauge}, s), k, parts, ms, feeds, gauge, g, b, n, q):
+  match s:
+    case G.State{+cells, +order, +levels, +clock, +warm, +fault}:
+      +u = {$UB : D.Crew}
+      +t = {B.tick_of(B.later(clock), warm) : B.Tick}
+      +p = {$PP : G.Pour}
+      +z = {Nat.mul(D.count(k), D.turns(u, order)) : Nat}
+      +c = {D.total(k, cells, None{}) : Nat}
+      +bb = {Nat.add(b, N.kept(k, $NS, cells)) : Nat}
+      close_ban(G.ran(parts, t, p), B.later(clock), fault, k, parts, ms, feeds, gauge, g, b, n, q,
+        ran_ban(p, k, parts, ms, feeds, gauge, g, b, n, q, t, pour_ban(k, parts, ms, feeds, gauge, g, b, n, q, t, levels, cells, order,
+        R.and_i(Nat.is_le(Nat.add(Nat.add(c, z), 0n), bb), Nat.is_le(D.turns(u, order), n),
+          A.le_trans(Nat.add(Nat.add(c, z), 0n), Nat.add(c, Nat.mul(D.count(k), n)), bb, U.by([c, z, Nat.mul(D.count(k), n)], U.P{U.P{U.V{0n}, U.V{1n}}, U.O{}}, U.P{U.V{0n}, U.V{2n}}, U.V{1n}, U.V{2n}, {==}, A.mul_le_mul_l(D.count(k), D.turns(u, order), n, l)), y), l),
+        ev, co, tm, ck, ei, ej, ne, fo, fc, sy, rd, lk), ev, co, tm, ck, ei, ej,
+          FF.pour_ok(feeds, parts, t, levels, $P0, k, fc), K.say_pour(ms, parts, feeds, gauge, t, levels, $P0, 0n, g, sy)))
+
+def le_cancel(a: Nat, +b: Nat, +c: Nat, y: Le(Nat.add(a, b), Nat.add(a, c))) -> Le(b, c):
+  match a:
+    case 0n:
+      y
+    case 1n++p:
+      le_cancel(p, b, c, y)
+
+def pay_le(b: Bool, +n: Nat) -> Le(D.pay(b, n), n):
+  match b:
+    case True{}:
+      A.le_refl(n)
+    case False{}:
+      A.zero_le(n)
+
+# What is kept is part of what is there.
+def kept_le(+k: $ORB, ns: +List<Bool>, cs: +List<G.Cell>) -> Le(N.kept(k, ns, cs), D.total(k, cs, None{})):
+  match ns cs:
+    case Nil{} cs:
+      A.zero_le(D.total(k, cs, None{}))
+    case Con{b, r} Nil{}:
+      {==}
+    case Con{+b, +r} Con{+c, +t}:
+      A.add_le_add(D.pay(b, D.mass(k, c)), D.mass(k, c), N.kept(k, r, t), D.total(k, t, None{}), pay_le(b, D.mass(k, c)), kept_le(k, r, t))
+
+def kept_in(+k: $ORB, +ns: +List<Bool>, s: G.State) -> Le(N.kept(k, ns, W.cells_of(s)), K.cells_in(k, s)):
+  match s:
+    case G.State{+cells, order, levels, clock, warm, fault}:
+      kept_le(k, ns, cells)
+
+# A tick that sold a, and leaves c with v of it kept, out of e and what was kept.
+def left_over(+a: Nat, +c: Nat, +v: Nat, +e: Nat, +vc: Le(v, c), +y: Le(Nat.add(a, c), Nat.add(e, v))) -> Two({Nat.add(a, Nat.sub(e, a)) == e : Nat}, Le(c, Nat.add(Nat.sub(e, a), v))):
+  +l = {le_cancel(c, a, e, A.le_trans(Nat.add(c, a), Nat.add(e, v), Nat.add(c, e), (%A.add_comm(a, c) : Le(_, Nat.add(e, v)); y), (%A.add_comm(e, c) : Le(Nat.add(e, v), _); A.add_le_add_l(e, v, c, vc)))) : Le(a, e)}
+  +z = {A.add_sub_of_le(a, e, l) : {Nat.add(a, Nat.sub(e, a)) == e : Nat}}
+  (z, le_cancel(a, c, Nat.add(Nat.sub(e, a), v), (%A.add_assoc(a, Nat.sub(e, a), v) : Le(Nat.add(a, c), _); (%Equal.sym(Nat, Nat.add(a, Nat.sub(e, a)), e, z) : Le(Nat.add(a, c), Nat.add(_, v)); y))))
+
+def add_up(+a: Nat, +d: Nat, +e: Nat, +x: Nat, +t: Nat, z: {Nat.add(a, d) == e : Nat}, y: Le(x, Nat.add(d, t))) -> Le(Nat.add(a, x), Nat.add(e, t)):
+  %z : Le(Nat.add(a, x), Nat.add(_, t))
+  %Equal.sym(Nat, Nat.add(Nat.add(a, d), t), Nat.add(a, Nat.add(d, t)), A.add_assoc(a, d, t)) : Le(Nat.add(a, x), _)
+  A.add_le_add_l(a, x, Nat.add(d, t), y)
+
+# A tick and all that follows.
+def ban_more(r: G.After, +m: G.Plant, $KB, +p: Nat, +t: Nat, +e: Nat, y: Step(r, k, parts, ms, feeds, gauge, g, Nat.add(b, p), n, q),
+  f: @+d:Nat -> Le(K.turns_in($UB, L.live_state(G.after(m, r))), n) -> Le(K.cells_in(k, L.live_state(G.after(m, r))), Nat.add(d, N.kept(k, $NS, W.cells_of(L.live_state(G.after(m, r)))))) -> N.Ready($HP, W.cells_of(L.live_state(G.after(m, r))), $QH) -> Linked($RJ, List.get(&2, G.Cell, W.cells_of(L.live_state(G.after(m, r))), $PJ), $QJ) ->
+    Le(Nat.mul(D.ticks(k), e), Nat.add(d, Nat.mul(t, p)))) -> Le(Nat.mul(D.ticks(k), Nat.add(G.report_of(r), e)), Nat.add(b, Nat.add(p, Nat.mul(t, p)))):
+  match r:
+    case G.After{+s, +sold}:
+      (+y1, w) = y
+      (rd, lk) = w
+      +tk = {D.ticks(k) : Nat}
+      +a = {Nat.mul(sold, tk) : Nat}
+      +c = {K.cells_in(k, s) : Nat}
+      +v = {N.kept(k, $NS, W.cells_of(s)) : Nat}
+      +bp = {Nat.add(b, p) : Nat}
+      +o1 = {Nat.is_le(Nat.add(a, c), Nat.add(bp, v)) : Bool}
+      +o2 = {Nat.is_le(K.turns_in($UB, s), n) : Bool}
+      +d = {Nat.sub(bp, a) : Nat}
+      +lo = {left_over(a, c, v, bp, kept_in(k, $NS, s), R.and_l(o1, o2, y1)) : Two({Nat.add(a, d) == bp : Nat}, Le(c, Nat.add(d, v)))}
+      +x = {Nat.mul(tk, e) : Nat}
+      +tp = {Nat.mul(t, p) : Nat}
+      %Equal.sym(Nat, Nat.mul(tk, Nat.add(sold, e)), Nat.add(Nat.mul(tk, sold), x), A.mul_add(tk, sold, e)) : Le(_, Nat.add(b, Nat.add(p, tp)))
+      %A.mul_comm(sold, tk) : Le(Nat.add(_, x), Nat.add(b, Nat.add(p, tp)))
+      %A.add_assoc(b, p, tp) : Le(Nat.add(a, x), _)
+      add_up(a, d, bp, x, tp, ST.fst({Nat.add(a, d) == bp : Nat}, Le(c, Nat.add(d, v)), lo), f(d, R.and_r(o1, o2, y1), ST.snd({Nat.add(a, d) == bp : Nat}, Le(c, Nat.add(d, v)), lo), rd, lk))
+
+# As FloorFlood.all_ticks, without the jailed machine.
+def ban_ticks(w: +List<S.Haul>, $KB, +s: G.State, +y: Le(K.cells_in(k, s), Nat.add(b, N.kept(k, $NS, W.cells_of(s)))), +l: Le(K.turns_in($UB, s), n), $STB,
+  +ne: Yes(K.others(feeds, D.goal(k))), +fo: Yes(ST.feeds_ok(feeds, parts, $QH)), +fc: Yes(FF.clean(W.cells_of(s), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, W.cells_of(s), 0n, g)), +rd: N.Ready($HP, W.cells_of(s), $QH), +lk: Linked($RJ, List.get(&2, G.Cell, W.cells_of(s), $PJ), $QJ)) ->
+    Le(Nat.mul(D.ticks(k), L.gained(~G.report, w, G.Plant{parts, feeds, gauge}, s)), Nat.add(b, Nat.mul(S.ticks(w), Nat.mul(D.count(k), n)))):
+  match w:
+    case Nil{}:
+      %Equal.sym(Nat, Nat.mul(D.ticks(k), 0n), 0n, A.mul_zero(D.ticks(k))) : Le(_, Nat.add(b, 0n))
+      A.zero_le(Nat.add(b, 0n))
+    case Con{S.Haul{+bs}, +rest}:
+      +m = {G.Plant{parts, feeds, gauge} : G.Plant}
+      +f2 = {L.loaded(feeds, bs) : +List<G.Feed>}
+      +m2 = {G.Plant{parts, f2, gauge} : G.Plant}
+      +c = {K.cells_in(k, s) : Nat}
+      +p = {Nat.mul(D.count(k), n) : Nat}
+      +v = {N.kept(k, $NS, W.cells_of(s)) : Nat}
+      +s2 = {L.after(m, S.Haul{bs}, s) : G.State}
+      ban_more(G.tick(m2, s), m2, k, parts, ms, f2, gauge, g, b, n, q, p, S.ticks(rest), L.gained(~G.report, rest, m, s2),
+        tick_ban(k, parts, ms, f2, gauge, g, Nat.add(b, p), n, q, s,
+          A.le_trans(Nat.add(c, p), Nat.add(Nat.add(b, v), p), Nat.add(Nat.add(b, p), v), A.add_le_add_r(c, Nat.add(b, v), p, y), U.by([b, v, p], U.P{U.P{U.V{0n}, U.V{1n}}, U.V{2n}}, U.P{U.P{U.V{0n}, U.V{2n}}, U.V{1n}}, U.O{}, U.O{}, {==}, {==})), l,
+          ev, co, tm, ck, ei, ej, K.loaded_others(feeds, bs, D.goal(k), ne), ST.loaded_ok(feeds, bs, parts, $QH, fo), fc, K.say_loaded(ms, parts, feeds, gauge, bs, W.cells_of(s), 0n, g, sy), rd, lk),
+        d => tn => z => r2 => l2 => ban_ticks(rest, k, parts, ms, feeds, gauge, g, d, n, q, s2, z, tn, ev, co, tm, ck, ei, ej, ne, fo,
+          FL.after_fine(s2, k, FF.step_fine(m, S.Haul{bs}, s, k, co, tm, FL.to_fine(s, k, fc))), W.say_step(ms, m, S.Haul{bs}, s, 0n, g, sy), r2, l2))

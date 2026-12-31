@@ -801,12 +801,12 @@ def the_mk(q: Jail) -> G.Maker:
       mk
 
 
-def checks(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +q: Jail) -> +List<Bool>:
+def checks(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +q: Jail) -> +List<Bool>:
   [ST.tidy(parts, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), ST.tidy(parts, N.world(k, N.looks(the_ip(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})), ST.tidy(parts, N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})), N.calm(the_hp(q)), N.calm(the_ip(q)), N.calm(the_jp(q)),
     N.all_go(the_hp(q), the_ip(q)), N.all_go(the_hp(q), the_jp(q)), N.all_lead(the_hp(q), the_ip(q), Some{the_i(q)}), N.all_lead(the_hp(q), the_jp(q), Some{the_j(q)}),
     N.fixes(the_ip(q), the_ns(q)), N.fixes(the_jp(q), the_ns(q)), N.grows(the_hp(q), the_ns(q)), all_mild(the_hp(q), 0n, parts, the_i(q), the_j(q)),
     suits(ST.Den{}, List.get(&2, G.Part, parts, the_i(q)), N.role_at(the_hp(q), the_i(q))), suits(the_rj(q), List.get(&2, G.Part, parts, the_j(q)), N.role_at(the_hp(q), the_j(q))), link_kept(the_rj(q), N.role_at(the_hp(q), the_j(q))), link_kept(the_rj(q), N.role_at(the_ip(q), the_j(q))),
-    N.faces_bare(the_ip(q), ms), N.faces_bare(the_jp(q), ms), Bool.and(ST.calm(the_rj(q)), N.steady(the_rj(q))), ST.feeds_ok(feeds, parts, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}))]
+    N.faces_bare(the_ip(q), ms), N.faces_bare(the_jp(q), ms), Bool.and(ST.calm(the_rj(q)), N.steady(the_rj(q)))]
 
 def all_true(bs: +List<Bool>) -> Bool:
   match bs:
@@ -833,8 +833,8 @@ def pick(bs: +List<Bool>, i: Nat, y: Yes(all_true(bs))) -> Yes(nth_true(bs, i)):
     case Con{+b, +r} 1n+p:
       pick(r, p, R.and_r(b, all_true(r), y))
 
-def jailed(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +q: Jail) -> Data:
-  Two(Yes(all_true(checks(k, parts, ms, feeds, q))), Two({N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}))
+def jailed(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +q: Jail) -> Data:
+  Two(Yes(all_true(checks(k, parts, ms, q))), Two({N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}))
 
 
 # At the tile's own visit, its neighbours are read off what comes out.
@@ -869,13 +869,13 @@ def pure_linked(rj: ST.Rule, c: Maybe<&2, G.Cell>, +e: ST.Env, y: N.ReadyAt(N.Ow
     case ST.Fresh{p1, n1, a1, b1} c:
       Unit{}
 
-def visit_i(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +ns: +List<Bool>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +xi: {x == the_i(q) : Nat}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n),
+def visit_i(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +ns: +List<Bool>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +xi: {x == the_i(q) : Nat}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n),
   +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
   special_go(acts(List.get(&2, G.Part, parts, x), c), k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, t, x, c, the_hp(q), the_ip(q), ST.Den{}, the_bad(q), the_mk(q), cells, done, r, sold, w1, w2, the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), {==}, e, y, ev, tm, fc,
-    pick(checks(k, parts, ms, feeds, q), 1n, ck), pick(checks(k, parts, ms, feeds, q), 10n, ck), pick(checks(k, parts, ms, feeds, q), 4n, ck), (%Equal.sym(Nat, x, the_i(q), xi) : Yes(N.all_lead(the_hp(q), the_ip(q), Some{_})); pick(checks(k, parts, ms, feeds, q), 8n, ck)), pick(checks(k, parts, ms, feeds, q), 6n, ck), (%Equal.sym(Nat, x, the_i(q), xi) : {N.role_at(the_ip(q), _) == N.Own{ST.Den{}} : N.Role}; ei), {==},
-    N.dulls(the_ip(q), ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, feeds, q), 18n, ck), sy), rd,
-    (%Equal.sym(Nat, x, the_i(q), xi) : Yes(suits(ST.Den{}, List.get(&2, G.Part, parts, _), N.role_at(the_hp(q), _))); pick(checks(k, parts, ms, feeds, q), 14n, ck)), Unit{}, lk,
-    hv => rx => still_linked(the_rj(q), k, the_ip(q), cells, G.cells_of(G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))), the_j(q), N.world(k, N.snaps(k, the_ip(q), cells), the_bad(q), the_mk(q), Some{ST.Tally{sold, done}}), N.world(k, N.looks(the_ip(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), pick(checks(k, parts, ms, feeds, q), 17n, ck), rx, hv, lk))
+    pick(checks(k, parts, ms, q), 1n, ck), pick(checks(k, parts, ms, q), 10n, ck), pick(checks(k, parts, ms, q), 4n, ck), (%Equal.sym(Nat, x, the_i(q), xi) : Yes(N.all_lead(the_hp(q), the_ip(q), Some{_})); pick(checks(k, parts, ms, q), 8n, ck)), pick(checks(k, parts, ms, q), 6n, ck), (%Equal.sym(Nat, x, the_i(q), xi) : {N.role_at(the_ip(q), _) == N.Own{ST.Den{}} : N.Role}; ei), {==},
+    N.dulls(the_ip(q), ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, q), 18n, ck), sy), rd,
+    (%Equal.sym(Nat, x, the_i(q), xi) : Yes(suits(ST.Den{}, List.get(&2, G.Part, parts, _), N.role_at(the_hp(q), _))); pick(checks(k, parts, ms, q), 14n, ck)), Unit{}, lk,
+    hv => rx => still_linked(the_rj(q), k, the_ip(q), cells, G.cells_of(G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))), the_j(q), N.world(k, N.snaps(k, the_ip(q), cells), the_bad(q), the_mk(q), Some{ST.Tally{sold, done}}), N.world(k, N.looks(the_ip(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), pick(checks(k, parts, ms, q), 17n, ck), rx, hv, lk))
 
 
 def relink(+k: FF.Orb, +q: Jail, +cells: +List<G.Cell>, +ds: +List<G.Cell>, +h: Maybe<&2, ST.Tally>, +he: {Sh.flat_tally(h) == Some{ST.Tally{0n, Nil{}}} : Maybe<&2, ST.Tally>}, +cl: Yes(N.calm(the_jp(q))), +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role},
@@ -886,12 +886,12 @@ def relink(+k: FF.Orb, +q: Jail, +cells: +List<G.Cell>, +ds: +List<G.Cell>, +h: 
   pure_linked(the_rj(q), List.get(&2, G.Cell, ds, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), (%ej : N.ReadyAt(_, List.get(&2, G.Cell, ds, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}));
     N.ready_at(the_jp(q), ds, the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), (%fl : N.Ready(the_jp(q), ds, _); N.again(k, the_jp(q), cells, ds, ex, cl, (%Equal.sym(ST.Env, Sh.flat(ex), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), fl) : N.Ready(the_jp(q), cells, _); rx), hv)))))
 
-def visit_j(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +xj: {x == the_j(q) : Nat}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
+def visit_j(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +xj: {x == the_j(q) : Nat}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
   special_go(acts(List.get(&2, G.Part, parts, x), c), k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, t, x, c, the_hp(q), the_jp(q), the_rj(q), the_bad(q), the_mk(q), cells, done, r, sold, w1, w2, the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), {==}, e, y, ev, tm, fc,
-    pick(checks(k, parts, ms, feeds, q), 2n, ck), pick(checks(k, parts, ms, feeds, q), 11n, ck), pick(checks(k, parts, ms, feeds, q), 5n, ck), (%Equal.sym(Nat, x, the_j(q), xj) : Yes(N.all_lead(the_hp(q), the_jp(q), Some{_})); pick(checks(k, parts, ms, feeds, q), 9n, ck)), pick(checks(k, parts, ms, feeds, q), 7n, ck), (%Equal.sym(Nat, x, the_j(q), xj) : {N.role_at(the_jp(q), _) == N.Own{the_rj(q)} : N.Role}; ej), pick(checks(k, parts, ms, feeds, q), 20n, ck),
-    N.dulls(the_jp(q), ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, feeds, q), 19n, ck), sy), rd,
-    (%Equal.sym(Nat, x, the_j(q), xj) : Yes(suits(the_rj(q), List.get(&2, G.Part, parts, _), N.role_at(the_hp(q), _))); pick(checks(k, parts, ms, feeds, q), 15n, ck)), (%e : Linked(the_rj(q), _, N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})); (%Equal.sym(Nat, x, the_j(q), xj) : Linked(the_rj(q), List.get(&2, G.Cell, cells, _), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})); lk)), lk,
-    hv => rx => relink(k, q, cells, G.cells_of(G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))), Some{ST.Tally{sold, done}}, {==}, pick(checks(k, parts, ms, feeds, q), 5n, ck), ej, hv, rx))
+    pick(checks(k, parts, ms, q), 2n, ck), pick(checks(k, parts, ms, q), 11n, ck), pick(checks(k, parts, ms, q), 5n, ck), (%Equal.sym(Nat, x, the_j(q), xj) : Yes(N.all_lead(the_hp(q), the_jp(q), Some{_})); pick(checks(k, parts, ms, q), 9n, ck)), pick(checks(k, parts, ms, q), 7n, ck), (%Equal.sym(Nat, x, the_j(q), xj) : {N.role_at(the_jp(q), _) == N.Own{the_rj(q)} : N.Role}; ej), pick(checks(k, parts, ms, q), 20n, ck),
+    N.dulls(the_jp(q), ms, cells, G.Plant{parts, feeds, gauge}, cells, 0n, g, {==}, pick(checks(k, parts, ms, q), 19n, ck), sy), rd,
+    (%Equal.sym(Nat, x, the_j(q), xj) : Yes(suits(the_rj(q), List.get(&2, G.Part, parts, _), N.role_at(the_hp(q), _))); pick(checks(k, parts, ms, q), 15n, ck)), (%e : Linked(the_rj(q), _, N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})); (%Equal.sym(Nat, x, the_j(q), xj) : Linked(the_rj(q), List.get(&2, G.Cell, cells, _), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})); lk)), lk,
+    hv => rx => relink(k, q, cells, G.cells_of(G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))), Some{ST.Tally{sold, done}}, {==}, pick(checks(k, parts, ms, q), 5n, ck), ej, hv, rx))
 
 def neither(a: Bool, b: Bool, x: Yes(Bool.not(a)), y: Yes(Bool.not(b))) -> Yes(Bool.not(Bool.or(a, b))):
   match a:
@@ -900,29 +900,202 @@ def neither(a: Bool, b: Bool, x: Yes(Bool.not(a)), y: Yes(Bool.not(b))) -> Yes(B
     case False{}:
       y
 
-def visit_o(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +ni: Yes(Bool.not(Nat.is_eq(x, the_i(q)))), +nj: Yes(Bool.not(Nat.is_eq(x, the_j(q)))), +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
+def visit_o(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +ni: Yes(Bool.not(Nat.is_eq(x, the_i(q)))), +nj: Yes(Bool.not(Nat.is_eq(x, the_j(q)))), +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
   other_visit(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, t, x, c, the_hp(q), the_bad(q), the_mk(q), cells, done, r, sold, w1, w2, the_rj(q), the_i(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), e, neither(Nat.is_eq(x, the_i(q)), Nat.is_eq(x, the_j(q)), ni, nj), y, ev, tm, fc,
     Z.paid_other(Nat.is_eq(x, the_i(q)), x, the_i(q), parts, ms, cells, Some{c}, G.Plant{parts, feeds, gauge}, g, k, e, {==}, sy, z => Empty.absurd(Z.PaidAt(Some{c}, List.get(&2, G.Part, parts, x), Z.cost(parts, k, x, D.nth_mark(Z.less(ms, the_i(q)), x)), k), R.not_both(Nat.is_eq(x, the_i(q)), z, ni))),
-    pick(checks(k, parts, ms, feeds, q), 0n, ck), pick(checks(k, parts, ms, feeds, q), 3n, ck), pick(checks(k, parts, ms, feeds, q), 13n, ck), pick(checks(k, parts, ms, feeds, q), 12n, ck), rd, pick(checks(k, parts, ms, feeds, q), 16n, ck), lk)
+    pick(checks(k, parts, ms, q), 0n, ck), pick(checks(k, parts, ms, q), 3n, ck), pick(checks(k, parts, ms, q), 13n, ck), pick(checks(k, parts, ms, q), 12n, ck), rd, pick(checks(k, parts, ms, q), 16n, ck), lk)
 
-def visit_two(bj: Bool, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +ni: Yes(Bool.not(Nat.is_eq(x, the_i(q)))), +nj: {Nat.is_eq(x, the_j(q)) == bj : Bool}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
+def visit_two(bj: Bool, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +ni: Yes(Bool.not(Nat.is_eq(x, the_i(q)))), +nj: {Nat.is_eq(x, the_j(q)) == bj : Bool}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
   match bj:
     case True{}:
       visit_j(k, parts, ms, b, n, t, x, feeds, gauge, g, q, c, cells, done, r, sold, w1, w2, ck, ei, ej, A.eq_of_is_eq(x, the_j(q), nj), e, y, ev, tm, fc, sy, rd, lk)
     case False{}:
       visit_o(k, parts, ms, b, n, t, x, feeds, gauge, g, q, c, cells, done, r, sold, w1, w2, ck, ei, ej, ni, (%Equal.sym(Bool, Nat.is_eq(x, the_j(q)), False{}, nj) : Yes(Bool.not(_)); {==}), e, y, ev, tm, fc, sy, rd, lk)
 
-def visit_one(bi: Bool, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +ni: {Nat.is_eq(x, the_i(q)) == bi : Bool}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
+def visit_one(bi: Bool, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +c: G.Cell, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +ni: {Nat.is_eq(x, the_i(q)) == bi : Bool}, +e: {List.get(&2, G.Cell, cells, x) == Some{c} : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.settle(x, G.update(List.get(&2, G.Part, parts, x), c, parts, t, x, G.Work{cells, done, r, sold, w1, w2}))):
   match bi:
     case True{}:
       visit_i(k, parts, ms, the_ns(q), b, n, t, x, feeds, gauge, g, q, c, cells, done, r, sold, w1, w2, ck, ei, ej, A.eq_of_is_eq(x, the_i(q), ni), e, y, ev, tm, fc, sy, rd, lk)
     case False{}:
       visit_two(Nat.is_eq(x, the_j(q)), k, parts, ms, b, n, t, x, feeds, gauge, g, q, c, cells, done, r, sold, w1, w2, ck, ei, ej, (%Equal.sym(Bool, Nat.is_eq(x, the_i(q)), False{}, ni) : Yes(Bool.not(_)); {==}), {==}, e, y, ev, tm, fc, sy, rd, lk)
 
-def visit_any(cell: Maybe<&2, G.Cell>, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, feeds, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +e: {List.get(&2, G.Cell, cells, x) == cell : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.visit(cell, List.get(&2, G.Part, parts, x), parts, t, x, G.Work{cells, done, r, sold, w1, w2})):
+def visit_any(cell: Maybe<&2, G.Cell>, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +b: Nat, +n: Nat, +t: B.Tick, +x: Nat, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +q: Jail, +cells: +List<G.Cell>, +done: +List<Nat>, +r: +List<Nat>, +sold: Nat, +w1: Bool, +w2: Bool, +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +e: {List.get(&2, G.Cell, cells, x) == cell : Maybe<&2, G.Cell>}, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.Work{cells, done, x <> r, sold, w1, w2}, 0n), +ev: Yes(O.even(k)), +tm: Yes(FF.all_timed(parts, k)), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.visit(cell, List.get(&2, G.Part, parts, x), parts, t, x, G.Work{cells, done, r, sold, w1, w2})):
   match cell:
     case None{}:
       (Z.visit_paid(k, parts, Z.less(ms, the_i(q)), Nat.add(b, N.kept(k, the_ns(q), cells)), n, t, x, None{}, cells, done, r, sold, w1, w2, e, y, ev, tm, fc, Unit{}), (rd, lk))
     case Some{+c}:
       visit_one(Nat.is_eq(x, the_i(q)), k, parts, ms, b, n, t, x, feeds, gauge, g, q, c, cells, done, r, sold, w1, w2, ck, ei, ej, {==}, e, y, ev, tm, fc, sy, rd, lk)
 
+
+# ---- A tick, and all of them ----
+
+
+def run_ban(fuel: Nat, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, +t: B.Tick, w: G.Work, y: Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  w), +ev: Yes(O.even(k)), +co: Yes(FF.clock(k)), +tm: Yes(FF.all_timed(parts, k)), +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +fc: Yes(FF.clean(G.cells_of(w), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, G.cells_of(w), 0n, g))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.run(fuel, parts, t, w)):
+  match fuel w:
+    case 0n G.Work{cells, done, Nil{}, sold, wrong, lost}:
+      y
+    case 0n G.Work{cells, done, Con{j, r}, sold, wrong, lost}:
+      y
+    case 1n+f G.Work{cells, done, Nil{}, sold, wrong, lost}:
+      y
+    case 1n+f G.Work{+cells, +done, Con{+j, +r}, +sold, +wrong, +lost}:
+      (+y1, +y3) = y
+      +rd = {ST.fst(N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})), y3) : N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}))}
+      +lk = {ST.snd(N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})), y3) : Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))}
+      +v = {G.Work{cells, done, r, sold, wrong, lost} : G.Work}
+      +cl = {List.get(&2, G.Cell, cells, j) : Maybe<&2, G.Cell>}
+      +pt = {List.get(&2, G.Part, parts, j) : Maybe<&2, G.Part>}
+      run_ban(f, k, parts, ms, feeds, gauge, g, b, n, q, t, G.visit(cl, pt, parts, t, j, v),
+        visit_any(cl, k, parts, ms, b, n, t, j, feeds, gauge, g, q, cells, done, r, sold, wrong, lost, ck, ei, ej, {==}, y1, ev, tm, fc, sy, rd, lk), ev, co, tm, ck, ei, ej,
+        FF.visit_ok(cl, pt, parts, t, j, v, k, co, FF.timed_at(parts, j, k, tm), FF.seen_at(cells, j, k, fc), fc),
+        K.say_visit(ms, parts, feeds, gauge, t, j, v, 0n, g, sy))
+
+def ran_ban(p: G.Pour, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, +t: B.Tick, y: Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.work_of(p)), +ev: Yes(O.even(k)), +co: Yes(FF.clock(k)), +tm: Yes(FF.all_timed(parts, k)), +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role}, +fc: Yes(FF.clean(G.cells_of(G.work_of(p)), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, G.cells_of(G.work_of(p)), 0n, g))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.work_of(G.ran(parts, t, p))):
+  match p:
+    case G.Pour{levels, +w}:
+      run_ban(Nat.mul(4n, List.length(&2, G.Part, parts)), k, parts, ms, feeds, gauge, g, b, n, q, t, w, y, ev, co, tm, ck, ei, ej, fc, sy)
+
+# The inlets hand over what they have.
+def feeds_flat(fs: +List<G.Feed>, +parts: +List<G.Part>, +e: ST.Env) -> {ST.feeds_ok(fs, parts, Sh.flat(e)) == ST.feeds_ok(fs, parts, e) : Bool}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{G.Feed{+entry, dir, back, +item, rate}, +r}:
+      +f = {Sh.flat(e) : ST.Env}
+      Sh.both(ST.safe(G.part_at(parts, entry), f, ST.rule_at(f, entry), item), ST.safe(G.part_at(parts, entry), e, ST.rule_at(e, entry), item), ST.feeds_ok(r, parts, f), ST.feeds_ok(r, parts, e),
+        Sh.safe_flat(G.part_at(parts, entry), e, entry, item), feeds_flat(r, parts, e))
+
+
+def pour_ban(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, +t: B.Tick, +levels: +List<Nat>, +cells: +List<G.Cell>, +order: +List<Nat>, +y: K.In(k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, G.work_of(G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}), 0n), +ev: Yes(O.even(k)), +co: Yes(FF.clock(k)), +tm: Yes(FF.all_timed(parts, k)), +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role},
+  +ne: Yes(K.others(feeds, D.goal(k))), +fo: Yes(ST.feeds_ok(feeds, parts, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}))), +fc: Yes(FF.clean(cells, k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, cells, 0n, g)), +rd: N.Ready(the_hp(q), cells, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, cells, the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.work_of(G.pour(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}))):
+  +hp = {the_hp(q) : +List<N.Role>}
+  +eh = {N.world(k, N.snaps(k, hp, cells), the_bad(q), the_mk(q), None{}) : ST.Env}
+  +qh = {N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}) : ST.Env}
+  +cl = {pick(checks(k, parts, ms, q), 3n, ck) : Yes(N.calm(hp))}
+  +fl = {N.world_flat(k, hp, cells, the_bad(q), the_mk(q), None{}, qh, rd) : {Sh.flat(eh) == qh : ST.Env}}
+  +re = {(%Equal.sym(ST.Env, Sh.flat(eh), qh, fl) : N.Ready(hp, cells, _); rd) : N.Ready(hp, cells, Sh.flat(eh))}
+  +h0 = {N.begin(k, hp, cells, eh, cl, N.snaps_plain(k, hp, cells, qh, cl, rd), {==}, re) : ST.Holds(cells, ST.rules(eh), eh)}
+  +lo = {Sh.tidy_flat(parts, eh, (%Equal.sym(ST.Env, Sh.flat(eh), qh, fl) : Yes(ST.tidy(parts, _)); pick(checks(k, parts, ms, q), 0n, ck))) : Yes(ST.tidy(parts, eh))}
+  +fe = {(%feeds_flat(feeds, parts, eh) : Yes(_); (%Equal.sym(ST.Env, Sh.flat(eh), qh, fl) : Yes(ST.feeds_ok(feeds, parts, _)); fo)) : Yes(ST.feeds_ok(feeds, parts, eh))}
+  +ds = {G.cells_of(G.work_of(G.pour(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}))) : +List<G.Cell>}
+  +hv = {ST.held_all(G.work_of(G.pour(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}})), eh, ST.pour_ok(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}, eh, lo, fe, ST.good_of(G.work_of(G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}), eh, {==}, h0))) : ST.Holds(ds, N.snaps(k, hp, cells), eh)}
+  +c0 = {N.kept(k, the_ns(q), cells) : Nat}
+  +c1 = {N.kept(k, the_ns(q), ds) : Nat}
+  (in_more(k, D.Crew{parts, Z.less(ms, the_i(q))}, Nat.add(b, c0), Nat.add(b, c1), n, G.work_of(G.pour(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}})), A.add_le_add_l(b, c0, c1, N.grow(k, hp, the_ns(q), cells, ds, eh, {==}, pick(checks(k, parts, ms, q), 12n, ck), fc, hv)),
+    K.pour_in(feeds, D.Box{k, D.Crew{parts, Z.less(ms, the_i(q))}, None{}, Nat.add(b, c0), n}, tm, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}, y, ne)),
+    ((%fl : N.Ready(hp, ds, _); N.again(k, hp, cells, ds, eh, cl, re, hv)), still_linked(the_rj(q), k, hp, cells, ds, the_j(q), eh, qh, N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}), pick(checks(k, parts, ms, q), 16n, ck), rd, hv, lk)))
+
+def Step(r: G.After, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail) -> Data:
+  match r:
+    case G.After{+s, +sold}:
+      Two(K.Done(G.After{s, sold}, k, D.Crew{parts, Z.less(ms, the_i(q))}, Nat.add(b, N.kept(k, the_ns(q), W.cells_of(s))), n), Two(N.Ready(the_hp(q), W.cells_of(s), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), Linked(the_rj(q), List.get(&2, G.Cell, W.cells_of(s), the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))))
+
+def close_ban(p: G.Pour, +clock: Nat, +fault: Bool, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, y: Kept(k, parts, Z.less(ms, the_i(q)), the_ns(q), b, n, the_hp(q), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), the_rj(q), the_j(q), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}),  G.work_of(p))) -> Step(G.close(p, clock, fault), k, parts, ms, feeds, gauge, g, b, n, q):
+  match p:
+    case G.Pour{+levels, G.Work{+cells, +done, +todo, +sold, +wrong, +lost}}:
+      (+y1, +y2) = y
+      (K.close_in(G.Pour{levels, G.Work{cells, done, todo, sold, wrong, lost}}, clock, fault, k, D.Crew{parts, Z.less(ms, the_i(q))}, Nat.add(b, N.kept(k, the_ns(q), cells)), n, y1), y2)
+
+def tick_ban(+k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, s: G.State, +y: Le(Nat.add(K.cells_in(k, s), Nat.mul(D.count(k), n)), Nat.add(b, N.kept(k, the_ns(q), W.cells_of(s)))), +l: Le(K.turns_in(D.Crew{parts, Z.less(ms, the_i(q))}, s), n), +ev: Yes(O.even(k)), +co: Yes(FF.clock(k)), +tm: Yes(FF.all_timed(parts, k)), +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role},
+  +ne: Yes(K.others(feeds, D.goal(k))), +fo: Yes(ST.feeds_ok(feeds, parts, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}))), +fc: Yes(FF.clean(W.cells_of(s), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, W.cells_of(s), 0n, g)), +rd: N.Ready(the_hp(q), W.cells_of(s), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, W.cells_of(s), the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) -> Step(G.tick(G.Plant{parts, feeds, gauge}, s), k, parts, ms, feeds, gauge, g, b, n, q):
+  match s:
+    case G.State{+cells, +order, +levels, +clock, +warm, +fault}:
+      +u = {D.Crew{parts, Z.less(ms, the_i(q))} : D.Crew}
+      +t = {B.tick_of(B.later(clock), warm) : B.Tick}
+      +p = {G.pour(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}) : G.Pour}
+      +z = {Nat.mul(D.count(k), D.turns(u, order)) : Nat}
+      +c = {D.total(k, cells, None{}) : Nat}
+      +bb = {Nat.add(b, N.kept(k, the_ns(q), cells)) : Nat}
+      close_ban(G.ran(parts, t, p), B.later(clock), fault, k, parts, ms, feeds, gauge, g, b, n, q,
+        ran_ban(p, k, parts, ms, feeds, gauge, g, b, n, q, t, pour_ban(k, parts, ms, feeds, gauge, g, b, n, q, t, levels, cells, order,
+        R.and_i(Nat.is_le(Nat.add(Nat.add(c, z), 0n), bb), Nat.is_le(D.turns(u, order), n),
+          A.le_trans(Nat.add(Nat.add(c, z), 0n), Nat.add(c, Nat.mul(D.count(k), n)), bb, U.by([c, z, Nat.mul(D.count(k), n)], U.P{U.P{U.V{0n}, U.V{1n}}, U.O{}}, U.P{U.V{0n}, U.V{2n}}, U.V{1n}, U.V{2n}, {==}, A.mul_le_mul_l(D.count(k), D.turns(u, order), n, l)), y), l),
+        ev, co, tm, ck, ei, ej, ne, fo, fc, sy, rd, lk), ev, co, tm, ck, ei, ej,
+          FF.pour_ok(feeds, parts, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}, k, fc), K.say_pour(ms, parts, feeds, gauge, t, levels, G.Pour{Nil{}, G.Work{cells, Nil{}, order, 0n, False{}, False{}}}, 0n, g, sy)))
+
+def le_cancel(a: Nat, +b: Nat, +c: Nat, y: Le(Nat.add(a, b), Nat.add(a, c))) -> Le(b, c):
+  match a:
+    case 0n:
+      y
+    case 1n++p:
+      le_cancel(p, b, c, y)
+
+def pay_le(b: Bool, +n: Nat) -> Le(D.pay(b, n), n):
+  match b:
+    case True{}:
+      A.le_refl(n)
+    case False{}:
+      A.zero_le(n)
+
+# What is kept is part of what is there.
+def kept_le(+k: FF.Orb, ns: +List<Bool>, cs: +List<G.Cell>) -> Le(N.kept(k, ns, cs), D.total(k, cs, None{})):
+  match ns cs:
+    case Nil{} cs:
+      A.zero_le(D.total(k, cs, None{}))
+    case Con{b, r} Nil{}:
+      {==}
+    case Con{+b, +r} Con{+c, +t}:
+      A.add_le_add(D.pay(b, D.mass(k, c)), D.mass(k, c), N.kept(k, r, t), D.total(k, t, None{}), pay_le(b, D.mass(k, c)), kept_le(k, r, t))
+
+def kept_in(+k: FF.Orb, +ns: +List<Bool>, s: G.State) -> Le(N.kept(k, ns, W.cells_of(s)), K.cells_in(k, s)):
+  match s:
+    case G.State{+cells, order, levels, clock, warm, fault}:
+      kept_le(k, ns, cells)
+
+# A tick that sold a, and leaves c with v of it kept, out of e and what was kept.
+def left_over(+a: Nat, +c: Nat, +v: Nat, +e: Nat, +vc: Le(v, c), +y: Le(Nat.add(a, c), Nat.add(e, v))) -> Two({Nat.add(a, Nat.sub(e, a)) == e : Nat}, Le(c, Nat.add(Nat.sub(e, a), v))):
+  +l = {le_cancel(c, a, e, A.le_trans(Nat.add(c, a), Nat.add(e, v), Nat.add(c, e), (%A.add_comm(a, c) : Le(_, Nat.add(e, v)); y), (%A.add_comm(e, c) : Le(Nat.add(e, v), _); A.add_le_add_l(e, v, c, vc)))) : Le(a, e)}
+  +z = {A.add_sub_of_le(a, e, l) : {Nat.add(a, Nat.sub(e, a)) == e : Nat}}
+  (z, le_cancel(a, c, Nat.add(Nat.sub(e, a), v), (%A.add_assoc(a, Nat.sub(e, a), v) : Le(Nat.add(a, c), _); (%Equal.sym(Nat, Nat.add(a, Nat.sub(e, a)), e, z) : Le(Nat.add(a, c), Nat.add(_, v)); y))))
+
+def add_up(+a: Nat, +d: Nat, +e: Nat, +x: Nat, +t: Nat, z: {Nat.add(a, d) == e : Nat}, y: Le(x, Nat.add(d, t))) -> Le(Nat.add(a, x), Nat.add(e, t)):
+  %z : Le(Nat.add(a, x), Nat.add(_, t))
+  %Equal.sym(Nat, Nat.add(Nat.add(a, d), t), Nat.add(a, Nat.add(d, t)), A.add_assoc(a, d, t)) : Le(Nat.add(a, x), _)
+  A.add_le_add_l(a, x, Nat.add(d, t), y)
+
+# A tick and all that follows.
+def ban_more(r: G.After, +m: G.Plant, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, +p: Nat, +t: Nat, +e: Nat, y: Step(r, k, parts, ms, feeds, gauge, g, Nat.add(b, p), n, q),
+  f: @+d:Nat -> Le(K.turns_in(D.Crew{parts, Z.less(ms, the_i(q))}, L.live_state(G.after(m, r))), n) -> Le(K.cells_in(k, L.live_state(G.after(m, r))), Nat.add(d, N.kept(k, the_ns(q), W.cells_of(L.live_state(G.after(m, r)))))) -> N.Ready(the_hp(q), W.cells_of(L.live_state(G.after(m, r))), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})) -> Linked(the_rj(q), List.get(&2, G.Cell, W.cells_of(L.live_state(G.after(m, r))), the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}})) ->
+    Le(Nat.mul(D.ticks(k), e), Nat.add(d, Nat.mul(t, p)))) -> Le(Nat.mul(D.ticks(k), Nat.add(G.report_of(r), e)), Nat.add(b, Nat.add(p, Nat.mul(t, p)))):
+  match r:
+    case G.After{+s, +sold}:
+      (+y1, w) = y
+      (rd, lk) = w
+      +tk = {D.ticks(k) : Nat}
+      +a = {Nat.mul(sold, tk) : Nat}
+      +c = {K.cells_in(k, s) : Nat}
+      +v = {N.kept(k, the_ns(q), W.cells_of(s)) : Nat}
+      +bp = {Nat.add(b, p) : Nat}
+      +o1 = {Nat.is_le(Nat.add(a, c), Nat.add(bp, v)) : Bool}
+      +o2 = {Nat.is_le(K.turns_in(D.Crew{parts, Z.less(ms, the_i(q))}, s), n) : Bool}
+      +d = {Nat.sub(bp, a) : Nat}
+      +lo = {left_over(a, c, v, bp, kept_in(k, the_ns(q), s), R.and_l(o1, o2, y1)) : Two({Nat.add(a, d) == bp : Nat}, Le(c, Nat.add(d, v)))}
+      +x = {Nat.mul(tk, e) : Nat}
+      +tp = {Nat.mul(t, p) : Nat}
+      %Equal.sym(Nat, Nat.mul(tk, Nat.add(sold, e)), Nat.add(Nat.mul(tk, sold), x), A.mul_add(tk, sold, e)) : Le(_, Nat.add(b, Nat.add(p, tp)))
+      %A.mul_comm(sold, tk) : Le(Nat.add(_, x), Nat.add(b, Nat.add(p, tp)))
+      %A.add_assoc(b, p, tp) : Le(Nat.add(a, x), _)
+      add_up(a, d, bp, x, tp, ST.fst({Nat.add(a, d) == bp : Nat}, Le(c, Nat.add(d, v)), lo), f(d, R.and_r(o1, o2, y1), ST.snd({Nat.add(a, d) == bp : Nat}, Le(c, Nat.add(d, v)), lo), rd, lk))
+
+# As FloorFlood.all_ticks, without the jailed machine.
+def ban_ticks(w: +List<S.Haul>, +k: FF.Orb, +parts: +List<G.Part>, +ms: +List<W.Mark>, +feeds: +List<G.Feed>, +gauge: Nat, +g: Nat, +b: Nat, +n: Nat, +q: Jail, +s: G.State, +y: Le(K.cells_in(k, s), Nat.add(b, N.kept(k, the_ns(q), W.cells_of(s)))), +l: Le(K.turns_in(D.Crew{parts, Z.less(ms, the_i(q))}, s), n), +ev: Yes(O.even(k)), +co: Yes(FF.clock(k)), +tm: Yes(FF.all_timed(parts, k)), +ck: Yes(all_true(checks(k, parts, ms, q))), +ei: {N.role_at(the_ip(q), the_i(q)) == N.Own{ST.Den{}} : N.Role}, +ej: {N.role_at(the_jp(q), the_j(q)) == N.Own{the_rj(q)} : N.Role},
+  +ne: Yes(K.others(feeds, D.goal(k))), +fo: Yes(ST.feeds_ok(feeds, parts, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}))), +fc: Yes(FF.clean(W.cells_of(s), k)), +sy: Yes(W.all_say(ms, G.Plant{parts, feeds, gauge}, W.cells_of(s), 0n, g)), +rd: N.Ready(the_hp(q), W.cells_of(s), N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{})), +lk: Linked(the_rj(q), List.get(&2, G.Cell, W.cells_of(s), the_j(q)), N.world(k, N.looks(the_jp(q)), the_bad(q), the_mk(q), Some{ST.Tally{0n, Nil{}}}))) ->
+    Le(Nat.mul(D.ticks(k), L.gained(~G.report, w, G.Plant{parts, feeds, gauge}, s)), Nat.add(b, Nat.mul(S.ticks(w), Nat.mul(D.count(k), n)))):
+  match w:
+    case Nil{}:
+      %Equal.sym(Nat, Nat.mul(D.ticks(k), 0n), 0n, A.mul_zero(D.ticks(k))) : Le(_, Nat.add(b, 0n))
+      A.zero_le(Nat.add(b, 0n))
+    case Con{S.Haul{+bs}, +rest}:
+      +m = {G.Plant{parts, feeds, gauge} : G.Plant}
+      +f2 = {L.loaded(feeds, bs) : +List<G.Feed>}
+      +m2 = {G.Plant{parts, f2, gauge} : G.Plant}
+      +c = {K.cells_in(k, s) : Nat}
+      +p = {Nat.mul(D.count(k), n) : Nat}
+      +v = {N.kept(k, the_ns(q), W.cells_of(s)) : Nat}
+      +s2 = {L.after(m, S.Haul{bs}, s) : G.State}
+      ban_more(G.tick(m2, s), m2, k, parts, ms, f2, gauge, g, b, n, q, p, S.ticks(rest), L.gained(~G.report, rest, m, s2),
+        tick_ban(k, parts, ms, f2, gauge, g, Nat.add(b, p), n, q, s,
+          A.le_trans(Nat.add(c, p), Nat.add(Nat.add(b, v), p), Nat.add(Nat.add(b, p), v), A.add_le_add_r(c, Nat.add(b, v), p, y), U.by([b, v, p], U.P{U.P{U.V{0n}, U.V{1n}}, U.V{2n}}, U.P{U.P{U.V{0n}, U.V{2n}}, U.V{1n}}, U.O{}, U.O{}, {==}, {==})), l,
+          ev, co, tm, ck, ei, ej, K.loaded_others(feeds, bs, D.goal(k), ne), ST.loaded_ok(feeds, bs, parts, N.world(k, N.looks(the_hp(q)), the_bad(q), the_mk(q), None{}), fo), fc, K.say_loaded(ms, parts, feeds, gauge, bs, W.cells_of(s), 0n, g, sy), rd, lk),
+        d => tn => z => r2 => l2 => ban_ticks(rest, k, parts, ms, feeds, gauge, g, d, n, q, s2, z, tn, ev, co, tm, ck, ei, ej, ne, fo,
+          FL.after_fine(s2, k, FF.step_fine(m, S.Haul{bs}, s, k, co, tm, FL.to_fine(s, k, fc))), W.say_step(ms, m, S.Haul{bs}, s, 0n, g, sy), r2, l2))
