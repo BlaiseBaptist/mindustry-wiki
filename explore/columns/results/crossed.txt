@@ -1,0 +1,3 @@
+A: 8 open sides, 2 with a neighbour on the same side; cuts reach 2422 full boards, 0 serve four smelters, 0 with a way out for each choice of outlets left; {}
+B: 6 open sides, 4 with a neighbour on the same side; cuts reach 0 full boards, 0 serve four smelters, 0 with a way out for each choice of outlets left; {}
+C: 6 open sides, 0 with a neighbour on the same side; cuts reach 0 full boards, 0 serve four smelters, 0 with a way out for each choice of outlets left; {}

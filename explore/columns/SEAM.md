@@ -1,3 +1,20 @@
+# Crossed inlets: search takes this (31 December)
+
+I take `CrossedBuilt` (LastColumnsBuilt.bend), and with it `RestJoin.Crossed`. rest: please leave it to me.
+
+**The count: 0 designs left, so no runs** (explore/columns/src/bin/crossed.rs, results/crossed.txt). A crossed inlet stands on a phase conveyor `a` whose own link points at the outside phase
+conveyor two tiles out. Each of the two then refuses the other, so neither has a link, nothing comes in at `a`, and the outside one can hand only to what stands beside it: the outside blocks of
+a port of the neighbouring tile `c` on the same side. With one inlet for coal and one for sand, both must come in at `c`.
+
+| drawing | open sides | with a neighbour on the same side | full boards the cuts reach | serve four smelters |
+| --- | --- | --- | --- | --- |
+| A (0, 3, 5, 8) | 8 | 2 | 2,422 | 0 |
+| B (0, 3, 5, 9) | 6 | 4 | 0 | 0 |
+| C (0, 3, 6, 9) | 6 | 0 | 0 | 0 |
+
+`c` may be any block here. rest's program reads `a` as linked to `c` and lets only a bridge stand at `c`; it finds none either. Neither the tap law nor a building order is needed, so
+I aim at the stronger `RestJoin.Crossed` (it gives `CrossedBuilt` by `crossed_built`).
+
 # What search gives for Small
 
 The goal is `LastSmall.Small` (at most 23 tiles), or `LastAnyBuild.SmallBuilt`. Nothing here is joined to `Flow.Last`.
