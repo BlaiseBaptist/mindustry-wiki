@@ -49,20 +49,40 @@ def book(name, t, sp, most, jam):
     pages = [out[i:i + SIZE] for i in range(0, len(out), SIZE)]
     text = ''
     n = len(pages)
-    for k, rs in enumerate(pages):
-        text += f"def {name}_{k}() -> Ta.Page:\n  Ta.Page{{[" + ',\n    '.join(rs) + "]}\n\n"
+    CUT = 8
+    made = set()
+    cuts = [[rs[c:c + CUT] for c in range(0, len(rs), CUT)] for rs in pages]
+    def tail(k, c):
+        """The rows of page k from cut c on."""
+        return f'{name}_{k}_{c}()' if c == len(cuts[k]) - 1 else f'List.append(&2, Ta.Row, {name}_{k}_{c}(), {tail(k, c + 1)})'
+    for k in range(n):
+        for c, rs in enumerate(cuts[k]):
+            text += f"def {name}_{k}_{c}() -> +List<Ta.Row>:\n  [" + ',\n    '.join(rs) + "]\n\n"
+        text += f"def {name}_{k}() -> Ta.Page:\n  Ta.Page{{{tail(k, 0)}}}\n\n"
     text += f"def {name}() -> +List<Ta.Page>:\n  [{', '.join(f'{name}_{k}()' for k in range(n))}]\n\n"
     a = f"{name}(), {sp}, {most}n, {'True{}' if jam else 'False{}'}"
     for k in range(n):
-        text += f"def {name}_ok_{k}() -> M.Yes(Ta.page_fine({name}_{k}(), {a})):\n  {{==}}\n\n"
-    # The pages put together for any pages, so that no list is looked at again.
+        for c in range(len(cuts[k])):
+            text += f"def {name}_ok_{k}_{c}() -> M.Yes(Ta.all_fine({name}_{k}_{c}(), {a})):\n  {{==}}\n\n"
+        m = len(cuts[k])
+        cs = [f'c{c}' for c in range(m)]
+        def rest(c): return cs[c] if c == m - 1 else f'List.append(&2, Ta.Row, {cs[c]}, {rest(c + 1)})'
+        if m not in made:
+            # The parts of a page put together for any rows, so that nothing is worked out again.
+            made.add(m)
+            e = f'h{m - 1}'
+            for c in reversed(range(m - 1)):
+                e = f'rows_join({cs[c]}, {rest(c + 1)}, rs, sp, most, jam, h{c}, {e})'
+            text += f"def {name}_page{m}({', '.join(f'+{c}: +List<Ta.Row>' for c in cs)}, +p: Ta.Page, +rs: +List<Ta.Page>, +sp: U32, +most: Nat, +jam: Bool, +e: {{Ta.Page{{{rest(0)}}} == p : Ta.Page}}, {', '.join(f'+h{c}: M.Yes(Ta.all_fine(c{c}, rs, sp, most, jam))' for c in range(m))}) -> M.Yes(Ta.page_fine(p, rs, sp, most, jam)):\n"
+            text += f"  %e : M.Yes(Ta.page_fine(_, rs, sp, most, jam))\n  {e}\n\n"
+        text += f"def {name}_ok_{k}() -> M.Yes(Ta.page_fine({name}_{k}(), {a})):\n  {name}_page{m}({', '.join(f'{name}_{k}_{c}()' for c in range(m))}, {name}_{k}(), {a}, {{==}}, {', '.join(f'{name}_ok_{k}_{c}()' for c in range(m))})\n\n"
     ps = [f'p{k}' for k in range(n)]
-    text += f"def {name}_all({', '.join(f'+{p}: Ta.Page' for p in ps)}, +rs: +List<Ta.Page>, +sp: U32, +most: Nat, +jam: Bool, {', '.join(f'+h{k}: M.Yes(Ta.page_fine(p{k}, rs, sp, most, jam))' for k in range(n))}) -> M.Yes(Ta.pages_fine([{', '.join(ps)}], rs, sp, most, jam)):\n"
     e = '{==}'
     for k in reversed(range(n)):
         e = f"Ta.both(Ta.page_fine(p{k}, rs, sp, most, jam), Ta.pages_fine([{', '.join(ps[k + 1:])}], rs, sp, most, jam), h{k}, {e})"
-    text += f"  {e}\n\n"
-    return text + f"def {name}_closed() -> M.Yes(Ta.pages_fine([{', '.join(f'{name}_{k}()' for k in range(n))}], {a})):\n  {name}_all({', '.join(f'{name}_{k}()' for k in range(n))}, {a}, {', '.join(f'{name}_ok_{k}()' for k in range(n))})\n"
+    text += f"def {name}_all({', '.join(f'+{p}: Ta.Page' for p in ps)}, +rs: +List<Ta.Page>, +sp: U32, +most: Nat, +jam: Bool, +e: {{[{', '.join(ps)}] == rs : +List<Ta.Page>}}, {', '.join(f'+h{k}: M.Yes(Ta.page_fine(p{k}, rs, sp, most, jam))' for k in range(n))}) -> M.Yes(Ta.pages_fine(rs, rs, sp, most, jam)):\n"
+    text += f"  %e : M.Yes(Ta.pages_fine(_, rs, sp, most, jam))\n  {e}\n\n"
+    return text + f"def {name}_closed() -> M.Yes(Ta.pages_fine({name}(), {a})):\n  {name}_all({', '.join(f'{name}_{k}()' for k in range(n))}, {a}, {{==}}, {', '.join(f'{name}_ok_{k}()' for k in range(n))})\n"
 HEAD = """import Base
 import ./Machine.bend as M
 import ./PyraLine.bend as Li
@@ -71,6 +91,16 @@ import ./PyraTable.bend as Ta
 """
 NOTE = """# Written by explore/pyratite/gen_belt.py. The kernel checks that nothing that can
 # happen to the belt leads out of the list; the pages only make it faster.
+
+def rows_join(xs: +List<Ta.Row>, +ys: +List<Ta.Row>, +rs: +List<Ta.Page>, +sp: U32, +most: Nat, +jam: Bool, +h: M.Yes(Ta.all_fine(xs, rs, sp, most, jam)), +i: M.Yes(Ta.all_fine(ys, rs, sp, most, jam))) ->
+    M.Yes(Ta.all_fine(List.append(&2, Ta.Row, xs, ys), rs, sp, most, jam)):
+  match xs:
+    case Nil{}:
+      i
+    case Con{+r, +t}:
+      Ta.both(Ta.fine(r, rs, sp, most, jam), Ta.all_fine(List.append(&2, Ta.Row, t, ys), rs, sp, most, jam),
+        M.left(Ta.fine(r, rs, sp, most, jam), Ta.all_fine(t, rs, sp, most, jam), h),
+        rows_join(t, ys, rs, sp, most, jam, M.right(Ta.fine(r, rs, sp, most, jam), Ta.all_fine(t, rs, sp, most, jam), h), i))
 
 """
 if __name__ == '__main__':
