@@ -705,7 +705,7 @@ def dev_seat(+v: E.Env, +la: Z.Laid(v), +k: Nat, +t: B.Tile, +e: C.At(E.site(v),
 
 # Block k of the print, of one tile, stands on place j and nowhere else; the view shows its kind there.
 def Holds(+v: E.Env, +j: Nat, +k: Nat, +t: B.Tile, +s: Nat, +p: G.Seat) -> Data:
-  M.Both(E.Seated(v, k, t, s, p), M.Both(G.Yes(G.has_no(G.js_of(p), j)), M.Both(G.Yes(T.all_num(G.js_of(p), j)), {G.size_of(p) == 1n : Nat})))
+  M.Both(E.Seated(v, k, t, s, p), M.Both(G.Yes(G.has_no(G.js_of(p), j)), M.Both(G.Yes(T.all_num(G.js_of(p), j)), {T.cell_of(List.get(&2, G.Cell, G.cells_of(E.frame(v)), j)) == G.at_of(p) : G.Cell})))
 
 def h_seat(+v: E.Env, +j: Nat, +k: Nat, +t: B.Tile, +s: Nat, +p: G.Seat, h: Holds(v, j, k, t, s, p)) -> E.Seated(v, k, t, s, p):
   (a, b) = h
@@ -721,6 +721,12 @@ def h_all(+v: E.Env, +j: Nat, +k: Nat, +t: B.Tile, +s: Nat, +p: G.Seat, h: Holds
   (c, d) = b
   (e, f) = d
   e
+
+def h_cell(+v: E.Env, +j: Nat, +k: Nat, +t: B.Tile, +s: Nat, +p: G.Seat, h: Holds(v, j, k, t, s, p)) -> {T.cell_of(List.get(&2, G.Cell, G.cells_of(E.frame(v)), j)) == G.at_of(p) : G.Cell}:
+  (a, b) = h
+  (c, d) = b
+  (e, f) = d
+  f
 
 def Held(+v: E.Env, +j: Nat, +q: K.Q) -> Type:
   &k:Nat -> (&t:B.Tile -> (&s:Nat -> (&p:G.Seat -> (Holds(v, j, k, t, s, p) & M.Yes(K.ask(q, E.kind(v, t, k)))))))
@@ -777,7 +783,8 @@ def holds_at(+t0: N.Ten, +v: E.Env, +fr: {E.frame(v) == N.frame(t0) : G.Frame}, 
       +z => Empty.absurd(M.Yes(T.all_num(G.js_of(p), G.number_of(G.cells_of(g), G.at_of(p)))), M.clash((%so : M.Yes(Nat.is_eq(_, 2n))
         z))))) : G.Yes(T.all_num(G.js_of(p), j))}
   (se, ((%nu : G.Yes(G.has_no(G.js_of(p), _))
-    T.number_in(p, g, E.foot(v), E.has_of(v, fa, k, t, s, p, se))), (al, so)))
+    T.number_in(p, g, E.foot(v), E.has_of(v, fa, k, t, s, p, se))), (al, (%Equal.sym(G.Frame, g, N.frame(t0), fr) : {T.cell_of(List.get(&2, G.Cell, G.cells_of(_), j)) == G.at_of(p) : G.Cell}
+    sa))))
 
 def held_spot(+t0: N.Ten, +v: E.Env, +fr: {E.frame(v) == N.frame(t0) : G.Frame}, +fa: E.Facts(v), +j: Nat, +lt: M.Yes(Nat.is_lt(j, 6n)), +q: K.Q, +k: Nat, +t: B.Tile, +h: M.Yes(dev(B.block_of(t))), +c: M.Yes(B.covers(t, G.sx(E.left(v), nth(t0, j)), G.sy(E.low(v), nth(t0, j)))), +a: M.Yes(K.ask(q, E.kind(v, t, k))), w: X.Spot, +go: X.Good(v, k, t, w)) -> Held(v, j, q):
   match w:
