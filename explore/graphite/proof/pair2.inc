@@ -12,9 +12,9 @@ import ./PressSide.bend as Sd
 #= count1 = left1, wait1, d1, c1
 #= Way = +e: Nat, +eo: Nat, +z: Nat, +tag: Nat
 #= way = e, eo, z, tag
-#= Turns = +f0: Nat, +f1: Nat, +f3: Nat, +f4: Nat, +f5: Nat, +f6: Nat
-#= turns = f0, f1, f3, f4, f5, f6
+#= Turns = +f0: Nat, +f1: Nat, +f3: Nat, +f4: Nat, +h5: Nat, +f6: Nat
+#= turns = f0, f1, f3, f4, h5, f6
 #= Ghosts = $Count0, $Count1, $Way, $Turns
 #= ghosts = $count0, $count1, $way, $turns
 #= Naps = [0n, 0n, 60n, nap_of(u, n3), nap_of(r, n4), n5, 0n]
-#= Fs = [f0, f1, 0n, f3, f4, f5, f6]
+#= Fs = [f0, f1, 0n, f3, f4, h5, f6]

@@ -27,7 +27,7 @@ type St is Data:
 # Of each press: left and wait as in PressClock, d as in PressShare, c the crafts it has
 # ended since base was 0. e: as in PressShare. eo, z, tag: as in PressExit. f: whose turn is still to come.
 type Gh is Data:
-  Gh{left0: Nat, wait0: Nat, d0: Nat, c0: Nat, left1: Nat, wait1: Nat, d1: Nat, c1: Nat, e: Nat, eo: Nat, z: Nat, tag: Nat, f0: Nat, f1: Nat, f3: Nat, f4: Nat, f5: Nat, f6: Nat}
+  Gh{left0: Nat, wait0: Nat, d0: Nat, c0: Nat, left1: Nat, wait1: Nat, d1: Nat, c1: Nat, e: Nat, eo: Nat, z: Nat, tag: Nat, f0: Nat, f1: Nat, f3: Nat, f4: Nat, h5: Nat, f6: Nat}
 
 def work(x: St, +todo: +List<Nat>, +done: +List<Nat>) -> G.Work:
   match x:
@@ -63,12 +63,12 @@ def One(+t: M.Timing, +k: Nat, +g: Nat, +base: Nat, +m: Nat, +y: Bool, +a: Nat, 
 
 def Good(+t: M.Timing, +o1: U32, +v: Nat, +vf: Nat, +k: Nat, +j: Nat, +g: Nat, +l: Nat, +base: Nat, +was: Nat, x: St, y: Gh, +todo: +List<Nat>, +done: +List<Nat>) -> Data:
   match x y:
-    case St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +b, +u, +low3, +n3, +r, +low4, +n4, +n5, +sold} Gh{+left0, +wait0, +d0, +c0, +left1, +wait1, +d1, +c1, +e, +eo, +z, +tag, +f0, +f1, +f3, +f4, +f5, +f6}:
-      M.Both(U.All([0n, 0n, 60n, Q.nap_of(u, n3), Q.nap_of(r, n4), n5, 0n], [f0, f1, 0n, f3, f4, f5, f6], todo, done), M.Both(M.Both(One(t, k, g, base, Nat.add(P.len(r), l), Bool.not(b), a0, p0, left0, wait0, d0, c0, e, f0, f4), One(t, k, g, base, Nat.add(P.len(r), l), b, a1, p1, left1, wait1, d1, c1, e, f1, f4)), M.Both(M.Both(Inward(o1, vf, r, e), P.Dry(r, f4, l)), M.Both(M.Both(Outward(o1, v, u, eo), T.Le(eo, 15n)), M.Both(E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3), T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(m0, m1), Nat.add(sold, was)))))))))
+    case St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +b, +u, +low3, +n3, +r, +low4, +n4, +n5, +sold} Gh{+left0, +wait0, +d0, +c0, +left1, +wait1, +d1, +c1, +e, +eo, +z, +tag, +f0, +f1, +f3, +f4, +h5, +f6}:
+      M.Both(U.All([0n, 0n, 60n, Q.nap_of(u, n3), Q.nap_of(r, n4), n5, 0n], [f0, f1, 0n, f3, f4, h5, f6], todo, done), M.Both(M.Both(One(t, k, g, base, Nat.add(P.len(r), l), Bool.not(b), a0, p0, left0, wait0, d0, c0, e, f0, f4), One(t, k, g, base, Nat.add(P.len(r), l), b, a1, p1, left1, wait1, d1, c1, e, f1, f4)), M.Both(M.Both(Inward(o1, vf, r, e), P.Dry(r, f4, l)), M.Both(M.Both(Outward(o1, v, u, eo), T.Le(eo, 15n)), M.Both(E.Room(P.len(u), m0, m1, j, tag, z, eo, wait0, f0, f0, wait1, f1, f1, f3), T.Le(Nat.add(c0, c1), Nat.add(P.len(u), Nat.add(Nat.add(m0, m1), Nat.add(sold, was)))))))))
 
 def waking(y: Gh) -> Nat:
   match y:
-    case Gh{left0, wait0, d0, c0, left1, wait1, d1, c1, e, eo, z, tag, f0, f1, f3, f4, f5, f6}:
+    case Gh{left0, wait0, d0, c0, left1, wait1, d1, c1, e, eo, z, tag, f0, f1, f3, f4, h5, f6}:
       Nat.add(f0, f1)
 
 # m: at most this many more turns: a press can wake the belt out, once each.
