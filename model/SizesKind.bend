@@ -50,11 +50,11 @@ def into(full: Bool, d: Game.Rot, b: Role) -> Bool:
     case Oven{}:
       False{}
 
-# A smelter takes coal and sand only.
+# A smelter takes coal and sand only. (A stack of silicon it refuses too, but the lists of Chain.bend don't say so.)
 def feeds(raw: Bool, full: Bool, d: Game.Rot, b: Role) -> Bool:
   match b:
     case Oven{}:
-      raw
+      raw || full
     case o:
       into(full, d, o)
 

@@ -55,7 +55,7 @@ def open_from(raw: Bool, a: K.Role, d: Game.Rot, b: K.Role, h: Yes(K.beside(raw,
 def beside(raw,a,b):
     # returns True, False, or 'L' (depends on the link)
     into=lambda full,b:{'Open{}':True,'Any{}':True,'Link{x}':True if full else 'L','Lift{}':full,'End{}':full,'Idle{}':False,'Oven{}':False}[b]
-    feeds=lambda full,b: raw if b=='Oven{}' else into(full,b)
+    feeds=lambda full,b: (raw or full) if b=='Oven{}' else into(full,b)
     if a in('Open{}','Any{}'): return feeds(True,b)
     if a in('Lift{}','End{}'): return feeds(False,b)
     if a=='Oven{}': return True if b in('Lift{}','Open{}') else (False if raw else into(False,b))
