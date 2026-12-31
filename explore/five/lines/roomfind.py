@@ -8,7 +8,7 @@ def attack(c,secs,seed,mx=20000):
     D=np.zeros((mx,G)); need=np.zeros(mx); vi=np.zeros(mx); k=np.zeros(mx,np.int32); st=np.zeros((mx,2*NV),np.int32); w=np.zeros(11); p=lambda a:a.ctypes.data_as(C.c_void_p)
     n=L.climb(p(np.ascontiguousarray(c,float)),C.c_double(secs),seed,p(D),p(need),p(vi),p(k),p(st),mx,C.c_double(EPS),p(w)); return D[:n],need[:n],vi[:n],k[:n],st[:n],w
 SC=np.array([1. if n[-1] in '0123456789' and ('<' in n) else 1 for n in N])
-def g_of(x): g=np.zeros(400); x=np.ascontiguousarray(x,np.int32); L.evalv(x.ctypes.data_as(C.c_void_p),g.ctypes.data_as(C.c_void_p)); return g[:G]
+def g_of(x): g=np.zeros(600); x=np.ascontiguousarray(x,np.int32); L.evalv(x.ctypes.data_as(C.c_void_p),g.ctypes.data_as(C.c_void_p)); return g[:G]
 def rows(AS,G):   # the rows again from the states
     D=np.zeros((len(AS),G))
     for i,a in enumerate(AS): k=a[-1]; p=g_of(a[:NV]); q=g_of(a[NV:-1]); D[i]=p-q if k<9 else -p if k==9 else q
@@ -16,7 +16,7 @@ def rows(AS,G):   # the rows again from the states
 def lp(D,need,c0=None):   # min REG*|c - c0| + sum of slack
     n,m=D.shape; c0=np.zeros(m) if c0 is None else c0; A=csr_matrix(D); nd=need-D@c0; MARGIN=float(os.environ.get('MARGIN','.03'))
     cost=np.concatenate([np.full(2*m,REG),np.ones(n)]); M=hstack([-A,A,-eye(n)]).tocsr()
-    r=linprog(cost,A_ub=M,b_ub=-(nd+MARGIN),bounds=[(0,30)]*(2*m)+[(0,None)]*n,method='highs',options={'time_limit':150}); return (c0+r.x[:m]-r.x[m:2*m],r.x[2*m:]) if r.x is not None else (None,None)
+    r=linprog(cost,A_ub=M,b_ub=-(nd+MARGIN),bounds=[(0,30)]*(2*m)+[(0,None)]*n,method='highs-ipm',options={'time_limit':150}); return (c0+r.x[:m]-r.x[m:2*m],r.x[2*m:]) if r.x is not None else (None,None)
 VN='cl ch ca cr ce sl sh sa sr se pl ph pa pr pe n e1 e2 e3 wc dc o q b u ws ds T6 i6 T8 i8 v Lg fl fh fa fr fe f6 f8 fk fP fO'.split()
 def say(x):
     s=dict(zip(VN,map(int,x))); return ' '.join('%s%d-%d%s%s'%(a,s['c'+a],s['p'+a],'' if s['f'+a] else '~','!' if s['s'+a]<2 else '') for a in 'lhare')+' n%(n)d %(e1)d,%(e2)d,%(e3)d w%(wc)d+%(dc)d 6:%(T6)d/%(i6)d 8:%(T8)d/%(i8)d v%(v)d f%(f6)d%(f8)d%(fk)d'%s

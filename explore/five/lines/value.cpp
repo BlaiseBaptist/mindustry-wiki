@@ -14,6 +14,7 @@ int value(const St&s0,int W,int LEN,Rng&r,int stop){vector<Bm>P(1,{s0,0,0}),N;ve
       if(!ok)continue;z.key=z.lost+.8f*debts(z.s,d)+r.below(100)*.05f;best=max(best,z.lost);N.push_back(z);}
     if(N.empty())break;if((int)N.size()>W){nth_element(N.begin(),N.begin()+W,N.end(),[](const Bm&x,const Bm&y){return x.key>y.key;});N.resize(W);}P.swap(N);}
   return best;}
-int main(int c,char**a){int M=atoi(a[1]),seed=atoi(a[2]),low=atoi(a[3]),W=atoi(a[4]),LEN=atoi(a[5]);mutex mu;vector<thread>th;
+int main(int c,char**a){if(a[1][0]=='-'){int m=atoi(a[2]);vector<St>S_(m);for(auto&s:S_)for(int i=0;i<V;i++)if(scanf("%d",&s.x[i])!=1)return 1;vector<int>o_(m);vector<thread>th;for(int t=0;t<4;t++)th.emplace_back([&,t]{Rng r{(uint64_t)t+1};for(int i=t;i<m;i+=4)for(int k=0;k<3;k++)o_[i]=max(o_[i],value(S_[i],500,140,r,0));});for(auto&x:th)x.join();for(int x:o_)printf("%d ",x);return 0;}
+  int M=atoi(a[1]),seed=atoi(a[2]),low=atoi(a[3]),W=atoi(a[4]),LEN=atoi(a[5]);mutex mu;vector<thread>th;
   for(int t=0;t<4;t++)th.emplace_back([&,t]{Rng r{(uint64_t)seed*1000+t};for(int i=0;i<M/4;i++){St s;do{corner(s,r);for(int f=fl;f<V;f++)s[f]=1;}while(!facts(s)||tot(s)<low);int v=value(s,W,LEN,r,0);float d[3];debts(s,d);lock_guard<mutex>g(mu);
     printf("%d %.1f %.1f %.1f %d |",v,d[0],d[1],d[2],tot(s));for(int x=0;x<V;x++)printf(" %d",s[x]);printf("\n");}});for(auto&x:th)x.join();}

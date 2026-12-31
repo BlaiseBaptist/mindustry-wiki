@@ -1,7 +1,9 @@
 // roomlib.h: the terms that a room may be made of. V = sum c_i g_i. NAMES in the same order.
 #include <string>
 static vector<string> GN;static bool named=false;
-static int lib(const St&s,double*g){int m=0;auto P=[&](const string&nm,double x){if(!named)GN.push_back(nm);g[m++]=x;};
+static int lib(const St&s,double*g){int m=0;
+#define P(nm,x) do{if(!named)GN.push_back(nm);g[m++]=(x);}while(0)
+
   double y[5],yr[5],v6=R6(s,1)/11.-1+s[f6],v8=R8(s,1)/11.-1+s[f8];for(int x=0;x<5;x++){double r=40*s[cl+x]-s[pl+x]-1+s[fl+x];yr[x]=r;y[x]=max(r,(double)s[fl+x]-1);}
   auto pos=[](double x){return x>0?x:0.;};auto N=[&](const char*a,double t){char b_[64];snprintf(b_,64,"%s%g",a,t);return string(named?"":b_);};
   double z[3]={y[1],y[3],y[4]};sort(z,z+3);double zr[3]={yr[1],yr[3],yr[4]};sort(zr,zr+3);double nx=s[wc]?0:max(0,(39-s[dc])/5),e=(s[n]?s[e1]+s[fk]:14+nx)-1;int d=10-s[cl];double eh=d<s[n]?s[e1+d]+s[fk]-1:13+nx+5*(d-s[n]);double la=late(s)+s[fk]-1;
@@ -11,6 +13,15 @@ static int lib(const St&s,double*g){int m=0;auto P=[&](const string&nm,double x)
   for(int i=0;i<3;i++)for(double t:{-29.,-18.,-7.,4.,15.,26.})P(N(ZD[i],t),pos(v8+t-zr[i]));
   for(double t:{-51.,-40.,-29.,-18.,-7.,4.,15.,26.,48.}){P(N(ZS[0],t),pos(v8+t-zr[0]-zr[1]));P(N(ZS[1],t),pos(v8+t-zr[0]-zr[1]-zr[2]));}
   for(double t:{-29.,-18.,-7.,4.,15.}){P(N("R<8+",t),pos(v8+t-yr[3]));P(N("E<8+",t),pos(v8+t-yr[4]));P(N("H<8+",t),pos(v8+t-yr[1]));}
+  // the same debts after 6 has taken one more coal from the fuller of h and r (S), two more (D), or one from h to r or back when A is full
+  {double mnh=min(yr[1],yr[3]),mxh=max(yr[1],yr[3]);static const char*W1[2]={"S1<8+","D1<8+"};static const char*W2[2]={"S2<8+","D2<8+"};static const char*W3[2]={"S3<8+","D3<8+"};
+   for(int k=0;k<2;k++){double a=mnh,b_=mxh-40;if(k){if(b_>=a)b_-=40;else a-=40;}double w[3]={a,b_,yr[4]};sort(w,w+3);
+     for(double t:{-29.,-18.,-7.,0.,4.,11.,22.,33.,44.})P(N(W1[k],t),pos(v8+t-w[0]));for(double t:{0.,11.,22.,33.,44.})P(N(W2[k],t),pos(v8+t-w[1]));for(double t:{11.,22.,33.,44.})P(N(W3[k],t),pos(v8+t-w[2]));}}
+  // s1 s2 s3: h r e in the order in which 8 may take them at worst: by the coal they will have at its turn, and of equal ones the fullest first
+  {int I[3]={1,3,4};double Q[3];int k_[3];for(int i=0;i<3;i++){Q[i]=yr[I[i]]-v8;k_[i]=Q[i]<=0?0:(int)ceil(Q[i]/40-1e-9);}int o_[3]={0,1,2};sort(o_,o_+3,[&](int a,int b){return k_[a]<k_[b]||(k_[a]==k_[b]&&Q[a]>Q[b]);});
+   static const char*ZT[3]={"s1<8+","s2<8+","s3<8+"};static const char*ZU[3]={"t1<8+","t2<8+","t3<8+"};
+   for(int i=0;i<3;i++){double q=Q[o_[i]],w_=y[I[o_[i]]]-v8;for(double t:{-29.,-18.,-7.,0.,4.,11.,22.,33.,44.})P(N(ZT[i],t),pos(t-q));for(double t:{0.,11.,22.,33.})P(N(ZU[i],t),pos(t-w_));P(string("k")+char('1'+i)+"=0",k_[o_[i]]==0);P(string("k")+char('1'+i)+"=1",k_[o_[i]]==1);P(string("k")+char('1'+i)+"=2",k_[o_[i]]==2);}
+   P("k1=k2",k_[o_[0]]==k_[o_[1]]);P("k2=k3",k_[o_[1]]==k_[o_[2]]);}
   for(double t:{-6.,0.,6.,17.,40.})P(N("a<6+",t),pos(v6+t-y[2]));for(double t:{-23.,-12.,-1.,10.})P(N("A<6+",t),pos(v6+t-yr[2]));
   for(double t:{0.,6.,12.,20.,30.})P(N("l<e+",t),pos(e+t-y[0]));
   for(double t:{0.,8.,16.})P(N("h<e+",t),pos(e+t-y[1]));
@@ -29,3 +40,4 @@ static int lib(const St&s,double*g){int m=0;auto P=[&](const string&nm,double x)
   double T=tot(s);for(double t:{1200.,1240.,1280.,1320.,1400.,1500.,1600.})P(N("T<",t),pos(t-T));
   static const char*FN[]={"~l","~h","~a","~r","~e","~6","~8","~k"};for(int i=0;i<8;i++)(void)FN;
   P("L",y[0]);P("H",y[1]);P("A",y[2]);P("R",y[3]);P("E",y[4]);P("1",1);named=true;return m;}
+#undef P
