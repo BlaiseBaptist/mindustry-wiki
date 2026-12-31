@@ -2,16 +2,21 @@ import sys,time
 from inv import *
 import inv,best
 from multiprocessing import Pool
-import os;S3=int(os.environ.get('S3','1495'));a_=[int(x) for x in os.environ.get('S3W','40 40 72').split()];S3W=((a_[0],a_[1],a_[1]),a_[2],a_[2]);B0=1666;ZZ=1690
+import os
+from fractions import Fraction
+S3=int(os.environ.get('S3','1495'));a_=[int(x) for x in os.environ.get('S3W','40 40 72').split()];S3W=((a_[0],a_[1],a_[1]),a_[2],a_[2]);B0=int(os.environ.get('B0','1666'));ZZ=int(os.environ.get('ZZ','1690'))
 inv=inv.inv
 def lines(p):
   import inv as V
   L=V.LINES;L.clear();k={}
-  L['F']=((0,40,0),40,0);L['C']=((40,0,0),40,0);L['G']=((0,0,40),0,40);L['FG']=((0,40,40),40,40);k.update(F=B0,G=B0,C=B0+p['u'],FG=B0-p['q'],z0=ZZ,H=p['H'],h=p['h'])
+  L['F']=((0,40,0),40,0);L['C']=((40,0,0),40,0);L['G']=((0,0,40),0,40);L['FG']=((0,40,40),40,40);k.update(src=int(os.environ.get('SRC',B0)),F=B0,G=B0,C=B0+p['u'],FG=B0-p['q'],z0=ZZ,H=p['H'],h=p['h'])
   if S3: L['S3']=S3W;k['S3']=S3
   for n,v in p.items():
     if type(v) is tuple:
       m,e,x,z,t=v;L['U'+n]=((m,m,e),x,z);L['V'+n]=((m,e,m),z,x);k['U'+n]=k['V'+n]=B0-t
+  for n in os.environ.get('DROP','UT VT').split(): L.pop(n,0)
+  if 'SHIFT' in os.environ: # the smallest constants found by least.py at lag <= 1690, in 1/40 steps, moved as a whole
+    d=int(os.environ['SHIFT']);k.update({n:Fraction(v,40)-d for n,v in dict(F=66443,G=66443,C=66443,FG=64486,S3=60830,UP=62304,VP=62304,UT=54430,VT=54430).items()},z0=1690-d,src=1661-d)
   return k
 K.update(lines(best.P));SK=os.environ.get('SKIP','').split();S0=state();EV=events(S0,K['LC']);I0=inv(S0)
 def one(a):
