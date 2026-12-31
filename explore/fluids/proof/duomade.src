@@ -30,7 +30,7 @@ import ./Rate.bend as R
 # (2, 0), which touches both, to the south.
 
 def dry() -> Up.Print:
-  Up.Print{12n, 143n, G.Design{G.Layout{4n, 3n, [Md.tile(G.Factory{Rs.spore_press()}, 0n, 0n, []), Md.tile(G.Factory{Rs.spore_press()}, 2n, 1n, []), Md.tile(G.Overflow{}, 1n, 2n, []), Md.tile(G.Node{}, 3n, 0n, [Game.Link{0n, 0n}, Game.Link{2n, 1n}])]},
+  Up.Print{12n, 0n, G.Design{G.Layout{4n, 3n, [Md.tile(G.Factory{Rs.spore_press()}, 0n, 0n, []), Md.tile(G.Factory{Rs.spore_press()}, 2n, 1n, []), Md.tile(G.Overflow{}, 1n, 2n, []), Md.tile(G.Node{}, 3n, 0n, [Game.Link{0n, 0n}, Game.Link{2n, 1n}])]},
     [G.Inlet{1n, 2n, Game.North{}, 0n, R.Rate{6n, 0n}}], [], [Game.Link{3n, 0n}]}}
 
 def print() -> Gp.Print:
@@ -49,9 +49,103 @@ def placed() -> Co.Placed(Rs.oil(), dry()):
   r => {==}
 
 def dawn() -> G.State:
-  Dd.state(C.Oil{}, Dd.St{0n, 0n, 0, 0, Du.Nap{0n}}, 0n, 0n, False{})
+  Dd.state(C.Oil{}, Dd.St{0n, 0n, 0, 0, P.R0{}, M.one(), 0n, 0n, Du.T45{}}, 0n, 0n, False{})
 
 def aimed(+n: Nat, +d: Nat, +l: B.Luck) -> G.Live:
   G.aim(P.name(C.Oil{}), Up.begin(Rs.oil(), dry(), [R.Rate{n, d}], M.Float{}, l))
-def look(+n: Nat, +d: Nat) -> {G.Live{Da.plant(C.Oil{}, [], [], R.per_tick(R.Rate{n, d})), dawn()} == aimed(n, d, B.Luck{[], []}) : G.Live}:
+
+# ---- The compiled plant, for every order of neighbours ----
+
+def way(to: Nat, d: Game.Rot) -> B.Way:
+  B.Way{to, d}
+
+def near0() -> +List<B.Way>:
+  [way(1n, Game.East{}), way(2n, Game.North{})]
+
+def near1() -> +List<B.Way>:
+  [way(0n, Game.West{}), way(2n, Game.West{}), way(3n, Game.South{})]
+
+def near2() -> +List<B.Way>:
+  [way(0n, Game.South{}), way(1n, Game.East{}), way(4n, Game.North{})]
+
+def near4() -> +List<B.Way>:
+  [way(2n, Game.South{}), way(5n, Game.North{})]
+
+def near5() -> +List<B.Way>:
+  [way(4n, Game.South{})]
+
+def places() -> +List<G.Tile>:
+  [Md.tile(G.Factory{Rs.spore_press()}, 4n, 4n, []), Md.tile(G.Factory{Rs.spore_press()}, 6n, 5n, []), Md.tile(G.Overflow{}, 5n, 6n, []), Md.tile(G.Node{}, 7n, 4n, [Game.Link{4n, 4n}, Game.Link{6n, 5n}]), G.Tile{G.Titanium{}, 5n, 7n, Game.South{}, None{}, None{}, []}, G.Tile{G.Conveyor{}, 5n, 8n, Game.South{}, None{}, None{}, []}]
+
+#= Oven = G.Oven{True{}, True{}, C.gain(C.Oil{}), C.full(C.Oil{}),
+def live(+ws: +List<B.Way>, +vs: +List<B.Way>, +f: B.Four, +f4: Maybe<&2, Nat>, +f5: Maybe<&2, Nat>, +a4: Bool, +a5: Bool, +n: Nat, +d: Nat) -> G.Live:
+  G.Live{G.Plant{[$Oven ws}, $Oven vs}, G.Gate{B.Over{}, None{}, f}, G.Fixed{}, G.Track{43003360, False{}, Game.South{}, f4, a4}, G.Track{18790482, False{}, Game.South{}, f5, a5}], [G.Feed{Some{4n}, Game.South{}, 5n, 0n, R.per_tick(R.Rate{n, d})}], P.name(C.Oil{})}, dawn()}
+
+#= Four2 = B.four(B.permute(B.row_at(os, 2n), near2()))
+#= Front4 = B.pick4(B.four(B.permute(B.row_at(os, 4n), near4())), Game.South{})
+#= Front5 = B.pick4(B.four(B.permute(B.row_at(os, 5n), near5())), Game.South{})
+#= Facing = G.belt_facing(G.tile_at(places(),
+def begins(+os: +List<B.Row>, +us: +List<B.Row>, +n: Nat, +d: Nat) ->
+    {live(B.permute(B.row_at(os, 0n), near0()), B.permute(B.row_at(os, 1n), near1()), $Four2, $Front4, $Front5, $Facing $Front4), Game.South{}), $Facing $Front5), Game.South{}), n, d) == aimed(n, d, B.Luck{os, us}) : G.Live}:
   {==}
+
+#= Gate4 = B.Four{Some{1n}, Some{4n}, None{}, Some{0n}}
+def gate_three(k: Fo.Three) -> {B.four(Fo.three(k, way(0n, Game.South{}), way(1n, Game.East{}), way(4n, Game.North{}))) == $Gate4 : B.Four}:
+  match k:
+    case Fo.H1{Fo.T12{}}:
+      {==}
+    case Fo.H1{Fo.T21{}}:
+      {==}
+    case Fo.H2{Fo.T12{}}:
+      {==}
+    case Fo.H2{Fo.T21{}}:
+      {==}
+    case Fo.H3{Fo.T12{}}:
+      {==}
+    case Fo.H3{Fo.T21{}}:
+      {==}
+
+def gate_as(+l: +List<B.Way>, h: &k:Fo.Three -> {l == Fo.three(k, way(0n, Game.South{}), way(1n, Game.East{}), way(4n, Game.North{})) : +List<B.Way>}) -> {B.four(l) == $Gate4 : B.Four}:
+  (+k, e) = h
+  %Equal.sym(+List<B.Way>, l, Fo.three(k, way(0n, Game.South{}), way(1n, Game.East{}), way(4n, Game.North{})), e) : {B.four(_) == $Gate4 : B.Four}
+  gate_three(k)
+
+def gate_is(+cs: +List<Nat>) -> {B.four(B.permute(cs, near2())) == $Gate4 : B.Four}:
+  gate_as(B.permute(cs, near2()), Fo.permute_three(cs, way(0n, Game.South{}), way(1n, Game.East{}), way(4n, Game.North{})))
+
+def south_two(o: Fo.Two) -> {B.pick4(B.four(Fo.two(o, way(2n, Game.South{}), way(5n, Game.North{}))), Game.South{}) == Some{2n} : Maybe<&2, Nat>}:
+  match o:
+    case Fo.T12{}:
+      {==}
+    case Fo.T21{}:
+      {==}
+
+def front4(+cs: +List<Nat>) -> {B.pick4(B.four(B.permute(cs, near4())), Game.South{}) == Some{2n} : Maybe<&2, Nat>}:
+  Fo.front_two(cs, way(2n, Game.South{}), way(5n, Game.North{}), Game.South{}, Some{2n}, o => south_two(o))
+
+def front5(+cs: +List<Nat>) -> {B.pick4(B.four(B.permute(cs, near5())), Game.South{}) == Some{4n} : Maybe<&2, Nat>}:
+  %Equal.sym(+List<B.Way>, B.permute(cs, near5()), near5(), Fo.permute_one(cs, way(4n, Game.South{}))) : {B.pick4(B.four(_), Game.South{}) == Some{4n} : Maybe<&2, Nat>}
+  {==}
+
+#= Ready = G.Live{Da.plant(C.Oil{}, ws, vs, R.per_tick(R.Rate{n, d})), dawn()}
+def set_live(+ws: +List<B.Way>, +vs: +List<B.Way>, +f: B.Four, +f4: Maybe<&2, Nat>, +f5: Maybe<&2, Nat>, +n: Nat, +d: Nat, +e: {f == $Gate4 : B.Four}, +e4: {f4 == Some{2n} : Maybe<&2, Nat>}, +e5: {f5 == Some{4n} : Maybe<&2, Nat>}) ->
+    {$Ready == live(ws, vs, f, f4, f5, $Facing f4), Game.South{}), $Facing f5), Game.South{}), n, d) : G.Live}:
+  %Equal.sym(B.Four, f, $Gate4, e) : {$Ready == live(ws, vs, _, f4, f5, $Facing f4), Game.South{}), $Facing f5), Game.South{}), n, d) : G.Live}
+  %Equal.sym(Maybe<&2, Nat>, f4, Some{2n}, e4) : {$Ready == live(ws, vs, $Gate4, _, f5, $Facing _), Game.South{}), $Facing f5), Game.South{}), n, d) : G.Live}
+  %Equal.sym(Maybe<&2, Nat>, f5, Some{4n}, e5) : {$Ready == live(ws, vs, $Gate4, Some{2n}, _, $Facing Some{2n}), Game.South{}), $Facing _), Game.South{}), n, d) : G.Live}
+  {==}
+
+# Every start of the print is one of the plants of FluidDuoAny.
+def Starts(+n: Nat, +d: Nat, +l: B.Luck) -> Type:
+  &ws:+List<B.Way> -> &vs:+List<B.Way> -> {$Ready == aimed(n, d, l) : G.Live}
+
+def begins_ready(l: B.Luck, +n: Nat, +d: Nat) -> Starts(n, d, l):
+  match l:
+    case B.Luck{+os, +us}:
+      +ws = {B.permute(B.row_at(os, 0n), near0()) : +List<B.Way>}
+      +vs = {B.permute(B.row_at(os, 1n), near1()) : +List<B.Way>}
+      +f = {$Four2 : B.Four}
+      +f4 = {$Front4 : Maybe<&2, Nat>}
+      +f5 = {$Front5 : Maybe<&2, Nat>}
+      (ws, (vs, Equal.trans(G.Live, $Ready, live(ws, vs, f, f4, f5, $Facing f4), Game.South{}), $Facing f5), Game.South{}), n, d), aimed(n, d, B.Luck{os, us}),
+        set_live(ws, vs, f, f4, f5, n, d, gate_is(B.row_at(os, 2n)), front4(B.row_at(os, 4n)), front5(B.row_at(os, 5n))), begins(os, us, n, d))))
