@@ -24,3 +24,10 @@ their own, tied to P's next gift (at least 5 a tick for each of E and the gate w
 
 tune.cpp finds the constants by itself: it attacks, keeps the bad states, and looks for constants (within bounds) that satisfy them all.
 Without the bounds they ran away (M = 3000), as the LP of session five did.
+
+## A split that is easier to prove (full.cpp; tested by climbing, not finished)
+While the inlet holds at least 40 of sand and L, H and E have all been full once, a region without any lag keeps itself (FULL):
+H + E, H alone, E alone each stay above a level (with the timers of 6 and 8 and P's turn), and e(L) + S/5 stays above about 254:
+S rises at least 5 a tick while an item is waiting for a place, L loses 1. In FULL only A and R can lack sand, and only as long as their credits
+fa, fr last. The lines for H alone, E alone and L hold in the search; the line for H + E still breaks by up to 10.
+Then only the way into FULL (the filling) needs the credit of `main`. Constants of the best run: full1.txt.
