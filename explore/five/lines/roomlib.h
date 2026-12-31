@@ -2,12 +2,16 @@
 #include <string>
 static vector<string> GN;static bool named=false;
 static int lib(const St&s,double*g){int m=0;auto P=[&](const string&nm,double x){if(!named)GN.push_back(nm);g[m++]=x;};
-  double y[5],v6=R6(s,1)/11.-1+s[f6],v8=R8(s,1)/11.-1+s[f8];for(int x=0;x<5;x++){double r=40*s[cl+x]-s[pl+x]-1+s[fl+x];y[x]=min(max(r,(double)s[fl+x]-1),29+r);}
+  double y[5],yr[5],v6=R6(s,1)/11.-1+s[f6],v8=R8(s,1)/11.-1+s[f8];for(int x=0;x<5;x++){double r=40*s[cl+x]-s[pl+x]-1+s[fl+x];yr[x]=r;y[x]=max(r,(double)s[fl+x]-1);}
   auto pos=[](double x){return x>0?x:0.;};auto N=[&](const char*a,double t){char b_[64];snprintf(b_,64,"%s%g",a,t);return string(named?"":b_);};
-  double z[3]={y[1],y[3],y[4]};sort(z,z+3);double nx=s[wc]?0:max(0,(39-s[dc])/5),e=(s[n]?s[e1]+s[fk]:14+nx)-1;int d=10-s[cl];double eh=d<s[n]?s[e1+d]+s[fk]-1:13+nx+5*(d-s[n]);double la=late(s)+s[fk]-1;
+  double z[3]={y[1],y[3],y[4]};sort(z,z+3);double zr[3]={yr[1],yr[3],yr[4]};sort(zr,zr+3);double nx=s[wc]?0:max(0,(39-s[dc])/5),e=(s[n]?s[e1]+s[fk]:14+nx)-1;int d=10-s[cl];double eh=d<s[n]?s[e1+d]+s[fk]-1:13+nx+5*(d-s[n]);double la=late(s)+s[fk]-1;
   static const char*ZN[3]={"z1<","z2<","z3<"};static const char*ZC[3]={"z1<8+","z2<8+","z3<8+"};static const char*YN[5]={"l<","h<","a<","r<","e<"};
   for(int i=0;i<3;i++)for(double t:{0.,11.,22.,33.,44.,66.})P(N(ZC[i],t),pos(v8+t-z[i]));
-  for(double t:{-6.,0.,6.,17.,40.})P(N("a<6+",t),pos(v6+t-y[2]));
+  static const char*ZD[3]={"q1<8+","q2<8+","q3<8+"};static const char*ZS[2]={"q12<8+","q123<8+"};
+  for(int i=0;i<3;i++)for(double t:{-29.,-18.,-7.,4.,15.,26.})P(N(ZD[i],t),pos(v8+t-zr[i]));
+  for(double t:{-51.,-40.,-29.,-18.,-7.,4.,15.,26.,48.}){P(N(ZS[0],t),pos(v8+t-zr[0]-zr[1]));P(N(ZS[1],t),pos(v8+t-zr[0]-zr[1]-zr[2]));}
+  for(double t:{-29.,-18.,-7.,4.,15.}){P(N("R<8+",t),pos(v8+t-yr[3]));P(N("E<8+",t),pos(v8+t-yr[4]));P(N("H<8+",t),pos(v8+t-yr[1]));}
+  for(double t:{-6.,0.,6.,17.,40.})P(N("a<6+",t),pos(v6+t-y[2]));for(double t:{-23.,-12.,-1.,10.})P(N("A<6+",t),pos(v6+t-yr[2]));
   for(double t:{0.,6.,12.,20.,30.})P(N("l<e+",t),pos(e+t-y[0]));
   for(double t:{0.,8.,16.})P(N("h<e+",t),pos(e+t-y[1]));
   for(double t:{0.,8.,16.}){P(N("h<H+",t),pos(eh+t-y[1]));P(N("h<H8+",t),pos(min(eh,v8)+t-y[1]));}

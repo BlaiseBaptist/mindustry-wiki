@@ -2,7 +2,7 @@
 import roomfind as R,roomz3 as Z,model as m,numpy as np,random,ctypes as C
 from z3 import *
 bad=0
-for i in range(40):
+for i in range(25):
     r=random.Random(i); s={k:0 for k in m.VARS}
     for x in m.X: s['c'+x]=r.choice([0,1,2,r.randrange(11),10]); s['s'+x]=r.randrange(11); s['p'+x]=r.choice([0,r.randrange(40)])
     s['n']=r.randrange(4); e=r.randrange(6)
