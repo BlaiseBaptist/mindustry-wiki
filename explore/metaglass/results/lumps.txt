@@ -46,22 +46,6 @@ k3-6x3 float tiles 2: ok
 k3-6x3 nominal tiles 2: ok
 k3-6x3 float tiles 3: ok
 k3-6x3 nominal tiles 3: ok
-k4-6x4 float supply 1 direct: ok
-k4-6x4 float supply 1 belt: ok
-k4-6x4 float supply 1.03 direct: ok
-k4-6x4 float supply 1.5 direct: ok
-k4-6x4 nominal supply 1 direct: ok
-k4-6x4 nominal supply 1 belt: ok
-k4-6x4 nominal supply 1.03 direct: ok
-k4-6x4 nominal supply 1.5 direct: ok
-k4-6x4 float tiles reversed: ok
-k4-6x4 nominal tiles reversed: ok
-k4-6x4 float tiles 1: ok
-k4-6x4 nominal tiles 1: ok
-k4-6x4 float tiles 2: ok
-k4-6x4 nominal tiles 2: ok
-k4-6x4 float tiles 3: ok
-k4-6x4 nominal tiles 3: ok
 k5-7x4 float supply 1 direct: ok
 k5-7x4 float supply 1 belt: ok
 k5-7x4 float supply 1.03 direct: ok
@@ -91,3 +75,35 @@ jam/k2-3x4 lump 17, reversed: stopped for good (0 19 0 out)
 jam/k2-3x4 lump 18, placed: stopped for good (0 25 0 out)
 jam/k2-3x4 lump 18, reversed: stopped for good (0 25 0 out)
 the real game: TOTAL 52 cases match on every tick, 0 differ, 576000 ticks
+k4-6x4 float supply 1 direct : ok 240 uneven patterns of 40000 ticks, supply 1 Float Direct: most missing by quarter 39.67 (seed 4000000103), 39.67 (seed 4000000103), 39.67 (seed 4000000103
+k4-6x4 float supply 1 belt : ok 240 uneven patterns of 40000 ticks, supply 1 Float Belt: most missing by quarter 43.13 (seed 4000000103), 43.13 (seed 4000000103), 43.13 (seed 4000000103),
+k4-6x4 float supply 1.03 direct : ok 240 uneven patterns of 40000 ticks, supply 1.03 Float Direct: most missing by quarter 38.53 (seed 4000000001), 38.53 (seed 4000000001), 38.53 (seed 4000000
+k4-6x4 float supply 1.5 direct : ok 240 uneven patterns of 40000 ticks, supply 1.5 Float Direct: most missing by quarter 28.13 (seed 4000000000), 28.13 (seed 4000000000), 28.13 (seed 40000000
+k4-6x4 float tiles reversed : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 39.33 (seed 4000000017), 39.33 (seed 4000000017), 39.33 (seed 4000000017)
+k4-6x4 float tiles 1 : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 39.33 (seed 4000000017), 39.33 (seed 4000000017), 39.33 (seed 4000000017)
+k4-6x4 float tiles 2 : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 39.33 (seed 4000000009), 39.33 (seed 4000000009), 39.33 (seed 4000000009)
+k4-6x4 float tiles 3 : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 39.33 (seed 4000000009), 39.33 (seed 4000000009), 39.33 (seed 4000000009)
+k4-6x4 nominal supply 1 direct : ok 240 uneven patterns of 40000 ticks, supply 1 Nominal Direct: most missing by quarter 39.67 (seed 4000000103), 39.67 (seed 4000000103), 39.67 (seed 40000001
+k4-6x4 nominal supply 1 belt : ok 240 uneven patterns of 40000 ticks, supply 1 Nominal Belt: most missing by quarter 43.13 (seed 4000000103), 43.13 (seed 4000000103), 43.13 (seed 4000000103
+k4-6x4 nominal supply 1.03 direct : ok 240 uneven patterns of 40000 ticks, supply 1.03 Nominal Direct: most missing by quarter 38.53 (seed 4000000001), 38.53 (seed 4000000001), 38.53 (seed 40000
+k4-6x4 nominal supply 1.5 direct : ok 240 uneven patterns of 40000 ticks, supply 1.5 Nominal Direct: most missing by quarter 28.13 (seed 4000000002), 28.13 (seed 4000000002), 28.13 (seed 400000
+k4-6x4 nominal tiles reversed : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 39.33 (seed 4000000017), 39.33 (seed 4000000017), 39.33 (seed 400000001
+k4-6x4 nominal tiles 1 : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 39.33 (seed 4000000017), 39.33 (seed 4000000017), 39.33 (seed 400000001
+k4-6x4 nominal tiles 2 : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 39.33 (seed 4000000009), 39.33 (seed 4000000009), 39.33 (seed 400000000
+k4-6x4 nominal tiles 3 : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 39.33 (seed 4000000009), 39.33 (seed 4000000009), 39.33 (seed 400000000
+k4-6x4-fast float supply 1 direct : ok 240 uneven patterns of 40000 ticks, supply 1 Float Direct: most missing by quarter 37.53 (seed 4000000103), 37.53 (seed 4000000103), 37.53 (seed 4000000103
+k4-6x4-fast float supply 1 belt : ok 240 uneven patterns of 40000 ticks, supply 1 Float Belt: most missing by quarter 40.93 (seed 4000000103), 40.93 (seed 4000000103), 40.93 (seed 4000000103),
+k4-6x4-fast float supply 1.03 direct : ok 240 uneven patterns of 40000 ticks, supply 1.03 Float Direct: most missing by quarter 36.40 (seed 4000000001), 36.40 (seed 4000000001), 36.40 (seed 4000000
+k4-6x4-fast float supply 1.5 direct : ok 240 uneven patterns of 40000 ticks, supply 1.5 Float Direct: most missing by quarter 26.00 (seed 4000000003), 26.00 (seed 4000000003), 26.00 (seed 40000000
+k4-6x4-fast float tiles reversed : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 4000000017)
+k4-6x4-fast float tiles 1 : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 4000000017)
+k4-6x4-fast float tiles 2 : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 4000000017)
+k4-6x4-fast float tiles 3 : ok 64 uneven patterns of 20000 ticks, supply 1 Float Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 4000000017)
+k4-6x4-fast nominal supply 1 direct : ok 240 uneven patterns of 40000 ticks, supply 1 Nominal Direct: most missing by quarter 37.53 (seed 4000000103), 37.53 (seed 4000000103), 37.53 (seed 40000001
+k4-6x4-fast nominal supply 1 belt : ok 240 uneven patterns of 40000 ticks, supply 1 Nominal Belt: most missing by quarter 40.93 (seed 4000000103), 40.93 (seed 4000000103), 40.93 (seed 4000000103
+k4-6x4-fast nominal supply 1.03 direct : ok 240 uneven patterns of 40000 ticks, supply 1.03 Nominal Direct: most missing by quarter 36.40 (seed 4000000001), 36.40 (seed 4000000001), 36.40 (seed 40000
+k4-6x4-fast nominal supply 1.5 direct : ok 240 uneven patterns of 40000 ticks, supply 1.5 Nominal Direct: most missing by quarter 26.00 (seed 4000000000), 26.00 (seed 4000000000), 26.00 (seed 400000
+k4-6x4-fast nominal tiles reversed : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 400000001
+k4-6x4-fast nominal tiles 1 : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 400000001
+k4-6x4-fast nominal tiles 2 : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 400000001
+k4-6x4-fast nominal tiles 3 : ok 64 uneven patterns of 20000 ticks, supply 1 Nominal Direct: most missing by quarter 37.20 (seed 4000000017), 37.20 (seed 4000000017), 37.20 (seed 400000001

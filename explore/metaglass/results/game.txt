@@ -1,0 +1,9 @@
+== k4-6x4, the real game against the simulator
+TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
+== k4-6x4-fast, the real game against the simulator
+TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
+== k6-7x5, the real game against the simulator
+TOTAL 16 cases match on every tick, 0 differ, 256000 ticks
+== k6-7x5, supply drifting for 10^9 ticks
+a.json: 509607936 orders in 60 runs, 409337856 left open, supply 1 lead 1 sand 1 Direct, clock exact
+  falls no further behind in the second half: 100270080 in 60 runs; most missing 42.00, then 42.00; 1000000080 ticks or more

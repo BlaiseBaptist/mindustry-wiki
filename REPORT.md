@@ -1,4 +1,4 @@
-NOT FINISHED: 1 and 2 kilns are complete, 3 needs one open argument for "best", 4 keeps up (proved) but isn't shown best, 5 and 6 are only tested.
+NOT FINISHED: best answers are proved for 1 and 2 kilns, for 3 with one open argument; 4 is proved to keep up only; 5 and 6 are tested and left to GenAuto.
 
 # Metaglass in the kiln, Serpulo
 
@@ -31,7 +31,7 @@ Also: tests/model/kiln.bend and kilns.bend: the prints for 1 to 4 kilns are lega
 - Every print: uneven supply, lumps with long pauses for all inlets and each alone, tiles built in reversed and random orders,
   neighbour orders, both timings, 600 beams of a search for a supply that stops it, and the real game (vendor/server-release.jar)
   block by block on every tick. No failure, no difference. Output: explore/metaglass/results/.
-- `split` goes through all states of the simulator for 1 to 3 kilns: never behind for good. For 4 it has not finished; for 5 it is undecided.
+- `split` goes through all states of the simulator for 1 to 3 kilns: never behind for good. For 4 it ran out of memory; for 5 it is undecided.
 - The cheapest prints known for 3 and 4 kilns have plain outlet belts: 380 and 508. Tested only; the proofs are for 382 and 512.
 - Nothing smaller: the boxes between the proved limits and our prints that can hold the kilns at all are 8x2, 4x4 (3 kilns); 10x2,
   5x4, 11x2 (4); 13x2 (5); 15x2, 6x5, 16x2, 8x4, 17x2 (6). Searched, none left, but 28 of the 236 placements in 17x2 are still being searched.
@@ -42,12 +42,10 @@ Also: tests/model/kiln.bend and kilns.bend: the prints for 1 to 4 kilns are lega
 1. Three kilns: Joined, see above. KilnTrioBest needs only its proof; nothing else changes.
 2. Four kilns: 24 tiles is the best found, the limit is 20 (22 with Together). To show it best, exclude 10x2, 5x4 and 11x2 by proof:
    the searches found none there, and no other box under 24 tiles holds four kilns.
-3. Five kilns: k5-7x4 has the 28 tiles that are the limit once Together is proved, so its AnyUp would make it the best answer. It has two
-   unloaders that hand lead, sand and metaglass from kiln to kiln, and a phase conveyor. The invariant of 1 to 4 kilns (each line
-   holds what its feed left) doesn't carry over: an unloader moves items back and forth, so a kiln can lose lead that it
-   needs. The same print for silicon isn't proved either (model/FiveBelt.bend on t3/finish-bend-proof).
-4. Six kilns: k6-7x5, 35 tiles against a limit of 30, has unloaders too.
-5. Least cost: 131 for one kiln is the least in its box by search; only kiln + node + two conveyors (130) is left to exclude by proof.
+3. Five and six kilns: k5-7x4 (28 tiles, the limit once Together is proved, so AnyUp makes it the best answer) and k6-7x5 (35, limit 30).
+   Both have unloaders, which move items to and fro between kilns, so the invariant of 1 to 4 kilns doesn't carry over. No proof by
+   hand is planned: they are for the part of GenAuto about unloaders (claude/bend2-genunload).
+4. Least cost: 131 for one kiln is the least in its box by search; only kiln + node + two conveyors (130) is left to exclude by proof.
 
 ## How the proofs are made
 
