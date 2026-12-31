@@ -1,0 +1,17 @@
+{
+  "name": "oil-k3-6x3",
+  "tiles": [
+    {"block":"spore-press","x":0,"y":0,"rot":0},
+    {"block":"spore-press","x":4,"y":0,"rot":0},
+    {"block":"spore-press","x":2,"y":1,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":0},
+    {"block":"conduit","x":3,"y":0,"rot":3},
+    {"block":"router","x":1,"y":2,"rot":0},
+    {"block":"unloader","x":4,"y":2,"rot":0},
+    {"block":"power-node","x":0,"y":2,"rot":0,"links":[[0,0],[4,0],[2,1]]}
+  ],
+  "inlets": [{"item":"spore-pod","x":1,"y":2,"from":"north","rate":9}],
+  "outlets": [{"x":3,"y":0,"side":"south"}],
+  "nodes": [[0,2]],
+  "want": 54
+}

@@ -1,0 +1,18 @@
+{
+  "name": "cryofluid-k2-5x3",
+  "tiles": [
+    {"block":"cryofluid-mixer","x":0,"y":0,"rot":0},
+    {"block":"cryofluid-mixer","x":2,"y":1,"rot":0},
+    {"block":"bridge-conduit","x":2,"y":0,"rot":0},
+    {"block":"bridge-conduit","x":4,"y":0,"rot":0,"to":[2,0]},
+    {"block":"conduit","x":1,"y":2,"rot":1},
+    {"block":"router","x":4,"y":1,"rot":0},
+    {"block":"bridge-conveyor","x":0,"y":2,"rot":0},
+    {"block":"bridge-conveyor","x":4,"y":2,"rot":0,"to":[0,2]},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[0,0],[2,1]]}
+  ],
+  "inlets": [{"item":"water","x":4,"y":0,"from":"east","rate":26.400000000000002}, {"item":"titanium","x":4,"y":1,"from":"east","rate":1}],
+  "outlets": [{"x":1,"y":2,"side":"north"}],
+  "nodes": [[3,0]],
+  "want": 24
+}

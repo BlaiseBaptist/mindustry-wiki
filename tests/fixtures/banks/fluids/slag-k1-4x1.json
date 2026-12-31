@@ -1,0 +1,13 @@
+{
+  "name": "slag-k1-4x1",
+  "tiles": [
+    {"block":"melter","x":1,"y":0,"rot":0},
+    {"block":"conduit","x":2,"y":0,"rot":1},
+    {"block":"titanium-conveyor","x":0,"y":0,"rot":0},
+    {"block":"power-node","x":3,"y":0,"rot":0,"links":[[1,0]]}
+  ],
+  "inlets": [{"item":"scrap","x":0,"y":0,"from":"north","rate":6}],
+  "outlets": [{"x":2,"y":0,"side":"north"}],
+  "nodes": [[3,0]],
+  "want": 12
+}

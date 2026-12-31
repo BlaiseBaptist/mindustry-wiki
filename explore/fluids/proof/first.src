@@ -1,0 +1,225 @@
+import Base
+import ./AnySupply.bend as Any
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Drift.bend as D
+import ./FluidClock.bend as C
+import ./FluidOne.bend as P
+import ./FluidSums.bend as S
+import ./FluidTick.bend as Tk
+import ./FluidAny.bend as An
+import ./FluidGear.bend as Gr
+import ./FluidMade.bend as Md
+import ./FluidUp.bend as Fu
+import ./ThreeFeed.bend as Fe
+import ./GenUp.bend as Up
+import ./GenWet.bend as Wet
+import ./GenWetRecipes.bend as Rs
+import ./GenLiquids.bend as W
+import ./GenCopies.bend as Co
+import ./Ports.bend as Po
+import ./FourRuns.bend as Fo
+import ./FluidTurns.bend as U
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as GL
+import ./GenPour.bend as Gp
+import ./Law.bend as L
+import ./Machine.bend as M
+import ./PressOrder.bend as O
+import ./Rate.bend as R
+import ./Timing.bend as T
+
+# The laws of the three prints with one maker: slag, oil and cryofluid.
+# Written by explore/fluids/proof/pre.py from first.src.
+
+#= Env = +z: C.Brew, +ws: +List<B.Way>, +fi: Bool, +be: Bool, +tt: Bool, +w: Bool, +s: U32, +f3: Maybe<&2, Nat>, +al: Bool, +o1: U32, +gp: U32, +v: Nat, +k: Nat, +E: Nat, +h: Nat
+#= env = z, ws, fi, be, tt, w, s, f3, al, o1, gp, v, k, E, h
+#= tk = B.Tick{fi, be, tt, w}
+#= Sup = +g: Nat, +l: Nat, +base: Nat, +was: Nat, +p0: U32
+#= sup = g, l, base, was, p0
+#= Z = k, C.span(z), E, h
+#= Sizes = S.Sizes($Z)
+#= Parts = parts(z, ws, s, f3, al)
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +m: Nat
+#= Fields = +a: Nat, +p: U32, +turn: Nat, +r: Ride, +low: U32, +n1: Nat, +n3: Nat
+#= fields = a, p, turn, r, low, n1, n3
+#= Ghosts = +left: Nat, +d: Nat, +row: S.Row, +f0: Nat, +f1: Nat, +n: Nat
+#= ghosts = left, d, row, f0, f1, n
+#= X = St{a, p, turn, r, low, n1, n3}
+#= Y = Gh{left, d, row, f0, f1, n}
+#= Xp = St{+a, +p, +turn, +r, +low, +n1, +n3}
+#= Yp = Gh{+left, +d, +row, +f0, +f1, +n}
+#= W = G.Work{cells(z, a, p, turn, r, low, n1, n3), done, rest, 0n, False{}, False{}}
+#= ride = B.Lane{1n, Some{0n}, Game.East{}}
+#= GoodE = Good(z, w, o1, v, k, E, h, $sup,
+#= Oven = G.Oven{True{}, True{}, C.gain(z), C.full(z), ws}
+#= Track = G.Track{s, False{}, Game.East{}, Some{0n}, False{}}
+#= Gear = Gear(s, o1, gp, v, E, h)
+#use P: maker Ride R0 R1 R2 R3 len St Gh parts belt1 nap1 cells work Good Fine Few f0_of Gear Rides In Near Did Cool Owes seen
+#= Gs = [R.per_tick(R.Rate{gn, gd})]
+#= Plant1 = G.Plant{parts(z, ws, Md.speed(z), Some{1n}, True{}), [G.Feed{Some{1n}, Game.East{}, 3n, 0n, R.per_tick(R.Rate{n, d})}], P.name(z)}
+#= Known = +top: T.Le(Nat.mul(1n+Fu.heft(z), cn), Nat.mul(60n, 1n+cb)), +en: T.Le(Nat.mul(1n+Fu.heft(z), Nat.mul(cn, 1n+gd)), Nat.mul(Nat.mul(C.span(z), 1n+cb), gn))
+#= LateZ = Nat.mul(60n, Nat.mul(1n+cb, Nat.add(Nat.mul(3n, C.span(z)), Gr.far(z))))
+#= Asks = +n: Nat, +d: Nat, +cn: Nat, +cb: Nat, +gn: Nat, +gd: Nat
+#= asks = n, d, cn, cb, gn, gd
+
+# ---- What was counted is what the law counts ----
+
+def poured(w: +List<Any.Haul>, +z: C.Brew, +m: G.Plant, +s: G.State, +e: {C.by_tick(z) == False{} : Bool}) -> {An.counts(w, z, m, s) == GL.gained(~(x => Gp.crafts(x)), w, m, s) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+i, +rest}:
+      %Equal.sym(Bool, C.by_tick(z), False{}, e) : {Nat.add(An.tally_as(_, GL.live_state(GL.fed(m, i, s)), GL.live_state(G.step(GL.fed(m, i, s))), GL.gauge_of(GL.fed(m, i, s))), An.counts(rest, z, m, GL.after(m, i, s))) == GL.gained(~(x => Gp.crafts(x)), i <> rest, m, s) : Nat}
+      Equal.cong(Nat, Nat, y => Nat.add(Gp.crafts(GL.fed(m, i, s)), y), An.counts(rest, z, m, GL.after(m, i, s)), GL.gained(~(x => Gp.crafts(x)), rest, m, GL.after(m, i, s)), poured(rest, z, m, GL.after(m, i, s), e))
+
+def worked(w: +List<Any.Haul>, +z: C.Brew, +m: G.Plant, +s: G.State, +e: {C.by_tick(z) == True{} : Bool}) -> {An.counts(w, z, m, s) == GL.gained(~(x => GL.work(x)), w, m, s) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+i, +rest}:
+      %Equal.sym(Bool, C.by_tick(z), True{}, e) : {Nat.add(An.tally_as(_, GL.live_state(GL.fed(m, i, s)), GL.live_state(G.step(GL.fed(m, i, s))), GL.gauge_of(GL.fed(m, i, s))), An.counts(rest, z, m, GL.after(m, i, s))) == GL.gained(~(x => GL.work(x)), i <> rest, m, s) : Nat}
+      Equal.cong(Nat, Nat, y => Nat.add(GL.work(GL.fed(m, i, s)), y), An.counts(rest, z, m, GL.after(m, i, s)), GL.gained(~(x => GL.work(x)), rest, m, GL.after(m, i, s)), worked(rest, z, m, GL.after(m, i, s), e))
+
+#= Sum = Nat.mul(1n, An.counts(w, z, $Plant1, Md.dawn(z)))
+def held(+z: C.Brew, +ws: +List<B.Way>, $Asks, $Known, +w: +List<Any.Haul>, g: Gr.Geared(Md.speed(z), Gr.far(z), Gr.hop(z)), fair: GL.Fair($Gs, w, $Plant1, Md.dawn(z))) ->
+    T.Le(Nat.mul(cn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+cb), $Sum), $LateZ)):
+  (+o1, g1) = g
+  (+gp, g2) = g1
+  (+v, +gear) = g2
+  Fu.keeps_up(z, o1, gp, v, gear, ws, n, d, cn, cb, gn, gd, top, en, w, fair)
+
+def pours(+z: C.Brew, +ws: +List<B.Way>, $Asks, $Known, +e: {C.by_tick(z) == False{} : Bool}) -> GL.sure(~(x => Gp.crafts(x)), R.per_tick(R.Rate{cn, cb}), 1n, $Gs, $Plant1, Md.dawn(z)):
+  ($LateZ, +w => fair =>
+    A.covers_of_le(Nat.mul(cn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+cb), Nat.mul(1n, GL.gained(~(x => Gp.crafts(x)), w, $Plant1, Md.dawn(z)))), $LateZ),
+      (%poured(w, z, $Plant1, Md.dawn(z), e) : T.Le(Nat.mul(cn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+cb), Nat.mul(1n, _)), $LateZ))
+        held(z, ws, $asks, top, en, w, Gr.gear_of(z), fair))))
+
+def turns(+z: C.Brew, +ws: +List<B.Way>, $Asks, $Known, +e: {C.by_tick(z) == True{} : Bool}) -> GL.sure(~(x => GL.work(x)), R.per_tick(R.Rate{cn, cb}), 1n, $Gs, $Plant1, Md.dawn(z)):
+  ($LateZ, +w => fair =>
+    A.covers_of_le(Nat.mul(cn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+cb), Nat.mul(1n, GL.gained(~(x => GL.work(x)), w, $Plant1, Md.dawn(z)))), $LateZ),
+      (%worked(w, z, $Plant1, Md.dawn(z), e) : T.Le(Nat.mul(cn, Any.ticks(w)), Nat.add(Nat.mul(Nat.mul(60n, 1n+cb), Nat.mul(1n, _)), $LateZ))
+        held(z, ws, $asks, top, en, w, Gr.gear_of(z), fair))))
+
+# ---- From every start ----
+
+def pours_from(+z: C.Brew, +l: B.Luck, $Asks, $Known, +e: {C.by_tick(z) == False{} : Bool}, p: &ws:+List<B.Way> -> {Md.ready(z, ws, n, d) == Md.aimed(z, n, d, l) : G.Live}) ->
+    GL.sure_from(~(x => Gp.crafts(x)), R.per_tick(R.Rate{cn, cb}), 1n, $Gs, Md.aimed(z, n, d, l)):
+  (+ws, i) = p
+  %i : GL.sure_from(~(x => Gp.crafts(x)), R.per_tick(R.Rate{cn, cb}), 1n, $Gs, _)
+  pours(z, ws, $asks, top, en, e)
+
+def turns_from(+z: C.Brew, +l: B.Luck, $Asks, $Known, +e: {C.by_tick(z) == True{} : Bool}, p: &ws:+List<B.Way> -> {Md.ready(z, ws, n, d) == Md.aimed(z, n, d, l) : G.Live}) ->
+    GL.sure_from(~(x => GL.work(x)), R.per_tick(R.Rate{cn, cb}), 1n, $Gs, Md.aimed(z, n, d, l)):
+  (+ws, i) = p
+  %i : GL.sure_from(~(x => GL.work(x)), R.per_tick(R.Rate{cn, cb}), 1n, $Gs, _)
+  turns(z, ws, $asks, top, en, e)
+
+# ---- The numbers of each recipe ----
+# m: 1 + cb. rm: 1 + rp.
+
+#: cq = Nat.mul(cn, q)
+#: gm = Nat.mul(gn, m)
+#: mg = Nat.mul(m, gn)
+#: smg = Nat.mul(Nat.mul(sp, m), gn)
+def crafts_fit(+sp: Nat, +cn: Nat, +m: Nat, +q: Nat, +gn: Nat, +en: T.Le(Nat.mul(cn, q), Nat.mul(gn, m))) -> T.Le(Nat.mul(sp, Nat.mul(cn, q)), Nat.mul(Nat.mul(sp, m), gn)):
+  %Equal.sym(Nat, Nat.mul(Nat.mul(sp, m), gn), Nat.mul(sp, Nat.mul(m, gn)), A.mul_assoc(sp, m, gn)) : T.Le(Nat.mul(sp, Nat.mul(cn, q)), _)
+  %A.mul_comm(gn, m) : T.Le(Nat.mul(sp, Nat.mul(cn, q)), Nat.mul(sp, _))
+  A.mul_le_mul_l(sp, Nat.mul(cn, q), Nat.mul(gn, m), en)
+
+#: rone = Nat.mul(rn, 1n)
+#= One = A.le_of_eq(rn, Nat.mul(rn, 1n), Equal.sym(Nat, Nat.mul(rn, 1n), rn, A.mul_one(rn)))
+def slag_top(+rn: Nat, +rp: Nat, +le: T.Le(Nat.mul(rn, 1n), Nat.mul(12n, 1n+rp))) -> @le{10(1rn) <= 60(1 + (1(1 + rp) + rp))}:
+  +x = {A.le_trans(rn, Nat.mul(rn, 1n), Nat.mul(12n, 1n+rp), $One, le) : @le{rn <= 12(1 + rp)}}
+  +y = {A.mul_le_mul_l(10n, rn, Nat.mul(12n, 1n+rp), x) : @le{10rn <= 10(12(1 + rp))}}
+  @lin{10(1rn) <= 60(1 + (1(1 + rp) + rp)) | 10rn <= 10(12(1 + rp)) : y}
+
+def oil_top(+rn: Nat, +rp: Nat, +le: T.Le(Nat.mul(rn, 1n), Nat.mul(18n, 1n+rp))) -> @le{20(1rn) <= 60(1 + (5(1 + rp) + rp))}:
+  +x = {A.le_trans(rn, Nat.mul(rn, 1n), Nat.mul(18n, 1n+rp), $One, le) : @le{rn <= 18(1 + rp)}}
+  +y = {A.mul_le_mul_l(20n, rn, Nat.mul(18n, 1n+rp), x) : @le{20rn <= 20(18(1 + rp))}}
+  @lin{20(1rn) <= 60(1 + (5(1 + rp) + rp)) | 20rn <= 20(18(1 + rp)) : y}
+
+def cryo_top(+rn: Nat, +rp: Nat, +le: T.Le(Nat.mul(rn, 1n), Nat.mul(12n, 1n+rp))) -> @le{1(5rn) <= 60(1 + (0(1 + rp) + rp))}:
+  +x = {A.le_trans(rn, Nat.mul(rn, 1n), Nat.mul(12n, 1n+rp), $One, le) : @le{rn <= 12(1 + rp)}}
+  +y = {A.mul_le_mul_l(5n, rn, Nat.mul(12n, 1n+rp), x) : @le{5rn <= 5(12(1 + rp))}}
+  @lin{1(5rn) <= 60(1 + (0(1 + rp) + rp)) | 5rn <= 5(12(1 + rp)) : y}
+
+# A craft of the mixer takes one titanium and 120 ticks.
+def sum24(+rp: Nat) -> {1n+Nat.add(Nat.mul(23n, 1n+rp), rp) == Nat.mul(24n, 1n+rp) : Nat}:
+  A.le_antisym(1n+Nat.add(Nat.mul(23n, 1n+rp), rp), Nat.mul(24n, 1n+rp), @lin{1 + (23(1 + rp) + rp) <= 24(1 + rp)}, @lin{24(1 + rp) <= 1 + (23(1 + rp) + rp)})
+
+#: rq = Nat.mul(rn, q)
+#: r1q = Nat.mul(Nat.mul(1n, rn), q)
+#: r5q = Nat.mul(Nat.mul(5n, rn), q)
+#: gt = Nat.mul(gn, 1n+Nat.add(Nat.mul(23n, 1n+rp), rp))
+#: gr = Nat.mul(gn, 1n+rp)
+#: rg = Nat.mul(1n+rp, gn)
+#: r120 = Nat.mul(Nat.mul(120n, 1n+rp), gn)
+def cryo_fit(+rn: Nat, +rp: Nat, +q: Nat, +gn: Nat, +en: T.Le(Nat.mul(Nat.mul(1n, rn), q), Nat.mul(gn, 1n+Nat.add(Nat.mul(23n, 1n+rp), rp)))) -> T.Le(Nat.mul(1n, Nat.mul(Nat.mul(5n, rn), q)), Nat.mul(Nat.mul(120n, 1n+rp), gn)):
+  +a = {A.le_of_eq(Nat.mul(1n, Nat.mul(rn, q)), Nat.mul(Nat.mul(1n, rn), q), Equal.sym(Nat, Nat.mul(Nat.mul(1n, rn), q), Nat.mul(1n, Nat.mul(rn, q)), A.mul_assoc(1n, rn, q))) : @le{1rq <= r1q}}
+  +b = {A.le_of_eq(Nat.mul(gn, 1n+Nat.add(Nat.mul(23n, 1n+rp), rp)), Nat.mul(24n, Nat.mul(gn, 1n+rp)), (%Equal.sym(Nat, 1n+Nat.add(Nat.mul(23n, 1n+rp), rp), Nat.mul(24n, 1n+rp), sum24(rp)) : {Nat.mul(gn, _) == Nat.mul(24n, Nat.mul(gn, 1n+rp)) : Nat}
+    Fu.turn(gn, 24n, 1n+rp))) : @le{gt <= 24gr}}
+  +c = {A.mul_le_mul_l(5n, Nat.mul(rn, q), Nat.mul(24n, Nat.mul(gn, 1n+rp)), @lin{rq <= 24gr | 1rq <= r1q : a | r1q <= gt : en | gt <= 24gr : b}) : @le{5rq <= 5(24gr)}}
+  @lin{1r5q <= r120 | r5q <= 5rq : A.le_of_eq(Nat.mul(Nat.mul(5n, rn), q), Nat.mul(5n, Nat.mul(rn, q)), A.mul_assoc(5n, rn, q)) | 5rq <= 5(24gr) : c
+    | 120gr <= 120rg : A.mul_le_mul_l(120n, Nat.mul(gn, 1n+rp), Nat.mul(1n+rp, gn), A.le_of_eq(Nat.mul(gn, 1n+rp), Nat.mul(1n+rp, gn), A.mul_comm(gn, 1n+rp)))
+    | 120rg <= r120 : A.le_of_eq(Nat.mul(120n, Nat.mul(1n+rp, gn)), Nat.mul(Nat.mul(120n, 1n+rp), gn), Equal.sym(Nat, Nat.mul(Nat.mul(120n, 1n+rp), gn), Nat.mul(120n, Nat.mul(1n+rp, gn)), A.mul_assoc(120n, 1n+rp, gn)))}
+
+# ---- The laws ----
+
+#= Of = Up.Enough(GL.inlets(Up.base_of(Md.dry(z))),
+#= Tiles = Md.recipe(z), r, G.tiles_of(Up.base_of(Md.dry(z))))
+#= Only = &n:Nat -> &d:Nat -> M.Both({[R.Rate{n, d}] == gs : +List<R.Rate>}, R.Le(GL.use(Up.asks(Md.recipe(z), r), 0n), R.Rate{n, d}))
+# One inlet, so one rate.
+def Only(+z: C.Brew, +r: R.Rate, +gs: +List<R.Rate>) -> Type:
+  $Only
+
+def one_inlet(+z: C.Brew, +r: R.Rate, gs: +List<R.Rate>, +t: +List<G.Tile>, +x: Nat, +y: Nat, +from: Game.Rot, +old: R.Rate, h: Up.Enough([G.Inlet{x, y, from, 0n, old}], gs, Md.recipe(z), r, t)) -> Only(z, r, gs):
+  match gs:
+    case Nil{}:
+      Empty.absurd(Only(z, r, Nil{}), A.true_false(h))
+    case Con{R.Rate{+n, +d}, Nil{}}:
+      ((need, cap), more) = h
+      (n, d, ({==}, need))
+    case Con{+c, Con{+x2, +y2}}:
+      (one, more) = h
+      Empty.absurd(Only(z, r, c <> x2 <> y2), A.true_false(more))
+
+def only(z: C.Brew, +r: R.Rate, +gs: +List<R.Rate>, h: $Of gs, $Tiles) -> Only(z, r, gs):
+  match z:
+    case C.Slag{}:
+      one_inlet(C.Slag{}, r, gs, G.tiles_of(Up.base_of(Md.dry(C.Slag{}))), 0n, 0n, Game.West{}, R.Rate{6n, 0n}, h)
+    case C.Oil{}:
+      one_inlet(C.Oil{}, r, gs, G.tiles_of(Up.base_of(Md.dry(C.Oil{}))), 0n, 0n, Game.West{}, R.Rate{3n, 0n}, h)
+    case C.Cryo{}:
+      one_inlet(C.Cryo{}, r, gs, G.tiles_of(Up.base_of(Md.dry(C.Cryo{}))), 0n, 0n, Game.West{}, R.Rate{1n, 1n}, h)
+
+#= Flow = Gp.Flows(Md.recipe(z), r, 1n, GL.asked(GL.supplied(Up.base_of(Md.dry(z)), gs)), Up.begin(Md.recipe(z), Md.dry(z), rs, M.Float{}, l))
+#= Flow1 = Gp.Flows(Md.recipe(z), r, 1n, GL.asked(GL.supplied(Up.base_of(Md.dry(z)), gs)), Up.begin(Md.recipe(z), Md.dry(z), _, M.Float{}, l))
+#= Flow2 = Gp.Flows(Md.recipe(z), r, 1n, GL.asked(GL.supplied(Up.base_of(Md.dry(z)), _)), Up.begin(Md.recipe(z), Md.dry(z), [R.Rate{n, d}], M.Float{}, l))
+#= Flow3 = Gp.Flows(Md.recipe(z), r, 1n, GL.asked(GL.supplied(Up.base_of(Md.dry(z)), [R.Rate{gn, gd}])), Up.begin(Md.recipe(z), Md.dry(z), [R.Rate{n, d}], M.Float{}, l))
+def each(z: C.Brew, r: R.Rate, +n: Nat, +d: Nat, +gn: Nat, +gd: Nat, +l: B.Luck, +le: R.Le(r, Md.top(z)), +en: R.Le(GL.use(Up.asks(Md.recipe(z), r), 0n), R.Rate{gn, gd})) -> $Flow3:
+  match z r:
+    case C.Slag{} R.Rate{+rn, +rp}:
+      pours_from(C.Slag{}, l, n, d, Nat.mul(1n, rn), Nat.add(Nat.mul(1n, 1n+rp), rp), gn, gd, slag_top(rn, rp, le), crafts_fit(10n, Nat.mul(1n, rn), 1n+Nat.add(Nat.mul(1n, 1n+rp), rp), 1n+gd, gn, en), {==}, Md.begins_ready(C.Slag{}, l, n, d))
+    case C.Oil{} R.Rate{+rn, +rp}:
+      pours_from(C.Oil{}, l, n, d, Nat.mul(1n, rn), Nat.add(Nat.mul(5n, 1n+rp), rp), gn, gd, oil_top(rn, rp, le), crafts_fit(20n, Nat.mul(1n, rn), 1n+Nat.add(Nat.mul(5n, 1n+rp), rp), 1n+gd, gn, en), {==}, Md.begins_ready(C.Oil{}, l, n, d))
+    case C.Cryo{} R.Rate{+rn, +rp}:
+      (turns_from(C.Cryo{}, l, n, d, Nat.mul(5n, rn), Nat.add(Nat.mul(0n, 1n+rp), rp), gn, gd, cryo_top(rn, rp, le), cryo_fit(rn, rp, 1n+gd, gn, en), {==}, Md.begins_ready(C.Cryo{}, l, n, d)), Unit{})
+
+def both(+z: C.Brew, +r: R.Rate, +rs: +List<R.Rate>, +gs: +List<R.Rate>, +l: B.Luck, +le: R.Le(r, Md.top(z)), h: Only(z, r, rs), g: Only(z, r, gs)) -> $Flow:
+  (+n, (+d, (e, cap))) = h
+  (+gn, (+gd, (f, +en))) = g
+  %e : $Flow1
+  %f : $Flow2
+  each(z, r, n, d, gn, gd, l, le, en)
+
+# The print of each of the three keeps up at every rate up to what one maker can
+# make (12 slag, 18 oil, 12 cryofluid a second), for every pattern of arrivals that
+# keeps the guarantee and for every order of the neighbours. Nothing is left open.
+law one_maker:
+  for +z: C.Brew
+  Gp.AnyPour(Md.recipe(z), Md.dry(z), Md.top(z))
+
+def one_maker(z):
+  +r => +some => +le => +rs => +h => +gs => +g => +fit => +l => both(z, r, rs, gs, l, le, only(z, r, rs, h), only(z, r, gs, g))

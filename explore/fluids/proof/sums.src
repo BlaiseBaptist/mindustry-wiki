@@ -1,0 +1,951 @@
+import Base
+import ./Arith.bend as A
+import ./Machine.bend as M
+import ./Timing.bend as T
+
+# The sums behind one maker with one belt in and a liquid out (slag, oil,
+# cryofluid), without the machine. Written by explore/fluids/proof/pre.py from sums.src.
+#
+# k is one working tick, in a unit that makes everything whole. A craft takes one
+# item and C ticks. An item crosses the belt in E visits at most, and stays h
+# visits behind the one before it.
+#   a: items in the maker, row: the items on its belt, l: items waiting at the inlet.
+#   left: ticks the craft still has to go (C if there is no craft).
+#   e, f, i in a row: visits until the first, second, third item is at the end, at most.
+#   d: how far the work is behind what is asked for.
+#   g: what the supply still owes, at most one item.
+#   f0, f1: 1 if the maker, the belt still has its turn in this tick, else 0.
+#   q: 1 while the inlet is being emptied onto the belt, else 0.
+# The maker keeps up because d never gets above 2 C + E ticks (Cap): the work lags
+# at most what is in the print and still owed (Line), and every item on the belt
+# (Due) and at the inlet (Queue) gets there before the maker needs it.
+
+#= Z = +k: Nat, +C: Nat, +E: Nat, +h: Nat
+#= z = k, C, E, h
+#: c = Nat.mul(C, k)
+#: zk = Nat.mul(E, k)
+#: hk = Nat.mul(h, k)
+#: ac = Nat.mul(a, Nat.mul(C, k))
+#: bc = Nat.mul(b, Nat.mul(C, k))
+#: nc = Nat.mul(count(row), Nat.mul(C, k))
+#: lc = Nat.mul(l, Nat.mul(C, k))
+#: rc = Nat.mul(r, Nat.mul(C, k))
+#: mc = Nat.mul(m, Nat.mul(C, k))
+#: wk = Nat.mul(left, k)
+#: vk = Nat.mul(new, k)
+#: ek = Nat.mul(e, k)
+#: jk = Nat.mul(f, k)
+#: ik = Nat.mul(i, k)
+#: uk = Nat.mul(f0, k)
+#: fk = Nat.mul(f1, k)
+#: qk = Nat.mul(q, k)
+
+type Row is Data:
+  W0{}
+  W1{e: Nat}
+  W2{e: Nat, f: Nat}
+  W3{e: Nat, f: Nat, i: Nat}
+
+def count(row: Row) -> Nat:
+  match row:
+    case W0{}:
+      0n
+    case W1{e}:
+      1n
+    case W2{e, f}:
+      2n
+    case W3{e, f, i}:
+      3n
+
+def Sizes($Z) -> Data:
+  M.Both(M.Both(@le{hk <= 1c}, @le{1k <= 1c}), M.Both(@le{zk <= 8c}, M.Both(T.Le(1n, h), T.Le(1n, E))))
+
+def gap_c($Z, s: Sizes($z)) -> @le{hk <= 1c}:
+  ((a, b), (c, (d, e))) = s
+  a
+
+def tick_c($Z, s: Sizes($z)) -> @le{1k <= 1c}:
+  ((a, b), (c, (d, e))) = s
+  b
+
+def way_c($Z, s: Sizes($z)) -> @le{zk <= 8c}:
+  ((a, b), (c, (d, e))) = s
+  c
+
+def some_h($Z, s: Sizes($z)) -> T.Le(1n, h):
+  ((a, b), (c, (d, e))) = s
+  d
+
+def some_e($Z, s: Sizes($z)) -> T.Le(1n, E):
+  ((a, b), (c, (d, e))) = s
+  e
+
+def Rest(a: Nat, +C: Nat, +left: Nat) -> Data:
+  match a:
+    case 0n:
+      {left == C : Nat}
+    case 1n+b:
+      Unit
+
+def Line(+k: Nat, +C: Nat, +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, +row: Row) -> Data:
+  @le{d + c <= (ac + (nc + lc)) + (g + wk)}
+
+def Cap(a: Nat, +f0: Nat, $Z, +d: Nat) -> Data:
+  match a:
+    case 0n:
+      @le{d <= 2c + zk}
+    case 1n+b:
+      @le{d <= (2c + zk) + uk}
+
+# m: the items before it, on the belt and in the maker.
+def Due(+m: Nat, $Z, +left: Nat, +f1: Nat, +d: Nat, +e: Nat) -> Data:
+  @le{d + (ek + c) <= (2c + zk) + (wk + (mc + fk))}
+
+def Dues(row: Row, +a: Nat, $Z, +left: Nat, +f1: Nat, +d: Nat) -> Data:
+  match row:
+    case W0{}:
+      Unit
+    case W1{+e}:
+      M.Both(T.Le(1n, e), Due(a, $z, left, f1, d, e))
+    case W2{+e, +f}:
+      M.Both(M.Both(T.Le(1n, e), Due(a, $z, left, f1, d, e)), M.Both(Due(1n+a, $z, left, f1, d, f), T.Le(Nat.add(e, h), f)))
+    case W3{+e, +f, +i}:
+      M.Both(M.Both(T.Le(1n, e), Due(a, $z, left, f1, d, e)), M.Both(M.Both(Due(1n+a, $z, left, f1, d, f), T.Le(Nat.add(e, h), f)),
+        M.Both(Due(2n+a, $z, left, f1, d, i), T.Le(Nat.add(f, h), i))))
+
+def Queue(l: Nat, +q: Nat, $Z, +left: Nat, +a: Nat, +d: Nat, +row: Row) -> Data:
+  match l:
+    case 0n:
+      Unit
+    case 1n+r:
+      @le{d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + qk))}
+
+#= State = +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat
+def Stock($Z, $State, +row: Row, +f0: Nat, +f1: Nat, +q: Nat) -> Data:
+  M.Both(M.Both(Rest(a, C, left), Line(k, C, g, l, a, left, d, row)), M.Both(Cap(a, f0, $z, d), M.Both(Dues(row, a, $z, left, f1, d), Queue(l, q, $z, left, a, d, row))))
+
+# ---- Small steps ----
+
+def k_e(+k: Nat, +e: Nat, +o: T.Le(1n, e)) -> @le{1k <= ek}:
+  A.mul_le_mul_r(1n, e, k, o)
+
+def left_most(+k: Nat, +C: Nat, +left: Nat, +o: {left == C : Nat}) -> @le{wk <= c}:
+  %Equal.sym(Nat, left, C, o) : T.Le(Nat.mul(_, k), Nat.mul(C, k))
+  A.le_refl(Nat.mul(C, k))
+
+def left_least(+k: Nat, +C: Nat, +left: Nat, +o: {left == C : Nat}) -> @le{c <= wk}:
+  %Equal.sym(Nat, left, C, o) : T.Le(Nat.mul(C, k), Nat.mul(_, k))
+  A.le_refl(Nat.mul(C, k))
+
+#: tk = Nat.mul(Nat.add(e, h), k)
+def sum_up(+k: Nat, +e: Nat, +h: Nat) -> @le{tk <= ek + hk}:
+  A.le_of_eq(Nat.mul(Nat.add(e, h), k), Nat.add(Nat.mul(e, k), Nat.mul(h, k)), A.add_mul(e, h, k))
+
+# An item h visits after one that is in time.
+def due_next(+m: Nat, $Z, +left: Nat, +f1: Nat, +d: Nat, +e: Nat, +sz: Sizes($z), +o: Due(m, $z, left, f1, d, e)) -> Due(1n+m, $z, left, f1, d, Nat.add(e, h)):
+  @lin{d + (tk + c) <= (2c + zk) + (wk + ((c + mc) + fk)) | d + (ek + c) <= (2c + zk) + (wk + (mc + fk)) : o | tk <= ek + hk : sum_up(k, e, h) | hk <= 1c : gap_c($z, sz)}
+
+# The later of two deadlines.
+def pick(b: Bool, x: Nat, y: Nat) -> Nat:
+  match b:
+    case True{}:
+      y
+    case False{}:
+      x
+
+def later(+x: Nat, +y: Nat) -> Nat:
+  pick(Nat.is_le(x, y), x, y)
+
+def later_if(b: Bool, +x: Nat, +y: Nat, +e: {Nat.is_le(x, y) == b : Bool}) -> M.Both(T.Le(x, pick(b, x, y)), T.Le(y, pick(b, x, y))):
+  match b:
+    case True{}:
+      (e, A.le_refl(y))
+    case False{}:
+      (A.le_refl(x), A.lt_le(y, x, A.lt_of_le_false(x, y, e)))
+
+def later_l(+x: Nat, +y: Nat) -> T.Le(x, later(x, y)):
+  T.first(T.Le(x, later(x, y)), T.Le(y, later(x, y)), later_if(Nat.is_le(x, y), x, y, {==}))
+
+def later_r(+x: Nat, +y: Nat) -> T.Le(y, later(x, y)):
+  T.second(T.Le(x, later(x, y)), T.Le(y, later(x, y)), later_if(Nat.is_le(x, y), x, y, {==}))
+
+def due_pick(b: Bool, +x: Nat, +y: Nat, +m: Nat, $Z, +left: Nat, +f1: Nat, +d: Nat, ox: Due(m, $z, left, f1, d, x), oy: Due(m, $z, left, f1, d, y)) -> Due(m, $z, left, f1, d, pick(b, x, y)):
+  match b:
+    case True{}:
+      oy
+    case False{}:
+      ox
+
+# ---- The belt's turn ----
+
+#: yk = Nat.mul(y, k)
+def slid(+y: Nat, +m: Nat, $Z, +left: Nat, +d: Nat, +o: Due(m, $z, left, 1n, d, 1n+y)) -> Due(m, $z, left, 0n, d, y):
+  @lin{d + (yk + c) <= (2c + zk) + (wk + (mc + 0)) | d + ((k + yk) + c) <= (2c + zk) + (wk + (mc + (k + 0))) : o}
+
+def due_slide(e: Nat, +m: Nat, $Z, +left: Nat, +d: Nat, +some: T.Le(1n, e), o: Due(m, $z, left, 1n, d, e)) -> Due(m, $z, left, 0n, d, A.pred(e)):
+  match e:
+    case 0n:
+      Empty.absurd(Due(m, $z, left, 0n, d, 0n), M.clash(some))
+    case 1n++y:
+      slid(y, m, $z, left, d, o)
+
+# The first item came closer, or moved up. e2: its new deadline.
+def first_slides(+a: Nat, $Z, +left: Nat, +d: Nat, +e: Nat, +left_e: T.Le(1n, A.pred(e)), +some: T.Le(1n, e), o: Due(a, $z, left, 1n, d, e)) -> M.Both(T.Le(1n, A.pred(e)), Due(a, $z, left, 0n, d, A.pred(e))):
+  (left_e, due_slide(e, a, $z, left, d, some, o))
+
+def moved(+f: Nat, +e2: Nat, +h: Nat) -> Nat:
+  later(A.pred(f), Nat.add(e2, h))
+
+# One that follows: it comes closer, unless the one before it holds it up.
+def follows(+m: Nat, $Z, +left: Nat, +d: Nat, +f: Nat, +e2: Nat, +sz: Sizes($z), +some: T.Le(1n, f), +o: Due(1n+m, $z, left, 1n, d, f), +o2: Due(m, $z, left, 0n, d, e2)) ->
+    M.Both(Due(1n+m, $z, left, 0n, d, moved(f, e2, h)), T.Le(Nat.add(e2, h), moved(f, e2, h))):
+  (due_pick(Nat.is_le(A.pred(f), Nat.add(e2, h)), A.pred(f), Nat.add(e2, h), 1n+m, $z, left, 0n, d, due_slide(f, 1n+m, $z, left, d, some, o), due_next(m, $z, left, 0n, d, e2, sz, o2)),
+    later_r(A.pred(f), Nat.add(e2, h)))
+
+def after_one(+e: Nat, +h: Nat, +f: Nat, +some: T.Le(1n, e), +o: T.Le(Nat.add(e, h), f)) -> T.Le(1n, f):
+  A.le_trans(1n, e, f, some, A.le_trans(e, Nat.add(e, h), f, A.le_add_r(e, h), o))
+
+# Each item's deadline after a turn of the belt in which the first stays on it.
+def slide(row: Row, +h: Nat) -> Row:
+  match row:
+    case W0{}:
+      W0{}
+    case W1{e}:
+      W1{A.pred(e)}
+    case W2{+e, +f}:
+      W2{A.pred(e), moved(f, A.pred(e), h)}
+    case W3{+e, +f, +i}:
+      W3{A.pred(e), moved(f, A.pred(e), h), moved(i, moved(f, A.pred(e), h), h)}
+
+def first_of(row: Row) -> Nat:
+  match row:
+    case W0{}:
+      2n
+    case W1{e}:
+      e
+    case W2{e, f}:
+      e
+    case W3{e, f, i}:
+      e
+
+def dues_slide(row: Row, +a: Nat, $Z, +left: Nat, +d: Nat, +sz: Sizes($z), +stay: T.Le(1n, A.pred(first_of(row))), o: Dues(row, a, $z, left, 1n, d)) -> Dues(slide(row, h), a, $z, left, 0n, d):
+  match row:
+    case W0{}:
+      Unit{}
+    case W1{+e}:
+      (some, due) = o
+      (stay, due_slide(e, a, $z, left, d, some, due))
+    case W2{+e, +f}:
+      ((some_, due), (duef, apart)) = o
+      +some = {some_ : T.Le(1n, e)}
+      +e2 = {due_slide(e, a, $z, left, d, some, due) : Due(a, $z, left, 0n, d, A.pred(e))}
+      ((stay, e2), follows(a, $z, left, d, f, A.pred(e), sz, after_one(e, h, f, some, apart), duef, e2))
+    case W3{+e, +f, +i}:
+      ((some_, due), ((duef, apart_), (duei, apart2))) = o
+      +some = {some_ : T.Le(1n, e)}
+      +apart = {apart_ : T.Le(Nat.add(e, h), f)}
+      +somef = {after_one(e, h, f, some, apart) : T.Le(1n, f)}
+      +e2 = {due_slide(e, a, $z, left, d, some, due) : Due(a, $z, left, 0n, d, A.pred(e))}
+      +f2 = {moved(f, A.pred(e), h) : Nat}
+      +both = {follows(a, $z, left, d, f, A.pred(e), sz, somef, duef, e2) : M.Both(Due(1n+a, $z, left, 0n, d, f2), T.Le(Nat.add(A.pred(e), h), f2))}
+      ((stay, e2), (both, follows(1n+a, $z, left, d, i, f2, sz, after_one(f, h, i, somef, apart2), duei, T.first(Due(1n+a, $z, left, 0n, d, f2), T.Le(Nat.add(A.pred(e), h), f2), both))))
+
+def count_slide(row: Row, +h: Nat) -> {count(row) == count(slide(row, h)) : Nat}:
+  match row:
+    case W0{}:
+      {==}
+    case W1{e}:
+      {==}
+    case W2{e, f}:
+      {==}
+    case W3{e, f, i}:
+      {==}
+
+# Every item anew: from wherever it is it needs E visits at most.
+def anew(row: Row, +E: Nat, +h: Nat) -> Row:
+  match row:
+    case W0{}:
+      W0{}
+    case W1{e}:
+      W1{E}
+    case W2{e, f}:
+      W2{E, Nat.add(E, h)}
+    case W3{e, f, i}:
+      W3{E, Nat.add(E, h), Nat.add(Nat.add(E, h), h)}
+
+def count_anew(row: Row, +E: Nat, +h: Nat) -> {count(row) == count(anew(row, E, h)) : Nat}:
+  match row:
+    case W0{}:
+      {==}
+    case W1{e}:
+      {==}
+    case W2{e, f}:
+      {==}
+    case W3{e, f, i}:
+      {==}
+
+def dues_anew(row: Row, +a: Nat, $Z, +left: Nat, +f1: Nat, +d: Nat, +sz: Sizes($z), +o: Due(a, $z, left, f1, d, E)) -> Dues(anew(row, E, h), a, $z, left, f1, d):
+  match row:
+    case W0{}:
+      Unit{}
+    case W1{e}:
+      (some_e($z, sz), o)
+    case W2{e, f}:
+      ((some_e($z, sz), o), (due_next(a, $z, left, f1, d, E, sz, o), A.le_refl(Nat.add(E, h))))
+    case W3{e, f, i}:
+      +o2 = {due_next(a, $z, left, f1, d, E, sz, o) : Due(1n+a, $z, left, f1, d, Nat.add(E, h))}
+      ((some_e($z, sz), o), ((o2, A.le_refl(Nat.add(E, h))), (due_next(1n+a, $z, left, f1, d, Nat.add(E, h), sz, o2), A.le_refl(Nat.add(Nat.add(E, h), h)))))
+
+def line_row(+k: Nat, +C: Nat, +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, +row: Row, +two: Row, +e: {count(row) == count(two) : Nat}, o: Line(k, C, g, l, a, left, d, row)) -> Line(k, C, g, l, a, left, d, two):
+  %e : T.Le(Nat.add(d, Nat.mul(C, k)), Nat.add(Nat.add(Nat.mul(a, Nat.mul(C, k)), Nat.add(Nat.mul(_, Nat.mul(C, k)), Nat.mul(l, Nat.mul(C, k)))), Nat.add(g, Nat.mul(left, k))))
+  o
+
+def queue_row(l: Nat, +q: Nat, $Z, +left: Nat, +a: Nat, +d: Nat, +row: Row, +two: Row, +e: {count(row) == count(two) : Nat}, o: Queue(l, q, $z, left, a, d, row)) -> Queue(l, q, $z, left, a, d, two):
+  match l:
+    case 0n:
+      Unit{}
+    case 1n+r:
+      %e : T.Le(Nat.add(d, Nat.add(Nat.mul(E, k), Nat.mul(C, k))), Nat.add(Nat.add(Nat.mul(2n, Nat.mul(C, k)), Nat.mul(E, k)), Nat.add(Nat.mul(left, k), Nat.add(Nat.add(Nat.mul(a, Nat.mul(C, k)), Nat.mul(_, Nat.mul(C, k))), Nat.mul(q, k)))))
+      o
+
+# The belt had its turn, the first item stays on it.
+law stock_slide:
+  for $Z
+  for $State
+  for +row: Row
+  for +f0: Nat
+  for +sz: Sizes($z)
+  for +stay: T.Le(1n, A.pred(first_of(row)))
+  for s: Stock($z, g, l, a, left, d, row, f0, 1n, 0n)
+  Stock($z, g, l, a, left, d, slide(row, h), f0, 0n, 0n)
+
+def stock_slide(k, C, E, h, g, l, a, left, d, row, f0, sz, stay, s):
+  ((rest, line), (+cap, (dues, queue))) = s
+  ((rest, line_row(k, C, g, l, a, left, d, row, slide(row, h), count_slide(row, h), line)), (cap, (dues_slide(row, a, $z, left, d, sz, stay, dues), queue_row(l, 0n, $z, left, a, d, row, slide(row, h), count_slide(row, h), queue))))
+
+# The maker is full: nothing is due.
+law stock_hold:
+  for $Z
+  for +g: Nat
+  for +l: Nat
+  for +b: Nat
+  for +left: Nat
+  for +d: Nat
+  for +row: Row
+  for +f0: Nat
+  for +sz: Sizes($z)
+  for +few: T.Le(f0, 1n)
+  for s: Stock($z, g, l, 10n+b, left, d, row, f0, 1n, 0n)
+  Stock($z, g, l, 10n+b, left, d, anew(row, E, h), f0, 0n, 0n)
+
+#: b10 = Nat.mul(10n+b, Nat.mul(C, k))
+def hold_due($Z, +b: Nat, +left: Nat, +d: Nat, +f0: Nat, +sz: Sizes($z), +few: T.Le(f0, 1n), +cap: @le{d <= (2c + zk) + uk}) -> Due(10n+b, $z, left, 0n, d, E):
+  @lin{d + (zk + c) <= (2c + zk) + (wk + ((c + (c + (c + (c + (c + (c + (c + (c + (c + (c + bc)))))))))) + 0)) | d <= (2c + zk) + uk : cap | uk <= 1k : A.mul_le_mul_r(f0, 1n, k, few) | 1k <= 1c : tick_c($z, sz) | zk <= 8c : way_c($z, sz)}
+
+def stock_hold(k, C, E, h, g, l, b, left, d, row, f0, sz, few, s):
+  ((rest, line), (+cap, (dues, queue))) = s
+  ((rest, line_row(k, C, g, l, 10n+b, left, d, row, anew(row, E, h), count_anew(row, E, h), line)), (cap, (dues_anew(row, 10n+b, $z, left, 0n, d, sz, hold_due($z, b, left, d, f0, sz, few, cap)), queue_row(l, 0n, $z, left, 10n+b, d, row, anew(row, E, h), count_anew(row, E, h), queue))))
+
+# The first item gets in; the next one is the first then.
+def tail(row: Row) -> Row:
+  match row:
+    case W0{}:
+      W0{}
+    case W1{e}:
+      W0{}
+    case W2{e, f}:
+      W1{f}
+    case W3{e, f, i}:
+      W2{f, i}
+
+def Some_on(row: Row) -> Data:
+  match row:
+    case W0{}:
+      Empty
+    case W1{e}:
+      Unit
+    case W2{e, f}:
+      Unit
+    case W3{e, f, i}:
+      Unit
+
+def dues_give(row: Row, +a: Nat, $Z, +left: Nat, +f1: Nat, +d: Nat, o: Dues(row, a, $z, left, f1, d)) -> Dues(tail(row), 1n+a, $z, left, f1, d):
+  match row:
+    case W0{}:
+      Unit{}
+    case W1{+e}:
+      Unit{}
+    case W2{+e, +f}:
+      ((some, due), (duef, apart)) = o
+      (after_one(e, h, f, some, apart), duef)
+    case W3{+e, +f, +i}:
+      ((some, due), ((duef, apart), (duei, apart2))) = o
+      ((after_one(e, h, f, some, apart), duef), (duei, apart2))
+
+#: xc = Nat.mul(n, Nat.mul(C, k))
+def line_give(+k: Nat, +C: Nat, +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, +n: Nat, +o: @le{d + c <= (ac + ((c + xc) + lc)) + (g + wk)}) -> @le{d + c <= ((c + ac) + (xc + lc)) + (g + wk)}:
+  @lin{d + c <= ((c + ac) + (xc + lc)) + (g + wk) | d + c <= (ac + ((c + xc) + lc)) + (g + wk) : o}
+
+def line_tail(row: Row, +k: Nat, +C: Nat, +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, on: Some_on(row), o: Line(k, C, g, l, a, left, d, row)) -> Line(k, C, g, l, 1n+a, left, d, tail(row)):
+  match row:
+    case W0{}:
+      Empty.absurd(Line(k, C, g, l, 1n+a, left, d, W0{}), on)
+    case W1{e}:
+      line_give(k, C, g, l, a, left, d, 0n, o)
+    case W2{e, f}:
+      line_give(k, C, g, l, a, left, d, 1n, o)
+    case W3{e, f, i}:
+      line_give(k, C, g, l, a, left, d, 2n, o)
+
+def queue_give($Z, +left: Nat, +a: Nat, +d: Nat, +n: Nat, +q: Nat, +o: @le{d + (zk + c) <= (2c + zk) + (wk + ((ac + (c + xc)) + qk))}) -> @le{d + (zk + c) <= (2c + zk) + (wk + (((c + ac) + xc) + qk))}:
+  @lin{d + (zk + c) <= (2c + zk) + (wk + (((c + ac) + xc) + qk)) | d + (zk + c) <= (2c + zk) + (wk + ((ac + (c + xc)) + qk)) : o}
+
+def queue_tail(row: Row, l: Nat, +q: Nat, $Z, +left: Nat, +a: Nat, +d: Nat, on: Some_on(row), o: Queue(l, q, $z, left, a, d, row)) -> Queue(l, q, $z, left, 1n+a, d, tail(row)):
+  match row l:
+    case W0{} l:
+      Empty.absurd(Queue(l, q, $z, left, 1n+a, d, W0{}), on)
+    case W1{e} 0n:
+      Unit{}
+    case W2{e, f} 0n:
+      Unit{}
+    case W3{e, f, i} 0n:
+      Unit{}
+    case W1{e} 1n+r:
+      queue_give($z, left, a, d, 0n, q, o)
+    case W2{e, f} 1n+r:
+      queue_give($z, left, a, d, 1n, q, o)
+    case W3{e, f, i} 1n+r:
+      queue_give($z, left, a, d, 2n, q, o)
+
+def cap_give(a: Nat, +f0: Nat, $Z, +d: Nat, o: Cap(a, f0, $z, d)) -> Cap(1n+a, f0, $z, d):
+  match a:
+    case 0n:
+      @lin{d <= (2c + zk) + uk | d <= 2c + zk : o}
+    case 1n+b:
+      o
+
+law stock_give:
+  for $Z
+  for $State
+  for +row: Row
+  for +f0: Nat
+  for +f1: Nat
+  for +q: Nat
+  for +on: Some_on(row)
+  for s: Stock($z, g, l, a, left, d, row, f0, f1, q)
+  Stock($z, g, l, 1n+a, left, d, tail(row), f0, f1, q)
+
+def stock_give(k, C, E, h, g, l, a, left, d, row, f0, f1, q, on, s):
+  ((rest, line), (+cap, (dues, queue))) = s
+  ((Unit{}, line_tail(row, k, C, g, l, a, left, d, on, line)), (cap_give(a, f0, $z, d, cap), (dues_give(row, a, $z, left, f1, d, dues), queue_tail(row, l, q, $z, left, a, d, on, queue))))
+
+# The belt is empty.
+def stock_bare($Z, $State, +f0: Nat, +f1: Nat, +new: Nat, +q: Nat, s: Stock($z, g, l, a, left, d, W0{}, f0, f1, q)) -> Stock($z, g, l, a, left, d, W0{}, f0, new, q):
+  s
+
+# ---- The maker's turn ----
+
+# Nothing to work on.
+law stock_wait:
+  for $Z
+  for +g: Nat, +l: Nat, +left: Nat, +d: Nat
+  for +row: Row
+  for +f0: Nat
+  for +f1: Nat
+  for s: Stock($z, g, l, 0n, left, d, row, f0, f1, 0n)
+  Stock($z, g, l, 0n, left, d, row, 0n, f1, 0n)
+
+def stock_wait(k, C, E, h, g, l, left, d, row, f0, f1, s):
+  s
+
+# In the first tick there is no power yet; hardly anything is asked for then.
+def cap_cold(a: Nat, $Z, +d: Nat, +sz: Sizes($z), +o: @le{d <= 1k}) -> Cap(a, 0n, $z, d):
+  match a:
+    case 0n:
+      @lin{d <= 2c + zk | d <= 1k : o | 1k <= 1c : tick_c($z, sz)}
+    case 1n+b:
+      @lin{d <= (2c + zk) + 0 | d <= 1k : o | 1k <= 1c : tick_c($z, sz)}
+
+def stock_cold($Z, $State, +row: Row, +f0: Nat, +f1: Nat, +sz: Sizes($z), +o: @le{d <= 1k}, s: Stock($z, g, l, a, left, d, row, f0, f1, 0n)) -> Stock($z, g, l, a, left, d, row, 0n, f1, 0n):
+  ((rest, line), (cap, (dues, queue))) = s
+  ((rest, line), (cap_cold(a, $z, d, sz, o), (dues, queue)))
+
+# y off d, or all of it.
+def Lessened(+d: Nat, +y: Nat) -> Type:
+  &v:Nat -> @le{d <= v + y} & (@le{v + y <= d} | {v == 0n : Nat})
+
+def lessen_if(+d: Nat, +y: Nat, o: {Nat.is_le(y, d) == True{} : Bool} | {Nat.is_lt(d, y) == True{} : Bool}) -> Lessened(d, y):
+  match o:
+    case Inl{x}:
+      +e = {A.add_sub_of_le(y, d, x) : {Nat.add(y, Nat.sub(d, y)) == d : Nat}}
+      +s = {Nat.sub(d, y) : Nat}
+      +i = {Equal.trans(Nat, Nat.add(s, y), Nat.add(y, s), d, A.add_comm(s, y), e) : {Nat.add(s, y) == d : Nat}}
+      (s, (A.le_of_eq(d, Nat.add(s, y), Equal.sym(Nat, Nat.add(s, y), d, i)), Inl{A.le_of_eq(Nat.add(s, y), d, i)}))
+    case Inr{x}:
+      (0n, (A.lt_le(d, y, x), Inr{{==}}))
+
+def lessen(+d: Nat, +y: Nat) -> Lessened(d, y):
+  lessen_if(d, y, A.le_or_gt(y, d))
+
+# The deadlines stay, or are set anew because nothing is behind.
+def Kept(+row: Row, +two: Row, +E: Nat, +h: Nat) -> Type:
+  {row == two : Row} | {anew(row, E, h) == two : Row}
+
+# After the maker's turn: v is behind, y was done.
+def Worked($Z, +g: Nat, +l: Nat, +a: Nat, +new: Nat, +d: Nat, +row: Row, +f1: Nat, +y: Nat) -> Type:
+  &v:Nat -> &two:Row -> @le{d <= v + y} & (Kept(row, two, E, h) & Stock($z, g, l, a, new, v, two, 0n, f1, 0n))
+
+# What a turn does to the sums: y off d; a craft with left to go has new to go, or
+# is over (b items stay) and the next has new to go.
+#= Fall = +k: Nat, +C: Nat, +left: Nat, +new: Nat, +y: Nat
+#= fall = k, C, left, new, y
+def On($Fall) -> Data:
+  @le{wk <= vk + y}
+
+def Over($Fall) -> Data:
+  M.Both({new == C : Nat}, M.Both(@le{wk <= y}, @le{1k <= y}))
+
+def due_on($Z, +m: Nat, +left: Nat, +new: Nat, +y: Nat, +f1: Nat, +d: Nat, +v: Nat, +e: Nat, +on: On(k, C, left, new, y), +le: @le{v + y <= d}, +o: Due(m, $z, left, f1, d, e)) -> Due(m, $z, new, f1, v, e):
+  @lin{v + (ek + c) <= (2c + zk) + (vk + (mc + fk)) | v + y <= d : le | d + (ek + c) <= (2c + zk) + (wk + (mc + fk)) : o | wk <= vk + y : on}
+
+def due_over($Z, +m: Nat, +left: Nat, +new: Nat, +y: Nat, +f1: Nat, +d: Nat, +v: Nat, +e: Nat, +nw: {new == C : Nat}, +lf: @le{wk <= y}, +le: @le{v + y <= d}, +o: Due(1n+m, $z, left, f1, d, e)) -> Due(m, $z, new, f1, v, e):
+  %Equal.sym(Nat, new, C, nw) : Due(m, $z, _, f1, v, e)
+  @lin{v + (ek + c) <= (2c + zk) + (c + (mc + fk)) | v + y <= d : le | d + (ek + c) <= (2c + zk) + (wk + ((c + mc) + fk)) : o | wk <= y : lf}
+
+def dues_on(row: Row, $Z, +a: Nat, +left: Nat, +new: Nat, +y: Nat, +f1: Nat, +d: Nat, +v: Nat, +on: On(k, C, left, new, y), +le: @le{v + y <= d}, o: Dues(row, a, $z, left, f1, d)) -> Dues(row, a, $z, new, f1, v):
+  match row:
+    case W0{}:
+      Unit{}
+    case W1{+e}:
+      (some, due) = o
+      (some, due_on($z, a, left, new, y, f1, d, v, e, on, le, due))
+    case W2{+e, +f}:
+      ((some, due), (duef, apart)) = o
+      ((some, due_on($z, a, left, new, y, f1, d, v, e, on, le, due)), (due_on($z, 1n+a, left, new, y, f1, d, v, f, on, le, duef), apart))
+    case W3{+e, +f, +i}:
+      ((some, due), ((duef, apart), (duei, apart2))) = o
+      ((some, due_on($z, a, left, new, y, f1, d, v, e, on, le, due)), ((due_on($z, 1n+a, left, new, y, f1, d, v, f, on, le, duef), apart), (due_on($z, 2n+a, left, new, y, f1, d, v, i, on, le, duei), apart2)))
+
+def dues_over(row: Row, $Z, +a: Nat, +left: Nat, +new: Nat, +y: Nat, +f1: Nat, +d: Nat, +v: Nat, +nw: {new == C : Nat}, +lf: @le{wk <= y}, +le: @le{v + y <= d}, o: Dues(row, 1n+a, $z, left, f1, d)) -> Dues(row, a, $z, new, f1, v):
+  match row:
+    case W0{}:
+      Unit{}
+    case W1{+e}:
+      (some, due) = o
+      (some, due_over($z, a, left, new, y, f1, d, v, e, nw, lf, le, due))
+    case W2{+e, +f}:
+      ((some, due), (duef, apart)) = o
+      ((some, due_over($z, a, left, new, y, f1, d, v, e, nw, lf, le, due)), (due_over($z, 1n+a, left, new, y, f1, d, v, f, nw, lf, le, duef), apart))
+    case W3{+e, +f, +i}:
+      ((some, due), ((duef, apart), (duei, apart2))) = o
+      ((some, due_over($z, a, left, new, y, f1, d, v, e, nw, lf, le, due)), ((due_over($z, 1n+a, left, new, y, f1, d, v, f, nw, lf, le, duef), apart), (due_over($z, 2n+a, left, new, y, f1, d, v, i, nw, lf, le, duei), apart2)))
+
+def queue_on(l: Nat, $Z, +a: Nat, +left: Nat, +new: Nat, +y: Nat, +d: Nat, +v: Nat, +row: Row, +on: On(k, C, left, new, y), +le: @le{v + y <= d}, o: Queue(l, 0n, $z, left, a, d, row)) -> Queue(l, 0n, $z, new, a, v, row):
+  match l:
+    case 0n:
+      Unit{}
+    case 1n+r:
+      @lin{v + (zk + c) <= (2c + zk) + (vk + ((ac + nc) + 0)) | v + y <= d : le | d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + 0)) : o | wk <= vk + y : on}
+
+def queue_over(l: Nat, $Z, +a: Nat, +left: Nat, +new: Nat, +y: Nat, +d: Nat, +v: Nat, +row: Row, +nw: {new == C : Nat}, +lf: @le{wk <= y}, +le: @le{v + y <= d}, o: Queue(l, 0n, $z, left, 1n+a, d, row)) -> Queue(l, 0n, $z, new, a, v, row):
+  match l:
+    case 0n:
+      Unit{}
+    case 1n+r:
+      %Equal.sym(Nat, new, C, nw) : Queue(1n+r, 0n, $z, _, a, v, row)
+      @lin{v + (zk + c) <= (2c + zk) + (c + ((ac + nc) + 0)) | v + y <= d : le | d + (zk + c) <= (2c + zk) + (wk + (((c + ac) + nc) + 0)) : o | wk <= y : lf}
+
+# Nothing behind: nothing is due.
+def due_none($Z, +m: Nat, +new: Nat, +f1: Nat) -> Due(m, $z, new, f1, 0n, E):
+  @lin{0 + (zk + c) <= (2c + zk) + (vk + (mc + fk))}
+
+def queue_none(l: Nat, $Z, +a: Nat, +new: Nat, +row: Row) -> Queue(l, 0n, $z, new, a, 0n, row):
+  match l:
+    case 0n:
+      Unit{}
+    case 1n+r:
+      @lin{0 + (zk + c) <= (2c + zk) + (vk + ((ac + nc) + 0))}
+
+def rest_new(a: Nat, +C: Nat, +new: Nat, +o: {new == C : Nat}) -> Rest(a, C, new):
+  match a:
+    case 0n:
+      o
+    case 1n+b:
+      Unit{}
+
+def cap_low(a: Nat, $Z, +d: Nat, +o: @le{d <= 2c + zk}) -> Cap(a, 0n, $z, d):
+  match a:
+    case 0n:
+      o
+    case 1n+b:
+      @lin{d <= (2c + zk) + 0 | d <= 2c + zk : o}
+
+def zeroed(+d: Nat, +y: Nat, +v: Nat, +o: {v == 0n : Nat}, +le: @le{d <= v + y}) -> @le{d <= 0 + y}:
+  %o : T.Le(d, Nat.add(_, y))
+  le
+
+# A tick of work that doesn't end the craft.
+law stock_work:
+  for $Z
+  for +g: Nat, +l: Nat, +b: Nat, +left: Nat, +d: Nat
+  for +row: Row
+  for +f1: Nat
+  for +new: Nat
+  for +sz: Sizes($z)
+  for +on: On(k, C, left, new, Nat.mul(1n, k))
+  for s: Stock($z, g, l, 1n+b, left, d, row, 1n, f1, 0n)
+  Worked($z, g, l, 1n+b, new, d, row, f1, Nat.mul(1n, k))
+
+def work_by($Z, +g: Nat, +l: Nat, +b: Nat, +left: Nat, +d: Nat, +row: Row, +f1: Nat, +new: Nat, +sz: Sizes($z), +on: On(k, C, left, new, Nat.mul(1n, k)), x: Lessened(d, Nat.mul(1n, k)),
+  s: Stock($z, g, l, 1n+b, left, d, row, 1n, f1, 0n)) -> Worked($z, g, l, 1n+b, new, d, row, f1, Nat.mul(1n, k)):
+  (+v, (+less, or)) = x
+  match or:
+    case Inl{+le}:
+      ((rest, line), (cap, (dues, queue))) = s
+      (v, (row, (less, (Inl{{==}}, ((Unit{}, @lin{v + c <= ((c + bc) + (nc + lc)) + (g + vk) | v + 1k <= d : le | d + c <= ((c + bc) + (nc + lc)) + (g + wk) : line | wk <= vk + 1k : on}),
+        (@lin{v <= (2c + zk) + 0 | v + 1k <= d : le | d <= (2c + zk) + (k + 0) : cap}, (dues_on(row, $z, 1n+b, left, new, Nat.mul(1n, k), f1, d, v, on, le, dues), queue_on(l, $z, 1n+b, left, new, Nat.mul(1n, k), d, v, row, on, le, queue))))))))
+    case Inr{+zero}:
+      ((rest, line), (cap, (dues, queue))) = s
+      (0n, (anew(row, E, h), (zeroed(d, Nat.mul(1n, k), v, zero, less), (Inr{{==}}, ((Unit{}, line_row(k, C, g, l, 1n+b, new, 0n, row, anew(row, E, h), count_anew(row, E, h), @lin{0 + c <= ((c + bc) + (nc + lc)) + (g + vk)})),
+        (@lin{0 <= (2c + zk) + 0}, (dues_anew(row, 1n+b, $z, new, f1, 0n, sz, due_none($z, 1n+b, new, f1)), queue_none(l, $z, 1n+b, new, anew(row, E, h)))))))))
+
+def stock_work(k, C, E, h, g, l, b, left, d, row, f1, new, sz, on, s):
+  work_by($z, g, l, b, left, d, row, f1, new, sz, on, lessen(d, Nat.mul(1n, k)), s)
+
+# The turn that ends the craft.
+law stock_over:
+  for $Z
+  for +g: Nat, +l: Nat, +b: Nat, +left: Nat, +d: Nat
+  for +row: Row
+  for +f1: Nat
+  for +y: Nat
+  for +sz: Sizes($z)
+  for +lf: @le{wk <= y}
+  for +ky: @le{1k <= y}
+  for s: Stock($z, g, l, 1n+b, left, d, row, 1n, f1, 0n)
+  Worked($z, g, l, b, C, d, row, f1, y)
+
+def over_by($Z, +g: Nat, +l: Nat, +b: Nat, +left: Nat, +d: Nat, +row: Row, +f1: Nat, +y: Nat, +sz: Sizes($z), +lf: @le{wk <= y}, +ky: @le{1k <= y}, x: Lessened(d, y),
+  s: Stock($z, g, l, 1n+b, left, d, row, 1n, f1, 0n)) -> Worked($z, g, l, b, C, d, row, f1, y):
+  (+v, (+less, or)) = x
+  match or:
+    case Inl{+le}:
+      ((rest, line), (cap, (dues, queue))) = s
+      (v, (row, (less, (Inl{{==}}, ((rest_new(b, C, C, {==}), @lin{v + c <= (bc + (nc + lc)) + (g + c) | v + y <= d : le | d + c <= ((c + bc) + (nc + lc)) + (g + wk) : line | wk <= y : lf}),
+        (cap_low(b, $z, v, @lin{v <= 2c + zk | v + y <= d : le | d <= (2c + zk) + (k + 0) : cap | 1k <= y : ky}),
+          (dues_over(row, $z, b, left, C, y, f1, d, v, {==}, lf, le, dues), queue_over(l, $z, b, left, C, y, d, v, row, {==}, lf, le, queue))))))))
+    case Inr{+zero}:
+      ((rest, line), (cap, (dues, queue))) = s
+      (0n, (anew(row, E, h), (zeroed(d, y, v, zero, less), (Inr{{==}}, ((rest_new(b, C, C, {==}), line_row(k, C, g, l, b, C, 0n, row, anew(row, E, h), count_anew(row, E, h), @lin{0 + c <= (bc + (nc + lc)) + (g + c)})),
+        (cap_low(b, $z, 0n, @lin{0 <= 2c + zk}), (dues_anew(row, b, $z, C, f1, 0n, sz, due_none($z, b, C, f1)), queue_none(l, $z, b, C, anew(row, E, h)))))))))
+
+def stock_over(k, C, E, h, g, l, b, left, d, row, f1, y, sz, lf, ky, s):
+  over_by($z, g, l, b, left, d, row, f1, y, sz, lf, ky, lessen(d, y), s)
+
+# ---- The start of a tick ----
+
+# What the supply owes after an item came (b = 1) or not (b = 0).
+#: oc = Nat.mul(b, Nat.mul(C, k))
+def Owing(+b: Nat, +k: Nat, +C: Nat, +x: Nat, +g: Nat, +new: Nat) -> Data:
+  @le{g + x <= new + oc}
+
+def due_day(+m: Nat, $Z, +left: Nat, +d: Nat, +x: Nat, +e: Nat, +hx: @le{x <= 1k}, +o: Due(m, $z, left, 0n, d, e)) -> Due(m, $z, left, 1n, Nat.add(d, x), e):
+  @lin{(d + x) + (ek + c) <= (2c + zk) + (wk + (mc + (k + 0))) | d + (ek + c) <= (2c + zk) + (wk + (mc + 0)) : o | x <= 1k : hx}
+
+def dues_day(row: Row, +a: Nat, $Z, +left: Nat, +d: Nat, +x: Nat, +hx: @le{x <= 1k}, o: Dues(row, a, $z, left, 0n, d)) -> Dues(row, a, $z, left, 1n, Nat.add(d, x)):
+  match row:
+    case W0{}:
+      Unit{}
+    case W1{+e}:
+      (some, due) = o
+      (some, due_day(a, $z, left, d, x, e, hx, due))
+    case W2{+e, +f}:
+      ((some, due), (duef, apart)) = o
+      ((some, due_day(a, $z, left, d, x, e, hx, due)), (due_day(1n+a, $z, left, d, x, f, hx, duef), apart))
+    case W3{+e, +f, +i}:
+      ((some, due), ((duef, apart), (duei, apart2))) = o
+      ((some, due_day(a, $z, left, d, x, e, hx, due)), ((due_day(1n+a, $z, left, d, x, f, hx, duef), apart), (due_day(2n+a, $z, left, d, x, i, hx, duei), apart2)))
+
+def queue_old($Z, +left: Nat, +a: Nat, +d: Nat, +x: Nat, +row: Row, +hx: @le{x <= 1k}, +o: @le{d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + 0))}) -> @le{(d + x) + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + (k + 0)))}:
+  @lin{(d + x) + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + (k + 0))) | d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + 0)) : o | x <= 1k : hx}
+
+def queue_new($Z, +g: Nat, +left: Nat, +a: Nat, +d: Nat, +x: Nat, +row: Row, +hx: @le{x <= 1k}, +hg: @le{g <= 1c}, +line: @le{d + c <= (ac + (nc + 0)) + (g + wk)}) -> @le{(d + x) + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + (k + 0)))}:
+  @lin{(d + x) + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + (k + 0))) | d + c <= (ac + (nc + 0)) + (g + wk) : line | g <= 1c : hg | x <= 1k : hx}
+
+def queue_day(b: Bool, l: Nat, $Z, +g: Nat, +left: Nat, +a: Nat, +d: Nat, +x: Nat, +row: Row, +hx: @le{x <= 1k}, +hg: @le{g <= 1c}, line: Line(k, C, g, l, a, left, d, row), o: Queue(l, 0n, $z, left, a, d, row)) ->
+    Queue(Nat.add(M.ones(b), l), 1n, $z, left, a, Nat.add(d, x), row):
+  match b l:
+    case True{} 0n:
+      queue_new($z, g, left, a, d, x, row, hx, hg, line)
+    case True{} 1n+r:
+      queue_old($z, left, a, d, x, row, hx, o)
+    case False{} 0n:
+      Unit{}
+    case False{} 1n+r:
+      queue_old($z, left, a, d, x, row, hx, o)
+
+# With an empty maker the work isn't too far behind for the day's first tick.
+def due_first($Z, +left: Nat, +d: Nat, +x: Nat, +e: Nat, +hx: @le{x <= 1k}, +rest: {left == C : Nat}, +some: T.Le(1n, e), +o: Due(0n, $z, left, 0n, d, e)) -> @le{d + x <= 2c + zk}:
+  @lin{d + x <= 2c + zk | d + (ek + c) <= (2c + zk) + (wk + (0 + 0)) : o | wk <= c : left_most(k, C, left, rest) | x <= 1k : hx | 1k <= ek : k_e(k, e, some)}
+
+def cap_zero(row: Row, l: Nat, $Z, +g: Nat, +left: Nat, +d: Nat, +x: Nat, +sz: Sizes($z), +hx: @le{x <= 1k}, +hg: @le{g <= 1c}, +rest: {left == C : Nat}, line: Line(k, C, g, l, 0n, left, d, row),
+  dues: Dues(row, 0n, $z, left, 0n, d), queue: Queue(l, 0n, $z, left, 0n, d, row)) -> @le{d + x <= 2c + zk}:
+  match row l:
+    case W0{} 0n:
+      @lin{d + x <= 2c + zk | d + c <= (0 + (0 + 0)) + (g + wk) : line | wk <= c : left_most(k, C, left, rest) | g <= 1c : hg | x <= 1k : hx | 1k <= 1c : tick_c($z, sz)}
+    case W0{} 1n+r:
+      @lin{d + x <= 2c + zk | d + (zk + c) <= (2c + zk) + (wk + ((0 + 0) + 0)) : queue | wk <= c : left_most(k, C, left, rest) | x <= 1k : hx | 1k <= zk : k_e(k, E, some_e($z, sz))}
+    case W1{+e} l:
+      (some, due) = dues
+      due_first($z, left, d, x, e, hx, rest, some, due)
+    case W2{+e, +f} l:
+      ((some, due), more) = dues
+      due_first($z, left, d, x, e, hx, rest, some, due)
+    case W3{+e, +f, +i} l:
+      ((some, due), more) = dues
+      due_first($z, left, d, x, e, hx, rest, some, due)
+
+def cap_day(a: Nat, +row: Row, +l: Nat, $Z, +g: Nat, +left: Nat, +d: Nat, +x: Nat, +sz: Sizes($z), +hx: @le{x <= 1k}, +hg: @le{g <= 1c}, rest: Rest(a, C, left), line: Line(k, C, g, l, a, left, d, row),
+  cap: Cap(a, 0n, $z, d), dues: Dues(row, a, $z, left, 0n, d), queue: Queue(l, 0n, $z, left, a, d, row)) -> Cap(a, 1n, $z, Nat.add(d, x)):
+  match a:
+    case 0n:
+      cap_zero(row, l, $z, g, left, d, x, sz, hx, hg, rest, line, dues, queue)
+    case 1n+b:
+      @lin{d + x <= (2c + zk) + (k + 0) | d <= (2c + zk) + 0 : cap | x <= 1k : hx}
+
+def line_day(b: Bool, +k: Nat, +C: Nat, +g: Nat, +new: Nat, +x: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, +row: Row, +owe: Owing(M.ones(b), k, C, x, g, new), +o: Line(k, C, g, l, a, left, d, row)) ->
+    Line(k, C, new, Nat.add(M.ones(b), l), a, left, Nat.add(d, x), row):
+  match b:
+    case True{}:
+      @lin{(d + x) + c <= (ac + (nc + (c + lc))) + (new + wk) | d + c <= (ac + (nc + lc)) + (g + wk) : o | g + x <= new + (c + 0) : owe}
+    case False{}:
+      @lin{(d + x) + c <= (ac + (nc + lc)) + (new + wk) | d + c <= (ac + (nc + lc)) + (g + wk) : o | g + x <= new + 0 : owe}
+
+# A new tick asks for x, at most a tick of work, and an item comes or not.
+law stock_day:
+  for +b: Bool
+  for $Z
+  for $State
+  for +row: Row
+  for +new: Nat
+  for +x: Nat
+  for +sz: Sizes($z)
+  for +hx: @le{x <= 1k}
+  for +hg: @le{g <= 1c}
+  for +owe: Owing(M.ones(b), k, C, x, g, new)
+  for +s: Stock($z, g, l, a, left, d, row, 0n, 0n, 0n)
+  Stock($z, new, Nat.add(M.ones(b), l), a, left, Nat.add(d, x), row, 1n, 1n, 1n)
+
+def stock_day(b, k, C, E, h, g, l, a, left, d, row, new, x, sz, hx, hg, owe, s):
+  ((rest_, line_), (cap_, (dues_, queue_))) = s
+  +rest = {rest_ : Rest(a, C, left)}
+  +line = {line_ : Line(k, C, g, l, a, left, d, row)}
+  +cap = {cap_ : Cap(a, 0n, $z, d)}
+  +dues = {dues_ : Dues(row, a, $z, left, 0n, d)}
+  +queue = {queue_ : Queue(l, 0n, $z, left, a, d, row)}
+  ((rest, line_day(b, k, C, g, new, x, l, a, left, d, row, owe, line)), (cap_day(a, row, l, $z, g, left, d, x, sz, hx, hg, rest, line, cap, dues, queue), (dues_day(row, a, $z, left, d, x, hx, dues), queue_day(b, l, $z, g, left, a, d, x, row, hx, hg, line, queue))))
+
+# An item goes from the inlet onto the belt.
+def push(row: Row, +E: Nat, +h: Nat) -> Row:
+  match row:
+    case W0{}:
+      W1{E}
+    case W1{+e}:
+      W2{e, later(E, Nat.add(e, h))}
+    case W2{+e, +f}:
+      W3{e, f, later(E, Nat.add(f, h))}
+    case W3{e, f, i}:
+      W3{e, f, i}
+
+def Room(row: Row) -> Data:
+  match row:
+    case W0{}:
+      Unit
+    case W1{e}:
+      Unit
+    case W2{e, f}:
+      Unit
+    case W3{e, f, i}:
+      Empty
+
+#: nn = Nat.mul(n, Nat.mul(C, k))
+#: gc = Nat.mul(Nat.add(n, a), Nat.mul(C, k))
+def due_push($Z, +left: Nat, +a: Nat, +d: Nat, +n: Nat, +o: @le{d + (zk + c) <= (2c + zk) + (wk + ((ac + nn) + (k + 0)))}) -> Due(Nat.add(n, a), $z, left, 1n, d, E):
+  @lin{d + (zk + c) <= (2c + zk) + (wk + (gc + (k + 0))) | d + (zk + c) <= (2c + zk) + (wk + ((ac + nn) + (k + 0))) : o
+    | nn + ac <= gc : A.le_of_eq(Nat.add(Nat.mul(n, Nat.mul(C, k)), Nat.mul(a, Nat.mul(C, k))), Nat.mul(Nat.add(n, a), Nat.mul(C, k)), Equal.sym(Nat, Nat.mul(Nat.add(n, a), Nat.mul(C, k)), Nat.add(Nat.mul(n, Nat.mul(C, k)), Nat.mul(a, Nat.mul(C, k))), A.add_mul(n, a, Nat.mul(C, k))))}
+
+def dues_push(row: Row, +a: Nat, $Z, +left: Nat, +d: Nat, +sz: Sizes($z), room: Room(row), +o: Queue(1n, 1n, $z, left, a, d, row), dues: Dues(row, a, $z, left, 1n, d)) -> Dues(push(row, E, h), a, $z, left, 1n, d):
+  match row:
+    case W0{}:
+      (some_e($z, sz), due_push($z, left, a, d, 0n, o))
+    case W1{+e}:
+      (some, due_) = dues
+      +due = {due_ : Due(a, $z, left, 1n, d, e)}
+      ((some, due), (due_pick(Nat.is_le(E, Nat.add(e, h)), E, Nat.add(e, h), 1n+a, $z, left, 1n, d, due_push($z, left, a, d, 1n, o), due_next(a, $z, left, 1n, d, e, sz, due)), later_r(E, Nat.add(e, h))))
+    case W2{+e, +f}:
+      ((some, due), (duef_, apart)) = dues
+      +duef = {duef_ : Due(1n+a, $z, left, 1n, d, f)}
+      ((some, due), ((duef, apart), (due_pick(Nat.is_le(E, Nat.add(f, h)), E, Nat.add(f, h), 2n+a, $z, left, 1n, d, due_push($z, left, a, d, 2n, o), due_next(1n+a, $z, left, 1n, d, f, sz, duef)), later_r(E, Nat.add(f, h)))))
+    case W3{e, f, i}:
+      Empty.absurd(Dues(W3{e, f, i}, a, $z, left, 1n, d), room)
+
+def count_push(row: Row, +E: Nat, +h: Nat, room: Room(row)) -> {count(push(row, E, h)) == 1n+count(row) : Nat}:
+  match row:
+    case W0{}:
+      {==}
+    case W1{e}:
+      {==}
+    case W2{e, f}:
+      {==}
+    case W3{e, f, i}:
+      Empty.absurd({3n == 4n : Nat}, room)
+
+def line_push(+k: Nat, +C: Nat, +g: Nat, +l: Nat, +a: Nat, +left: Nat, +d: Nat, +row: Row, +two: Row, +e: {count(two) == 1n+count(row) : Nat}, +o: Line(k, C, g, 1n+l, a, left, d, row)) -> Line(k, C, g, l, a, left, d, two):
+  %Equal.sym(Nat, count(two), 1n+count(row), e) : T.Le(Nat.add(d, Nat.mul(C, k)), Nat.add(Nat.add(Nat.mul(a, Nat.mul(C, k)), Nat.add(Nat.mul(_, Nat.mul(C, k)), Nat.mul(l, Nat.mul(C, k)))), Nat.add(g, Nat.mul(left, k))))
+  @lin{d + c <= (ac + ((c + nc) + lc)) + (g + wk) | d + c <= (ac + (nc + (c + lc))) + (g + wk) : o}
+
+def queue_push(l: Nat, $Z, +left: Nat, +a: Nat, +d: Nat, +row: Row, +two: Row, +e: {count(two) == 1n+count(row) : Nat}, +o: Queue(1n, 1n, $z, left, a, d, row)) -> Queue(l, 1n, $z, left, a, d, two):
+  match l:
+    case 0n:
+      Unit{}
+    case 1n+r:
+      %Equal.sym(Nat, count(two), 1n+count(row), e) : T.Le(Nat.add(d, Nat.add(Nat.mul(E, k), Nat.mul(C, k))), Nat.add(Nat.add(Nat.mul(2n, Nat.mul(C, k)), Nat.mul(E, k)), Nat.add(Nat.mul(left, k), Nat.add(Nat.add(Nat.mul(a, Nat.mul(C, k)), Nat.mul(_, Nat.mul(C, k))), Nat.mul(1n, k)))))
+      @lin{d + (zk + c) <= (2c + zk) + (wk + ((ac + (c + nc)) + (k + 0))) | d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + (k + 0))) : o}
+
+law stock_push:
+  for $Z
+  for $State
+  for +row: Row
+  for +f0: Nat
+  for +sz: Sizes($z)
+  for +room: Room(row)
+  for s: Stock($z, g, 1n+l, a, left, d, row, f0, 1n, 1n)
+  Stock($z, g, l, a, left, d, push(row, E, h), f0, 1n, 1n)
+
+def stock_push(k, C, E, h, g, l, a, left, d, row, f0, sz, room, s):
+  ((rest, line), (cap, (dues, queue_))) = s
+  +queue = {queue_ : Queue(1n, 1n, $z, left, a, d, row)}
+  +e = {count_push(row, E, h, room) : {count(push(row, E, h)) == 1n+count(row) : Nat}}
+  ((rest, line_push(k, C, g, l, a, left, d, row, push(row, E, h), e, line)), (cap, (dues_push(row, a, $z, left, d, sz, room, queue, dues), queue_push(l, $z, left, a, d, row, push(row, E, h), e, queue))))
+
+# If an item still waits at the inlet, the last one on the belt is not far on it.
+def last_of(row: Row) -> Nat:
+  match row:
+    case W0{}:
+      0n
+    case W1{e}:
+      e
+    case W2{e, f}:
+      f
+    case W3{e, f, i}:
+      i
+
+def Waits(l: Nat, +E: Nat, +h: Nat, +row: Row) -> Data:
+  match l:
+    case 0n:
+      Unit
+    case 1n+r:
+      M.Both(Some_on(row), T.Le(1n+E, Nat.add(last_of(row), h)))
+
+#: sk = Nat.mul(1n+E, k)
+def far_k(+k: Nat, +E: Nat, +e: Nat, +h: Nat, +o: T.Le(1n+E, Nat.add(e, h))) -> @le{k + zk <= ek + hk}:
+  @lin{k + zk <= ek + hk | k + zk <= tk : A.mul_le_mul_r(1n+E, Nat.add(e, h), k, o) | tk <= ek + hk : sum_up(k, e, h)}
+
+def queue_last($Z, +left: Nat, +a: Nat, +d: Nat, +n: Nat, +e: Nat, +sz: Sizes($z), +far: T.Le(1n+E, Nat.add(e, h)), +o: Due(Nat.add(n, a), $z, left, 1n, d, e)) -> @le{d + (zk + c) <= (2c + zk) + (wk + ((ac + (c + nn)) + 0))}:
+  @lin{d + (zk + c) <= (2c + zk) + (wk + ((ac + (c + nn)) + 0)) | d + (ek + c) <= (2c + zk) + (wk + (gc + (k + 0))) : o | k + zk <= ek + hk : far_k(k, E, e, h, far) | hk <= 1c : gap_c($z, sz)
+    | gc <= nn + ac : A.le_of_eq(Nat.mul(Nat.add(n, a), Nat.mul(C, k)), Nat.add(Nat.mul(n, Nat.mul(C, k)), Nat.mul(a, Nat.mul(C, k))), A.add_mul(n, a, Nat.mul(C, k)))}
+
+def queue_settle(l: Nat, row: Row, $Z, +left: Nat, +a: Nat, +d: Nat, +sz: Sizes($z), w: Waits(l, E, h, row), dues: Dues(row, a, $z, left, 1n, d)) -> Queue(l, 0n, $z, left, a, d, row):
+  match l row:
+    case 0n row:
+      Unit{}
+    case 1n+r W0{}:
+      (on, far) = w
+      Empty.absurd(Queue(1n+r, 0n, $z, left, a, d, W0{}), on)
+    case 1n+r W1{+e}:
+      (on, far) = w
+      (some, due) = dues
+      queue_last($z, left, a, d, 0n, e, sz, far, due)
+    case 1n+r W2{+e, +f}:
+      (on, far) = w
+      (one, (due, apart)) = dues
+      queue_last($z, left, a, d, 1n, f, sz, far, due)
+    case 1n+r W3{+e, +f, +i}:
+      (on, far) = w
+      (one, (two, (due, apart))) = dues
+      queue_last($z, left, a, d, 2n, i, sz, far, due)
+
+law stock_settle:
+  for $Z
+  for $State
+  for +row: Row
+  for +f0: Nat
+  for +sz: Sizes($z)
+  for +w: Waits(l, E, h, row)
+  for s: Stock($z, g, l, a, left, d, row, f0, 1n, 1n)
+  Stock($z, g, l, a, left, d, row, f0, 1n, 0n)
+
+def stock_settle(k, C, E, h, g, l, a, left, d, row, f0, sz, w, s):
+  ((rest, line), (cap, (dues_, queue))) = s
+  +dues = {dues_ : Dues(row, a, $z, left, 1n, d)}
+  ((rest, line), (cap, (dues, queue_settle(l, row, $z, left, a, d, sz, w, dues))))
+
+# The inlet is full: the supply owes nothing, and at most five items wait.
+law stock_full:
+  for $Z
+  for +g: Nat, +r: Nat, +a: Nat, +left: Nat, +d: Nat
+  for +row: Row
+  for +f0: Nat
+  for +f1: Nat
+  for s: Stock($z, g, 5n+r, a, left, d, row, f0, f1, 0n)
+  Stock($z, 0n, 5n, a, left, d, row, f0, f1, 0n)
+
+def stock_full(k, C, E, h, g, r, a, left, d, row, f0, f1, s):
+  ((rest, line), (cap, (dues, queue_))) = s
+  +queue = {queue_ : @le{d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + 0))}}
+  ((rest, @lin{d + c <= (ac + (nc + 5c)) + (0 + wk) | d + (zk + c) <= (2c + zk) + (wk + ((ac + nc) + 0)) : queue}), (cap, (dues, queue)))
+
+# ---- What was done ----
+
+# base: what was asked for up to now. n: crafts that were finished.
+#: sc = Nat.mul(n, Nat.mul(C, k))
+def Paid(+k: Nat, +C: Nat, +base: Nat, +left: Nat, +d: Nat, +n: Nat) -> Data:
+  @le{base + wk <= d + (c + sc)}
+
+# n: ticks at work.
+#: nk = Nat.mul(n, k)
+def Spent(+k: Nat, +base: Nat, +d: Nat, +n: Nat) -> Data:
+  @le{base <= d + nk}
+
+def paid_on(+k: Nat, +C: Nat, +base: Nat, +left: Nat, +new: Nat, +d: Nat, +v: Nat, +n: Nat, +le: @le{d <= v + 1k}, +o: @le{1k + vk <= wk}, h: Paid(k, C, base, left, d, n)) -> Paid(k, C, base, new, v, n):
+  @lin{base + vk <= v + (c + sc) | base + wk <= d + (c + sc) : h | d <= v + 1k : le | 1k + vk <= wk : o}
+
+def paid_over(+k: Nat, +C: Nat, +base: Nat, +left: Nat, +d: Nat, +v: Nat, +n: Nat, +le: @le{d <= v + wk}, h: Paid(k, C, base, left, d, n)) -> Paid(k, C, base, C, v, 1n+n):
+  @lin{base + c <= v + (c + (c + sc)) | base + wk <= d + (c + sc) : h | d <= v + wk : le}
+
+def spent_on(+k: Nat, +base: Nat, +d: Nat, +v: Nat, +n: Nat, +le: @le{d <= v + 1k}, h: Spent(k, base, d, n)) -> Spent(k, base, v, 1n+n):
+  @lin{base <= v + (k + nk) | base <= d + nk : h | d <= v + 1k : le}
+
+def paid_day(+k: Nat, +C: Nat, +base: Nat, +left: Nat, +d: Nat, +x: Nat, +n: Nat, h: Paid(k, C, base, left, d, n)) -> Paid(k, C, Nat.add(base, x), left, Nat.add(d, x), n):
+  @lin{(base + x) + wk <= (d + x) + (c + sc) | base + wk <= d + (c + sc) : h}
+
+def spent_day(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +n: Nat, h: Spent(k, base, d, n)) -> Spent(k, Nat.add(base, x), Nat.add(d, x), n):
+  @lin{base + x <= (d + x) + nk | base <= d + nk : h}
+
+# Nothing done, nothing asked.
+def stock_start($Z) -> Stock($z, 0n, 0n, 0n, C, 0n, W0{}, 0n, 0n, 0n):
+  (({==}, @lin{0 + c <= (0 + (0 + 0)) + (0 + c)}), (@lin{0 <= 2c + zk}, (Unit{}, Unit{})))
+
+def cap_end(a: Nat, $Z, +d: Nat, +o: Cap(a, 0n, $z, d)) -> @le{d <= 2c + zk}:
+  match a:
+    case 0n:
+      o
+    case 1n+b:
+      @lin{d <= 2c + zk | d <= (2c + zk) + 0 : o}
+
+# At the end all that was asked for is done, but for at most 3 C + E ticks of work.
+def paid_end(+a: Nat, $Z, +base: Nat, +left: Nat, +d: Nat, +n: Nat, +cap: Cap(a, 0n, $z, d), o: Paid(k, C, base, left, d, n)) -> @le{base <= sc + (3c + zk)}:
+  @lin{base <= sc + (3c + zk) | base + wk <= d + (c + sc) : o | d <= 2c + zk : cap_end(a, $z, d, cap)}
+
+def spent_end(+a: Nat, $Z, +base: Nat, +d: Nat, +n: Nat, +cap: Cap(a, 0n, $z, d), o: Spent(k, base, d, n)) -> @le{base <= nk + (3c + zk)}:
+  @lin{base <= nk + (3c + zk) | base <= d + nk : o | d <= 2c + zk : cap_end(a, $z, d, cap)}

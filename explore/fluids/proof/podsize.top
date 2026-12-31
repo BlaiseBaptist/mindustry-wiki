@@ -1,0 +1,26 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./Final.bend as F
+import ./FluidPodFirst.bend as C
+import ./FluidRoom.bend as X
+import ./FluidSize.bend as Fz
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./GenLaw.bend as L
+import ./GenLiquids.bend as W
+import ./GenWet.bend as Wet
+import ./KilnSize.bend as Z
+import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Rate.bend as Rate
+import ./Timing.bend as T
+
+# No print that makes coal from oil or spores from water has fewer than 8 tiles, in
+# any number of copies: a maker of 2x2, a power node of its own, a block where the
+# items leave and a pipe where the liquid comes in, in a box of at least 2 by 2.
+# Written by explore/fluids/proof/pre.py from podsize.src.
+
+def Yes(b: Bool) -> Data:
+  {b == True{} : Bool}
+
