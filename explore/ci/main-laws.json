@@ -12,6 +12,7 @@
     {"file": "model/RuleLaw.bend", "laws": ["generate", "every_request"]} ] },
   { "name": "Bytes, cost, copies, build orders, links", "files": [
     {"file": "model/WiringFiles.bend", "laws": ["best_file_4x2", "best_file_2x6", "best_file_6x3"]},
+    {"file": "model/WiringFile4.bend", "laws": ["file_6x4_serves", "best_file_6x4"]},
     {"file": "model/Cheapest.bend", "laws": ["least_cost", "cheapest_one"]},
     {"file": "model/ManyCopies.bend", "laws": ["sixfours", "sixthrees", "two_sixfours"]},
     {"file": "model/BuiltBig.bend", "laws": ["three_any_order", "four_any_order"]},

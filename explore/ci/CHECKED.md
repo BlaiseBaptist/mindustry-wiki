@@ -18,7 +18,7 @@ Results still only in branches, in a folder with all branches together (`gather.
   ManyCopies (claude/bend2-designs 6b7ffb8), GenCopies, GenSameBlocks (claude/bend2-recipe 272aa5a), RuleRooms4 (claude/bend2-rest 5d26ba2)
 
 WiringFiles of claude/bend2-wiring dbf8324 failed there: its WiringSix used a law that the shared branch has moved from RuleCertain3 to RuleStep.
-The branch has put that right since (22a1818); that version is being checked.
+The branch has put that right since. WiringFiles and WiringFile4 of 22a1818: ALL PROOFS CHECK.
 
 The whole shared branch (281 files at 2fedf1b): a run is under way. 185 of 268 files passed before the last merge; of the 281, 137 passes still hold and 144 files are to be checked. No file was refused so far.
 

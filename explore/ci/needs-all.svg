@@ -12,9 +12,9 @@
 <path d="M448.0 1388C448.0 1409 580.0 1409 580.0 1430" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M976.0 1034C976.0 1055 580.0 1055 580.0 1076" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M593.0 208C593.0 229 113.8 229 113.8 250" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
+<path d="M593.0 208C593.0 230 660.8 230 660.8 252V326C660.8 347 796.2 347 796.2 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M593.0 208C593.0 230 900.4 230 900.4 252V326C900.4 348 910.8 348 910.8 370V444C910.8 465 675.5 465 675.5 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M593.0 208C593.0 230 926.4 230 926.4 252V326C926.4 347 1051.4 347 1051.4 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<path d="M593.0 208C593.0 230 660.8 230 660.8 252V326C660.8 347 796.2 347 796.2 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M113.8 326C113.8 347 311.8 347 311.8 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M113.8 326C113.8 348 629.6 348 629.6 370V444C629.6 465 293.5 465 293.5 486" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M113.8 326C113.8 347 108.6 347 108.6 368" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
@@ -43,9 +43,9 @@
 <path d="M580.0 1152C580.0 1173 580.0 1173 580.0 1194" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M712.0 1388C712.0 1409 580.0 1409 580.0 1430" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
 <path d="M580.0 1270C580.0 1291 712.0 1291 712.0 1312" fill="none" stroke="#667" stroke-width="1.2" opacity=".7" marker-end="url(#a)"/>
-<g><title>WiringBytes, WiringFiles, WiringSix</title><rect x="455.0" y="16" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
+<g><title>WiringBytes, WiringFile4, WiringFiles, WiringFour, WiringSix</title><rect x="455.0" y="16" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
 <text x="580.0" y="40" text-anchor="middle" font-weight="600" fill="#1b2333">The best file, byte for byte</text>
-<text x="580.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">3 files, 22 KB</text></g>
+<text x="580.0" y="79" text-anchor="middle" font-size="11.5" fill="#556">5 files, 29 KB</text></g>
 <g><title>RuleAnswers, RuleCertain3, RuleCertain4, RuleCertain5, RuleClosed, RuleStep</title><rect x="468.0" y="134" width="250.0" height="74" rx="7" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="2"/>
 <text x="593.0" y="158" text-anchor="middle" font-weight="600" fill="#1b2333">Up to 7.5 a second</text>
 <text x="593.0" y="197" text-anchor="middle" font-size="11.5" fill="#556">6 files, 63 KB</text></g>

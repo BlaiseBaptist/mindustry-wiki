@@ -4,7 +4,7 @@ All branches together (gather.mjs).
 
 Made by `node explore/ci/graph.mjs`. The main laws are those in main-laws.json.
 
-563 files under model/, 40244 KB. Needed: 211. Not needed: 352, 24545 KB.
+563 files under model/, 40244 KB. Needed: 213. Not needed: 350, 24538 KB.
 
 The proof: the columns name every file that imports the file, directly or through others, and none of them is a main law's.
 A file with an empty second column is imported by no other model file. If a file goes, its tests and everything in its second column go too.
@@ -66,7 +66,6 @@ A file with an empty second column is imported by no other model file. If a file
 | PyraBest | 4 |  |  |  |
 | Sizes6 | 4 |  |  |  |
 | TrayTake | 4 |  |  |  |
-| WiringFile4 | 4 |  |  |  |
 | FiveSmelters | 3 |  | fivesmelters |  |
 | PasteBuiltFour | 3 |  |  |  |
 | PasteBuiltThree | 3 |  |  |  |
@@ -130,7 +129,6 @@ A file with an empty second column is imported by no other model file. If a file
 | PasteBuiltOne | 3 | PasteBest |  |  |
 | PasteBuiltTwo | 3 | PasteBest |  |  |
 | SixPrint | 3 | SixStart |  |  |
-| WiringFour | 3 | WiringFile4 |  |  |
 | SizesRooms7 | 2 | Sizes7 |  |  |
 | Tap | 2 | RestJoin | tap |  |
 | PyraAny | 1 | PyraBest |  |  |

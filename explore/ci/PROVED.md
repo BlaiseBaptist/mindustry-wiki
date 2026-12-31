@@ -46,7 +46,7 @@ These blocks may be used: silicon smelter, power node, conveyor, titanium, armor
 | Enough copies of any print that keeps up do the job. So two 6x4 give up to 12 a second and three up to 18. That these are the best is not proved. | RuleGenerate, ManyCopies | proved |
 | The 4x2, 2x6, 6x3 and 6x4 also work when their blocks were built in another order than the file's. | BuiltSmall, BuiltBig | proved |
 | When a blueprint is pasted, the game adds power links of its own. If every smelter already has power, they change nothing. | PasteLinks | proved |
-| The files the calculator gives for the 4x2 and 2x6 are the best ones, byte for byte. For the 6x3 it is proved that the file does the job; that it is best has one open condition there, which the main result no longer needs. | WiringFiles | proved |
+| The files the calculator gives for the 4x2, 2x6 and 6x3 are the best ones, byte for byte. The file for the 6x4 does the job; that it is the best depends on gap 1. | WiringFiles, WiringFile4 | proved |
 | **Cost.** No working print for up to 1.5 a second costs less than 66 items, and the 4x2 costs 66. | Cheapest | proved |
 | **Units.** One ground, air or naval factory for a dagger, crawler, flare, mono, risso or retusa: the 4x3 print with a conveyor for each item is the best, in cost too. For a nova it is a print of 15 tiles. | UnitBest, UnitNova | proved |
 | A plant with its own generators never runs short of power, if its fuel comes in time and it starts with enough in its batteries. | Lasting | proved |
