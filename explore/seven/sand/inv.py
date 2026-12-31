@@ -34,7 +34,7 @@ def tree_expr(t,ks,memo=None):
     x=tree_expr(b,ks,memo)
     if not x.eq(e): e=If(ks[c]==a,x,e)
   memo[t]=e;return e
-K=dict(src=1620,X=36,LC=1280,z0=1640,MU=0,MV=0,F=1620,C=1620,G=1620,CF=1546,CG=1546,FG=1546,LU=1341,LV=1341,AD=961,BE=311,W=5270,SH=3960,SE=110,CN=5000,SB=317,X2=242,da=0,db=0,LO=1400,SC=270,H=80,h=39)
+K=dict(src=1620,X=36,LC=int(os.environ.get('LC','1280')),z0=1640,MU=0,MV=0,F=1620,C=1620,G=1620,CF=1546,CG=1546,FG=1546,LU=1341,LV=1341,AD=961,BE=311,W=5270,SH=3960,SE=110,CN=5000,SB=317,X2=242,da=0,db=0,LO=1400,SC=270,H=80,h=39)
 # 40 * lag - (weights of c, f, g) + (weights of the clocks of U and V) <= 40 * constant
 LINES={'F':((0,40,0),40,0),'C':((40,0,0),40,0),'G':((0,0,40),0,40),'FG':((0,40,40),40,40),'CF':((40,40,10),72,18),'CG':((40,10,40),18,72),'LU':((80,80,40),136,64),'LV':((80,40,80),64,136)}
 cap=159
