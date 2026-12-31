@@ -158,6 +158,22 @@ function cases() {
       }
     });
   }
+  // Water from extractors of the print (GenSprings.bend), which touch the maker, the belt out and an unloader. Only the game has them.
+  for (const [recipe, maker, spots] of [['spores', 'cultivator', [[0, 0], [0, 2], [4, 2]]], ['graphite_with_water', 'multi-press', [[0, 1]]], ['cryofluid', 'cryofluid-mixer', [[0, 0], [4, 1]]]]) {
+    const c = crafter[maker], s = c.size, b = (block, x, y, rot = 0, more = {}) => ({ block, x, y, rot, ...more }), i = c.inputItems[0], own = [2 + Math.floor((s - 1) / 2), 1 + Math.floor((s - 1) / 2)];
+    const goal = c.outputItems[0]?.item;
+    for (const prox of ['placed', 'reversed']) for (const k of i ? [0.6, 1, 1.2] : [1]) for (const unload of goal ? [false, true] : [false]) list.push({
+      name: `${recipe}: water from extractors beside the maker, ${unload ? 'an unloader and a belt' : 'a belt'} out, ${k} of the full rate, neighbors ${prox}`, recipe, ticks: 2 * TICKS, prox,
+      design: {
+        tiles: [...(i ? [b('titanium-conveyor', 2, 0, 1)] : []), b(maker, 2, 1), ...(goal ? [b('conveyor', 3, 1 + s, 1)] : []), b('power-node-large', 9, 6, 0, { links: [own, ...spots] }),
+          ...(unload ? [b('unloader', 3, 0, 0, { item: goal }), b('conveyor', 4, 0, 0)] : [])],
+        pipes: [...spots.map(([x, y]) => b('water-extractor', x, y)), ...(goal ? [] : [b('conduit', 3, 1 + s, 1), b('liquid-void', 3, 2 + s)])],
+        start: [{ x: own[0], y: own[1], items: {}, liquid: 'water' }],
+        inlets: i ? [{ item: i.item, x: 2, y: 0, from: 'south', rate: Math.round(k * 60000 * i.amount / c.craftTimeTicks) / 1000 }] : [],
+        outlets: goal ? [{ x: 3, y: 1 + s, side: 'north' }, ...(unload ? [{ x: 4, y: 0, side: 'east' }] : [])] : [], nodes: [[9, 6]]
+      }
+    });
+  }
   return list.filter(c => c.name.includes(process.env.ONLY || ''));
 }
 
