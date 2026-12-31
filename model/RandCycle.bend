@@ -9,9 +9,8 @@ import ./RandLaw.bend as L
 import ./Rate.bend as R
 import ./Timing.bend as T
 
-# From a table to the law: a print that is in one of finitely many states every so many
-# ticks, whatever comes in and is drawn, meets RandLaw.Steady. What it takes is one
-# statement about each state of the table (Round), which a computation settles.
+# Towards the law: how the counts of a run add up when it is cut into rounds. RandTable.bend
+# puts the rounds together.
 
 # ---- Sums of tallies ----
 
@@ -265,90 +264,15 @@ def days_list(n: Nat, v: Days(n)) -> {L.days(list(n, v)) == n : Nat}:
 def shorter(+q: Nat, +z: Nat, +f: Nat, +h: T.Le(Nat.add(1n+q, z), 1n+f)) -> T.Le(z, f):
   A.le_trans(z, Nat.add(q, z), f, A.le_add_l(q, z), h)
 
-def runs_short(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~ss: +List<L.Sort>,
-  ~calm: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> M.Yes(low(pend(k), b)),
-  +g: Nat, +w: +List<L.Day>, +le: T.Le(L.days(w), 1n+g), +k: Nat, +lt: M.Yes(Nat.is_lt(k, size)), +a: Nat, +d: Nat, +n: Nat, +rate: T.Le(Nat.mul(a, 1n+q), Nat.mul(d, Nat.mul(n, work))),
-  more: @+z:+List<L.Day> -> @+lz:T.Le(L.days(z), g) -> @+j:Nat -> @+lj:M.Yes(Nat.is_lt(j, size)) -> Fine(a, d, n, 1n+q, b, pend(j), L.days(z), L.total(z, st(j), ss)),
-  +v: Days(1n+q), +z: +List<L.Day>, +short: T.Le(L.days(w), 1n+q), +e: {list(1n+q, v) == app(w, z) : +List<L.Day>}, r: Went(st, pend, size, 1n+q, work, b, ss, k, v)) ->
-    Fine(a, d, n, 1n+q, b, pend(k), L.days(w), L.total(w, st(k), ss)):
-  (j, r1) = r
-  (+made, r2) = r1
-  (+gave, r3) = r2
-  (lj, r4) = r3
-  (end, r5) = r4
-  (+tot, r6) = r5
-  (even, lm) = r6
-  fine_short(a, d, n, 1n+q, b, pend(k), L.days(w), short, calm(k, lt), L.total(w, st(k), ss), L.total(z, after(w, st(k)), ss), work, made, gave, lm,
-    (%total_app(w, z, st(k), ss) : {_ == L.Tally{work, made, gave, True{}} : L.Tally}
-      %e : {L.total(_, st(k), ss) == L.Tally{work, made, gave, True{}} : L.Tally}
-      tot))
-
-def runs_long(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~ss: +List<L.Sort>,
-  +g: Nat, +w: +List<L.Day>, +le: T.Le(L.days(w), 1n+g), +k: Nat, +lt: M.Yes(Nat.is_lt(k, size)), +a: Nat, +d: Nat, +n: Nat, +rate: T.Le(Nat.mul(a, 1n+q), Nat.mul(d, Nat.mul(n, work))),
-  more: @+z:+List<L.Day> -> @+lz:T.Le(L.days(z), g) -> @+j:Nat -> @+lj:M.Yes(Nat.is_lt(j, size)) -> Fine(a, d, n, 1n+q, b, pend(j), L.days(z), L.total(z, st(j), ss)),
-  +v: Days(1n+q), +z: +List<L.Day>, +e: {w == app(list(1n+q, v), z) : +List<L.Day>}, r: Went(st, pend, size, 1n+q, work, b, ss, k, v)) ->
-    Fine(a, d, n, 1n+q, b, pend(k), L.days(w), L.total(w, st(k), ss)):
-  (+j, r1) = r
-  (+made, r2) = r1
-  (+gave, r3) = r2
-  (+lj, r4) = r3
-  (+end, r5) = r4
-  (+tot, r6) = r5
-  (+even, lm) = r6
-  +lw = {(%days_list(1n+q, v) : {L.days(app(list(1n+q, v), z)) == Nat.add(_, L.days(z)) : Nat}
-    days_app(list(1n+q, v), z)) : {L.days(app(list(1n+q, v), z)) == Nat.add(1n+q, L.days(z)) : Nat}}
-  +shrink = {shorter(q, L.days(z), g, (%lw : T.Le(_, 1n+g); %e : T.Le(L.days(_), 1n+g); le)) : T.Le(L.days(z), g)}
-  %Equal.sym(+List<L.Day>, w, app(list(1n+q, v), z), e) : Fine(a, d, n, 1n+q, b, pend(k), L.days(_), L.total(_, st(k), ss))
-  %Equal.sym(Nat, L.days(app(list(1n+q, v), z)), Nat.add(1n+q, L.days(z)), lw) : Fine(a, d, n, 1n+q, b, pend(k), _, L.total(app(list(1n+q, v), z), st(k), ss))
-  %Equal.sym(L.Tally, L.total(app(list(1n+q, v), z), st(k), ss), L.add(L.total(list(1n+q, v), st(k), ss), L.total(z, after(list(1n+q, v), st(k)), ss)), total_app(list(1n+q, v), z, st(k), ss)) :
-    Fine(a, d, n, 1n+q, b, pend(k), Nat.add(1n+q, L.days(z)), _)
-  %Equal.sym(L.Tally, L.total(list(1n+q, v), st(k), ss), L.Tally{work, made, gave, True{}}, tot) :
-    Fine(a, d, n, 1n+q, b, pend(k), Nat.add(1n+q, L.days(z)), L.add(_, L.total(z, after(list(1n+q, v), st(k)), ss)))
-  %Equal.sym(X.Live, after(list(1n+q, v), st(k)), st(j), end) :
-    Fine(a, d, n, 1n+q, b, pend(k), Nat.add(1n+q, L.days(z)), L.add(L.Tally{work, made, gave, True{}}, L.total(z, _, ss)))
-  fine_long(a, d, n, 1n+q, b, pend(k), pend(j), L.days(z), work, made, gave, L.total(z, st(j), ss), rate, even, more(z, shrink, j, lj))
-
-
-def runs_cut(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~ss: +List<L.Sort>,
-  ~round: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> @+v:Days(1n+q) -> Went(st, pend, size, 1n+q, work, b, ss, k, v), ~calm: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> M.Yes(low(pend(k), b)),
-  +g: Nat, +w: +List<L.Day>, +le: T.Le(L.days(w), 1n+g), +k: Nat, +lt: M.Yes(Nat.is_lt(k, size)), +a: Nat, +d: Nat, +n: Nat, +rate: T.Le(Nat.mul(a, 1n+q), Nat.mul(d, Nat.mul(n, work))),
-  more: @+z:+List<L.Day> -> @+lz:T.Le(L.days(z), g) -> @+j:Nat -> @+lj:M.Yes(Nat.is_lt(j, size)) -> Fine(a, d, n, 1n+q, b, pend(j), L.days(z), L.total(z, st(j), ss)),
-  c: Cut(1n+q, w)) ->
-    Fine(a, d, n, 1n+q, b, pend(k), L.days(w), L.total(w, st(k), ss)):
-  match c:
-    case Inl{x}:
-      (+v, y) = x
-      (+z, u) = y
-      (+short, +e) = u
-      runs_short(~st, ~pend, ~size, ~q, ~work, ~b, ~ss, ~calm, g, w, le, k, lt, a, d, n, rate, more, v, z, short, e, round(k, lt, v))
-    case Inr{x}:
-      (+v, y) = x
-      (+z, +e) = y
-      runs_long(~st, ~pend, ~size, ~q, ~work, ~b, ~ss, g, w, le, k, lt, a, d, n, rate, more, v, z, e, round(k, lt, v))
-
-# All runs from the states of the table.
-def runs(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~q: Nat, ~work: Nat, ~b: Nat, ~ss: +List<L.Sort>,
-  ~round: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> @+v:Days(1n+q) -> Went(st, pend, size, 1n+q, work, b, ss, k, v), ~calm: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> M.Yes(low(pend(k), b)),
-  f: Nat, +w: +List<L.Day>, +le: T.Le(L.days(w), f), +k: Nat, +lt: M.Yes(Nat.is_lt(k, size)), +a: Nat, +d: Nat, +n: Nat, +rate: T.Le(Nat.mul(a, 1n+q), Nat.mul(d, Nat.mul(n, work)))) ->
-    Fine(a, d, n, 1n+q, b, pend(k), L.days(w), L.total(w, st(k), ss)):
-  match f:
-    case 0n:
-      match w:
-        case Nil{}:
-          fine_nil(a, d, n, 1n+q, b, pend(k), calm(k, lt))
-        case Con{x, r}:
-          Empty.absurd(Fine(a, d, n, 1n+q, b, pend(k), L.days(x <> r), L.total(x <> r, st(k), ss)), A.false_true(le))
-    case 1n++g:
-      runs_cut(~st, ~pend, ~size, ~q, ~work, ~b, ~ss, ~round, ~calm, g, w, le, k, lt, a, d, n, rate, +z => +lz => +j => +lj => runs(~st, ~pend, ~size, ~q, ~work, ~b, ~ss, ~round, ~calm, g, z, lz, j, lj, a, d, n, rate), cut(1n+q, w))
-
 # ---- From the start ----
 
-# The first h days, after which the print is in the table. They may cost work.
+# The first h days, after which the print is in the table. They may cost work. zs: zeros, as a
+# list of what was drawn is as long as it needs to be.
 def Dawn(st: Nat -> X.Live, pend: Nat -> +List<Nat>, +size: Nat, +h: Nat, +b: Nat, +ss: +List<L.Sort>, +x: X.Live, +v: Days(h)) -> Type:
-  Sigma<&2, &2, Nat, j => Sigma<&2, &2, Nat, work => Sigma<&2, &2, +List<Nat>, made => Sigma<&2, &2, +List<Nat>, gave =>
+  Sigma<&2, &2, Nat, j => Sigma<&2, &2, Nat, work => Sigma<&2, &2, +List<Nat>, made => Sigma<&2, &2, +List<Nat>, gave => Sigma<&2, &2, +List<Nat>, zs =>
     M.Both(M.Yes(Nat.is_lt(j, size)), M.Both({after(list(h, v), x) == st(j) : X.Live},
       M.Both({L.total(list(h, v), x, ss) == L.Tally{work, made, gave, True{}} : L.Tally},
-        M.Both({L.plus(made, Nil{}) == L.plus(gave, pend(j)) : +List<Nat>}, M.Yes(low(made, b))))))>>>>
+        M.Both(M.Both(M.Yes(L.none(zs)), {L.plus(made, zs) == L.plus(gave, pend(j)) : +List<Nat>}), M.Yes(low(made, b))))))>>>>>
 
 # Fine, with a constant of its own and nothing on its way.
 def Late(+a: Nat, +d: Nat, +n: Nat, +c: Nat, +w: Nat, +t: L.Tally) -> Type:
@@ -368,8 +292,17 @@ def late_short(+a: Nat, +d: Nat, +n: Nat, +p: Nat, +h: Nat, +b: Nat, +w: Nat, t:
         (+i => T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.Plus{T.V{4n}, T.V{4n}}}}}, [T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{4n}, T.V{4n}}}}],
           [G.nth0(m1, i), G.nth0(g1, i), Nat.mul(a, p), Nat.mul(a, h), b], (f2(i), Unit{}), {==}), f3))
 
+def none_at(zs: +List<Nat>, i: Nat, h: M.Yes(L.none(zs))) -> {G.nth0(zs, i) == 0n : Nat}:
+  match zs i:
+    case Nil{} i:
+      {==}
+    case Con{+x, +r} 0n:
+      A.eq_of_is_eq(x, 0n, M.left(Nat.is_eq(x, 0n), L.none(r), h))
+    case Con{+x, +r} 1n+i:
+      none_at(r, i, M.right(Nat.is_eq(x, 0n), L.none(r), h))
+
 def late_long(+a: Nat, +d: Nat, +n: Nat, +p: Nat, +h: Nat, +b: Nat, +j: +List<Nat>, +w: Nat, +work: Nat, +made: +List<Nat>, +gave: +List<Nat>, u: L.Tally,
-  +even: {L.plus(made, Nil{}) == L.plus(gave, j) : +List<Nat>}, f: Fine(a, d, n, p, b, j, w, u)) -> Late(a, d, n, lag(a, p, h, b), Nat.add(h, w), L.add(L.Tally{work, made, gave, True{}}, u)):
+  +zs: +List<Nat>, +nz: M.Yes(L.none(zs)), +even: {L.plus(made, zs) == L.plus(gave, j) : +List<Nat>}, f: Fine(a, d, n, p, b, j, w, u)) -> Late(a, d, n, lag(a, p, h, b), Nat.add(h, w), L.add(L.Tally{work, made, gave, True{}}, u)):
   match u:
     case L.Tally{+w2, +m2, +g2, +c2}:
       (+f1, f23) = f
@@ -385,8 +318,9 @@ def late_long(+a: Nat, +d: Nat, +n: Nat, +p: Nat, +h: Nat, +b: Nat, +j: +List<Na
         (+i =>
             +e = {(%nth_plus(gave, j, i) : {G.nth0(made, i) == _ : Nat}
               %even : {G.nth0(made, i) == G.nth0(_, i) : Nat}
-              %Equal.sym(+List<Nat>, L.plus(made, Nil{}), made, plus_nil(made)) : {G.nth0(made, i) == G.nth0(_, i) : Nat}
-              {==}) : {G.nth0(made, i) == Nat.add(G.nth0(gave, i), G.nth0(j, i)) : Nat}}
+              %Equal.sym(Nat, G.nth0(L.plus(made, zs), i), Nat.add(G.nth0(made, i), G.nth0(zs, i)), nth_plus(made, zs, i)) : {G.nth0(made, i) == _ : Nat}
+              %Equal.sym(Nat, G.nth0(zs, i), 0n, none_at(zs, i, nz)) : {G.nth0(made, i) == Nat.add(G.nth0(made, i), _) : Nat}
+              Equal.sym(Nat, Nat.add(G.nth0(made, i), 0n), G.nth0(made, i), A.add_zero(G.nth0(made, i)))) : {G.nth0(made, i) == Nat.add(G.nth0(gave, i), G.nth0(j, i)) : Nat}}
             %Equal.sym(Nat, G.nth0(L.plus(made, m2), i), Nat.add(G.nth0(made, i), G.nth0(m2, i)), nth_plus(made, m2, i)) :
               T.Le(_, Nat.add(G.nth0(L.plus(gave, g2), i), lag(a, p, h, b)))
             %Equal.sym(Nat, G.nth0(L.plus(gave, g2), i), Nat.add(G.nth0(gave, i), G.nth0(g2, i)), nth_plus(gave, g2, i)) :
@@ -397,97 +331,16 @@ def late_long(+a: Nat, +d: Nat, +n: Nat, +p: Nat, +h: Nat, +b: Nat, +j: +List<Na
               (A.le_of_eq(G.nth0(made, i), Nat.add(G.nth0(gave, i), G.nth0(j, i)), e), (f2(i), Unit{})), {==}),
           f3))
 
-def dawn_short(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~b: Nat, ~ss: +List<L.Sort>, +p: Nat, +h: Nat, +x: X.Live, +w: +List<L.Day>, +a: Nat, +d: Nat, +n: Nat,
-  +v: Days(h), +z: +List<L.Day>, +short: T.Le(L.days(w), h), +e: {list(h, v) == app(w, z) : +List<L.Day>}, r: Dawn(st, pend, size, h, b, ss, x, v)) ->
-    Late(a, d, n, lag(a, p, h, b), L.days(w), L.total(w, x, ss)):
-  (j, r0) = r
-  (+work, r1) = r0
-  (+made, r2) = r1
-  (+gave, r3) = r2
-  (lj, r4) = r3
-  (end, r5) = r4
-  (+tot, r6) = r5
-  (even, lm) = r6
-  late_short(a, d, n, p, h, b, L.days(w), L.total(w, x, ss),
-    fine_short(a, d, n, h, b, Nil{}, L.days(w), short, {==}, L.total(w, x, ss), L.total(z, after(w, x), ss), work, made, gave, lm,
-      (%total_app(w, z, x, ss) : {_ == L.Tally{work, made, gave, True{}} : L.Tally}
-        %e : {L.total(_, x, ss) == L.Tally{work, made, gave, True{}} : L.Tally}
-        tot)))
-
-def dawn_long(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~b: Nat, ~ss: +List<L.Sort>, +p: Nat, +h: Nat, +x: X.Live, +w: +List<L.Day>, +a: Nat, +d: Nat, +n: Nat,
-  more: @+z:+List<L.Day> -> @+j:Nat -> @+lj:M.Yes(Nat.is_lt(j, size)) -> Fine(a, d, n, p, b, pend(j), L.days(z), L.total(z, st(j), ss)),
-  +v: Days(h), +z: +List<L.Day>, +e: {w == app(list(h, v), z) : +List<L.Day>}, r: Dawn(st, pend, size, h, b, ss, x, v)) ->
-    Late(a, d, n, lag(a, p, h, b), L.days(w), L.total(w, x, ss)):
-  (+j, r0) = r
-  (+work, r1) = r0
-  (+made, r2) = r1
-  (+gave, r3) = r2
-  (+lj, r4) = r3
-  (+end, r5) = r4
-  (+tot, r6) = r5
-  (+even, lm) = r6
-  %Equal.sym(+List<L.Day>, w, app(list(h, v), z), e) : Late(a, d, n, lag(a, p, h, b), L.days(_), L.total(_, x, ss))
-  %Equal.sym(Nat, L.days(app(list(h, v), z)), Nat.add(h, L.days(z)), (%days_list(h, v) : {L.days(app(list(h, v), z)) == Nat.add(_, L.days(z)) : Nat}; days_app(list(h, v), z))) :
-    Late(a, d, n, lag(a, p, h, b), _, L.total(app(list(h, v), z), x, ss))
-  %Equal.sym(L.Tally, L.total(app(list(h, v), z), x, ss), L.add(L.total(list(h, v), x, ss), L.total(z, after(list(h, v), x), ss)), total_app(list(h, v), z, x, ss)) :
-    Late(a, d, n, lag(a, p, h, b), Nat.add(h, L.days(z)), _)
-  %Equal.sym(L.Tally, L.total(list(h, v), x, ss), L.Tally{work, made, gave, True{}}, tot) :
-    Late(a, d, n, lag(a, p, h, b), Nat.add(h, L.days(z)), L.add(_, L.total(z, after(list(h, v), x), ss)))
-  %Equal.sym(X.Live, after(list(h, v), x), st(j), end) :
-    Late(a, d, n, lag(a, p, h, b), Nat.add(h, L.days(z)), L.add(L.Tally{work, made, gave, True{}}, L.total(z, _, ss)))
-  late_long(a, d, n, p, h, b, pend(j), L.days(z), work, made, gave, L.total(z, st(j), ss), even, more(z, j, lj))
-
-def dawn_cut(~st: Nat -> X.Live, ~pend: Nat -> +List<Nat>, ~size: Nat, ~b: Nat, ~ss: +List<L.Sort>, +p: Nat, +h: Nat, +x: X.Live, +w: +List<L.Day>, +a: Nat, +d: Nat, +n: Nat,
-  more: @+z:+List<L.Day> -> @+j:Nat -> @+lj:M.Yes(Nat.is_lt(j, size)) -> Fine(a, d, n, p, b, pend(j), L.days(z), L.total(z, st(j), ss)),
-  first: @+v:Days(h) -> Dawn(st, pend, size, h, b, ss, x, v), c: Cut(h, w)) -> Late(a, d, n, lag(a, p, h, b), L.days(w), L.total(w, x, ss)):
-  match c:
-    case Inl{y}:
-      (+v, u) = y
-      (+z, s) = u
-      (+short, +e) = s
-      dawn_short(~st, ~pend, ~size, ~b, ~ss, p, h, x, w, a, d, n, v, z, short, e, first(v))
-    case Inr{y}:
-      (+v, u) = y
-      (+z, +e) = u
-      dawn_long(~st, ~pend, ~size, ~b, ~ss, p, h, x, w, a, d, n, more, v, z, e, first(v))
-
 def behind(+r: R.Rate, +n: Nat, +c: Nat, +w: +List<L.Day>, +t: L.Tally, l: Late(R.num(r), R.den(r), n, c, L.days(w), t)) -> L.Behind(r, n, c, w, t):
   (l1, l23) = l
   (l2, l3) = l23
   (A.covers_of_le(Nat.mul(R.num(r), L.days(w)), Nat.add(Nat.mul(R.den(r), Nat.mul(n, L.work_of(t))), c), l1),
     (+i => A.covers_of_le(G.nth0(L.made_of(t), i), Nat.add(G.nth0(L.gave_of(t), i), c), l2(i)), l3))
 
-# What the table is good for. st: the states, size of them. A round is 1n+q days with work
-# ticks of work. pend: what is on its way. first: the way from the start x into the table.
-law steady:
-  for ~st: Nat -> X.Live
-  for ~pend: Nat -> +List<Nat>
-  for ~size: Nat
-  for ~q: Nat
-  for ~work: Nat
-  for ~b: Nat
-  for ~ss: +List<L.Sort>
-  for ~round: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> @+v:Days(1n+q) -> Went(st, pend, size, 1n+q, work, b, ss, k, v)
-  for ~calm: @+k:Nat -> M.Yes(Nat.is_lt(k, size)) -> M.Yes(low(pend(k), b))
-  for +h: Nat
-  for +x: X.Live
-  for first: @+v:Days(h) -> Dawn(st, pend, size, h, b, ss, x, v)
-  for +r: R.Rate
-  for +n: Nat
-  for +rate: T.Le(Nat.mul(R.num(r), 1n+q), Nat.mul(R.den(r), Nat.mul(n, work)))
-  for +w: +List<L.Day>
-  L.Behind(r, n, lag(R.num(r), 1n+q, h, b), w, L.total(w, x, ss))
-
-def steady(st, pend, size, q, work, b, ss, round, calm, h, x, first, r, n, rate, w):
-  behind(r, n, lag(R.num(r), 1n+q, h, b), w, L.total(w, x, ss),
-    dawn_cut(~st, ~pend, ~size, ~b, ~ss, 1n+q, h, x, w, R.num(r), R.den(r), n,
-      +z => +j => +lj => runs(~st, ~pend, ~size, ~q, ~work, ~b, ~ss, ~round, ~calm, L.days(z), z, A.le_refl(L.days(z)), j, lj, R.num(r), R.den(r), n, rate),
-      first, cut(h, w)))
-
 # ---- The smallest use ----
 
-# steady needs one use in this file, or --verdict calls the templates above out of scope. A
-# print of nothing: it does no work, and gives all of the nothing it draws.
+# A print of nothing: it does no work, and gives all of the nothing it draws. The files with
+# templates need one use of them, or --verdict calls them out of scope.
 def bare() -> X.Live:
   X.Live{[], G.Plant{[], [], 0n}, G.State{[], [], [], 0n, True{}, False{}}, []}
 
@@ -499,19 +352,3 @@ def nothing(k: Nat) -> +List<Nat>:
 
 def no_sorts() -> +List<L.Sort>:
   Nil{}
-
-def bare_round(+k: Nat, lt: M.Yes(Nat.is_lt(k, 1n)), +v: Days(20n)) -> Went(bare_at, nothing, 1n, 20n, 0n, 0n, no_sorts(), k, v):
-  (0n, (Nil{}, (Nil{}, ({==}, ({==}, ({==}, ({==}, {==})))))))
-
-def bare_calm(+k: Nat, lt: M.Yes(Nat.is_lt(k, 1n))) -> M.Yes(low(nothing(k), 0n)):
-  {==}
-
-def bare_dawn(+v: Days(20n)) -> Dawn(bare_at, nothing, 1n, 20n, 0n, no_sorts(), bare(), v):
-  (0n, (0n, (Nil{}, (Nil{}, ({==}, ({==}, ({==}, ({==}, {==}))))))))
-
-law bare_steady:
-  for +w: +List<L.Day>
-  L.Behind(R.Rate{0n, 0n}, 1n, 0n, w, L.total(w, bare(), no_sorts()))
-
-def bare_steady(w):
-  steady(~bare_at, ~nothing, ~1n, ~19n, ~0n, ~0n, ~no_sorts(), ~bare_round, ~bare_calm, 20n, bare(), +v => bare_dawn(v), R.Rate{0n, 0n}, 1n, {==}, w)

@@ -238,9 +238,10 @@ def ones(n: Nat) -> +List<Nat>:
     case 1n+k:
       1n <> ones(k)
 
-# A block that takes 99 of each item and makes nothing. No maker has its name.
+# A block that takes 9 of each item and makes nothing; it is emptied after each tick. No maker
+# has its name (there are fewer than 30 in facts.json).
 def jar(+kinds: Nat) -> G.Maker:
-  G.Maker{99n, 1n, 0n, False{}, 1n, 0, 1, 99n, 0n, ones(kinds), kinds, 0n}
+  G.Maker{30n, 1n, 0n, False{}, 1n, 0, 1, 9n, 0n, ones(kinds), kinds, 0n}
 
 def jar_part(p: G.Part) -> G.Part:
   match p:
@@ -294,7 +295,7 @@ def empty_jars(cs: +List<G.Cell>) -> Shelf:
     case Con{c, r}:
       match c:
         case G.Craft{+k, +held, progress, turn}:
-          seen(Nat.is_eq(G.name_of(k), 99n), held, k, progress, turn, empty_jars(r))
+          seen(Nat.is_eq(G.name_of(k), 30n), held, k, progress, turn, empty_jars(r))
         case o:
           keep(o, empty_jars(r))
 
