@@ -1,0 +1,16 @@
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: ok, 1.0000 silicon/s (want 1), 4x3, cost 674
+  smelters 0.5000, 0.5000   outlets 1.0000
+  ticks stood still in the second half [0, 0], (tick, smelter) after tick 6000 []
+  inlet sand: 10.0000/s of 10
+  inlet thorium: 4.0000/s of 4
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: lumps and pauses: always back at full speed, 62 building orders
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: all 12 of 12 orders, 300 s each
+  ok: 12, first 0, lowest rate 1.0000
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: Float: no failure found: 16 beams, 38403860 ticks, all of 12 orders; lost at most 982, after tick 6000 0; one after the other [[658, 55, 0], [658, 55, 0], [658, 55, 0]
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: Float: no failure found: 16 beams, 38369687 ticks, all of 12 orders; lost at most 982, after tick 6000 0; one after the other [[906, 1, 0], [906, 1, 0], [906, 1, 0]]
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: Float: no failure found: 16 beams, 38433470 ticks, all of 12 orders; lost at most 982, after tick 6000 0; one after the other [[553, 0], [553, 0], [553, 0]]
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: Nominal: no failure found: 16 beams, 19463416 ticks, all of 12 orders; lost at most 982, after tick 6000 0; one after the other [[658, 55, 0], [658, 55, 0], [658, 55, 
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: Nominal: no failure found: 16 beams, 19591772 ticks, all of 12 orders; lost at most 982, after tick 6000 0; one after the other [[907, 0], [907, 0], [907, 0]]
+/home/user/mindustry-wiki/explore/phase/../../tests/fixtures/banks/phase/k2-4x3-proved.json: Nominal: no failure found: 16 beams, 19467320 ticks, all of 12 orders; lost at most 982, after tick 6000 0; one after the other [[553, 0], [553, 0], [553, 0]]
+k2-4x3-proved in the real game: TOTAL 21 cases match on every tick, 0 differ, 126000 ticks
+k2-4x3-proved: all passed

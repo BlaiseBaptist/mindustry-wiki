@@ -1,0 +1,16 @@
+k3-6x3.json: ok, 1.5000 silicon/s (want 1.5), 6x3, cost 1077
+  smelters 0.5000, 0.5000, 0.5000   outlets 1.5000
+  ticks stood still in the second half [0, 0, 0], (tick, smelter) after tick 6000 []
+  inlet thorium: 6.0000/s of 6
+  inlet sand: 15.0000/s of 15
+k3-6x3.json: lumps and pauses: always back at full speed, 62 building orders
+k3-6x3.json: all 96 of 96 orders, 300 s each
+  ok: 96, first 0, lowest rate 1.5000
+k3-6x3.json: Float: no failure found: 16 beams, 44119875 ticks, 16 random ones of 96 orders; lost at most 1235, after tick 6000 0; one after the other [[849, 79, 0], [849, 79, 0], [943, 7
+k3-6x3.json: Float: no failure found: 16 beams, 44227496 ticks, 16 random ones of 96 orders; lost at most 1236, after tick 6000 0; one after the other [[1112, 79, 9, 0], [1044, 90, 58, 0]
+k3-6x3.json: Float: no failure found: 16 beams, 44265281 ticks, 16 random ones of 96 orders; lost at most 1232, after tick 6000 0; one after the other [[935, 6, 1, 0], [1045, 32, 85, 0], 
+k3-6x3.json: Nominal: no failure found: 16 beams, 27607477 ticks, 16 random ones of 96 orders; lost at most 1227, after tick 6000 0; one after the other [[863, 11, 84, 0], [863, 11, 84, 0
+k3-6x3.json: Nominal: no failure found: 16 beams, 27571196 ticks, 16 random ones of 96 orders; lost at most 1248, after tick 6000 80; one after the other [[1137, 92, 0], [1045, 91, 57, 0]
+k3-6x3.json: Nominal: no failure found: 16 beams, 27368375 ticks, 16 random ones of 96 orders; lost at most 1227, after tick 6000 0; one after the other [[903, 34, 7, 0], [1064, 89, 13, 0
+k3-6x3 in the real game: TOTAL 21 cases match on every tick, 0 differ, 126000 ticks
+k3-6x3: all passed
