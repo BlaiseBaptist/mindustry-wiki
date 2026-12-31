@@ -1,0 +1,20 @@
+{
+  "name": "k2-2x6",
+  "tiles": [
+    {"block": "blast-mixer", "x": 0, "y": 0, "rot": 0},
+    {"block": "blast-mixer", "x": 0, "y": 4, "rot": 0},
+    {"block": "sorter", "x": 0, "y": 2, "rot": 0, "item": "pyratite"},
+    {"block": "conveyor", "x": 1, "y": 2, "rot": 0},
+    {"block": "inverted-sorter", "x": 0, "y": 3, "rot": 0, "item": "pyratite"},
+    {"block": "power-node", "x": 1, "y": 3, "rot": 0, "links": [[0, 0]]}
+  ],
+  "inlets": [
+    {"item": "spore-pod", "x": 0, "y": 2, "from": "west", "rate": 1.5},
+    {"item": "pyratite", "x": 0, "y": 3, "from": "west", "rate": 1.5}
+  ],
+  "outlets": [
+    {"x": 1, "y": 2, "side": "east"}
+  ],
+  "nodes": [[1, 3]],
+  "want": 1.5
+}
