@@ -1,0 +1,175 @@
+import Base
+import ./Arith.bend as A
+import ./Drift.bend as D
+import ./GenLaw.bend as GL
+import ./Machine.bend as M
+import ./PlastClock.bend as C
+import ./PlastSums.bend as S
+import ./Timing.bend as T
+
+# What two plastanium compressors have done for what was asked.
+# Written by explore/plast/proof/pre.py from cash.src.
+#
+# k: a tick's work of one of them. base: all that was asked for so far. d: how much of it
+# isn't worked off. la, lb: ticks left of the crafts. s: plastanium made. ws: ticks worked
+# up to the last tick, both counted. q, p: a craft's progress before the tick and now.
+# f: 1 if the compressor still has its turn in this tick, else 0.
+
+#: wk = Nat.mul(la, k)
+#: vk = Nat.mul(lb, k)
+#: sk = Nat.mul(s, k)
+#: ck = Nat.mul(c, k)
+#: rk = Nat.mul(s2, k)
+def Paid(+k: Nat, +base: Nat, +la: Nat, +lb: Nat, +d: Nat, +s: Nat) -> Data:
+  @le{base + (wk + vk) <= d + (60sk + 120k)}
+
+# What it worked in this tick.
+def part(f: Nat, +q: U32, +p: U32) -> Nat:
+  match f:
+    case 0n:
+      C.worked(q, p)
+    case 1n+x:
+      0n
+
+def Same(f: Nat, +q: U32, +p: U32) -> Data:
+  match f:
+    case 0n:
+      Unit
+    case 1n+x:
+      {q == p : U32}
+
+#: hk = Nat.mul(Nat.add(x, Nat.add(y, ws)), k)
+def Toiled(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +y: Nat, +ws: Nat) -> Data:
+  @le{base <= d + hk}
+
+#= Args = +k: Nat, +base: Nat, +la: Nat, +lb: Nat, +d: Nat, +s: Nat, +ws: Nat
+#= args = k, base, la, lb, d, s, ws
+#= Craft = +q: U32, +p: U32, +f: Nat
+#= craft = q, p, f
+#= Else = +q1: U32, +p1: U32, +f1: Nat
+#= else_ = q1, p1, f1
+def Pay(t: M.Timing, $Args, $Craft, $Else) -> Data:
+  match t:
+    case M.Nominal{}:
+      Paid(k, base, la, lb, d, s)
+    case M.Float{}:
+      M.Both(M.Both(Same(f, q, p), Same(f1, q1, p1)), Toiled(k, base, d, part(f, q, p), part(f1, q1, p1), ws))
+
+#: xk = Nat.mul(x, k)
+#: yk = Nat.mul(y, k)
+#: zk = Nat.mul(ws, k)
+def toil_open(+k: Nat, +x: Nat, +y: Nat, +ws: Nat) -> {Nat.mul(Nat.add(x, Nat.add(y, ws)), k) == Nat.add(Nat.mul(x, k), Nat.add(Nat.mul(y, k), Nat.mul(ws, k))) : Nat}:
+  Equal.trans(Nat, Nat.mul(Nat.add(x, Nat.add(y, ws)), k), Nat.add(Nat.mul(x, k), Nat.mul(Nat.add(y, ws), k)), Nat.add(Nat.mul(x, k), Nat.add(Nat.mul(y, k), Nat.mul(ws, k))),
+    D.times_add(x, Nat.add(y, ws), k), (%D.times_add(y, ws, k) : {Nat.add(Nat.mul(x, k), Nat.mul(Nat.add(y, ws), k)) == Nat.add(Nat.mul(x, k), _) : Nat}
+      {==}))
+
+def toil_in(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +y: Nat, +ws: Nat, h: Toiled(k, base, d, x, y, ws)) -> @le{base <= d + (xk + (yk + zk))}:
+  %toil_open(k, x, y, ws) : T.Le(base, Nat.add(d, _))
+  h
+
+def toil_out(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +y: Nat, +ws: Nat, h: @le{base <= d + (xk + (yk + zk))}) -> Toiled(k, base, d, x, y, ws):
+  %Equal.sym(Nat, Nat.mul(Nat.add(x, Nat.add(y, ws)), k), Nat.add(Nat.mul(x, k), Nat.add(Nat.mul(y, k), Nat.mul(ws, k))), toil_open(k, x, y, ws)) : T.Le(base, Nat.add(d, _))
+  h
+
+def toil_swap(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +y: Nat, +ws: Nat, h: Toiled(k, base, d, x, y, ws)) -> Toiled(k, base, d, y, x, ws):
+  toil_out(k, base, d, y, x, ws, @lin{base <= d + (yk + (xk + zk)) | base <= d + (xk + (yk + zk)) : toil_in(k, base, d, x, y, ws, h)})
+
+def pay_swap(t: M.Timing, $Args, $Craft, $Else, h: Pay(t, $args, $craft, $else_)) -> Pay(t, k, base, lb, la, d, s, ws, $else_, $craft):
+  match t:
+    case M.Nominal{}:
+      @lin{base + (vk + wk) <= d + (60sk + 120k) | base + (wk + vk) <= d + (60sk + 120k) : h}
+    case M.Float{}:
+      ((a, b), c) = h
+      ((b, a), toil_swap(k, base, d, part(f, q, p), part(f1, q1, p1), ws, c))
+
+# ---- A compressor's turn ----
+
+def toil_more(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +y: Nat, +ws: Nat, h: Toiled(k, base, d, 0n, y, ws)) -> Toiled(k, base, d, x, y, ws):
+  toil_out(k, base, d, x, y, ws, @lin{base <= d + (xk + (yk + zk)) | base <= d + (0 + (yk + zk)) : toil_in(k, base, d, 0n, y, ws, h)})
+
+# Without work.
+def pay_wait(t: M.Timing, $Args, +q: U32, +p: U32, $Else, h: Pay(t, $args, q, p, 1n, $else_)) -> Pay(t, $args, q, p, 0n, $else_):
+  match t:
+    case M.Nominal{}:
+      h
+    case M.Float{}:
+      ((same, b), c) = h
+      ((Unit{}, b), toil_more(k, base, d, C.worked(q, p), part(f1, q1, p1), ws, c))
+
+def toil_work(+k: Nat, +base: Nat, +d: Nat, +v: Nat, +y: Nat, +ws: Nat, +le: @le{d <= v + 1k}, h: Toiled(k, base, d, 0n, y, ws)) -> Toiled(k, base, v, 1n, y, ws):
+  toil_out(k, base, v, 1n, y, ws, @lin{base <= v + (1k + (yk + zk)) | base <= d + (0 + (yk + zk)) : toil_in(k, base, d, 0n, y, ws, h) | d <= v + 1k : le})
+
+def toil_worked(+k: Nat, +base: Nat, +d: Nat, +v: Nat, +y: Nat, +ws: Nat, +q: U32, +p: U32, +p2: U32, +le: @le{d <= v + 1k}, +e: {GL.paced(8947849, 536870912, p) == p2 : U32}, +same: {q == p : U32}, h: Toiled(k, base, d, 0n, y, ws)) ->
+    Toiled(k, base, v, C.worked(q, p2), y, ws):
+  %Equal.sym(U32, q, p, same) : Toiled(k, base, v, C.worked(_, p2), y, ws)
+  %Equal.sym(Nat, C.worked(p, p2), 1n, C.one_step(p, p2, e)) : Toiled(k, base, v, _, y, ws)
+  toil_work(k, base, d, v, y, ws, le, h)
+
+#= Next = C.cut(C.stepped(t, p))
+#= On = +e: M.Yes(U32.is_lt(C.stepped(t, p), C.full(t)))
+# A tick of work that doesn't end the craft, of the ticks that were left.
+def pay_work(t: M.Timing, +k: Nat, +base: Nat, +c: Nat, +lb: Nat, +d: Nat, +v: Nat, +s: Nat, +ws: Nat, +q: U32, +p: U32, $Else, +le: @le{d <= v + 1k}, $On,
+  h: Pay(t, k, base, 1n+c, lb, d, s, ws, q, p, 1n, $else_)) -> Pay(t, k, base, c, lb, v, s, ws, q, $Next, 0n, $else_):
+  match t:
+    case M.Nominal{}:
+      @lin{base + (ck + vk) <= v + (60sk + 120k) | base + ((k + ck) + vk) <= d + (60sk + 120k) : h | d <= v + 1k : le}
+    case M.Float{}:
+      ((same, b), c2) = h
+      ((Unit{}, b), toil_worked(k, base, d, v, part(f1, q1, p1), ws, q, p, C.cut(C.stepped(M.Float{}, p)), le, C.paced_on(p, e), same, c2))
+
+# One more than that: under Float only.
+def pay_late(t: M.Timing, +k: Nat, +base: Nat, +la: Nat, +lb: Nat, +d: Nat, +v: Nat, +s: Nat, +ws: Nat, +q: U32, +p: U32, $Else, +le: @le{d <= v + 1k}, $On, +its: {t == M.Float{} : M.Timing},
+  h: Pay(t, k, base, la, lb, d, s, ws, q, p, 1n, $else_)) -> Pay(t, k, base, la, lb, v, s, ws, q, $Next, 0n, $else_):
+  match t:
+    case M.Nominal{}:
+      Empty.absurd(Pay(M.Nominal{}, k, base, la, lb, v, s, ws, q, C.cut(C.stepped(M.Nominal{}, p)), 0n, $else_), A.false_true(Equal.cong(M.Timing, Bool, x => S.is_float(x), M.Nominal{}, M.Float{}, its)))
+    case M.Float{}:
+      ((same, b), c2) = h
+      ((Unit{}, b), toil_worked(k, base, d, v, part(f1, q1, p1), ws, q, p, C.cut(C.stepped(M.Float{}, p)), le, C.paced_on(p, e), same, c2))
+
+# The tick that ends it.
+def pay_over(t: M.Timing, +k: Nat, +base: Nat, +lb: Nat, +d: Nat, +v: Nat, +s: Nat, +ws: Nat, +q: U32, +p: U32, $Else, +le: @le{d <= v + 1k}, +e: M.No(U32.is_lt(C.stepped(t, p), C.full(t))),
+  h: Pay(t, k, base, 1n, lb, d, s, ws, q, p, 1n, $else_)) -> Pay(t, k, base, 60n, lb, v, 1n+s, ws, q, C.cut((C.stepped(t, p) - C.full(t) : U32)), 0n, $else_):
+  match t:
+    case M.Nominal{}:
+      @lin{base + (60k + vk) <= v + (60(k + sk) + 120k) | base + (1k + vk) <= d + (60sk + 120k) : h | d <= v + 1k : le}
+    case M.Float{}:
+      ((same, b), c2) = h
+      ((Unit{}, b), toil_worked(k, base, d, v, part(f1, q1, p1), ws, q, p, C.cut((C.stepped(M.Float{}, p) - 536870912 : U32)), le, C.paced_over(p, e), same, c2))
+
+# Counted another way.
+def pay_count(t: M.Timing, $Args, $Craft, $Else, +s2: Nat, +le: T.Le(s, s2), h: Pay(t, $args, $craft, $else_)) -> Pay(t, k, base, la, lb, d, s2, ws, $craft, $else_):
+  match t:
+    case M.Nominal{}:
+      @lin{base + (wk + vk) <= d + (60rk + 120k) | base + (wk + vk) <= d + (60sk + 120k) : h | 60sk <= 60rk : A.mul_le_mul_l(60n, Nat.mul(s, k), Nat.mul(s2, k), A.mul_le_mul_r(s, s2, k, le))}
+    case M.Float{}:
+      h
+
+# ---- From tick to tick ----
+
+#: jk = Nat.mul(w, k)
+def toil_day(+k: Nat, +base: Nat, +d: Nat, +x: Nat, +w: Nat, h: @le{base <= d + jk}) -> @le{base + x <= (d + x) + jk}:
+  @lin{base + x <= (d + x) + jk | base <= d + jk : h}
+
+#= Done = Nat.add(C.worked(q, p), Nat.add(C.worked(q1, p1), ws))
+def pay_day(t: M.Timing, $Args, +x: Nat, +q: U32, +p: U32, +q1: U32, +p1: U32, h: Pay(t, $args, q, p, 0n, q1, p1, 0n)) -> Pay(t, k, Nat.add(base, x), la, lb, Nat.add(d, x), s, $Done, p, p, 1n, p1, p1, 1n):
+  match t:
+    case M.Nominal{}:
+      @lin{(base + x) + (wk + vk) <= (d + x) + (60sk + 120k) | base + (wk + vk) <= d + (60sk + 120k) : h}
+    case M.Float{}:
+      (a, c) = h
+      (({==}, {==}), toil_day(k, base, d, x, $Done, c))
+
+def pay_start(t: M.Timing, +k: Nat) -> Pay(t, k, 0n, 60n, 60n, 0n, 0n, 0n, 0, 0, 0n, 0, 0, 0n):
+  match t:
+    case M.Nominal{}:
+      @lin{0 + (60k + 60k) <= 0 + (60(0) + 120k)}
+    case M.Float{}:
+      ((Unit{}, Unit{}), A.zero_le(Nat.mul(Nat.add(C.worked(0, 0), Nat.add(C.worked(0, 0), 0n)), k)))
+
+# At the end: all that was asked for, but for 570 ticks of work, is out.
+def paid_end(+k: Nat, +base: Nat, +la: Nat, +lb: Nat, +d: Nat, +s: Nat, +cap: @le{d <= 450k}, h: Paid(k, base, la, lb, d, s)) -> @le{base <= 60sk + 570k}:
+  @lin{base <= 60sk + 570k | base + (wk + vk) <= d + (60sk + 120k) : h | d <= 450k : cap}
+
+def toil_end(+k: Nat, +base: Nat, +d: Nat, +w: Nat, +cap: @le{d <= 450k}, h: @le{base <= d + jk}) -> @le{base <= jk + 450k}:
+  @lin{base <= jk + 450k | base <= d + jk : h | d <= 450k : cap}

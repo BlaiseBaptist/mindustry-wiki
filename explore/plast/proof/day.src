@@ -1,0 +1,228 @@
+#include pour.inc
+import ./PlastEve.bend as E
+import ./PlastPour.bend as Po
+import ./PlastWays.bend as Y
+import ./Rate.bend as Ra
+#use Po: Phase Tried
+
+# A whole tick of the print of PlastPair, as the machine does it.
+# Written by explore/plast/proof/pre.py from day.src.
+
+# ---- The clock ----
+
+# Ticks until the compressors hand out: every fifth tick.
+def left_of(clock: Nat) -> Nat:
+  match clock:
+    case 0n:
+      0n
+    case 1n:
+      4n
+    case 2n:
+      3n
+    case 3n:
+      2n
+    case 4n:
+      1n
+    case 5n+p:
+      left_of(p)
+
+def ClockOk(+clock: Nat, +w: Bool) -> Data:
+  M.Both(M.Both({B.fire_of(B.tick_of(B.later(clock), w)) == Nat.is_eq(H.after(left_of(clock)), 0n) : Bool}, {H.after(left_of(clock)) == left_of(B.later(clock)) : Nat}),
+    M.Both(T.Le(H.after(left_of(clock)), 4n), T.Le(B.later(clock), 19n)))
+
+def clock_on(clock: Nat, +w: Bool, +h: T.Le(clock, 19n)) -> ClockOk(clock, w):
+  match clock:
+    case 0n:
+      (({==}, {==}), ({==}, {==}))
+    case 1n:
+      (({==}, {==}), ({==}, {==}))
+    case 2n:
+      (({==}, {==}), ({==}, {==}))
+    case 3n:
+      (({==}, {==}), ({==}, {==}))
+    case 4n:
+      (({==}, {==}), ({==}, {==}))
+    case 5n:
+      (({==}, {==}), ({==}, {==}))
+    case 6n:
+      (({==}, {==}), ({==}, {==}))
+    case 7n:
+      (({==}, {==}), ({==}, {==}))
+    case 8n:
+      (({==}, {==}), ({==}, {==}))
+    case 9n:
+      (({==}, {==}), ({==}, {==}))
+    case 10n:
+      (({==}, {==}), ({==}, {==}))
+    case 11n:
+      (({==}, {==}), ({==}, {==}))
+    case 12n:
+      (({==}, {==}), ({==}, {==}))
+    case 13n:
+      (({==}, {==}), ({==}, {==}))
+    case 14n:
+      (({==}, {==}), ({==}, {==}))
+    case 15n:
+      (({==}, {==}), ({==}, {==}))
+    case 16n:
+      (({==}, {==}), ({==}, {==}))
+    case 17n:
+      (({==}, {==}), ({==}, {==}))
+    case 18n:
+      (({==}, {==}), ({==}, {==}))
+    case 19n:
+      (({==}, {==}), ({==}, {==}))
+    case 20n+c:
+      Empty.absurd(ClockOk(20n+c, w), M.clash(h))
+
+# ---- Nobody is left in the evening ----
+
+#= ZeroSet = M.Both(M.Both({0n == f0 : Nat}, {0n == f1 : Nat}), M.Both({0n == f5 : Nat}, {0n == f6 : Nat}))
+def zeros_of($Fields, $Ghosts, o: U.Over($Naps, $Fs)) -> $ZeroSet:
+  (z0, (z1, (z2, (z3, (z4, (z5, (z6, more))))))) = o
+  ((z0, z1), (z5, z6))
+
+def zeros($Fields, $Ghosts, +done: +List<Nat>, all: U.All($Naps, $Fs, Nil{}, done)) -> $ZeroSet:
+  zeros_of($fields, $ghosts, U.over($Naps, $Fs, done, all))
+
+#= Two3 = +k: Nat, +g: Nat, +l: Nat, +a0: Nat, +a1: Nat, +la: Nat, +lb: Nat, +n: Nat, +d: Nat, +i: Nat
+#= two3 = k, g, l, a0, a1, la, lb, n, d, i
+def idle_bal($Two3, +f0: Nat, +f1: Nat, +z0: {0n == f0 : Nat}, +z1: {0n == f1 : Nat}, h: Bl.Bal($two3, f0, f1)) -> Bl.Bal($two3, 0n, 0n):
+  %Equal.sym(Nat, 0n, f0, z0) : Bl.Bal($two3, _, 0n)
+  (%Equal.sym(Nat, 0n, f1, z1) : Bl.Bal($two3, f0, _); h)
+
+#= Cash = +t: M.Timing, +k: Nat, +base: Nat, +la: Nat, +lb: Nat, +d: Nat, +s: Nat, +ws: Nat, +q0: U32, +p0: U32, +q1: U32, +p1: U32
+#= cash = t, k, base, la, lb, d, s, ws, q0, p0
+def idle_pay($Cash, +f0: Nat, +f1: Nat, +z0: {0n == f0 : Nat}, +z1: {0n == f1 : Nat}, h: Ca.Pay($cash, f0, q1, p1, f1)) -> Ca.Pay($cash, 0n, q1, p1, 0n):
+  %Equal.sym(Nat, 0n, f0, z0) : Ca.Pay($cash, _, q1, p1, 0n)
+  (%Equal.sym(Nat, 0n, f1, z1) : Ca.Pay($cash, f0, q1, p1, _); h)
+
+def idle_held(+h: Nat, +ready: Bool, +c: Nat, +z: Nat, +j: Nat, +m: Nat, +q: Nat, +f0: Nat, +f1: Nat, +z0: {0n == f0 : Nat}, +z1: {0n == f1 : Nat}, x: H.Held(h, ready, c, z, j, m, f0, q, f1)) -> H.Held(h, ready, c, z, j, m, 0n, q, 0n):
+  %Equal.sym(Nat, 0n, f0, z0) : H.Held(h, ready, c, z, j, m, _, q, 0n)
+  (%Equal.sym(Nat, 0n, f1, z1) : H.Held(h, ready, c, z, j, m, f0, q, _); x)
+
+def idle_slack(+z: Nat, +wa: Nat, +wb: Nat, +f0: Nat, +f1: Nat, +z0: {0n == f0 : Nat}, +z1: {0n == f1 : Nat}, x: H.Slack(z, wa, wb, f0, f1)) -> H.Slack(z, wa, wb, 0n, 0n):
+  %Equal.sym(Nat, 0n, f0, z0) : H.Slack(z, wa, wb, _, 0n)
+  (%Equal.sym(Nat, 0n, f1, z1) : H.Slack(z, wa, wb, f0, _); x)
+
+def idle_in(+y: Nat, +i: Nat, +f5: Nat, +z5: {0n == f5 : Nat}, h: T.Le(y, Nat.add(7n, Nat.add(i, f5)))) -> T.Le(y, Nat.add(7n, i)):
+  @lin{y <= 7 + i | y <= 7 + (i + f5) : h | f5 <= 0 : A.le_of_eq(f5, 0n, Equal.sym(Nat, 0n, f5, z5))}
+
+def behind_go(+y: Nat, +c: Nat, +c2: Nat, +f: Nat, +g: T.Le(c, Nat.add(c2, f)), h: T.Le(y, Nat.add(17n, Nat.add(c, 0n)))) -> T.Le(y, Nat.add(17n, Nat.add(c2, f))):
+  @lin{y <= 17 + (c2 + f) | y <= 17 + (c + 0) : h | c <= c2 + f : g}
+
+def behind_on(ready: Bool, +y: Nat, +c: Nat, +c2: Nat, +r2: Bool, +g: T.Le(c, Nat.add(c2, H.late(r2, 1n))), h: H.Behind(ready, c, 0n, y)) -> H.Behind(r2, c2, 1n, y):
+  match ready:
+    case True{}:
+      behind_go(y, c, c2, H.late(r2, 1n), g, h)
+    case False{}:
+      behind_go(y, c, c2, H.late(r2, 1n), g, h)
+
+def idle_belt(+o1: U32, +v6: Nat, +u: P.Ride, +low6: U32, +c: Nat, +ready: Bool, +e6: D.Due, +f6: Nat, +c2: Nat, +r2: Bool, +z6: {0n == f6 : Nat}, +g: T.Le(c, Nat.add(c2, H.late(r2, 1n))), b: Belt6(o1, v6, u, low6, c, ready, e6, f6)) -> Belt6(o1, v6, u, low6, c2, r2, e6, 1n):
+  (row, (flat, near)) = b
+  (row, (flat, behind_on(ready, D.rear(e6), c, c2, r2, g, (%Equal.sym(Nat, 0n, f6, z6) : H.Behind(ready, c, _, D.rear(e6)); near))))
+
+# ---- The tick ----
+
+#= Rv = List.reverse.go(&2, Nat, done, Nil{})
+#= Now2 = B.tick_of(B.later(clock), warm)
+#= J = H.after(left_of(clock))
+#= PlantN = +t: M.Timing, +oa: Fo.Three, +ob: Fo.Three, +s5: U32, +s6: U32, +f7: Maybe<&2, Nat>, +al: Bool
+#= EnvN = $PlantN, +o1: U32, +gp: U32, +v5: Nat, +v6: Nat, +k: Nat
+#= envN = t, oa, ob, s5, s6, f7, al, o1, gp, v5, v6, k
+#= plant2 = t, oa, ob, $Now2, s5, s6, f7, al
+#= env2 = $plant2, o1, gp, v5, v6, k, $J
+#= Tick = G.tick(G.Plant{$Parts, [G.Feed{Some{5n}, Game.North{}, 7n, 0n, Ra.Rate{M.ones(yes), 0n}}], gauge}, G.State{cells($cell), $Rv, [l], clock, warm, False{}})
+#= SupN = Nat.add(base, x), Nat.add(sold, was), Nat.add(C.worked(q0, p0), Nat.add(C.worked(q1, p1), ws)), p0, p1, B.later(clock)
+#= FillD = G.fill.go(6n, $Parts, $Now2, Some{5n}, Game.North{}, 7n, 1n, 0n, G.Fill{Nat.add(M.ones(yes), l), 0n, G.Work{cells($cell), Nil{}, $Rv, 0n, False{}, False{}}})
+#= Evn = E.Evening($env2, h, $SupN, $Tick)
+#= X = St{$fields}
+#= Yg = Gh{$ghosts}
+#= Cn = L.count($Rv,
+#= Asks = +yes: Bool, +clock: Nat, +warm: Bool, +gauge: Nat
+#= asks = yes, clock, warm, gauge
+#= Lets = +h: Nat, +x: Nat
+#= fixed2 = $pressA, $pressB, $out_, n7, $Cn 6n), $Cn 7n), $Cn 8n)
+#= Kn = E.Known(k, h, B.later(clock), $Tick)
+#= day3 = yes, k, g, h, x, l, a0, a1, la, lb, d, i
+def with_dawn($Asks, $EnvN, $Sup, $Lets, $Fields, $Ghosts, +done: +List<Nat>, +hc: T.Le(clock, 19n), +fast: Fast(s5, o1, gp, v5), +slow: Slow(s6, o1, gp, v6), +hx: @le{x <= 2k}, +owe: S.Owing(M.ones(yes), k, x, g, h), hh: $Kn,
+  +wos: M.Both(C.Wound(t, la, wa, p0), C.Wound(t, lb, wb, p1)), +ice: Chill(warm, k, Nat.add(d, x)), +pay: Ca.Pay(t, k, Nat.add(base, x), la, lb, Nat.add(d, x), $Made, Nat.add(C.worked(q0, p0), Nat.add(C.worked(q1, p1), ws)), p0, p0, 1n, p1, p1, 1n),
+  +slack: H.Slack(A.pred(z), wa, wb, 1n, 1n), +z6: {0n == f6 : Nat}, +belt: Belt6(o1, v6, u, low6, c, ready, e6, f6), +ck: ClockOk(clock, warm),
+  poured: Po.Poured($plant2, $fixed2, $day3, o1, v5, $FillD), dawned: H.Dawned(Nat.add(m0, m1), c, z, left_of(clock), m0, m1)) -> $Evn:
+  ((fire, same), (four, still)) = ck
+  (+r2, more) = dawned
+  (+c2, both) = more
+  (held, later_) = both
+  +later = {later_ : T.Le(c, Nat.add(c2, H.late(r2, 1n)))}
+  E.after_feed($env2, h, $SupN, $fixed2, la, wa, lb, wb, c2, A.pred(z), r2, e6, yes, g, x, l, d, i, G.Work{cells($cell), Nil{}, $Rv, 0n, False{}, False{}}, $FillD,
+    fire, four, fast, slow, wos, ice, pay, (held, slack), idle_belt(o1, v6, u, low6, c, ready, e6, f6, c2, r2, z6, later, belt), hx, owe, hh, poured)
+
+#= Nine2 = R.nap_of(r, n5), R.nap_of(u, n6), n7, $Cn 0n), $Cn 1n), $Cn 2n), $Cn 3n), $Cn 4n), $Cn 5n), $Cn 6n), $Cn 7n), $Cn 8n), $Rv
+# g: what is owed before the tick, h: after it, unless the inlet is full then. x: what the tick asks for.
+def tick_by($Asks, $EnvN, $Sup, $Lets, $Fields, $Ghosts, +done: +List<Nat>, +wm: Bool, +hc: T.Le(clock, 19n), +fast: Fast(s5, o1, gp, v5), +slow: Slow(s6, o1, gp, v6), +hx: @le{x <= 2k}, +owe: S.Owing(M.ones(yes), k, x, g, h), +ice: Chill(warm, k, Nat.add(d, x)), hh: $Kn,
+  +ck: ClockOk(clock, warm), +j4: T.Le(left_of(clock), 4n), zs: $ZeroSet, +all: U.All($Naps, $Fs, Nil{}, done), core: Core(t, wm, k, $sup, $pressA, $pressB, P.len(r), $Made, $countA, $countB, d, i, f0, f1),
+  inw: Inward(o1, v5, r, low5, i, e5, f5), outw: Outward(o1, v6, left_of(clock), u, low6, m0, m1, wa, wb, $off, f0, f1, f6)) -> $Evn:
+  ((z0_, z1_), (z5, z6)) = zs
+  (bal, (wos, (ice0, pay))) = core
+  (row, (flat, near)) = inw
+  ((held, slack), belt) = outw
+  +z0 = {z0_ : {0n == f0 : Nat}}
+  +z1 = {z1_ : {0n == f1 : Nat}}
+  with_dawn($asks, $envN, $sup, h, x, $fields, $ghosts, done, hc, fast, slow, hx, owe, hh, wos, ice,
+    Ca.pay_day(t, k, base, la, lb, d, $Made, ws, x, q0, p0, q1, p1, idle_pay(t, k, base, la, lb, d, $Made, ws, q0, p0, q1, p1, f0, f1, z0, z1, pay)),
+    H.slack_dawn(z, wa, wb, idle_slack(z, wa, wb, f0, f1, z0, z1, slack)), z6, belt, ck,
+    Po.fills($plant2, $fixed2, $day3, o1, v5, False{}, Nat.add(M.ones(yes), l), r, low5, n5, $Rv, $Cn 5n), e5, i, hx, owe, gp, fast,
+      E.nine_set($Nine2, U.again($Naps, $Fs, done, all)), row, flat,
+      (({==}, {==}), (idle_bal(k, g, l, a0, a1, la, lb, P.len(r), d, i, f0, f1, z0, z1, bal), idle_in(D.rear(e5), i, f5, z5, near)))),
+    H.dawn(Nat.add(m0, m1), ready, c, z, left_of(clock), m0, m1, {==}, j4, idle_held(Nat.add(m0, m1), ready, c, z, left_of(clock), m0, m1, f0, f1, z0, z1, held)))
+
+def left_four(clock: Nat, +h: T.Le(clock, 19n)) -> T.Le(left_of(clock), 4n):
+  match clock:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n:
+      {==}
+    case 12n:
+      {==}
+    case 13n:
+      {==}
+    case 14n:
+      {==}
+    case 15n:
+      {==}
+    case 16n:
+      {==}
+    case 17n:
+      {==}
+    case 18n:
+      {==}
+    case 19n:
+      {==}
+    case 20n+c:
+      Empty.absurd(T.Le(left_of(20n+c), 4n), M.clash(h))
+
+def tick_ok($Asks, $EnvN, $Sup, $Lets, $Fields, $Ghosts, +done: +List<Nat>, +wm: Bool, +hc: T.Le(clock, 19n), +fast: Fast(s5, o1, gp, v5), +slow: Slow(s6, o1, gp, v6), +hx: @le{x <= 2k}, +owe: S.Owing(M.ones(yes), k, x, g, h), +ice: Chill(warm, k, Nat.add(d, x)), hh: $Kn,
+  good: Good(t, wm, o1, v5, v6, k, left_of(clock), $sup, $X, $Yg, Nil{}, done)) -> $Evn:
+  (all_, (core, (inw, outw))) = good
+  +all = {all_ : U.All($Naps, $Fs, Nil{}, done)}
+  tick_by($asks, $envN, $sup, h, x, $fields, $ghosts, done, wm, hc, fast, slow, hx, owe, ice, hh, clock_on(clock, warm, hc), left_four(clock, hc), zeros($fields, $ghosts, done, all), all, core, inw, outw)

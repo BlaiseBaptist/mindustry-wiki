@@ -87,3 +87,35 @@ pub fn search(start: &World, seed: u64) -> Option<Stop> {
     }
     None
 }
+
+/// Random lumps and pauses, each inlet by itself: the ticks in which each brings an item. Liquids keep coming. For `cases --lumpy`.
+pub fn arrivals(start: &World, ticks: u64, seed: u64) -> Vec<Vec<u64>> {
+    let mut w = start.clone();
+    let feeds = w.tabs().len();
+    let mut rng = Rng(seed);
+    let (mut arrivals, mut before) = (vec![vec![]; feeds], w.brought());
+    // For each inlet: whether it floods, whether it stops, and until when.
+    let mut habit = vec![(false, false, 0u64); feeds];
+    for t in 1..=ticks {
+        for k in 0..feeds {
+            if w.is_liquid(k) {
+                continue;
+            }
+            if habit[k].2 < t {
+                let long = [30, 200, 1500][rng.below(3)];
+                let (flood, stop) = [(true, false), (false, true), (false, false)][rng.below(3)];
+                habit[k] = (flood, stop, t + rng.below(long) as u64);
+            }
+            w.stop(k, habit[k].1);
+            w.bring(k, habit[k].0);
+        }
+        w.tick();
+        for (k, n) in w.brought().into_iter().enumerate() {
+            if n > before[k] {
+                arrivals[k].push(t);
+                before[k] = n;
+            }
+        }
+    }
+    arrivals
+}

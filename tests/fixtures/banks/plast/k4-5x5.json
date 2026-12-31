@@ -1,0 +1,22 @@
+{
+  "name": "k4-5x5",
+  "tiles": [
+    {"block":"plastanium-compressor","x":0,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":3,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":0,"y":3,"rot":0},
+    {"block":"plastanium-compressor","x":3,"y":3,"rot":0},
+    {"block":"inverted-sorter","x":2,"y":0,"rot":0,"item":"titanium"},
+    {"block":"underflow-gate","x":2,"y":1,"rot":0},
+    {"block":"power-node","x":0,"y":2,"rot":0,"links":[[3,0],[3,3]]},
+    {"block":"junction","x":2,"y":2,"rot":0},
+    {"block":"junction","x":2,"y":3,"rot":0},
+    {"block":"router","x":2,"y":4,"rot":0},
+    {"block":"bridge-conduit","x":1,"y":2,"rot":0,"to":null},
+    {"block":"bridge-conduit","x":3,"y":2,"rot":0,"to":[1,2]},
+    {"block":"liquid-router","x":4,"y":2,"rot":0}
+  ],
+  "inlets": [{"item":"titanium","x":2,"y":4,"from":"north","rate":8.000000}, {"item":"oil","x":4,"y":2,"from":"east","rate":63}],
+  "outlets": [{"x":2,"y":0,"side":"south"}],
+  "nodes": [[0,2]],
+  "want": 4
+}

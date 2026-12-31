@@ -1,0 +1,22 @@
+plastanium	5	5x5	25	5	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	5x5	25	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	13x2	26	5	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	13x2	26	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.1
+plastanium	5	9x3	27	5	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	9x3	27	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	14x2	28	5	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	14x2	28	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	7x4	28	5	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.1
+plastanium	5	7x4	28	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	15x2	30	5	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.8
+plastanium	5	15x2	30	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	15x2	30	7	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	10x3	30	5	hardy 5.00	5.0000	2	0	0	0	0	0	0	0	-	none	0.1
+plastanium	5	10x3	30	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	10x3	30	7	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	6x5	30	5	hardy 5.00	5.0000	27	40	168784	31300	2897	3	0	0	1788	complete	29.3
+#   oil Some(([((2, 0), Hub), ((2, 1), PipeBridge(Some(26))), ((2, 4), PipeBridge(None)), ((3, 4), Hub)], [(2, 3)]))
+#   cheapest 1788: machines [(0, 0), (3, 0), (2, 2), (0, 3), (4, 3)] dists [] in (5, 2)E out (5, 1)E (0, 2)W | (5, 0)=Node (5, 1)=Belt(0, 0) (0, 2)=Sorter(0, true) (1, 2)=Unloader(255) (4, 2)=Gate(true) (5, 2)=Junction
+plastanium	5	6x5	30	6	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	5	6x5	30	7	hardy 5.00	5.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done 5 25 36

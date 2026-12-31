@@ -1,0 +1,691 @@
+import Base
+import ./Arith.bend as A
+import ./Blocks.bend as B
+import ./FourRuns.bend as Fo
+import ./Game.bend as Game
+import ./GenBlocks.bend as G
+import ./Machine.bend as M
+import ./PlastClock.bend as C
+import ./PlastOne.bend as P
+import ./PlastRow.bend as R
+import ./Timing.bend as T
+
+# The print of 4 by 3 for two plastanium compressors, and what its blocks hand over.
+# Written by explore/plast/proof/pair.py and pre.py.
+#
+# Blocks 0 and 1 are the compressors A (left) and B (above on the right). 2 is the
+# underflow gate between them, 3 the sorter right of it, set to titanium. Belt 5 brings the
+# titanium from below into the gate: A gets it while it has fewer than ten, else B. Both
+# give plastanium to the gate; it goes on to the sorter and down onto belt 6. 4 is the
+# power node. 7 is the belt outside that would bring the titanium (always empty; a feed
+# holds the titanium itself), 8 takes the plastanium. Any order of updates, any order of
+# a compressor's neighbours, both timings.
+
+#= Plant = +t: M.Timing, +oa: Fo.Three, +ob: Fo.Three, +tk: B.Tick, +s5: U32, +s6: U32, +f7: Maybe<&2, Nat>, +al: Bool
+#= plant = t, oa, ob, tk, s5, s6, f7, al
+#= Parts = parts(t, oa, ob, s5, s6, f7, al)
+#= PressA = +a0: Nat, +m0: Nat, +p0: U32, +t0: Nat
+#= pressA = a0, m0, p0, t0
+#= PressB = +a1: Nat, +m1: Nat, +p1: U32, +t1: Nat
+#= pressB = a1, m1, p1, t1
+#= In = +r: P.Ride, +low5: U32, +n5: Nat
+#= in_ = r, low5, n5
+#= Out = +u: P.Ride, +low6: U32, +n6: Nat
+#= out_ = u, low6, n6
+#= Cells = $PressA, $PressB, $In, $Out, +n7: Nat
+#= cell = $pressA, $pressB, $in_, $out_, n7
+#= Lists = +rest: +List<Nat>, +done: +List<Nat>, +sold: Nat
+#= lists = rest, done, sold
+#= Tail = done, rest, sold, False{}, False{}}
+#= Now = G.Work{cells($cell), $Tail
+
+def ways_a(+o: Fo.Three) -> +List<B.Way>:
+  Fo.three(o, B.Way{1n, Game.East{}}, B.Way{2n, Game.East{}}, B.Way{4n, Game.North{}})
+
+def ways_b(+o: Fo.Three) -> +List<B.Way>:
+  Fo.three(o, B.Way{0n, Game.West{}}, B.Way{2n, Game.South{}}, B.Way{3n, Game.South{}})
+
+def by_gate() -> B.Four:
+  B.Four{Some{3n}, Some{1n}, Some{0n}, Some{5n}}
+
+def by_sorter() -> B.Four:
+  B.Four{None{}, Some{1n}, Some{2n}, Some{6n}}
+
+#= Gate2 = Some{G.Gate{B.Under{}, None{}, by_gate()}}
+#= Gate3 = Some{G.Gate{B.Sort{}, Some{0n}, by_sorter()}}
+#= Track6 = Some{G.Track{s6, False{}, Game.South{}, Some{8n}, False{}}}
+def parts(+t: M.Timing, +oa: Fo.Three, +ob: Fo.Three, +s5: U32, +s6: U32, +f7: Maybe<&2, Nat>, +al: Bool) -> +List<G.Part>:
+  [G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_a(oa)}, G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_b(ob)},
+    G.Gate{B.Under{}, None{}, by_gate()}, G.Gate{B.Sort{}, Some{0n}, by_sorter()}, G.Fixed{},
+    G.Track{s5, False{}, Game.North{}, Some{2n}, False{}}, G.Track{s6, False{}, Game.South{}, Some{8n}, False{}}, G.Track{s6, False{}, Game.North{}, f7, al}, G.Sink{1n}]
+
+# a: titanium. m: plastanium it holds.
+def oven(+a: Nat, +m: Nat, +p: U32, +turn: Nat) -> G.Cell:
+  G.Craft{P.press(), [a, m], p, turn}
+
+# The gates' bits never change: two sides never take the same item.
+#= Bits = G.Flips{False{}, False{}, False{}, False{}}
+#= Off = B.Sides{False{}, False{}, False{}, False{}}
+def cells($Cells) -> +List<G.Cell>:
+  [oven($pressA), oven($pressB), $Bits, $Bits, G.Still{}, R.belt(0n, $in_), R.belt(1n, $out_), G.Belt{G.Empty{}, M.one(), n7}, G.Still{}]
+
+# ---- Gates ----
+
+#= GateOf = +parts0: +List<G.Part>, +t: B.Tick, +me: Maybe<&2, Nat>, +kind: B.Valve, +set: Maybe<&2, Nat>, +near: B.Four, +dir: Game.Rot, +f: B.From, +item: Nat
+#= Ask = G.accepts(p, parts0, G.cells_of(w), B.pick4(near,
+#= AskP = ), G.part_at(parts0, B.pick4(near,
+#= AskC = )), G.cell_at(G.cells_of(w), B.pick4(near,
+#= Plan = B.plan(kind, G.straight(kind, set, item), dir, $Ask dir$AskP dir$AskC dir)), dir, B.onward(me, kind, f), item), $Ask B.right(dir)$AskP B.right(dir)$AskC B.right(dir))), B.right(dir), B.onward(me, kind, f), item), $Ask B.left(dir)$AskP B.left(dir)$AskC B.left(dir))), B.left(dir), B.onward(me, kind, f), item), $Off)
+#= Onto = G.hand(p, parts0, t, B.target(near,
+#= OntoP = ), G.part_at(parts0, B.target(near,
+#= OntoC = )), G.cell_at(G.cells_of(G.flip(me,
+#= OntoD = , $Off, w)), B.target(near,
+#= OntoH = )), B.heading(
+#= OntoF = , dir), B.onward(me, kind, f), item, G.flip(me,
+#= OntoW = , $Off, w))
+# What a gate gets goes on to the side it picked.
+def hands_on(+p: Nat, $GateOf, +w: G.Work, +turn: Game.Rot, +e: {$Plan == B.Go{turn, None{}} : B.Pick}) ->
+    {G.hand(1n+p, parts0, t, me, Some{G.Gate{kind, set, near}}, Some{$Bits}, dir, f, item, w) ==
+      G.hand(p, parts0, t, B.pick4(near, turn), G.part_at(parts0, B.pick4(near, turn)), G.cell_at(G.cells_of(w), B.pick4(near, turn)), turn, B.onward(me, kind, f), item, w) : G.Work}:
+  %Equal.sym(B.Pick, $Plan, B.Go{turn, None{}}, e) : {$Onto _$OntoP _$OntoC _$OntoD _$OntoH _$OntoF _$OntoW ==
+      G.hand(p, parts0, t, B.pick4(near, turn), G.part_at(parts0, B.pick4(near, turn)), G.cell_at(G.cells_of(w), B.pick4(near, turn)), turn, B.onward(me, kind, f), item, w) : G.Work}
+  {==}
+
+# ---- Plastanium onto the belt out ----
+
+# Whether the belt takes one at its start.
+def lets_in(r: P.Ride, +c: Bool) -> Bool:
+  match r:
+    case P.R0{}:
+      True{}
+    case P.R1{p}:
+      c
+    case P.R2{p, q}:
+      c
+    case P.R3{p, q, z}:
+      False{}
+
+#= Low = U32.is_le(M.gap(), low6)
+#= FromA = B.plain(0n)
+#= FromB = B.plain(1n)
+#= Via2 = B.onward(Some{2n}, B.Under{},
+#= Via3 = B.onward(Some{3n}, B.Sort{}, $Via2 from))
+#= Laid = G.Work{cells($pressA, $pressB, $in_, R.more(u, 0), R.low_of(u, low6), 0n, n7), done, M.wake(Nat.is_eq(R.nap_of(u, n6), 60n), 6n, rest), sold, False{}, False{}}
+#= Entry = G.accepts(1n, $Parts, cells($cell), Some{6n}, $Track6, Some{R.belt(1n, $out_)}, Game.South{}, from, 1n)
+
+def belt_asked(c: Bool, $Plant, $Cells, +from: B.From, +ec: {$Low == c : Bool}) -> {$Entry == lets_in(u, c) : Bool}:
+  match c u:
+    case True{} P.R0{}:
+      {==}
+    case True{} P.R1{+x1}:
+      %Equal.sym(Bool, $Low, True{}, ec) : {G.taken(G.belt_in(_ && True{}, R.load_of(1n, P.R1{x1}), 1n, 0, low6)) == lets_in(P.R1{x1}, True{}) : Bool}
+      {==}
+    case True{} P.R2{+x1, +x2}:
+      %Equal.sym(Bool, $Low, True{}, ec) : {G.taken(G.belt_in(_ && True{}, R.load_of(1n, P.R2{x1, x2}), 1n, 0, low6)) == lets_in(P.R2{x1, x2}, True{}) : Bool}
+      {==}
+    case True{} P.R3{+x1, +x2, +x3}:
+      %Equal.sym(Bool, $Low, True{}, ec) : {G.taken(G.belt_in(_ && True{}, R.load_of(1n, P.R3{x1, x2, x3}), 1n, 0, low6)) == lets_in(P.R3{x1, x2, x3}, True{}) : Bool}
+      {==}
+    case False{} P.R0{}:
+      {==}
+    case False{} P.R1{+x1}:
+      %Equal.sym(Bool, $Low, False{}, ec) : {G.taken(G.belt_in(_ && True{}, R.load_of(1n, P.R1{x1}), 1n, 0, low6)) == lets_in(P.R1{x1}, False{}) : Bool}
+      {==}
+    case False{} P.R2{+x1, +x2}:
+      %Equal.sym(Bool, $Low, False{}, ec) : {G.taken(G.belt_in(_ && True{}, R.load_of(1n, P.R2{x1, x2}), 1n, 0, low6)) == lets_in(P.R2{x1, x2}, False{}) : Bool}
+      {==}
+    case False{} P.R3{+x1, +x2, +x3}:
+      %Equal.sym(Bool, $Low, False{}, ec) : {G.taken(G.belt_in(_ && True{}, R.load_of(1n, P.R3{x1, x2, x3}), 1n, 0, low6)) == lets_in(P.R3{x1, x2, x3}, False{}) : Bool}
+      {==}
+
+#= Laying = G.hand(1n, $Parts, tk, Some{6n}, $Track6, Some{R.belt(1n, $out_)}, Game.South{}, from, 1n, $Now)
+def belt_laid(c: Bool, $Plant, $Cells, $Lists, +from: B.From, +ec: {$Low == c : Bool}, +in: {lets_in(u, c) == True{} : Bool}) -> {$Laying == $Laid : G.Work}:
+  match c u:
+    case True{} P.R0{}:
+      {==}
+    case True{} P.R1{+x1}:
+      %Equal.sym(Bool, $Low, True{}, ec) : {G.stored(G.belt_in(_ && True{}, R.load_of(1n, P.R1{x1}), 1n, 0, low6), False{}, Some{6n}, G.Work{cells($pressA, $pressB, $in_, P.R1{x1}, low6, n6, n7), $Tail) == G.Work{cells($pressA, $pressB, $in_, R.more(P.R1{x1}, 0), R.low_of(P.R1{x1}, low6), 0n, n7), done, rest, sold, False{}, False{}} : G.Work}
+      {==}
+    case True{} P.R2{+x1, +x2}:
+      %Equal.sym(Bool, $Low, True{}, ec) : {G.stored(G.belt_in(_ && True{}, R.load_of(1n, P.R2{x1, x2}), 1n, 0, low6), False{}, Some{6n}, G.Work{cells($pressA, $pressB, $in_, P.R2{x1, x2}, low6, n6, n7), $Tail) == G.Work{cells($pressA, $pressB, $in_, R.more(P.R2{x1, x2}, 0), R.low_of(P.R2{x1, x2}, low6), 0n, n7), done, rest, sold, False{}, False{}} : G.Work}
+      {==}
+    case True{} P.R3{+x1, +x2, +x3}:
+      Empty.absurd({G.hand(1n, $Parts, tk, Some{6n}, $Track6, Some{R.belt(1n, P.R3{x1, x2, x3}, low6, n6)}, Game.South{}, from, 1n, G.Work{cells($pressA, $pressB, $in_, P.R3{x1, x2, x3}, low6, n6, n7), $Tail) == G.Work{cells($pressA, $pressB, $in_, R.more(P.R3{x1, x2, x3}, 0), R.low_of(P.R3{x1, x2, x3}, low6), 0n, n7), done, rest, sold, False{}, False{}} : G.Work}, A.false_true(in))
+    case False{} P.R0{}:
+      {==}
+    case False{} P.R1{+x1}:
+      Empty.absurd({G.hand(1n, $Parts, tk, Some{6n}, $Track6, Some{R.belt(1n, P.R1{x1}, low6, n6)}, Game.South{}, from, 1n, G.Work{cells($pressA, $pressB, $in_, P.R1{x1}, low6, n6, n7), $Tail) == G.Work{cells($pressA, $pressB, $in_, R.more(P.R1{x1}, 0), R.low_of(P.R1{x1}, low6), 0n, n7), done, rest, sold, False{}, False{}} : G.Work}, A.false_true(in))
+    case False{} P.R2{+x1, +x2}:
+      Empty.absurd({G.hand(1n, $Parts, tk, Some{6n}, $Track6, Some{R.belt(1n, P.R2{x1, x2}, low6, n6)}, Game.South{}, from, 1n, G.Work{cells($pressA, $pressB, $in_, P.R2{x1, x2}, low6, n6, n7), $Tail) == G.Work{cells($pressA, $pressB, $in_, R.more(P.R2{x1, x2}, 0), R.low_of(P.R2{x1, x2}, low6), 0n, n7), done, rest, sold, False{}, False{}} : G.Work}, A.false_true(in))
+    case False{} P.R3{+x1, +x2, +x3}:
+      Empty.absurd({G.hand(1n, $Parts, tk, Some{6n}, $Track6, Some{R.belt(1n, P.R3{x1, x2, x3}, low6, n6)}, Game.South{}, from, 1n, G.Work{cells($pressA, $pressB, $in_, P.R3{x1, x2, x3}, low6, n6, n7), $Tail) == G.Work{cells($pressA, $pressB, $in_, R.more(P.R3{x1, x2, x3}, 0), R.low_of(P.R3{x1, x2, x3}, low6), 0n, n7), done, rest, sold, False{}, False{}} : G.Work}, A.false_true(in))
+
+# from is a compressor: B.plain(0n) or B.plain(1n).
+def who(b: Bool) -> Nat:
+  match b:
+    case False{}:
+      0n
+    case True{}:
+      1n
+
+#= Src = B.plain(who(b))
+#= Sorter = G.accepts(2n, $Parts, cells($cell), Some{3n}, $Gate3, Some{$Bits}, Game.East{}, $Via2 $Src), 1n)
+#= Plan3 = B.plan(B.Sort{}, False{}, Game.East{}, False{}, $Inner, False{}, $Off)
+#= Inner = G.accepts(1n, $Parts, cells($cell), Some{6n}, $Track6, Some{R.belt(1n, $out_)}, Game.South{}, B.onward(Some{3n}, B.Sort{}, $Via2 $Src)), 1n)
+def sorter_asked(+b: Bool, c: Bool, $Plant, $Cells, +ei: {$Inner == c : Bool}) -> {$Sorter == c : Bool}:
+  match c:
+    case True{}:
+      %Equal.sym(Bool, $Inner, True{}, ei) : {B.going(B.plan(B.Sort{}, False{}, Game.East{}, False{}, _, False{}, $Off)) == True{} : Bool}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, $Inner, False{}, ei) : {B.going(B.plan(B.Sort{}, False{}, Game.East{}, False{}, _, False{}, $Off)) == False{} : Bool}
+      {==}
+
+#= Heading = heads(b)
+def heads(b: Bool) -> Game.Rot:
+  match b:
+    case False{}:
+      Game.East{}
+    case True{}:
+      Game.South{}
+
+#= GateAsk = G.accepts(3n, $Parts, cells($cell), Some{2n}, $Gate2, Some{$Bits}, heads(b), $Src, 1n)
+#= PlanA = B.plan(B.Under{}, False{}, Game.East{}, _, False{}, False{}, $Off)
+#= PlanB = B.plan(B.Under{}, False{}, Game.South{}, False{}, False{}, _, $Off)
+#= SorterOf = G.accepts(2n, $Parts, cells($cell), Some{3n}, $Gate3, Some{$Bits}, Game.East{}, $Via2 B.plain(
+def gate_asked(b: Bool, c: Bool, $Plant, $Cells, +es: {$Sorter == c : Bool}) -> {$GateAsk == c : Bool}:
+  match b c:
+    case False{} True{}:
+      %Equal.sym(Bool, $SorterOf 0n)), 1n), True{}, es) : {B.going($PlanA) == True{} : Bool}
+      {==}
+    case False{} False{}:
+      %Equal.sym(Bool, $SorterOf 0n)), 1n), False{}, es) : {B.going($PlanA) == False{} : Bool}
+      {==}
+    case True{} True{}:
+      %Equal.sym(Bool, $SorterOf 1n)), 1n), True{}, es) : {B.going($PlanB) == True{} : Bool}
+      {==}
+    case True{} False{}:
+      %Equal.sym(Bool, $SorterOf 1n)), 1n), False{}, es) : {B.going($PlanB) == False{} : Bool}
+      {==}
+
+#= Asks = {$GateAsk == lets_in(u, $Low) : Bool}
+def asked(+b: Bool, $Plant, $Cells) -> $Asks:
+  +c = {$Low : Bool}
+  gate_asked(b, lets_in(u, c), $plant, $cell, sorter_asked(b, lets_in(u, c), $plant, $cell, belt_asked(c, $plant, $cell, B.onward(Some{3n}, B.Sort{}, $Via2 $Src)), {==})))
+
+#= GateHand = G.hand(3n, $Parts, tk, Some{2n}, $Gate2, Some{$Bits}, heads(b), $Src, 1n, $Now)
+#= SorterHand = G.hand(2n, $Parts, tk, Some{3n}, $Gate3, Some{$Bits}, Game.East{}, $Via2 $Src), 1n, $Now)
+def sorter_hands(+b: Bool, $Plant, $Cells, $Lists, +in: {lets_in(u, $Low) == True{} : Bool}) -> {$SorterHand == $Laid : G.Work}:
+  +f3 = {B.onward(Some{3n}, B.Sort{}, $Via2 $Src)) : B.From}
+  +ei = {Equal.trans(Bool, $Inner, lets_in(u, $Low), True{}, belt_asked($Low, $plant, $cell, f3, {==}), in) : {$Inner == True{} : Bool}}
+  Equal.trans(G.Work, $SorterHand, G.hand(1n, $Parts, tk, Some{6n}, $Track6, Some{R.belt(1n, $out_)}, Game.South{}, f3, 1n, $Now), $Laid,
+    hands_on(1n, $Parts, tk, Some{3n}, B.Sort{}, Some{0n}, by_sorter(), Game.East{}, $Via2 $Src), 1n, $Now, Game.South{},
+      (%Equal.sym(Bool, $Inner, True{}, ei) : {B.plan(B.Sort{}, False{}, Game.East{}, False{}, _, False{}, $Off) == B.Go{Game.South{}, None{}} : B.Pick}
+        {==})),
+    belt_laid($Low, $plant, $cell, $lists, f3, {==}, in))
+
+def gate_picks(b: Bool, $Plant, $Cells, $Lists, +es: {$Sorter == True{} : Bool}) -> {$GateHand == $SorterHand : G.Work}:
+  match b:
+    case False{}:
+      hands_on(2n, $Parts, tk, Some{2n}, B.Under{}, None{}, by_gate(), Game.East{}, B.plain(0n), 1n, $Now, Game.East{},
+        (%Equal.sym(Bool, $SorterOf 0n)), 1n), True{}, es) : {$PlanA == B.Go{Game.East{}, None{}} : B.Pick}
+          {==}))
+    case True{}:
+      hands_on(2n, $Parts, tk, Some{2n}, B.Under{}, None{}, by_gate(), Game.South{}, B.plain(1n), 1n, $Now, Game.East{},
+        (%Equal.sym(Bool, $SorterOf 1n)), 1n), True{}, es) : {$PlanB == B.Go{Game.East{}, None{}} : B.Pick}
+          {==}))
+
+def gate_hands(+b: Bool, $Plant, $Cells, $Lists, +in: {lets_in(u, $Low) == True{} : Bool}) -> {$GateHand == $Laid : G.Work}:
+  +f3 = {B.onward(Some{3n}, B.Sort{}, $Via2 $Src)) : B.From}
+  +ei = {Equal.trans(Bool, $Inner, lets_in(u, $Low), True{}, belt_asked($Low, $plant, $cell, f3, {==}), in) : {$Inner == True{} : Bool}}
+  Equal.trans(G.Work, $GateHand, $SorterHand, $Laid, gate_picks(b, $plant, $cell, $lists, sorter_asked(b, True{}, $plant, $cell, ei)), sorter_hands(b, $plant, $cell, $lists, in))
+
+# ---- What a compressor hands out ----
+
+def next_turn(o: Fo.Three) -> Nat:
+  match o:
+    case Fo.H1{Fo.T12{}}:
+      2n
+    case Fo.H1{Fo.T21{}}:
+      3n
+    case Fo.H2{Fo.T12{}}:
+      1n
+    case Fo.H2{Fo.T21{}}:
+      1n
+    case Fo.H3{Fo.T12{}}:
+      3n
+    case Fo.H3{Fo.T21{}}:
+      2n
+
+def seen(c: Bool, +o: Fo.Three, +dir: Game.Rot) -> Maybe<&2, G.Found>:
+  match c:
+    case True{}:
+      Some{G.Found{A.pred(next_turn(o)), 2n, dir, 1n}}
+    case False{}:
+      None{}
+
+def sent_if(c: Bool, +o: Fo.Three, +w: G.Work) -> Maybe<&2, G.Sent>:
+  match c:
+    case True{}:
+      Some{G.Sent{next_turn(o), 1n, w}}
+    case False{}:
+      None{}
+
+#= AskA = G.accepts(3n, $Parts, cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n)
+#= AskB = G.accepts(3n, $Parts, cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n)
+#= SeenA = G.scan(ways_a(oa), turn, $Parts, cells($cell), B.plain(0n), G.only(1n, None{}))
+#= SeenB = G.scan(ways_b(ob), turn, $Parts, cells($cell), B.plain(1n), G.only(1n, None{}))
+
+def scansA(c: Bool, $Plant, $Cells, turn: Nat, +ec: {$AskA == c : Bool}) -> {$SeenA == seen(c, oa, Game.East{}) : Maybe<&2, G.Found>}:
+  match c oa turn:
+    case True{} Fo.H1{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H1{Fo.T12{}}), 0n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H1{Fo.T12{}}), 1n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(True{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(True{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H1{Fo.T21{}}), 0n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H1{Fo.T21{}}), 1n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H1{Fo.T21{}}), 2n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}) == seen(True{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}), ways_a(Fo.H2{Fo.T12{}}), 0n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}), ways_a(Fo.H2{Fo.T21{}}), 0n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H3{Fo.T12{}}), 0n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H3{Fo.T12{}}), 1n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H3{Fo.T12{}}), 2n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}) == seen(True{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H3{Fo.T21{}}), 0n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H3{Fo.T21{}}), 1n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(True{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(True{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H1{Fo.T12{}}), 0n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H1{Fo.T12{}}), 1n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(False{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(False{}, Fo.H1{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H1{Fo.T21{}}), 0n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H1{Fo.T21{}}), 1n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H1{Fo.T21{}}), 2n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H1{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}) == seen(False{}, Fo.H1{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}), ways_a(Fo.H2{Fo.T12{}}), 0n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}), ways_a(Fo.H2{Fo.T21{}}), 0n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H2{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H3{Fo.T12{}}), 0n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H3{Fo.T12{}}), 1n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}), ways_a(Fo.H3{Fo.T12{}}), 2n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T12{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 2n, w => None{}) == seen(False{}, Fo.H3{Fo.T12{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H3{Fo.T21{}}), 0n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}), ways_a(Fo.H3{Fo.T21{}}), 1n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), B.plain(0n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(False{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, Fo.H3{Fo.T21{}}, ob, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.East{}, B.plain(0n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.East{}}, 1n, w => None{}) == seen(False{}, Fo.H3{Fo.T21{}}, Game.East{}) : Maybe<&2, G.Found>}
+      {==}
+
+def scansB(c: Bool, $Plant, $Cells, turn: Nat, +ec: {$AskB == c : Bool}) -> {$SeenB == seen(c, ob, Game.South{}) : Maybe<&2, G.Found>}:
+  match c ob turn:
+    case True{} Fo.H1{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H1{Fo.T12{}}), 0n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H1{Fo.T12{}}), 1n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(True{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(True{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H1{Fo.T21{}}), 0n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H1{Fo.T21{}}), 1n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H1{Fo.T21{}}), 2n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H1{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}) == seen(True{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}), ways_b(Fo.H2{Fo.T12{}}), 0n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}), ways_b(Fo.H2{Fo.T21{}}), 0n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H2{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(True{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H3{Fo.T12{}}), 0n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H3{Fo.T12{}}), 1n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H3{Fo.T12{}}), 2n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}) == seen(True{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H3{Fo.T21{}}), 0n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H3{Fo.T21{}}), 1n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(True{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(True{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case True{} Fo.H3{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), True{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(True{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H1{Fo.T12{}}), 0n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H1{Fo.T12{}}), 1n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(False{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(False{}, Fo.H1{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H1{Fo.T21{}}), 0n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H1{Fo.T21{}}), 1n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H1{Fo.T21{}}), 2n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H1{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H1{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}) == seen(False{}, Fo.H1{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}), ways_b(Fo.H2{Fo.T12{}}), 0n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}), ways_b(Fo.H2{Fo.T21{}}), 0n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H2{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H2{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 0n, w => None{}) == seen(False{}, Fo.H2{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H3{Fo.T12{}}), 0n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H3{Fo.T12{}}), 1n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}), ways_b(Fo.H3{Fo.T12{}}), 2n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T12{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T12{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 2n, w => None{}) == seen(False{}, Fo.H3{Fo.T12{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 0n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H3{Fo.T21{}}), 0n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 1n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.or_early(G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}), ways_b(Fo.H3{Fo.T21{}}), 1n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), B.plain(1n), G.only(1n, None{})) == seen(False{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 2n:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(False{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+    case False{} Fo.H3{Fo.T21{}} 3n++x:
+      %Equal.sym(Bool, G.accepts(3n, parts(t, oa, Fo.H3{Fo.T21{}}, s5, s6, f7, al), cells($cell), Some{2n}, $Gate2, Some{$Bits}, Game.South{}, B.plain(1n), 1n), False{}, ec) : {G.found(G.first_taken(_, 1n, w => None{}), B.Way{2n, Game.South{}}, 1n, w => None{}) == seen(False{}, Fo.H3{Fo.T21{}}, Game.South{}) : Maybe<&2, G.Found>}
+      {==}
+
+def turn_up(o: Fo.Three) -> {1n+A.pred(next_turn(o)) == next_turn(o) : Nat}:
+  match o:
+    case Fo.H1{Fo.T12{}}:
+      {==}
+    case Fo.H1{Fo.T21{}}:
+      {==}
+    case Fo.H2{Fo.T12{}}:
+      {==}
+    case Fo.H2{Fo.T21{}}:
+      {==}
+    case Fo.H3{Fo.T12{}}:
+      {==}
+    case Fo.H3{Fo.T21{}}:
+      {==}
+
+def emits(c: Bool, +b: Bool, +o: Fo.Three, $Plant, $Cells, $Lists, +ec: {lets_in(u, $Low) == c : Bool}) ->
+    {G.emit(seen(c, o, heads(b)), $Parts, tk, $Src, $Now) == sent_if(c, o, $Laid) : Maybe<&2, G.Sent>}:
+  match c:
+    case True{}:
+      %Equal.sym(G.Work, $GateHand, $Laid, gate_hands(b, $plant, $cell, $lists, ec)) : {Some{G.Sent{1n+A.pred(next_turn(o)), 1n, _}} == Some{G.Sent{next_turn(o), 1n, $Laid}} : Maybe<&2, G.Sent>}
+      %Equal.sym(Nat, 1n+A.pred(next_turn(o)), next_turn(o), turn_up(o)) : {Some{G.Sent{_, 1n, $Laid}} == Some{G.Sent{next_turn(o), 1n, $Laid}} : Maybe<&2, G.Sent>}
+      {==}
+    case False{}:
+      {==}
+
+# ---- Titanium from the belt in ----
+
+def room(+a: Nat) -> Bool:
+  Nat.is_lt(a, 10n)
+
+#= Lane5 = B.Lane{5n, Some{2n}, Game.North{}}
+#= From5 = B.From{5n, True{}, False{}, False{}, False{}, False{}}
+#= Via5 = B.onward(Some{2n}, B.Under{}, $From5)
+#= OvenA = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_a(oa)}}
+#= OvenB = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_b(ob)}}
+#= TakesA = G.accepts(2n, $Parts, cells($cell), Some{0n}, $OvenA, Some{oven($pressA)}, Game.West{}, $Via5, 0n)
+#= TakesB = G.accepts(2n, $Parts, cells($cell), Some{1n}, $OvenB, Some{oven($pressB)}, Game.North{}, $Via5, 0n)
+def a_asked(c: Bool, $Plant, $Cells, +ec: {room(a0) == c : Bool}) -> {$TakesA == c : Bool}:
+  match c:
+    case True{}:
+      %Equal.sym(Bool, room(a0), True{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a0, m0, p0, t0))) == True{} : Bool}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, room(a0), False{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a0, m0, p0, t0))) == False{} : Bool}
+      {==}
+
+def b_asked(c: Bool, $Plant, $Cells, +ec: {room(a1) == c : Bool}) -> {$TakesB == c : Bool}:
+  match c:
+    case True{}:
+      %Equal.sym(Bool, room(a1), True{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a1, m1, p1, t1))) == True{} : Bool}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, room(a1), False{}, ec) : {G.taken(G.guard(True{} && _, oven(1n+a1, m1, p1, t1))) == False{} : Bool}
+      {==}
+
+#= ToA = G.Work{cells(1n+a0, m0, p0, t0, $pressB, $in_, $out_, n7), $Tail
+#= ToB = G.Work{cells($pressA, 1n+a1, m1, p1, t1, $in_, $out_, n7), $Tail
+def gift(ca: Bool, cb: Bool, $Cells, $Lists) -> Maybe<&2, G.Work>:
+  match ca cb:
+    case True{} cb:
+      Some{$ToA}
+    case False{} True{}:
+      Some{$ToB}
+    case False{} False{}:
+      None{}
+
+#= Gives = G.exits(True{}, $Parts, tk, $Lane5, 0n, $Now)
+#= PlanT = B.plan(B.Under{}, False{}, Game.North{}, $TakesB, False{}, $TakesA, $Off)
+#= Gate5 = G.hand(3n, $Parts, tk, Some{2n}, $Gate2, Some{$Bits}, Game.North{}, $From5, 0n, $Now)
+def picks_a(cb: Bool, $Plant, $Cells, +ea: {$TakesA == True{} : Bool}) -> {B.plan(B.Under{}, False{}, Game.North{}, cb, False{}, $TakesA, $Off) == B.Go{Game.West{}, None{}} : B.Pick}:
+  %Equal.sym(Bool, $TakesA, True{}, ea) : {B.plan(B.Under{}, False{}, Game.North{}, cb, False{}, _, $Off) == B.Go{Game.West{}, None{}} : B.Pick}
+  {==}
+
+def to_a($Plant, $Cells, $Lists, +ea: {room(a0) == True{} : Bool}) -> {$Gate5 == $ToA : G.Work}:
+  Equal.trans(G.Work, $Gate5, G.hand(2n, $Parts, tk, Some{0n}, $OvenA, Some{oven($pressA)}, Game.West{}, $Via5, 0n, $Now), $ToA,
+    hands_on(2n, $Parts, tk, Some{2n}, B.Under{}, None{}, by_gate(), Game.North{}, $From5, 0n, $Now, Game.West{}, picks_a($TakesB, $plant, $cell, a_asked(True{}, $plant, $cell, ea))),
+    (%Equal.sym(Bool, room(a0), True{}, ea) : {G.stored(G.guard(True{} && _, oven(1n+a0, m0, p0, t0)), False{}, Some{0n}, $Now) == $ToA : G.Work}
+      {==}))
+
+def picks_b($Plant, $Cells, +ea: {$TakesA == False{} : Bool}, +eb: {$TakesB == True{} : Bool}) -> {$PlanT == B.Go{Game.North{}, None{}} : B.Pick}:
+  %Equal.sym(Bool, $TakesA, False{}, ea) : {B.plan(B.Under{}, False{}, Game.North{}, $TakesB, False{}, _, $Off) == B.Go{Game.North{}, None{}} : B.Pick}
+  %Equal.sym(Bool, $TakesB, True{}, eb) : {B.plan(B.Under{}, False{}, Game.North{}, _, False{}, False{}, $Off) == B.Go{Game.North{}, None{}} : B.Pick}
+  {==}
+
+def to_b($Plant, $Cells, $Lists, +ea: {room(a0) == False{} : Bool}, +eb: {room(a1) == True{} : Bool}) -> {$Gate5 == $ToB : G.Work}:
+  Equal.trans(G.Work, $Gate5, G.hand(2n, $Parts, tk, Some{1n}, $OvenB, Some{oven($pressB)}, Game.North{}, $Via5, 0n, $Now), $ToB,
+    hands_on(2n, $Parts, tk, Some{2n}, B.Under{}, None{}, by_gate(), Game.North{}, $From5, 0n, $Now, Game.North{}, picks_b($plant, $cell, a_asked(False{}, $plant, $cell, ea), b_asked(True{}, $plant, $cell, eb))),
+    (%Equal.sym(Bool, room(a1), True{}, eb) : {G.stored(G.guard(True{} && _, oven(1n+a1, m1, p1, t1)), False{}, Some{1n}, $Now) == $ToB : G.Work}
+      {==}))
+
+#= Taking = G.sent(B.going(
+#= TakingT = ), $Parts, tk, Some{2n}, Game.North{}, $From5, 0n, $Now)
+#= PlanO = B.plan(B.Under{}, False{}, Game.North{},
+# A gets it while it has room, else B, else nobody.
+def gives(ca: Bool, cb: Bool, $Plant, $Cells, $Lists, +ea: {room(a0) == ca : Bool}, +eb: {room(a1) == cb : Bool}) -> {$Gives == gift(ca, cb, $cell, $lists) : Maybe<&2, G.Work>}:
+  match ca cb:
+    case True{} +cb:
+      %Equal.sym(B.Pick, $PlanT, B.Go{Game.West{}, None{}}, picks_a($TakesB, $plant, $cell, a_asked(True{}, $plant, $cell, ea))) : {$Taking _$TakingT == Some{$ToA} : Maybe<&2, G.Work>}
+      %Equal.sym(G.Work, $Gate5, $ToA, to_a($plant, $cell, $lists, ea)) : {Some{_} == Some{$ToA} : Maybe<&2, G.Work>}
+      {==}
+    case False{} True{}:
+      %Equal.sym(B.Pick, $PlanT, B.Go{Game.North{}, None{}}, picks_b($plant, $cell, a_asked(False{}, $plant, $cell, ea), b_asked(True{}, $plant, $cell, eb))) : {$Taking _$TakingT == Some{$ToB} : Maybe<&2, G.Work>}
+      %Equal.sym(G.Work, $Gate5, $ToB, to_b($plant, $cell, $lists, ea, eb)) : {Some{_} == Some{$ToB} : Maybe<&2, G.Work>}
+      {==}
+    case False{} False{}:
+      %Equal.sym(Bool, $TakesA, False{}, a_asked(False{}, $plant, $cell, ea)) : {$Taking $PlanO $TakesB, False{}, _, $Off)$TakingT == None{} : Maybe<&2, G.Work>}
+      %Equal.sym(Bool, $TakesB, False{}, b_asked(False{}, $plant, $cell, eb)) : {$Taking $PlanO _, False{}, False{}, $Off)$TakingT == None{} : Maybe<&2, G.Work>}
+      {==}
+
+
+# Whoever's turn it is, and whatever the order of its neighbours.
+def laysA($Plant, $Cells, +turn: Nat, $Lists) -> {G.unload($Parts, tk, 0n, ways_a(oa), turn, G.only(1n, None{}), $Now) == sent_if(lets_in(u, $Low), oa, $Laid) : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, $SeenA, seen(lets_in(u, $Low), oa, Game.East{}), scansA(lets_in(u, $Low), $plant, $cell, turn, asked(False{}, $plant, $cell))) : {G.emit(_, $Parts, tk, B.plain(0n), $Now) == sent_if(lets_in(u, $Low), oa, $Laid) : Maybe<&2, G.Sent>}
+  emits(lets_in(u, $Low), False{}, oa, $plant, $cell, $lists, {==})
+
+# Whoever's turn it is, and whatever the order of its neighbours.
+def laysB($Plant, $Cells, +turn: Nat, $Lists) -> {G.unload($Parts, tk, 1n, ways_b(ob), turn, G.only(1n, None{}), $Now) == sent_if(lets_in(u, $Low), ob, $Laid) : Maybe<&2, G.Sent>}:
+  %Equal.sym(Maybe<&2, G.Found>, $SeenB, seen(lets_in(u, $Low), ob, Game.South{}), scansB(lets_in(u, $Low), $plant, $cell, turn, asked(True{}, $plant, $cell))) : {G.emit(_, $Parts, tk, B.plain(1n), $Now) == sent_if(lets_in(u, $Low), ob, $Laid) : Maybe<&2, G.Sent>}
+  emits(lets_in(u, $Low), True{}, ob, $plant, $cell, $lists, {==})

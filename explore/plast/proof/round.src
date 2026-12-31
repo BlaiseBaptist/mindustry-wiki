@@ -1,0 +1,128 @@
+#include duo.inc
+import ./PlastDuo.bend as W
+import ./PlastPress.bend as Pr
+import ./PlastSeat.bend as V
+import ./PlastWays.bend as Y
+#use W: St Gh work Good Fine Few Fuel Core Inward Outward Belt6 Flat Chill Fast Slow
+
+# The update loop of a tick for two plastanium compressors (PlastPair).
+# Written by explore/plast/proof/pre.py from round.src.
+
+#= HypR = Good(t, $Warm, o1, v5, v6, k, j, $sup, St{$fields}, Gh{$ghosts},
+#= Fews = +few: Few(1n+mm, Gh{$ghosts},
+#= OvenA = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_a(oa)}}
+#= OvenB = Some{G.Oven{True{}, True{}, C.gain(t), C.full(t), ways_b(ob)}}
+
+# ---- The compressors ----
+
+def fuel_a(+n: Nat, +f0: Nat, +f1: Nat, +mm: Nat, +one: {f0 == 1n : Nat}, +h: Fuel(1n+n, Nat.mul(2n, f0), f1, 1n+mm)) -> Fuel(n, 2n, f1, mm):
+  (%one : Fuel(1n+n, Nat.mul(2n, _), f1, 1n+mm)
+    h)
+
+def fuel_two(+n: Nat, +f0: Nat, +mm: Nat, +h: Fuel(1n+n, Nat.mul(2n, f0), 1n, 1n+mm)) -> Fuel(n, 2n, f0, mm):
+  @lin{(n + 2) + 2f0 <= mm | ((1 + n) + 2f0) + 2(1) <= 1 + mm : h}
+
+def fuel_b(+n: Nat, +f0: Nat, +f1: Nat, +mm: Nat, +one: {f1 == 1n : Nat}, +h: Fuel(1n+n, Nat.mul(2n, f0), f1, 1n+mm)) -> Fuel(n, 2n, f0, mm):
+  fuel_two(n, f0, mm, (%one : Fuel(1n+n, Nat.mul(2n, f0), _, 1n+mm); h))
+
+#= Off0 = [0n, f1, 0n, 0n, 0n, f5, f6, h7, f8]
+#= Off1 = [f0, 0n, 0n, 0n, 0n, f5, f6, h7, f8]
+#= MadeB = Nat.add(P.len(u), Nat.add(Nat.add(m1, m0), Nat.add(sold, was)))
+#= HeldA = H.Held(Nat.add(m0, m1), ready, c, z, j, m0, f0, m1, f1)
+#= SlackA = H.Slack(z, wa, wb, f0, f1)
+#= HeldB = H.Held(Nat.add(m1, m0), ready, c, z, j, m1, f1, m0, f0)
+#= SlackB = H.Slack(z, wb, wa, f1, f0)
+def press_a($Env, $Sup, $Fields, $Ghosts, $Lot, $Gears, h: $HypR 0n <> rest, done), $Fews 0n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{oven($pressA)}, $OvenA, $Parts, tk, 0n, $Now)):
+  (all_, ((bal, ((wound, woe), (ice, paid))), (ins, ((held, slack), belt)))) = h
+  +all = {all_ : U.All($Naps, $Fs, 0n <> rest, done)}
+  +both = {U.had(0n, $Naps, $Fs, rest, done, 0n, {==}, all) : M.Both({f0 == 1n : Nat}, U.All($Naps, $Off0, rest, 0n <> done))}
+  +one = {T.first({f0 == 1n : Nat}, U.All($Naps, $Off0, rest, 0n <> done), both) : {f0 == 1n : Nat}}
+  Pr.press_turn(False{}, $env, $sup, $fields, $countA, $countB, $way, $off, f1, f5, f6, h7, f8, $lot,
+    T.second({f0 == 1n : Nat}, U.All($Naps, $Off0, rest, 0n <> done), both), ins, (%one : H.Slack(z, wa, wb, _, f1); slack), belt, fuel_a(M.len(rest), f0, f1, mm, one, few),
+    (%one : H.Held(Nat.add(m0, m1), ready, c, z, j, m0, _, m1, f1); held), fj, slow, ice, woe,
+    (%one : Bl.Bal(k, g, l, a0, a1, la, lb, P.len(r), d, i, _, f1); bal), (%one : Ca.Pay(t, k, base, la, lb, d, $Made, ws, q0, p0, _, q1, p1, f1); paid), wound)
+
+#= CoreB = Core(t, $Warm, k, g, l, base, was, ws, q1, q0, $pressB, $pressA, P.len(r), $MadeB, $countB, $countA, d, i, f1, f0)
+def press_b_at($Env, $Sup, $Fields, $Ghosts, $Lot, $Gears, +all: U.All($Naps, $Fs, 1n <> rest, done), core: $CoreB, +ins: Inward(o1, v5, r, low5, i, e5, f5), +held: $HeldB, +slack: $SlackB, +belt: Belt6(o1, v6, u, low6, c, ready, e6, f6), $Fews 1n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{oven($pressB)}, $OvenB, $Parts, tk, 1n, $Now)):
+  (bal, ((wound, woe), (ice, paid))) = core
+  +both = {U.had(1n, $Naps, $Fs, rest, done, 0n, {==}, all) : M.Both({f1 == 1n : Nat}, U.All($Naps, $Off1, rest, 1n <> done))}
+  +one = {T.first({f1 == 1n : Nat}, U.All($Naps, $Off1, rest, 1n <> done), both) : {f1 == 1n : Nat}}
+  Pr.press_turn(True{}, $env, g, l, base, was, ws, q1, q0, $pressB, $pressA, $in_, $out_, n7, sold, $countB, $countA, $way, $off, f0, f5, f6, h7, f8, $lot,
+    T.second({f1 == 1n : Nat}, U.All($Naps, $Off1, rest, 1n <> done), both), ins, (%one : H.Slack(z, wb, wa, _, f0); slack), belt, fuel_b(M.len(rest), f0, f1, mm, one, few),
+    (%one : H.Held(Nat.add(m1, m0), ready, c, z, j, m1, _, m0, f0); held), fj, slow, ice, woe,
+    (%one : Bl.Bal(k, g, l, a1, a0, lb, la, P.len(r), d, i, _, f0); bal), (%one : Ca.Pay(t, k, base, lb, la, d, $MadeB, ws, q1, p1, _, q0, p0, f0); paid), wound)
+
+def press_b($Env, $Sup, $Fields, $Ghosts, $Lot, $Gears, h: $HypR 1n <> rest, done), $Fews 1n <> rest)) ->
+    Fine($env, $sup, mm, G.visit(Some{oven($pressB)}, $OvenB, $Parts, tk, 1n, $Now)):
+  (all, (core, (ins, ((held, slack), belt)))) = h
+  press_b_at($env, $sup, $fields, $ghosts, $lot, $gears, all, Pr.core_swap(t, $Warm, k, g, l, base, was, ws, q0, q1, $pressA, $pressB, P.len(r), $Made, $MadeB, la, wa, lb, wb, d, i, f0, f1, Pr.made_swap(P.len(u), m0, m1, Nat.add(sold, was)), core),
+    ins, H.held_swap(ready, c, z, j, m0, f0, m1, f1, held), H.slack_swap(z, wa, wb, f0, f1, slack), belt, few)
+
+# ---- All of them ----
+
+# Every block had its turn.
+def Ended($Env, $Sup, +w: G.Work) -> Type:
+  &x:St -> &y:Gh -> &done:+List<Nat> -> {w == work(x, Nil{}, done) : G.Work} & Good(t, $Warm, o1, v5, v6, k, j, $sup, x, y, Nil{}, done)
+
+#= Then = @+x:St -> @+y:Gh -> @+todo:+List<Nat> -> @+done:+List<Nat> -> @+h:Good(t, $Warm, o1, v5, v6, k, j, $sup, x, y, todo, done) -> @+few:Few(mm, y, todo) -> Ended($env, $sup, G.run(mm, $Parts, tk, work(x, todo, done)))
+def turn_on($Env, $Sup, +mm: Nat, +w: G.Work, fine: Fine($env, $sup, mm, w), then: $Then) -> Ended($env, $sup, G.run(mm, $Parts, tk, w)):
+  (+x, more1) = fine
+  (+y, more2) = more1
+  (+todo, more3) = more2
+  (+done, more4) = more3
+  (its, both) = more4
+  (good_, few_) = both
+  +good = {good_ : Good(t, $Warm, o1, v5, v6, k, j, $sup, x, y, todo, done)}
+  +few = {few_ : Few(mm, y, todo)}
+  %Equal.sym(G.Work, w, work(x, todo, done), its) : Ended($env, $sup, G.run(mm, $Parts, tk, _))
+  then(x, y, todo, done, good, few)
+
+# The gates and the node have no turn: they are not in the list.
+def no_gate(+i: Nat, +rest: +List<Nat>, +done: +List<Nat>, +naps: +List<Nat>, $Turns, +off: {U.at($Fs, i) == 0n : Nat}, +up: T.Le(0n, i), h: U.All(naps, $Fs, i <> rest, done)) -> Empty:
+  A.zero_succ(0n, Equal.trans(Nat, 0n, U.at($Fs, i), 1n, Equal.sym(Nat, U.at($Fs, i), 0n, off), T.first({U.at($Fs, i) == 1n : Nat}, U.All(U.set(naps, i, 0n), U.set($Fs, i, 0n), rest, i <> done), U.had(i, naps, $Fs, rest, done, 0n, {==}, h))))
+
+def not_small(+x: Nat, +rest: +List<Nat>, +done: +List<Nat>, $Fields, $Turns, h: U.All($Naps, $Fs, Con{9n+x, rest}, done)) -> Empty:
+  (seats, ((this_, more), was)) = h
+  M.clash(this_)
+
+#= Xp = St{+a0, +m0, +p0, +t0, +a1, +m1, +p1, +t1, +r, +low5, +n5, +u, +low6, +n6, +n7, +sold}
+#= Yp = Gh{+la, +wa, +lb, +wb, +d, +i, +e5, +c, +z, +ready, +e6, +f0, +f1, +f5, +f6, +h7, +f8}
+#= Xs = St{$fields}
+#= Ys = Gh{$ghosts}
+#= Onward = (+x2 => +y2 => +todo2 => +done2 => +h2 => +few2 => loop(mm, todo2, x2, y2, $env, $sup, done2, $gears, h2, few2))
+#= Turn = turn_on($env, $sup, mm, G.visit(
+#= Args = ($env, $sup, $fields, $ghosts, rest, done, mm,
+#= Left = Empty.absurd(Ended($env, $sup, G.run(1n+mm, $Parts, tk, work($Xs, Con{
+#= GoodR = M.Both(Core(t, $Warm, k, $sup, $pressA, $pressB, P.len(r), $Made, $countA, $countB, d, i, f0, f1), M.Both(Inward(o1, v5, r, low5, i, e5, f5), Outward(o1, v6, j, u, low6, m0, m1, wa, wb, $off, f0, f1, f6)))
+#= AllAt = T.first(U.All($Naps, $Fs,
+def loop(fuel: Nat, todo: +List<Nat>, x: St, y: Gh, $Env, $Sup, +done: +List<Nat>, $Gears, +h: Good(t, $Warm, o1, v5, v6, k, j, $sup, x, y, todo, done), +few: Few(fuel, y, todo)) ->
+    Ended($env, $sup, G.run(fuel, $Parts, tk, work(x, todo, done))):
+  match fuel todo x y:
+    case 0n Nil{} $Xp $Yp:
+      ($Xs, ($Ys, (done, ({==}, h))))
+    case 0n Con{+at, +rest} $Xp $Yp:
+      Empty.absurd(Ended($env, $sup, G.run(0n, $Parts, tk, work($Xs, Con{at, rest}, done))), M.clash(few))
+    case 1n++mm Nil{} $Xp $Yp:
+      ($Xs, ($Ys, (done, ({==}, h))))
+    case 1n++mm Con{0n, +rest} $Xp $Yp:
+      $Turn Some{oven($pressA)}, $OvenA, $Parts, tk, 0n, $Now), press_a$Args $gears, h, few), $Onward)
+    case 1n++mm Con{1n, +rest} $Xp $Yp:
+      $Turn Some{oven($pressB)}, $OvenB, $Parts, tk, 1n, $Now), press_b$Args $gears, h, few), $Onward)
+    case 1n++mm Con{5n, +rest} $Xp $Yp:
+      $Turn Some{R.belt(0n, r, low5, n5)}, Some{G.Track{s5, False{}, Game.North{}, Some{2n}, False{}}}, $Parts, tk, 5n, $Now), Y.in_turn$Args fast, h, few), $Onward)
+    case 1n++mm Con{6n, +rest} $Xp $Yp:
+      $Turn Some{R.belt(1n, u, low6, n6)}, Some{G.Track{s6, False{}, Game.South{}, Some{8n}, False{}}}, $Parts, tk, 6n, $Now), Y.out_turn$Args slow, h, few), $Onward)
+    case 1n++mm Con{7n, +rest} $Xp $Yp:
+      $Turn Some{G.Belt{G.Empty{}, M.one(), n7}}, Some{G.Track{s6, False{}, Game.North{}, f7, al}}, $Parts, tk, 7n, $Now), Y.idle_turn$Args h, few), $Onward)
+    case 1n++mm Con{8n, +rest} $Xp $Yp:
+      $Turn Some{G.Still{}}, Some{G.Sink{1n}}, $Parts, tk, 8n, $Now), Y.sink_turn$Args h, few), $Onward)
+    case 1n++mm Con{2n, +rest} $Xp $Yp:
+      $Left 2n, rest}, done))), no_gate(2n, rest, done, $Naps, $turns, {==}, {==}, $AllAt 2n <> rest, done), $GoodR, h)))
+    case 1n++mm Con{3n, +rest} $Xp $Yp:
+      $Left 3n, rest}, done))), no_gate(3n, rest, done, $Naps, $turns, {==}, {==}, $AllAt 3n <> rest, done), $GoodR, h)))
+    case 1n++mm Con{4n, +rest} $Xp $Yp:
+      $Left 4n, rest}, done))), no_gate(4n, rest, done, $Naps, $turns, {==}, {==}, $AllAt 4n <> rest, done), $GoodR, h)))
+    case 1n++mm Con{9n+at, +rest} $Xp $Yp:
+      $Left 9n+at, rest}, done))), not_small(at, rest, done, $fields, $turns, $AllAt (9n+at) <> rest, done), $GoodR, h)))

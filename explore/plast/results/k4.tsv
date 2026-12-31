@@ -1,0 +1,28 @@
+plastanium	4	9x2	18	4	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	6x3	18	4	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	10x2	20	4	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	5x4	20	4	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	7x3	21	4	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	7x3	21	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	11x2	22	4	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	11x2	22	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	12x2	24	4	hardy 4.00	4.0000	2	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	12x2	24	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	8x3	24	4	hardy 4.00	4.0000	4	20	416	48	0	0	0	0	-	none	0.0
+plastanium	4	8x3	24	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	6x4	24	4	hardy 4.00	4.0000	9	49	4084	422	172	0	0	0	-	none	0.1
+plastanium	4	6x4	24	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done (candidates tested with 6 lumps, 100 orders, 6 beams) 4 17 24
+plastanium	4	5x5	25	4	hardy 4.00	4.0000	56	104	247780	5637	41457	44	0	0	1392	complete	18.1
+#   oil Some(([((0, 2), Hub), ((1, 2), PipeBridge(Some(13))), ((3, 2), PipeBridge(None))], [(10, 2)]))
+#   cheapest 1392: machines [(0, 0), (3, 0), (0, 3), (3, 3)] dists [] in (2, 0)S out (2, 4)N | (2, 0)=Belt(1, 1) (2, 1)=Router (2, 2)=Junction (4, 2)=Node (2, 3)=Sorter(0, true) (2, 4)=Belt(0, 1)
+plastanium	4	5x5	25	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	5x5	25	6	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done (candidates tested with 6 lumps, 100 orders, 6 beams) 4 25 32
+# again with ROUGH=30 SHUFFLES=600 QUICK=12 BEAMS=1600: the first 5x5 (1392) jams with other building orders
+plastanium	4	5x5	25	4	hardy 4.00	4.0000	56	104	682010	37056	116920	743	0	12	1397	complete	107.3
+#   oil Some(([((1, 2), PipeBridge(None)), ((3, 2), PipeBridge(Some(11))), ((4, 2), Hub)], [(14, 0)]))
+#   cheapest 1397: machines [(0, 0), (3, 0), (0, 3), (3, 3)] dists [] in (2, 4)N out (2, 0)S | (2, 0)=Sorter(0, true) (2, 1)=Gate(true) (0, 2)=Node (2, 2)=Junction (2, 3)=Junction (2, 4)=Router
+plastanium	4	5x5	25	5	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	4	5x5	25	6	hardy 4.00	4.0000	0	0	0	0	0	0	0	0	-	none	0.0
+# done 4 25 30

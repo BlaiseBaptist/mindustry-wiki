@@ -1,0 +1,27 @@
+{
+  "name": "plastanium-k6-6x6-hardy6.00",
+  "tiles": [
+    {"block":"plastanium-compressor","x":0,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":2,"y":0,"rot":0},
+    {"block":"plastanium-compressor","x":4,"y":1,"rot":0},
+    {"block":"plastanium-compressor","x":2,"y":3,"rot":0},
+    {"block":"plastanium-compressor","x":0,"y":4,"rot":0},
+    {"block":"plastanium-compressor","x":4,"y":4,"rot":0},
+    {"block":"conveyor","x":4,"y":0,"rot":3},
+    {"block":"power-node","x":5,"y":0,"rot":0,"links":[[0,0],[2,0],[2,3],[0,4],[4,4]]},
+    {"block":"sorter","x":0,"y":2,"rot":0,"item":"titanium"},
+    {"block":"unloader","x":3,"y":2,"rot":0,"item":"titanium"},
+    {"block":"phase-conveyor","x":0,"y":3,"rot":0,"to":null},
+    {"block":"unloader","x":2,"y":5,"rot":0},
+    {"block":"sorter","x":3,"y":5,"rot":0,"item":"titanium"},
+    {"block":"liquid-router","x":1,"y":2,"rot":0},
+    {"block":"liquid-router","x":2,"y":2,"rot":0},
+    {"block":"bridge-conduit","x":1,"y":3,"rot":0,"to":null},
+    {"block":"bridge-conduit","x":4,"y":3,"rot":0,"to":[1,3]},
+    {"block":"liquid-router","x":5,"y":3,"rot":0}
+  ],
+  "inlets": [{"item":"titanium","x":0,"y":3,"from":"west","rate":12.000000}, {"item":"oil","x":5,"y":3,"from":"east","rate":94.5}],
+  "outlets": [{"x":4,"y":0,"side":"south"}, {"x":0,"y":2,"side":"west"}, {"x":3,"y":5,"side":"north"}],
+  "nodes": [[5,0]],
+  "want": 6
+}

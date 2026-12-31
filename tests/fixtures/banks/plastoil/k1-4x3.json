@@ -1,0 +1,15 @@
+{
+  "name": "k1-4x3",
+  "tiles": [
+    {"block":"plastanium-compressor","x":2,"y":0,"rot":0},
+    {"block":"spore-press","x":0,"y":0,"rot":0},
+    {"block":"conveyor","x":2,"y":2,"rot":3},
+    {"block":"conveyor","x":3,"y":2,"rot":0},
+    {"block":"conveyor","x":0,"y":2,"rot":3},
+    {"block":"power-node","x":1,"y":2,"rot":0,"links":[[0,0],[2,0]]}
+  ],
+  "inlets": [{"item":"titanium","x":2,"y":2,"from":"north","rate":2}, {"item":"spore-pod","x":0,"y":2,"from":"north","rate":2.5}],
+  "outlets": [{"x":3,"y":2,"side":"east"}],
+  "nodes": [[1,2]],
+  "want": 1
+}

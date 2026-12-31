@@ -1,0 +1,5 @@
+plastanium	1	3x2	6	1	hardy 1.00	1.0000	0	0	0	0	0	0	0	0	-	none	0.0
+plastanium	1	4x2	8	1	hardy 1.00	1.0000	6	34	1070	10	37	0	0	0	346	complete	1.4
+#   oil Some(([((3, 0), Pipe(2))], [(3, 0)]))
+#   cheapest 346: machines [(1, 0)] dists [] in (0, 0)S out (3, 1)N | (0, 0)=Belt(0, 0) (0, 1)=Node (3, 1)=Belt(0, 1)
+# done 1 5 8

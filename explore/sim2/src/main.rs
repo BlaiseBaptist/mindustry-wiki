@@ -26,6 +26,8 @@
 //! --ask R (adversary: only R silicon a second is asked for, and coal and sand come for that; default: all smelters work),
 //! --only ITEM (split),
 //! --of BLOCK,BLOCK (fuzz: these crafters instead of smelters), --stocked (fuzz: with items in them at the start),
+//! --lumpy SEED (cases: supply in random lumps and pauses, each inlet by itself),
+//! --lumpy SEED (cases: random lumps and pauses, each inlet by itself),
 //! --steps N (fuzz: stocked prints only, in which a unit leaves that was upgraded N times or more),
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
@@ -47,6 +49,7 @@ fn main() {
     let (mut one, mut fast, mut past) = (None, false, false);
     let (mut ask, mut only) = (None, None);
     let (mut of, mut stocked) = (vec![Block::Smelter], false);
+    let mut lumpy: Option<u64> = None;
     let mut steps = 0;
     let mut files = vec![];
     let mut it = args.into_iter();
@@ -87,6 +90,7 @@ fn main() {
             "--only" => only = Some(value()),
             "--of" => of = value().split(',').map(|n| Block::parse(n).filter(|b| b.crafts() || b.booster().is_some() || b.plant().is_some()).unwrap_or_else(|| die(&format!("no crafter {n}")))).collect(),
             "--steps" => steps = number(&value()) as usize,
+            "--lumpy" => lumpy = Some(number(&value())),
             "--stocked" => stocked = true,
             "--fast" => fast = true,
             "--past-leaks" => past = true,
@@ -172,6 +176,7 @@ fn main() {
                 }
                 match p.site(&o) {
                     Ok((site, _)) => print!("{}", match &one {
+                        None if lumpy.is_some() => cases::write_lumpy(f, &site, &o, ticks.unwrap_or(3000), lumpy.unwrap()),
                         None => cases::write(f, &site, &o, ticks.unwrap_or(3000)),
                         Some(ways) => cases::write_world(f, &site, chosen(&site, &o, ways), &o, ticks.unwrap_or(3000)),
                     }),
@@ -314,9 +319,17 @@ fn orders(f: &str, p: &Print, o: &Options, seconds: u64, ticks: u64, limit: u64,
                 }
                 let w = if every { all.world(n as u128) } else { all.sample(n) };
                 let (status, rate) = if o.timing == Timing::Nominal {
-                    match print::cycle(w, ticks) {
+                    match print::cycle(w.clone(), ticks) {
                         Ok(r) => (if r.full() { "full speed for ever" } else { "not full speed" }, r.silicon as f64 * 60.0 / r.ticks as f64),
-                        Err(_) => ("no repeat found", 0.0),
+                        // Then at least: does any crafter pause after the first minute?
+                        Err(_) => {
+                            let mut w = w;
+                            (0..3600).for_each(|_| w.tick());
+                            let (was, made) = (w.crafts(), w.made());
+                            (0..ticks).for_each(|_| w.tick());
+                            let busy = w.crafts().iter().zip(&was).zip(&w.times().0).all(|((a, b), t)| (a - b + 1) * *t as u64 >= ticks);
+                            (if busy { "no repeat found, no pause either" } else { "no repeat found, and pauses" }, (w.made() - made) as f64 * 60.0 / ticks as f64)
+                        }
                     }
                 } else {
                     let r = p.measure_world(&site, &notes, w, o, seconds);

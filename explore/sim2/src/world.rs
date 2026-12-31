@@ -1987,6 +1987,9 @@ impl World {
     pub fn tabs(&self) -> Vec<(u32, u32, u32, u32)> {
         self.sources.iter().map(|s| (s.stock, s.debt, s.num, s.den)).collect()
     }
+    pub(crate) fn is_liquid(&self, k: usize) -> bool {
+        self.sources[k].item >= ITEMS as u8
+    }
     pub(crate) fn brought(&self) -> Vec<u64> {
         self.sources.iter().map(|s| s.brought).collect()
     }
