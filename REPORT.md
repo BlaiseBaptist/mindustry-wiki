@@ -1,4 +1,4 @@
-NOT FINISHED: the last verdicts (Sizes6, Sizes7, SizesFits and SizesMore again, tests/model/sizes.bend) are still running.
+NOT FINISHED: all laws below have passed their verdict; searches for smaller prints are still running.
 
 # Size limits for six and seven smelters
 
@@ -32,26 +32,31 @@ misses no print, SizesSeen6, 6b, 7, 7b, 7c run it in the kernel, SizesLimit and 
 From claude/bend2-cross 173abbf, unchanged: Beside, Leak*, NoTight, RuleRooms3, Tight. From claude/bend-small c30de83: the
 laws of SizesPorts.
 
-## The table looks wrong at exactly 8.0/s
+## Between 7.95 and 8.0/s the table has 35 tiles, but 32 seem to do (tested, not proved)
 
-Over 7.95 and up to 8.0/s (160 units) the table has 35 tiles, but two 32-tile prints keep 8.0/s in every test
-(explore/sizes/prints, found by claude/bend-small). So nothing is claimed at 160 units, and `No_32` starts at 161.
-Longer runs with irregular supply are going on.
+The table's own 32-tile print, k6-8x4-eight, is given up to 7.95/s. It makes just 8.0/s with all the supply it takes. At exactly
+8.0 it falls behind for ever in runs of 400 million ticks (claude/bend-eight), so 35 may be right there. Below that, at 7.99, no test
+has failed. A request between 7.95 and 8.0 is rounded up to 160 units, where the table takes 35 tiles. So nothing is claimed at
+160 units, `No_32` starts at 161, and a row "below 8.0" is needed before Rooms can be proved for such requests.
+Tests with uneven supply and other building orders are going on.
 
 ## Computed, not proved
 
 - Nothing on 9x4, 6x6 or 19x2 works with seven smelters at any rate (whole search by claude/bend-small).
-- 17x2 over 7.95/s: 3 of 12 parts done (2.9 to 4.5 million runs each), nothing works.
+- 17x2 over 7.95/s: 5 of 12 parts done (2.7 to 4.5 million runs each), nothing works.
 - 8x4 over 8.0/s: 7,000 of 9,208 port choices searched by claude/bend-small, nothing works. The rest is open.
 - With a large node as the only node (explore/sizes/large.py): six smelters leave nothing on up to 33 tiles and 4 drawings
   on 17x2; seven leave nothing below 40. So it doesn't seem to make a smaller print possible here.
 
 ## Verdicts
 
-Seen so far, ALL PROOFS CHECK: SizesReach, SizesNear, SizesFits, SizesMore (these two before SizesDraw grew), SizesSeen6, 6b, 7, 7b, 7c, SizesRooms6, SizesRooms7.
+ALL PROOFS CHECK, seen on the final text: Sizes6 (778 s), Sizes7 (1039 s), SizesFits, SizesMore, SizesReach, SizesNear, SizesSeen6, 6b, 7,
+7b, 7c, SizesRooms6, SizesRooms7, tests/model/sizes.bend. SizesPorts, SizesDraw, SizesLists, SizesLimit and SizesRooms are checked as
+imports of these. No new law has template (~) arguments. A verdict of Sizes6 or Sizes7 takes 2 GB and up to 18 minutes.
 
 ## Next
 
-Prove `No_36` first (60 drawings, 14 up to mirror images, and no rate matters), then `No_34`, then `No_32` over 8.0/s. Prove that one
-of the 32-tile prints runs at 8.0/s under Rule.works, and give it to the table in place of 35 tiles there.
+Prove `No_36`, `No_34` and `No_32`. That needs the ports and the other blocks as well: with them the searches find thousands of
+candidates, which fail only when the machine runs. No law for mirror images exists; with one, 14, 15 and 16 drawings would be left.
+For requests between 7.95 and 8.0/s give the table a row for the 32-tile print and prove that it runs there under Rule.works.
 `python3 explore/sizes/pieces.py` writes the lists and the SizesSeen files again.

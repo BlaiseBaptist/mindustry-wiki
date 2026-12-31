@@ -1,0 +1,1 @@
+k=6 17x2 area 34 extra 10: 5774 geometries, 246350 of 246350 port choices, 530603 static solutions, 3056105 runs, 0 work (0 of them not with one node), complete in 714s; fails {"flood far below": 2180974, "flood leak": 874311, "flood never": 596, "flood slow": 1, "flood starved": 223}, best 4200
