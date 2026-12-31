@@ -416,3 +416,248 @@ def twice_up(+a: Nat, +b: Nat, +d: Nat, +tl: Nat, +tl1: Nat, +c: T.Le(tl, tl1), 
   A.le_trans(a, Nat.add(b, Nat.add(d, tl)), Nat.add(b, Nat.add(d, tl1)), h, A.add_le_add_l(b, Nat.add(d, tl), Nat.add(d, tl1), A.add_le_add_l(d, tl, tl1, c)))
 ''')
 open('model/FiveSilica.bend','w').write(''.join(out))
+del out[:]
+w("""import Base
+import ./Arith.bend as A
+import ./Craft.bend as Cr
+import ./Drift.bend as Dr
+import ./FiveBehind.bend as Be
+import ./FiveKept.bend as Ke
+import ./FiveLanes.bend as Fl
+import ./FiveMoves.bend as Fm
+import ./FiveOpen.bend as Op
+import ./FiveSilica.bend as Sa
+import ./FiveSilicon.bend as Sil
+import ./FiveState.bend as F
+import ./Machine.bend as M
+import ./Stock.bend as St
+import ./Timing.bend as T
+
+# The rest of a tick for the silicon of five smelters: the unloader 6 takes
+# some from H, a belt is put on the list, the next tick begins; and that no
+# smelter is ever full. Written by explore/three/gen/silica5.py.
+""")
+w(f"""
+# ---- A belt is put on the list ----
+
+def late_up(+r: Nat, +m: Nat, +l: Nat, +k: Nat, +v: Nat, +w: Nat, +tl: Nat, +tl1: Nat, +c: T.Le(tl, tl1), x: Be.Late(r, m, l, k, v, w, tl)) -> Be.Late(r, m, l, k, v, w, tl1):
+  match x:
+    case Inl{{(+a, b)}}:
+      Inl{{(A.le_trans(1n, tl, tl1, a, c), b)}}
+    case Inr{{Inl{{(a, y)}}}}:
+      (b, d) = y
+      Inr{{Inl{{(a, (b, Sa.more_up(1n, v, tl, tl1, c, d)))}}}}
+    case Inr{{Inr{{Inl{{(a, b)}}}}}}:
+      Inr{{Inr{{Inl{{(Sa.twice_up(Nat.add(r, 12n), 16n, Nat.add(k, w), tl, tl1, c, a), b)}}}}}}
+    case Inr{{Inr{{Inr{{(a, y)}}}}}}:
+      (b, d) = y
+      Inr{{Inr{{Inr{{(Sa.twice_up(Nat.add(r, 12n), 16n, Nat.add(k, w), tl, tl1, c, a), (b, Sa.twice_up(2n, l, v, tl, tl1, c, d)))}}}}}}
+
+def open_up(+q: Fl.Gear, +s: F.Strip, +k: Nat, +w: Nat, +tl: Nat, +tl1: Nat, +c: T.Le(tl, tl1), x: St.OneOf(Op.Openly(q, s), Be.Back(Dr.rear(F.s_due(s)), k, w, tl))) -> St.OneOf(Op.Openly(q, s), Be.Back(Dr.rear(F.s_due(s)), k, w, tl1)):
+  match x:
+    case Inl{{h}}:
+      Inl{{h}}
+    case Inr{{h}}:
+      Inr{{Sa.back_up(Dr.rear(F.s_due(s)), k, w, tl, tl1, c, h)}}
+
+def low_up(+s: F.Strip, +m: Nat, +l: Nat, +k: Nat, +v: Nat, +w: Nat, +tl: Nat, +tl1: Nat, +c: T.Le(tl, tl1), x: St.OneOf({{F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}}, M.Both(T.Below(M.gap(), F.s_low(s)), Be.Late(Dr.rear(F.s_due(s)), m, l, k, v, w, tl)))) -> St.OneOf({{F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}}, M.Both(T.Below(M.gap(), F.s_low(s)), Be.Late(Dr.rear(F.s_due(s)), m, l, k, v, w, tl1))):
+  match x:
+    case Inl{{h}}:
+      Inl{{h}}
+    case Inr{{(a, h)}}:
+      Inr{{(a, late_up(Dr.rear(F.s_due(s)), m, l, k, v, w, tl, tl1, c, h))}}
+
+def cee_up(+q: Fl.Gear, +s: F.Strip, +m: Nat, +l: Nat, +k: Nat, +v: Nat, +w: Nat, +tl: Nat, +tl1: Nat, +c: T.Le(tl, tl1), h: Op.Cee(q, s, m, l, k, v, w, tl)) -> Op.Cee(q, s, m, l, k, v, w, tl1):
+  (a, (o, z)) = h
+  (a, (open_up(q, s, k, w, tl, tl1, c, o), low_up(s, m, l, k, v, w, tl, tl1, c, z)))
+
+def edge_list(+q: Fl.Gear, {FO}, +m: Nat, +l: Nat, +k: Nat, +v: Nat, +w: Nat, +s: F.Strip, +tl: Nat, +tl1: Nat, +c: T.Le(tl, tl1), x: {EDGE('m','l','k','v','w','s','tl')}) -> {EDGE('m','l','k','v','w','s','tl1')}:
+  (+u, y) = x
+  (h, z) = y
+  (u, (Sa.edge_up(fire, phi, u, m, l, k, v, w, {W(8,'s')}, tl, tl1, c, h), cee_up(q, s, m, l, k, v, w, tl, tl1, c, z)))
+""")
+for nm in ('half','share'):
+    S='Sil.'+nm.capitalize()
+    opened(f'{nm}_list',B0+nat('m n l k v w shut tl tl1')+[('c','T.Le(tl, tl1)')],SG(f'{S}(fire, phi, u, m, n, l, k, v, w, shut, tl)'),SG(f'{S}(fire, phi, u, m, n, l, k, v, w, shut, tl1)'),f'(u, Sa.{nm}_up(fire, phi, u, m, n, l, k, v, w, shut, tl, tl1, c, h))')
+for x,body in (('c',{'edge':'edge_list(q, fire, phi, me, le, lr, ve, vr, sc, tc, t1, c, edge)'}),('j',{'share':f'share_list(fire, phi, ma, mh, la, lh, va, vh, {W(17,"sj")}, tj, t1, c, share)'}),('i',{'half':f'half_list(fire, phi, ml, mh, ll, lh, vl, vh, {W(17,"si")}, ti, t1, c, half)'})):
+    hyps=[('t1','Nat'),('c',f'T.Le(t{x}, t1)')]
+    inner(f'list_{x}',hyps,{},{f't{x}':'t1'},body); visit(f'list_{x}',hyps,{f't{x}':'t1'},None,f'The belt {x} comes on the list.',{})
+w("\n# ---- The unloader 6 takes silicon from H ----\n")
+opened('half_six',B0+nat('m n l k v w shut tl'),SG('Sil.Half(fire, phi, u, m, 1n+n, l, k, v, w, shut, tl)'),SG('Sil.Half(fire, phi, u, m, n, l, k, v, w, shut, tl)'),'(u, Sil.half_six(fire, phi, u, m, n, l, k, v, w, shut, tl, h))')
+opened('share_six',B0+nat('m n l k v w shut tl shut1')+[('r','T.Le(shut1, 15n+shut)')],SG('Sil.Share(fire, phi, u, m, 1n+n, l, k, v, w, shut, tl)'),SG('Sil.Share(fire, phi, u, m, n, l, k, v, w, shut1, tl)'),'(3n+u, Sil.share_six(fire, phi, u, m, n, l, k, v, w, shut, tl, shut1, h, r))')
+hyps=[FIT,('n','Nat'),('s','F.Strip'),('woke','Bool'),('fi','Fl.More(q, Fm.X{}, 1n, sj, s, woke)')]
+inner('six_sells',hyps,{'mh':'1n+n'},{'mh':'n','sj':'s'},{'half':f'half_six(fire, phi, ml, n, ll, lh, vl, vh, {W(17,"si")}, ti, half)',
+  'share':f'share_six(fire, phi, ma, n, la, lh, va, vh, {W(17,"sj")}, tj, {W(17,"s")}, Sa.far_go(1n, Dr.rear(F.s_due(s)), Dr.rear(F.s_due(sj)), Fl.more_rear(q, Fm.X{{}}, 1n, sj, s, woke, fi)), share)','lj':'Fl.more_lane(q, Fm.X{}, 1n, sj, s, woke, fi)'})
+visit('six_sells',hyps,{'mh':'n','sj':'s'},None,'One of H goes to the belt j.',{'mh':'1n+n'})
+w(f"""
+# ---- The next tick ----
+# Every fifth tick smelters offer what they hold.
+
+def fire_next(phi: Nat) -> Bool:
+  match phi:
+    case 0n:
+      True{{}}
+    case 1n+n:
+      False{{}}
+
+def phi_next(phi: Nat) -> Nat:
+  match phi:
+    case 0n:
+      4n
+    case 1n+n:
+      n
+
+# A belt that sleeps isn't on the list.
+def up(b: Bool) -> Nat:
+  match b:
+    case True{{}}:
+      0n
+    case False{{}}:
+      1n
+
+def bare_rear(d: Dr.Due, +h: {{Dr.many(d) == 0n : Nat}}) -> {{Dr.rear(d) == 0n : Nat}}:
+  match d:
+    case Dr.D0{{}}:
+      {{==}}
+    case Dr.D1{{e}}:
+      Empty.absurd({{e == 0n : Nat}}, A.false_true(A.le_of_eq(1n, 0n, h)))
+    case Dr.D2{{e, f}}:
+      Empty.absurd({{f == 0n : Nat}}, A.false_true(A.le_of_eq(2n, 0n, h)))
+    case Dr.D3{{e, f, g}}:
+      Empty.absurd({{g == 0n : Nat}}, A.false_true(A.le_of_eq(3n, 0n, h)))
+
+def bare_nap(+s: F.Strip, +h: {{Nat.is_eq(F.s_nap(s), 60n) == True{{}} : Bool}}, x: St.OneOf({{Dr.many(F.s_due(s)) == 0n : Nat}}, {{F.s_nap(s) == 0n : Nat}})) -> {{Dr.rear(F.s_due(s)) == 0n : Nat}}:
+  match x:
+    case Inl{{e}}:
+      bare_rear(F.s_due(s), e)
+    case Inr{{+e}}:
+      Empty.absurd({{Dr.rear(F.s_due(s)) == 0n : Nat}}, A.false_true((%e : {{Nat.is_eq(_, 60n) == True{{}} : Bool}}
+        h)))
+
+def sleeps(b: Bool, +s: F.Strip, +e: {{Nat.is_eq(F.s_nap(s), 60n) == b : Bool}}, +x: St.OneOf({{Dr.many(F.s_due(s)) == 0n : Nat}}, {{F.s_nap(s) == 0n : Nat}})) -> St.OneOf({{b == False{{}} : Bool}}, {{Dr.rear(F.s_due(s)) == 0n : Nat}}):
+  match b:
+    case False{{}}:
+      Inl{{{{==}}}}
+    case True{{}}:
+      Inr{{bare_nap(s, e, x)}}
+
+def over_bare(+k: Nat, +r: Nat, +z: {{r == 0n : Nat}}) -> {{Sa.over(k, r) == 0n : Nat}}:
+  %Equal.sym(Nat, r, 0n, z) : {{Sa.over(k, _) == 0n : Nat}}
+  A.le_zero(Sa.over(k, 0n), Sa.over_none(k, 0n, {{==}}))
+""")
+for nm in ('Half','Share','Edge'):
+    a='m, n, l, k' if nm!='Edge' else 'm, l, k'
+    va=nat('m n l k shut' if nm!='Edge' else 'm l k shut'); V=', '.join(f'+{n}: {t}' for n,t in va)
+    n=nm.lower(); K1=', T.Le(Nat.mul(40n, n), Nat.add(49n, k))'
+    a39=', a'; n0=', n0' if nm=='Share' else ''; pn0=', +n0: T.Le(Nat.mul(40n, n), Nat.add(49n, k))' if nm=='Share' else ''
+    w(f"""
+def {n}_down(b: Bool, +fire: Bool, +phi: Nat, +u: Nat, {V}, x: St.OneOf({{b == False{{}} : Bool}}, {{shut == 0n : Nat}}), h: Sil.{nm}(fire, phi, u, {a}, 0n, 0n, shut, 1n)) -> Sil.{nm}(fire, phi, u, {a}, 0n, 0n, shut, up(b)):
+  match b x:
+    case False{{}} _:
+      h
+    case True{{}} Inl{{e}}:
+      Empty.absurd(Sil.{nm}(fire, phi, u, {a}, 0n, 0n, shut, 0n), A.true_false(e))
+    case True{{}} Inr{{+z}}:
+      (p, r) = h
+      ((%Equal.sym(Nat, shut, 0n, z) : T.Le(_, Nat.add(Nat.mul(5n, u), Nat.add(phi, 0n)))
+        A.zero_le(Nat.add(Nat.mul(5n, u), Nat.add(phi, 0n)))), r)
+
+def {n}_dawn(phi: Nat, u: Nat, +fire: Bool, {V}, +a: M.Both(T.Le(l, 39n), T.Le(k, 39n)){pn0}, h: Sil.{nm}(fire, phi, u, {a}, 1n, 1n, shut, 0n)) -> {SG(f'Sil.{nm}(fire_next(phi), phi_next(phi), u, {a}, 0n, 0n, shut, 1n)')}:
+  match phi u:
+    case 0n 0n:
+      (0n, Sil.{n}_offer(fire, 0n, 0n, {a}, shut, h, a{n0}))
+    case 0n 1n++v:
+      (v, Sil.{n}_offer_more(fire, 0n, v, {a}, shut, h{n0}))
+    case 1n++p +v:
+      (v, Sil.{n}_night(fire, p, v, {a}, shut, h{n0}))
+
+def {n}_new(+b: Bool, +fire: Bool, +phi: Nat, {V}, +x: St.OneOf({{b == False{{}} : Bool}}, {{shut == 0n : Nat}}), h: {SG(f'Sil.{nm}(fire, phi, u, {a}, 0n, 0n, shut, 1n)')}) -> {SG(f'Sil.{nm}(fire, phi, u, {a}, 0n, 0n, shut, up(b))')}:
+  (+u, g) = h
+  (u, {n}_down(b, fire, phi, u, {a}, shut, x, g))
+""".replace(', h, a, n0)',', h, a, n0)'))
+w(f"""
+def low_bare(+s: F.Strip, +z: {{Dr.rear(F.s_due(s)) == 0n : Nat}}, x: St.OneOf({{F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}}, T.Le(9n, Dr.rear(F.s_due(s))))) -> {{F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}}:
+  match x:
+    case Inl{{e}}:
+      e
+    case Inr{{+h}}:
+      Empty.absurd({{F.s_low(s) == Dr.lowest(F.s_load(s)) : U32}}, A.false_true((%z : T.Le(9n, _)
+        h)))
+
+def cee_down(b: Bool, +q: Fl.Gear, +s: F.Strip, +m: Nat, +l: Nat, +k: Nat, +la: Fl.Lane(q, F.Cee{{}}, s), x: St.OneOf({{b == False{{}} : Bool}}, {{Dr.rear(F.s_due(s)) == 0n : Nat}}), h: Op.Cee(q, s, m, l, k, 0n, 0n, 1n)) -> Op.Cee(q, s, m, l, k, 0n, 0n, up(b)):
+  match b x:
+    case False{{}} _:
+      h
+    case True{{}} Inl{{e}}:
+      Empty.absurd(Op.Cee(q, s, m, l, k, 0n, 0n, 0n), A.true_false(e))
+    case True{{}} Inr{{+z}}:
+      (a, r) = h
+      (a, (Inr{{Inl{{(%Equal.sym(Nat, Dr.rear(F.s_due(s)), 0n, z) : T.Le(_, 17n)
+        {{==}})}}}}, Inl{{low_bare(s, z, Fl.lane_low(q, F.Cee{{}}, s, la))}}))
+
+def shut_bare(+b: Bool, +k: Nat, +s: F.Strip, x: St.OneOf({{b == False{{}} : Bool}}, {{Dr.rear(F.s_due(s)) == 0n : Nat}})) -> St.OneOf({{b == False{{}} : Bool}}, {{Sa.over(k, Dr.rear(F.s_due(s))) == 0n : Nat}}):
+  match x:
+    case Inl{{e}}:
+      Inl{{e}}
+    case Inr{{z}}:
+      Inr{{over_bare(k, Dr.rear(F.s_due(s)), z)}}
+
+def edge_join(+q: Fl.Gear, {FO}, +m: Nat, +l: Nat, +k: Nat, +s: F.Strip, +tl: Nat, +c: Op.Cee(q, s, m, l, k, 0n, 0n, tl), x: {SG(f"Sil.Edge(fire, phi, u, m, l, k, 0n, 0n, {W(8,'s')}, tl)")}) -> {EDGE('m','l','k','0n','0n','s','tl')}:
+  (u, h) = x
+  (u, (h, c))
+
+def edge_all(+b: Bool, +q: Fl.Gear, {FO}, +m: Nat, +l: Nat, +k: Nat, +s: F.Strip, +a: M.Both(T.Le(l, 39n), T.Le(k, 39n)), +la: Fl.Lane(q, F.Cee{{}}, s), +z: St.OneOf({{b == False{{}} : Bool}}, {{Dr.rear(F.s_due(s)) == 0n : Nat}}), x: {EDGE('m','l','k','1n','1n','s','0n')}) -> {EDGE('m','l','k','0n','0n','s','up(b)').replace('(fire, phi','(fire_next(phi), phi_next(phi)')}:
+  (+u, y) = x
+  (h, c) = y
+  edge_join(q, fire_next(phi), phi_next(phi), m, l, k, s, up(b), cee_down(b, q, s, m, l, k, la, z, Ke.night_keeps(q, s, m, l, k, c)),
+    edge_new(b, fire_next(phi), phi_next(phi), m, l, k, {W(8,'s')}, shut_bare(b, 8n, s, z), edge_dawn(phi, u, fire, m, l, k, {W(8,'s')}, a, h)))
+""")
+def two(nm,m,n,l,k): return f'({CM(l)}, {CM(k)})'
+for nm in ('half','share'):
+    S='Sil.'+nm.capitalize(); n0=', +n0: T.Le(Nat.mul(40n, n), Nat.add(49n, k))' if nm=='share' else ''; n1=', n0' if n0 else ''
+    w(f"""
+def {nm}_all(+b: Bool, {FO}, +m: Nat, +n: Nat, +l: Nat, +k: Nat, +s: F.Strip, +a: M.Both(T.Le(l, 39n), T.Le(k, 39n)){n0}, +z: St.OneOf({{b == False{{}} : Bool}}, {{Dr.rear(F.s_due(s)) == 0n : Nat}}), x: {SG(f"{S}(fire, phi, u, m, n, l, k, 1n, 1n, {W(17,'s')}, 0n)")}) -> {SG(f"{S}(fire_next(phi), phi_next(phi), u, m, n, l, k, 0n, 0n, {W(17,'s')}, up(b))")}:
+  (+u, h) = x
+  {nm}_new(b, fire_next(phi), phi_next(phi), m, n, l, k, {W(17,'s')}, shut_bare(b, 17n, s, z), {nm}_dawn(phi, u, fire, m, n, l, k, {W(17,'s')}, a{n1}, h))
+""")
+HALF1=lambda v,w_,t:SG(f'Sil.Half(fire, phi, u, m, n, l, k, {v}, {w_}, shut, {t})')
+opened('rest_h',B0+nat('m n l k v w shut tl')+[('a','M.Both(T.Le(l, 39n), T.Le(k, 39n))'),('b','M.Both(T.Le(v, 1n), T.Le(w, 1n))')],SG('Sil.Half(fire, phi, u, m, n, l, k, v, w, shut, tl)'),'T.Le(Nat.mul(40n, n), Nat.add(49n, k))','Sil.half_rest(fire, phi, u, m, n, l, k, v, w, shut, tl, h, a, b)')
+DOZE=lambda s:f'Nat.is_eq(F.s_nap({s}), 60n)'
+SL=lambda s,L,la:f'sleeps({DOZE(s)}, {s}, {{==}}, Fl.lane_nap(q, F.{L}{{}}, {s}, {la}))'
+AB=lambda x,y:f'({CM(x)}, {CM(y)})'
+head={**{f'v{x}':'1n' for x in P},'tc':'0n','tj':'0n','ti':'0n'}
+new={**{f'v{x}':'0n' for x in P},'tc':f'up({DOZE("sc")})','tj':f'up({DOZE("sj")})','ti':f'up({DOZE("si")})'}
+body={'half':f'half_all({DOZE("si")}, fire, phi, ml, mh, ll, lh, si, {AB("l","h")}, {SL("si","Eye","li")}, half)',
+ 'share':f'share_all({DOZE("sj")}, fire, phi, ma, mh, la, lh, sj, {AB("a","h")}, rest_h(fire, phi, ml, mh, ll, lh, 1n, 1n, {W(17,"si")}, 0n, {AB("l","h")}, ({{==}}, {{==}}), half), {SL("sj","Jay","lj")}, share)',
+ 'edge':f'edge_all({DOZE("sc")}, q, fire, phi, me, le, lr, sc, {AB("e","r")}, lc, {SL("sc","Cee","lc")}, edge)'}
+i0=len(out)
+inner('dawn',[('nt','Nat')],head,new,body); visit('dawn',[('nt','Nat')],new,None,'All are visited and the next tick begins.',head)
+for j in range(i0,len(out)):
+    x=out[j].replace('  for +nt: Nat\n','').replace(', +nt: Nat','').replace(', nt','')
+    x=re.sub(r'(-> |\n  )Facts\(t, fire, phi, q, ',lambda m:m.group(1)+'Facts(t, fire_next(phi), phi_next(phi), q, ',x)
+    out[j]=x
+w(f"""
+# ---- None is ever full ----
+""")
+opened('most_two',B0+nat('m n l k v w shut tl')+[('a','M.Both(T.Le(l, 39n), T.Le(k, 39n))'),('b','M.Both(T.Le(v, 1n), T.Le(w, 1n))')],SG('Sil.Half(fire, phi, u, m, n, l, k, v, w, shut, tl)'),'M.Both(T.Le(m, 2n), T.Le(n, 2n))','Sil.half_most(fire, phi, u, m, n, l, k, v, w, shut, tl, h, a, b)')
+opened('most_three',B0+nat('m n l k v w shut tl')+[('a','M.Both(T.Le(l, 39n), T.Le(k, 39n))'),('b','M.Both(T.Le(v, 1n), T.Le(w, 1n))')],SG('Sil.Share(fire, phi, u, m, n, l, k, v, w, shut, tl)'),'T.Le(m, 3n)','Sil.share_most(fire, phi, u, m, n, l, k, v, w, shut, tl, h, a, b)')
+w(f"""
+def most_edge(+q: Fl.Gear, {FO}, +m: Nat, +l: Nat, +k: Nat, +v: Nat, +w: Nat, +s: F.Strip, +tl: Nat, +a: M.Both(T.Le(l, 39n), T.Le(k, 39n)), +b: M.Both(T.Le(v, 1n), T.Le(w, 1n)), x: {EDGE('m','l','k','v','w','s','tl')}) -> T.Le(m, 2n):
+  (+u, y) = x
+  (h, c) = y
+  Sil.edge_most(fire, phi, u, m, l, k, v, w, {W(8,'s')}, tl, h, a, b)
+
+law never_full:
+"""+''.join(f'  for {x}\n' for x in split(f'{HD}'))+''.join(f'  for +b{x}: T.Le(v{x}, 1n)\n' for x in P)+f"""  for h: Facts({EA}, {CON()})
+  M.Both(T.Le(ma, 3n), M.Both({{mr == 0n : Nat}}, M.Both(T.Le(mh, 2n), M.Both(T.Le(ml, 2n), T.Le(me, 2n)))))
+
+def never_go({HD}, """+', '.join(f'+b{x}: T.Le(v{x}, 1n)' for x in P)+', '+', '.join(f'+{k}: {p}' for k,p in zip(K,parts()))+f""") -> M.Both(T.Le(ma, 3n), M.Both({{mr == 0n : Nat}}, M.Both(T.Le(mh, 2n), M.Both(T.Le(ml, 2n), T.Le(me, 2n))))):
+  +y = {{most_two(fire, phi, ml, mh, ll, lh, vl, vh, {W(17,'si')}, ti, {AB('l','h')}, (bl, bh), half) : M.Both(T.Le(ml, 2n), T.Le(mh, 2n))}}
+  (most_three(fire, phi, ma, mh, la, lh, va, vh, {W(17,'sj')}, tj, {AB('a','h')}, (ba, bh), share), (zr, (M.snd(T.Le(ml, 2n), T.Le(mh, 2n), y), (M.fst(T.Le(ml, 2n), T.Le(mh, 2n), y), most_edge(q, fire, phi, me, le, lr, ve, vr, sc, tc, {AB('e','r')}, (be, br), edge)))))
+
+def never_full({EA}, {', '.join(N)}, {', '.join('b'+x for x in P)}, h):
+"""+''.join(f'  (+{k}, h{i+1}) = h{i if i else ""}\n' for i,k in enumerate(K[:-1]))+f"""  never_go({EA}, {', '.join(N)}, {', '.join('b'+x for x in P)}, {', '.join(K[:-1])}, h{len(K)-1})
+""")
+z=''.join(out)
+z=re.sub(r'(?<![\w.])(Facts\(|Sn\{|over\()',r'Sa.\1',z)
+open('model/FiveSilicaMore.bend','w').write(z)
