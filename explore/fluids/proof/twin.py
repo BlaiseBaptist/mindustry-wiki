@@ -341,29 +341,55 @@ def goes(ph: Ph, +j: Nat, fire: Bool, +beat: Bool, +tock: Bool, +woke: Bool, +z:
     s += '\n' + swap(between(pod, '# ---- A tick that ends a craft', 'def ends('), ('takes the item', 'takes both items'), ('14n, Nat.add(i, 0n), 13n', '25n, Nat.add(i, 0n), 24n'), ('T.Le(14n', 'T.Le(25n'), ('T.Le(_, 13n)', 'T.Le(_, 24n)'))
     s += '''#= Not = {U32.is_lt(C.stepped(z, p), C.full(z)) == False{} : Bool}
 #= Rest = C.cut((C.stepped(z, p) - C.full(z) : U32))
-def ends(ph: Ph, fire: Bool, +beat: Bool, +tock: Bool, woke: Bool, +z: C.Pod, +now: Nat, +p: U32, turn: Bool, +e: $Not, bare: Bare(ph)) ->
+# Each maker's turn when its craft ends, by itself, or the kernel runs out of steps.
+'''
+    ONE, TWO = [f'G.Belt{{G.{k}, M.one(), 0n}}' for k in ('One{0n, 268435456}', 'Two{0n, 268435456, 0n, 268435456}')]
+    cases = [(f, u, o) for f in BOOLS for u in BOOLS for o in BOOLS]
+    tag = lambda *bs: ''.join(b[0].lower() for b in bs)
+    tick = lambda f: f'B.Tick{{{f}, beat, tock, True{{}}}}'
+    one = lambda u, o, todo: f'G.Work{{pair(z, $Rest, p, 1n, seat({u}, {o}), {ONE}), [0n], {todo}, 0n, False{{}}, False{{}}}}'
+    two = lambda o, more: f'G.Work{{pair(z, $Rest, $Rest, 1n, seat(True{{}}, {o}), {TWO}), [1n, 0n], {more}, 0n, False{{}}, False{{}}}}'
+    for f, u, o in cases:
+        s += f'''def begun_{tag(f, u, o)}(+beat: Bool, +tock: Bool, +woke: Bool, +z: C.Pod, +p: U32, +nap: Nat) -> {{cooked(False{{}}, {tick(f)}, z, p, {u}, Off{{nap}}, woke) == {one(u, o, 'M.wake(Nat.is_eq(nap, 60n), 2n, after(woke))')} : G.Work}}:
+  {{==}}
+
+def woken_{tag(f, u, o)}(+beat: Bool, +tock: Bool, +woke: Bool, +z: C.Pod, +p: U32) -> {{cooked(False{{}}, {tick(f)}, z, p, {u}, Asleep{{}}, woke) == {one(u, o, '[1n, 4n, 2n]')} : G.Work}}:
+  {{==}}
+
+def filled_{tag(f, u, o)}(+beat: Bool, +tock: Bool, +z: C.Pod, +p: U32, +more: +List<Nat>) -> {{second(False{{}}, {tick(f)}, z, p, {u}, {one(u, o, '1n <> more')}) == {two(o, 'more')} : G.Work}}:
+  {{==}}
+
+'''
+    s += '''def ends(ph: Ph, fire: Bool, +beat: Bool, +tock: Bool, woke: Bool, +z: C.Pod, +now: Nat, +p: U32, turn: Bool, +e: $Not, bare: Bare(ph)) ->
     {then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(False{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, ph, woke)) == G.After{state(z, $Rest, True{}, On{0n}, woken(ph, woke), now, True{}), 0n} : G.After}:
   match ph fire woke o turn:
     case On{i} fire woke o turn:
       Empty.absurd({then(B.Tick{fire, beat, tock, True{}}, z, now, cooked(False{}, B.Tick{fire, beat, tock, True{}}, z, p, turn, On{i}, woke)) == G.After{state(z, $Rest, True{}, On{0n}, woke, now, True{}), 0n} : G.After}, A.true_false(bare))
 '''
+
+    def rests(f, u, o, w, more):
+        R = f'G.After{{state(z, $Rest, True{{}}, On{{0n}}, {w}, now, True{{}}), 0n}}'
+        lem = 'rolled_last' if w == 'True{}' else 'rolled_first'
+        eqs = ', '.join(['{==}'] * 7)
+        return R, f'''      both(False{{}}, {f}, beat, tock, z, p, {u}, now, $Rest, 1n, {ONE}, {more}, {R}, e,
+        (%Equal.sym(G.Work, second(False{{}}, {tick(f)}, z, p, {u}, {one(u, o, '1n <> ' + more)}), {two(o, more)}, filled_{tag(f, u, o)}(beat, tock, z, p, {more})) : {{late({tick(f)}, z, now, _) == {R} : G.After}}
+        {lem}({tick(f)}, z, now, $Rest, 1n, seat(True{{}}, {o}), {TWO}, laid(0n), {R}, 268435456, 268435456, M.one(), {FRONT[0]}, {BACK[0]}, {BACK[0]}, {eqs})))
+'''
     for f in BOOLS:
         for w in BOOLS:
             for u, o in ((u, o) for u in BOOLS for o in BOOLS):
-                t = f'B.Tick{{{f}, beat, tock, True{{}}}}'
-                wa = lambda todo: f'G.Work{{pair(z, $Rest, p, 1n, seat({u}, {o}), G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}), [0n], {todo}, 0n, False{{}}, False{{}}}}'
-                R = f'G.After{{state(z, $Rest, True{{}}, On{{0n}}, {w}, now, True{{}}), 0n}}'
+                R, end = rests(f, u, o, w, MORE[w])
                 s += f'''    case Off{{+nap}} {f} {w} {o} {u}:
-      %Equal.sym(Bool, Nat.is_eq(nap, 60n), False{{}}, bare) : {{then({t}, z, now, {wa(f'M.wake(_, 2n, after({w}))')}) == {R} : G.After}}
-      both(False{{}}, {f}, beat, tock, z, p, {u}, now, $Rest, 1n, G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}, {MORE[w]}, {R}, e, {{==}})
-'''
+      %Equal.sym(G.Work, cooked(False{{}}, {tick(f)}, z, p, {u}, Off{{nap}}, {w}), {one(u, o, f'M.wake(Nat.is_eq(nap, 60n), 2n, after({w}))')}, begun_{tag(f, u, o)}(beat, tock, {w}, z, p, nap)) : {{then({tick(f)}, z, now, _) == {R} : G.After}}
+      %Equal.sym(Bool, Nat.is_eq(nap, 60n), False{{}}, bare) : {{then({tick(f)}, z, now, {one(u, o, f'M.wake(_, 2n, after({w}))')}) == {R} : G.After}}
+{end}'''
     for f in BOOLS:
         for w in BOOLS:
             for u, o in ((u, o) for u in BOOLS for o in BOOLS):
-                t = f'B.Tick{{{f}, beat, tock, True{{}}}}'
+                R, end = rests(f, u, o, 'True{}', '[4n, 2n]')
                 s += f'''    case Asleep{{}} {f} {w} {o} {u}:
-      both(False{{}}, {f}, beat, tock, z, p, {u}, now, $Rest, 1n, G.Belt{{G.One{{0n, 268435456}}, M.one(), 0n}}, [4n, 2n], G.After{{state(z, $Rest, True{{}}, On{{0n}}, True{{}}, now, True{{}}), 0n}}, e, {{==}})
-'''
+      %Equal.sym(G.Work, cooked(False{{}}, {tick(f)}, z, p, {u}, Asleep{{}}, {w}), {one(u, o, '[1n, 4n, 2n]')}, woken_{tag(f, u, o)}(beat, tock, {w}, z, p)) : {{then({tick(f)}, z, now, _) == {R} : G.After}}
+{end}'''
     s += '\n' + swap(between(pod, '# ---- Both, for the law', '# ---- What the belt fits after it'), ('p, turn, fit)', 'p, turn, e, fit)'), ('p, turn, bare)', 'p, turn, e, bare)'))
     s += swap(between(pod, '# ---- What the belt fits after it', '# An item on the belt is there'), ('14n', '25n'), ('13n', '24n'))
     s += '''# An item on the belt is there or was sold.
@@ -439,8 +465,11 @@ def give_o(s, start):
     out, now = [], None
     for l in b.split('\n'):  # where o was matched, its value
         m = re.match(r'    case .*(?:True|False)\{\} (?:True|False)\{\} ((?:True|False)\{\}) (?:True|False)\{\}:$', l)
+        d = re.match(r'def (?:begun|woken|filled)_..([tf])\(', l)
         if m or not l or l.startswith(('    case', 'def')):
             now = m and m[1]
+        if d:
+            now = {'t': 'True{}', 'f': 'False{}'}[d[1]]
         out.append(l.replace('z, o, ', f'z, {now}, ') if now else l)
     return a + '\n'.join(out)
 
