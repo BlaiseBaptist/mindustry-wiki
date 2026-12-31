@@ -1,21 +1,29 @@
-NOT FINISHED: the table is there; no Bend file of GenAuto is written yet, so nothing here is proved.
+NOT FINISHED: what a phase conveyor and its end do in one update is there for any recipe; the rest waits for the frame of GenAuto.
 
-Session recipe, branch claude/bend2-genauto, from t3/finish-bend-proof 9bb36629. Goal: GenAuto.sound, one law that proves "keeps up" for
-many prints of any recipe from a certificate.
+Session bend2-auto, branch claude/bend2-genphase, from claude/bend2-genauto 99980644. Goal: the phase conveyor half of GenAuto.sound
+(an inlet on an unlinked phase conveyor, fed over the link from outside), so that session recipe only has to do the belts.
 
-## Done: which prints it can cover (explore/genauto/TABLE.md)
-133 prints of eleven sessions and of silicon, each with its class and what is missing. Computed and tested, not proved:
-- classify.py follows every item through a print and works out the sums of explore/auto/DESIGN.md for the recipe.
-- check.py tests the invariants on random runs: 38 prints of class 1, 16 runs of 9000 ticks each, all held (check.txt).
+## Done
+| file | what it says |
+| --- | --- |
+| model/GenMoves.bend | model/Moves.bend for any recipe: where an item given to a block lands (`hand_is`, `give_is`, `unload_is`, ..). Same names. |
+| model/GenLuck.bend | model/Luck.bend for any recipe: the order of the neighbours doesn't matter. Same names. |
+| model/GenPhaseEnd.bend | `hands_is`: the end gives one item to a neighbour that takes it, or nobody takes it. |
+| model/GenPhaseLink.bend | `sends_is`: every second update the linked one sends an item, or its end refuses. |
 
-## Found on the way
-- The silicon invariants work for any recipe with these numbers: T ticks a craft, n of an item, capacity C, c made. An item is worth T / n
-  steps, an outlet entry g rounds of 5 ticks. The outlets need the sum of 5 g c to be at most T; what waits stays under T (T + 4).
-- With the game's floats a craft of 30 or 90 ticks is now and then one tick shorter (kiln, centrifuge, presses). An outlet without time to
-  spare isn't covered then.
+They are written by explore/genphase/moves.py and ends.py. `port.py` there turns any file about Blocks into one about GenBlocks as far as that goes
+by itself: B. becomes G. where GenBlocks restates it, items become numbers, patterns get the new fields. It did all of Moves but one law. Session
+recipe may use it for the belts.
 
-## Next, and where to pick it up
-1. Port model/Auto*.bend of claude/bend2-auto (a0d42327, about 21,000 lines, 70 files) from Blocks to GenBlocks. 24 of its files name no item or number of
-   silicon. To change: two supply lines become a list of lines; 40, 20, 10 and 1720 become the maker's numbers; the outlet counts c items a craft.
-   Its phase conveyor files have only had the quick check there so far.
-2. Makers without an item, by GenWet. 3. Unloaders: first what the certificate has to hold. 4. Longer lines. 5. Shared blocks.
+## What the phase conveyor needs from the frame (for session recipe: please say in your branch if you want it otherwise)
+- **What it holds.** `GenPhaseEnd.Ore{at, more}` is an item with `more` items behind it in the recipe; `stock(ore, n, take, turn, count, had)` is a
+  phase conveyor with n of it. So the `Rule` of GenAutoSpot should know `kinds`; the ore of item i is then `Ore{i, kinds - 1 - i}`.
+- **Two spots**, as in AutoSpot: `Link{fresh, item, n, odd, had, far}` and `Tail{fresh, item, n, r, h, from, side}`. New is `side`, the one the link
+  comes from (`GenPhaseEnd.open_but(side)`): silicon only had the south, the other recipes' prints have all four.
+- **The credit of a line** `h` for a Tail has the same meaning as for a Head: what the line has given less what it owes, in steps of work.
+- **The first block of a line** is `Lip = Onto{fast} | Thru{far}`, one for each item of the list of lines.
+- I leave GenAutoSpot, GenAutoPlan and GenAutoState to you, with those two spots in them, and port AutoTies, AutoPhase, AutoHop, AutoExit, AutoThru,
+  AutoIntake and the phase parts of AutoTie, AutoMorn, AutoStart and AutoKeep on top of them.
+
+## Verdicts
+Seen with `--verdict` (ALL PROOFS CHECK) on the text that is there: GenMoves, GenLuck, GenPhaseEnd, GenPhaseLink.
